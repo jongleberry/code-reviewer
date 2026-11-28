@@ -71,9 +71,6 @@ Mined cases (8 real pull requests from `cases.json`):
   classifier output evaluate as string inequality; the second claim was added 2026-11-27, so the 0 of 3 below scored
   only the ordinal claim) and `no-mistakes-4604-9d3ea80`
   (nested PostgreSQL option structs without `deny_unknown_fields` in a change that rejects unknown nested fields).
-  `hook-harness-49-d8c85c9` was added on 2026-11-28 (jongleberry/code-reviewer#257): a skill that tells an agent to find the run
-  it just dispatched with `gh run list --limit 1`, which can return the previous run. One pilot attempt on Sonnet with skills
-  caught 0 of 1 and never opened `SKILL.md`; not a rate, see `HISTORY.md`.
   Run at 3 attempts per arm on Sonnet: 0 of 3 with skills and 0 of 3 without on each, so the control misses all
   three; not a rate, see `HISTORY.md`. Run again on 2026-11-27 with the
   #225 classes 1 to 3 prompt lines (correctness, security, design, congruence): still 0 of 3 in both arms on each, and 0 of 3
@@ -85,6 +82,10 @@ Mined cases (8 real pull requests from `cases.json`):
   it is not a prompt miss), `supervisor-65` 0 of 6 against both claims (was 0 of 6), `no-mistakes-4604` 0 of 3 (was 0 of 3).
   No effect, with or without a read-only shell (`--shell "git grep"`, Sonnet normal effort: 1 of 15 claims, bug file opened in 2 of 9 runs, no extra false alarms on two fixture negatives). Opus at medium effort: `supervisor-65` 3 of 6 (the head-binding claim 3 of 3), the other two 0. Pillar cost
   $0.12 to $0.15 per run on Sonnet, $0.41 to $0.91 on Opus. See `HISTORY.md`.
+- Not in the table: `hook-harness-49-d8c85c9` (correctness, added 2026-11-28, jongleberry/code-reviewer#257), a mined
+  miss: a skill that tells an agent to find the run it just dispatched with `gh run list --limit 1`, which can return the
+  previous run. One pilot attempt on Sonnet with skills caught 0 of 1 and never opened `SKILL.md`; not a rate, see
+  `HISTORY.md`.
 - Not in the table: `no-mistakes-4745-3ff11a1` (negative, rules and correctness pillars and the verifier: a wrong
   `high` finding that a line exceeds rustfmt's `max_width` so CI's `cargo fmt --all -- --check` fails, on a head
   where that CI step ran and succeeded; no `high` or `blocking` finding is expected). Added 2026-11-27 with the skip
