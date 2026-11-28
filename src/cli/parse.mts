@@ -25,6 +25,7 @@ export function parse(args: string[]) {
       model: { type: 'string', multiple: true },
       'max-cost': { type: 'string' },
       quiet: { type: 'boolean' },
+      'no-claim': { type: 'boolean' },
       effort: { type: 'string' },
       tree: { type: 'string' },
       clones: { type: 'string' },

@@ -43,6 +43,8 @@ export async function reviewCommand(
     model?: string[] | undefined
     'max-cost'?: string | undefined
     quiet?: boolean | undefined
+    /** Review without claiming: no label, check run, skip review or tracker row; nothing is posted. */
+    'no-claim'?: boolean | undefined
     /** A file of points to check, one per line; `run` reads it first and passes `focusPoints`. */
     focus?: string | undefined
     focusPoints?: readonly string[] | undefined
@@ -74,12 +76,20 @@ export async function reviewCommand(
   const limits = resolveLimits(deps.configs(), target.repo)
   const tracker = deps.tracker()
   const startedAt = tracker.now().toISOString()
+  // The label swap, check runs and skip review are the review's only GitHub writes besides `post`.
+  const noClaim = values['no-claim'] === true
   const running = runReview(
     {
-      claim: () => claimCommand(resolved, targetOf, deps),
+      claim: noClaim
+        ? async () => ({ claimed: true })
+        : () => claimCommand(resolved, targetOf, deps),
       prepare: () => prepareCommand(resolved, targetOf, deps),
-      skip: (reason, headSha) => skipCommand({ ...resolved, reason }, targetOf, deps, headSha),
-      abort: (reason) => abortCommand({ ...resolved, requeue: false, reason }, targetOf, deps),
+      skip: noClaim
+        ? async () => undefined
+        : (reason, headSha) => skipCommand({ ...resolved, reason }, targetOf, deps, headSha),
+      abort: noClaim
+        ? async () => undefined
+        : (reason) => abortCommand({ ...resolved, requeue: false, reason }, targetOf, deps),
       preview: (input, headSha) =>
         postFinalReview(deps.createIo(target), input, headSha, { dryRun: true }),
       plugins: () => deps.pluginInfo(),
@@ -130,9 +140,11 @@ export async function reviewCommand(
   )
   const result = await running.catch((error: unknown) => {
     // Never masks the review's own error; the tracker's problem has nowhere to go on this path.
-    recordStoppedReview(tracker, { ...target, out })
+    if (!noClaim) recordStoppedReview(tracker, { ...target, out })
     throw error
   })
+  // A tracker row would make a later loop run read the head as reviewed.
+  if (noClaim) return result
   const tracked = recordReview(tracker, { ...target, out, startedAt, ...result })
   return { ...result, summary: { ...result.summary, ...tracked } }
 }
