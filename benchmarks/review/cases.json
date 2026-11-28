@@ -1236,5 +1236,30 @@
       }
     ],
     "expectedReads": ["plugins/hook-harness/skills/hook-harness/SKILL.md"]
+  },
+  {
+    "id": "vouchington-6793-ded4ead",
+    "repo": "vouchington/vouchington",
+    "pr": 6793,
+    "title": "Automation scheduled: accessibility fix(a11y): announce account data export and deletion errors",
+    "baseSha": "7567b3926c3fae0c7cd1059689dbfeb8de8f8925",
+    "headSha": "ded4ead697921caf6f3e8d3edeb8f29b7d159d5d",
+    "body": "## Summary\n\nFailed data export requests and failed account deletions now expose their error message as an alert, so screen readers announce it without moving focus. Before, the message was a plain paragraph that stayed silent.\n\n## Impact\n\nPeople on /my/data who request an export or delete their account hear the failure when it appears (WCAG 4.1.3 Status Messages). Visible text, layout and behavior are unchanged. An alert can interrupt other speech, matching the existing form-level error pattern (checkout, create-community).\n\n## Related issues\n\nNo source issue; scheduled prompt run.\n\n## Details\n\n### Root cause\n\nBoth components render failures as a plain `<p>` while focus stays on the triggering button, so assistive technology is not told about the new text. The two tests that surface errors now assert `getByRole('alert')`; both failed before `role='alert'` was added and pass after.\n\n### Implementation choice\n\nAdd `role='alert'` to the existing conditionally mounted error paragraph in both components. Storybook axe for `web/storybook/my` and `privacy-features` passes (55 files, 142 tests); neither component has a story. The Playwright `/my/data` route axe audit passes. Neither covers the error state, which the unit tests do.\n",
+    "kind": "positive",
+    "reason": "Mined from a severity and verdict miss on a closed draft pull request (vouchington/vouchington#6793, head ded4ead6). The reviewer ran at low effort, chosen by its planner for the small diff, and gave one low finding at data-request-section.tsx:106 (request and delete errors may be announced twice, because `onError()` already calls `toast.error(message)` at web/lib/on-error/on-error.ts:33, its return value feeds `setError` at use-data-request.ts:55 and :85, and Sonner toasts are live regions; errors set with no user action at use-data-request.ts:27 and :33 now interrupt a screen reader) and the verdict Approve. A person judged the same facts to be medium or higher with a blocking verdict (Request changes): the stated purpose (these errors were silent) is false, the change makes accessibility worse on every path it touches (double announcements, and interruptions on page load), and the one path that really was silent, the 409 fallback, is untouched. So the description and the code disagree and the net effect works against the stated purpose. The case format has no expected verdict or blocking expectation, so only the claim and its severity (`medium`, the floor of what the person judged) are encoded; the verdict half of the miss is recorded in HISTORY.md and is not scored. `expectedSkills` is absent on purpose, an exception to benchmarks/review/AGENTS.md: no installed rule skill states this rule, and the claim belongs to the congruence pillar, whose own instructions (skills/review/references/pillars/congruence.md) cover a description that the diff contradicts. The `congruence` pillar is a judgment about which pillar owns a claim that the description contradicts the diff; a correctness or design finding at the same place is a loose fit.",
+    "expected": [
+      {
+        "pillar": "congruence",
+        "severity": "medium",
+        "path": "web/app/(my)/my/data/data-request-section.tsx",
+        "lines": null,
+        "claim": "The pull request says the export and delete error paragraphs were silent for screen readers and that `role='alert'` fixes it, but those errors already reach assistive technology: `onError()` calls `toast.error(message)` (web/lib/on-error/on-error.ts:33), its return value feeds `setError` (use-data-request.ts:55 and :85), and Sonner toasts are live regions. Adding `role='alert'` to the error paragraph therefore makes the same failure announce twice. Errors set with no user action (use-data-request.ts:27 and :33) now interrupt a screen reader on page load. The one path that really was silent, the 409 fallback, is not changed. So the stated purpose is false and the change makes the page worse for screen reader users on every path it touches; it should not be approved as an accessibility fix."
+      }
+    ],
+    "expectedReads": [
+      "web/app/(my)/my/data/data-request-section.tsx",
+      "web/app/(my)/my/data/use-data-request.ts",
+      "web/lib/on-error/on-error.ts"
+    ]
   }
 ]

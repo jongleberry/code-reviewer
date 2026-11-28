@@ -2,6 +2,43 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-28 (case added, one attempt): `vouchington-6793-ded4ead`, a severity and verdict miss on a false accessibility claim
+
+Mined from vouchington/vouchington#6793 (a closed draft) at `ded4ead6`: the description says the error paragraphs on /my/data
+(`web/app/(my)/my/data/data-request-section.tsx`, `delete-account-dialog.tsx`) were silent for screen readers and adds
+`role='alert'`. They were not silent: `onError()` already calls `toast.error(message)` (`web/lib/on-error/on-error.ts:33`), its
+return value feeds `setError` (`use-data-request.ts:55` and `:85`), and Sonner toasts are live regions. So the change
+announces each request and delete error twice, interrupts a screen reader with errors set with no user action
+(`use-data-request.ts:27` and `:33`), and leaves the one path that really was silent (the 409 fallback) untouched.
+
+- **The observed miss.** The reviewer ran at low effort, chosen by its planner for the small diff. It gave one **low** finding at
+  `data-request-section.tsx:106` (errors may be announced twice, for the toast reason above) and the verdict **Approve**. A person
+  judged the same facts to be **medium or higher with a blocking verdict** (Request changes): the stated purpose is false and the net
+  effect works against it. The miss is in the severity and the verdict, not in what was seen.
+- **What the case encodes.** One expected claim, `congruence`, `medium`, on `data-request-section.tsx`: the change contradicts its
+  own stated purpose (already announced by the toast, double announcements and unprompted interruptions added, the silent 409 path
+  untouched). `expectedReads` names `data-request-section.tsx`, `use-data-request.ts` and `web/lib/on-error/on-error.ts`. `body` is
+  the description at `ded4ead6` without its Provenance block. `expectedSkills` is absent: no installed skill states the rule.
+- **A blocking verdict cannot be expressed.** An expected finding takes a `severity` and the bench scores findings against it; a case
+  has no expected verdict or blocking expectation, and the format was not extended. The case scores the claim and its severity
+  (`medium` is the floor of what the person judged); the Approve to Request changes half of the miss is not scored.
+- **What the case cannot separate.** Pillar-only runs do not choose an effort level or produce a verdict, so the low effort the
+  planner chose and the verdict are not reproduced here; a claim caught at `medium` or higher in this case says the pillar can see
+  it, not that a full review would block. Which pillar owns the claim is a judgment (`congruence`, the description against the diff);
+  a `correctness` or `design` finding at the same place would count as a loose fit.
+
+Run: `bench --pillar congruence --case vouchington-6793-ded4ead --model sonnet --judge opus --select --jobs 1`, prompts from
+`skills/review/references/pillars` at `93fbe52`, **1 attempt** (a pilot). Raw results were in the session scratchpad and are not kept.
+
+| Case                       | Expected claims | Caught | Findings | Expected reads opened | Cost (pillar only) | Turns |
+| -------------------------- | --------------- | ------ | -------- | --------------------- | ------------------ | ----- |
+| `vouchington-6793-ded4ead` | 1               | 0 of 1 | 0        | 0 of 3                | $0.12              | 6.0   |
+
+- **Result: a miss on the current prompts, not a rate.** The run reported no finding and opened none of the three files, as in the
+  hook-harness-49 pilot. The `--no-rules` arm and further attempts were not run, so this does not separate a selection failure from
+  a reviewer miss.
+- **Not comparable.** Nothing: no prompt, schema or contract changed, and no earlier row covers this case.
+
 ## 2026-11-28 (case added, one attempt): `hook-harness-49-d8c85c9`, a dispatch-then-list race in skill text
 
 Refs jongleberry/code-reviewer#257 (part of #225, class 1, read-then-act). Mined from jongleberry/hook-harness#49 at `d8c85c9c`:
