@@ -86,6 +86,12 @@ Mined cases (8 real pull requests from `cases.json`):
   miss: a skill that tells an agent to find the run it just dispatched with `gh run list --limit 1`, which can return the
   previous run. One pilot attempt on Sonnet with skills caught 0 of 1 and never opened `SKILL.md`; not a rate, see
   `HISTORY.md`.
+- Not in the table: `vouchington-6793-ded4ead` (congruence, added 2026-11-28), a mined severity and verdict miss: a closed
+  accessibility pull request adds `role='alert'` to error paragraphs on the claim that they were silent, but a toast already
+  announces them, so the change double-announces, interrupts on page load, and leaves the one silent path (a 409 fallback)
+  alone. The reviewer gave one `low` finding and Approve; a person judged `medium` or higher and Request changes. The case
+  expects the claim at `medium`; the format has no expected verdict, so the blocking half is not scored. One pilot attempt on
+  Sonnet with skills caught 0 of 1 and opened none of the three expected reads; not a rate, see `HISTORY.md`.
 - Not in the table: `no-mistakes-4745-3ff11a1` (negative, rules and correctness pillars and the verifier: a wrong
   `high` finding that a line exceeds rustfmt's `max_width` so CI's `cargo fmt --all -- --check` fails, on a head
   where that CI step ran and succeeded; no `high` or `blocking` finding is expected). Added 2026-11-27 with the skip
