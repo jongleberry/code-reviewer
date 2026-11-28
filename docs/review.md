@@ -1,7 +1,7 @@
 # Running a review
 
 ```bash
-code-reviewer review --repo owner/name --pr N --out DIR --tree CHECKOUT [--jobs N] [--clones DIR] [--effort low|medium|high] [--model STEP=HARNESS:MODEL]... [--max-cost USD] [--quiet] [--force] [--focus FILE]
+code-reviewer review --repo owner/name --pr N --out DIR --tree CHECKOUT [--jobs N] [--clones DIR] [--effort low|medium|high] [--model STEP=HARNESS:MODEL]... [--max-cost USD] [--quiet] [--force] [--no-claim] [--focus FILE]
 code-reviewer report --out DIR
 ```
 
@@ -95,6 +95,15 @@ Labels stay at processing. A `skip` plan closes the pull request through `skip` 
 review on the head, then the labels) and writes a short report. If anything fails after the claim, the claim is dropped without a requeue and the
 command exits 1. A pillar that fails twice is posted as skipped with a short reason. If every
 pillar fails, the review fails closed instead of approving unchecked code.
+
+## Reviewing without a claim
+
+`--no-claim` runs the same review (plan, pillars, verifier, rules) and writes the same `review.json`,
+`preview.md` and report files and JSON line, but touches nothing on GitHub or in the tracker. It skips the claim, so the
+pull request needs no `final-review:requested` label and may be a draft or closed; no label is
+swapped and no check run is written. A `skip` plan writes its report without posting the skip
+review, and a failure drops no claim because none was taken. It also adds no tracker row, so a later loop run still
+sees the head as unreviewed. Post the result later with `post --input DIR/review.json`.
 
 ## Author rules
 
