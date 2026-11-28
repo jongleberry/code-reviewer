@@ -81,7 +81,7 @@ describe('reviewCommand --no-claim', () => {
     expect(append).not.toHaveBeenCalled()
   })
 
-  it('reviews a pull request with no request label, whether draft or closed', async () => {
+  it('reviews a pull request with no request label', async () => {
     const { deps, labelIo } = fake()
     const steps = await wired(deps, true)
     // The labels fake is empty: without --no-claim, `claim` would refuse this pull request.
