@@ -22,6 +22,7 @@ export const CONTEXT_FILE = 'review-context.md'
  */
 export const PILLAR_SECTIONS = [
   'repository-instructions',
+  'repository-checks',
   'rule-excerpts',
   'changed-line-history',
   'linked-regressions',

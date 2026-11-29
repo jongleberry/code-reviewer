@@ -18,7 +18,7 @@ thread; the open questions the last review asked; and other reviewers' notes), `
    callers. For a finding that cites a rule skill (`plugin:skill`), load that installed skill
    and check the claim against its text; shared rules come only from installed plugin skills.
    Reject a finding whose defect a check this repository runs in CI detects (a formatter, linter, type checker,
-   AST or static rule, or another CI check; reason: CI reports it). Keep a finding about what a check's actual result
+   AST or static rule, or another CI check; reason: CI reports it). A size or count limit (lines in a file) is such a defect: open the repository's check configuration (such as `.no-mistakes.yml` or a CI workflow) before keeping the finding, and reject it when a check there sets that limit, CI runs that check, and its scope includes the file, even when the repository's own text says the check counts differently. Keep a finding about what a check's actual result
    means for the change, such as a failing check that shows an acceptance criterion is not met. Confirm a claim that a CI check fails or will fail only from that check's actual
    result at the reviewed head, never by inferring it from reading code; if there is no result yet, drop the claim.
    Mark it confirmed or rejected (not true, out of scope, or speculative), and decide its

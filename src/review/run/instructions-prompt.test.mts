@@ -24,4 +24,10 @@ describe('instructionsLines', () => {
     expect(prompt).toContain('override an installed skill')
     expect(prompt).toContain('drop a finding that the repository')
   })
+
+  it('tells the verifier to open the check configuration before keeping a size or count finding', () => {
+    const prompt = buildVerifierRunPrompt({ ...INPUT, contextFile: '/run/review-context.md' })
+    expect(prompt).toContain('Under Repository checks it lists the files that configure')
+    expect(prompt).toContain('drop the finding when a check there sets that limit')
+  })
 })

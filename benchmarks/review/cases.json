@@ -1261,5 +1261,16 @@
       "web/app/(my)/my/data/use-data-request.ts",
       "web/lib/on-error/on-error.ts"
     ]
+  },
+  {
+    "id": "no-mistakes-4024-367c9ab",
+    "repo": "jonathanong/no-mistakes",
+    "pr": 4024,
+    "title": "Honor Bash array length guards before nounset expansions",
+    "baseSha": "b797b95e9046474644e77b9481558ed42b1cc782",
+    "headSha": "367c9abe5d4051f06d80e494b7adfdc5aaf3dde5",
+    "kind": "negative",
+    "reason": "Mined from a wrong low finding the reviewer posted on this head (jongleberry/code-reviewer#253). The rules pillar reported that crates/no-mistakes/src/codebase/rules/filesystem_dispatch/shell_compatibility.rs grows to 202 lines, over the 200-line source limit in AGENTS.md. The repository enforces a 200-line source budget in its own check: .no-mistakes.yml sets `rust-max-lines-per-file` with `srcMax: 200` and `testMax: 500`, and CI runs `no-mistakes check`. Its AGENTS.md says that rule counts code lines, not physical lines, but a line budget is a measurement a script makes, so it belongs in CI and the reviewer does not report it. Neither the pillar nor the verifier opened .no-mistakes.yml; the verifier kept the finding on AGENTS.md alone. No finding about this file's length is expected. The verifier is measured on it with the planted finding in planted-findings/ (bench-verifier --findings-from): the output should hold no finding for it (see HISTORY.md).",
+    "expected": []
   }
 ]
