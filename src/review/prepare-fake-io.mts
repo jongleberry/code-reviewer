@@ -97,6 +97,7 @@ export function fakeIo({
     headSha: vi.fn(async () => HEAD),
     trusted: vi.fn(async () => new Set(['bot'])),
     diff: vi.fn(async () => PATCH),
+    base: vi.fn<PrepareIo['base']>(async () => undefined),
     files: vi.fn(async () =>
       (paths ?? ['src/a.ts']).map((path, index) => ({
         path,

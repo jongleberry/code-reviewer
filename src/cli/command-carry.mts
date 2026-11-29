@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { runGit, splitRepo, type RunTextCommand } from '../gh-cli/index.mts'
 import { assertPullTarget, type PullTarget } from '../review/index.mts'
 import { formatDelta, type CarryComparison } from '../review/carry-diff.mts'
-import { diffHeadChanges } from '../review/carry-git.mts'
+import { diffHeadChanges, type CarryShas } from '../review/carry-git.mts'
+import { effectiveBase } from '../review/local-diff.mts'
 import { carriedReviewInput, verifyApprovedSource } from '../review/carry-source.mts'
 import { SHA_RE } from '../review/post.mts'
 import { RUN_EXIT } from '../run/output.mts'
@@ -43,13 +44,13 @@ export type CarryOutput = {
 async function readHeadAndBase(
   deps: ReviewDeps,
   pull: PullTarget,
-): Promise<{ baseRefOid: string; headRefOid: string }> {
+): Promise<{ baseRefOid: string; baseRefName: string; headRefOid: string }> {
   const { owner, name } = splitRepo(pull.repo)
   const view = await deps.runner(
     owner,
     name,
-  )(['pr', 'view', String(pull.pr), '-R', pull.repo, '--json', 'baseRefOid,headRefOid'])
-  return JSON.parse(view) as { baseRefOid: string; headRefOid: string }
+  )(['pr', 'view', String(pull.pr), '-R', pull.repo, '--json', 'baseRefOid,baseRefName,headRefOid'])
+  return JSON.parse(view) as { baseRefOid: string; baseRefName: string; headRefOid: string }
 }
 
 async function compareInGit(
@@ -57,10 +58,14 @@ async function compareInGit(
   env: CarryEnv,
   repo: string,
   clones: string | undefined,
-  shas: { baseSha: string; fromSha: string; headSha: string },
+  pull: { baseRefOid: string; baseRefName: string },
+  shas: Omit<CarryShas, 'baseSha'>,
 ): Promise<CarryComparison> {
+  // The base is the branch's current tip when GitHub's `baseRefOid` went stale after a rebase.
+  const compare = async (tree: string) =>
+    diffHeadChanges(env.git, tree, { ...shas, baseSha: await effectiveBase(env.git, tree, pull) })
   const clone = await deps.findClone(clones)(repo)
-  if (clone !== undefined) return diffHeadChanges(env.git, clone, shas)
+  if (clone !== undefined) return compare(clone)
   const base = mkdtempSync(join(env.tmp, 'code-reviewer-carry-'))
   const tree = join(base, 'tree')
   try {
@@ -72,7 +77,7 @@ async function compareInGit(
       env.remote(repo),
       tree,
     ])
-    return await diffHeadChanges(env.git, tree, shas)
+    return await compare(tree)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
@@ -94,7 +99,7 @@ export async function carryCommand(
   if (fromSha === undefined) throw new Error('carry needs --from-sha.')
   if (!SHA_RE.test(fromSha)) throw new Error('--from-sha must be a full lowercase SHA.')
   await requireValidConfig(deps, pull.repo)
-  const { baseRefOid, headRefOid } = await readHeadAndBase(deps, pull)
+  const { baseRefOid, baseRefName, headRefOid } = await readHeadAndBase(deps, pull)
   if (headRefOid === fromSha) {
     return {
       exitCode: RUN_EXIT.noop,
@@ -112,11 +117,17 @@ export async function carryCommand(
   }
   const io = deps.createIo(pull)
   const { effort } = await verifyApprovedSource(io, deps.tracker(), pull, fromSha)
-  const comparison = await compareInGit(deps, env, pull.repo, values.clones, {
-    baseSha: baseRefOid,
-    fromSha,
-    headSha: headRefOid,
-  })
+  const comparison = await compareInGit(
+    deps,
+    env,
+    pull.repo,
+    values.clones,
+    { baseRefOid, baseRefName },
+    {
+      fromSha,
+      headSha: headRefOid,
+    },
+  )
   if (!comparison.identical && values['allow-delta'] !== true) {
     return { exitCode: 1, text: formatDelta(comparison, fromSha, headRefOid) }
   }

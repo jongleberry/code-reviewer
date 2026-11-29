@@ -1,25 +1,31 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { localPullDiff } from './local-diff.mts'
+import { localDiffBetween, localPullRange, parseNumstat } from './local-diff.mts'
 import { createGhPrepareIo } from './prepare-io.mts'
 
 const target = { repo: 'o/r', pr: 7 }
 
 function gitFake() {
   return vi.fn(async (args: readonly string[]) => {
-    if (args[2] === 'merge-base') return 'mmm\n'
+    if (args[2] === 'rev-parse') return 'ttt\n'
+    if (args[2] === 'merge-base') return args[3] === '--is-ancestor' ? '' : 'mmm\n'
     return args[2] === 'diff' ? 'LOCAL' : ''
   })
 }
 
-describe('localPullDiff', () => {
-  it('fetches both commits and diffs the merge base against the head', async () => {
-    const run = vi.fn(async () => '{"baseRefOid":"bbb","headRefOid":"hhh"}')
+describe('localPullRange and localDiffBetween', () => {
+  it('takes the base branch tip as the base, then fetches both commits and diffs the merge base', async () => {
+    const run = vi.fn(async () => '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}')
     const git = gitFake()
-    expect(await localPullDiff(target, run, git, '/tree')).toBe('LOCAL')
+    const range = await localPullRange(target, run, git, '/tree')
+    expect(range).toEqual({ baseSha: 'ttt', headSha: 'hhh' })
+    expect(await localDiffBetween(git, '/tree', range.baseSha, range.headSha)).toBe('LOCAL')
     expect(git.mock.calls.map(([args]) => args.slice(2))).toEqual([
-      ['fetch', '--quiet', 'origin', 'bbb', 'hhh'],
-      ['merge-base', 'bbb', 'hhh'],
+      ['fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main', 'bbb'],
+      ['rev-parse', '--verify', 'refs/remotes/origin/main^{commit}'],
+      ['merge-base', '--is-ancestor', 'bbb', 'ttt'],
+      ['fetch', '--quiet', 'origin', 'ttt', 'hhh'],
+      ['merge-base', 'ttt', 'hhh'],
       ['diff', '--no-color', '--no-ext-diff', 'mmm', 'hhh'],
     ])
   })
@@ -27,7 +33,7 @@ describe('localPullDiff', () => {
 
 describe('createGhPrepareIo diff', () => {
   const run = vi.fn(async (args: readonly string[]) =>
-    args[1] === 'diff' ? 'REMOTE' : '{"baseRefOid":"bbb","headRefOid":"hhh"}',
+    args[1] === 'diff' ? 'REMOTE' : '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}',
   )
 
   it('diffs in the tree when there is one', async () => {
@@ -55,6 +61,57 @@ describe('createGhPrepareIo diff', () => {
     const git = vi.fn(async () => Promise.reject(new Error('no such commit')))
     const broken = createGhPrepareIo(target, run, git, async () => undefined, undefined, '/nowhere')
     expect(await broken.diff('/tree')).toBe('REMOTE')
+  })
+})
+
+describe('parseNumstat', () => {
+  it('keeps a tab inside a path, reads a rename from its own records, and counts a binary file as 0', () => {
+    expect(
+      parseNumstat('1\t2\tsrc/a\tb.ts\0' + '3\t0\t\0old.ts\0new.ts\0' + '-\t-\timage.png\0'),
+    ).toEqual([
+      { path: 'src/a\tb.ts', lines: 3 },
+      { path: 'new.ts', lines: 3, renamed: true },
+      { path: 'image.png', lines: 0 },
+    ])
+  })
+})
+
+describe('createGhPrepareIo base', () => {
+  const run = vi.fn(async (args: readonly string[]) => {
+    if (args[1] === 'diff') return 'REMOTE'
+    if (args[0] === 'api') return '[{"filename":"remote.ts","additions":1,"deletions":0}]'
+    return '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}'
+  })
+
+  it('is the local base when the diff and the file list were both computed against it', async () => {
+    const io = createGhPrepareIo(
+      target,
+      run,
+      gitFake(),
+      async () => undefined,
+      undefined,
+      '/nowhere',
+    )
+    expect(await io.base('/tree')).toBe('ttt')
+  })
+
+  it('falls back to GitHub for the diff and the file list together, with no local base', async () => {
+    const failingDiff = vi.fn(async (args: readonly string[]) =>
+      args[2] === 'diff' && args[3] === '--no-color'
+        ? Promise.reject(new Error('fetch failed'))
+        : gitFake()(args),
+    )
+    const fallen = createGhPrepareIo(
+      target,
+      run,
+      failingDiff,
+      async () => undefined,
+      undefined,
+      '/nowhere',
+    )
+    expect(await fallen.diff('/tree')).toBe('REMOTE')
+    expect((await fallen.files('/tree')).map((file) => file.path)).toEqual(['remote.ts'])
+    expect(await fallen.base('/tree')).toBeUndefined()
   })
 })
 

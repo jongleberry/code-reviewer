@@ -2,6 +2,17 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (input change, no run): `prepare` compares against the base branch's current tip when GitHub's `baseRefOid` is stale
+
+A pull request rebased onto a newer base branch keeps GitHub's old `baseRefOid`, so the diff, the changed-file list, the line count
+and every `baseSha` consumer saw the base branch's own commits as the pull request's (no-mistakes#4834: 2682 files listed, 33
+real). With a checkout, `prepare` now fetches `refs/heads/<baseRefName>` and uses its tip as the base when it descends from
+`baseRefOid`; the files and line counts come from local `git diff --numstat -M`.
+
+No row becomes non-comparable. No benchmark case goes through `prepareReview`, `createGhPrepareIo` or `localPullDiff`: a repository
+case pins `baseSha` and `headSha` and builds its own tree (`snapshot-tree.mts`, `focus-prepare.mts`), and a fixture case has no
+base. Their prompts, diffs and facts are unchanged. Only live reviews of pull requests rebased onto a newer base change.
+
 ## 2026-11-29 (prompt change and case added, two attempts per arm): a style preference no rule states is not a finding
 
 A live review of no-mistakes#4905 at `4dc5406` kept a `low` rules finding that a rule doc paragraph "is rewrapped unevenly"

@@ -3,7 +3,7 @@ import { fetchConversation, type PrConversation } from './context-query.mts'
 import { apiFileReader, gitFileReader } from './rules/target-config.mts'
 import { productionSources, type Sources } from './rules/sources.mts'
 import { createGhReviewIo } from './github.mts'
-import { localDiffBetween, localPullDiff } from './local-diff.mts'
+import { localDiffBetween, pullReads } from './local-diff.mts'
 import type { CarriedInspection } from './carried-file.mts'
 import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
 import { lookupLinked, type LinkedLookup } from './links-query.mts'
@@ -15,6 +15,7 @@ import { commitSubjects, docGrep } from './prepare-git.mts'
 import { createUpgradeIo, type UpgradeIo } from './upgrades/io.mts'
 import type { PullTarget } from './target.mts'
 import { reviewableLines, sourceLines, type ChangedFile } from './triggers.mts'
+import { changedFile, MAX_COMPARE_FILES, type CompareJson } from './changed-file.mts'
 import type { SinceDiff } from './plan.mts'
 import { fetchDefaultBranch, fetchOpenPulls } from './stack-gh.mts'
 import type { StackMember } from './stack.mts'
@@ -29,8 +30,10 @@ export type PrepareIo = {
   trusted(): Promise<TrustedAuthors>
   /** The pull request diff: computed in `tree` when there is one, else asked of GitHub. */
   diff(tree?: string): Promise<string>
-  /** The changed files with their changed line counts. */
-  files(): Promise<ChangedFile[]>
+  /** The changed files with their changed line counts: from local git in `tree` when there is one, else from GitHub. */
+  files(tree?: string): Promise<ChangedFile[]>
+  /** The base branch's tip when it descends from the stale `baseRefOid`; undefined without a tree or on failure. */
+  base(tree?: string): Promise<string | undefined>
   conversation(): Promise<PrConversation>
   compare(base: string, head: string, generatedPaths?: readonly string[]): Promise<SinceDiff>
   compareDiff(base: string, head: string): Promise<string>
@@ -66,24 +69,6 @@ export type PrepareIo = {
   upgrades: UpgradeIo
 }
 
-type CompareJson = {
-  status?: string
-  files?: { filename: string; status?: string; additions?: number; deletions?: number }[]
-}
-
-const MAX_COMPARE_FILES = 300
-
-const changedFile = (file: {
-  filename: string
-  status?: string
-  additions?: number
-  deletions?: number
-}): ChangedFile => ({
-  path: file.filename,
-  lines: (file.additions ?? 0) + (file.deletions ?? 0),
-  ...(file.status === 'renamed' ? { renamed: true } : {}),
-})
-
 export function createGhPrepareIo(
   target: PullTarget,
   run: RunTextCommand,
@@ -95,6 +80,7 @@ export function createGhPrepareIo(
   const io = createGhReviewIo(target, run, identity)
   const compareUrl = (base: string, head: string) =>
     `repos/${target.repo}/compare/${base}...${head}`
+  const local = pullReads(target, run, git)
   return {
     self: { repo: target.repo, number: target.pr },
     headSha: () => io.headSha(),
@@ -102,13 +88,25 @@ export function createGhPrepareIo(
     async diff(tree) {
       if (tree === undefined) return io.diff()
       try {
-        return await localPullDiff(target, run, git, tree)
+        return await local.diff(tree)
       } catch {
         // A checkout that cannot fetch or diff still gets GitHub's diff, when GitHub has one.
         return io.diff()
       }
     },
-    files: async () => (await io.listFiles()).map(changedFile),
+    async files(tree) {
+      if (tree !== undefined) {
+        try {
+          return await local.files(tree)
+        } catch {
+          // A checkout that cannot fetch or diff still gets GitHub's file list.
+        }
+      }
+      return (await io.listFiles()).map(changedFile)
+    },
+    async base(tree) {
+      return tree === undefined ? undefined : local.base(tree).catch(() => undefined)
+    },
     conversation: async () =>
       fetchConversation(target, run, { trusted: await io.trustedAuthors() }),
     async compare(base, head, generatedPaths) {

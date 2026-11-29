@@ -62,13 +62,13 @@ export async function finish(
   summary: Record<string, unknown>,
   requestProblems: readonly string[],
 ): Promise<RunLine> {
-  const { deps, flags, pre, signal } = stage
+  const { deps, flags, pre, signal, tree } = stage
   const { pull } = flags
   const input = join(out, 'review.json')
   const command = postText(pull, pre.headSha, out)
   try {
     const facts = runFacts(out)
-    const files = await deps.createPrepareIo(pull).files()
+    const files = await deps.createPrepareIo(pull).files(tree.path)
     const values = { 'head-sha': pre.headSha, input }
     const preview = await postCommand({ ...values, 'dry-run': true }, pull, deps)
     const settings = resolveRun(deps.configs(), pull.repo)
