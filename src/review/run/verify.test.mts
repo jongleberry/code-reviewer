@@ -53,10 +53,10 @@ function stream(structured: unknown, extra: Record<string, unknown> = {}) {
 describe('buildVerifierRunPrompt', () => {
   const prompt = buildVerifierRunPrompt(INPUT)
 
-  it('says not to post, run commands, or write files, and numbers the findings', () => {
+  it('says not to post, change anything, or write files, and numbers the findings', () => {
     expect(prompt.startsWith('VERIFIER\n\n## This run')).toBe(true)
     expect(prompt).toContain(
-      'Do not post anything, run commands, dispatch subagents, or write files',
+      'Do not post anything, dispatch subagents, or write files, and run no command that changes anything',
     )
     expect(prompt).toContain('"index": 1')
     expect(prompt).toContain('"title": "B"')

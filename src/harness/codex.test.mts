@@ -249,4 +249,48 @@ describe('codex classifyFailure', () => {
   it.each([new Error('boom'), 'text'])('leaves %j as other', (error) => {
     expect(harness.classifyFailure(error)).toStrictEqual({ kind: 'other' })
   })
+
+  describe('commands', () => {
+    const command = (cmd: string, code: number, output: string) =>
+      JSON.stringify({
+        type: 'item.completed',
+        item: {
+          id: 'i',
+          type: 'command_execution',
+          command: cmd,
+          aggregated_output: output,
+          exit_code: code,
+        },
+      })
+    const stdout = [
+      command('/bin/bash -lc "sed -n 1,9p src/a.ts"', 0, 'x'),
+      command("/bin/bash -lc 'rg -n foo src'", 0, 'src/a.ts:1:foo'),
+      command('/bin/bash -lc "sed -n 1,9p src/a.ts"', 0, 'x'),
+      command('/bin/bash -lc "git show main:src/a.ts"', 128, 'fatal: not a git repository'),
+      fixture('codex-ok.jsonl'),
+    ].join('\n')
+
+    it('lists distinct reads and searches only for a transcript step', async () => {
+      const on = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', stdout))
+      expect(on.reads).toStrictEqual(['sed -n 1,9p src/a.ts', 'git show main:src/a.ts'])
+      expect(on.searches).toStrictEqual(['rg -n foo src'])
+      const off = await harness.run(request(), fakeExec('{"answer":4}', stdout))
+      expect([off.reads, off.searches]).toStrictEqual([[], []])
+    })
+
+    it('keeps the failed command and its output in a rejected answer', async () => {
+      const run = harness.run(request(), fakeExec('not json', stdout))
+      await expect(run).rejects.toThrow(
+        'exit 128: git show main:src/a.ts -> fatal: not a git repository',
+      )
+    })
+
+    it('keeps the failed command when the process exits non-zero', async () => {
+      const exec = vi.fn(async () => {
+        throw new ExecError('codex exited 1', 1, stdout, new Error('x'))
+      })
+      const failure = await harness.run(request(), exec).catch((error: unknown) => error)
+      expect(harness.describeFailure?.(failure).message).toContain('exit 128: git show')
+    })
+  })
 })

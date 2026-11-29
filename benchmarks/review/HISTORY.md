@@ -2,6 +2,21 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-28 (prompt change, no run): the verifier and approval-check prompts no longer forbid every command
+
+Cause, from the run directory of vouchington/vouchington#6800 at `30912b67` reviewed with `verifier=codex:gpt-6.2-sol`: the Codex
+verifier read nothing and dropped all three candidates ("could not be verified against the head and base"). Its summary says the
+"available tools could not read the local review files under the headless run's no-command restriction". The verifier and
+approval-check prompts said "Do not post anything, run commands, dispatch subagents, or write files", and Codex reads files only
+through its shell tool, so it obeyed and read nothing. The Codex pillars, whose prompts carry no such sentence, read files and
+produced candidates in the same run. Claude steps are unaffected: their tool grants, not the sentence, keep them off the shell.
+
+- **Change.** Both prompts now say "Do not post anything, dispatch subagents, or write files, and run no command that changes
+  anything (a command that only reads files is fine)". The Codex harness also parses `command_execution` events into `reads` and
+  `searches` for a transcript step, and a rejected answer or failed process keeps each failed command with the start of its output.
+- **Rows made non-comparable.** Every verifier row (bench `verify` and end-to-end `review`) and every approval-check row, on any
+  harness: the static prefix changed. Pillar rows are unchanged.
+- **No run.** The cause is read from the run's own reply and the prompt text; no replay was made.
 ## 2026-11-29 (no run): pillars save their reads and searches; the `claude` agent type is denied
 
 - **Saved reads.** `pillars/<pillar>.json` now keeps the files each pillar opened (`reads`) and the Grep and Glob patterns it ran

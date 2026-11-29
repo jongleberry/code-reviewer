@@ -39,6 +39,62 @@ export function codexErrorMessage(events: Events): string | undefined {
   return undefined
 }
 
+const SEARCHERS = new Set(['rg', 'grep', 'egrep', 'fgrep', 'find', 'fd', 'ag', 'ls', 'tree'])
+const SHELL_WRAPPERS = ['/bin/bash -lc ', '/bin/sh -c ', 'bash -lc ', 'sh -c ', '/bin/zsh -lc ']
+const OUTPUT_LIMIT = 300
+
+type Command = { command: string; exitCode: number | null; output: string }
+
+/** The `command_execution` items Codex finished, in order. */
+function codexCommands(events: Events): Command[] {
+  return events.flatMap((event) => {
+    const item = event.item
+    if (event.type !== 'item.completed' || !isObject(item)) return []
+    if (item.type !== 'command_execution' || typeof item.command !== 'string') return []
+    const exitCode = typeof item.exit_code === 'number' ? item.exit_code : null
+    const output = typeof item.aggregated_output === 'string' ? item.aggregated_output : ''
+    return [{ command: item.command, exitCode, output }]
+  })
+}
+
+/** The command a shell wrapper runs: Codex reports `/bin/bash -lc "sed -n 1,9p a.ts"`. */
+function unwrapped(command: string): string {
+  const wrapper = SHELL_WRAPPERS.find((prefix) => command.startsWith(prefix))
+  if (wrapper === undefined) return command
+  const inner = command.slice(wrapper.length).trim()
+  const quote = inner[0]
+  const quoted = (quote === '"' || quote === "'") && inner.endsWith(quote) && inner.length > 1
+  return quoted ? inner.slice(1, -1) : inner
+}
+
+/**
+ * The commands a Codex run executed, distinct and in first-use order, as the Claude harness reports
+ * Read and Grep: file searches (`rg`, `grep`, `find`, `ls`) in `searches`, every other command in
+ * `reads`. Codex reads files only through its shell, so a command is the only trace of a read.
+ */
+export function codexTools(stdout: string): { reads: string[]; searches: string[] } {
+  const reads = new Set<string>()
+  const searches = new Set<string>()
+  for (const { command } of codexCommands(jsonEvents(stdout))) {
+    const inner = unwrapped(command)
+    const [first = ''] = inner.split(/\s+/u)
+    ;(SEARCHERS.has(first) ? searches : reads).add(inner)
+  }
+  return { reads: [...reads], searches: [...searches] }
+}
+
+/** The commands that exited non-zero, one line each with the start of their output; empty when none failed. */
+export function failedCommands(stdout: string): string {
+  return codexCommands(jsonEvents(stdout))
+    .filter(({ exitCode }) => exitCode !== null && exitCode !== 0)
+    .map(({ command, exitCode, output }) => {
+      const text = output.trim().replaceAll('\n', ' ')
+      const shown = text.length > OUTPUT_LIMIT ? `${text.slice(0, OUTPUT_LIMIT)}...` : text
+      return `exit ${exitCode}: ${unwrapped(command)}${shown === '' ? '' : ` -> ${shown}`}`
+    })
+    .join('\n')
+}
+
 /** A rejected answer, keeping the usage of the turns that did complete. */
 export class CodexAnswerError extends ReviewError {
   readonly usage: Usage | null
@@ -60,12 +116,18 @@ export function readCodexAnswer(
   usage: Usage,
 ): unknown {
   const spent = usage.turns === 0 ? null : usage
+  const failed = failedCommands(stdout)
+  const commands = failed === '' ? '' : `\nFailed commands:\n${failed}`
   const failure = codexErrorMessage(jsonEvents(stdout))
-  if (failure !== undefined) throw new CodexAnswerError(`${what} failed: ${failure}`, spent)
+  if (failure !== undefined) {
+    throw new CodexAnswerError(`${what} failed: ${failure}${commands}`, spent)
+  }
   try {
     return JSON.parse(lastMessage)
   } catch (error) {
-    throw new CodexAnswerError(`${what} did not reply with JSON.`, spent, { cause: error })
+    throw new CodexAnswerError(`${what} did not reply with JSON.${commands}`, spent, {
+      cause: error,
+    })
   }
 }
 
@@ -76,7 +138,9 @@ export function describeCodexFailure(error: unknown): { message: string; usage: 
     return { message: error instanceof Error ? error.message : String(error), usage: null }
   }
   const message = codexErrorMessage(jsonEvents(error.stdout))
-  if (message === undefined) return { message: error.message, usage: null }
+  const failed = failedCommands(error.stdout)
+  const commands = failed === '' ? '' : `\nFailed commands:\n${failed}`
+  if (message === undefined) return { message: `${error.message}${commands}`, usage: null }
   const [first = ''] = error.message.split('\n')
-  return { message: `${first}: ${message}`, usage: null }
+  return { message: `${first}: ${message}${commands}`, usage: null }
 }

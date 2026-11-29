@@ -547,7 +547,7 @@
       "claude",
       [
         "-p",
-        "sha256:1e3d7e615b974217090c9ac183a9e0fc24e7031e4688edfc87382764e83bb2c8",
+        "sha256:c55e71fcd18dda86e15122905f9e3cc46ca8576f717933597ad74eb1fbf4f22d",
         "--model",
         "opus",
         "--output-format",
@@ -584,7 +584,7 @@
       "claude",
       [
         "-p",
-        "sha256:6e71f9ba9890f0a63b49d01867e1d3c83795d34f782d728980711973f7062cf1",
+        "sha256:6ac77ab9bf5db68d06ade0794f07864d8db64b4b380cd391446bc2644744c36e",
         "--model",
         "opus",
         "--output-format",
@@ -623,7 +623,7 @@
       "claude",
       [
         "-p",
-        "sha256:776e50f83f580f65acc302b18bbe92635ef9f3316a2bdd585d1f722bcb277bfb",
+        "sha256:b884845f4b4d59ff667674b9357534b243081b2c57447fe435f838fba4267f89",
         "--model",
         "opus",
         "--output-format",
@@ -660,7 +660,7 @@
       "claude",
       [
         "-p",
-        "sha256:493bdf6d1669a98b51ab24bc2e4ab37a7f2ac498f49ffe130ec4be9c28681715",
+        "sha256:184a801246aabd280bb1ebc6dc69604b0481224aac9b3afa11a4e6587c5ae155",
         "--model",
         "opus",
         "--output-format",
@@ -699,7 +699,7 @@
       "claude",
       [
         "-p",
-        "sha256:86c16060f441e17076892973629113e4d439c2d0606381862656358bd9bffef3",
+        "sha256:bb3b21287967aa6a59bb0233c99df61c422c7b3277811cb1f74034929c8aef6e",
         "--model",
         "opus",
         "--output-format",
@@ -736,7 +736,7 @@
       "claude",
       [
         "-p",
-        "sha256:4d126e6321b3a60f58690e03770f6903930e06ef603ed6cf31f788b87dd02a82",
+        "sha256:c5d0f5e39376fcb68ee5b8fcd74c55d5bd2dfc87ad11f3856515ffc044154643",
         "--model",
         "opus",
         "--output-format",
@@ -775,7 +775,7 @@
       "claude",
       [
         "-p",
-        "sha256:0c698a0759252ae49c69b4858c1458c9800d291eab6a2d9ce233bc961a2eed86",
+        "sha256:f3903b845539d874a50894d5ab550d86394d7b6853eb2a6a2b0a53edf166d755",
         "--model",
         "opus",
         "--output-format",
@@ -812,7 +812,7 @@
       "claude",
       [
         "-p",
-        "sha256:b49a6280139c6027f4b920b980fa99d786e049fab647a4724f03adbd6136b728",
+        "sha256:c73dee0d58804301ddc8202a15a6e165471c7a5e242fe3c331e2b4424b08a338",
         "--model",
         "opus",
         "--output-format",
@@ -851,7 +851,7 @@
       "claude",
       [
         "-p",
-        "sha256:4defb41dfdcb9e1afa175f8d280ec4142f6fff3898a3bafd9897037687f0dd98",
+        "sha256:a87d5d23bcd130a1a3dc97a741963e94c3f9301fe2f9b9e0bfddcb161b21c45a",
         "--model",
         "opus",
         "--output-format",
@@ -888,7 +888,7 @@
       "claude",
       [
         "-p",
-        "sha256:c954722886a500b42fe7b79bb50c0619f28f6f820679e1d913203403b074bf17",
+        "sha256:fcc7715d8292ca132053afc239ef692ca04c956daf1bdfdca0ec16fd14dca7a0",
         "--model",
         "opus",
         "--output-format",
@@ -927,7 +927,7 @@
       "claude",
       [
         "-p",
-        "sha256:ee5f44c276071e4c1eab951489a075216c85b8d3cb1de69726c16cf908537ce8",
+        "sha256:f514dc6e1cdd8d0e939c37d478df6aa259a5acca739092d152fd7a6678e6946c",
         "--model",
         "opus",
         "--output-format",
@@ -964,7 +964,7 @@
       "claude",
       [
         "-p",
-        "sha256:c1d240e34f8c992dd9edc66dde7a0dc0e4abf269027693219a77d82ecafef895",
+        "sha256:2e6d19e22e74aaf4a7af5bd8d055a443eee5e5772e788090fa8e1a98ccc36eb8",
         "--model",
         "opus",
         "--output-format",
@@ -1003,7 +1003,7 @@
       "claude",
       [
         "-p",
-        "sha256:d5d1eaf20784da79cd72e98476d9c5148f624640e24f99d2a93541025ec67d9c",
+        "sha256:88e515e6f8f17cfd8f26690d8220f35c8fdececb1b2c25098948f170caf604db",
         "--model",
         "opus",
         "--output-format",
@@ -1182,7 +1182,7 @@
       "claude",
       [
         "-p",
-        "sha256:9f98a98aea66ee67797a0d497237dcb6997aa25ff786d4ba3394e54511c1ae75",
+        "sha256:2b49b147ce4b7551a22506a321dbc875308bf0ea4c4aa0aa171293ddccdb4155",
         "--model",
         "opus",
         "--output-format",
@@ -1221,7 +1221,7 @@
       "claude",
       [
         "-p",
-        "sha256:9f98a98aea66ee67797a0d497237dcb6997aa25ff786d4ba3394e54511c1ae75",
+        "sha256:2b49b147ce4b7551a22506a321dbc875308bf0ea4c4aa0aa171293ddccdb4155",
         "--model",
         "opus",
         "--output-format",
