@@ -47,7 +47,8 @@ description.
 
 A concrete input or state produces a wrong result, a crash, data loss, or a hang, and you can
 state that scenario. A missing test is never blocking; when the change alters behavior and
-nothing verifies it, it is `high` at most. Otherwise use `high` or lower.
+nothing verifies it, it is `high` at most. Otherwise use `high` or lower, except for a stated
+purpose or outcome the change fails, which the contract rates.
 
 ## Method
 
@@ -98,5 +99,11 @@ not conclude with no findings until you have done it.
 
 A defect found this way is a finding on that file, even though the diff does not touch it. The run
 records what you searched and opened.
+
+At every effort, when the diff changes behavior that other components observe (what a user or
+assistive technology is told, an event, a status, a return value or a stored field), open the callers
+and the code the changed lines feed into, and what already does the same job. Do this even when the
+diff is small. Example: a change adds `role="alert"` to an error paragraph; find what already shows
+that error (a toast, a live region) and every place that sets it.
 
 For each finding, write the failure scenario: inputs or state, then the wrong outcome.

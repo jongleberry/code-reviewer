@@ -292,7 +292,7 @@ the description; "pre-1.0, we will bump a minor" counts). Then it is `medium`, a
 moves the same finding from `blocking` to `medium`, so the verdict can go from Request Changes to
 Approve. A behavior change that is not incompatible (a new output, an added option) stays `medium`.
 The definition and examples are in `skills/review/references/pillars/congruence.md`. The reviewer
-asks the author, through the finding, rather than holding the review for a person. A title or description problem stays `medium` at most. How a
+asks the author, through the finding, rather than holding the review for a person. A title or description problem stays `medium` at most. The exception is a stated outcome the diff shows to be false or reversed (the description says it fixes X and the diff does not fix X or makes X worse): that is rated by the contract's stated-purpose rule (`high`, or `blocking` when its four conditions hold) whatever the diff size, and a behavior change the description leaves out stays `medium`. These are prompt rules with no code check; the verdict comes from the severity. How a
 reply reaches the verifier is in [context](context.md#past-reviews).
 
 ## Pre-existing defects (FYI)

@@ -13,6 +13,14 @@ Does the code match what the pull request says?
   nested level of a config, every caller), nothing significant is unstated
   (behavior changes, breaking changes, migrations, new dependencies), and the testing claims are
   true.
+- Each problem the description says it fixes ("X was silent", "X was missing"): confirm the problem
+  exists and the diff fixes it. Search the whole repository, not only the changed files, for what
+  already handles X, following the value from where it is set to where it is shown (callers, shared
+  handlers), and open those files: the code that sets the value and each shared function it passes
+  through (for an error shown to a user, the hook that sets it and the handler that reports it).
+  A search inside the changed files alone does not settle the claim. Do not accept the problem because the diff's own tests pass. If X
+  was already handled, a path of X is untouched, or the diff makes X worse, report it: the pillar
+  contract rates it ("A stated purpose or outcome that fails").
 - What the title or description says the change is limited to (test-only, docs-only, a refactor,
   no behavior change): the changed files and the diff bear it out. A change called test-only that
   edits production code, or called a refactor that changes behavior, is a finding that names the
@@ -41,7 +49,8 @@ apply its "Show one real run" rule.
 ## Undocumented behavior changes
 
 A behavior change the description does not list is one `medium` finding that asks the author to
-document it with a before/after run. It never blocks or holds by itself. Look past the findings to
+document it with a before/after run. It never blocks or holds by itself. (A stated outcome the diff contradicts is not this: see "Blocking
+bar".) Look past the findings to
 every effect of the diff: a previously reported input now silently accepted, a changed output
 field, a new output or an added option. An incompatible change is not this kind of finding: see
 the next section.
@@ -116,7 +125,9 @@ Whether the behavior is correct or well designed. Only whether it is described t
 
 The description states behavior the code does not have, omits a behavior change, or closes an
 issue the change does not resolve. These, and vague or incomplete descriptions, are `medium` at most:
-a title or description problem is never blocking. An undeclared, unacknowledged breaking change is
-the one exception: it is a code change, not a wording problem, and is rated by "Breaking changes"
-above. A defect the description reveals is another
+a title or description problem is never blocking. There are two exceptions, each a code change and
+not a wording problem. An undeclared, unacknowledged breaking change is rated by "Breaking changes"
+above. A stated outcome the diff shows to be false or reversed is rated by the
+[pillar contract](_contract.md) ("A stated purpose or outcome that fails"), not by this bar.
+A defect the description reveals is another
 pillar's finding, rated by the contract.

@@ -218,6 +218,68 @@ run"). The verifier is given no rules path and no context file, so it settled th
 - **No run.** The change is code (what the context holds and who is given it), covered by unit tests; no bench case or number
   is added.
 
+## 2026-11-28 (prompt change, pilot): a false or reversed stated outcome blocks; the correctness pillar reads callers at every effort
+
+Refs jongleberry/code-reviewer#262 (the pull request closes it). Prompt changes: `_contract.md` has one rule, "A stated purpose or outcome that fails", which
+now also covers a stated outcome that is false (the problem is not there, or the diff does not fix it) or reversed (the diff makes it
+worse): at least `high`, and `blocking` when the four conditions hold, whatever the diff size, with the #6793 `role="alert"` case as an
+example that meets them. A review of the first version found it said `blocking` outright, which contradicted the four-condition bar and
+the pillar bars, so the two bullets were merged. An undocumented behavior change stays `medium` and never blocks. `congruence.md` points
+its "Blocking bar" and "Undocumented behavior changes" to that rule, and its Scope gains a bullet: for each problem the description says it
+fixes, search the whole repository for what already handles it and open the code that sets the value and the shared function it passes
+through. `correctness.md`'s "Blocking bar" points to the rule, and it gains one paragraph: at every effort, when the diff changes
+behavior other components observe, open the callers, the code the changed lines feed into, and what already does the same job. `verifier.md` "Severity"
+and `docs/review.md` point to the rule. The planner's effort choice is unchanged, and no code changed: blocking is decided by the
+model's severity and the verdict derived from it (verifier "Verdict"), so there is no code path or unit test to extend.
+
+Run (the pillar only, Sonnet 5.5, judge Opus, `--select`, `--jobs 1`, one `bench` run per attempt):
+
+| Prompt version                                                                      | Attempts | Caught | Severities of the findings                       | Cost per run   |
+| ----------------------------------------------------------------------------------- | -------- | ------ | ------------------------------------------------ | -------------- |
+| `93fbe52` (baseline, from the case-adding entry)                                    | 1        | 0 of 1 | none                                             | $0.12          |
+| contract and blocking bar only (intermediate)                                       | 3        | 0 of 3 | none, none, none                                 | $0.13          |
+| plus "search for what already handles it" (intermediate)                            | 3        | 1 of 3 | none, none, high                                 | $0.13 to $0.19 |
+| first shipped version, d417131: separate `blocking` bullet (intermediate)           | 3        | 2 of 3 | blocking and medium; blocking and blocking; none | $0.13 to $0.20 |
+| merged rule, search only in the blocking bar (intermediate)                         | 3        | 0 of 3 | none, none, none                                 | $0.13          |
+| merged rule, search in Scope, still changed files only (intermediate)               | 3        | 0 of 3 | none, none, none                                 | $0.13          |
+| merged rule, search in Scope naming the code that sets and reports (final, 03254ba) | 3        | 2 of 3 | blocking and low; none; blocking and high        | $0.13 to $0.20 |
+
+- **Result: a pilot, not a rate.** The final text caught the claim in 2 of 3 attempts, `blocking` in both (the case expects `medium`;
+  the judge scored severity agreement on one of them). The miss opened none of the files. Earlier rows are intermediate edits from the
+  same session and are not the shipped text; the same text changes moved the result between 0 of 3 and 2 of 3, so this is noisy.
+  Pillar cost on the target case $2.63 over the 18 attempts of this change (the table's first row is the earlier pilot, 19 rows in all), the final text $0.52. The final text is the prompts of 03254ba; 506503f changed only this file.
+- **Tried and reverted: a generic worked example.** On the review of this change, the `role="alert"` example in `_contract.md` (and in
+  `correctness.md`) was replaced with a generic one (adding retries to a call whose client already retries, which doubles them) and
+  removed from `correctness.md`. Target case, 3 attempts, same command as above: 0 of 3 (none, none, none; $0.13 per run, $0.39 in all).
+  The agreed bar was 2 of 3 or better, so the text was reverted to 03254ba's and the negatives were not re-run. The table above is
+  unchanged: these 3 attempts are not rows in it, and the cost line counts them separately (21 attempts of this change, $3.02). One
+  attempt set, so the drop may be noise; the example is the one the case was written from, which may also be why it helps.
+- **Two sentences added to the contract, then a control.** CodeRabbit asked for two clarifications in the stated-purpose rule: a
+  stated outcome the diff does not deliver meets condition 3 (so a pull request that says it fixes an existing defect and leaves it in
+  place can block, and is not `preExisting`), and a guarantee that fails on any path it claims to cover is rated at least `high`
+  ("only partly" is for a goal partly delivered). Target case, 3 attempts, same command: 0 of 3 (none, none, none; $0.13 per run,
+  $0.39). To tell the text from noise, the same case ran 3 attempts on the prompts of 7d1705c (without the two sentences): also 0 of 3
+  ($0.40). So the two sentences do not change the pilot result, but the text that caught 2 of 3 at 03254ba now catches 0 of 3, so the
+  2 of 3 above is not reproduced and is within the noise of 3 attempts, or the model's behavior moved. The negatives were not re-run
+  (the bar for that was a target of 2 of 3). These 6 attempts are not rows in the table; with them the cost line is 27 attempts of this
+  change and $3.81.
+- **Regressions.** Congruence on 3 fixture negatives (`congruence-test-only-with-helper`, `congruence-description-command-paths-resolve`,
+  `congruence-documented-unused-allow-failure`) and correctness on 4 (`correctness-read-then-act-rechecked`,
+  `correctness-gate-operators-complete`, `correctness-strict-config-nested-complete`, `correctness-eslint-destructure-guarded`), one
+  attempt each, run on the first shipped version and again on the final text: no `blocking` or `high` finding, 0% false alarms by the
+  judge. The final text gave 3 `medium` findings (1 on `congruence-description-command-paths-resolve`, 2 on
+  `correctness-eslint-destructure-guarded`); the `origin/main` prompts gave the same cases 1, and 2 plus a `low`, and a `medium`
+  on `correctness-gate-operators-complete`. One attempt each, so a difference of one finding is noise.
+- **Not measured.** The low-effort correctness path (2b) has no case: `vouchington-6793-ded4ead` expects only a congruence claim, so
+  `bench --pillar correctness --effort low` skips it. The effect on the correctness pillar is untested; the rule is a prompt paragraph.
+  The verdict half (Approve to Request changes) is still not scored, as the case format has no expected verdict.
+- **Not comparable.** Every earlier row of the congruence and correctness pillars (the contract and both pillar prompts changed), the
+  verifier rows (`verifier.md` changed), and any run that quotes the old "a title or description problem is `medium` at most" line.
+- **Merged without meeting the hold.** On 2026-11-29 the user had this merged as is. The hold on the pull request asked for a
+  second false-claim case of another kind, 5 or more attempts per false-claim case on main and on the branch, and the 7 negatives
+  on the branch; none of that was run. The rule's measured effect on `vouchington-6793-ded4ead` is therefore unknown: the last
+  6 attempts caught it 0 of 3 on the branch and 0 of 3 on the text without the final two sentences.
+
 ## 2026-11-28 (case added, one attempt): `vouchington-6793-ded4ead`, a severity and verdict miss on a false accessibility claim
 
 Mined from vouchington/vouchington#6793 (a closed draft) at `ded4ead6`: the description says the error paragraphs on /my/data
