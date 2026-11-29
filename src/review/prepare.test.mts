@@ -164,12 +164,12 @@ describe('prepareReview', () => {
     expect(JSON.parse(read('plan.json'))).toMatchObject({ mode: 'light', effort: 'low' })
   })
 
-  it('plans a skip for a lockfile-only Dependabot pull request and a review when forced', async () => {
+  it('plans an approval for a lockfile-only Dependabot pull request and a review when forced', async () => {
     const author = { login: 'dependabot[bot]', __typename: 'Bot' }
-    const skipIo = fakeIo({ author, paths: ['pnpm-lock.yaml'] })
-    const skipped = await prepareReview(skipIo, { out })
-    expect(skipped.mode).toBe('skip')
-    expect(JSON.parse(read('plan.json'))).toMatchObject({ mode: 'skip', pillars: [] })
+    const approveIo = fakeIo({ author, paths: ['pnpm-lock.yaml'] })
+    const approved = await prepareReview(approveIo, { out })
+    expect(approved.mode).toBe('approve')
+    expect(JSON.parse(read('plan.json'))).toMatchObject({ mode: 'approve', pillars: [] })
     const forced = await prepareReview(fakeIo({ author, paths: ['pnpm-lock.yaml'] }), {
       out,
       requested: 'high',

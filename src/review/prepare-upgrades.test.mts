@@ -52,10 +52,10 @@ describe('prepareReview and dependency upgrades', () => {
     expect(runDir(out, null).hasUpgrades).toBe(true)
   })
 
-  it('still skips that pull request, and fetches nothing, while the setting is off', async () => {
+  it('still approves that pull request, and fetches nothing, while the setting is off', async () => {
     const { io, registry } = dependabotIo(['pnpm-lock.yaml'])
     const summary = await prepareReview(io, { out, tree: '/tree' })
-    expect(summary.mode).toBe('skip')
+    expect(summary.mode).toBe('approve')
     expect(registry.asked).toEqual([])
     expect(existsSync(join(out, 'upgrades'))).toBe(false)
     expect(runDir(out, null).hasUpgrades).toBe(false)

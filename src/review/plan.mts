@@ -139,12 +139,13 @@ export function planReview(input: PlanInput): ReviewPlan {
     reasons.push(`SQL detection was skipped because ${sqlSkipped}.`)
   }
   const { mode, effort, sinceSha } = choice
-  if (choice.skipReason !== undefined) {
-    const reason = choice.skipReason
+  if (choice.mode === 'skip' || choice.mode === 'approve') {
+    // Only a skip has a reason for the whole pull request; an approval lists no skipped step as one.
+    const reason = choice.skipReason ?? 'Approved without a model review.'
     return {
       upToDate,
       mode,
-      skipReason: reason,
+      ...(choice.skipReason === undefined ? {} : { skipReason: choice.skipReason }),
       effort,
       sinceSha,
       pillars: [],

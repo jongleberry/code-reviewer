@@ -55,10 +55,10 @@ describe('planReview author rules', () => {
     expect(result.reasons).toContain(SUSPENDED)
   })
 
-  it('does not skip a lockfile-only pull request once someone else pushed', () => {
+  it('does not approve a lockfile-only pull request once someone else pushed', () => {
     const lockfiles = { paths: ['pnpm-lock.yaml'] }
-    expect(plan(lockfiles).mode).toBe('skip')
-    expect(plan({ ...lockfiles, authorSuspended: SUSPENDED }).mode).not.toBe('skip')
+    expect(plan(lockfiles).mode).toBe('approve')
+    expect(plan({ ...lockfiles, authorSuspended: SUSPENDED }).mode).not.toBe('approve')
   })
 
   it('never reviews a skip-rule author, and lets --effort force a review', () => {
@@ -85,6 +85,6 @@ describe('planReview author rules', () => {
 
   it('lets a configured rule override the built-in Dependabot rule', () => {
     const light = values([{ login: 'dependabot', review: 'light' }])
-    expect(plan({ values: light, paths: ['pnpm-lock.yaml'] }).mode).toBe('skip')
+    expect(plan({ values: light, paths: ['pnpm-lock.yaml'] }).mode).toBe('approve')
   })
 })

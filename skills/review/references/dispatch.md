@@ -6,13 +6,13 @@ page documents the rules so a human can audit or change them (change the code wi
 
 ## Mode and effort
 
-`plan.json` carries a `mode` (`skip`, `light`, `full`) and an `effort` (`low`, `medium`, `high`).
+`plan.json` carries a `mode` (`skip`, `approve`, `light`, `full`) and an `effort` (`low`, `medium`, `high`).
 Light is `low`; full is `high`, or the requested `medium`. The first rule that matches wins:
 
 | Order | Rule                                                                                                                                 | Mode            | Effort       |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ------------ |
 | 1     | `--effort medium` or `--effort high` is given                                                                                        | full            | as requested |
-| 2     | Dependabot author and every changed file is a lockfile (and no `--effort`)                                                           | skip            | low          |
+| 2     | Dependabot author and every changed file is a lockfile (and no `--effort`)                                                           | approve         | low          |
 | 3     | An earlier review exists and none of the escalations below applies                                                                   | light follow-up | low          |
 | 3a    | An earlier review exists and the push since it is `base-merges-only` or `rebase-same-change`                                         | light push      | low          |
 | 3b    | No posted review, but this machine finished one it never posted, and the push since it is `base-merges-only` or `rebase-same-change` | light push      | low          |
@@ -37,11 +37,13 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
   are not security triggers (`package.json`, `Cargo.toml`, `go.mod`, `pyproject.toml`,
   `requirements*.txt`, `Gemfile`, `*.csproj`, `Package.swift`); any other trigger path still adds
   the security pillar.
-- A Dependabot pull request that changes only lockfiles is skipped, unless `prepare` staged
-  `upgrades/INDEX.md` (the `upgrades` setting is on and a changed package is auth or security or a
-  pre-1.0 minor); it is then reviewed light.
-- A skip plan has no pillars and a `skipReason`; do not review. With `--effort` (any value) a skip
-  case is reviewed instead.
+- A Dependabot pull request that changes only lockfiles is approved without a model review, unless
+  `prepare` staged `upgrades/INDEX.md` (the `upgrades` setting is on and a changed package is auth
+  or security or a pre-1.0 minor); it is then reviewed light.
+- An approve plan has no pillars; `review` writes a `review.json` with no findings, which `post`
+  sends as an Approve. The `skip` author rule (`plan.authors`) still gives a skip plan with no
+  pillars and a `skipReason`; do not review. With `--effort` (any value) a skip or approve case is
+  reviewed instead.
 - Escalations of a follow-up to full: the last reviewed SHA
   is not an ancestor of the head (force-push or rebase), the diff since it is too large to list, or
   the new commits change more than half of the pull request's lines.

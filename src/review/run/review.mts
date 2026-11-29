@@ -9,6 +9,7 @@ import { writeReportFiles } from './report-file.mts'
 import { applyApprovalCheck } from './approval-check.mts'
 import { approvalCheckInput } from './approval-check-prompt.mts'
 import { failureSummary } from './failure-summary.mts'
+import { approveReview } from './review-approve.mts'
 import { skipReview } from './review-skip.mts'
 import { buildAnalysis } from './analysis-prompt.mts'
 import { applyEvidence } from './evidence-step.mts'
@@ -40,7 +41,6 @@ import {
   type ReviewSteps,
 } from './review-support.mts'
 export type { ReviewOptions, ReviewResult, ReviewSteps }
-
 async function review(
   steps: ReviewSteps,
   options: ReviewOptions,
@@ -53,6 +53,7 @@ async function review(
   const base = { repo: options.repo, pr: options.pr, title, headSha, effort: plan.effort }
   const { mode } = plan
   if (mode === 'skip') return skipReview(steps, plan, { ...base, mode }, out, closed, options.focus)
+  if (mode === 'approve') return approveReview(steps, plan, { ...base, mode }, out, options.focus)
   const { settings, skills, installs } = await loadRulePlugins(steps)
   const web = webReferences(steps.references, steps.webReferences)
   const models = withReferenceDomains(steps.models ?? DEFAULT_STEP_MODELS, web)

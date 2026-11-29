@@ -202,40 +202,45 @@ describe('planReview follow-ups', () => {
 describe('planReview skip', () => {
   const dependabot = { authorLogin: 'dependabot[bot]', authorIsBot: true }
 
-  it('skips a Dependabot pull request that changes only lockfiles', () => {
+  it('approves a Dependabot pull request that changes only lockfiles, without a skip reason', () => {
     const result = plan({ ...dependabot, paths: ['pnpm-lock.yaml', 'apps/a/Cargo.lock'] })
-    expect(result).toMatchObject({ mode: 'skip', effort: 'low', sinceSha: null, pillars: [] })
-    expect(result.skipReason).toBe(
-      'Dependabot pull request that changes only lockfiles: no review.',
-    )
-    expect(result.reasons).toEqual([result.skipReason])
+    expect(result).toMatchObject({ mode: 'approve', effort: 'low', sinceSha: null, pillars: [] })
+    expect(result.skipReason).toBeUndefined()
+    expect(result.reasons).toEqual([
+      'Dependabot pull request that changes only lockfiles: approved without a review.',
+    ])
     expect(result.skipped).toHaveLength(6)
-    expect(result.skipped.every((s) => s.reason === result.skipReason)).toBe(true)
+  })
+
+  it('reviews a lockfile-only Dependabot pull request that has upgrades worth a look', () => {
+    const result = plan({ ...dependabot, paths: ['pnpm-lock.yaml'], upgrades: true })
+    expect(result.mode).toBe('light')
+    expect(result.skipReason).toBeUndefined()
   })
 
   it.each(['dependabot[bot]', 'app/dependabot'])('recognizes the login %s', (authorLogin) => {
-    expect(plan({ authorLogin, paths: ['yarn.lock'] }).mode).toBe('skip')
+    expect(plan({ authorLogin, paths: ['yarn.lock'] }).mode).toBe('approve')
   })
 
   it('recognizes the bare login only for a bot account', () => {
     expect(plan({ authorLogin: 'dependabot', authorIsBot: true, paths: ['go.sum'] }).mode).toBe(
-      'skip',
+      'approve',
     )
-    expect(plan({ authorLogin: 'dependabot', paths: ['go.sum'] }).mode).not.toBe('skip')
+    expect(plan({ authorLogin: 'dependabot', paths: ['go.sum'] }).mode).not.toBe('approve')
   })
 
-  it('does not skip other authors, mixed paths, or an empty file list', () => {
-    expect(plan({ authorLogin: 'dev', paths: ['yarn.lock'] }).mode).not.toBe('skip')
-    expect(plan({ authorLogin: null, paths: ['yarn.lock'] }).mode).not.toBe('skip')
+  it('does not approve other authors, mixed paths, or an empty file list', () => {
+    expect(plan({ authorLogin: 'dev', paths: ['yarn.lock'] }).mode).not.toBe('approve')
+    expect(plan({ authorLogin: null, paths: ['yarn.lock'] }).mode).not.toBe('approve')
     expect(plan({ ...dependabot, paths: ['yarn.lock', 'src/a.ts'] }).mode).toBe('light')
     expect(plan({ ...dependabot, paths: [] }).mode).toBe('light')
   })
 
   it.each(['medium', 'high', 'low'] as const)(
-    'reviews a skip case when --effort %s is given',
+    'reviews a lockfile-only case when --effort %s is given',
     (requested) => {
       const result = plan({ ...dependabot, paths: ['yarn.lock'], requested })
-      expect(result.mode).not.toBe('skip')
+      expect(result.mode).not.toBe('approve')
       expect(result.skipReason).toBeUndefined()
       expect(result.reasons[0]).toBe(
         `Dependabot lockfile-only pull request: --effort ${requested} forces a review.`,
@@ -244,13 +249,24 @@ describe('planReview skip', () => {
     },
   )
 
-  it('marks a skipped head that was already reviewed as up to date', () => {
+  it('marks an approved head that was already reviewed as up to date', () => {
     const result = plan({
       ...dependabot,
       paths: ['yarn.lock'],
       context: context({ reviewedSha: HEAD }),
     })
-    expect(result).toMatchObject({ mode: 'skip', upToDate: true })
+    expect(result).toMatchObject({ mode: 'approve', upToDate: true })
+  })
+
+  it('reviews the new commits of a pull request approved as lockfile-only once code is pushed', () => {
+    const approved = context({ reviewedSha: 'a'.repeat(40), verdict: 'Approve', effort: 'low' })
+    const code = ['pnpm-lock.yaml', 'src/a.ts']
+    const since = { status: 'ahead' as const, lines: 5, paths: ['src/a.ts'], truncated: false }
+    const result = plan({ ...dependabot, paths: code, context: approved, since })
+    expect(result).toMatchObject({ mode: 'light', sinceSha: 'a'.repeat(40) })
+    expect(result.pillars.length).toBeGreaterThan(0)
+    const again = plan({ ...dependabot, paths: ['pnpm-lock.yaml'], context: approved })
+    expect(again.mode).toBe('approve')
   })
 })
 
@@ -426,8 +442,8 @@ describe('configured plan values', () => {
     const authors: AuthorRule[] = [{ login: 'Renovate[bot]', review: 'light' }]
     const lockfiles = { paths: ['pnpm-lock.yaml'], values: values({ authors }) }
     const result = plan({ ...lockfiles, authorLogin: 'app/renovate', authorIsBot: true })
-    expect(result).toMatchObject({ mode: 'skip' })
-    expect(plan({ ...lockfiles, authorLogin: 'someone-else' }).mode).not.toBe('skip')
+    expect(result).toMatchObject({ mode: 'approve' })
+    expect(plan({ ...lockfiles, authorLogin: 'someone-else' }).mode).not.toBe('approve')
     expect(plan({ authorLogin: 'renovate' }).mode).toBe('full')
     const light = plan({ authorLogin: 'renovate', values: values({ authors }) })
     expect(light).toMatchObject({
