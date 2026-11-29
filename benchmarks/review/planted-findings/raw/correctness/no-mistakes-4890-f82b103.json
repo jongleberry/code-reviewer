@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "pillar": "congruence",
+      "severity": "blocking",
+      "title": "Callbacks that only return closures now fail lint",
+      "body": "The new call-site check scans nested function bodies and reports their queries as work performed by the mapped callback. A callback that only returns a closure for later execution now raises `unboundedFanout`, even though the batch starts no queries. This turns a previously passing input into an ESLint error for consumers who already enable the rule. Fix the false positive, or declare and explain the compatibility change if it is intentional.",
+      "path": "packages/eslint-plugin-no-mistakes/src/rules/postgres-no-unbounded-query-fanout.js",
+      "line": 79,
+      "side": "RIGHT",
+      "fix": "With `write` imported from the configured executor module, define `function batch(items, update) { return Promise.all(items.map(update)); }` and lint `batch(ids, id => () => write(sql, [id]))`. The base sees only the unmapped executor parameter and emits no diagnostic. The head walks into the returned closure and reports `unboundedFanout` at `batch`. Limit the new analysis to work invoked by the supplied callback.",
+      "prevent": "Add fixture coverage that distinguishes immediately invoked executor code from closures returned for later execution."
+    }
+  ]
+}

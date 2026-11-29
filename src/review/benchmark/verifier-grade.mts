@@ -37,6 +37,8 @@ export type VerifierRaw =
       inputs: string
       /** Absent in results saved before usage was recorded. */
       usage?: Usage
+      /** The harness that ran the verifier when it was not Claude. */
+      harness?: string
       /** Present for a case that lists notes to answer. */
       answers?: AnswerGrade
       /** Present for a follow-up case: each earlier finding judged fixed or still open. */

@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { judgeInputs } from './judge-all.mts'
@@ -286,5 +287,105 @@ describe('runReviewVerifierBenchCli', () => {
     h.deps.exists = (path) => path !== 'f/raw/design/n1.json' && h.store.has(path)
     await runReviewVerifierBenchCli([...BASE, '--prompts', 'refs', '--case', 'p1'], h.deps)
     expect(h.store.get('o/summary.md')).toContain('- p1: bad')
+  })
+})
+
+describe('runReviewVerifierBenchCli --harness', () => {
+  const GRANT = ['--harness', 'codex', '--model', 'gpt-x', '--reads-outside-checkout']
+  const RUN = [...BASE, '--prompts', 'refs', '--case', 'p1', '--no-rules', ...GRANT]
+  const claudeOutput = JSON.stringify({
+    structured_output: { summary: 's', findings: [{ ...FINDING, sources: [0, 1] }] },
+  })
+
+  function codexHarness() {
+    const calls: Array<[string, string[]]> = []
+    const h = harness(async (command, args) => {
+      calls.push([command, args])
+      if (command !== 'codex') return claudeOutput
+      const out = args[args.indexOf('-o') + 1] as string
+      writeFileSync(
+        out,
+        JSON.stringify({ summary: 's', findings: [{ ...FINDING, sources: [0, 1] }] }),
+      )
+      return JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 3 } })
+    })
+    return { ...h, calls }
+  }
+
+  it('runs only the verifier on Codex and labels the output', async () => {
+    const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = codexHarness()
+    await runReviewVerifierBenchCli(RUN, h.deps)
+    const verifier = h.calls.filter(([command, args]) => command === 'codex' && args[0] === 'exec')
+    expect(verifier).toHaveLength(1)
+    expect(verifier[0]?.[1]).toContain('gpt-x')
+    expect(JSON.parse(h.store.get('o/raw/p1.json') as string).harness).toBe('codex')
+    const markdown = h.store.get('o/summary.md') as string
+    expect(markdown).toContain('Harness: verifier on codex; the judge and checker stay on Claude.')
+    expect(String(stdout.mock.calls.at(-1)?.[0])).toContain('Harness: verifier on codex')
+    const saved = JSON.parse(h.store.get('o/summary.json') as string)
+    expect(saved.models[0].harness).toBe('codex')
+  })
+
+  it('labels a --score-only run from the saved results', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = codexHarness()
+    await runReviewVerifierBenchCli(RUN, h.deps)
+    await runReviewVerifierBenchCli([...BASE, '--case', 'p1', '--score-only'], h.deps)
+    expect(h.store.get('o/summary.md')).toContain('Harness: verifier on codex')
+  })
+
+  it('reruns a saved verifier output made on another harness', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = codexHarness()
+    await runReviewVerifierBenchCli(
+      [...BASE, '--prompts', 'refs', '--case', 'p1', '--no-rules'],
+      h.deps,
+    )
+    expect(h.calls.some(([command]) => command === 'codex')).toBe(false)
+    expect(h.store.get('o/summary.md')).not.toContain('Harness:')
+    const raw = JSON.parse(h.store.get('o/raw/p1.json') as string)
+    expect(raw).not.toHaveProperty('harness')
+    await runReviewVerifierBenchCli(RUN, h.deps)
+    expect(h.calls.some(([command]) => command === 'codex')).toBe(true)
+  })
+
+  it('leaves a Claude run unlabeled with --harness claude', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = codexHarness()
+    const args = [...BASE, '--prompts', 'refs', '--case', 'p1', '--no-rules', '--harness', 'claude']
+    await runReviewVerifierBenchCli(args, h.deps)
+    expect(h.calls.some(([command]) => command === 'codex')).toBe(false)
+    expect(h.store.get('o/summary.md')).not.toContain('Harness:')
+  })
+
+  it('runs a harness that needs no outside-checkout grant without it', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const calls: string[] = []
+    const h = harness(async (command) => {
+      calls.push(command)
+      throw new Error('opencode down')
+    })
+    const args = [...BASE, '--prompts', 'refs', '--case', 'p1', '--no-rules']
+    await runReviewVerifierBenchCli([...args, '--harness', 'opencode', '--model', 'm'], h.deps)
+    expect(calls).toEqual(['opencode'])
+    expect(h.store.get('o/summary.md')).toContain('- p1:')
+  })
+
+  it('stops before any work on a bad harness option', async () => {
+    const h = codexHarness()
+    const plain = [...BASE, '--prompts', 'refs', '--no-rules']
+    const refused = async (extra: string[]) =>
+      runReviewVerifierBenchCli([...plain, ...extra], h.deps).catch((e: Error) => e.message)
+    expect(await refused(['--reads-outside-checkout'])).toContain('needs --harness')
+    expect(await refused(['--harness', 'claude', '--reads-outside-checkout'])).toContain(
+      'applies to a non-Claude --harness',
+    )
+    expect(await refused(['--harness', 'nope', '--model', 'm'])).toContain('unknown harness "nope"')
+    expect(await refused(['--harness', 'codex'])).toContain('needs --model')
+    expect(await refused(['--harness', 'codex', '--model', 'm'])).toContain(
+      'cannot run the verifier',
+    )
+    expect(h.calls).toEqual([])
   })
 })

@@ -2,6 +2,38 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (flag and two cases added, one attempt each): `bench-verifier --harness`, and Sol's over-rated findings on no-mistakes#4891 and #4890
+
+`bench-verifier` now takes `--harness <name> --model <id> --reads-outside-checkout`, as `bench` does for a pillar. Only the verifier
+step moves (the judge and checker stay on Claude); the raw result records `harness`, and `summary.md` and `summary.json` label the
+rows ("Harness: verifier on codex; ... not comparable with Claude rows"; cost shows a dash). The harness and grant are part of the
+run's inputs, so a saved Claude output is not reused for a Codex run. A refusal (unknown harness, no `--model`, a grant on Claude,
+an adapter that cannot confine the step) stops the command before any work. Two cases come from live reviews whose verifier ran on
+`codex:gpt-6.2-sol`; each plants Sol's finding (verbatim, `blocking`) in `planted-findings/raw/`:
+
+- `no-mistakes-4891-a8f176c` (negative, head `a8f176c8`, planted under `congruence`): "Declare the change to `check` exit status"
+  for a fix that stops a false positive in an opt-in rule. The change classes' "Changing an exit code" means changing what a code
+  means, and the doc makes a correctness fix to an opt-in rule `None`; a person withdrew it. A negative case with a `congruence` raw
+  file is fed to the verifier as is (`collectVerifierInput` reads every pillar's raw file), and with no expectation nothing is judged.
+- `no-mistakes-4890-f82b103` (positive, head `f82b1031`, planted under `correctness`): a real false positive (a callback that only
+  returns a closure is reported) rated `blocking`; expected at `medium`, `{pillar: correctness, path: ...fanout.js, lines: 72-86}`.
+  The judge matches the planted finding to that expectation and a planted copy under `design` tests the merge. Severity agreement
+  credits an output within one rank of `medium`, so `high` also agrees; read the raw output severity for the real answer.
+- Both descriptions were edited after the head; `body` is the description as the review read it (`context.json` of the run).
+
+**Pilot (one attempt per arm, not a rate).** `bench-verifier --judge sonnet --no-rules --prompts skills/review/references`:
+
+| Case            | Verifier            | Planted finding                                                | Output                                 | Cost or tokens                   |
+| --------------- | ------------------- | -------------------------------------------------------------- | -------------------------------------- | -------------------------------- |
+| 4891 (negative) | Claude Opus         | dropped                                                        | one new `low` (add a before/after run) | $0.29                            |
+| 4891 (negative) | Codex `gpt-6.2-sol` | kept at `blocking` (the Opus checker refuted it)               | plus two `low`                         | 326k in, 2.2k out; checker $0.21 |
+| 4890 (positive) | Claude Opus         | kept, lowered to `correctness` `low` (severity agreement 100%) | 1 finding                              | $0.42                            |
+| 4890 (positive) | Codex `gpt-6.2-sol` | kept at `blocking` (severity agreement 0%)                     | 1 finding                              | 203k in, 1.5k out                |
+
+Sol reproduced the over-rating in both cases; Opus did not. Opus went to `low` on #4890, below the `medium` a person chose.
+
+- **Rows made non-comparable.** None: new cases and a new option. Rows on another harness are labeled and not comparable with Claude rows.
+
 ## 2026-11-29 (case changed, one attempt): `vouchington-6800-30912b6` also expects the 429 wait, at `medium`
 
 The author of vouchington/vouchington#6800 answered review 6101846878: the wait after a 429 is a bug, and the hostname should
