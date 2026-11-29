@@ -65,10 +65,13 @@ describe('createGhPrepareIo diff', () => {
 })
 
 describe('parseNumstat', () => {
-  it('keeps a tab inside a path and reads a rename from its own records', () => {
-    expect(parseNumstat('1\t2\tsrc/a\tb.ts\0' + '3\t0\t\0old.ts\0new.ts\0')).toEqual([
+  it('keeps a tab inside a path, reads a rename from its own records, and counts a binary file as 0', () => {
+    expect(
+      parseNumstat('1\t2\tsrc/a\tb.ts\0' + '3\t0\t\0old.ts\0new.ts\0' + '-\t-\timage.png\0'),
+    ).toEqual([
       { path: 'src/a\tb.ts', lines: 3 },
       { path: 'new.ts', lines: 3, renamed: true },
+      { path: 'image.png', lines: 0 },
     ])
   })
 })
