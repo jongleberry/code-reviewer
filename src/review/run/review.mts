@@ -61,7 +61,7 @@ async function review(
   const context = await buildReviewContext({ steps, options, prepared, installs, skillChoice })
   const run = runDir(out, plan.sinceSha, steps.rulePlugins)
   const analysis = steps.analysis && (await buildAnalysis(await steps.analysis()))
-  const harness = { tree, settings, models, exec: steps.exec }
+  const harness = { tree, settings, models, exec: steps.exec, headSha }
   const { results, judged, focus, droppedTargets, extraPillars } = await runPillarsAndFocus(
     {
       pillars: plan.pillars,
@@ -125,7 +125,6 @@ async function review(
     title,
     pullRequestSummary: output.pullRequestSummary,
     findings: second.findings,
-    headSha,
     mode,
     ...harness,
   })
