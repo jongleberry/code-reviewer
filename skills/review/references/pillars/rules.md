@@ -48,8 +48,8 @@ Other severities:
 
 - A shared skill's MUST NOT, or a dependency's mandatory rule for callers, broken without a stated
   reason: `high` (`blocking` only when the effect alone meets the contract's blocking conditions, such as data loss).
-- A SHOULD NOT without a stated reason, style preferences, and "should" guidance: `medium` or
-  `low`.
+- A SHOULD NOT without a stated reason, or "should" guidance: `medium` or `low`. A style
+  preference no rule states (how prose wraps, word choice) is not a finding.
 
 ## Method
 

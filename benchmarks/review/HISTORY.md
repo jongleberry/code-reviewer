@@ -2,6 +2,37 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (prompt change and case added, two attempts per arm): a style preference no rule states is not a finding
+
+A live review of no-mistakes#4905 at `4dc5406` kept a `low` rules finding that a rule doc paragraph "is rewrapped unevenly"
+(`docs/rules/queue-no-enqueue-in-transaction.md:46-47`). The rules pillar cited "the documentation skill" for docs being easy to
+read and diff. No rule states it: `ratchet-workflows:documentation` says nothing about wrapping, nor does the repository's
+`AGENTS.md`, and CI formats only `packages/`, so it is not CI-verifiable either. Two prompts disagreed: `_contract.md` says
+"style preferences ... are not findings", while `rules.md` rated "style preferences" `medium` or `low`. Now:
+
+- `_contract.md`: a finding that cites a rule quotes the words that state it; when the cited rule does not say what the finding
+  asks, it is a style preference and is dropped.
+- `rules.md`: style preferences are out of the `medium`/`low` line; one no rule states is not a finding.
+
+New negative case `no-mistakes-4905-4dc5406`, with the pillar's finding planted under `planted-findings/raw/rules/`.
+
+`bench-verifier --model opus --judge sonnet`; "Before" is `--prompts` from `origin/main` at `d9b1c0d`:
+
+| Case                                       | Rules        | Before (main)                   | After                 |
+| ------------------------------------------ | ------------ | ------------------------------- | --------------------- |
+| `no-mistakes-4905-4dc5406` (negative)      | `--no-rules` | wrap finding kept `low`, 2 of 2 | dropped, 2 of 2       |
+| `vouchington-clients-38` (guard, `medium`) | staged       | kept `medium`, 2 of 2           | kept `medium`, 2 of 2 |
+
+- **Guard.** `vouchington-clients-38` has no planted file in the repository; the run planted its expected claim as a rules
+  finding that names `ratchet-github:dependabot` without quoting it, to check the new clause does not drop a real rule finding
+  for a missing quote. A first guard run with `--no-rules` dropped it on both prompts ("no package-family policy exists in the
+  tree"), so it measures nothing without the skill staged.
+- **Side findings.** On #4905 the verifier also raised a `low` congruence finding (the "Maintenance" change class versus new
+  reports) in 3 of 4 attempts on either prompt; it is not part of the case.
+- **Not covered.** The rules pillar itself was not run on #4905; only the verifier was.
+- **Cost.** Opus about $4.70 for 12 case attempts (judge not counted), $1.26 of it the guard run that measured nothing.
+- **Rows made non-comparable.** Every row: `_contract.md` is read by every pillar and the verifier.
+
 ## 2026-11-29 (prompt change, two attempts per arm): a false positive or a fixed wrong report is not a breaking change
 
 Both of Sol's `blocking` over-ratings in the entry below went through `congruence.md`'s breaking-change list, which Sol read

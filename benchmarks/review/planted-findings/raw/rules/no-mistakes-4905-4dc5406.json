@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "rules",
+      "severity": "low",
+      "title": "Docs paragraph rewrapped mid-sentence",
+      "body": "The new text in the rule doc breaks lines unevenly: \"An untyped or\" sits alone on its own line, and the next line runs long. The paragraph also ends up in a different shape from the surrounding wrapped prose. Per the documentation skill, a doc should be easy to read and diff. Rewrap the paragraph consistently.",
+      "path": "docs/rules/queue-no-enqueue-in-transaction.md",
+      "line": 46,
+      "side": "RIGHT"
+    }
+  ]
+}
