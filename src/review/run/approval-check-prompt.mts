@@ -70,7 +70,7 @@ export function buildApprovalCheckPrompt(input: ApprovalCheckInput): string {
   return [
     input.prompt.trim(),
     '## This run',
-    'This is a headless run. Do not post anything, run commands, dispatch subagents, or write files.',
+    'This is a headless run. Do not post anything, dispatch subagents, or write files, and run no command that changes anything (a command that only reads files is fine).',
     'Return the result as JSON. The working directory is a checkout of the pull request head. The run',
     'directory files:',
     runFileLines(run).join('\n'),

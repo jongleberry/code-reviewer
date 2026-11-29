@@ -249,4 +249,100 @@ describe('codex classifyFailure', () => {
   it.each([new Error('boom'), 'text'])('leaves %j as other', (error) => {
     expect(harness.classifyFailure(error)).toStrictEqual({ kind: 'other' })
   })
+
+  describe('commands', () => {
+    const command = (cmd: string, code: number, output: string) =>
+      JSON.stringify({
+        type: 'item.completed',
+        item: {
+          id: 'i',
+          type: 'command_execution',
+          command: cmd,
+          aggregated_output: output,
+          exit_code: code,
+        },
+      })
+    const stdout = [
+      command('/bin/bash -lc "sed -n 1,9p src/a.ts"', 0, 'x'),
+      command("/bin/bash -lc 'rg -n foo src'", 0, 'src/a.ts:1:foo'),
+      command('/bin/bash -lc "sed -n 1,9p src/a.ts"', 0, 'x'),
+      command('/bin/bash -lc "git show main:src/a.ts"', 128, 'fatal: not a git repository'),
+      fixture('codex-ok.jsonl'),
+    ].join('\n')
+
+    it('lists distinct reads and searches only for a transcript step', async () => {
+      const on = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', stdout))
+      expect(on.reads).toStrictEqual(['sed -n 1,9p src/a.ts', 'git show main:src/a.ts'])
+      expect(on.searches).toStrictEqual(['rg -n foo src'])
+      const off = await harness.run(request(), fakeExec('{"answer":4}', stdout))
+      expect([off.reads, off.searches]).toStrictEqual([[], []])
+    })
+
+    it('shows the failed command and its output for a rejected answer', async () => {
+      const failure = await harness
+        .run(request(), fakeExec('not json', stdout))
+        .catch((error: unknown) => error)
+      expect(harness.describeFailure?.(failure).message).toBe(
+        'Step did not reply with JSON.\nFailed commands:\nexit 128: git show main:src/a.ts -> fatal: not a git repository',
+      )
+    })
+
+    it('shows the failed command beside a provider error', async () => {
+      const errored = [stdout, fixture('codex-error.jsonl')].join('\n')
+      const failure = await harness.run(request(), fakeExec('', errored)).catch((e: unknown) => e)
+      expect(harness.describeFailure?.(failure).message).toBe(
+        'Step failed: You have hit your usage limit.\nFailed commands:\nexit 128: git show main:src/a.ts -> fatal: not a git repository',
+      )
+    })
+
+    it('classifies on the provider text, not on a failed command that names 429', async () => {
+      const named = [
+        command('/bin/bash -lc "git show HEAD:src/429.ts"', 128, 'fatal: 401 unauthorized path'),
+        fixture('codex-ok.jsonl'),
+      ].join('\n')
+      const failure = await harness.run(request(), fakeExec('not json', named)).catch((e) => e)
+      expect(harness.classifyFailure(failure)).toStrictEqual({ kind: 'other' })
+      expect(harness.describeFailure?.(failure).message).toContain('src/429.ts')
+    })
+
+    it('ignores malformed command items and keeps odd ones', async () => {
+      const raw = (item: object) => JSON.stringify({ type: 'item.completed', item })
+      const odd = [
+        raw({ type: 'command_execution', command: 7 }),
+        raw({ type: 'agent_message', command: 'ls' }),
+        raw({
+          type: 'command_execution',
+          command: 'cat a.ts',
+          exit_code: 'x',
+          aggregated_output: 1,
+        }),
+        raw({ type: 'command_execution', command: "bash -lc 'ls src'" }),
+        raw({ type: 'command_execution', command: 'sh -c cat b.ts', exit_code: 0 }),
+        raw({ type: 'command_execution', command: 'false', exit_code: 1, aggregated_output: '' }),
+        raw({
+          type: 'command_execution',
+          command: 'cat big',
+          exit_code: 2,
+          aggregated_output: `${'x'.repeat(400)}\nend`,
+        }),
+        JSON.stringify({ type: 'item.completed' }),
+        fixture('codex-ok.jsonl'),
+      ].join('\n')
+      const result = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', odd))
+      expect(result.reads).toStrictEqual(['cat a.ts', 'cat b.ts', 'false', 'cat big'])
+      expect(result.searches).toStrictEqual(['ls src'])
+      const failure = await harness.run(request(), fakeExec('no', odd)).catch((e: unknown) => e)
+      expect(harness.describeFailure?.(failure).message).toBe(
+        `Step did not reply with JSON.\nFailed commands:\nexit 1: false\nexit 2: cat big -> ${'x'.repeat(300)}...`,
+      )
+    })
+
+    it('keeps the failed command when the process exits non-zero', async () => {
+      const exec = vi.fn(async () => {
+        throw new ExecError('codex exited 1', 1, stdout, new Error('x'))
+      })
+      const failure = await harness.run(request(), exec).catch((error: unknown) => error)
+      expect(harness.describeFailure?.(failure).message).toContain('exit 128: git show')
+    })
+  })
 })

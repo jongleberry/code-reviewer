@@ -90,7 +90,7 @@ export function buildVerifierRunPrompt(input: VerifierInput): string {
     input.verifierPrompt.trim(),
     ...referencesBlock(input.web),
     '## This run',
-    'This is a headless run. Do not post anything, run commands, dispatch subagents, or write files:',
+    'This is a headless run. Do not post anything, dispatch subagents, or write files, and run no command that changes anything (a command that only reads files is fine):',
     'the Output section above is handled by the caller. Return the verified findings and the summary',
     'as JSON instead. Every output finding lists `sources`: the input indexes it confirms or merges',
     '(empty for a new congruence finding). Omit rejected findings, and list each input finding you',

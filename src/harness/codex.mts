@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
-import { codexUsage, describeCodexFailure, readCodexAnswer } from './codex-output.mts'
+import { codexTools, codexUsage, describeCodexFailure, readCodexAnswer } from './codex-output.mts'
 import type { FailureClass, Harness, HarnessResult, HarnessRun } from './types.mts'
 
 const BINARY = 'codex'
@@ -38,7 +38,8 @@ export const harness: Harness = {
       const usage = codexUsage(stdout, request.model)
       const answer = readCodexAnswer(stdout, last, request.label, usage)
       const structured = dropOptionalNulls(answer, request.schema)
-      return { structured, skills: [], reads: [], searches: [], usage, reportedUsage: usage }
+      const tools = request.transcript === true ? codexTools(stdout) : { reads: [], searches: [] }
+      return { structured, skills: [], ...tools, usage, reportedUsage: usage }
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
