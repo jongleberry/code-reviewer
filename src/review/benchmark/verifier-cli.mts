@@ -7,6 +7,7 @@ import { parseEvalCases, type EvalCase } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
 import { pool } from '../run/pool.mts'
 import { judgeAll } from './judge-all.mts'
+import { assertVerifierHarness, otherHarness } from './harness-option.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { gradeAll, type VerifierRaw } from './verifier-grade.mts'
 import { readRaw, scoreAll } from './verifier-summary.mts'
@@ -35,6 +36,8 @@ type Options = {
   judge: string
   checker: string
   noRules: boolean
+  harness?: string
+  readsOutsideCheckout?: boolean
 }
 
 function errorMessage(error: unknown): string {
@@ -65,6 +68,8 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
     verifierPrompt: verifierPrompt(options.prompts, deps),
     model: options.model,
     maxTurns: options.maxTurns,
+    ...(options.harness === undefined ? {} : { harness: options.harness }),
+    ...(options.readsOutsideCheckout === true ? { readsOutsideCheckout: true } : {}),
     ...(settings === undefined ? {} : { settings }),
   }
   const citable = cases.some((item) => item.answerable !== undefined)
@@ -102,6 +107,7 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
         inputs,
         output,
         usage,
+        ...(options.harness === undefined ? {} : { harness: options.harness }),
         ...(answers === undefined ? {} : { answers }),
         ...(followUp === undefined ? {} : { followUp }),
       }
@@ -130,6 +136,8 @@ export async function runReviewVerifierBenchCli(
       out: { type: 'string' },
       case: { type: 'string', multiple: true },
       model: { type: 'string' },
+      harness: { type: 'string' },
+      'reads-outside-checkout': { type: 'boolean' },
       'max-turns': { type: 'string' },
       jobs: { type: 'string' },
       'score-only': { type: 'boolean' },
@@ -144,6 +152,7 @@ export async function runReviewVerifierBenchCli(
     throw new Error('bench-verifier needs --cases, --findings-from, and --out.')
   const scoreOnly = values['score-only'] === true
   if (!scoreOnly && values.prompts === undefined) throw new Error('bench-verifier needs --prompts.')
+  if (!scoreOnly) assertVerifierHarness(values, values['no-rules'] !== true)
   const ids = new Set(values.case ?? [])
   const cases = parseEvalCases(
     JSON.parse(deps.readFile(casesPath)) as unknown,
@@ -159,6 +168,8 @@ export async function runReviewVerifierBenchCli(
     judge: values.judge ?? 'sonnet',
     checker: values.checker ?? 'opus',
     noRules: values['no-rules'] === true,
+    ...(otherHarness(values.harness) === undefined ? {} : { harness: values.harness }),
+    ...(values['reads-outside-checkout'] === true ? { readsOutsideCheckout: true } : {}),
   }
   if (!scoreOnly) {
     await judgeAll(

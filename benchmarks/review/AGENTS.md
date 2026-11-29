@@ -4,6 +4,7 @@
 - Run one case with `pnpm exec code-reviewer bench --cases <file> --pillar <p> --case <id> --out <dir>`.
   Use `--model sonnet --judge opus`: the judge must be a different model from the reviewer.
 - Measure a pillar on another harness with `bench ... --harness codex --model <id> --reads-outside-checkout`; only the pillar agent moves, and its rows are not comparable with Claude rows.
+- Measure the verifier on another harness with `bench-verifier ... --harness codex --model <id> --reads-outside-checkout`; only the verifier step moves (the judge and checker stay on Claude), and its rows are labeled and not comparable with Claude rows.
 - `bench ... --shell "git grep"` (repeatable, Claude only) grants the pillar agent extra shell prefixes as an experiment; rows are labeled and not comparable with normal rows.
 - `bench ... --only-path src/a.ts` (repeatable) shows the pillar agent only the part of the diff that touches those paths, as an experiment; rows are labeled and not comparable with normal rows.
 - Test whether recall is an effort problem with `bench ... --effort high` (low, medium, high or xhigh; never `max`); its rows are not comparable with normal rows.

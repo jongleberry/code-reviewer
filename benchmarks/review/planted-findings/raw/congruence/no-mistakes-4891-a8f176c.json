@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "congruence",
+      "severity": "blocking",
+      "title": "Declare the change to `check` exit status",
+      "body": "An unchanged `postgres-required-comments` config with a quoted allow entry can now make `check` exit 0 where it previously exited 1. The matcher removes both the original finding and the stale-entry finding when those were the only failures. The repository classifies exit-code changes as breaking. Declare the affected configs in the PR description or acknowledge the change here.",
+      "path": "crates/no-mistakes-postgres-engine/src/catalog/findings/allow.rs",
+      "line": 31,
+      "side": "RIGHT",
+      "fix": "Compare base and head with `no-mistakes check --root <fixture> --format json`. Enable only `postgres-required-comments` for table comments, use a catalog with one uncommented `orders` table, and configure `object: 'table:\"orders\"'`. The base reports the missing comment and stale exception. The head suppresses both."
+    }
+  ]
+}

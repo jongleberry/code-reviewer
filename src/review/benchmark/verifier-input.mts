@@ -84,6 +84,10 @@ export type VerifierRun = {
   maxTurns: number
   /** The `pluginSettings` object limiting the run to the rule plugins; omitted when unknown. */
   settings?: object
+  /** The harness running the verifier when it is not Claude; Claude when omitted. */
+  harness?: string
+  /** Lets a non-Claude harness read outside the checkout, as its adapter requires. */
+  readsOutsideCheckout?: boolean
 }
 
 /** Identifies everything a verifier output depends on, including the staged rules' digest. */

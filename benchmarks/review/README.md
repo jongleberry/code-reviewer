@@ -98,6 +98,14 @@ Mined cases (8 real pull requests from `cases.json`):
   after its hostname sweep waits about a day for the next sweep, against the acceptance criterion that it is due once the
   rate limit ends (`medium`, confirmed a bug by the author). The all-Claude review approved; a Codex verifier raised both.
   One pilot attempt of the Opus verifier with no input findings caught 0 of 2; not a rate, see `HISTORY.md`.
+- Not in the table: `no-mistakes-4891-a8f176c` (negative, congruence, added 2026-11-29) and `no-mistakes-4890-f82b103`
+  (positive, correctness at `medium`), two mined verifier over-ratings by the Codex `gpt-6.2-sol` verifier. On #4891 it
+  raised a `blocking` "declare the change to `check` exit status" for a fix that stops a false positive in an opt-in rule,
+  reading "Changing an exit code" in the change classes as any change in whether `check` exits 0; the class is `None`, and a
+  person withdrew it. On #4890 it rated a real false positive (a callback that only returns a closure is reported) `blocking`
+  as an undeclared compatibility change, where a person set it to `medium`. Each is measured with Sol's finding planted in
+  `planted-findings/`; the verifier can now run on another harness (`bench-verifier --harness codex ...`, rows labeled and not
+  comparable with Claude rows). One pilot attempt per case and harness, not a rate; see `HISTORY.md`.
 - Not in the table: `no-mistakes-4024-367c9ab` (negative, rules pillar and the verifier, added 2026-11-28: a `low` finding that a
   file is 202 lines against a 200-line limit, on a repository whose `.no-mistakes.yml` sets `rust-max-lines-per-file`
   `srcMax: 200` and runs it in CI; its `AGENTS.md` says the check counts code lines, not physical lines. No finding about the file's

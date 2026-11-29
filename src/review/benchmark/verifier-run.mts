@@ -157,6 +157,14 @@ export async function runVerifier(
       cwd: dir,
     },
     exec,
+    ...(run.harness === undefined
+      ? []
+      : [
+          {
+            harness: run.harness,
+            ...(run.readsOutsideCheckout === true ? { readsOutsideCheckout: true as const } : {}),
+          },
+        ]),
   )
   const input = [...findings, ...followUpBodyInputs(item.followUp)]
   const output = validateVerifierOutput(structured, input.length)
