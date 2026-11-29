@@ -113,7 +113,9 @@ describe('a pull request rebased onto a newer base branch than GitHub reports', 
     const unrelated = await sha('HEAD')
     await git('push', '-q', 'origin', 'other')
     const io = prepareIo(unrelated, head)
-    expect(await io.base(dir)).toBe(unrelated)
+    // With no merge base the local diff fails and falls back to GitHub's, so no local base is
+    // given and the context keeps the reported one.
+    expect(await io.base(dir)).toBeUndefined()
   })
 
   it('has no effective base without a checkout', async () => {

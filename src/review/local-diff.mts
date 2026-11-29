@@ -49,8 +49,10 @@ export function parseNumstat(out: string): ChangedFile[] {
   const tokens = out.split('\0')
   const files: ChangedFile[] = []
   for (let i = 0; i < tokens.length; i++) {
-    const [added, deleted, path] = (tokens[i] as string).split('\t')
-    if (added === undefined || deleted === undefined || path === undefined) continue
+    // Split at the first two tabs only: a path may itself contain a tab.
+    const [added, deleted, ...rest] = (tokens[i] as string).split('\t')
+    if (added === undefined || deleted === undefined || rest.length === 0) continue
+    const path = rest.join('\t')
     // A binary file reports `-` for both counts; it has no changed lines.
     const lines = (Number(added) || 0) + (Number(deleted) || 0)
     if (path === '') {
@@ -132,16 +134,35 @@ export function pullReads(target: PullTarget, run: RunTextCommand, git: RunTextC
     ranges.set(tree, read)
     return read
   }
+  const diffs = new Map<string, Promise<string>>()
+  const lists = new Map<string, Promise<ChangedFile[]>>()
+  const diff = (tree: string) => {
+    const known = diffs.get(tree)
+    if (known !== undefined) return known
+    const read = rangeIn(tree).then(({ baseSha, headSha }) =>
+      localDiffBetween(git, tree, baseSha, headSha),
+    )
+    diffs.set(tree, read)
+    return read
+  }
+  const files = (tree: string) => {
+    const known = lists.get(tree)
+    if (known !== undefined) return known
+    const read = rangeIn(tree).then(({ baseSha, headSha }) =>
+      localFilesBetween(git, tree, baseSha, headSha),
+    )
+    lists.set(tree, read)
+    return read
+  }
   return {
-    async diff(tree: string) {
-      const { baseSha, headSha } = await rangeIn(tree)
-      return localDiffBetween(git, tree, baseSha, headSha)
-    },
-    async files(tree: string) {
-      const { baseSha, headSha } = await rangeIn(tree)
-      return localFilesBetween(git, tree, baseSha, headSha)
-    },
+    diff,
+    files,
+    /**
+     * The base only when the diff and the file list were both computed against it here: when
+     * either falls back to GitHub's, which describes `baseRefOid`, this rejects too.
+     */
     async base(tree: string) {
+      await Promise.all([diff(tree), files(tree)])
       return (await rangeIn(tree)).baseSha
     },
   }

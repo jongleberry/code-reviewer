@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { localDiffBetween, localPullRange } from './local-diff.mts'
+import { localDiffBetween, localPullRange, parseNumstat } from './local-diff.mts'
 import { createGhPrepareIo } from './prepare-io.mts'
 
 const target = { repo: 'o/r', pr: 7 }
@@ -61,6 +61,48 @@ describe('createGhPrepareIo diff', () => {
     const git = vi.fn(async () => Promise.reject(new Error('no such commit')))
     const broken = createGhPrepareIo(target, run, git, async () => undefined, undefined, '/nowhere')
     expect(await broken.diff('/tree')).toBe('REMOTE')
+  })
+})
+
+describe('parseNumstat', () => {
+  it('keeps a tab inside a path and reads a rename from its own records', () => {
+    expect(parseNumstat('1\t2\tsrc/a\tb.ts\0' + '3\t0\t\0old.ts\0new.ts\0')).toEqual([
+      { path: 'src/a\tb.ts', lines: 3 },
+      { path: 'new.ts', lines: 3, renamed: true },
+    ])
+  })
+})
+
+describe('createGhPrepareIo base', () => {
+  const run = vi.fn(async (args: readonly string[]) =>
+    args[1] === 'diff' ? 'REMOTE' : '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}',
+  )
+
+  it('is the local base only when the diff and the file list were computed against it', async () => {
+    const io = createGhPrepareIo(
+      target,
+      run,
+      gitFake(),
+      async () => undefined,
+      undefined,
+      '/nowhere',
+    )
+    expect(await io.base('/tree')).toBe('ttt')
+    const failingDiff = vi.fn(async (args: readonly string[]) =>
+      args[2] === 'diff' && args[3] === '--no-color'
+        ? Promise.reject(new Error('fetch failed'))
+        : gitFake()(args),
+    )
+    const fallen = createGhPrepareIo(
+      target,
+      run,
+      failingDiff,
+      async () => undefined,
+      undefined,
+      '/nowhere',
+    )
+    expect(await fallen.diff('/tree')).toBe('REMOTE')
+    expect(await fallen.base('/tree')).toBeUndefined()
   })
 })
 
