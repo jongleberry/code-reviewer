@@ -69,6 +69,7 @@ describe('claudeArgs', () => {
     const denied = (value(args, '--disallowedTools') as string).split(',')
     expect(denied).toEqual(BUILT_IN_AGENTS.map((type) => `Agent(${type})`))
     expect(denied).toContain('Agent(general-purpose)')
+    expect(denied).toContain('Agent(claude)')
     expect(denied).not.toContain('Agent(explorer)')
   })
 

@@ -46,8 +46,18 @@ export async function attemptPillar<T extends PillarOutput>(
       ran = run.ran
       reported = addUsage(run.failedUsage, run.reportedUsage)
       const parsed = input.parse(run)
-      const { findings, skills, usage } = parsed
-      const result = { pillar, model: run.ran.model, skills, findings, usage, failedAttempts, ran }
+      const { findings, skills, reads, searches, usage } = parsed
+      const result = {
+        pillar,
+        model: run.ran.model,
+        skills,
+        reads,
+        searches,
+        findings,
+        usage,
+        failedAttempts,
+        ran,
+      }
       return { result, parsed }
     } catch (error) {
       const { message, usage, ran: failedRun } = describeStepFailure(error)
