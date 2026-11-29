@@ -30,9 +30,9 @@ New fixture cases (`synthetic.json`, `fixtures/stated-outcome-*`), each fed one 
 | ------------------------------- | ---------------- | --------------------------------- | ----------------------------- | ----------------------------------- |
 | `stated-outcome-edge-form`      | `medium`         | blocking, blocking, high (0 of 3) | `medium` x3 (3 of 3)          | `medium`, `medium`, `high` (2 of 3) |
 | `stated-outcome-named-case`     | `high` or higher | blocking x3 (3 of 3)              | blocking x3 (3 of 3)          | blocking x3 (3 of 3)                |
-| `stated-outcome-named-category` | `medium`         | `high` x3 (0 of 3)                | not run                       | `medium`, `medium`, `high` (2 of 3) |
+| `stated-outcome-named-category` | `medium`         | `high` x3 (0 of 3)                | `high` x3 (0 of 3)            | `medium`, `medium`, `high` (2 of 3) |
 
-- **First vs final wording.** The first wording lacked the "named category" sentence; it was measured on the first two cases only.
+- **First vs final wording.** The first wording lacked the "named category" sentence; it was measured on the first two cases in the main batch and on the category case afterwards.
   The final wording adds that sentence and the third case. The two `high` attempts are failures to lower: the rule does not drop
   the finding every time, so the claim is "lowers in 2 of 3", not a fixed rate. Not re-run on a larger n.
 - **`stated-outcome-named-case` is blocking, not `high`.** The case expects at least `high`; the verifier rates the false guarantee
@@ -41,8 +41,11 @@ New fixture cases (`synthetic.json`, `fixtures/stated-outcome-*`), each fed one 
 - **Side findings.** The verifier also raised `medium` or `low` congruence findings (tests do not cover `advise`; no real run) on
   the fixtures; they are not part of the cases.
 - **Cost (verifier only, judge and checker not counted).** `origin/main` arm on the first two cases about $0.87 for 6 case runs;
-  first-wording arm about $0.98 for 6; final wording about $1.40 for 9; `origin/main` on the category case about $0.41 for 3. About
-  $3.66 in total. Cache creation dominates the first run of each batch.
+  first-wording arm about $0.98 for 6; final wording about $1.40 for 9; `origin/main` on the category case about $0.41 for 3; first
+  wording on the category case about $0.45 for 3 (run afterwards, see below). About $4.11 in total. Cache creation dominates the
+  first run of each batch.
+- **First wording on the category case.** Run afterwards to decide whether the category sentence earns its place: `high` in 3 of 3
+  (0 of 3 `medium`), the same as `origin/main`. Only the final wording lowers it (2 of 3), so the sentence stays.
 - **Rows made non-comparable.** Every row: `_contract.md` is read by every pillar and the verifier, and `verifier.md` changed.
   Specifically any earlier case whose expected severity depended on a hole in a broad claim rated `high` by "any path it claims to
   cover" (none in the suite), and `no-mistakes-4891-a8f176c` / `vouchington-6800-30912b6` / the 2026-11-28 `#262` stated-outcome
