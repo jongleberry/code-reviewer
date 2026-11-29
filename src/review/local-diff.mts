@@ -126,44 +126,26 @@ export async function localPullRange(
  * pull request per checkout. Each rejects when GitHub or git cannot answer; the caller falls back.
  */
 export function pullReads(target: PullTarget, run: RunTextCommand, git: RunTextCommand) {
-  const ranges = new Map<string, Promise<PullRange>>()
-  const rangeIn = (tree: string) => {
-    const known = ranges.get(tree)
+  // The diff and the file list come from one read, so they succeed or fail together: when either
+  // falls back to GitHub's, both do, and neither names the local base.
+  const reads = new Map<string, Promise<{ baseSha: string; diff: string; files: ChangedFile[] }>>()
+  const both = (tree: string) => {
+    const known = reads.get(tree)
     if (known !== undefined) return known
-    const read = localPullRange(target, run, git, tree)
-    ranges.set(tree, read)
-    return read
-  }
-  const diffs = new Map<string, Promise<string>>()
-  const lists = new Map<string, Promise<ChangedFile[]>>()
-  const diff = (tree: string) => {
-    const known = diffs.get(tree)
-    if (known !== undefined) return known
-    const read = rangeIn(tree).then(({ baseSha, headSha }) =>
-      localDiffBetween(git, tree, baseSha, headSha),
-    )
-    diffs.set(tree, read)
-    return read
-  }
-  const files = (tree: string) => {
-    const known = lists.get(tree)
-    if (known !== undefined) return known
-    const read = rangeIn(tree).then(({ baseSha, headSha }) =>
-      localFilesBetween(git, tree, baseSha, headSha),
-    )
-    lists.set(tree, read)
+    const read = localPullRange(target, run, git, tree).then(async ({ baseSha, headSha }) => {
+      const [diff, files] = await Promise.all([
+        localDiffBetween(git, tree, baseSha, headSha),
+        localFilesBetween(git, tree, baseSha, headSha),
+      ])
+      return { baseSha, diff, files }
+    })
+    reads.set(tree, read)
     return read
   }
   return {
-    diff,
-    files,
-    /**
-     * The base only when the diff and the file list were both computed against it here: when
-     * either falls back to GitHub's, which describes `baseRefOid`, this rejects too.
-     */
-    async base(tree: string) {
-      await Promise.all([diff(tree), files(tree)])
-      return (await rangeIn(tree)).baseSha
-    },
+    diff: async (tree: string) => (await both(tree)).diff,
+    files: async (tree: string) => (await both(tree)).files,
+    /** The base the local diff and file list were computed against; rejects when they fell back. */
+    base: async (tree: string) => (await both(tree)).baseSha,
   }
 }

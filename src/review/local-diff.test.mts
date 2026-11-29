@@ -77,11 +77,13 @@ describe('parseNumstat', () => {
 })
 
 describe('createGhPrepareIo base', () => {
-  const run = vi.fn(async (args: readonly string[]) =>
-    args[1] === 'diff' ? 'REMOTE' : '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}',
-  )
+  const run = vi.fn(async (args: readonly string[]) => {
+    if (args[1] === 'diff') return 'REMOTE'
+    if (args[0] === 'api') return '[{"filename":"remote.ts","additions":1,"deletions":0}]'
+    return '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}'
+  })
 
-  it('is the local base only when the diff and the file list were computed against it', async () => {
+  it('is the local base when the diff and the file list were both computed against it', async () => {
     const io = createGhPrepareIo(
       target,
       run,
@@ -91,6 +93,9 @@ describe('createGhPrepareIo base', () => {
       '/nowhere',
     )
     expect(await io.base('/tree')).toBe('ttt')
+  })
+
+  it('falls back to GitHub for the diff and the file list together, with no local base', async () => {
     const failingDiff = vi.fn(async (args: readonly string[]) =>
       args[2] === 'diff' && args[3] === '--no-color'
         ? Promise.reject(new Error('fetch failed'))
@@ -105,6 +110,7 @@ describe('createGhPrepareIo base', () => {
       '/nowhere',
     )
     expect(await fallen.diff('/tree')).toBe('REMOTE')
+    expect((await fallen.files('/tree')).map((file) => file.path)).toEqual(['remote.ts'])
     expect(await fallen.base('/tree')).toBeUndefined()
   })
 })
