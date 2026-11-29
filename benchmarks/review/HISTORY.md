@@ -2,7 +2,7 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
-## 2026-11-28 (prompt change, no run): the verifier and approval-check prompts no longer forbid every command
+## 2026-11-28 (prompt change, one replay): the verifier and approval-check prompts no longer forbid every command
 
 Cause, from the run directory of vouchington/vouchington#6800 at `30912b67` reviewed with `verifier=codex:gpt-6.2-sol`: the Codex
 verifier read nothing and dropped all three candidates ("could not be verified against the head and base"). Its summary says the
@@ -16,7 +16,12 @@ produced candidates in the same run. Claude steps are unaffected: their tool gra
   `searches` for a transcript step, and a rejected answer or failed process keeps each failed command with the start of its output.
 - **Rows made non-comparable.** Every verifier row (bench `verify` and end-to-end `review`) and every approval-check row, on any
   harness: the static prefix changed. Pillar rows are unchanged.
-- **No run.** The cause is read from the run's own reply and the prompt text; no replay was made.
+- **Replay 2026-11-29 (one attempt).** `review --no-claim` of #6800 at `30912b67` from this branch, with the same flags (Terra on
+  design, correctness and blast-radius; `verifier=codex:gpt-6.2-sol`). The verifier now reads: 1,288,692 input tokens and 6,917 output
+  tokens, against 130,536 and 496 before. The pillars raised no candidates this time; the verifier raised 4 of its own (2 high, 2
+  medium) and the verdict was Comment, against Approve from the all-Claude review of the same head. One high matches the hostname
+  sweep high a Terra pillar raised in the earlier run. Whether they are real, and Sol against Opus, is not measured here.
+
 ## 2026-11-29 (no run): pillars save their reads and searches; the `claude` agent type is denied
 
 - **Saved reads.** `pillars/<pillar>.json` now keeps the files each pillar opened (`reads`) and the Grep and Glob patterns it ran
