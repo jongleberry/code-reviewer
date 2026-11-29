@@ -98,11 +98,19 @@ export function failedCommands(stdout: string): string {
 /** A rejected answer, keeping the usage of the turns that did complete. */
 export class CodexAnswerError extends ReviewError {
   readonly usage: Usage | null
+  /** The failed commands, shown with the message but never classified: a path may say `429`. */
+  readonly commands: string
 
-  constructor(message: string, usage: Usage | null, options?: ErrorOptions) {
+  constructor(message: string, usage: Usage | null, commands: string, options?: ErrorOptions) {
     super(message, options)
     this.usage = usage
+    this.commands = commands
   }
+}
+
+/** The message followed by the failed commands of the run, when there were any. */
+function withCommands(message: string, commands: string): string {
+  return commands === '' ? message : `${message}\nFailed commands:\n${commands}`
 }
 
 /**
@@ -116,16 +124,15 @@ export function readCodexAnswer(
   usage: Usage,
 ): unknown {
   const spent = usage.turns === 0 ? null : usage
-  const failed = failedCommands(stdout)
-  const commands = failed === '' ? '' : `\nFailed commands:\n${failed}`
+  const commands = failedCommands(stdout)
   const failure = codexErrorMessage(jsonEvents(stdout))
   if (failure !== undefined) {
-    throw new CodexAnswerError(`${what} failed: ${failure}${commands}`, spent)
+    throw new CodexAnswerError(`${what} failed: ${failure}`, spent, commands)
   }
   try {
     return JSON.parse(lastMessage)
   } catch (error) {
-    throw new CodexAnswerError(`${what} did not reply with JSON.${commands}`, spent, {
+    throw new CodexAnswerError(`${what} did not reply with JSON.`, spent, commands, {
       cause: error,
     })
   }
@@ -133,14 +140,15 @@ export function readCodexAnswer(
 
 /** The message to record for a failed run; a non-zero exit keeps the error event Codex printed. */
 export function describeCodexFailure(error: unknown): { message: string; usage: Usage | null } {
-  if (error instanceof CodexAnswerError) return { message: error.message, usage: error.usage }
+  if (error instanceof CodexAnswerError) {
+    return { message: withCommands(error.message, error.commands), usage: error.usage }
+  }
   if (!(error instanceof ExecError)) {
     return { message: error instanceof Error ? error.message : String(error), usage: null }
   }
   const message = codexErrorMessage(jsonEvents(error.stdout))
-  const failed = failedCommands(error.stdout)
-  const commands = failed === '' ? '' : `\nFailed commands:\n${failed}`
-  if (message === undefined) return { message: `${error.message}${commands}`, usage: null }
+  const commands = failedCommands(error.stdout)
+  if (message === undefined) return { message: withCommands(error.message, commands), usage: null }
   const [first = ''] = error.message.split('\n')
-  return { message: `${first}: ${message}${commands}`, usage: null }
+  return { message: withCommands(`${first}: ${message}`, commands), usage: null }
 }
