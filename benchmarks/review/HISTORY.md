@@ -2,6 +2,26 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-28 (code and prompt change, no run): the repository's own instructions are quoted to the pillars and the verifier
+
+Cause, from the run directories of vouchington/vouchington#6799 at `52fb7b73` and #6817 at `bbd207d5`: both reviews flagged an
+in-place edit to an existing migration, which `backend/data-stores/psql/AGENTS.md` ("Prelaunch storage") says to do before launch.
+That file was staged under `rules/repo/` and listed in `rules/INDEX.md`, but only as a path ("Read the instructions that apply").
+`review-context.md` quoted the selected skills (`no-mistakes-rules:postgresql-rules`, `ratchet-backend:postgres-schema-design`)
+verbatim and no repository instruction. The blast-radius pillar's `skills` was empty and its finding hedges ("almost certainly
+run"). The verifier is given no rules path and no context file, so it settled the finding from the code alone and kept it.
+
+- **Change.** A new context section, `repository-instructions`, quotes each staged base-ref `AGENTS.md` and `CLAUDE.md` that covers
+  a changed path, by whole section, nearest directory first, 6000 characters a file and 16000 in all, with the path of the full file.
+  The pillar prompt's context paragraph now calls them trusted policy that overrides an installed skill. The verifier prompt gains a
+  paragraph, only when a context file was built, that points at the section and tells it to drop a finding the instructions
+  for the changed path say to do. No `_contract.md` or `verifier.md` text changed.
+- **Rows made non-comparable.** The pillar prompt changed only in the context paragraph, which a bench run includes only with
+  `--excerpts`: every `--excerpts` row is non-comparable. A bench verifier prompt has no context file, so bench verifier rows are
+  unchanged. Every end-to-end review (`review`) that builds a context file is non-comparable with one made before this change.
+- **No run.** The change is code (what the context holds and who is given it), covered by unit tests; no bench case or number
+  is added.
+
 ## 2026-11-28 (case added, one attempt): `vouchington-6793-ded4ead`, a severity and verdict miss on a false accessibility claim
 
 Mined from vouchington/vouchington#6793 (a closed draft) at `ded4ead6`: the description says the error paragraphs on /my/data

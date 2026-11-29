@@ -20,7 +20,12 @@ export const CONTEXT_FILE = 'review-context.md'
  * The sections pillars read. Not `change-shape`, and nothing about other reviewers or past
  * reviews: pillars are independent finders and must not be anchored by other reviewers' text.
  */
-export const PILLAR_SECTIONS = ['rule-excerpts', 'changed-line-history', 'linked-regressions']
+export const PILLAR_SECTIONS = [
+  'repository-instructions',
+  'rule-excerpts',
+  'changed-line-history',
+  'linked-regressions',
+]
 
 /** Built for the verifier only: its structured result is kept and its text is not written to the file. */
 const VERIFIER_SECTION = 'change-shape'
@@ -52,6 +57,7 @@ export type ReviewContext = {
 
 /** The structured results the verifier takes from the build, each only when there is one. */
 export const verifierContextFields = (context: ReviewContext) => ({
+  ...(context.file === undefined ? {} : { contextFile: context.file }),
   ...(context.linked === undefined ? {} : { regression: context.linked }),
   ...(context.split === undefined ? {} : { split: context.split }),
   ...(context.previous === undefined ? {} : { previous: context.previous }),

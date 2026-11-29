@@ -341,7 +341,7 @@
       "claude",
       [
         "-p",
-        "sha256:f878231b75accdda8064a8eee90f11825fb0c9a47e640fa72423d00f13e5a5ee",
+        "sha256:1f65f14961553eeb7036b3b77d349d777888ce6bf47624e5596c9e240758e6e0",
         "--model",
         "sonnet",
         "--output-format",
@@ -383,7 +383,7 @@
       "claude",
       [
         "-p",
-        "sha256:5913875828b030849c70ba44c5ec1022f93e19bd34a39d34b4f389085f698aa2",
+        "sha256:f7e6cc933f5146ec925ef1d4724f891cd2ca6232ad65a4b8e7f9accc59a5f01d",
         "--model",
         "sonnet",
         "--output-format",
