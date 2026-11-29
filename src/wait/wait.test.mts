@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { line } from '../cli/command-replies-line.mts'
 import {
+  APP,
   HEAD,
   REQUESTED,
   commentEvent,
@@ -284,6 +285,40 @@ describe('wait: review comment events', () => {
     }
     const out = await fake.go()
     expect(out.attention).toMatchObject([{ pr: 4, exitCode: 13, reason: '404' }])
+  })
+})
+
+describe('wait: a deleted thread root', () => {
+  const mine = { labels: [], reviews: [marker('Request-Changes')] }
+
+  it('drops the replies as gone and runs none', async () => {
+    const fake = start({ ...mine, calls: [result([commentEvent(4, 100)])] })
+    fake.run.commentAuthor = async () => undefined
+    const out = await fake.go()
+    expect(out).toMatchObject({ outcome: 'timeout', attention: [] })
+    expect(out.dropped['gone']).toBe(1)
+    expect(fake.replies).not.toHaveBeenCalled()
+  })
+
+  it('does not let a gone root hide a live root this reviewer started', async () => {
+    const fake = start({
+      ...mine,
+      calls: [result([commentEvent(4, 100), commentEvent(4, 200)])],
+    })
+    fake.run.commentAuthor = async (_repo, id) => (id === 100 ? undefined : APP)
+    await fake.go()
+    expect(fake.replies).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops a gone root beside another author as not this reviewer thread', async () => {
+    const fake = start({
+      ...mine,
+      calls: [result([commentEvent(4, 100), commentEvent(4, 200)])],
+    })
+    fake.run.commentAuthor = async (_repo, id) => (id === 100 ? undefined : 'dev')
+    const out = await fake.go()
+    expect(out.dropped['not a thread this reviewer started']).toBe(2)
+    expect(fake.replies).not.toHaveBeenCalled()
   })
 })
 

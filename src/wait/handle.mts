@@ -8,7 +8,7 @@ import type { HarnessEvent } from './harness.mts'
 /** The GitHub reads and the reply run `wait` needs beyond `ReviewDeps`, injected for tests. */
 export type WaitIo = {
   isOpen(pull: PullTarget): Promise<boolean>
-  /** The login of the author of a review comment; undefined when it is gone. */
+  /** The login of the author of a review comment; undefined when it is gone (deleted, so GitHub answers 404). */
   commentAuthor(repo: string, commentId: number): Promise<string | undefined>
   /** The same run as `code-reviewer replies --post auto`. */
   replies(pull: PullTarget): Promise<RepliesLine>

@@ -107,11 +107,14 @@ async function skipReason(
   ctx: HandleContext,
 ): Promise<string | undefined> {
   let mine = false
+  let live = 0
   for (const root of roots) {
-    mine = isTrustedAuthor(await ctx.io.commentAuthor(pull.repo, root), ctx.own)
+    const author = await ctx.io.commentAuthor(pull.repo, root)
+    if (author !== undefined) live += 1
+    mine = isTrustedAuthor(author, ctx.own)
     if (mine) break
   }
-  if (!mine) return 'not a thread this reviewer started'
+  if (!mine) return live === 0 ? 'gone' : 'not a thread this reviewer started'
   if (!(await ctx.io.isOpen(pull))) return 'closed'
   if ((await reviewStatus(ctx.deps.createIo(pull))).reviewedSha === null) {
     return 'no review by this reviewer'

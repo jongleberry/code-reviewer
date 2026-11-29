@@ -1,4 +1,4 @@
-import { isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
+import { classifyFailure, isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
 import { assertOwner, reviewSettings } from '../review/index.mts'
 import { resolveTrustedAuthors } from '../review/trust.mts'
 import { RUN_EXIT, type RunExit } from '../run/output.mts'
@@ -41,10 +41,16 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
     isOpen: async ({ repo, pr }) =>
       (await run(repo)(['api', `repos/${repo}/pulls/${pr}`, '--jq', '.state'])).trim() === 'open',
     commentAuthor: async (repo, id) => {
-      const login = (
-        await run(repo)(['api', `repos/${repo}/pulls/comments/${id}`, '--jq', '.user.login'])
-      ).trim()
-      return login === '' ? undefined : login
+      try {
+        const login = (
+          await run(repo)(['api', `repos/${repo}/pulls/comments/${id}`, '--jq', '.user.login'])
+        ).trim()
+        return login === '' ? undefined : login
+      } catch (error) {
+        // A comment deleted before it was read is gone; any other failure is still the caller's.
+        if (classifyFailure(error).reason === 'HTTP 404') return undefined
+        throw error
+      }
     },
     replies: ({ repo, pr }) => repliesLine({ repo: [repo], pr: String(pr), post: 'auto' }, deps),
   }

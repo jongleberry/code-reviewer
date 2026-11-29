@@ -42,7 +42,9 @@ A `pull_request_review_comment` `created` event is dropped, in this order, when:
 
 1. the sender is this reviewer or in `--ignore-sender` (default `coderabbitai[bot]`);
 2. the comment starts a thread (the payload has no `in_reply_to_id`), or the thread's first comment
-   is not this reviewer's (one read per thread: `GET pulls/comments/<in_reply_to_id>`);
+   is not this reviewer's (one read per thread: `GET pulls/comments/<in_reply_to_id>`); a root
+   that was deleted (HTTP 404) is dropped as `gone` when every root on the pull request is gone,
+   and a live root of this reviewer's still counts. Any other failed read is `attention`;
 3. the pull request is closed;
 4. this reviewer has no review of it;
 5. it carries a request or held label (a review reads the replies itself, and a held one is for a person).
