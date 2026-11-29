@@ -98,6 +98,10 @@ Mined cases (8 real pull requests from `cases.json`):
   after its hostname sweep waits about a day for the next sweep, against the acceptance criterion that it is due once the
   rate limit ends (`medium`, confirmed a bug by the author). The all-Claude review approved; a Codex verifier raised both.
   One pilot attempt of the Opus verifier with no input findings caught 0 of 2; not a rate, see `HISTORY.md`.
+- Not in the table: `no-mistakes-4905-4dc5406` (negative, rules, added 2026-11-29), a mined `low` finding that a rule doc
+  paragraph is wrapped unevenly, a style preference no rule states. The Opus verifier with the finding planted kept it in 2 of
+  2 attempts before `_contract.md` required a cited rule to say what the finding asks, and drops it in 2 of 2 after. See
+  `HISTORY.md`.
 - Not in the table: `no-mistakes-4891-a8f176c` (negative, congruence, added 2026-11-29) and `no-mistakes-4890-f82b103`
   (positive, correctness at `medium`), two mined verifier over-ratings by the Codex `gpt-6.2-sol` verifier. On #4891 it
   raised a `blocking` "declare the change to `check` exit status" for a fix that stops a false positive in an opt-in rule,

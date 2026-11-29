@@ -80,6 +80,9 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
   finding; when that evidence is doubtful, ask one question instead. Example: a "never serialize
   parallel work" rule does not apply to a change that reduces the parallel shard count or merges
   short jobs without lengthening the slowest chain.
+- A finding that cites a rule quotes the words that state it. When the cited rule does not say
+  what the finding asks (a docs skill cited for how a paragraph wraps), it is a style preference:
+  drop it.
 - Stay inside your pillar's scope. Another pillar owns everything listed under "Not in scope".
 - Prefer few, real findings. An empty list is a good result when nothing meets the bar.
 - Use the `explorer` subagent for broad searches (finding callers, consumers, or where something is
