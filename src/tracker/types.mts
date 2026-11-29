@@ -1,7 +1,7 @@
 export const TRACKER_STATES = ['reviewed', 'posted', 'skipped', 'failed'] as const
 export type TrackerState = (typeof TRACKER_STATES)[number]
 
-export type TrackerMode = 'full' | 'light' | 'follow-up' | 'skip'
+export type TrackerMode = 'full' | 'light' | 'follow-up' | 'skip' | 'approve'
 
 export type Counts = { blocking: number; high: number; medium: number; low: number }
 

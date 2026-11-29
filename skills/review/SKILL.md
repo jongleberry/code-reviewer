@@ -15,7 +15,7 @@ stays with the human or the triage loop.
 
 Arguments: `owner/name#number` (or a pull request URL) and an optional effort: `low`, `medium`, or
 `high`. Without one, the CLI picks the mode: light (`low`) for a follow-up and for small,
-docs-only, test-only or Dependabot pull requests, full (`high`) otherwise, and skip for a
+docs-only, test-only or Dependabot pull requests, full (`high`) otherwise, and an approval without a model review for a
 Dependabot change to lockfiles only ([dispatch](references/dispatch.md) has the rules). To run as
 the standing reviewer that other sessions ask, use the [review-loop](../review-loop/SKILL.md)
 skill, which calls this one per pull request.

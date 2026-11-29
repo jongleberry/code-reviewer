@@ -2,6 +2,19 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (verdict change, no run): a lockfile-only Dependabot pull request is approved, not skipped
+
+Under the `light` author rule (Dependabot by default), a pull request that changes only lockfiles, with `upgrades` not found, used
+to get a `Code review skipped` COMMENT, which left a merge policy's review seat empty. It now gets plan mode `approve`: no pillar,
+verifier or evidence step runs, `review` writes a `review.json` with no findings, and `post` sends it as an Approve (marker
+`verdict=Approve`, the approval label, the approval check run). The `skip` author rule and `--effort` are unchanged.
+An enabled `upgrades` check that did not finish (no checkout, an unreadable or uncomparable lockfile, a git failure) gives a light review, not
+the approval. The approval keeps the `Depends on` list that `prepare` found.
+
+No row becomes non-comparable. No prompt, schema or contract changed, and no model call was added or removed from a benchmark
+case: a benchmark case runs pillars and the verifier directly, never `chooseMode`, and every case already has a full or light plan.
+Only live reviews of lockfile-only Dependabot pull requests change.
+
 ## 2026-11-29 (input change, no run): `prepare` compares against the base branch's current tip when GitHub's `baseRefOid` is stale
 
 A pull request rebased onto a newer base branch keeps GitHub's old `baseRefOid`, so the diff, the changed-file list, the line count

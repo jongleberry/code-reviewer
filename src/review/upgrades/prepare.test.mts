@@ -106,7 +106,6 @@ describe('prepareUpgrades', () => {
     for (const changed of [
       { config: undefined },
       { config: { enabled: false, packages: [] } },
-      { tree: undefined },
       { paths: ['package.json', 'package-lock.json', 'yarn.lock'] },
     ]) {
       expect(await prepareUpgrades(io, out, writeFileSync, input(changed))).toEqual(none)
@@ -114,6 +113,17 @@ describe('prepareUpgrades', () => {
     expect(io.mergeBase).not.toHaveBeenCalled()
     expect(asked).toEqual([])
     expect(existsSync(join(out, 'upgrades'))).toBe(false)
+  })
+
+  it('marks the check incomplete when there is no checkout to read the lockfile from', async () => {
+    const { fetcher } = fakeRegistry({})
+    const result = await prepareUpgrades(
+      setup(fetcher),
+      out,
+      writeFileSync,
+      input({ tree: undefined }),
+    )
+    expect(result).toEqual({ written: [], problems: [], found: false, incomplete: true })
   })
 
   it('fetches nothing when the lockfile did not change the packages that matter', async () => {
@@ -161,6 +171,7 @@ describe('prepareUpgrades', () => {
       written: [],
       problems: [`\`pnpm-lock.yaml\` ${state}, so its packages were not compared.`],
       found: false,
+      incomplete: true,
     })
     expect(asked).toEqual([])
   })
@@ -281,6 +292,7 @@ describe('prepareUpgrades', () => {
       written: [],
       problems: ['The check of dependency upgrades failed: no merge base'],
       found: false,
+      incomplete: true,
     })
     io.mergeBase.mockRejectedValue('plain')
     expect((await prepareUpgrades(io, out, writeFileSync, input())).problems[0]).toContain('plain')

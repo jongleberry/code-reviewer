@@ -118,7 +118,7 @@ is followed from a lockfile or a registry document: the URL is built from a vali
 version, and redirects are refused. When the registry is unreachable, a tarball is too large or
 fails its integrity check, or a lockfile cannot be read, the package is marked `NOT READ`, one
 line goes to `problems`, and the review goes on. A lockfile that is new, deleted or unreadable, lockfiles past the limit, and entries that are not compared each add a `problems` line, so a review never reads as clear when nothing was analysed. A Dependabot pull request that changes only
-lockfiles is skipped unless this step found something, in which case it is reviewed light.
+lockfiles is approved without a model review unless this step found something, in which case it is reviewed light.
 
 Skipped: lockfiles other than `pnpm-lock.yaml` (`package-lock.json`, `yarn.lock`, `bun.lock`),
 pnpm lockfiles before version 6, packages added or removed outright, and packages that do not

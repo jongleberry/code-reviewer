@@ -14,7 +14,7 @@ import {
   securityTriggers,
 } from './triggers.mts'
 
-export type Mode = 'skip' | 'light' | 'full'
+export type Mode = 'skip' | 'approve' | 'light' | 'full'
 
 export type ModeChoice = {
   mode: Mode
@@ -99,19 +99,34 @@ export function chooseMode(input: PlanInput, reasons: string[]): ModeChoice {
   const who = input.authorLogin ?? 'the author'
   if (input.authorSuspended !== undefined) reasons.push(input.authorSuspended)
   const lockfilesOnly = input.paths.length > 0 && input.paths.every(isLockfile)
-  if (rule === 'skip' || (rule === 'light' && lockfilesOnly && input.upgrades !== true)) {
-    const skipReason =
-      rule === 'skip'
-        ? `Pull request by ${who}, whose plan.authors rule is skip: no review.`
-        : 'Dependabot pull request that changes only lockfiles: no review.'
+  const inspected = input.upgrades !== true && input.upgradesIncomplete !== true
+  const approve = rule === 'light' && lockfilesOnly && inspected
+  if (
+    rule === 'light' &&
+    lockfilesOnly &&
+    input.upgradesIncomplete === true &&
+    input.upgrades !== true
+  ) {
+    reasons.push(
+      'The check of dependency upgrades did not finish, so the lockfile-only pull request is reviewed.',
+    )
+  }
+  if (rule === 'skip' || approve) {
+    if (requested === undefined && approve) {
+      reasons.push(
+        'Dependabot pull request that changes only lockfiles: approved without a review.',
+      )
+      return { mode: 'approve', effort: 'low', sinceSha: null }
+    }
     if (requested === undefined) {
+      const skipReason = `Pull request by ${who}, whose plan.authors rule is skip: no review.`
       reasons.push(skipReason)
       return { mode: 'skip', effort: 'low', sinceSha: null, skipReason }
     }
     reasons.push(
-      rule === 'skip'
-        ? `${who}'s plan.authors rule is skip: --effort ${requested} forces a review.`
-        : `Dependabot lockfile-only pull request: --effort ${requested} forces a review.`,
+      approve
+        ? `Dependabot lockfile-only pull request: --effort ${requested} forces a review.`
+        : `${who}'s plan.authors rule is skip: --effort ${requested} forces a review.`,
     )
   }
   if (requested !== undefined && requested !== 'low') return full(requested)

@@ -66,6 +66,11 @@ describe('runFacts', () => {
     ])
   })
 
+  it('does not call the missing verifier of an approval without a model review a failure', () => {
+    const report = { pillars: [], skipped: [], usageByModel: [], verifier: null, mode: 'approve' }
+    expect(facts({ report }).partial).toEqual([])
+  })
+
   it('names a cut-short conversation and a stack member whose diff was skipped', () => {
     const stack = { members: [{ number: 3 }, { number: 4, diffSkipped: 'over 20 MB' }] }
     expect(

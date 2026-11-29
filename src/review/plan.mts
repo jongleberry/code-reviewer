@@ -46,6 +46,8 @@ export type PlanInput = {
   push?: { kind: LightPush; resolvedPaths: string[] }
   /** An upgraded package is on an auth or security path or crosses a pre-1.0 minor: a lockfile-only Dependabot pull request is reviewed, not skipped. */
   upgrades?: boolean
+  /** Upgrade inspection was on but did not finish, so a lockfile-only Dependabot pull request is reviewed, not approved. */
+  upgradesIncomplete?: boolean
   /** Revert or hotfix subjects on the changed files; undefined when history was not checked. */
   history?: string[]
   /** Login of the pull request author; undefined or null when unknown. */
@@ -139,12 +141,13 @@ export function planReview(input: PlanInput): ReviewPlan {
     reasons.push(`SQL detection was skipped because ${sqlSkipped}.`)
   }
   const { mode, effort, sinceSha } = choice
-  if (choice.skipReason !== undefined) {
-    const reason = choice.skipReason
+  if (choice.mode === 'skip' || choice.mode === 'approve') {
+    // Only a skip has a reason for the whole pull request; an approval lists no skipped step as one.
+    const reason = choice.skipReason ?? 'Approved without a model review.'
     return {
       upToDate,
       mode,
-      skipReason: reason,
+      ...(choice.skipReason === undefined ? {} : { skipReason: choice.skipReason }),
       effort,
       sinceSha,
       pillars: [],

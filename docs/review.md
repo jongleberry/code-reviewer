@@ -107,10 +107,16 @@ sees the head as unreviewed. Post the result later with `post --input DIR/review
 
 ## Author rules
 
-The plan picks `skip`, `light` or `full`. A pull request whose author has a rule
+The plan picks `skip`, `approve`, `light` or `full`. A pull request whose author has a rule
 ([`plan.authors`](configuration.md#plan); Dependabot has a built-in `light` one) is skipped or
 reviewed lightly, and manifest, lockfile and workflow edits do not trigger the security pillar
-under `light`. The rule holds only while every commit of the pull request is the author's.
+under `light`. Under `light`, a pull request that changes only lockfiles gets an Approve with no
+findings and no model run (`approve`), so a merge policy that needs this reviewer's approval can
+pass; it is reviewed instead when `upgrades` finds an upgraded package on an auth or security path
+or across a pre-1.0 minor, or when the `upgrades` check is on but did not finish (no checkout, a lockfile
+it could not read or compare, or a git failure). A later push is reviewed as a follow-up of that approval: a push that
+again changes only lockfiles is approved again, any other push gets a review of the new commits.
+The rule holds only while every commit of the pull request is the author's.
 `prepare` lists the pull request's commits from GitHub (REST `pulls/N/commits`, at most 200 read)
 and counts a commit as the author's only when GitHub attributes it to that account, has verified it,
 and records the committer as that account or GitHub itself (`web-flow`). A commit by anyone else,

@@ -37,7 +37,7 @@ function partialFailures(report: ReportData): string[] {
     ...pillars,
     ...(evidence?.error === undefined ? [] : ['evidence run failed']),
     ...sources,
-    ...(report.verifier === null ? ['verifier did not run'] : []),
+    ...(report.verifier === null && report.mode !== 'approve' ? ['verifier did not run'] : []),
     ...(report.skipped.some((entry) => entry.pillar === APPROVAL_CHECK)
       ? ['the approval was not double-checked']
       : []),

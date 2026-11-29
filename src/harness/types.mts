@@ -24,7 +24,7 @@ export const BENCH_EFFORTS = ['low', 'medium', 'high', 'xhigh'] as const
 export type BenchEffort = (typeof BENCH_EFFORTS)[number]
 
 /** The effort for a plan's mode. The plan's own `effort` is separate. */
-export const EFFORT: Record<Exclude<Mode, 'skip'>, RunEffort> = {
+export const EFFORT: Record<Exclude<Mode, 'skip' | 'approve'>, RunEffort> = {
   light: 'low',
   full: 'medium',
 }
