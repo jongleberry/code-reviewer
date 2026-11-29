@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { splitRepo } from '../gh-cli/index.mts'
 import { resolveTrustedAuthors } from '../review/trust.mts'
 import { resolveRulePlugins } from '../review/grant-settings.mts'
+import { effectiveBase } from '../review/local-diff.mts'
 import { buildContext } from '../review/context/build.mts'
 import { renderContext } from '../review/context/render.mts'
 import type { ContextDeps, ContextSkill } from '../review/context/types.mts'
@@ -56,9 +57,10 @@ export async function contextCommand(
     '-R',
     repo,
     '--json',
-    'baseRefOid',
+    'baseRefOid,baseRefName',
   ])
-  const { baseRefOid } = JSON.parse(view) as { baseRefOid: string }
+  const pull = JSON.parse(view) as { baseRefOid: string; baseRefName: string }
+  const baseSha = await effectiveBase((args) => deps.exec('git', [...args]), tree, pull)
   const plugins = resolveRulePlugins(deps.configs(), repo, own).names
   const { installs } = await deps.pluginInfo()
   const unreadable: string[] = []
@@ -73,7 +75,7 @@ export async function contextCommand(
     stateDir: deps.tracker().dir,
   }
   const built = await buildContext(
-    { repo, pr, tree, baseSha: baseRefOid, headSha: head, out, skills },
+    { repo, pr, tree, baseSha, headSha: head, out, skills },
     contextDeps,
   )
   const text = renderContext({ ...built, notes: [...unreadable, ...built.notes] })

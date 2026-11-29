@@ -41,6 +41,16 @@ describe('prepareReview', () => {
     expect(io.history).not.toHaveBeenCalled()
   })
 
+  it('uses the effective base and the line count of the files listed against it', async () => {
+    const io = fakeIo({ lines: 40 })
+    io.base.mockResolvedValue('f'.repeat(40))
+    const summary = await prepareReview(io, { out, tree: '/tree' })
+    expect(summary).toMatchObject({ baseSha: 'f'.repeat(40), files: 1, lines: 40 })
+    expect(JSON.parse(read('context.json')).baseSha).toBe('f'.repeat(40))
+    expect(io.base).toHaveBeenCalledWith('/tree')
+    expect(io.ruleSources).toHaveBeenCalledWith({ tree: '/tree', baseSha: 'f'.repeat(40) })
+  })
+
   it('plans with the configured generated paths and threshold', async () => {
     const values = { ...DEFAULT_PLAN_VALUES, generatedPaths: ['src/**'] }
     const summary = await prepareReview(fakeIo(), { out, values })

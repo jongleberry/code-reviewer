@@ -31,7 +31,7 @@ function fake(plugins = ['team']) {
     },
     runner: (owner: string) => async (args: string[]) => {
       calls.push([`gh(${owner})`, ...args])
-      return JSON.stringify({ baseRefOid: BASE })
+      return JSON.stringify({ baseRefOid: BASE, baseRefName: 'main' })
     },
     configs: () => ({
       byRepo: new Map(),
@@ -73,7 +73,17 @@ describe('contextCommand', () => {
       '-R',
       'acme/widgets',
       '--json',
-      'baseRefOid',
+      'baseRefOid,baseRefName',
+    ])
+    // The base is the branch's current tip (here the fake's `rev-parse` answer) when it descends from GitHub's.
+    expect(calls).toContainEqual([
+      'git',
+      '-C',
+      '/work/tree',
+      'merge-base',
+      '--is-ancestor',
+      BASE,
+      HEAD,
     ])
   })
 

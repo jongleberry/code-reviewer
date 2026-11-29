@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { withEffectiveBase } from './context-base.mts'
 import { renderFollowUpContext } from './context-render.mts'
 import { buildFollowUpContext } from './context.mts'
 import { planAuthor } from './author-commits.mts'
@@ -79,16 +80,17 @@ export async function prepareReview(
 ): Promise<PrepareSummary> {
   mkdirSync(options.out, { recursive: true })
   clearPrepared(options.out)
-  const [headSha, patch, files, conversation, trusted] = await Promise.all([
+  const [headSha, patch, files, conversation, trusted, base] = await Promise.all([
     io.headSha(),
     io.diff(options.tree),
-    io.files(),
+    io.files(options.tree),
     io.conversation(),
     io.trusted(),
+    io.base(options.tree),
   ])
   const paths = files.map((file) => file.path)
   if (options.tree !== undefined) await checkTreeHead(io, options.tree, headSha)
-  const context = buildFollowUpContext(conversation, trusted)
+  const context = withEffectiveBase(buildFollowUpContext(conversation, trusted), base, files)
   const values = options.values ?? DEFAULT_PLAN_VALUES
   const written = writeDiff(options.out, 'diff', patch, write)
   const linkedIssues = await prepareIssues(io, options.out, write, conversation)
@@ -112,9 +114,7 @@ export async function prepareReview(
     options.tree === undefined ? undefined : await io.history(options.tree, context.baseSha, paths)
   const history = subjects === undefined ? undefined : historyHits(subjects)
   const { stack, problem, open } = await prepareStack(io, options.out, write, options.tree)
-  if (stack !== undefined) {
-    written.push('stack.json', ...stack.members.flatMap((member) => member.diff ?? []))
-  }
+  if (stack !== undefined) written.push('stack.json', ...stack.members.flatMap((m) => m.diff ?? []))
   const carried = await prepareCarried(io, options.out, write, {
     ...(options.tree === undefined ? {} : { tree: options.tree }),
     baseSha: context.baseSha,
