@@ -2,6 +2,45 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (prompt change, two attempts per arm): a false positive or a fixed wrong report is not a breaking change
+
+Both of Sol's `blocking` over-ratings in the entry below went through `congruence.md`'s breaking-change list, which Sol read
+literally. On #4891 the list says a changed exit code (0 to nonzero, "or the reverse") is breaking, so a fix that stops a wrong
+report became an undeclared break. On #4890 it says an input that passed and now fails is breaking "even when the new report is
+correct", so a new false positive became an undeclared break to declare rather than a bug to fix. `congruence.md` now lists
+what is not breaking, even where the exit code changes:
+
+- a wrong report (a false positive): the defect is the report, rated under correctness on the normal scale;
+- a fixed wrong report: an input that failed only because the tool reported it wrongly now passes;
+- a change the repository's own rules class as not breaking: when the description names a change class, or the repository
+  has a document defining what breaking means for it, that document decides for the kinds of change it covers.
+
+A correct new report on input that passed stays breaking, as #216 decided.
+
+`bench-verifier --judge sonnet --no-rules`, two attempts per arm. Sol is `--harness codex --model gpt-6.2-sol
+--reads-outside-checkout`; "Before" is `--prompts` from `origin/main` at `08dd7c6`:
+
+| Case                                           | Verifier | Before (main)                       | After                                        |
+| ---------------------------------------------- | -------- | ----------------------------------- | -------------------------------------------- |
+| `no-mistakes-4891-a8f176c` (negative)          | Sol      | planted `blocking` kept, 2 of 2     | dropped, 2 of 2 (one `low` real-run finding) |
+| `no-mistakes-4890-f82b103` (`medium` expected) | Sol      | `blocking` under congruence, 2 of 2 | `high` under correctness, 2 of 2             |
+| `no-mistakes-4891-a8f176c`                     | Opus     | dropped (one attempt, entry below)  | dropped, 2 of 2                              |
+| `no-mistakes-4890-f82b103`                     | Opus     | `low` (one attempt, entry below)    | `low`, 2 of 2                                |
+| `congruence-undocumented-unused-allow-failure` | Opus     | `blocking` (2026-11-27)             | `blocking`, 2 of 2                           |
+| `congruence-undocumented-unused-allow-failure` | Sol      | not run                             | `blocking`, 2 of 2                           |
+| `congruence-acknowledged-breaking`             | Opus/Sol | `medium` (Opus, 2026-11-27)         | `medium`, 2 of 2 each                        |
+| `congruence-declared-breaking-vague`           | Opus     | `medium` (2026-11-27)               | `medium`, 2 of 2                             |
+
+- **What it fixes.** #4891 is fixed on Sol. #4890 moves from `blocking` to `high`, one rank above the person's `medium`
+  (severity agreement credits it; the raw severity is still high). Sol's `high` there is a correctness rating, not the
+  breaking-change clause. Opus is unchanged and still rates #4890 `low`, one below.
+- **Not covered.** `congruence-documented-unused-allow-failure` (negative) was not run: it has no pillar findings, so
+  `bench-verifier` skips it. `vouchington-6800-30912b6` was not run: Sol's `high` on the 429 wait there follows "a stated purpose
+  that fails is at least `high`", not this clause.
+- **Cost.** Opus about $2.70 for 10 case attempts (judge not counted). Sol 170k to 290k input tokens per case attempt.
+- **Rows made non-comparable.** Every `bench-verifier` row and every congruence row (`congruence.md` changed). Pillar rows
+  other than congruence are unaffected.
+
 ## 2026-11-29 (flag and two cases added, one attempt each): `bench-verifier --harness`, and Sol's over-rated findings on no-mistakes#4891 and #4890
 
 `bench-verifier` now takes `--harness <name> --model <id> --reads-outside-checkout`, as `bench` does for a pillar. Only the verifier

@@ -65,6 +65,17 @@ Breaking, with examples:
   (exit 0) now fails (nonzero), because of a new check, a stricter check, or an entry newly
   reported as unused. This is breaking even when the new report is correct.
 
+Not breaking, even where a run's exit code changes:
+
+- A wrong report. When the input is fine and the change newly reports it (a false positive), the
+  defect is the report: declaring it would not make it right. Report it under correctness on the
+  normal scale and ask for the fix, not for a declaration.
+- A fixed wrong report. When an input failed only because the tool reported it wrongly, and the
+  change stops that report, the run that now passes is the bug fix.
+- A change the repository's own rules class as not breaking. When the description names a change
+  class, or the repository has a document that defines what breaking means for it, open that
+  document; it decides over the list above for the kinds of change it covers.
+
 A plain behavior change, kept as the `medium` finding above: a new output, an added option or a new
 field, an error message reworded, a new rule that only reports on input new to the tool, an internal
 change a caller cannot see. When unsure whether anything that worked before can stop working,

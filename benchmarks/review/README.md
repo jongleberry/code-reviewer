@@ -105,7 +105,9 @@ Mined cases (8 real pull requests from `cases.json`):
   person withdrew it. On #4890 it rated a real false positive (a callback that only returns a closure is reported) `blocking`
   as an undeclared compatibility change, where a person set it to `medium`. Each is measured with Sol's finding planted in
   `planted-findings/`; the verifier can now run on another harness (`bench-verifier --harness codex ...`, rows labeled and not
-  comparable with Claude rows). One pilot attempt per case and harness, not a rate; see `HISTORY.md`.
+  comparable with Claude rows). After `congruence.md` listed what is not breaking (2026-11-29, two attempts): Sol drops
+  #4891 and rates #4890 `high` (was `blocking` in 2 of 2 on the earlier prompt); Opus drops #4891 and rates #4890 `low`. See
+  `HISTORY.md`.
 - Not in the table: `no-mistakes-4024-367c9ab` (negative, rules pillar and the verifier, added 2026-11-28: a `low` finding that a
   file is 202 lines against a 200-line limit, on a repository whose `.no-mistakes.yml` sets `rust-max-lines-per-file`
   `srcMax: 200` and runs it in CI; its `AGENTS.md` says the check counts code lines, not physical lines. No finding about the file's
