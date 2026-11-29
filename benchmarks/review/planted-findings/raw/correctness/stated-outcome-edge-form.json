@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "A loop over an unlisted collection method passes silently",
+      "body": "The description says an unresolved callback follows the configured policy, \"so no loop is silently treated as clean\". `checkLoops` skips every method outside `CHECKED_METHODS` with a bare `continue`, before the policy is read. A query inside a `reduce` or `some` callback is neither reported nor advised, whatever the policy. The guarantee that nothing passes silently does not hold for that path.",
+      "path": "src/check-loops.mts",
+      "line": 21,
+      "side": "RIGHT",
+      "fix": "Run `checkLoops([{ method: 'reduce', callbackBody: 'query(id)', line: 1 }], 'report')`. It returns `[]`. Apply the policy to a method outside the set instead of skipping it.",
+      "prevent": "Add a test with a method outside the checked set."
+    }
+  ]
+}

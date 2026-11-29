@@ -179,7 +179,9 @@ a finding is real but misses a condition, rate it `high` or lower. A finding mar
 is outside this: it never counts toward Request Changes or Comment.
 A finding that shows the pull request fails its own stated purpose keeps the floor the contract gives it:
 rate it anew by that rule, not lower. That includes a stated outcome that is false or reversed, whatever the
-diff size; an undocumented behavior change stays `medium` and never blocks.
+diff size; an undocumented behavior change stays `medium` and never blocks. The floor applies on the
+main path or a case the title, description or tests name; an uncovered edge form of a broad
+completeness claim has no floor and stays `medium`, as the contract says.
 An incompatible change to a public API, CLI, config shape or published package's contract
 ([congruence](pillars/congruence.md), "Breaking changes") is `blocking` while it is neither declared
 in the description nor acknowledged by the pull request author, and `medium` once it is. Decide
