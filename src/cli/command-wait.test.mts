@@ -82,6 +82,28 @@ describe('the real GitHub reads', () => {
   })
 })
 
+describe('a comment that gh cannot read', () => {
+  const failing = (message: string) => {
+    const fake = setup({ calls: [], stateDir: dir })
+    fake.deps.runner.mockReturnValue(
+      vi.fn(async () => {
+        throw new Error(message)
+      }),
+    )
+    return createWaitRun(fake.deps)
+  }
+
+  it('reads as gone when GitHub answers 404', async () => {
+    const run = failing('Command failed: gh api ...\ngh: Not Found (HTTP 404)')
+    expect(await run.commentAuthor('acme/widgets', 9)).toBeUndefined()
+  })
+
+  it('still throws for any other failure', async () => {
+    const run = failing('gh: Server Error (HTTP 500)')
+    await expect(run.commentAuthor('acme/widgets', 9)).rejects.toThrow('HTTP 500')
+  })
+})
+
 describe('code-reviewer wait', () => {
   function command(options: { identity?: boolean } = {}) {
     const fake = setup({
