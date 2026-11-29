@@ -91,7 +91,9 @@ Mined cases (8 real pull requests from `cases.json`):
   announces them, so the change double-announces, interrupts on page load, and leaves the one silent path (a 409 fallback)
   alone. The reviewer gave one `low` finding and Approve; a person judged `medium` or higher and Request changes. The case
   expects the claim at `medium`; the format has no expected verdict, so the blocking half is not scored. One pilot attempt on
-  Sonnet with skills caught 0 of 1 and opened none of the three expected reads; not a rate, see `HISTORY.md`.
+  Sonnet with skills caught 0 of 1 and opened none of the three expected reads; not a rate, see `HISTORY.md`. After the
+  2026-11-28 prompt change for #262 (a false or reversed stated outcome blocks), 3 pilot attempts caught it in 2, at `blocking`;
+  a retest caught it 0 of 3, so neither is a rate, see `HISTORY.md`.
 - Not in the table: `vouchington-6800-30912b6` (congruence, added 2026-11-29), two mined misses on a change that makes
   HTTP 429 on ordinary URL crawls complete with a hostname cooldown instead of a delayed replacement job: two crawling
   architecture docs it does not edit still describe the old re-enqueue (`low`), and a URL in neither tier that gets a 429
