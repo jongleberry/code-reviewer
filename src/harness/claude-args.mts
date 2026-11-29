@@ -21,6 +21,7 @@ export const explorerAgents = (model: string) => ({
  * without denying the rest. `fork` is denied too: it would hand a run's context to a second agent.
  */
 export const BUILT_IN_AGENTS = [
+  'claude',
   'general-purpose',
   'Explore',
   'Plan',

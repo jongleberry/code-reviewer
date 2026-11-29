@@ -84,6 +84,31 @@ describe('runPillars', () => {
     expect(args[args.indexOf('--allowedTools') + 1]).toBe('Read,Grep,Glob,Agent,Skill')
   })
 
+  it('saves the files each pillar opened and the searches it ran', async () => {
+    const use = (id: string, name: string, input: object) =>
+      JSON.stringify({
+        type: 'assistant',
+        message: { content: [{ type: 'tool_use', id, name, input }] },
+      })
+    const done = (id: string) =>
+      JSON.stringify({
+        type: 'user',
+        message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: false }] },
+      })
+    const stream = [
+      use('r1', 'Read', { file_path: '/run/diff/0001.patch' }),
+      done('r1'),
+      use('g1', 'Grep', { pattern: 'enqueue' }),
+      done('g1'),
+      answer([]),
+    ].join('\n')
+    const { out, input } = setup(vi.fn(async () => stream))
+    await runPillars(input)
+    const saved = JSON.parse(readFileSync(join(out, 'pillars', 'correctness.json'), 'utf8'))
+    expect(saved.reads).toEqual(['/run/diff/0001.patch'])
+    expect(saved.searches).toEqual(['enqueue'])
+  })
+
   it('tells only the rules pillar to load the selected skills', async () => {
     const exec = vi.fn(async (_command: string, _args: string[]) => answer([]))
     await runPillars(setup(exec).input)

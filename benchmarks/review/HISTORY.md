@@ -2,6 +2,16 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (no run): pillars save their reads and searches; the `claude` agent type is denied
+
+- **Saved reads.** `pillars/<pillar>.json` now keeps the files each pillar opened (`reads`) and the Grep and Glob patterns it ran
+  (`searches`), which the harness already collected and dropped. No prompt changes. This is the measurement behind #270: across 24
+  recent first reviews with 5 or more hand-written changed files, no pillar opened roughly 40% to 97% of them (median about 65%).
+- **Agent deny list.** Claude Code 2.1.332 lists a `claude` agent type beside `explorer` in every step that may dispatch one, and
+  that type runs on the user's default model. It is now denied with the other built-in types, so the agent listing a step sees
+  loses one line. No transcript in the 6799 runs dispatched it. No rows become non-comparable; no case can show the change, and
+  `src/harness/claude-args.test.mts` and `src/review/run/step-argv.test.mts` cover it.
+
 ## 2026-11-28 (code and prompt change, no run): the repository's own instructions are quoted to the pillars and the verifier
 
 Cause, from the run directories of vouchington/vouchington#6799 at `52fb7b73` and #6817 at `bbd207d5`: both reviews flagged an
