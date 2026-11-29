@@ -39,7 +39,65 @@ describe('parseChangedLines', () => {
       [41, 41],
     ])
     expect(changed.get('src/del.ts')).toEqual([[19, 19]])
-    expect(changed.has('src/gone.ts')).toBe(false)
+    expect(changed.get('src/gone.ts')).toEqual([])
+  })
+
+  it('reads an added `++` or removed `--` line inside a hunk as content, not a header', () => {
+    const changed = parseChangedLines(
+      [
+        'diff --git a/c.ts b/c.ts',
+        '--- a/c.ts',
+        '+++ b/c.ts',
+        '@@ -1 +1 @@',
+        '--- x',
+        '+++ counter',
+        '@@ -9 +9,2 @@',
+      ].join('\n'),
+    )
+    expect([...changed.keys()]).toEqual(['c.ts'])
+    expect(changed.get('c.ts')).toEqual([
+      [1, 1],
+      [9, 10],
+    ])
+  })
+
+  it('merges a repeated path and skips a header with no path on either side', () => {
+    const changed = parseChangedLines(
+      [
+        'diff --git a/n b/n',
+        '--- /dev/null',
+        '+++ /dev/null',
+        'diff --git a/a.ts b/a.ts',
+        '--- a/a.ts',
+        '+++ b/a.ts',
+        '@@ -1 +1 @@',
+        'diff --git a/a.ts b/a.ts',
+        '--- a/a.ts',
+        '+++ b/a.ts',
+        '@@ -7 +7 @@',
+      ].join('\n'),
+    )
+    expect([...changed.entries()]).toEqual([
+      [
+        'a.ts',
+        [
+          [1, 1],
+          [7, 7],
+        ],
+      ],
+    ])
+  })
+
+  it('decodes a path git quotes', () => {
+    const changed = parseChangedLines(
+      [
+        'diff --git "a/say \\"hi\\"\\t\\303\\251.ts" "b/say \\"hi\\"\\t\\303\\251.ts"',
+        '--- "a/say \\"hi\\"\\t\\303\\251.ts"',
+        '+++ "b/say \\"hi\\"\\t\\303\\251.ts"',
+        '@@ -1 +1 @@',
+      ].join('\n'),
+    )
+    expect([...changed.keys()]).toEqual(['say "hi"\té.ts'])
   })
 })
 
@@ -56,10 +114,11 @@ describe('dropUnchanged', () => {
       finding({ path: 'src/other.ts' }),
       finding({ severity: 'medium', line: 90 }),
       finding({ title: 'kept' }),
+      finding({ path: 'src/gone.ts', line: 2 }),
     ])
     expect(output.findings.map((f) => f.title)).toEqual(['kept'])
     expect(output.sources).toEqual([[2]])
-    expect(dropped).toHaveLength(2)
+    expect(dropped).toHaveLength(3)
   })
 
   it('keeps a high or blocking finding on unchanged code', () => {
@@ -76,9 +135,10 @@ describe('dropUnchanged', () => {
       finding({ line: 44 }),
       finding({ startLine: 8, line: 9 }),
       finding({ side: 'LEFT', line: 500 }),
+      finding({ path: 'src/gone.ts', side: 'LEFT', line: 2 }),
       finding({ line: 41 }),
     ])
-    expect(output.findings).toHaveLength(5)
+    expect(output.findings).toHaveLength(6)
   })
 
   it('keeps a finding with no path, and one with no recorded sources', () => {

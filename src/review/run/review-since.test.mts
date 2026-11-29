@@ -14,7 +14,12 @@ afterEach(() => {
 })
 
 const fixture = (name: string) => fileURLToPath(new URL(name, import.meta.url))
-const SINCE_DIFF = ['+++ b/src/changed.ts', '@@ -4 +4,2 @@'].join('\n')
+const SINCE_DIFF = [
+  'diff --git a/src/changed.ts b/src/changed.ts',
+  '--- a/src/changed.ts',
+  '+++ b/src/changed.ts',
+  '@@ -4 +4,2 @@',
+].join('\n')
 const base = { pillar: 'correctness', body: 'b' }
 const FOUND = [
   { ...base, severity: 'low', title: 'low in changed', path: 'src/changed.ts', line: 5 },

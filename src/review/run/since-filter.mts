@@ -7,19 +7,69 @@ const MARGIN = 3
 /** The new-side line ranges changed, by path. */
 export type ChangedLines = Map<string, [number, number][]>
 
-/** Reads a zero-context diff: the new-side ranges of every hunk, by path. A deleted file has none. */
+/** Git's form of a path: C-quoted, with octal escapes for bytes, when it holds a quote, backslash or control byte. */
+function unquotePath(raw: string): string {
+  if (!raw.startsWith('"') || !raw.endsWith('"')) return raw
+  const named: Record<string, number> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 }
+  const bytes: number[] = []
+  const body = raw.slice(1, -1)
+  for (let i = 0; i < body.length; i++) {
+    const char = body[i] as string
+    if (char !== '\\') {
+      bytes.push(...Buffer.from(char))
+      continue
+    }
+    const next = body.charAt(i + 1)
+    const octal = /^[0-7]{3}/.exec(body.slice(i + 1))
+    if (octal !== null) {
+      bytes.push(Number.parseInt(octal[0], 8))
+      i += 3
+    } else {
+      bytes.push(named[next] ?? next.charCodeAt(0))
+      i += 1
+    }
+  }
+  return Buffer.from(bytes).toString('utf8')
+}
+
+/** The path a `--- ` or `+++ ` header names, without its `a/` or `b/` prefix; undefined for /dev/null. */
+function headerPath(line: string): string | undefined {
+  const path = unquotePath(line.slice(4).trim())
+  return path === '/dev/null' ? undefined : path.replace(/^[ab]\//, '')
+}
+
+/**
+ * Reads a zero-context diff: the new-side ranges of every hunk, by path. `--- ` and `+++ ` count as
+ * headers only between `diff --git` and the first hunk, since a hunk's own `-- x` or `++ x` line
+ * reads the same. A deleted file is listed with no ranges, so a LEFT finding on it stays.
+ */
 export function parseChangedLines(diff: string): ChangedLines {
   const changed: ChangedLines = new Map()
   let ranges: [number, number][] | undefined
+  let inHeader = false
+  let oldPath: string | undefined
   for (const line of diff.split('\n')) {
-    if (line.startsWith('+++ ')) {
-      const path = line.slice(4).trim()
-      ranges = path === '/dev/null' ? undefined : []
-      if (ranges !== undefined) changed.set(path.replace(/^b\//, ''), ranges)
+    if (line.startsWith('diff --git ')) {
+      inHeader = true
+      ranges = undefined
+      oldPath = undefined
+      continue
+    }
+    if (inHeader && line.startsWith('--- ')) {
+      oldPath = headerPath(line)
+      continue
+    }
+    if (inHeader && line.startsWith('+++ ')) {
+      const newPath = headerPath(line)
+      const path = newPath ?? oldPath
+      if (path !== undefined) changed.set(path, changed.get(path) ?? [])
+      ranges = newPath === undefined ? undefined : changed.get(newPath)
       continue
     }
     const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(line)
-    if (hunk === null || ranges === undefined) continue
+    if (hunk === null) continue
+    inHeader = false
+    if (ranges === undefined) continue
     const start = Number(hunk[1])
     const count = hunk[2] === undefined ? 1 : Number(hunk[2])
     // A pure deletion has a count of 0 and sits after `start`.
@@ -28,7 +78,10 @@ export function parseChangedLines(diff: string): ChangedLines {
   return changed
 }
 
-/** True when the finding sits on code the diff changed, or within the margin of it. A finding with no place is kept. */
+/**
+ * True when the finding sits on code the diff changed, or within the margin of it. A finding with
+ * no path is kept; a file-level finding (no line) or a LEFT one is kept only on a changed file.
+ */
 export function touchesChange(finding: Finding, changed: ChangedLines): boolean {
   if (finding.path === undefined) return true
   const ranges = changed.get(finding.path)
