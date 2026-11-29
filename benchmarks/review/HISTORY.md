@@ -38,6 +38,9 @@ pointed at the repository's check configuration, and the repository's own senten
   before → after: this branch's prompts 1.0 → 0.0 in 3 of 3 attempts ($0.10 to $0.19 each); `main` (`f93155f`) prompts 1.0 → 1.0
   in 2 of 2 ($0.09 to $0.11). Parallel attempts that share one `--findings-from` directory race on its clone cache; run them one at a
   time.
+- **After the run, from review.** Both sentences now also require that CI runs the check and that its scope includes the file before
+  the finding is dropped. The attempts above used the earlier wording; in no-mistakes CI runs `no-mistakes check` on every file, so
+  the case's expectation is unchanged.
 
 ## 2026-11-28 (code and prompt change, no run): the repository's own instructions are quoted to the pillars and the verifier
 
