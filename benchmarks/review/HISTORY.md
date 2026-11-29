@@ -12,7 +12,7 @@ Newest first. Every measured run and every change to what is measured gets an en
   loses one line. No transcript in the 6799 runs dispatched it. No rows become non-comparable; no case can show the change, and
   `src/harness/claude-args.test.mts` and `src/review/run/step-argv.test.mts` cover it.
 
-## 2026-11-28 (case, code and prompt change, no run): a line budget the repository's check sets is not reported (`no-mistakes-4024-367c9ab`)
+## 2026-11-28 (case, code and prompt change, measured 3 and 2 attempts): a line budget the repository's check sets is not reported (`no-mistakes-4024-367c9ab`)
 
 Cause, from the run directory of jongleberry/no-mistakes#4024 at `367c9abe` (code-reviewer#253): the rules pillar reported
 `shell_compatibility.rs` at 202 lines against the 200-line limit in the repository's `AGENTS.md:64`; the verifier kept it as `low`.
@@ -34,7 +34,10 @@ pointed at the repository's check configuration, and the repository's own senten
   verifier has no context file, so it does not see the section or the context paragraph.
 - **Rows made non-comparable.** Every `bench-verifier` row (the `verifier.md` text changed), every `--excerpts` pillar row, and every
   end-to-end review that builds a context file.
-- **No run.** Measure with the command in the pull request description. Not a rate until 3 attempts per arm.
+- **Measured 2026-11-29.** `bench-verifier --case no-mistakes-4024-367c9ab --model sonnet --judge opus --no-rules`, findings
+  before → after: this branch's prompts 1.0 → 0.0 in 3 of 3 attempts ($0.10 to $0.19 each); `main` (`f93155f`) prompts 1.0 → 1.0
+  in 2 of 2 ($0.09 to $0.11). Parallel attempts that share one `--findings-from` directory race on its clone cache; run them one at a
+  time.
 
 ## 2026-11-28 (code and prompt change, no run): the repository's own instructions are quoted to the pillars and the verifier
 
