@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Exec } from '../benchmark/exec.mts'
 import type { Finding } from '../finding.mts'
-import { changedSince, dropUnchanged, parseChangedLines } from './since-filter.mts'
+import { changedSince, dropUnchanged, keepChangedCode, parseChangedLines } from './since-filter.mts'
 
 const DIFF = [
   'diff --git a/src/a.ts b/src/a.ts',
@@ -81,6 +81,13 @@ describe('dropUnchanged', () => {
     expect(output.findings).toHaveLength(5)
   })
 
+  it('keeps a finding with no path, and one with no recorded sources', () => {
+    const { path: _path, ...placeless } = finding({ title: 'placeless' })
+    const { output } = run([placeless, finding({ line: 12 })], [], 2)
+    expect(output.findings.map((f) => f.title)).toEqual(['placeless', 't'])
+    expect(output.sources).toEqual([[], []])
+  })
+
   it('keeps a finding that confirms one the earlier review carried', () => {
     const { output } = run([finding({ path: 'src/other.ts' })], [[3]], 2)
     expect(output.findings).toHaveLength(1)
@@ -118,5 +125,31 @@ describe('changedSince', () => {
     }
     expect(await changedSince(failing, '/tree', 'a', 'b')).toBeUndefined()
     expect(await changedSince(async () => '', '/tree', 'a', 'b')).toBeUndefined()
+  })
+})
+
+describe('keepChangedCode', () => {
+  const exec: Exec = async () => DIFF
+  const at = { exec, tree: '/tree', sinceSha: 'a', headSha: 'b', pillarCount: 1 }
+  const output = (findings: Finding[]) => ({ findings, sources: findings.map((_, i) => [i]) })
+
+  it('returns a first review, or a run with no head, as it is', async () => {
+    const out = output([finding({ path: 'src/other.ts' })])
+    expect(await keepChangedCode(out, { ...at, sinceSha: null })).toBe(out)
+    expect(await keepChangedCode(out, { ...at, headSha: undefined })).toBe(out)
+  })
+
+  it('returns the output unfiltered when git cannot diff', async () => {
+    const out = output([finding({ path: 'src/other.ts' })])
+    expect(await keepChangedCode(out, { ...at, exec: async () => '' })).toBe(out)
+  })
+
+  it('records the dropped findings, and adds no field when none drop', async () => {
+    const dropped = await keepChangedCode(output([finding({ path: 'src/other.ts' })]), at)
+    expect(dropped.findings).toEqual([])
+    expect(dropped.unchangedSinceLastReview).toHaveLength(1)
+    const kept = await keepChangedCode(output([finding({ line: 12 })]), at)
+    expect(kept.findings).toHaveLength(1)
+    expect(kept).not.toHaveProperty('unchangedSinceLastReview')
   })
 })
