@@ -2,6 +2,21 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (case changed, one attempt): `vouchington-6800-30912b6` also expects the 429 wait, at `medium`
+
+The author of vouchington/vouchington#6800 answered review 6101846878: the wait after a 429 is a bug, and the hostname should
+be due again once `rate_limit_ends_at` passes. That settles the label the entry below left out. The case now also expects, under
+`congruence` at `medium`, that a URL in neither tier that gets a 429 after `crawl_swept_at` is stamped
+(`dispatch-per-hostname.mts:169`) waits for the next sweep, because hostname admission gates on `crawl_swept_at`
+(`hostname-dispatch-candidates.mts:28`), against acceptance criterion 6. `hostname-dispatch-candidates.mts` joins
+`expectedReads`. Sol filed it under correctness at high; `congruence` is a judgment that the claim is a description and
+code disagreement, and a correctness finding at the same place is a loose fit.
+
+- **Pilot (one attempt, not a rate).** `bench-verifier --case vouchington-6800-30912b6 --model opus --judge sonnet --no-rules`
+  with no input findings: 0 of 2, no findings at all, $0.46. In the entry below the same verifier kept this claim when it
+  was given it as a planted finding, so the miss is in raising it, not in judging it.
+- **Rows made non-comparable.** Earlier rows of this case (one expectation, the entry below).
+
 ## 2026-11-29 (case added, one attempt): `vouchington-6800-30912b6`, crawling docs left stale by a 429 change
 
 Mined from vouchington/vouchington#6800 at `30912b67`. The all-Claude review approved with no finding; the Codex verifier
