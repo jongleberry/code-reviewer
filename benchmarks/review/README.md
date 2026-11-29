@@ -92,6 +92,11 @@ Mined cases (8 real pull requests from `cases.json`):
   alone. The reviewer gave one `low` finding and Approve; a person judged `medium` or higher and Request changes. The case
   expects the claim at `medium`; the format has no expected verdict, so the blocking half is not scored. One pilot attempt on
   Sonnet with skills caught 0 of 1 and opened none of the three expected reads; not a rate, see `HISTORY.md`.
+- Not in the table: `vouchington-6800-30912b6` (congruence, added 2026-11-29), a mined miss: a change makes HTTP 429 on
+  ordinary URL crawls complete with a hostname cooldown instead of a delayed replacement job, and two crawling architecture
+  docs it does not edit still describe the old re-enqueue. The all-Claude review approved; a Codex verifier raised it. The
+  case expects the stale docs at `low`. One pilot attempt of the Opus verifier caught 0 of 1 and opened neither doc; not a
+  rate, see `HISTORY.md`.
 - Not in the table: `no-mistakes-4024-367c9ab` (negative, rules pillar and the verifier, added 2026-11-28: a `low` finding that a
   file is 202 lines against a 200-line limit, on a repository whose `.no-mistakes.yml` sets `rust-max-lines-per-file`
   `srcMax: 200` and runs it in CI; its `AGENTS.md` says the check counts code lines, not physical lines. No finding about the file's

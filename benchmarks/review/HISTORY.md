@@ -2,6 +2,25 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (case added, one attempt): `vouchington-6800-30912b6`, crawling docs left stale by a 429 change
+
+Mined from vouchington/vouchington#6800 at `30912b67`. The all-Claude review approved with no finding; the Codex verifier
+replay (the 2026-11-28 entry below) raised that `reference-crawling-error-handling.md:20` and
+`reference-crawling-components.md:95-96` still say a 429 re-enqueues the job, and the review posted it as a low. The case
+expects that claim under `congruence`, with both docs in `expectedReads`.
+
+- **Pilot (one attempt, not a rate).** `bench-verifier --case vouchington-6800-30912b6 --model opus --judge sonnet --no-rules`,
+  fed Sol's high finding on `outcomes.mts:17` (a URL rate-limited after its hostname sweep waits about a day) as a planted
+  correctness finding. Docs recall 0 of 1: the verifier checked `RSS-FEED-CRAWLING.md` and `ci.md` and called them accurate,
+  and opened neither expected doc. It kept the planted high, and the Opus checker confirmed it holds. Cost $0.59 verifier plus
+  $0.27 checker.
+- **Why the planted finding is not a negative.** The review session dropped it as an owner decision: the description says "the
+  URL is due again once `rate_limit_ends_at` passes or its tier/hostname interval elapses", and decision 6 says "Keep the code as
+  it is". The verifier read the same sentence as either one being enough, which the code does not do for a URL in neither tier
+  (`hostname-dispatch-candidates.mts:28` gates on `crawl_swept_at`). Both readings fit the words, so the label is disputed, and
+  the planted finding was removed from the case rather than scored. A person who owns #6800 can settle it.
+- **Rows made non-comparable.** None: a new case.
+
 ## 2026-11-28 (prompt change, one replay): the verifier and approval-check prompts no longer forbid every command
 
 Cause, from the run directory of vouchington/vouchington#6800 at `30912b67` reviewed with `verifier=codex:gpt-6.2-sol`: the Codex
