@@ -196,7 +196,8 @@ Return only JSON:
   does not achieve what its title or description says, or does the opposite, rate it `high` or
   `blocking`, never lower, whatever the size of the diff. The purpose is what the description says
   the change adds or fixes: a guarantee, check, fix, protection or improvement. It fails when that
-  guarantee can be bypassed, does not hold on a path it covers, or is false (the problem it says it
+  guarantee can be bypassed, does not hold on its main path or on a case the title, description or its
+  tests name, or is false (the problem it says it
   fixes is not there, or the diff does not fix it) or reversed (the diff makes it worse). It is
   `blocking` when the four conditions above hold, which they usually do when the gap is in code that
   runs, on a path someone takes, introduced by this pull request, and closing it needs a decision (to
@@ -205,9 +206,14 @@ Return only JSON:
   it fixes an existing defect and leaves it in place can block; it is not `preExisting`. When unsure whether it is `blocking`, rate it `high`. This is about
   the change's own stated goal, not any bug in it: an unrelated defect keeps the normal scale, and
   so does a change that states no goal it can fail (an investigation or experiment whose results are
-  still being measured) or only partly delivers one. A guarantee that fails on any path it claims to
-  cover is a failure, rated at least `high`; "only partly" is for a goal that is partly delivered, not
-  for a guarantee with a hole in it. It overrides the `medium` cap on a title or
+  still being measured) or only partly delivers one. A guarantee that fails on its main path or on a
+  named case is a failure, rated at least `high`; "only partly" is for a goal that is partly
+  delivered, not for a guarantee with a hole on its main path or a named case. An uncovered edge
+  form of a broad completeness claim stays `medium`, even when the description claims full coverage
+  (for example "nothing passes silently"): a rare syntax form, or one of many input shapes the
+  description and tests never list. Naming a category (such as rebinding) names its ordinary form
+  and the forms the description or tests show, not every syntax form inside it: a rarer form of a
+  named category that nothing shows is an edge form. It overrides the `medium` cap on a title or
   description problem only when the code fails the stated purpose, not when only the wording is off.
   A behavior change the description leaves out is not this: it stays `medium` and never blocks
   (congruence, "Undocumented behavior changes").

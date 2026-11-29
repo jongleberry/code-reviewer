@@ -2,6 +2,55 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (prompt change, three attempts per arm): a stated-outcome guarantee is `high` on its main path or a named case; an edge form stays `medium`
+
+#4716 (no-mistakes) states that an unresolved call follows the configured policy, so nothing passes silently. Three review rounds
+rated eight gaps of one kind `medium` (each a syntax form whose per-item call is neither checked nor reported); the fourth, and the
+next head (`5553a437d0ce`), rated gaps of the same kind `high` citing the doc promise, and a `high` moved the verdict from Approve
+to Comment. #266's rule ("does not hold on a path it covers", "a guarantee that fails on any path it claims to cover ... at least
+`high`") made every hole in a broad completeness claim `high`. Now:
+
+- `_contract.md`, "A stated purpose or outcome that fails": the guarantee fails when it "does not hold on its main path or on a case
+  the title, description or its tests name"; the "any path it claims to cover" sentence is replaced. An uncovered edge form of a
+  broad completeness claim stays `medium`, even when the description claims full coverage. Naming a category (such as rebinding)
+  names its ordinary form and the forms the description or tests show, not every syntax form inside it.
+- `verifier.md` repeats only the floor's scope. The false or reversed outcome, the four blocking conditions and `congruence.md`,
+  `correctness.md` and `docs/review.md` (which only point at the rule) are unchanged.
+
+Read of the #4716 head `5553a437d0ce` findings (three `high`): PHP namespaced calls `\a\b\fn()` never match a sink (ordinary PHP
+calling form, main path: stays `high`). Go `var` declarations not counted as rebindings, and rebindings inside closures not
+tracked: the description does not mention rebinding, the rule doc says "Rebinding ... [is] unanalyzable", and one test shows a
+Python `fetch = callback` assignment. Rebinding is a named category, but a Go `var` form and a rebinding inside a closure are rarer
+forms nothing shows: edge forms, `medium`. Case `stated-outcome-named-category` encodes that read. Not run on #4716 itself.
+
+New fixture cases (`synthetic.json`, `fixtures/stated-outcome-*`), each fed one planted `high` correctness finding
+(`planted-findings/raw/correctness/`), `bench-verifier` on the default Opus verifier, `--no-rules`, judge Sonnet, checker Opus:
+
+| Case                            | Expected         | `origin/main` prompt (`366884d`)  | New prompt, first wording (3) | New prompt, final wording (3)       |
+| ------------------------------- | ---------------- | --------------------------------- | ----------------------------- | ----------------------------------- |
+| `stated-outcome-edge-form`      | `medium`         | blocking, blocking, high (0 of 3) | `medium` x3 (3 of 3)          | `medium`, `medium`, `high` (2 of 3) |
+| `stated-outcome-named-case`     | `high` or higher | blocking x3 (3 of 3)              | blocking x3 (3 of 3)          | blocking x3 (3 of 3)                |
+| `stated-outcome-named-category` | `medium`         | `high` x3 (0 of 3)                | `high` x3 (0 of 3)            | `medium`, `medium`, `high` (2 of 3) |
+
+- **First vs final wording.** The first wording lacked the "named category" sentence; it was measured on the first two cases in the main batch and on the category case afterwards.
+  The final wording adds that sentence and the third case. The two `high` attempts are failures to lower: the rule does not drop
+  the finding every time, so the claim is "lowers in 2 of 3", not a fixed rate. Not re-run on a larger n.
+- **`stated-outcome-named-case` is blocking, not `high`.** The case expects at least `high`; the verifier rates the false guarantee
+  `blocking` in every run on either prompt, which the rule allows when its four conditions hold. It does not separate the two
+  prompts: it is a guard that the narrowing keeps a named-case failure at `high` or above.
+- **Side findings.** The verifier also raised `medium` or `low` congruence findings (tests do not cover `advise`; no real run) on
+  the fixtures; they are not part of the cases.
+- **Cost (verifier only, judge and checker not counted).** `origin/main` arm on the first two cases about $0.87 for 6 case runs;
+  first-wording arm about $0.98 for 6; final wording about $1.40 for 9; `origin/main` on the category case about $0.41 for 3; first
+  wording on the category case about $0.45 for 3 (run afterwards, see below). About $4.11 in total. Cache creation dominates the
+  first run of each batch.
+- **First wording on the category case.** Run afterwards to decide whether the category sentence earns its place: `high` in 3 of 3
+  (0 of 3 `medium`), the same as `origin/main`. Only the final wording lowers it (2 of 3), so the sentence stays.
+- **Rows made non-comparable.** Every row: `_contract.md` is read by every pillar and the verifier, and `verifier.md` changed.
+  Specifically any earlier case whose expected severity depended on a hole in a broad claim rated `high` by "any path it claims to
+  cover" (none in the suite), and `no-mistakes-4891-a8f176c` / `vouchington-6800-30912b6` / the 2026-11-28 `#262` stated-outcome
+  rows (their stated outcome fails on a main path or named case, so they should not move, but they were not re-run).
+
 ## 2026-11-29 (verdict change, no run): a lockfile-only Dependabot pull request is approved, not skipped
 
 Under the `light` author rule (Dependabot by default), a pull request that changes only lockfiles, with `upgrades` not found, used

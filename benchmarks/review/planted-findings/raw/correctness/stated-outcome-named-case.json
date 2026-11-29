@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "A callback passed by name is skipped, though the description says it is checked",
+      "body": "The description says a callback passed by name, as in `ids.map(load)`, is included and that the checker resolves `load` and checks its body. `checkLoops` does `if (loop.calleeName !== undefined) continue`, so a named callback is neither checked nor reported under any policy. A `query(` call in `load` passes silently, on the case the description names.",
+      "path": "src/check-loops.mts",
+      "line": 22,
+      "side": "RIGHT",
+      "fix": "Run `checkLoops([{ method: 'map', callbackBody: 'query(id)', calleeName: 'load', line: 1 }], 'report')`. It returns `[]`. Check the resolved body, or apply the policy when it cannot be resolved.",
+      "prevent": "Add a test with a callback passed by name."
+    }
+  ]
+}

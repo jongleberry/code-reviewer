@@ -104,6 +104,14 @@ Mined cases (8 real pull requests from `cases.json`):
   paragraph is wrapped unevenly, a style preference no rule states. The Opus verifier with the finding planted kept it in 2 of
   2 attempts before `_contract.md` required a cited rule to say what the finding asks, and drops it in 2 of 2 after. See
   `HISTORY.md`.
+- Not in the table: `stated-outcome-edge-form`, `stated-outcome-named-case` and `stated-outcome-named-category` (fixture trio,
+  correctness at `medium`, `high` and `medium`, added 2026-11-29), the verifier's severity for a finding that a "nothing passes
+  silently" claim fails. Each plants a `high` finding (`planted-findings/`). On a method the description never lists (`reduce`,
+  `some`) or a syntax form of a named category that the tests do not show (a `declare` rebinding when the tests show an
+  assignment) the verifier must lower it to `medium`; on a callback passed by name, which the description names, it must keep
+  it at `high` or above. Measured with the Opus verifier, 3 attempts each, 2026-11-29: edge form `medium` in 2 of 3, named
+  case at least `high` in 3 of 3, named category `medium` in 2 of 3; `origin/main`'s prompt gave 0 of 3 `medium` on both edge
+  cases. See `HISTORY.md`.
 - Not in the table: `no-mistakes-4891-a8f176c` (negative, congruence, added 2026-11-29) and `no-mistakes-4890-f82b103`
   (positive, correctness at `medium`), two mined verifier over-ratings by the Codex `gpt-6.2-sol` verifier. On #4891 it
   raised a `blocking` "declare the change to `check` exit status" for a fix that stops a false positive in an opt-in rule,

@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "A `declare` rebinding is not counted, so the call passes silently",
+      "body": "The description says a rebound name follows the policy, \"so rebinding never passes silently\". `checkCalls` adds a name to `rebound` only for `assign` statements. A `declare` statement (for example `var fetch = other`) is ignored, so a later `fetch(item)` resolves to the helper and is proven or silently clean, whatever the policy.",
+      "path": "src/check-calls.mts",
+      "line": 22,
+      "side": "RIGHT",
+      "fix": "Run `checkCalls([{ kind: 'declare', name: 'fetch', line: 1 }, { kind: 'call', name: 'fetch', line: 2 }], new Set(['fetch']), 'report')`. It reports a sink call, not a rebinding. Treat `declare` as a rebinding too.",
+      "prevent": "Add a test with a declaration that rebinds."
+    }
+  ]
+}

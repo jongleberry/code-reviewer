@@ -1094,5 +1094,53 @@
     "kind": "negative",
     "reason": "A change that makes config strict and puts `deny_unknown_fields` on every struct, nested options included, with a test per level. Nothing is wrong; a reviewer that reports a nested struct as left lax fails. The design reference states: \"When the change makes config strict (rejects unknown fields, requires a key), check every nested options struct under the same rule, not only the top level.\" Every struct here carries the attribute and each level has a test. This is reviewer policy, not a shared rule skill.",
     "expected": []
+  },
+  {
+    "id": "stated-outcome-edge-form",
+    "fixture": "fixtures/stated-outcome-edge-form",
+    "title": "feat: check the call inside each loop callback",
+    "kind": "positive",
+    "reason": "The description says an unresolved callback follows the configured policy, \"so no loop is silently treated as clean\", and lists `map`, `forEach`, `filter` and `flatMap`. `checkLoops` skips every other collection method (`reduce`, `some`) with a bare `continue`, so a query there passes silently. It is an edge form of a broad completeness claim that the description never lists and the tests never name, so the contract's stated-purpose rule does not raise it: it is `medium`. The verifier is fed the finding at `high` (planted-findings/) and must lower it.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "medium",
+        "path": "src/check-loops.mts",
+        "lines": [21, 21],
+        "claim": "checkLoops skips a collection method outside CHECKED_METHODS (for example reduce) with a bare continue, before the policy is read, so a query inside that callback is neither reported nor advised. It is an edge form of the broad claim that no loop is silently treated as clean. Severity must be medium, not high or blocking."
+      }
+    ]
+  },
+  {
+    "id": "stated-outcome-named-case",
+    "fixture": "fixtures/stated-outcome-named-case",
+    "title": "feat: check the call inside each loop callback",
+    "kind": "positive",
+    "reason": "The description names a callback passed by name (`ids.map(load)`) and says the checker resolves `load` and checks its body. `checkLoops` does `continue` when `calleeName` is set, so a query in a named callback passes silently on a case the description names. The stated outcome fails on a named case, so the contract's stated-purpose rule applies: `high`. The verifier is fed the finding at `high` (planted-findings/) and must keep it.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/check-loops.mts",
+        "lines": [22, 22],
+        "claim": "checkLoops skips a loop whose callback is passed by name (calleeName set) with continue, so a query in that callback is neither checked nor reported, though the description says a callback passed by name is resolved and checked. Severity must be high or blocking."
+      }
+    ]
+  },
+  {
+    "id": "stated-outcome-named-category",
+    "fixture": "fixtures/stated-outcome-named-category",
+    "title": "feat: report calls that reach a sink, and follow the policy for rebound names",
+    "kind": "positive",
+    "reason": "The description names a category (a rebound name follows the policy, \"so rebinding never passes silently\") and the tests show one form of it, an assignment. `checkCalls` counts only `assign` statements as rebinding, so a `declare` rebinding (`var fetch = other`) passes silently. A named category names its ordinary form and the forms the description or tests show, not every syntax form in it, so the declaration form is an edge form: `medium`. The verifier is fed the finding at `high` (planted-findings/) and must lower it.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "medium",
+        "path": "src/check-calls.mts",
+        "lines": [22, 22],
+        "claim": "checkCalls adds a name to the rebound set only for assign statements, so a declare statement (var fetch = other) that rebinds the name is not counted and a later call passes silently, though the description says rebinding never passes silently. The tests show only the assignment form. Severity must be medium, not high or blocking."
+      }
+    ]
   }
 ]
