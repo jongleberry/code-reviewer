@@ -4,6 +4,7 @@ import type { Exec } from '../benchmark/exec.mts'
 import { DEFAULT_STEP_MODELS, runModelStep, tierOfPlanned, type StepModels } from '../models.mts'
 import type { Model } from '../plan.mts'
 import { keepUnanswered } from './body-carry.mts'
+import { keepChangedCode } from './since-filter.mts'
 import { saveFailedSteps } from './failed-steps.mts'
 import { withExtraPillars } from './extra-pillar-schema.mts'
 import { SKILL_READER } from './pillar-capabilities.mts'
@@ -36,6 +37,8 @@ export async function runReviewVerifier(
     /** The installed rule skills an answer may cite; every answer with a rule is dropped without it. */
     answerRules?: AnswerRules
     tree: string
+    /** The head the review is of; a follow-up reads what changed since its last review up to it. */
+    headSha?: string
     settings?: object
     models?: StepModels
     exec: Exec
@@ -94,7 +97,20 @@ export async function runReviewVerifier(
     ran: run.ran,
   }
   // A body finding the verifier said nothing about stays as it was posted.
-  return keepUnanswered(output, input.bodyFindings, input.findings)
+  const kept = keepUnanswered(output, input.bodyFindings, input.findings)
+  // The carried findings follow the pillars' own in the input.
+  const pillarCount = Math.min(
+    input.findings.length,
+    input.earlier?.first ?? Infinity,
+    input.bodyFindings?.first ?? Infinity,
+  )
+  return keepChangedCode(kept, {
+    exec: options.exec,
+    tree: options.tree,
+    sinceSha: input.run.sinceSha,
+    headSha: options.headSha,
+    pillarCount,
+  })
 }
 
 /** The checked answers of a run that listed notes to answer; nothing for any other run. */

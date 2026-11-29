@@ -508,6 +508,14 @@ diff since it made wrong, does not repeat a finding that is still open in an unr
 ours (the re-review step of the verifier already covers it), and reports a fixed one through
 `fixedThreadIds`, as before. No output field or schema changes.
 
+After the verifier, code enforces that rule on a follow-up: `review` reads the lines changed since
+`plan.sinceSha` with local `git diff -U0` (fetching the commit when the checkout lacks it) and
+drops each new `medium` or `low` finding whose path and line are not within 3 lines of a changed
+line of the head. `blocking` and `high` findings stay wherever they are, and so do findings that
+confirm one the earlier review carried or that credit another reviewer's thread. The dropped
+findings are saved as `unchangedSinceLastReview` in `verifier.json`. If git cannot give the diff
+(or it is empty), nothing is dropped. A first review and a full review are unchanged.
+
 Saved evidence is offered only for a source that declares `paths` (see
 [evidence](configuration.md#evidence)). `review` reads the earlier run's `evidence.json`, lists with
 local `git diff` the paths changed between the commit each source ran against and the head, and
