@@ -37,6 +37,7 @@ describe('SECTIONS', () => {
   it('lists the builders in order', () => {
     expect(SECTIONS.map((section) => section.name)).toEqual([
       'repository-instructions',
+      'repository-checks',
       'rule-excerpts',
       'change-shape',
       'changed-line-history',

@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "rules",
+      "severity": "low",
+      "title": "shell_compatibility.rs grows to 202 lines, over the 200-line source cap",
+      "body": "`AGENTS.md` says \"Keep Rust source files within 200 physical lines and test files within 500\", and that `rust-max-lines-per-file` counts code lines, so a passing check doesn't establish it. This change takes the file from about 108 lines to 202. The new code in this file could move to a sibling module, as the PR already does for the other shell_compatibility modules.",
+      "path": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/shell_compatibility.rs",
+      "line": 202,
+      "side": "RIGHT"
+    }
+  ]
+}

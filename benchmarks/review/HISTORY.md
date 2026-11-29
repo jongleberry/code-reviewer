@@ -12,6 +12,30 @@ Newest first. Every measured run and every change to what is measured gets an en
   loses one line. No transcript in the 6799 runs dispatched it. No rows become non-comparable; no case can show the change, and
   `src/harness/claude-args.test.mts` and `src/review/run/step-argv.test.mts` cover it.
 
+## 2026-11-28 (case, code and prompt change, no run): a line budget the repository's check sets is not reported (`no-mistakes-4024-367c9ab`)
+
+Cause, from the run directory of jongleberry/no-mistakes#4024 at `367c9abe` (code-reviewer#253): the rules pillar reported
+`shell_compatibility.rs` at 202 lines against the 200-line limit in the repository's `AGENTS.md:64`; the verifier kept it as `low`.
+`.no-mistakes.yml` sets `rust-max-lines-per-file` with `srcMax: 200`, and CI runs `no-mistakes check`. Neither step opened
+`.no-mistakes.yml` or a workflow: the pillar read only `AGENTS.md` and `rules/INDEX.md`, the verifier only `AGENTS.md` and the file.
+`AGENTS.md` says that rule counts code lines, not physical lines, "so a passing check does not establish" the limit, and the
+verifier rewrote that into the finding as a reason to keep it. The CI-verifiable rule (#231, #233) was in both prompts, but nothing
+pointed at the repository's check configuration, and the repository's own sentence argued against it.
+
+- **Change, code.** A new context section, `repository-checks`, names (paths only, from the base ref) the root files that configure
+  the repository's checks (`.no-mistakes*`, lint and format configs, `.jscpd*`, `cspell*` and so on) and the files in
+  `.github/workflows/`. The pillars read it in `review-context.md` and the verifier gets the same file.
+- **Change, prompt.** The pillar prompt's context paragraph names the section. The verifier's context paragraph (only when a context
+  file was built) says to open the file that sets a limit before keeping a size or count finding. `verifier.md` step 2 gains one
+  sentence: a size or count limit is a defect CI reports; open the check configuration, and reject the finding when a check sets
+  that limit, even when the repository's text says the check counts differently.
+- **Case.** `no-mistakes-4024-367c9ab` (negative, expects no finding), with the posted finding planted in
+  `planted-findings/raw/rules/no-mistakes-4024-367c9ab.json`. The `verifier.md` sentence is the part the bench can show: a bench
+  verifier has no context file, so it does not see the section or the context paragraph.
+- **Rows made non-comparable.** Every `bench-verifier` row (the `verifier.md` text changed), every `--excerpts` pillar row, and every
+  end-to-end review that builds a context file.
+- **No run.** Measure with the command in the pull request description. Not a rate until 3 attempts per arm.
+
 ## 2026-11-28 (code and prompt change, no run): the repository's own instructions are quoted to the pillars and the verifier
 
 Cause, from the run directories of vouchington/vouchington#6799 at `52fb7b73` and #6817 at `bbd207d5`: both reviews flagged an

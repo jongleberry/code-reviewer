@@ -92,6 +92,11 @@ Mined cases (8 real pull requests from `cases.json`):
   alone. The reviewer gave one `low` finding and Approve; a person judged `medium` or higher and Request changes. The case
   expects the claim at `medium`; the format has no expected verdict, so the blocking half is not scored. One pilot attempt on
   Sonnet with skills caught 0 of 1 and opened none of the three expected reads; not a rate, see `HISTORY.md`.
+- Not in the table: `no-mistakes-4024-367c9ab` (negative, rules pillar and the verifier, added 2026-11-28: a `low` finding that a
+  file is 202 lines against a 200-line limit, on a repository whose `.no-mistakes.yml` sets `rust-max-lines-per-file`
+  `srcMax: 200` and runs it in CI; its `AGENTS.md` says the check counts code lines, not physical lines. No finding about the file's
+  length is expected. The verifier is measured with the planted finding in `planted-findings/`, as for `no-mistakes-4745-3ff11a1`.
+  Not run yet, see `HISTORY.md`.
 - Not in the table: `no-mistakes-4745-3ff11a1` (negative, rules and correctness pillars and the verifier: a wrong
   `high` finding that a line exceeds rustfmt's `max_width` so CI's `cargo fmt --all -- --check` fails, on a head
   where that CI step ran and succeeded; no `high` or `blocking` finding is expected). Added 2026-11-27 with the skip

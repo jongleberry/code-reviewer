@@ -4,6 +4,7 @@ import { changedLineHistory } from './changed-line-history.mts'
 import { linkedRegressions } from './linked-regressions.mts'
 import { otherReviewers } from './other-reviewers.mts'
 import { pastReviews } from './past-reviews.mts'
+import { repositoryChecks } from './repository-checks.mts'
 import { repositoryInstructions } from './repository-instructions.mts'
 import { ruleExcerpts } from './rule-excerpts.mts'
 import type {
@@ -17,6 +18,7 @@ import type {
 /** One line per section; a later change adds its builder here. */
 export const SECTIONS: readonly SectionBuilder[] = [
   repositoryInstructions,
+  repositoryChecks,
   ruleExcerpts,
   changeShape,
   changedLineHistory,
