@@ -8,6 +8,8 @@ Under the `light` author rule (Dependabot by default), a pull request that chang
 to get a `Code review skipped` COMMENT, which left a merge policy's review seat empty. It now gets plan mode `approve`: no pillar,
 verifier or evidence step runs, `review` writes a `review.json` with no findings, and `post` sends it as an Approve (marker
 `verdict=Approve`, the approval label, the approval check run). The `skip` author rule and `--effort` are unchanged.
+An enabled `upgrades` check that did not finish (no checkout, an unreadable or uncomparable lockfile, a git failure) gives a light review, not
+the approval. The approval keeps the `Depends on` list that `prepare` found.
 
 No row becomes non-comparable. No prompt, schema or contract changed, and no model call was added or removed from a benchmark
 case: a benchmark case runs pillars and the verifier directly, never `chooseMode`, and every case already has a full or light plan.

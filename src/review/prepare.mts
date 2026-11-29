@@ -149,6 +149,7 @@ export async function prepareReview(
     ...author,
     ...(options.requested === undefined ? {} : { requested: options.requested }),
     ...(upgrades.found ? { upgrades: true } : {}),
+    ...(upgrades.incomplete === true ? { upgradesIncomplete: true } : {}),
     ...(since === undefined ? {} : { since }),
     ...(push === undefined || push.kind === 'substantive'
       ? {}

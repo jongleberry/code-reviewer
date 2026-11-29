@@ -35,6 +35,8 @@ export type UpgradesResult = {
   problems: string[]
   /** At least one upgrade qualified, whether or not the registry could be read. */
   found: boolean
+  /** Set when inspection was on and had lockfiles to read but did not finish: a gap, a git failure or no checkout. Absent when it ran in full or was not applicable. */
+  incomplete?: true
 }
 
 export function clearUpgrades(out: string): void {
@@ -133,8 +135,8 @@ export async function prepareUpgrades(
   const { tree, config } = input
   const changed = input.paths.filter((path) => basename(path) === LOCKFILE)
   const lockfiles = changed.slice(0, MAX_LOCKFILES)
-  if (config === undefined || !config.enabled || tree === undefined || lockfiles.length === 0)
-    return none
+  if (config === undefined || !config.enabled || lockfiles.length === 0) return none
+  if (tree === undefined) return { ...none, incomplete: true }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), STEP_TIMEOUT_MS)
   try {
@@ -151,7 +153,8 @@ export async function prepareUpgrades(
         `${unpaired} packages were added or removed with no old or new version to compare.`,
       )
     }
-    if (found.length === 0) return { ...none, problems: gaps }
+    const incomplete = notes.length > 0 ? ({ incomplete: true } as const) : {}
+    if (found.length === 0) return { ...none, ...incomplete, problems: gaps }
     const { selected, omitted } = capUpgrades(found)
     if (omitted > 0)
       notes.push(`${omitted} more qualifying upgrades are not read (limit ${selected.length}).`)
@@ -185,7 +188,11 @@ export async function prepareUpgrades(
       found: true,
     }
   } catch (error) {
-    return { ...none, problems: [`The check of dependency upgrades failed: ${reason(error)}`] }
+    return {
+      ...none,
+      incomplete: true,
+      problems: [`The check of dependency upgrades failed: ${reason(error)}`],
+    }
   } finally {
     clearTimeout(timer)
   }

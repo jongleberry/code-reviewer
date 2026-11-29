@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { readDependencies } from '../dependency.mts'
 import type { ReviewInput } from '../finding.mts'
 import type { Mode } from '../mode.mts'
 import type { ReviewPlan } from '../plan.mts'
@@ -36,6 +37,8 @@ export async function approveReview(
 ): Promise<ReviewResult> {
   // Points the requester gave are never dropped without saying so.
   const note = focus === undefined ? '' : ' The requested checks were not run.'
+  // What `prepare` found the pull request depends on keeps its notice on an approval too.
+  const dependencies = readDependencies(out) ?? []
   const input: ReviewInput = {
     reviewId: randomUUID(),
     effort: plan.effort,
@@ -43,6 +46,7 @@ export async function approveReview(
     skipped: [],
     findings: [],
     questions: [],
+    ...(dependencies.length === 0 ? {} : { dependencies }),
   }
   writeJson(join(out, 'review.json'), input)
   const outcome = await steps.preview(input, base.headSha)
@@ -55,6 +59,7 @@ export async function approveReview(
     skipped: plan.skipped,
     skillSelection: { selected: [], available: 0, usage: null },
     pillars: [],
+    dependencies,
   })
   return {
     ok: true,

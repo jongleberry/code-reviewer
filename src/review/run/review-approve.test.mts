@@ -26,9 +26,12 @@ const PLAN: ReviewPlan = {
   reasons: ['Dependabot pull request that changes only lockfiles: approved without a review.'],
 }
 
-function run(focus?: readonly string[]) {
+function run(focus?: readonly string[], dependencies?: unknown) {
   const out = mkdtempSync(join(tmpdir(), 'approve-'))
   dirs.push(out)
+  if (dependencies !== undefined) {
+    writeFileSync(join(out, 'dependencies.json'), JSON.stringify(dependencies))
+  }
   const preview = vi.fn(async () => ({
     verdict: 'Approve',
     event: 'APPROVE',
@@ -94,6 +97,14 @@ describe('approveReview', () => {
     expect(skip).not.toHaveBeenCalled()
     expect(abort).not.toHaveBeenCalled()
     expect(exec).not.toHaveBeenCalled()
+  })
+
+  it('keeps what prepare found the pull request depends on in the review and the report', async () => {
+    const dependency = { on: '#42', kind: 'stack-parent', state: 'open', why: 'Stacked on it.' }
+    const { out, done } = run(undefined, [dependency])
+    await done
+    expect(readJson(out, 'review.json').dependencies).toEqual([dependency])
+    expect(readJson(out, 'report.json').dependencies).toEqual([dependency])
   })
 
   it('says the requested checks were not run when focus points were given', async () => {

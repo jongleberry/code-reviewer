@@ -218,6 +218,15 @@ describe('planReview skip', () => {
     expect(result.skipReason).toBeUndefined()
   })
 
+  it('reviews, with a reason, a lockfile-only pull request whose upgrade check did not finish', () => {
+    const result = plan({ ...dependabot, paths: ['pnpm-lock.yaml'], upgradesIncomplete: true })
+    expect(result.mode).toBe('light')
+    expect(result.reasons).toContain(
+      'The check of dependency upgrades did not finish, so the lockfile-only pull request is reviewed.',
+    )
+    expect(plan({ ...dependabot, paths: ['pnpm-lock.yaml'] }).mode).toBe('approve')
+  })
+
   it.each(['dependabot[bot]', 'app/dependabot'])('recognizes the login %s', (authorLogin) => {
     expect(plan({ authorLogin, paths: ['yarn.lock'] }).mode).toBe('approve')
   })
@@ -259,11 +268,11 @@ describe('planReview skip', () => {
   })
 
   it('reviews the new commits of a pull request approved as lockfile-only once code is pushed', () => {
-    const approved = context({ reviewedSha: 'a'.repeat(40), verdict: 'Approve', effort: 'low' })
+    const approved = context({ reviewedSha: 'b'.repeat(40), verdict: 'Approve', effort: 'low' })
     const code = ['pnpm-lock.yaml', 'src/a.ts']
     const since = { status: 'ahead' as const, lines: 5, paths: ['src/a.ts'], truncated: false }
     const result = plan({ ...dependabot, paths: code, context: approved, since })
-    expect(result).toMatchObject({ mode: 'light', sinceSha: 'a'.repeat(40) })
+    expect(result).toMatchObject({ mode: 'light', sinceSha: 'b'.repeat(40), upToDate: false })
     expect(result.pillars.length).toBeGreaterThan(0)
     const again = plan({ ...dependabot, paths: ['pnpm-lock.yaml'], context: approved })
     expect(again.mode).toBe('approve')

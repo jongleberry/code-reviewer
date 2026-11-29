@@ -46,6 +46,8 @@ export type PlanInput = {
   push?: { kind: LightPush; resolvedPaths: string[] }
   /** An upgraded package is on an auth or security path or crosses a pre-1.0 minor: a lockfile-only Dependabot pull request is reviewed, not skipped. */
   upgrades?: boolean
+  /** Upgrade inspection was on but did not finish, so a lockfile-only Dependabot pull request is reviewed, not approved. */
+  upgradesIncomplete?: boolean
   /** Revert or hotfix subjects on the changed files; undefined when history was not checked. */
   history?: string[]
   /** Login of the pull request author; undefined or null when unknown. */

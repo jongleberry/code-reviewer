@@ -99,7 +99,18 @@ export function chooseMode(input: PlanInput, reasons: string[]): ModeChoice {
   const who = input.authorLogin ?? 'the author'
   if (input.authorSuspended !== undefined) reasons.push(input.authorSuspended)
   const lockfilesOnly = input.paths.length > 0 && input.paths.every(isLockfile)
-  const approve = rule === 'light' && lockfilesOnly && input.upgrades !== true
+  const inspected = input.upgrades !== true && input.upgradesIncomplete !== true
+  const approve = rule === 'light' && lockfilesOnly && inspected
+  if (
+    rule === 'light' &&
+    lockfilesOnly &&
+    input.upgradesIncomplete === true &&
+    input.upgrades !== true
+  ) {
+    reasons.push(
+      'The check of dependency upgrades did not finish, so the lockfile-only pull request is reviewed.',
+    )
+  }
   if (rule === 'skip' || approve) {
     if (requested === undefined && approve) {
       reasons.push(

@@ -61,6 +61,23 @@ describe('prepareReview and dependency upgrades', () => {
     expect(runDir(out, null).hasUpgrades).toBe(false)
   })
 
+  it('reviews a lockfile-only pull request when the check is on but could not read the lockfile', async () => {
+    const { io } = dependabotIo(['pnpm-lock.yaml'])
+    io.upgrades.mergeBase.mockRejectedValue(new Error('no merge base'))
+    const summary = await prepareReview(io, { out, tree: '/tree', upgrades: ON })
+    expect(summary.mode).toBe('light')
+  })
+
+  it('approves a lockfile-only pull request when the check is on, ran in full and found nothing', async () => {
+    const io = fakeIo({
+      paths: ['pnpm-lock.yaml'],
+      author: { login: 'dependabot[bot]', __typename: 'Bot' },
+    })
+    io.upgrades.fileAt.mockImplementation(async () => lock('0.7.1', OLD))
+    const summary = await prepareReview(io, { out, tree: '/tree', upgrades: ON })
+    expect(summary.mode).toBe('approve')
+  })
+
   it('removes a stale upgrades/ on a rerun that finds none, and keeps the review when the registry is down', async () => {
     mkdirSync(join(out, 'upgrades'), { recursive: true })
     const { io } = dependabotIo(['pnpm-lock.yaml', 'package.json'])
