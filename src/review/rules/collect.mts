@@ -10,17 +10,19 @@ const SKILL_PATTERNS = [
 ]
 
 /** AGENTS.md and CLAUDE.md at the root and in every ancestor directory of each changed path. */
-export function instructionPaths(all: readonly string[], changed: readonly string[]): string[] {
-  const present = new Set(all)
+export function instructionCandidates(changed: readonly string[]): string[] {
   const dirs = new Set([''])
   for (const path of changed) {
     const parts = path.split('/').slice(0, -1)
     parts.forEach((_part, index) => dirs.add(`${parts.slice(0, index + 1).join('/')}/`))
   }
-  return [...dirs]
-    .flatMap((dir) => INSTRUCTION_FILES.map((file) => `${dir}${file}`))
-    .filter((path) => present.has(path))
-    .sort()
+  return [...dirs].flatMap((dir) => INSTRUCTION_FILES.map((file) => `${dir}${file}`)).sort()
+}
+
+/** The candidates that exist in `all`. */
+export function instructionPaths(all: readonly string[], changed: readonly string[]): string[] {
+  const present = new Set(all)
+  return instructionCandidates(changed).filter((path) => present.has(path))
 }
 
 /** SKILL.md files in the conventional skill locations. */

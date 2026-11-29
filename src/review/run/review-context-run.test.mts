@@ -85,15 +85,16 @@ describe('runReview context', () => {
     const file = join(out, CONTEXT_FILE)
     expect(readFileSync(file, 'utf8')).toContain('### ratchet-workflows:documentation')
     expect(pillar).toContain(`\`${file}\` is reference data collected mechanically`)
-    expect(verifier).not.toContain(CONTEXT_FILE)
+    expect(verifier).toContain(`\`${file}\` quotes, under Repository instructions`)
     expect(report).not.toContain('Context file: not built')
   })
 
   it('reviews without it and records why when the build has nothing to say', async () => {
-    const { outcome, out, pillar, report } = await run([])
+    const { outcome, out, pillar, verifier, report } = await run([])
     expect(outcome.ok).toBe(true)
     expect(existsSync(join(out, CONTEXT_FILE))).toBe(false)
     expect(pillar).not.toContain(CONTEXT_FILE)
+    expect(verifier).not.toContain(CONTEXT_FILE)
     expect(report).toContain('Context file: not built (no section had anything to say)')
   })
 })

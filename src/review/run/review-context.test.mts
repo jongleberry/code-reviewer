@@ -173,7 +173,10 @@ describe('buildReviewContext on a follow-up', () => {
     ])
     expect(built).not.toHaveProperty('previousNote')
     expect(readFileSync(built.file as string, 'utf8')).not.toContain('Past reviews')
-    expect(verifierContextFields(built)).toEqual({ previous: built.previous })
+    expect(verifierContextFields(built)).toEqual({
+      contextFile: built.file,
+      previous: built.previous,
+    })
   })
 
   it('reads nothing on a first review, however many earlier ones the tracker holds', async () => {
@@ -185,7 +188,7 @@ describe('buildReviewContext on a follow-up', () => {
     const built = await buildReviewContext(followUp(exec, state(row(stateRun)), null))
     expect(built).not.toHaveProperty('previous')
     expect(calls.some((args) => args.includes('--is-ancestor'))).toBe(false)
-    expect(verifierContextFields(built)).toEqual({})
+    expect(verifierContextFields(built)).toEqual({ contextFile: built.file })
   })
 
   it('reads nothing without a state directory', async () => {

@@ -23,6 +23,7 @@ import { checkedCredits, restateLines } from './restate-prompt.mts'
 import { answerLines } from './answers-prompt.mts'
 import type { Answer } from '../answers.mts'
 import type { Answerable } from '../context/answerable.mts'
+import { instructionsLines } from './instructions-prompt.mts'
 import { checkedRegressionPrevent, regressionLines } from './regression-prompt.mts'
 import type { Restatable } from '../context/restatable.mts'
 import type { LinkedCommit, PreviousReview } from '../context/types.mts'
@@ -57,6 +58,8 @@ export type VerifierInput = {
   restate?: readonly Restatable[]
   /** Open notes of other reviewers the verifier may answer; none by default, and none when the setting is off. */
   answerable?: readonly Answerable[]
+  /** The built review-context file, which quotes the repository's instructions; none by default. */
+  contextFile?: string | undefined
   /** Commits the change says it fixes or reverts, found in local history; none by default. */
   regression?: readonly LinkedCommit[]
   /** True for a full review, which asks the verifier for the pull request's impact. */
@@ -109,6 +112,7 @@ export function buildVerifierRunPrompt(input: VerifierInput): string {
     ...docsLines(input.run.docs),
     ...restateLines(input.restate),
     ...answerLines(input.answerable),
+    ...instructionsLines(input.contextFile),
     ...regressionLines(input.regression),
     ...splitLines(input.split),
     ...impactLines(input.impact),
