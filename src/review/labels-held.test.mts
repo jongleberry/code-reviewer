@@ -14,7 +14,11 @@ const {
 describe('heldHeadFrom', () => {
   it('names the head before the last held label', () => {
     const text = 'committed\tAAA\nlabeled\tfinal-review:held\nhead_ref_force_pushed\tbbb\n'
-    expect(heldFrom(parseTimelineRows(text), HELD_LABEL)).toEqual({ head: 'aaa', placements: 1 })
+    expect(heldFrom(parseTimelineRows(text), HELD_LABEL)).toEqual({
+      head: 'aaa',
+      placements: 1,
+      pushedAfter: 'bbb',
+    })
   })
 
   it('has no head once the hold was removed, or before any commit, or for another label', () => {
@@ -34,6 +38,40 @@ describe('heldHeadFrom', () => {
       placements: 0,
     })
     expect(parseTimelineRows('labeled')).toEqual([{ event: 'labeled', value: '' }])
+  })
+
+  it('records a force-push after the hold, which drops the held commit from the timeline', () => {
+    // vouchington-infra#669: held at ad8497b, then a rebase force-pushed 09c1473; the timeline
+    // lists only the commits now on the branch, so no head precedes the label.
+    const text = [
+      'labeled\tfinal-review:held',
+      'committed\t6ff6ac1',
+      'committed\t09C1473',
+      'head_ref_force_pushed\t09C1473',
+    ].join('\n')
+    expect(heldFrom(parseTimelineRows(text), HELD_LABEL)).toEqual({
+      head: undefined,
+      placements: 1,
+      pushedAfter: '09c1473',
+    })
+    // A plain commit pushed after that force-push is newer than the hold too.
+    expect(heldFrom(parseTimelineRows(`${text}\ncommitted\tDDD`), HELD_LABEL).pushedAfter).toBe(
+      'ddd',
+    )
+    // A commit after the hold with no force-push keeps the head before the label instead.
+    expect(
+      heldFrom(
+        parseTimelineRows('committed\taaa\nlabeled\tfinal-review:held\ncommitted\tbbb'),
+        HELD_LABEL,
+      ),
+    ).toEqual({ head: 'aaa', placements: 1 })
+    // A force-push before the current hold, or after it was removed, does not count.
+    for (const rows of [
+      'head_ref_force_pushed\tccc\nlabeled\tfinal-review:held',
+      'labeled\tfinal-review:held\nunlabeled\tfinal-review:held\nhead_ref_force_pushed\tccc',
+    ]) {
+      expect(heldFrom(parseTimelineRows(rows), HELD_LABEL).pushedAfter).toBeUndefined()
+    }
   })
 })
 
@@ -77,7 +115,8 @@ describe('claimReview with a hold', () => {
     ]) {
       expect(await claimReview(io, DEFAULT_LABELS, { headSha: 'abc' })).toMatchObject({
         claimed: false,
-        reason: 'held for a person (the held head could not be determined)',
+        reason:
+          'held for a person (the held head could not be determined; remove the final-review:held label or run claim --force to review again)',
       })
       expect(io.calls).toEqual([])
     }
@@ -91,6 +130,18 @@ describe('claimReview with a hold', () => {
       claimed: true,
     })
     expect([...io.set]).toEqual([IN_PROGRESS_LABEL])
+  })
+
+  it('claims the head force-pushed after a hold whose own head left the timeline', async () => {
+    const io = fakeIo([HELD_LABEL, REQUESTED_LABEL], undefined, 1, 'new')
+    expect(await claimReview(io, DEFAULT_LABELS, { headSha: 'NEW' })).toMatchObject({
+      claimed: true,
+    })
+    expect([...io.set]).toEqual([IN_PROGRESS_LABEL])
+    const other = fakeIo([HELD_LABEL, REQUESTED_LABEL], undefined, 1, 'new')
+    expect(await claimReview(other, DEFAULT_LABELS, { headSha: 'newer' })).toMatchObject({
+      claimed: false,
+    })
   })
 
   it('declines before changing labels when the head moved since it was pinned', async () => {

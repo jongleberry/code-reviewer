@@ -559,8 +559,10 @@ format of `<owner>.json`; the same keys work in YAML.
   `claim --force` clears it. The hold covers only the head it was placed on: when a commit or
   force-push reached the pull request after the `held` label, `claim` and `run` review the new head
   and clear the stale label. The held head is read from the pull request timeline (GitHub's own
-  event order, not commit dates a pusher controls); when it cannot be read, the hold stands and the
-  reason says so. `post`, `skip` and `abort` clear it too. `abort --requeue` is the only
+  event order, not commit dates a pusher controls). A force-push drops the replaced commits from the
+  timeline, so a hold placed before one often has no head left to read; once a force-push follows
+  the `held` label, the head it pushed and any commit pushed after it count as the head moving. When the held head cannot be read,
+  the hold stands and the reason says so and how to release it. `post`, `skip` and `abort` clear it too. `abort --requeue` is the only
   path that puts `requested` back, for a failure worth one retry.
 - `checkRun`: absent means no check run. When set, and calls use the GitHub App, `claim` opens a
   check run at the head (`in_progress`), and `post`, `abort` and `skip` complete that same run:
