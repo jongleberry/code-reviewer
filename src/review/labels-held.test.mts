@@ -54,6 +54,17 @@ describe('heldHeadFrom', () => {
       placements: 1,
       pushedAfter: '09c1473',
     })
+    // A plain commit pushed after that force-push is newer than the hold too.
+    expect(heldFrom(parseTimelineRows(`${text}\ncommitted\tDDD`), HELD_LABEL).pushedAfter).toBe(
+      'ddd',
+    )
+    // A commit after the hold with no force-push keeps the head before the label instead.
+    expect(
+      heldFrom(
+        parseTimelineRows('committed\taaa\nlabeled\tfinal-review:held\ncommitted\tbbb'),
+        HELD_LABEL,
+      ),
+    ).toEqual({ head: 'aaa', placements: 1 })
     // A force-push before the current hold, or after it was removed, does not count.
     for (const rows of [
       'head_ref_force_pushed\tccc\nlabeled\tfinal-review:held',

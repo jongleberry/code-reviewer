@@ -5,9 +5,11 @@ import type { LabelNames } from './settings.mts'
 export type TimelineRow = { event: string; value: string }
 
 /**
- * The current hold's head, how many times the timeline shows the held label added, and the target
- * of the newest force-push after the current hold (a force-push drops the replaced commits from the
- * timeline, so the held head is then often unknown, but the push itself proves the head moved).
+ * The current hold's head, how many times the timeline shows the held label added, and
+ * `pushedAfter`: the newest head the timeline shows once a force-push followed the current hold
+ * (the force-push target, or a commit pushed after it). A force-push drops the replaced commits
+ * from the timeline, so the held head is then often unknown, but the push itself proves the head
+ * moved, and every head after it is newer than the hold.
  */
 export type Held = { head: string | undefined; placements: number; pushedAfter?: string }
 
@@ -27,7 +29,9 @@ export function heldFrom(rows: readonly TimelineRow[], heldLabel: string): Held 
   for (const { event, value } of rows) {
     if (event === 'committed' || event === 'head_ref_force_pushed') {
       head = value
-      if (active && event === 'head_ref_force_pushed') pushedAfter = value
+      if (active && (event === 'head_ref_force_pushed' || pushedAfter !== undefined)) {
+        pushedAfter = value
+      }
     } else if (value === heldLabel && event === 'labeled') {
       held = head
       placements += 1
