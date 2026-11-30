@@ -239,6 +239,11 @@ read it as the findings-after figure on that case. Run it from a scratch copy of
 benchmarks/review/planted-findings "$TMPDIR/planted"`, then `--findings-from "$TMPDIR/planted"`): the command
 clones the snapshot cache into that directory. Also run on 2026-11-27, see `HISTORY.md`.
 
+Approval check (`bench-approval-check`, case `no-mistakes-5011-a83ae79`, a review with no findings that the live check
+turned into a false `high` rustfmt finding; Sonnet, 2026-11-29): the false finding was added in 0 of 10 (no rules) and 0 of 5 (with rules)
+with the pre-#284 `refute.md` and in 0 of 10 (no rules) and 0 of 5 (with rules) with the current one, and nothing else was added, so it does not reproduce on
+Sonnet and cannot yet show #284 helping ([history](HISTORY.md)).
+
 The fixture row is the 28 fixture cases that have pillar findings from the rules and correctness runs (labels
 judged by Opus, other high or blocking findings checked by Opus); the mined row is stale.
 
@@ -406,7 +411,7 @@ those already quoted in the shared context; see [the benchmarks reference](../..
 `bench --loads-only --pillar <p> --case <id>` runs a pillar on a case it expects nothing from, with no judge,
 only to record the skills it loads.
 
-Other commands: `bench-selection`, `bench-verifier`, `bench-focus` and `bench-context` (no model); `--score-only` re-scores saved results
+Other commands: `bench-selection`, `bench-verifier`, `bench-approval-check`, `bench-focus` and `bench-context` (no model); `--score-only` re-scores saved results
 without model calls. A run costs dollars and minutes per case, so run only the pillars
 whose prompts changed, and read [AGENTS.md](AGENTS.md) first. Raw results land in
 `<out>/raw/`, with `summary.json` and `summary.md` beside them, and are not committed.

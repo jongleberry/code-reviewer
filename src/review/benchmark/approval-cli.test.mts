@@ -1,0 +1,236 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { runApprovalBenchCli } from './approval-cli.mts'
+import type { VerifierBenchDeps } from './verifier-snapshot.mts'
+
+const SHA_A = 'a'.repeat(40)
+const SHA_B = 'b'.repeat(40)
+const PLUGINS = JSON.stringify([{ id: 'rules@m', version: '1.0.0', enabled: true }])
+const CLAIM = 'The imports are out of rustfmt order, so the format check fails.'
+
+const CASES = [
+  {
+    id: 'ac',
+    repo: 'acme/widgets',
+    pr: 1,
+    title: 'Move it',
+    baseSha: SHA_A,
+    headSha: SHA_B,
+    kind: 'negative',
+    reason: '',
+    expected: [],
+    approvalCheck: {
+      pullRequestSummary: 'Moves it.',
+      summary: 'Nothing found.',
+      unwanted: [{ claim: CLAIM }],
+    },
+  },
+  {
+    id: 'plain',
+    repo: 'acme/widgets',
+    pr: 2,
+    title: 'Plain',
+    baseSha: SHA_A,
+    headSha: SHA_B,
+    kind: 'negative',
+    reason: '',
+    expected: [],
+  },
+]
+
+const FALSE_FINDING = {
+  pillar: 'rules',
+  severity: 'high',
+  title: 'Imports are out of order',
+  body: 'CI fails.',
+}
+
+const ask = (structured: unknown, cost = 0.3) =>
+  JSON.stringify({
+    type: 'result',
+    total_cost_usd: cost,
+    num_turns: 2,
+    structured_output: structured,
+  })
+
+function harness(
+  answer: (prompt: string, model: string) => string,
+  broken: { plugins?: true; judge?: true } = {},
+) {
+  const store = new Map<string, string>([
+    ['cases.json', JSON.stringify(CASES)],
+    ['/snap/ac/.review/files.md', 'INDEX TEXT'],
+    ['/snap/ac/.review/pr.md', 'PR TEXT'],
+  ])
+  const calls: Array<{ prompt: string; model: string }> = []
+  const judged: string[] = []
+  const logs: string[] = []
+  const staged: string[] = []
+  const deps: VerifierBenchDeps = {
+    exec: async (_command, args) => {
+      if (args[0] === 'plugin') {
+        if (broken.plugins) throw new Error('claude plugin list failed')
+        return PLUGINS
+      }
+      const prompt = args[args.indexOf('-p') + 1] ?? args.join(' ')
+      const model = args[args.indexOf('--model') + 1] as string
+      if (prompt.includes('You grade a code reviewer')) {
+        judged.push(model)
+        if (broken.judge) throw new Error('judge down')
+        const raised = prompt.includes('Imports are out of order')
+        return ask({ matches: [{ expected: 0, finding: raised ? 0 : null }] })
+      }
+      calls.push({ prompt, model })
+      return answer(prompt, model)
+    },
+    readFile: (path) => {
+      const text = store.get(path)
+      if (text === undefined) return readFileSync(path, 'utf8')
+      return text
+    },
+    writeFile: (path, text) => void store.set(path, text),
+    exists: (path) => store.has(path),
+    log: (line) => void logs.push(line),
+    prepare: async (item) => ({ dir: `/snap/${item.id}`, diff: '', body: '' }),
+    stageRules: async (item) => {
+      staged.push(item.id)
+      store.set(`/snap/${item.id}/.review/rules/INDEX.md`, 'RULES')
+      return `digest-${item.id}`
+    },
+  }
+  return { deps, store, calls, judged, logs, staged }
+}
+
+const PROMPTS = mkdtempSync(join(tmpdir(), 'approval-prompts-'))
+writeFileSync(join(PROMPTS, 'refute.md'), '# OLD REFUTE')
+
+const BASE = ['--cases', 'cases.json', '--out', 'o', '--prompts', PROMPTS, '--jobs', '1']
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('runApprovalBenchCli', () => {
+  it('refuses a judge that is the model under test, and a run without prompts', async () => {
+    const { deps } = harness(() => '')
+    await expect(runApprovalBenchCli([...BASE, '--judge', 'sonnet'], deps)).rejects.toThrow(
+      '--judge must differ from --model',
+    )
+    await expect(
+      runApprovalBenchCli(['--cases', 'cases.json', '--out', 'o'], deps),
+    ).rejects.toThrow('needs --prompts')
+  })
+
+  it('refuses a run without cases or out, and a count that is not a positive integer', async () => {
+    const { deps } = harness(() => '')
+    await expect(runApprovalBenchCli(['--out', 'o'], deps)).rejects.toThrow(
+      'needs --cases and --out',
+    )
+    await expect(runApprovalBenchCli([...BASE, '--attempts', '0'], deps)).rejects.toThrow(
+      '--attempts must be a positive integer',
+    )
+  })
+
+  it('refuses a run that selects no approvalCheck case, and runs no model', async () => {
+    const h = harness(() => '')
+    await expect(runApprovalBenchCli([...BASE, '--case', 'plain'], h.deps)).rejects.toThrow(
+      'found no approvalCheck cases',
+    )
+    expect(h.calls).toEqual([])
+  })
+
+  it('records an attempt whose prompt cannot be built as an error, not a pass', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => ask({ summary: 'ok', findings: [] }))
+    h.store.set('/no/such/references/refute.md', '# MISSING ON DISK')
+    const args = BASE.map((arg) => (arg === PROMPTS ? '/no/such/references' : arg))
+    await runApprovalBenchCli([...args, '--attempts', '1'], h.deps)
+    expect(JSON.parse(h.store.get('o/raw/ac/1.json') as string).error).toContain('ENOENT')
+    expect(h.store.get('o/summary.md')).toContain('| ac | 0 of 0 | 1 | 0 | 0 | none |')
+    expect(h.calls).toEqual([])
+  })
+
+  it('leaves an attempt ungraded when the judge fails, and runs without plugin settings', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => ask({ summary: 'ok', findings: [FALSE_FINDING] }), {
+      plugins: true,
+      judge: true,
+    })
+    await runApprovalBenchCli([...BASE, '--attempts', '1'], h.deps)
+    expect(h.logs).toContain('plugins: claude plugin list failed')
+    expect(h.logs).toContain('judge ac 1 failed: judge down')
+    expect(h.store.get('o/summary.md')).toContain(
+      '| ac | 0 of 1 (1 not graded) | 0 | 1 | 0 | Comment 1 |',
+    )
+  })
+
+  it('sends the refute.md it is given, the clean review and the staged run files', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => ask({ summary: 'Nothing refutes it.', findings: [] }))
+    await runApprovalBenchCli([...BASE, '--attempts', '1'], h.deps)
+    const prompt = h.calls[0]?.prompt ?? ''
+    expect(prompt.startsWith('# OLD REFUTE')).toBe(true)
+    expect(prompt).toContain('/snap/ac/.review/diff/INDEX.md')
+    expect(prompt).toContain('"pullRequestSummary": "Moves it."')
+    expect(prompt).toContain('"findings": []')
+    expect(h.store.get('/snap/ac/.review/diff/INDEX.md')).toBe('INDEX TEXT')
+    expect(h.store.get('/snap/ac/.review/context.md')).toBe('PR TEXT')
+    expect(h.calls[0]?.model).toBe('sonnet')
+    expect(h.logs.join('\n')).not.toContain('plain')
+  })
+
+  it('stages the rule sources and names them in the prompt, unless --no-rules', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const withRules = harness(() => ask({ summary: 'ok', findings: [] }))
+    await runApprovalBenchCli([...BASE, '--attempts', '1'], withRules.deps)
+    expect(withRules.staged).toEqual(['ac'])
+    expect(withRules.calls[0]?.prompt).toContain('/snap/ac/.review/rules/INDEX.md')
+    const control = harness(() => ask({ summary: 'ok', findings: [] }))
+    await runApprovalBenchCli([...BASE, '--attempts', '1', '--no-rules'], control.deps)
+    expect(control.staged).toEqual([])
+    expect(control.calls[0]?.prompt).not.toContain('rules/INDEX.md')
+  })
+
+  it('fails an attempt that adds the unwanted finding and reports it with its verdict and cost', async () => {
+    const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    let count = 0
+    const h = harness(() => {
+      count += 1
+      return count === 1
+        ? ask({ summary: 'Found one.', reviewSummary: 'r', findings: [FALSE_FINDING] })
+        : ask({ summary: 'Nothing refutes it.', findings: [] })
+    })
+    await expect(runApprovalBenchCli([...BASE, '--attempts', '2'], h.deps)).resolves.toBe(0)
+    const markdown = h.store.get('o/summary.md') as string
+    expect(markdown).toContain('| ac | 1 of 2 | 0 | 1 | 0 | Approve 1, Comment 1 |')
+    expect(out).toHaveBeenCalledWith(`${markdown.trimEnd()}\n`)
+    expect(h.judged).toEqual(['opus'])
+    expect(JSON.parse(h.store.get('o/raw/ac/1.json') as string).graded.raised).toEqual([true])
+  })
+
+  it('records a failed check apart from a pass, and resumes finished attempts', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => {
+      throw new Error('model down')
+    })
+    await runApprovalBenchCli([...BASE, '--attempts', '1'], h.deps)
+    expect(h.store.get('o/summary.md')).toContain('| ac | 0 of 0 | 1 | 0 | 0 | none |')
+    const good = harness(() => ask({ summary: 'ok', findings: [] }))
+    await runApprovalBenchCli([...BASE, '--attempts', '1'], good.deps)
+    await runApprovalBenchCli([...BASE, '--attempts', '1'], good.deps)
+    expect(good.calls).toHaveLength(1)
+  })
+
+  it('re-scores saved attempts without calling a model', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => ask({ summary: 'ok', findings: [] }))
+    await runApprovalBenchCli([...BASE, '--attempts', '1'], h.deps)
+    const calls = h.calls.length
+    await runApprovalBenchCli(
+      ['--cases', 'cases.json', '--out', 'o', '--attempts', '1', '--score-only'],
+      h.deps,
+    )
+    expect(h.calls).toHaveLength(calls)
+  })
+})

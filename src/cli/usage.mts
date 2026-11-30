@@ -27,9 +27,10 @@ code-reviewer doctor [--repo owner/name | --owner LOGIN] [--clones DIR] [--offli
 code-reviewer models --harness opencode [--free] [--model ID]... [--probes N] [--jobs N] [--out DIR]
 code-reviewer bench --cases cases.json --prompts DIR --out DIR [--pillar NAME]... [--case ID]... [--model NAME] [--harness NAME [--reads-outside-checkout]] [--shell PREFIX]... [--effort LEVEL] [--rounds N] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--no-rules] [--select [--select-all-pillars]] [--baseline DIR]
 code-reviewer bench-verifier --cases cases.json --findings-from DIR --prompts DIR --out DIR [--case ID]... [--model NAME] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--checker MODEL] [--no-rules]
-code-reviewer bench-selection --cases cases.json... --out DIR [--case ID]... [--attempts N] [--jobs N] [--cache DIR] [--score-only]
+code-reviewer bench-selection --cases cases.json... --out DIR [--case ID]... [--attempts N] [--jobs N] [--cache DIR] [--no-rules] [--score-only]
 code-reviewer bench-context [--cases cases.json]... [--history history.json]... --out DIR [--case ID]...
 code-reviewer bench-replies --cases cases.json --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--attempts N]
+code-reviewer bench-approval-check --cases cases.json --prompts DIR --out DIR [--case ID]... [--model NAME] [--judge MODEL] [--attempts N] [--jobs N] [--cache DIR] [--no-rules] [--score-only]
 code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--mode light|full] [--jobs N] [--cache DIR] [--no-rules] [--score-only]
   auth reports whether gh calls use the GitHub App (app.yaml, .yml, .json or .jsonc in the config home ~/.config/code-reviewer, or
   CODE_REVIEWER_APP_ID with CODE_REVIEWER_APP_PRIVATE_KEY or _PATH, which wins) or the local gh
@@ -132,6 +133,7 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   whether each expectedRules text is quoted, cut, or missing from the installed skill; --history
   files build small git repositories and check the history sections find the commits. It exits 0.
   bench-replies runs the real replies step on each case's finding and author replies (no checkout, no tools), grades the outcome (settled, downgraded to expectedSeverity, or open) deterministically, repeats each case --attempts times, writes summary.json and summary.md, and prints one JSON line {summary, attempts, passed, costUsd}.
+  bench-approval-check runs the real approval check (the refute.md in --prompts) on each case with an approvalCheck field, a review that would Approve, --attempts times, has --judge (default opus, never --model) match the findings it adds against the case's unwanted claims, writes raw/<case>/<n>.json, summary.json and summary.md, and prints the summary; --model defaults to sonnet.
   bench-focus runs the real focus step (with computed change facts) on each case declaring focus
   points (inline point or built-in target name), grades each point deterministically against expectedStatus (and checks zero findings when
   expectNoFindings is set; a case's focusRefs, pull request number to a full 40-character commit, pins the head of
