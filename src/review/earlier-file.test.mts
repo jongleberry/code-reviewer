@@ -40,6 +40,7 @@ describe('earlier.json', () => {
     verdict: 'Comment',
     findings: [FINDING],
     questions: [QUESTION],
+    push: 'substantive' as const,
   }
 
   it('round-trips the findings and questions, and is gone once cleared', () => {

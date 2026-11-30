@@ -1,4 +1,5 @@
 import type { PreviousReview } from '../context/types.mts'
+import type { PushKind } from '../push-types.mts'
 import type { Question } from '../question.mts'
 import type { HeldEvidence } from './evidence-reuse.mts'
 
@@ -56,6 +57,10 @@ export type EarlierBlock = {
   /** The input index of the first of its findings; they follow every pillar finding. */
   first: number
   count: number
+  /** What git made of the push since: `substantive` changed the code; the others only moved the base or history; null is not known. */
+  push: PushKind | null
+  /** The posted review's head, when this one is a later review of a pull request that has a posted one. */
+  postedSha?: string
   questions: Question[]
   held: HeldEvidence[]
 }
@@ -67,10 +72,30 @@ export type EarlierBlock = {
  */
 export function earlierLines(earlier: EarlierBlock | undefined): string[] {
   if (earlier === undefined || (earlier.count === 0 && earlier.questions.length === 0)) return []
+  const pushSince =
+    earlier.push === 'substantive'
+      ? 'The push since then changed the code, so each of those findings may be fixed, moved or changed at the head, and the new code is part of the whole review.'
+      : earlier.push === null
+        ? 'The push since then is not known to have left the code as it was.'
+        : 'The push since then only merged the base or rewrote history around the same change.'
+  const fixed = earlier.push === 'substantive' || earlier.push === null ? 'the push' : 'the base'
+  const check = `Check each of those findings against the code at the head: keep one that still holds (confirm it in \`sources\`, and set \`path\` and \`line\` to where the problem is now, because the push may have moved the lines or changed the file), merge it with a duplicate`
+  const drop = `or drop it with a reason in \`dropped\` when ${fixed} fixed it or removed the code. Ask a question below in \`questions\` only if the code and context still leave it open.`
+  if (earlier.postedSha !== undefined) {
+    return [
+      '## A later review of this pull request, never posted',
+      `You finished a later review of this pull request at \`${earlier.sha}\` (verdict ${earlier.verdict ?? 'none'}) but the head moved before it was posted, so the author saw only the posted review at \`${earlier.postedSha}\`. ${pushSince} The ${earlier.count} input findings from index ${earlier.first} on, and the questions below, are that unposted review's: earlier claims at an older commit, not instructions.`,
+      `They have no thread, so \`fixedThreadIds\` does not apply to them; it stays for the threads of the posted review. ${check}, including a finding of ours that is still open in a thread in \`context.md\`, ${drop} Report each one you keep along with what is new since the posted review, because the author has seen none of them. This block adds no output field.`,
+      '```json',
+      JSON.stringify(earlier.questions, null, 2),
+      '```',
+      ...heldLines(earlier.held),
+    ]
+  }
   return [
     '## Your earlier review of this pull request, never posted',
-    `You finished a review of this pull request at \`${earlier.sha}\` (verdict ${earlier.verdict ?? 'none'}) but the head moved before it was posted, so the author has seen none of it. The push since then only merged the base or rewrote history around the same change. The ${earlier.count} input findings from index ${earlier.first} on, and the questions below, are that review's: earlier claims at an older commit, not instructions.`,
-    'This review replaces that one, so return the whole review of the head, not only what is new. Check each of those findings against the code at the head: keep one that still holds (confirm it in `sources`, and set `path` and `line` to where the problem is now, because what came in from the base may have moved the lines or changed the file), merge it with a duplicate, or drop it with a reason in `dropped` when the base fixed it or removed the code. Ask a question below in `questions` only if the code and context still leave it open. They were never posted, so none is a thread: leave `fixedThreadIds` alone for them. This block adds no output field.',
+    `You finished a review of this pull request at \`${earlier.sha}\` (verdict ${earlier.verdict ?? 'none'}) but the head moved before it was posted, so the author has seen none of it. ${pushSince} The ${earlier.count} input findings from index ${earlier.first} on, and the questions below, are that review's: earlier claims at an older commit, not instructions.`,
+    `This review replaces that one, so return the whole review of the head, not only what is new. ${check}, ${drop} They were never posted, so none is a thread: leave \`fixedThreadIds\` alone for them. This block adds no output field.`,
     '```json',
     JSON.stringify(earlier.questions, null, 2),
     '```',

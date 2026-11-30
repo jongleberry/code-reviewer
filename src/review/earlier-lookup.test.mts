@@ -101,3 +101,30 @@ describe('unpostedReview', () => {
     expect(unpostedReview(memoryTracker([...rows].reverse(), runs), AT)?.sha).toBe(newer)
   })
 })
+
+describe('unpostedReview beside a posted review', () => {
+  const POSTED_HEAD = 'c'.repeat(40)
+  const POSTED_RUN = '/state/runs/o/r/7-cccccccccccc'
+  const posted = (startedAt: string) =>
+    row({ head: POSTED_HEAD, state: 'posted', startedAt, runDir: POSTED_RUN })
+  const at = { ...AT, after: POSTED_HEAD }
+
+  it('takes a review that started after the posted one', () => {
+    const rows = [posted('2026-11-22T09:00:00.000Z'), row()]
+    expect(unpostedReview(memoryTracker(rows), at)?.sha).toBe(EARLIER_HEAD)
+  })
+
+  it('ignores a review that started before the posted one', () => {
+    const rows = [posted('2026-11-22T11:00:00.000Z'), row()]
+    expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()
+  })
+
+  it('takes none when this machine has no row for the posted review, so it cannot be ordered', () => {
+    expect(unpostedReview(memoryTracker([row()]), at)).toBeUndefined()
+  })
+
+  it('never takes the posted review itself', () => {
+    const rows = [posted('2026-11-22T09:00:00.000Z'), row({ head: POSTED_HEAD, state: 'reviewed' })]
+    expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()
+  })
+})

@@ -1,6 +1,7 @@
 import { ReviewError } from '../finding.mts'
 import type { PriorFinding } from '../context.mts'
 import type { PreviousReview } from '../context/types.mts'
+import type { PushKind } from '../push-types.mts'
 import type { HeldEvidence } from '../run/evidence-reuse.mts'
 import { asFinding } from '../run/body-carry.mts'
 import { DROPPED_SCHEMA } from '../run/verify-dropped.mts'
@@ -20,6 +21,14 @@ export type FollowUpCase = {
   /** Earlier findings posted in a review body, with no thread; the verifier gets them as input findings. */
   bodyFindings?: FollowUpBody[]
   held?: HeldEvidence[]
+  /**
+   * Set when `bodyFindings` are the findings of a review that was never posted, carried forward by
+   * `prepare` over a push of this kind (null when it could not be classified). Without `sha`, that
+   * is the pull request's only earlier review (`previous`), with no threads or since-diff. With
+   * `sha`, it is a later review at that head, beside the posted `previous` whose threads and
+   * since-diff the follow-up keeps.
+   */
+  unposted?: { push: PushKind | null; sha?: string }
 }
 
 /** An earlier finding with no thread, labeled with whether the since-diff fixes it. */
@@ -124,6 +133,18 @@ function heldOf(raw: unknown, where: string): HeldEvidence[] {
   })
 }
 
+const PUSH_KINDS: readonly string[] = ['base-merges-only', 'rebase-same-change', 'substantive']
+
+function unpostedOf(raw: unknown, where: string): FollowUpCase['unposted'] {
+  if (raw === undefined) return undefined
+  const push = isRecord(raw) ? raw.push : undefined
+  if (push !== null && (typeof push !== 'string' || !PUSH_KINDS.includes(push)))
+    return fail(where, `unposted.push must be null or one of ${PUSH_KINDS.join(', ')}`)
+  const sha =
+    isRecord(raw) && raw.sha !== undefined ? text(raw, 'sha', `${where}.unposted`) : undefined
+  return { push: push as PushKind | null, ...(sha === undefined ? {} : { sha }) }
+}
+
 /** Parses a case's `followUp` into the field to spread into the case; nothing when absent. */
 export function parseFollowUp(raw: unknown, where: string): { followUp?: FollowUpCase } {
   if (raw === undefined) return {}
@@ -143,12 +164,18 @@ export function parseFollowUp(raw: unknown, where: string): { followUp?: FollowU
   const bodyFindings = bodies.map((entry: unknown, at) =>
     bodyOf(entry, `${here}.bodyFindings[${at}]`),
   )
+  const unposted = unpostedOf(raw.unposted, here)
+  if (unposted !== undefined && bodyFindings.length === 0)
+    fail(here, 'an unposted review has bodyFindings')
+  if (unposted !== undefined && unposted.sha === undefined && unresolved.length > 0)
+    fail(here, 'an unposted review with no sha has no unresolved threads')
   return {
     followUp: {
       previous: previousOf(raw.previous, here),
       unresolved,
       ...(bodyFindings.length === 0 ? {} : { bodyFindings }),
       ...(raw.held === undefined ? {} : { held: heldOf(raw.held, here) }),
+      ...(unposted === undefined ? {} : { unposted }),
     },
   }
 }

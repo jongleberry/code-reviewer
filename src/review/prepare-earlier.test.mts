@@ -52,7 +52,10 @@ describe('prepareReview over an earlier review that was never posted', () => {
     })
     expect(summary.plan.pillars.map(({ pillar }) => pillar)).toEqual(['correctness'])
     expect(summary.written).toEqual(expect.arrayContaining(['push.json', 'earlier.json']))
-    expect(JSON.parse(readFileSync(join(out, 'earlier.json'), 'utf8'))).toEqual(EARLIER)
+    expect(JSON.parse(readFileSync(join(out, 'earlier.json'), 'utf8'))).toEqual({
+      ...EARLIER,
+      push: 'rebase-same-change',
+    })
     expect(exists('incoming/INDEX.md')).toBe(true)
     expect(exists('range-diff.txt')).toBe(true)
     expect(io.compare).not.toHaveBeenCalled()
@@ -72,9 +75,12 @@ describe('prepareReview over an earlier review that was never posted', () => {
     })
     expect(summary.plan).toMatchObject({ mode: 'light', push: 'base-merges-only' })
     expect(exists('earlier.json')).toBe(true)
+    expect(JSON.parse(readFileSync(join(out, 'earlier.json'), 'utf8')).push).toBe(
+      'base-merges-only',
+    )
   })
 
-  it('reviews in full, and writes nothing about the push, when its own change differs', async () => {
+  it('carries the earlier review through a substantive push, and still reviews the whole pull request', async () => {
     const differs = inspection({
       reason: "History was rewritten and the pull request's own change differs.",
       merges: [{ sha: 'm'.repeat(40), resolution: 'x', truncated: false }],
@@ -88,12 +94,15 @@ describe('prepareReview over an earlier review that was never posted', () => {
     expect(summary.plan).toMatchObject({ mode: 'full', effort: 'high', sinceSha: null })
     expect(summary.plan.push).toBeUndefined()
     expect(summary.push).toBeUndefined()
-    for (const name of ['earlier.json', 'push.json', 'merges', 'incoming']) {
-      expect(exists(name)).toBe(false)
-    }
+    expect(summary.written).toContain('earlier.json')
+    expect(JSON.parse(readFileSync(join(out, 'earlier.json'), 'utf8'))).toEqual({
+      ...EARLIER,
+      push: 'substantive',
+    })
+    for (const name of ['push.json', 'merges', 'incoming']) expect(exists(name)).toBe(false)
   })
 
-  it('reviews in full when git could not classify the push', async () => {
+  it('carries it as substantive when git could not classify the push', async () => {
     const unknown = inspection({ problems: ['The reviewed head is not in the checkout.'] })
     const summary = await prepareReview(fakeIo({ push: unknown }), {
       out,
@@ -101,17 +110,50 @@ describe('prepareReview over an earlier review that was never posted', () => {
       earlier: find(),
     })
     expect(summary.plan.mode).toBe('full')
-    expect(exists('earlier.json')).toBe(false)
+    expect(summary.written).toContain('earlier.json')
+    expect(JSON.parse(readFileSync(join(out, 'earlier.json'), 'utf8'))).toMatchObject({
+      push: 'substantive',
+    })
+    expect(exists('push.json')).toBe(false)
   })
 
-  it('leaves a posted review in charge: nothing is looked up or carried', async () => {
+  it('keeps a posted review in charge, and carries a newer unposted one beside it', async () => {
     const posted = 'd'.repeat(40)
     const io = fakeIo({ reviewed: posted, push: REBASE })
     const earlier = find()
     const summary = await prepareReview(io, { out, tree: '/tree', earlier })
-    expect(earlier).not.toHaveBeenCalled()
+    expect(earlier).toHaveBeenCalledWith(HEAD, posted)
+    // The follow-up is measured against the posted review, and only against it.
     expect(io.push).toHaveBeenCalledWith('/tree', expect.objectContaining({ reviewedSha: posted }))
+    expect(io.push).toHaveBeenCalledWith(
+      '/tree',
+      expect.objectContaining({ reviewedSha: EARLIER_HEAD }),
+    )
     expect(summary.plan).toMatchObject({ mode: 'light', push: 'rebase-same-change' })
+    expect(exists('push.json')).toBe(true)
+    expect(JSON.parse(readFileSync(join(out, 'earlier.json'), 'utf8'))).toEqual({
+      ...EARLIER,
+      push: 'rebase-same-change',
+      postedSha: posted,
+    })
+  })
+
+  it('carries a newer unposted review without a push kind when there is no checkout', async () => {
+    const posted = 'd'.repeat(40)
+    await prepareReview(fakeIo({ reviewed: posted, push: REBASE }), { out, earlier: find() })
+    expect(JSON.parse(readFileSync(join(out, 'earlier.json'), 'utf8'))).toEqual({
+      ...EARLIER,
+      push: null,
+      postedSha: posted,
+    })
+  })
+
+  it('carries nothing beside a posted review when there is no newer unposted one', async () => {
+    const posted = 'd'.repeat(40)
+    const io = fakeIo({ reviewed: posted, push: REBASE })
+    const summary = await prepareReview(io, { out, tree: '/tree', earlier: () => undefined })
+    expect(summary.plan).toMatchObject({ mode: 'light', push: 'rebase-same-change' })
+    expect(io.push).toHaveBeenCalledTimes(1)
     expect(exists('earlier.json')).toBe(false)
   })
 

@@ -57,7 +57,10 @@ export async function prepareFixtureSnapshot(
   await writeRelatedDocs(dir, diff, exec)
   const notes = join(item.fixtureDir, 'context.md')
   if (existsSync(notes)) cpSync(notes, join(dir, CONTEXT_DIR, 'context.md'))
-  if (item.followUp !== undefined) {
+  if (
+    item.followUp !== undefined &&
+    (item.followUp.unposted === undefined || item.followUp.unposted.sha !== undefined)
+  ) {
     // The reviewed tree is what the earlier review saw: its diff to the head is the since-diff.
     const since = normalizeFixtureDiff(await diffTrees(item.fixtureDir, 'reviewed', exec))
     writeDiff(join(dir, CONTEXT_DIR), 'since', since, (path, text) => writeFileSync(path, text))

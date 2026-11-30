@@ -2,6 +2,34 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-30 (prompt change, two new cases, Sonnet verifier, three attempts and more): an unposted earlier review is carried on a substantive push, and beside a posted review
+
+**Prompt and input change.** `earlierLines` (the verifier's block for a review this machine finished and never posted) used to be
+written only for a light push (base merge or history rewrite around the same change) and said so. It now takes the push kind:
+for `substantive` it says the push changed the code, so each earlier finding may be fixed, moved or changed at the head and the new
+code is part of the whole review, and the drop reason is "the push fixed it". A later review of a pull request that has a posted
+review gets its own block ("A later review of this pull request, never posted"): the author saw only the posted review, the findings
+have no thread, `fixedThreadIds` stays for the posted review's threads, and a duplicate of an open thread's finding is merged. With no
+known push kind (no checkout) the block claims neither kind. `prepare` writes `earlier.json` with the kind (and `postedSha`) in
+both cases; a substantive push still writes no `push.json`.
+
+**Cases** (fixture cases, no control or `main` arm; `--no-rules`, Sonnet verifier, Opus judge and checker):
+`followup-unposted-substantive` (two findings of an unposted review at a substantive push; the head clamps one and leaves the
+other) and `followup-unposted-after-posted` (a posted review with one open thread, and a later unposted review that repeats that finding
+and adds an unawaited write). `bench-verifier` support: `followUp.unposted` (`push`, and `sha` for a later review); the
+block comes from `earlierLines`, not copied. The earlier prompt cannot take either case: it had no block for them.
+
+| Case                             | Attempts | Earlier-finding verdicts as expected | Notes                                                                                                                                                                                |
+| -------------------------------- | -------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `followup-unposted-substantive`  | 3        | 6 of 6                               | the fixed finding dropped with a reason, the open one kept, every attempt                                                                                                            |
+| `followup-unposted-after-posted` | 6        | 16 of 18                             | the duplicate dropped and the write kept 6 of 6; the posted thread was left out of `fixedThreadIds` in 2 attempts (the verifier dropped the duplicate but did not report the thread) |
+
+An experiment, not kept: adding to the later-review block "a thread that is now fixed is still reported there even when one of
+these findings duplicates it" gave 0 of 3 on the thread (it made no difference worth keeping, three attempts), so the text stayed.
+**The thread miss is a known weak spot, not a fix:** 2 of 6 attempts. Spend, verifier plus checker, judge not counted: about $1.2 across
+12 runs. **Not comparable:** the follow-up rows above them (these are new cases, and the shared `earlierLines` text changed for the
+light push only by naming "the push" where it said "what came in from the base" in the path advice); the unit tests cover both wordings.
+
 ## 2026-11-29 (new bench and case, ten attempts per arm): `bench-approval-check`, and the #5011 false rustfmt finding does not reproduce on Sonnet
 
 The approval check had no benchmark (see the entry below). `bench-approval-check` now runs the real `applyApprovalCheck` and

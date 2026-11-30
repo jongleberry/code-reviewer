@@ -71,6 +71,7 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
   pillars and the verifier get a Carried changes block and raise no finding on carried changes; the
   dead base and the carried commits are reported once as a note in the posted review and the
   report. Anything that cannot be proved is the pull request's own, reviewed in full.
+- An unposted review this machine finished of an earlier head is carried into the verifier (`earlier.json`) whatever the push since it was: after a `substantive` push the review stays a whole full review, with the earlier findings re-checked at the head. It is also carried beside a posted review when it is newer, and then the follow-up is unchanged.
 - A light follow-up reviews only the diff since the last reviewed SHA (`sinceSha`), and the
   verifier rechecks every unresolved finding listed in `context.md`. A light first review reviews
   the whole pull request. `--effort low` on a pull request with no earlier review runs full.

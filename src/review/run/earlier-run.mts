@@ -37,6 +37,8 @@ async function carryEarlier(input: {
       verdict: file.verdict,
       first: input.findings.length,
       count: file.findings.length,
+      push: file.push,
+      ...(file.postedSha === undefined ? {} : { postedSha: file.postedSha }),
       questions: file.questions,
       held,
     },
