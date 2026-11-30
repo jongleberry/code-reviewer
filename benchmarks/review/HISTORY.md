@@ -34,6 +34,41 @@ comparison is weak; the sentence did not help, and the text stayed without it. *
 which this change did not touch; only `earlierLines` changed (it now names the push kind, and says "the push" where it said "what
 came in from the base" in its path advice), and no earlier benchmark row used it. The unit tests cover each wording.
 
+## 2026-11-30 (prompt change and case added): the rules pillar opens changed files the stated change does not explain
+
+Five Dependabot bumps on vouchington/vouchington carried the same lockfile drift: `vouchington-tooling` re-peered onto a second
+`typescript@6.0.3`, with new `@typescript-eslint` snapshots, which later broke a merge group ("no entry for minimatch@11.0.5").
+The live rules pillar (Sonnet) caught it on #6899 at `1f31be76` (`medium`, citing `ratchet-code:package-json-checklist`
+"Review the lockfile and generated metadata for unrelated churn before committing.") and approved #6900 to #6903 with no
+findings. In all four misses it never opened the `pnpm-lock.yaml` patch; on #6899 it did. The pillar prompt says "Read the
+patches of the files you need", and the rules pillar's Method did not say which files hygiene needs.
+
+- **Prompt.** `rules.md` Method gains, after "check each changed file against them": "For the hygiene scope, open the patch of
+  every changed file whose path or size the title and description do not account for, generated files (a lockfile, a
+  snapshot, a schema dump) included, and check that it holds only what the stated change needs: a dependency bump whose
+  lockfile patch is far larger than the bump, or touches packages the bump does not name, carries unrelated changes. A file
+  you did not open cannot clear the hygiene check." It names a kind of file to open, not every patch, so a large change is
+  not made to read everything.
+- **Case.** `vouchington-6900-3e820be` in `cases.json` (positive, rules, `medium`, `expectedSkills:
+  ["ratchet-code:package-json-checklist"]`, `expectedReads: [".review/diff/0002.patch"]`, the lockfile's patch: the bench
+  records a patch read by its `.review/diff` path, and a read of the head file `pnpm-lock.yaml` would not show the diff).
+
+Measured, `bench --pillar rules --case vouchington-6900-3e820be --model sonnet --judge opus`, one attempt per run:
+
+| Arm                                   | Caught | Opened the lockfile patch          | Cost per attempt |
+| ------------------------------------- | ------ | ---------------------------------- | ---------------- |
+| Live, current prompt (#6899 to #6903) | 1 of 5 | 1 of 5                             | $0.12 to $0.16   |
+| Current `rules.md`, `--select`        | 4 of 5 | 3 of 5 (a fourth grepped it)       | $0.15 to $0.20   |
+| New `rules.md`, `--select`            | 3 of 3 | 3 of 3, each before `package.json` | $0.20            |
+| `--no-rules` control                  | 3 of 3 | 2 of 3 (the third grepped it)      | $0.14            |
+
+**The case reproduces the miss but rarely:** the current prompt missed 1 of 5 on the bench against 4 of 5 live, so 3 of 3 with
+the new prompt is not a measured lift. Every miss, live and bench, is a run that never looked at the lockfile patch, and the
+new prompt opened it first in every attempt. The control catches it (once at `low`): the rule skill sets the severity, not
+whether the drift is seen, and a mined case is kept although the control catches it (the keep rule is for fixture cases).
+`expectedReads` counts only Read calls, so a run that grepped the patch shows as not opened. Total spend $1.96 (judge calls
+not counted). **Not comparable:** rules-pillar rows before this change, on cases with generated or unexplained files.
+
 ## 2026-11-29 (new bench and case, ten attempts per arm): `bench-approval-check`, and the #5011 false rustfmt finding does not reproduce on Sonnet
 
 The approval check had no benchmark (see the entry below). `bench-approval-check` now runs the real `applyApprovalCheck` and
