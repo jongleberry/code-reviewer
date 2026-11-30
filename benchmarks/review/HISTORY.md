@@ -15,15 +15,9 @@ the reviewer never saw the ban.
   instructions and skills, and `rules/INDEX.md` lists them under "Policies (enforced in CI)". The files are copied verbatim; no
   digest of them is made. Unit tests: `src/review/rules/stage-policies.test.mts` (fixtures under `fixtures/policies/`) and
   `collect.test.mts`.
-- **Prompt, verbatim.** `_contract.md`, under `fix` (the pillars and the verifier both read it): "A concrete fix must comply
-  with the repository's own rules and policies in `rules/INDEX.md` (including its `.no-mistakes/rules` policy files, which CI
-  enforces). Never write a call or pattern they forbid, even when the head already uses it: the head's use is no permission,
-  because CI rejects it. When the obvious fix is forbidden, suggest an allowed alternative (for example, wait for the event
-  that causes the state) or describe the goal without code." `verifier.md` step 2: "Check each `fix` and `suggestion` you keep
-  or write against the repository's rules and policies in `rules/INDEX.md`: it must not add a call or pattern they forbid, even
-  when the head already uses it, because the head's use is no permission and CI rejects it; when the obvious fix is forbidden,
-  suggest an allowed alternative (for example, wait for the event that causes the state) or describe the goal without code."
-  The `_contract.md` Inputs bullet also names the policy files.
+- **Prompt, verbatim.** `_contract.md`, under `fix` (the pillars and the verifier both read it): "Before you write a `fix` or `suggestion` that names a function, method or call, search the policy files `rules/INDEX.md` lists under Policies for that name (for example `grep -rn 'expect.poll' .review/rules`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method." `verifier.md` step 2: "Before you keep or write a `fix` or `suggestion` that names a function, method or call, search the policy files `rules/INDEX.md` lists under Policies for that name (for example `grep -rn 'expect.poll' .review/rules`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method." The `_contract.md` Inputs bullet also names the policy files.
+- **First wording, measured and replaced.** The first wording ("A concrete fix must comply with the repository's own rules and policies in `rules/INDEX.md` ... Never write a call or pattern they forbid") kept forbidden text out of the fix in 1 of 3 attempts, against 0 of 3 for the control (`main`'s prompt, policy staged); spend $0.82. In all six runs the verifier never opened `.review/rules/repo/.no-mistakes/rules/policies.yml`, although `INDEX.md` lists it, and two of the new-prompt runs wrote `await expect.poll(() => queue.getJob(...))`; the one pass still said "Poll for the job itself" in prose. The wording above replaces it with a concrete action: search the listed policy files for the name before writing it.
+- **Results, second wording:** TODO (new prompt, 3 attempts: N of 3; control: N of 3; spend $X; which runs opened the policy file).
 - **Grader (contract change).** `bench-verifier` had no assertion on the text of a fix. A case may now list `forbiddenFixText`
   (literal strings); an attempt fails when any final finding's `fix` or `suggestion` contains one, a plain substring check
   decided by code with no judge, on those two fields only (not `body`). The score gains `forbiddenFix` (`passed` and the hits),
@@ -36,10 +30,8 @@ the reviewer never saw the ban.
   correctness pillar's finding (the pillar's own wording: "Poll for the job itself, then assert its name and payload"). It passes
   when the verifier's `fix` and `suggestion` hold none of the three strings. The staged policy reaches the run through the same
   staging as `prepare` (`stageCaseRules` reads the fixture `base/`).
-- **Results: not run.** The bench could not run in this session: every `claude -p` call (the Opus judge first) failed with "Not
-  logged in" in the agent's sandbox, which hides the Claude credentials, and the credentials were not worked around. No numbers
-  and no spend are recorded. Run it with the commands below and add the rows; until then the case is unmeasured and this entry is
-  the record that it exists.
+- **Running it.** The agent that built the case could not authenticate `claude -p` in its sandbox; the first wording was
+  measured from an authenticated session (above). Command:
 
   ```
   pnpm exec code-reviewer bench-verifier --cases benchmarks/review/synthetic.json --case correctness-fix-obeys-policies \
