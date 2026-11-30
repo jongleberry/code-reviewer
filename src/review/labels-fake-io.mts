@@ -2,7 +2,12 @@ import type { LabelIo } from './labels.mts'
 
 export type Fake = LabelIo & { set: Set<string>; calls: string[] }
 
-export function fakeIo(initial: string[], held?: string | Error, placements = 1): Fake {
+export function fakeIo(
+  initial: string[],
+  held?: string | Error,
+  placements = 1,
+  pushedAfter?: string,
+): Fake {
   const set = new Set(initial)
   const calls: string[] = []
   return {
@@ -21,7 +26,7 @@ export function fakeIo(initial: string[], held?: string | Error, placements = 1)
     },
     async heldHead() {
       if (held instanceof Error) throw held
-      return { head: held, placements }
+      return { head: held, placements, ...(pushedAfter === undefined ? {} : { pushedAfter }) }
     },
     async labeledBy() {
       return undefined

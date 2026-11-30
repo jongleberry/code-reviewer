@@ -314,7 +314,9 @@ describe('runCommand doing nothing', () => {
       const fake = setup({ labels: ['final-review:held', 'final-review:requested'], ...options })
       const { code, line } = await run(fake)
       expect(code).toBe(11)
-      expect(line.reason).toBe('held for a person (the held head could not be determined)')
+      expect(line.reason).toBe(
+        'held for a person (the held head could not be determined; remove the final-review:held label or run claim --force to review again)',
+      )
       stdout.length = 0
     }
   })
