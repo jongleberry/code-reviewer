@@ -1,7 +1,13 @@
 import type { SkillInfo } from './collect.mts'
 
 /** Staged files of one source; paths are relative to `rules/`. */
-export type Staged = { instructions: string[]; skills: SkillInfo[]; references: string[] }
+export type Staged = {
+  instructions: string[]
+  /** The repository's own `.no-mistakes/rules/*.yml` policy files, enforced in its CI. */
+  policies: string[]
+  skills: SkillInfo[]
+  references: string[]
+}
 
 type Linked = { heading: string; label: string; code: string; staged: Staged }
 
@@ -41,6 +47,7 @@ function body(staged: Staged): string[] {
       'Skills',
       staged.skills.map((skill) => skillLine(skill)),
     ),
+    ...list('Policies (enforced in CI)', bullets(staged.policies)),
     ...list('References', bullets(staged.references)),
   ]
 }

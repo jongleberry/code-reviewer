@@ -36,8 +36,12 @@ thread; the open questions the last review asked; and other reviewers' notes), `
    (UTC), never against the date your environment reports; drop a "dated after today" finding for
    a record dated that UTC day or earlier.
    Keep what the author must read in `body` and move exact steps, file lists, commands and
-   reproduction into `fix`, which is posted collapsed. When the fix is an exact replacement of
-   only the commented lines, keep or add it as `suggestion` by the contract's rule, and correct
+   reproduction into `fix`, which is posted collapsed. Check each `fix` and `suggestion` you
+   keep or write against the repository's rules and policies in `rules/INDEX.md`: it must not add a
+   call or pattern they forbid, even when the head already uses it, because the head's use is no
+   permission and CI rejects it; when the obvious fix is forbidden, suggest an allowed alternative
+   (for example, wait for the event that causes the state) or describe the goal without code.
+   When the fix is an exact replacement of only the commented lines, keep or add it as `suggestion` by the contract's rule, and correct
    `line` and `startLine` so they cover exactly the lines it replaces; drop `suggestion` when you
    cannot make it exact. A finding raised for a focus point checks
    either a question the requester asked or one of the reviewer's own targeted checks; keep it,

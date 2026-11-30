@@ -8,7 +8,7 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
   description. In a re-review (the run names a since index), also the diff since the last reviewed SHA and the
   previous findings.
 - `rules/INDEX.md` (`.review/rules/INDEX.md` in a benchmark snapshot): the rule sources
-  staged for this change. It lists this repository's `AGENTS.md` and skills at the base ref and
+  staged for this change. It lists this repository's `AGENTS.md`, skills and `.no-mistakes/rules` policy files at the base ref and
   the instructions and skills of each dependency repository, with the code location of each: those the
   reviewer's config lists for this repository (an HTTP API, a schema) and those whose packages
   the diff imports. A separate Consumers section lists repositories configured as depending on
@@ -229,6 +229,11 @@ Return only JSON:
 - `fix` is optional and goes under a collapsed "For the fix" heading: put exact steps, file lists,
   commands, and reproduction there, and keep `body` to the defect and its consequence. Omit it
   when `body` already says all there is to say.
+  A concrete fix must comply with the repository's own rules and policies in `rules/INDEX.md`
+  (including its `.no-mistakes/rules` policy files, which CI enforces). Never write a call or
+  pattern they forbid, even when the head already uses it: the head's use is no permission,
+  because CI rejects it. When the obvious fix is forbidden, suggest an allowed alternative (for
+  example, wait for the event that causes the state) or describe the goal without code.
 - `prevent` is optional and rare. When a finding is one instance of a class of mistake that a
   mechanical check could stop (a lint rule, a type, a test, a CI guard), put one short line in
   `prevent` that names that check, for example "an oxlint rule banning `==` on enum values".

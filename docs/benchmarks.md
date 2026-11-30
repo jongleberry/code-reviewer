@@ -72,7 +72,7 @@ reverts and regression fixes, and keep negatives at roughly a third of the set.
 ### Rule sources
 
 Every run stages rule sources into `.review/rules/` with the same code `prepare` uses: the
-fixture's `base/` instructions and skills (a mined case's head, since its base is not exported),
+fixture's `base/` instructions, skills and `.no-mistakes/rules` policy files (a mined case's head, since its base is not exported),
 and fixture dependencies and consumers from `repos/`. Shared rules are never staged. The pillar
 prompt points at `rules/INDEX.md`. `--no-rules` stages nothing, for control runs that check a case
 needs its rule source to be caught. The rules digest is part of the cache key.

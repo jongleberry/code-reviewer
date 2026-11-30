@@ -2,6 +2,39 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-30 (prompt and input change, no run): a fix must obey the repository's policies, and its `.no-mistakes/rules` files are staged
+
+vouchington/vouchington#6941, review at `587cf999`: a `[medium]` on `blocklist-bloom-add.test.mts:81` carried the fix "Poll for the
+job itself, for example `await expect.poll(() => bloomFilters.getJob(rebuildJobId)).toMatchObject(...)`". The repository forbids
+`expect.poll`, `vi.waitFor` and `vi.waitUntil` in Vitest tests (a `forbidden-calls` policy in `.no-mistakes/rules/policies.yml`),
+a worker applied the fix, and no-mistakes failed it. The verifier wrote that text (the correctness pillar's output has no
+`expect.poll`), copying the head's own `expect.poll` at line 80. The staged `rules/` held only `AGENTS.md` files and skills, so
+the reviewer never saw the ban.
+
+- **Input.** `prepare` stages the repository's `.no-mistakes/rules/**/*.yml` and `*.yaml` (and a dependency's) beside its
+  instructions and skills, and `rules/INDEX.md` lists them under "Policies (enforced in CI)". The files are copied verbatim; no
+  digest of them is made. Unit tests: `src/review/rules/stage-policies.test.mts` (fixtures under `fixtures/policies/`) and
+  `collect.test.mts`.
+- **Prompt, verbatim.** `_contract.md`, under `fix` (the pillars and the verifier both read it): "A concrete fix must comply
+  with the repository's own rules and policies in `rules/INDEX.md` (including its `.no-mistakes/rules` policy files, which CI
+  enforces). Never write a call or pattern they forbid, even when the head already uses it: the head's use is no permission,
+  because CI rejects it. When the obvious fix is forbidden, suggest an allowed alternative (for example, wait for the event
+  that causes the state) or describe the goal without code." `verifier.md` step 2: "Check each `fix` and `suggestion` you keep
+  or write against the repository's rules and policies in `rules/INDEX.md`: it must not add a call or pattern they forbid, even
+  when the head already uses it, because the head's use is no permission and CI rejects it; when the obvious fix is forbidden,
+  suggest an allowed alternative (for example, wait for the event that causes the state) or describe the goal without code."
+  The `_contract.md` Inputs bullet also names the policy files.
+- **No case, no run, $0.** `bench-verifier` grades labeled problems, severity and duplicates; it has no assertion that a finding's
+  `fix` or `body` must not contain a given call (the approval check's `unwanted` claims grade only what that check adds). A case
+  would need a new grader, which this change did not build. The staging is covered by the unit tests above; the prompt wording
+  is not measured. A follow-up that adds a forbidden-text assertion to `bench-verifier` would let a #6941 fixture (a policy file
+  banning `expect.poll`, a head that already uses it, and a pillar finding on the wait) be measured on Sonnet with an Opus judge,
+  against `main`'s prompt as the control.
+
+**Not comparable:** every verifier and pillar row that ran with the earlier contract or `verifier.md`, and every benchmark
+snapshot whose base holds `.no-mistakes/rules` files (the staged rules digest, and so the cache key, changes for those). No
+fixture in `fixtures/` has such files, so no cached fixture snapshot changes.
+
 ## 2026-11-30 (prompt change, two new cases, Sonnet verifier, three attempts and more): an unposted earlier review is carried on a substantive push, and beside a posted review
 
 **Prompt and input change.** `earlierLines` (the verifier's block for a review this machine finished and never posted) used to be
