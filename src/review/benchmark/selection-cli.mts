@@ -7,6 +7,7 @@ import {
   parsePluginList,
   pluginSettings,
 } from '../plugins.mts'
+import { resolveModelPlan, type StepModels } from '../models.mts'
 import { pool } from '../run/pool.mts'
 import { listRuleSkills, selectSkills } from '../run/select-skills.mts'
 import type { SkillChoice } from '../run/types.mts'
@@ -48,7 +49,7 @@ const isSelectable = (item: EvalCase): boolean =>
   item.expectedTargets !== undefined ||
   item.unwantedTargets !== undefined
 
-type Options = { out: string; cache: string; attempts: number; jobs: number }
+type Options = { out: string; cache: string; attempts: number; jobs: number; models: StepModels }
 
 const rawPath = (out: string, id: string, attempt: number) =>
   join(out, 'raw', id, `${attempt}.json`)
@@ -85,6 +86,7 @@ async function runAll(
       skills,
       ...(targets.length === 0 ? {} : { targets }),
       settings,
+      models: options.models,
       exec: deps.exec,
       cwd: dir,
     })
@@ -169,6 +171,7 @@ export async function runReviewSelectionBenchCli(
       case: { type: 'string', multiple: true },
       attempts: { type: 'string' },
       jobs: { type: 'string' },
+      model: { type: 'string' },
       'score-only': { type: 'boolean' },
     },
   })
@@ -178,17 +181,18 @@ export async function runReviewSelectionBenchCli(
   const ids = new Set(values.case ?? [])
   const cases = files
     .flatMap((file) => parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file)))
-    .filter(isSelectable)
-    .filter((item) => ids.size === 0 || ids.has(item.id))
+    .filter((item) => isSelectable(item) && (ids.size === 0 || ids.has(item.id)))
   if (new Set(cases.map((item) => item.id)).size !== cases.length)
     throw new Error('bench-selection case ids must be unique across --cases files.')
   if (cases.length === 0)
     throw new Error('bench-selection found no cases with expectedSkills or target expectations.')
+  const select = [{ harness: 'claude' as const, model: values.model ?? 'sonnet' }]
   const options: Options = {
     out: values.out,
     cache: values.cache ?? join(values.out, 'cache'),
     attempts: positive(values.attempts ?? '3', 'attempts'),
     jobs: positive(values.jobs ?? '3', 'jobs'),
+    models: { plan: resolveModelPlan(undefined, { select }) },
   }
   if (values['score-only'] !== true) await runAll(cases, options, deps)
   process.stdout.write(`${scoreAll(cases, options, deps)}\n`)

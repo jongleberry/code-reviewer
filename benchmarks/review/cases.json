@@ -1351,5 +1351,25 @@
     "expectedReads": [
       "packages/eslint-plugin-no-mistakes/src/rules/postgres-no-unbounded-query-fanout.js"
     ]
+  },
+  {
+    "id": "vouchington-infra-658",
+    "repo": "vouchington/vouchington-infra",
+    "pr": 658,
+    "title": "build(deps): bump jianyuan/sentry from 0.16.1 to 0.17.0 in /opentofu/sentry in the opentofu-sentry-provider group",
+    "baseSha": "b7f9ba50c8f629840842d13b434184fe4fa39164",
+    "headSha": "635e7c7b01d4d72cd1ec05afd7b251893fa42df5",
+    "kind": "positive",
+    "reason": "A provider bump that also updates a test asserting the exact provider pin; the review approved because skill selection left out testing-rules.",
+    "expected": [
+      {
+        "pillar": "rules",
+        "severity": "low",
+        "path": "opentofu/__tests__/sentry-invariants.test.mts",
+        "lines": [25, 25],
+        "claim": "The test asserts the exact provider pin (`version = \"= 0.17.0\"`), which is what a dependency owns, so every bump has to edit it. no-mistakes-rules:testing-rules: \"SHOULD NOT assert what a dependency owns (its messages, markup, call order, exact versions or pins); assert your own outcome.\" Delete the assertion."
+      }
+    ],
+    "expectedSkills": ["no-mistakes-rules:testing-rules"]
   }
 ]

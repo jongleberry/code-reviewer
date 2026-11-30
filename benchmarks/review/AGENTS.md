@@ -11,7 +11,7 @@
 - `bench ... --rounds 2` (1 to 3) runs the pillar agent again with its earlier findings as extra prompt text, as an experiment; rows are labeled and not comparable with normal rows.
 - Record which skills any pillar loads on a case with `bench ... --pillar <p> --case <id> --loads-only` (add `--select`
   for the forced arm); it skips the judge and reports no recall.
-- Run the skill-selection eval with `pnpm exec code-reviewer bench-selection --cases <file>... --out <dir>`; it costs one Haiku call per attempt, and a case tagged `expectedSkills` is in it.
+- Run the skill-selection eval with `pnpm exec code-reviewer bench-selection --cases <file>... --out <dir>`; it costs one Sonnet call per attempt (about $0.01 to $0.07), the model live reviews select on; `--model <name>` runs another, as a labeled experiment, and a case tagged `expectedSkills` is in it.
 - Check the shared context with `pnpm exec code-reviewer bench-context --cases <file>... --history <file>... --out <dir>`;
   it makes no model call and costs nothing. Give a tagged case `expectedRules` (a verbatim substring of the
   installed skill's rule line) and re-run it after a skill update or a change under `src/review/context/`.

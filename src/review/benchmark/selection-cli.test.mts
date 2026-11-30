@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { candidatesFor } from '../models.mts'
+import type { SelectionInput } from '../run/select-skills.mts'
 import type { SkillChoice } from '../run/types.mts'
 import { runReviewSelectionBenchCli, type SelectionBenchDeps } from './selection-cli.mts'
 
@@ -227,6 +229,18 @@ describe('runReviewSelectionBenchCli', () => {
     const plain = harness(() => choice(['ratchet-workflows:one']))
     await runReviewSelectionBenchCli([...BASE, '--case', 's1', '--attempts', '1'], plain.deps)
     expect(JSON.parse(String(out.mock.calls[0]?.[0]))).not.toHaveProperty('unwanted')
+  })
+
+  it('runs the select step on Sonnet unless --model names another', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => choice(['ratchet-workflows:one']))
+    const args = [...BASE, '--case', 's1', '--attempts', '1']
+    await runReviewSelectionBenchCli(args, h.deps)
+    await runReviewSelectionBenchCli([...args, '--model', 'haiku'], h.deps)
+    const select = (index: number) =>
+      candidatesFor((h.selected[index] as SelectionInput).models!.plan, ['select'], 'small')
+    expect(select(0)).toEqual([{ harness: 'claude', model: 'sonnet' }])
+    expect(select(1)).toEqual([{ harness: 'claude', model: 'haiku' }])
   })
 
   it('reuses the cache directory from --cache', async () => {

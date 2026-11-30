@@ -1042,7 +1042,7 @@
       "claude",
       [
         "-p",
-        "sha256:6f4a1405036d8a96564722ff4395d478f19fc2489be41feb98b57b3d1567846f",
+        "sha256:97cb56a4a48d721bb2673a5e8620f34f489b0c18eda9008b1bb22f65fd46e7cc",
         "--model",
         "haiku",
         "--output-format",
@@ -1072,7 +1072,7 @@
       "claude",
       [
         "-p",
-        "sha256:dc8b92eaaae4fada7778fc501d3122dd76a520bfcec3f70c619dee43a5225f4d",
+        "sha256:49419939dfdaa6cd2b3aa0edef0cd0a3d4629e25cd946d75b38ba0bc8b89590a",
         "--model",
         "haiku",
         "--output-format",
