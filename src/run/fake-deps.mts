@@ -37,6 +37,8 @@ export type FakeOptions = {
   heldHeadFails?: boolean
   /** Who added the request label, as the timeline says. */
   labeledBy?: string | undefined
+  /** The pull request has merged. */
+  merged?: boolean
   /** The pull request conversation, for a request that carries a check list. */
   conversation?: PrConversation
 }
@@ -72,6 +74,7 @@ export function fakeDeps(options: FakeOptions) {
     pullAuthor: vi.fn(async () => 'dev'),
     trustedAuthors: vi.fn(async () => new Set([APP])),
     hasApprovalLabel: vi.fn(async () => false),
+    isMerged: vi.fn(async () => options.merged === true),
     postReview: vi.fn(async (review) => {
       if (options.postFails === true) throw new Error('GitHub is down')
       const id = listed.length + 1

@@ -72,12 +72,13 @@ export function parseNumstat(out: string): ChangedFile[] {
  * origin by its full ref name so that a tag cannot stand in for it, descends from `baseRefOid`, it
  * is the base. Otherwise, or when git cannot fetch or compare, `baseRefOid` stands. When
  * `baseRefOid` is the tip, or the branch has not been merged into the head, both give the same
- * merge base.
+ * merge base. A pull request merged with a merge commit is the exception: the tip contains the
+ * head, so `baseRefOid` stands (see `containsHead`).
  */
 export async function effectiveBase(
   git: RunTextCommand,
   tree: string,
-  pull: { baseRefName: string; baseRefOid: string },
+  pull: { baseRefName: string; baseRefOid: string; headRefOid: string },
 ): Promise<string> {
   const ref = `refs/remotes/origin/${pull.baseRefName}`
   try {
@@ -93,9 +94,29 @@ export async function effectiveBase(
     const tip = (await git(['-C', tree, 'rev-parse', '--verify', `${ref}^{commit}`])).trim()
     // Exits 1 when the tip does not descend from `baseRefOid` (the branch was force-pushed).
     await git(['-C', tree, 'merge-base', '--is-ancestor', pull.baseRefOid, tip])
-    return tip
+    return (await containsHead(git, tree, tip, pull.headRefOid)) ? pull.baseRefOid : tip
   } catch {
     return pull.baseRefOid
+  }
+}
+
+/**
+ * True when `tip` already holds the head's commits: the pull request was merged with a merge
+ * commit (or fast-forwarded), so the merge base of the tip and the head is the head itself and the
+ * range is empty. `baseRefOid` is then the base at merge time, which a merged pull request's range
+ * needs. A squash or rebase merge leaves the head out of the tip's history, so the tip stays.
+ */
+async function containsHead(
+  git: RunTextCommand,
+  tree: string,
+  tip: string,
+  headSha: string,
+): Promise<boolean> {
+  try {
+    await git(['-C', tree, 'merge-base', '--is-ancestor', headSha, tip])
+    return true
+  } catch {
+    return false
   }
 }
 

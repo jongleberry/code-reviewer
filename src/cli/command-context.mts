@@ -57,9 +57,13 @@ export async function contextCommand(
     '-R',
     repo,
     '--json',
-    'baseRefOid,baseRefName',
+    'baseRefOid,baseRefName,headRefOid',
   ])
-  const pull = JSON.parse(view) as { baseRefOid: string; baseRefName: string }
+  const pull = JSON.parse(view) as {
+    baseRefOid: string
+    baseRefName: string
+    headRefOid: string
+  }
   const baseSha = await effectiveBase((args) => deps.exec('git', [...args]), tree, pull)
   const plugins = resolveRulePlugins(deps.configs(), repo, own).names
   const { installs } = await deps.pluginInfo()

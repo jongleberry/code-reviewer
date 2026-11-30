@@ -32,6 +32,13 @@ describe('assertPullTarget', () => {
 })
 
 describe('createGhReviewIo', () => {
+  it('reads whether the pull request has merged', async () => {
+    const { io, calls } = setup(['true\n', 'false\n'])
+    await expect(io.isMerged()).resolves.toBe(true)
+    await expect(io.isMerged()).resolves.toBe(false)
+    expect(calls[0]).toEqual(['api', 'repos/acme/widgets/pulls/7', '--jq', '.merged'])
+  })
+
   it('reads the head sha', async () => {
     const { io, calls } = setup(['abc123\n'])
     await expect(io.headSha()).resolves.toBe('abc123')

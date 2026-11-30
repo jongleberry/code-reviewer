@@ -8,7 +8,11 @@ const target = { repo: 'o/r', pr: 7 }
 function gitFake() {
   return vi.fn(async (args: readonly string[]) => {
     if (args[2] === 'rev-parse') return 'ttt\n'
-    if (args[2] === 'merge-base') return args[3] === '--is-ancestor' ? '' : 'mmm\n'
+    if (args[2] === 'merge-base' && args[3] === '--is-ancestor') {
+      // The head is not in the base branch tip's history: the pull request has not merged.
+      return args[4] === 'hhh' ? Promise.reject(new Error('exit 1')) : ''
+    }
+    if (args[2] === 'merge-base') return 'mmm\n'
     return args[2] === 'diff' ? 'LOCAL' : ''
   })
 }
@@ -24,6 +28,7 @@ describe('localPullRange and localDiffBetween', () => {
       ['fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main', 'bbb'],
       ['rev-parse', '--verify', 'refs/remotes/origin/main^{commit}'],
       ['merge-base', '--is-ancestor', 'bbb', 'ttt'],
+      ['merge-base', '--is-ancestor', 'hhh', 'ttt'],
       ['fetch', '--quiet', 'origin', 'ttt', 'hhh'],
       ['merge-base', 'ttt', 'hhh'],
       ['diff', '--no-color', '--no-ext-diff', 'mmm', 'hhh'],

@@ -56,6 +56,7 @@ describe('retry after a partial post', () => {
       standingReviews: async () => [],
       dismissReview: async () => undefined,
       hasApprovalLabel: async () => false,
+      isMerged: async () => false,
       postReview: vi.fn(async (review) => {
         if (reviews.length === 1 && failSecond) throw new Error('boom')
         reviews.push(review.body)

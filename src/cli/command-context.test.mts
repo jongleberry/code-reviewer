@@ -73,7 +73,7 @@ describe('contextCommand', () => {
       '-R',
       'acme/widgets',
       '--json',
-      'baseRefOid,baseRefName',
+      'baseRefOid,baseRefName,headRefOid',
     ])
     // The base is the branch's current tip (here the fake's `rev-parse` answer) when it descends from GitHub's.
     expect(calls).toContainEqual([

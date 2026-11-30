@@ -1,5 +1,5 @@
 import { markHeld } from '../review/queue-held.mts'
-import { listQueue, type LabelNames, type QueueEntry } from '../review/index.mts'
+import { reviewStatus, listQueue, type LabelNames, type QueueEntry } from '../review/index.mts'
 import { splitRepo } from '../gh-cli/index.mts'
 import type { ReviewDeps } from './deps.mts'
 import { labelsFor } from './review-settings.mts'
@@ -69,11 +69,29 @@ async function queueEntries(
   })
 }
 
-/** The review queue, with a requested pull request that has a held review on this machine marked `held`. */
+/**
+ * The review queue, with a requested pull request that has a held review on this machine marked
+ * `held`. A merged pull request stays only while its merged head has no review by this reviewer
+ * (`reviewStatus`, the check `run` makes), so an answered request is not listed again. A read that fails keeps the entry.
+ */
 export async function listQueueFor(
   deps: ReviewDeps,
   owner: string | undefined,
   repos: readonly string[],
 ): Promise<QueueEntry[]> {
-  return markHeld(await queueEntries(deps, owner, repos), deps.tracker())
+  const entries = await queueEntries(deps, owner, repos)
+  const checked = await Promise.allSettled(
+    entries.map(
+      async (entry) => entry.merged !== true || !(await reviewStatus(deps.createIo(entry))).current,
+    ),
+  )
+  // A failed read keeps the entry: `run` declines a reviewed head itself, and dropping it would
+  // lose a requested review without a word. One failure never hides the rest of the queue.
+  return markHeld(
+    entries.filter((_entry, index) => {
+      const result = checked[index] as PromiseSettledResult<boolean>
+      return result.status === 'rejected' || result.value
+    }),
+    deps.tracker(),
+  )
 }

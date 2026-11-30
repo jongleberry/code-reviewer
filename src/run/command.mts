@@ -80,6 +80,7 @@ async function execute(
   const pre = await preflight(deps, pull, flags.force)
   base.headSha = pre.headSha
   if (pre.noop !== undefined) return runLine('noop', RUN_EXIT.noop, { ...base, reason: pre.noop })
+  base.postMerge = await deps.createIo(pull).isMerged()
   const root = values.clones ?? env.env.CODE_REVIEWER_CLONE_ROOT
   const clones = root === undefined ? undefined : resolve(root)
   const tree = await checkoutHead({

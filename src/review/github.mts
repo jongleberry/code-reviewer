@@ -50,6 +50,8 @@ export type ReviewIo = {
   /** Logins whose `final-review` markers count; see `resolveTrustedAuthors`. */
   trustedAuthors(): Promise<TrustedAuthors>
   hasApprovalLabel(): Promise<boolean>
+  /** True once the pull request has merged; a merged pull request is still reviewed when it asks. */
+  isMerged(): Promise<boolean>
   postReview(review: SanitizedReview): Promise<string>
   addApprovalLabel(): Promise<void>
   removeApprovalLabel(): Promise<void>
@@ -129,6 +131,9 @@ export function createGhReviewIo(
       return out === '' ? undefined : out
     },
     trustedAuthors: () => resolveTrustedAuthors(run, identity),
+    async isMerged() {
+      return (await run(['api', pull, '--jq', '.merged'])).trim() === 'true'
+    },
     async hasApprovalLabel() {
       const out = await run([
         'pr',

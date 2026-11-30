@@ -31,6 +31,8 @@ export type RunLine = {
   /** The kind of each flag the review raised (hold rule `flagged`). */
   flags: string[] | null
   reviewUrl: string | null
+  /** True when the pull request had already merged at review time: nothing it finds can block it. */
+  postMerge: boolean
   /** The ids of the reviews `post` read back from the pull request, one per part. */
   reviewIds: number[]
   /** The second check on an approval, when the review ran one. */
@@ -62,6 +64,7 @@ const BLANK: Omit<RunLine, 'outcome' | 'exitCode'> = {
   questions: null,
   flags: null,
   reviewUrl: null,
+  postMerge: false,
   reviewIds: [],
   approvalCheck: null,
   costUsd: null,

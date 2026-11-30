@@ -28,6 +28,12 @@ Progress goes to stderr: the lines `review` writes for each step (see
 off. Stdout is exactly one JSON line. `--max-cost USD` sets the review's cost ceiling (a circuit breaker for runaway runs) over
 [`limits.maxCostUsd`](configuration.md#limits), which is 25 US dollars by default (a normal review costs a few dollars; raise it for very large pull requests); a bad value fails the precondition check.
 
+A merged pull request is reviewed only when it still carries the request label and its merged head
+has no review by this reviewer (the same check that makes a reviewed head a no-op). Such a review
+cannot block the merge, so `run` reports it with `postMerge: true` and the loop hands any findings
+to the supervisor session ([review-loop](../skills/review-loop/SKILL.md)). The claim and the labels
+work as on an open pull request: the completed label is added and the request label removed.
+
 ## Exit codes
 
 Defined once, in [`src/run/output.mts`](../src/run/output.mts). They avoid 1 and 2, which other
@@ -57,7 +63,7 @@ the review.
 
 `repo`, `pr`, `headSha`, `outcome`, `exitCode`, `verdict`, `event` (the posted review event),
 `held` (the rules that matched), `findings` (counts by severity), `questions`, `flags` (the kind of each flag the review raised), `reviewUrl`,
-`reviewIds` (the reviews `post` read back, one per part), `approvalCheck` (`upheld`, `changed` or
+`postMerge` (`true` when the pull request had already merged at review time; `false` otherwise), `reviewIds` (the reviews `post` read back, one per part), `approvalCheck` (`upheld`, `changed` or
 `failed`, when the review ran the second check on an approval), `costUsd`, `tokens`, `mode`, `tree` (`worktree` or `clone`), `runDir`, `explainPath`,
 `postCommand`, `attention`, `problems` and `reason`. Fields that do not apply are `null`, or `[]`
 for lists. `attention` is a list of short reasons a person should look; it is empty when a clean
