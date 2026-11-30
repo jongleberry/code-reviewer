@@ -16,6 +16,8 @@ export type ApprovalRun = {
   dir: string
   /** The references directory: `refute.md` and the files it points at. */
   references: string
+  /** The snapshot holds `.review/rules/INDEX.md`, as a live run directory does after `prepare`. */
+  hasRules: boolean
   model: string
   settings?: object
 }
@@ -98,7 +100,7 @@ export async function runApprovalCheck(
     ...(run.settings === undefined ? {} : { settings: run.settings }),
     input: approvalCheckInput(
       run.references,
-      { out, sinceSha: null, hasRules: false },
+      { out, sinceSha: null, hasRules: run.hasRules },
       cleanReview(start),
       quietPillars(),
       [],

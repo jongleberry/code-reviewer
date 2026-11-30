@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { runApprovalBenchCli } from './approval-cli.mts'
-import type { BenchDeps } from './cli.mts'
+import type { VerifierBenchDeps } from './verifier-snapshot.mts'
 
 const SHA_A = 'a'.repeat(40)
 const SHA_B = 'b'.repeat(40)
@@ -65,7 +65,8 @@ function harness(answer: (prompt: string, model: string) => string) {
   const calls: Array<{ prompt: string; model: string }> = []
   const judged: string[] = []
   const logs: string[] = []
-  const deps: BenchDeps = {
+  const staged: string[] = []
+  const deps: VerifierBenchDeps = {
     exec: async (_command, args) => {
       if (args[0] === 'plugin') return PLUGINS
       const prompt = args[args.indexOf('-p') + 1] ?? args.join(' ')
@@ -87,8 +88,13 @@ function harness(answer: (prompt: string, model: string) => string) {
     exists: (path) => store.has(path),
     log: (line) => void logs.push(line),
     prepare: async (item) => ({ dir: `/snap/${item.id}`, diff: '', body: '' }),
+    stageRules: async (item) => {
+      staged.push(item.id)
+      store.set(`/snap/${item.id}/.review/rules/INDEX.md`, 'RULES')
+      return `digest-${item.id}`
+    },
   }
-  return { deps, store, calls, judged, logs }
+  return { deps, store, calls, judged, logs, staged }
 }
 
 const PROMPTS = mkdtempSync(join(tmpdir(), 'approval-prompts-'))
@@ -122,6 +128,18 @@ describe('runApprovalBenchCli', () => {
     expect(h.store.get('/snap/ac/.review/context.md')).toBe('PR TEXT')
     expect(h.calls[0]?.model).toBe('sonnet')
     expect(h.logs.join('\n')).not.toContain('plain')
+  })
+
+  it('stages the rule sources and names them in the prompt, unless --no-rules', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const withRules = harness(() => ask({ summary: 'ok', findings: [] }))
+    await runApprovalBenchCli([...BASE, '--attempts', '1'], withRules.deps)
+    expect(withRules.staged).toEqual(['ac'])
+    expect(withRules.calls[0]?.prompt).toContain('/snap/ac/.review/rules/INDEX.md')
+    const control = harness(() => ask({ summary: 'ok', findings: [] }))
+    await runApprovalBenchCli([...BASE, '--attempts', '1', '--no-rules'], control.deps)
+    expect(control.staged).toEqual([])
+    expect(control.calls[0]?.prompt).not.toContain('rules/INDEX.md')
   })
 
   it('fails an attempt that adds the unwanted finding and reports it with its verdict and cost', async () => {

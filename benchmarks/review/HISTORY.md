@@ -16,17 +16,19 @@ nothing, and the live approval check (old `refute.md`, Opus) added a `high` rule
 in `variant.rs` are out of rustfmt order so CI's format check fails. That check passed on the head. A forced live re-review on the
 old prompt did not repeat it.
 
-Measured, `--model sonnet --judge opus`, no rule skills staged, 10 attempts per arm:
+Measured, `--model sonnet --judge opus`. The first three rows are **no-rules** (`--no-rules` semantics: nothing staged; the first version of the command could not stage rules), 10 attempts per arm. The last two are **with rules** (rule sources staged under `.review/rules` and plugins limited as `bench-verifier` does), 5 attempts per arm:
 
-| Arm                                                  | Added the false finding | Findings added | Questions added | Verdicts    | Cost (approval check) |
-| ---------------------------------------------------- | ----------------------- | -------------- | --------------- | ----------- | --------------------- |
-| Before: `refute.md` of `97d6af6^` (pre-#284), Sonnet | 0 of 10                 | 0              | 0               | Approve x10 | $0.97                 |
-| After: current `refute.md` (post-#284), Sonnet       | 0 of 10                 | 0              | 0               | Approve x10 | $0.55                 |
-| Experiment: pre#284 `refute.md`, Opus (judge Sonnet) | 0 of 5                  | 0              | 0               | Approve x5  | $2.82                 |
+| Arm                                                            | Added the false finding | Findings added | Questions added | Verdicts    | Cost (approval check) |
+| -------------------------------------------------------------- | ----------------------- | -------------- | --------------- | ----------- | --------------------- |
+| Before: `refute.md` of `97d6af6^` (pre-#284), Sonnet           | 0 of 10                 | 0              | 0               | Approve x10 | $0.97                 |
+| After: current `refute.md` (post-#284), Sonnet                 | 0 of 10                 | 0              | 0               | Approve x10 | $0.55                 |
+| Experiment, no-rules: pre#284 `refute.md`, Opus (judge Sonnet) | 0 of 5                  | 0              | 0               | Approve x5  | $2.82                 |
+| With rules: pre-#284 `refute.md`, Sonnet                       | 0 of 5                  | 0              | 0               | Approve x5  | $0.76                 |
+| With rules: current `refute.md`, Sonnet                        | 0 of 5                  | 0              | 0               | Approve x5  | $0.67                 |
 
 **The case does not reproduce on Sonnet:** neither arm added the finding (or anything), so this run cannot show #284 helping.
 It is kept as a regression guard and as the first approval-check case; the bench shows the step runs and costs about $0.05 to
-$0.10 an attempt on Sonnet. Opus, the model that produced the live finding, on the old prompt also never added it in 5 attempts ($0.56 each), so the live finding is rare, not a Sonnet-versus-Opus effect that 5 attempts can expose. Total spend on the three arms was $4.34 (judge calls not counted). The judge's cost is not included. **Not comparable:** no earlier row (the step had no bench).
+$0.10 an attempt on Sonnet. Opus, the model that produced the live finding, on the old prompt also never added it in 5 attempts ($0.56 each), so the live finding is rare, not a Sonnet-versus-Opus effect that 5 attempts can expose. With rules staged (the live run dir had `rules/` from `prepare`; the staged `rules/INDEX.md` lists this repository's instructions and rule skills), the before arm still added nothing in 5 attempts, so the extra 5 attempts per arm were not run. The check gets no selected-skill list in `review` (only the pillars do; the live run's `skills.json` chose `rust-rules`, `rust-authoring`, `testing-rules`, `test-authoring` and `agent-rules`), so the case carries no selection; the run is offered the plugin rule skills through the Skill tool, limited to the default rule plugins, with no configured pillars. Total spend: $4.34 on the first three arms plus $1.43 on the with-rules arms (judge calls not counted). The judge's cost is not included. **Not comparable:** no earlier row (the step had no bench).
 
 ## 2026-11-29 (default change, no run): `bench-verifier` measures Sonnet, judged by Opus
 

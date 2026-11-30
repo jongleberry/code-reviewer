@@ -27,10 +27,10 @@ code-reviewer doctor [--repo owner/name | --owner LOGIN] [--clones DIR] [--offli
 code-reviewer models --harness opencode [--free] [--model ID]... [--probes N] [--jobs N] [--out DIR]
 code-reviewer bench --cases cases.json --prompts DIR --out DIR [--pillar NAME]... [--case ID]... [--model NAME] [--harness NAME [--reads-outside-checkout]] [--shell PREFIX]... [--effort LEVEL] [--rounds N] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--no-rules] [--select [--select-all-pillars]] [--baseline DIR]
 code-reviewer bench-verifier --cases cases.json --findings-from DIR --prompts DIR --out DIR [--case ID]... [--model NAME] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--checker MODEL] [--no-rules]
-code-reviewer bench-selection --cases cases.json... --out DIR [--case ID]... [--attempts N] [--jobs N] [--cache DIR] [--score-only]
+code-reviewer bench-selection --cases cases.json... --out DIR [--case ID]... [--attempts N] [--jobs N] [--cache DIR] [--no-rules] [--score-only]
 code-reviewer bench-context [--cases cases.json]... [--history history.json]... --out DIR [--case ID]...
 code-reviewer bench-replies --cases cases.json --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--attempts N]
-code-reviewer bench-approval-check --cases cases.json --prompts DIR --out DIR [--case ID]... [--model NAME] [--judge MODEL] [--attempts N] [--jobs N] [--cache DIR] [--score-only]
+code-reviewer bench-approval-check --cases cases.json --prompts DIR --out DIR [--case ID]... [--model NAME] [--judge MODEL] [--attempts N] [--jobs N] [--cache DIR] [--no-rules] [--score-only]
 code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--mode light|full] [--jobs N] [--cache DIR] [--no-rules] [--score-only]
   auth reports whether gh calls use the GitHub App (app.yaml, .yml, .json or .jsonc in the config home ~/.config/code-reviewer, or
   CODE_REVIEWER_APP_ID with CODE_REVIEWER_APP_PRIVATE_KEY or _PATH, which wins) or the local gh

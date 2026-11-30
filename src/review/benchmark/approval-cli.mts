@@ -5,12 +5,15 @@ import { parseArgs } from 'node:util'
 import { describeStepFailure } from '../../harness/runner.mts'
 import { pool } from '../run/pool.mts'
 import { runApprovalCheck, stageRunFiles } from './approval-run.mts'
-import { renderApprovalSummary, tallyCase, type Attempt } from './approval-score.mts'
+import { rawPath, readAttempt, summarize } from './approval-files.mts'
+import type { Attempt } from './approval-score.mts'
 import { parseEvalCases, type EvalCase } from './cases.mts'
-import { defaultBenchDeps, type BenchDeps } from './cli.mts'
 import { caseRevision } from './fixture.mts'
 import { judgeFindings } from './judge.mts'
 import { benchPlugins } from './plugin-settings.mts'
+import { NO_RULES } from './rules.mts'
+import { CONTEXT_DIR } from './snapshot-context.mts'
+import { defaultVerifierDeps, type VerifierBenchDeps } from './verifier-snapshot.mts'
 
 type Options = {
   prompts: string
@@ -20,6 +23,7 @@ type Options = {
   judge: string
   attempts: number
   jobs: number
+  noRules: boolean
 }
 
 const hash = (value: unknown): string =>
@@ -32,12 +36,6 @@ const positive = (value: string, name: string): number => {
   return count
 }
 
-const rawPath = (options: Options, item: EvalCase, attempt: number): string =>
-  join(options.out, 'raw', item.id, `${attempt}.json`)
-
-const readAttempt = (path: string, deps: BenchDeps): Attempt | null =>
-  deps.exists(path) ? (JSON.parse(deps.readFile(path)) as Attempt) : null
-
 type Plugins = Awaited<ReturnType<typeof benchPlugins>>
 
 async function runCase(
@@ -45,11 +43,13 @@ async function runCase(
   options: Options,
   refute: string,
   plugins: Plugins,
-  deps: BenchDeps,
+  deps: VerifierBenchDeps,
 ): Promise<void> {
   const start = item.approvalCheck
   if (start === undefined) return
-  const { dir } = await deps.prepare(item, options.cache, join(options.out, 'work'), deps.exec)
+  const snapshot = await deps.prepare(item, options.cache, join(options.out, 'work'), deps.exec)
+  const { dir } = snapshot
+  const rules = options.noRules ? NO_RULES : await deps.stageRules(item, snapshot)
   stageRunFiles(dir, deps.readFile, deps.writeFile)
   const inputs = hash({
     ...caseRevision(item),
@@ -57,6 +57,7 @@ async function runCase(
     refute,
     model: options.model,
     settings: plugins.settings,
+    rules,
   })
   const attempts = Array.from({ length: options.attempts }, (_, at) => at + 1)
   await pool(attempts, options.jobs, async (attempt) => {
@@ -66,7 +67,12 @@ async function runCase(
     deps.log(`approval check ${item.id} ${attempt}/${options.attempts}`)
     let result: Attempt
     try {
-      const run = { dir, references: options.prompts, model: options.model }
+      const run = {
+        dir,
+        references: options.prompts,
+        model: options.model,
+        hasRules: deps.exists(join(dir, CONTEXT_DIR, 'rules', 'INDEX.md')),
+      }
       const check = await runApprovalCheck(
         start,
         { ...run, ...(plugins.settings === undefined ? {} : { settings: plugins.settings }) },
@@ -85,7 +91,7 @@ async function gradeCase(
   item: EvalCase,
   options: Options,
   plugins: Plugins,
-  deps: BenchDeps,
+  deps: VerifierBenchDeps,
 ): Promise<void> {
   const unwanted = item.approvalCheck?.unwanted
   if (unwanted === undefined) return
@@ -117,21 +123,6 @@ async function gradeCase(
   })
 }
 
-function summarize(cases: readonly EvalCase[], options: Options, deps: BenchDeps): string {
-  const all: Array<Attempt | null> = []
-  const tallies = cases.map((item) => {
-    const attempts = Array.from({ length: options.attempts }, (_, at) =>
-      readAttempt(rawPath(options, item, at + 1), deps),
-    )
-    all.push(...attempts)
-    return tallyCase(item.id, attempts)
-  })
-  const text = renderApprovalSummary(tallies, options.model, all)
-  deps.writeFile(join(options.out, 'summary.json'), `${JSON.stringify({ tallies }, null, 2)}\n`)
-  deps.writeFile(join(options.out, 'summary.md'), `${text}\n`)
-  return text
-}
-
 /**
  * `code-reviewer bench-approval-check`: runs the real approval check, with the `refute.md` in
  * `--prompts`, on a case's review that would Approve, and scores whether it added a finding the
@@ -139,7 +130,7 @@ function summarize(cases: readonly EvalCase[], options: Options, deps: BenchDeps
  */
 export async function runApprovalBenchCli(
   args: string[],
-  deps: BenchDeps = defaultBenchDeps,
+  deps: VerifierBenchDeps = defaultVerifierDeps,
 ): Promise<number> {
   const { values } = parseArgs({
     args,
@@ -155,6 +146,7 @@ export async function runApprovalBenchCli(
       attempts: { type: 'string' },
       jobs: { type: 'string' },
       'score-only': { type: 'boolean' },
+      'no-rules': { type: 'boolean' },
     },
   })
   const scoreOnly = values['score-only'] === true
@@ -170,6 +162,7 @@ export async function runApprovalBenchCli(
     judge: values.judge ?? 'opus',
     attempts: positive(values.attempts ?? '3', 'attempts'),
     jobs: positive(values.jobs ?? '3', 'jobs'),
+    noRules: values['no-rules'] === true,
   }
   if (options.judge === options.model)
     throw new Error('bench-approval-check: --judge must differ from --model.')
@@ -180,7 +173,9 @@ export async function runApprovalBenchCli(
   ).filter((item) => item.approvalCheck !== undefined && (ids.size === 0 || ids.has(item.id)))
   if (cases.length === 0) throw new Error('bench-approval-check found no approvalCheck cases.')
   if (!scoreOnly) {
-    const plugins = await benchPlugins(deps.exec, process.cwd(), true, (line) => deps.log(line))
+    const plugins = await benchPlugins(deps.exec, process.cwd(), !options.noRules, (line) =>
+      deps.log(line),
+    )
     const refute = deps.readFile(join(options.prompts, 'refute.md'))
     for (const item of cases) await runCase(item, options, refute, plugins, deps)
     for (const item of cases) await gradeCase(item, options, plugins, deps)

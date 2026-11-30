@@ -422,8 +422,10 @@ pnpm exec code-reviewer bench-approval-check \
 A case with an `approvalCheck` field supplies the review so far (`pullRequestSummary`, `summary`; no findings
 and no questions, every pillar run, so the verdict is Approve) and `unwanted`: the claims the check must not
 add. The command stages the case's snapshot (`--cache` reuses a clone cache), then calls the real
-`applyApprovalCheck` with `approvalCheckInput` on `--model` (default `sonnet`; the run directory has no rule
-or upgrade files). `--prompts` is a references directory, so an arm can point at a copy holding an earlier
+`applyApprovalCheck` with `approvalCheckInput` on `--model` (default `sonnet`). It stages the same rule sources as
+`bench-verifier` into `.review/rules` and limits plugins as it does (`--no-rules` is the control). The run
+directory has no upgrade files, and the check gets no selected-skill list, as in `review`, where no step hands the
+check a selection. `--prompts` is a references directory, so an arm can point at a copy holding an earlier
 `refute.md`. `--judge` (default `opus`, never the model under test) matches each attempt's added findings
 against the `unwanted` claims; an attempt that adds a match fails. The summary also reports the findings and
 questions each attempt added, the verdict it would give, and the usage by model; a check that did not finish

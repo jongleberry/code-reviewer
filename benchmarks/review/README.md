@@ -240,8 +240,8 @@ benchmarks/review/planted-findings "$TMPDIR/planted"`, then `--findings-from "$T
 clones the snapshot cache into that directory. Also run on 2026-11-27, see `HISTORY.md`.
 
 Approval check (`bench-approval-check`, case `no-mistakes-5011-a83ae79`, a review with no findings that the live check
-turned into a false `high` rustfmt finding; Sonnet, 10 attempts per arm, 2026-11-29): the false finding was added in 0 of 10
-with the pre-#284 `refute.md` and in 0 of 10 with the current one, and nothing else was added, so it does not reproduce on
+turned into a false `high` rustfmt finding; Sonnet, 2026-11-29): the false finding was added in 0 of 10 (no rules) and 0 of 5 (with rules)
+with the pre-#284 `refute.md` and in 0 of 10 (no rules) and 0 of 5 (with rules) with the current one, and nothing else was added, so it does not reproduce on
 Sonnet and cannot yet show #284 helping ([history](HISTORY.md)).
 
 The fixture row is the 28 fixture cases that have pillar findings from the rules and correctness runs (labels
