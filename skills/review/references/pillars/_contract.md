@@ -229,7 +229,7 @@ Return only JSON:
 - `fix` is optional and goes under a collapsed "For the fix" heading: put exact steps, file lists,
   commands, and reproduction there, and keep `body` to the defect and its consequence. Omit it
   when `body` already says all there is to say.
-  Before you write a `fix` or `suggestion` that names a function, method or call, search the policy files `rules/INDEX.md` lists under Policies for that name (for example `grep -rn 'expect.poll' .review/rules`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method.
+  Before you write a `fix` or `suggestion` that names a function, method or call, search the policy files `rules/INDEX.md` lists under Policies for that name (for example `grep -rn 'expect.poll'` over the directory that holds `rules/INDEX.md`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method.
 - `prevent` is optional and rare. When a finding is one instance of a class of mistake that a
   mechanical check could stop (a lint rule, a type, a test, a CI guard), put one short line in
   `prevent` that names that check, for example "an oxlint rule banning `==` on enum values".
