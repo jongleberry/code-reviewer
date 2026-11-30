@@ -1,6 +1,7 @@
 import { tmpdir } from 'node:os'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { harnessFailureKind } from '../../harness/failure-kind.mts'
 import { ExecError, defaultExec } from './exec.mts'
 
 describe('defaultExec', () => {
@@ -36,5 +37,31 @@ describe('defaultExec', () => {
   it('kills a run that outlives its timeout and reports an ExecError', async () => {
     const hang = defaultExec('node', ['-e', 'setTimeout(() => {}, 60000)'], { timeoutMs: 100 })
     await expect(hang).rejects.toBeInstanceOf(ExecError)
+  })
+})
+
+describe('defaultExec stall timeout', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('kills an idle child once the stall timeout passes and says it stalled', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const idle = defaultExec('node', ['-e', 'setInterval(() => {}, 1000)'], {
+      stallTimeoutMs: 90_000,
+    })
+    const failure = idle.catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(90_000)
+    const error = (await failure) as ExecError
+    expect(error).toBeInstanceOf(ExecError)
+    expect(error.message).toBe('node stalled: no output for 90 seconds')
+    expect((error.cause as { killed?: boolean }).killed).toBe(true)
+    expect(harnessFailureKind(error, { kind: 'other' })).toBe('timeout')
+  })
+
+  it('lets a child that finishes before the stall timeout resolve', async () => {
+    expect(
+      await defaultExec('node', ['-e', 'process.stdout.write("done")'], { stallTimeoutMs: 90_000 }),
+    ).toBe('done')
   })
 })

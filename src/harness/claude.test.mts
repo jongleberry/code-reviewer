@@ -172,3 +172,25 @@ describe('claude harness', () => {
     expect(harness.name).toBe('claude')
   })
 })
+
+describe('claude harness stall timeout', () => {
+  const stallOf = async (overrides: Partial<HarnessRun>) => {
+    const exec = vi.fn(async (_command: string, _args: string[], _options?: object) => result())
+    await harness.run(request(overrides), exec)
+    return exec.mock.calls[0]?.[2]
+  }
+
+  it('passes it on a transcript step, whose stream-json output prints as the step works', async () => {
+    expect(await stallOf({ transcript: true, stallTimeoutMs: 90_000 })).toStrictEqual({
+      stallTimeoutMs: 90_000,
+    })
+  })
+
+  it('does not pass it on a json step, which prints only at the end', async () => {
+    expect(await stallOf({ stallTimeoutMs: 90_000 })).toBeUndefined()
+  })
+
+  it('passes none when the request has none', async () => {
+    expect(await stallOf({ transcript: true })).toStrictEqual(undefined)
+  })
+})

@@ -89,6 +89,7 @@ describe('reviewCommand', () => {
     const limits = {
       pillarJobs: 7,
       runTimeoutSeconds: 600,
+      stallTimeoutSeconds: 120,
       selectTimeoutSeconds: 30,
       contextDeadlineSeconds: 20,
     }
@@ -102,6 +103,7 @@ describe('reviewCommand', () => {
     expect(wired.options.jobs).toBe(7)
     expect(wired.wired.models?.limits).toEqual({
       runTimeoutMs: 600_000,
+      stallTimeoutMs: 120_000,
       selectTimeoutMs: 30_000,
       contextDeadlineMs: 20_000,
     })

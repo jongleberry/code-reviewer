@@ -5,6 +5,8 @@ import { ReviewError } from './finding.mts'
 /** Wall-clock limits from the machine's `limits` key; a step without one keeps its built-in value. */
 export type StepLimits = {
   runTimeoutMs?: number
+  /** Kill a model run that writes no output for this long; absent means no stall detection. */
+  stallTimeoutMs?: number
   selectTimeoutMs?: number
   contextDeadlineMs?: number
 }

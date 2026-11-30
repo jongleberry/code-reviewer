@@ -111,3 +111,33 @@ describe('parseMaxCost', () => {
     expect(() => parseMaxCost(value)).toThrow('--max-cost must be a number')
   })
 })
+
+describe('resolveLimits stallTimeoutSeconds', () => {
+  it('is absent unless a machine layer sets it', () => {
+    expect(resolveLimits(configs({ pillarJobs: 2 }), 'acme/widgets')).not.toHaveProperty(
+      'stallTimeoutSeconds',
+    )
+  })
+
+  it('resolves it below the run timeout, whichever layers set the two', () => {
+    expect(resolveLimits(configs({ stallTimeoutSeconds: 300 }), 'acme/widgets')).toMatchObject({
+      stallTimeoutSeconds: 300,
+      runTimeoutSeconds: 1800,
+    })
+    const split = configs({ stallTimeoutSeconds: 300 }, { runTimeoutSeconds: 600 })
+    expect(resolveLimits(split, 'acme/widgets')).toMatchObject({
+      stallTimeoutSeconds: 300,
+      runTimeoutSeconds: 600,
+    })
+  })
+
+  it('throws a configuration error naming both keys and layers when stall is not below run', () => {
+    expect(() => resolveLimits(configs({ stallTimeoutSeconds: 1800 }), 'acme/widgets')).toThrow(
+      'limits.stallTimeoutSeconds (1800, from the machine repo) must be less than limits.runTimeoutSeconds (1800, from the built-in default)',
+    )
+    const split = configs({ stallTimeoutSeconds: 700 }, { runTimeoutSeconds: 600 })
+    expect(() => resolveLimits(split, 'acme/widgets')).toThrow(
+      'limits.stallTimeoutSeconds (700, from the machine repo) must be less than limits.runTimeoutSeconds (600, from the machine owner)',
+    )
+  })
+})

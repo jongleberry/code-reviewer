@@ -143,11 +143,13 @@ export function runModelStep(
 ): Promise<StepRun> {
   const timeoutMs =
     step.keys[0] === 'select' ? models.limits?.selectTimeoutMs : models.limits?.runTimeoutMs
+  const stallTimeoutMs = step.keys[0] === 'select' ? undefined : models.limits?.stallTimeoutMs
   const hosts = models.referenceDomains ?? []
   const request = {
     explorerModel: explorerModelFor(models.plan),
     ...asked,
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    ...(stallTimeoutMs === undefined ? {} : { stallTimeoutMs }),
     ...(hosts.length === 0 ? {} : { referenceDomains: hosts }),
   }
   const runtime = { ...realRuntime(models.plan.retry.maxWaitSeconds), ...models.clock }
