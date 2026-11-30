@@ -31,7 +31,11 @@ path with offsets; do not load the whole diff.
    same pass: confirm it in the code at the reviewed head (open the cited lines and their
    callers), apply the [pillar contract](pillars/_contract.md), decide its severity anew, and
    check a `RIGHT` location against the head file and a `LEFT` location against the base side of
-   the numbered diff. Return only what you confirmed. Never return a speculative finding.
+   the numbered diff. Return only what you confirmed. Never return a speculative finding. These
+   rules of the verifier's step 2 apply to every candidate, in its words:
+   - Reject a finding whose defect a check this repository runs in CI detects (a formatter, linter, type checker, AST or static rule, or another CI check; reason: CI reports it).
+   - Keep a finding about what a check's actual result means for the change, such as a failing check that shows an acceptance criterion is not met.
+   - Confirm a claim that a CI check fails or will fail only from that check's actual result at the reviewed head, never by inferring it from reading code; if there is no result yet, drop the claim.
 4. **Questions.** Follow the verifier's Questions step: ask only what the code and context cannot
    settle and whose answer could change whether the change is right. Do not ask what the review so
    far, the description, `context.md`, or the tree already answers.
