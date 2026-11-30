@@ -2,7 +2,7 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
-## 2026-11-30 (prompt, input and grader change, case added, not yet run): name the repository's static checks, and recommend a lint rule for a mechanical pattern
+## 2026-11-30 (prompt, input and grader change, case added, measured): name the repository's static checks, and recommend a lint rule for a mechanical pattern
 
 vouchington/vouchington#6972: the reviewer approved six bare `test.beforeAll` hooks that break an ast-grep rule
 (`ast-grep-rules/playwright-all-hook-inline-guard.yml`, listed in `sgconfig.yml` `ruleDirs`), and CI rejected them. Not reporting
