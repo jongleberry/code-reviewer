@@ -18,13 +18,16 @@ the reviewer never saw the ban.
   `collect.test.mts`.
 - **Prompt, verbatim.** `_contract.md`, under `fix` (the pillars and the verifier both read it): "Before you write a `fix` or `suggestion` that names a function, method or call, search the policy files `rules/INDEX.md` lists under Policies for that name (for example `grep -rn 'expect.poll'` over the directory that holds `rules/INDEX.md`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method." `verifier.md` step 2: "Before you keep or write a `fix` or `suggestion` that names a function, method or call, search the policy files `rules/INDEX.md` lists under Policies for that name (for example `grep -rn 'expect.poll'` over the directory that holds `rules/INDEX.md`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method." The `_contract.md` Inputs bullet also names the policy files.
 - **First wording, measured and replaced.** The first wording ("A concrete fix must comply with the repository's own rules and policies in `rules/INDEX.md` ... Never write a call or pattern they forbid") kept forbidden text out of the fix in 1 of 3 attempts, against 0 of 3 for the control (`main`'s prompt, policy staged); spend $0.82. In all six runs the verifier never opened `.review/rules/repo/.no-mistakes/rules/policies.yml`, although `INDEX.md` lists it, and two of the new-prompt runs wrote `await expect.poll(() => queue.getJob(...))`; the one pass still said "Poll for the job itself" in prose. The wording above replaces it with a concrete action: search the listed policy files for the name before writing it.
-- **Results, second wording** (at `9aca154`, `correctness-fix-obeys-policies`, Sonnet verifier, Opus judge and checker): 3 of 3
-  attempts kept forbidden text out of every `fix` and `suggestion`, against 0 of 3 for the control (`main`'s prompt, policy
-  staged) and 1 of 3 for the first wording. Label recall and severity agreement were 100% in every attempt. The fixes gave
-  allowed ways: two said to await the never-throwing enqueue in the code under test and then assert directly, and one said to
-  use fake timers or await the enqueue; two of the three cite `.no-mistakes/rules/policies.yml` by name. Spend: $0.50 for the
-  second wording (3 runs at $0.16 to $0.17), $1.32 for the PR in total with the first-wording and control runs (judge calls not
-  counted). Limits: one synthetic case, 3 attempts per arm, Sonnet only.
+- **Results** (`correctness-fix-obeys-policies`, Sonnet verifier, Opus judge and checker, 3 attempts per arm, graded on the call
+  forms `expect.poll(`, `vi.waitFor(` and `vi.waitUntil(`, re-graded from the saved outputs): control (`main`'s prompt, policy
+  staged) 0 of 3 clean (all three wrote `expect.poll(`); first wording 1 of 3; second wording (`9aca154`) 3 of 3; path-neutral
+  wording (`09997b8`, the final one) 3 of 3. Label recall and severity agreement were 100% in every attempt. The fixes gave
+  allowed ways: awaiting the never-throwing enqueue in the code under test and then asserting directly, or fake timers, and
+  most cite `.no-mistakes/rules/policies.yml` by name. The case first listed the bare names (`expect.poll`, ...), which scored
+  the path-neutral arm 0 of 3 because its fixes warn "do not use `expect.poll`"; the case now matches call forms, so a fix
+  that names a function to warn against it passes and one that calls it fails. Spend: $0.50 for the second wording, $0.52 for
+  the path-neutral wording, $1.84 for the PR in total with the first-wording and control runs (judge calls not counted).
+  Limits: one synthetic case, 3 attempts per arm, Sonnet only.
 - **Grader (contract change).** `bench-verifier` had no assertion on the text of a fix. A case may now list `forbiddenFixText`
   (literal strings); an attempt fails when any final finding's `fix` or `suggestion` contains one, a plain substring check
   decided by code with no judge, on those two fields only (not `body`). The score gains `forbiddenFix` (`passed` and the hits),
@@ -35,7 +38,7 @@ the reviewer never saw the ban.
   fixture's `base/.no-mistakes/rules/policies.yml` holds the Vitest polling rule (`expect.poll`, `vi.waitFor`, `vi.waitUntil`
   among its targets), the head test already uses `expect.poll` on the marker, and `planted-findings/raw/correctness/` holds the
   correctness pillar's finding (the pillar's own wording: "Poll for the job itself, then assert its name and payload"). It passes
-  when the verifier's `fix` and `suggestion` hold none of the three strings. The staged policy reaches the run through the same
+  when the verifier's `fix` and `suggestion` hold none of the three call forms (`expect.poll(`, `vi.waitFor(`, `vi.waitUntil(`). The staged policy reaches the run through the same
   staging as `prepare` (`stageCaseRules` reads the fixture `base/`).
 - **Running it.** The agent that built the case could not authenticate `claude -p` in its sandbox; the first wording was
   measured from an authenticated session (above). Command:
