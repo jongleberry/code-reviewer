@@ -128,7 +128,7 @@ export async function claimReview(
   }
   // A forced claim or a stale hold is cleared. Otherwise the hold stays, so the re-read below still
   // sees a hold another machine set after our first read.
-  const outcome = await swapClaim(io, names, labels, [
+  const outcome = await swapClaim(io, names, [
     names.requested,
     names.completed,
     names.approval,

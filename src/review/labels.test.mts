@@ -240,6 +240,23 @@ describe('claimReview', () => {
     expect(io.set.has(IN_PROGRESS_LABEL)).toBe(true)
   })
 
+  it('keeps an in-progress label another machine added before the swap read', async () => {
+    const failure = new Error('gh: Server Error (HTTP 500)')
+    const io = fakeIo([REQUESTED_LABEL])
+    const original = io.labels.bind(io)
+    let reads = 0
+    io.labels = async () => {
+      reads += 1
+      if (reads === 2) io.set.add(IN_PROGRESS_LABEL)
+      return original()
+    }
+    io.remove = async () => {
+      throw failure
+    }
+    await expect(claimReview(io, DEFAULT_LABELS)).rejects.toBe(failure)
+    expect(io.set.has(IN_PROGRESS_LABEL)).toBe(true)
+  })
+
   it('still rethrows the swap failure when releasing the claim fails too', async () => {
     const failure = new Error('remove failed')
     const io = fakeIo([REQUESTED_LABEL])
