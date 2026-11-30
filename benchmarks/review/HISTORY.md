@@ -10,8 +10,8 @@ reviews now run the verifier and approval check on Opus in every repository (mac
 on Sonnet so a prompt change is not credited to the larger model. The checker stays Opus.
 
 No prompt or grader changed. Earlier `bench-verifier` rows run with the default (Opus verifier, Sonnet judge) are not comparable
-with rows run on the new default; rows that passed `--model` and `--judge` explicitly are unaffected. To re-score results saved before this change with `--score-only`, pass
-`--judge sonnet`: the saved grades carry the judge they were made with, and a different judge reports them `not graded`.
+with rows run on the new default; rows that passed `--model` and `--judge` explicitly are unaffected. To re-score saved results with `--score-only`, pass the
+`--judge` and `--checker` they were graded with (`--judge sonnet` for results made on the old default): a saved grade made by a different judge or checker is reported `not graded`.
 
 ## 2026-11-29 (prompt change and case added): skill selection checks each changed file on its own
 
