@@ -1,8 +1,8 @@
-import type { RunTextCommand } from '../gh-cli/index.mts'
+import { classifyFailure, type RunTextCommand } from '../gh-cli/index.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 import type { LabelNames } from './settings.mts'
 import { heldFrom, holdStatus, lastLabeledBy, parseTimelineRows, type Held } from './held-head.mts'
-import { claimLost, holdReplaced, swap, undoClaim } from './label-claim-steps.mts'
+import { claimLost, holdReplaced, swap, swapClaim, undoClaim } from './label-claim-steps.mts'
 
 /** Label reads and writes for one pull request, injectable for tests. */
 export type LabelIo = {
@@ -37,7 +37,13 @@ export function createGhLabelIo(target: PullTarget, run: RunTextCommand): LabelI
       ])
     },
     async remove(name) {
-      await run(['api', '--method', 'DELETE', `${issue}/${encodeURIComponent(name)}`, '--silent'])
+      try {
+        await run(['api', '--method', 'DELETE', `${issue}/${encodeURIComponent(name)}`, '--silent'])
+      } catch (error) {
+        // A label can vanish between the read and this write (another machine, a person, GitHub
+        // itself); an absent label is what the caller asked for.
+        if (classifyFailure(error).reason !== 'HTTP 404') throw error
+      }
     },
     async heldHead(heldLabel) {
       const out = await run([
@@ -122,16 +128,12 @@ export async function claimReview(
   }
   // A forced claim or a stale hold is cleared. Otherwise the hold stays, so the re-read below still
   // sees a hold another machine set after our first read.
-  const outcome = await swap(
-    io,
-    [names.processing],
-    [
-      names.requested,
-      names.completed,
-      names.approval,
-      ...(options.force === true || staleHold !== undefined ? [names.held] : []),
-    ],
-  )
+  const outcome = await swapClaim(io, names, [
+    names.requested,
+    names.completed,
+    names.approval,
+    ...(options.force === true || staleHold !== undefined ? [names.held] : []),
+  ])
   if (options.force === true) return { claimed: true, ...outcome } satisfies ClaimOutcome
   let lost: boolean
   try {

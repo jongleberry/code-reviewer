@@ -3,10 +3,17 @@ import type { LabelNames } from './settings.mts'
 import type { Held } from './held-head.mts'
 
 /** Adds `add` first, then removes whichever of `remove` are present, so a PR is never unlabeled. */
-export async function swap(io: LabelIo, add: readonly string[], remove: readonly string[]) {
+export async function swap(
+  io: LabelIo,
+  add: readonly string[],
+  remove: readonly string[],
+  /** Told what the swap added and what its own read saw, before any removal runs, so a caller can roll back only that. */
+  onAdded?: (added: string[], before: readonly string[]) => void,
+) {
   const before = await io.labels()
   const missing = add.filter((name) => !before.includes(name))
   if (missing.length > 0) await io.add(missing)
+  onAdded?.(missing, before)
   const removed = remove.filter((name) => before.includes(name))
   for (const name of removed) await io.remove(name)
   return { added: missing, removed }
@@ -22,6 +29,30 @@ export async function holdReplaced(io: LabelIo, names: LabelNames, seen: Held): 
   if (now === undefined || now.placements <= seen.placements) return false
   await swap(io, [names.held], [names.processing])
   return true
+}
+
+/**
+ * The claim's swap. It adds in-progress before it removes anything, so a failed removal would
+ * strand it; release the claim best effort, like `abort --requeue`, and report the original failure.
+ * A failure before the swap changes anything rolls nothing back.
+ */
+export async function swapClaim(io: LabelIo, names: LabelNames, remove: readonly string[]) {
+  let seen: { added: string[]; before: readonly string[] } | undefined
+  try {
+    return await swap(io, [names.processing], remove, (added, before) => {
+      seen = { added, before }
+    })
+  } catch (error) {
+    // A failure before the swap changed anything has nothing to roll back. Otherwise put back only
+    // the request the swap's own read saw (a forced claim without one stays without), and take off
+    // only the in-progress label this swap added.
+    if (seen !== undefined) {
+      const { added, before } = seen
+      if (before.includes(names.requested)) await io.add([names.requested]).catch(() => undefined)
+      if (added.includes(names.processing)) await io.remove(names.processing).catch(() => undefined)
+    }
+    throw error
+  }
 }
 
 export async function undoClaim(io: LabelIo, names: LabelNames, outcome: { added: string[] }) {
@@ -74,7 +105,20 @@ export async function claimReplies(
   if (busy.length > 0) {
     return { claimed: false, reason: `the pull request carries ${busy.join(', ')}`, labels }
   }
-  const outcome = await swap(io, [names.processing], [names.completed])
+  let added: string[] = []
+  let outcome: Awaited<ReturnType<typeof swap>>
+  try {
+    outcome = await swap(io, [names.processing], [names.completed], (done) => {
+      added = done
+    })
+  } catch (error) {
+    // The swap adds in-progress before removing the completion; do not strand it on a failure,
+    // and do not strip an in-progress label another machine placed.
+    if (added.includes(names.processing)) {
+      await releaseReplies(io, names, options.restoreCompleted).catch(() => undefined)
+    }
+    throw error
+  }
   let lost: boolean
   try {
     lost = await claimLost(io, names, options)

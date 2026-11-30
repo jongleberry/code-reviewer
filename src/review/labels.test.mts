@@ -43,6 +43,29 @@ describe('createGhLabelIo', () => {
     ])
   })
 
+  it('treats a 404 on removal as success, since the label is already gone', async () => {
+    const run = vi.fn(async (_args: readonly string[]) => {
+      throw new Error(
+        'Command failed: gh api --method DELETE repos/o/r/issues/7/labels/final-review%3Acomplete --silent\ngh: Label does not exist (HTTP 404)',
+      )
+    })
+    await expect(createGhLabelIo(target, run).remove(COMPLETE_LABEL)).resolves.toBeUndefined()
+  })
+
+  it('still throws any other removal failure', async () => {
+    const failure = new Error('gh: Server Error (HTTP 500)')
+    const run = vi.fn(async (_args: readonly string[]) => {
+      throw failure
+    })
+    await expect(createGhLabelIo(target, run).remove(COMPLETE_LABEL)).rejects.toBe(failure)
+    const forbidden = new Error('gh: Forbidden (HTTP 403)')
+    await expect(
+      createGhLabelIo(target, async () => {
+        throw forbidden
+      }).remove(COMPLETE_LABEL),
+    ).rejects.toBe(forbidden)
+  })
+
   it('url-encodes the removed label name', async () => {
     const run = vi.fn(async (_args: readonly string[]) => '')
     const io = createGhLabelIo(target, run)
