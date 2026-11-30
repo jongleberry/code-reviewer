@@ -148,6 +148,16 @@ describe('unpostedReview beside a posted review', () => {
     expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()
   })
 
+  it('takes none after a posted row with no run before it, such as a carried approval', () => {
+    const carriedHead = 'f'.repeat(40)
+    const rows = [
+      row({ head: 'a'.repeat(39) + '0' }),
+      posted('2026-11-22T09:00:00.000Z'),
+      row({ head: carriedHead, state: 'posted', startedAt: null, runDir: null }),
+    ]
+    expect(unpostedReview(memoryTracker(rows), { ...AT, after: carriedHead })).toBeUndefined()
+  })
+
   it('never takes the posted review itself', () => {
     const rows = [posted('2026-11-22T09:00:00.000Z')]
     expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()

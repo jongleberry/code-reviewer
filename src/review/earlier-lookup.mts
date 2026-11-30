@@ -24,7 +24,7 @@ function whole(io: TrackerIo, row: TrackerRow): EarlierReview | undefined {
 /**
  * When the run that this machine last posted for `head` started, read from the unfolded rows: a
  * later held or failed run of the same head replaces the folded row, but not the fact that it was
- * posted. A `posted` row that does not know its start time takes the one of the run it follows.
+ * posted. A `posted` row that does not know its start time takes the one of the run it follows; with none, the head cannot be ordered and nothing is returned.
  */
 function lastPostedStart(rows: readonly TrackerRow[], head: string): string | undefined {
   const started = new Map<string, string | null>()
@@ -35,8 +35,10 @@ function lastPostedStart(rows: readonly TrackerRow[], head: string): string | un
       continue
     }
     if (row.head !== head) continue
-    const at = row.startedAt ?? started.get(row.head) ?? ''
-    if (last === undefined || at > last) last = at
+    // A posted row with no start of its own and no run before it (a carried approval) cannot be
+    // ordered; never let an empty time act as a lower bound.
+    const at = row.startedAt ?? started.get(row.head) ?? undefined
+    last = at === undefined || at === '' ? undefined : at
   }
   return last
 }
