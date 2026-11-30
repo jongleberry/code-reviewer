@@ -97,7 +97,7 @@ Mined cases (8 real pull requests from `cases.json`):
 - Not in the table: `vouchington-6900-3e820be` (rules, added 2026-11-30), a Dependabot bump whose lockfile also re-peers
   `vouchington-tooling` onto `typescript@6.0.3` (`medium`, `ratchet-code:package-json-checklist`). Live, the pillar missed it
   in 4 of 5 such bumps, each time without opening the lockfile patch. On the bench the prompt before the 2026-11-30 `rules.md`
-  change caught it in 4 of 5, the new one in 3 of 3 (1 of 1 after the transitive-update rewording), the control in 3 of 3;
+  change caught it in 4 of 5, the new one in 3 of 3 (1 of 1 after each of two review rewordings), the control in 3 of 3;
   not a measured lift, see `HISTORY.md`. The rules-pillar rows in the table above were not re-measured after this change, so
   they reflect the earlier `rules.md`.
 - Not in the table: `vouchington-6800-30912b6` (congruence, added 2026-11-29), two mined misses on a change that makes

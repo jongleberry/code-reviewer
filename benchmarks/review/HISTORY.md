@@ -46,11 +46,13 @@ patches of the files you need", and the rules pillar's Method did not say which 
 - **Prompt.** `rules.md` Method gains, after "check each changed file against them": "For the hygiene scope, open the patch of
   every changed file whose path or size the title and description do not account for, generated files (a lockfile, a
   snapshot, a schema dump) included, and check that it holds only what the stated change needs: a dependency bump whose
-  lockfile patch is far larger than the bump, or touches packages the bump neither names nor requires (a transitive version
-  the bumped package's new release declares is required), carries unrelated changes. A file you did not open cannot clear
-  the hygiene check." It names a kind of file to open, not every patch, so a large change is not made to read everything.
-  The "neither names nor requires" clause came from review (CodeRabbit): a transitive update the bump needs is not
-  unrelated churn. The rows below ran the earlier wording ("touches packages the bump does not name"), except the last.
+  lockfile patch touches packages the bump neither names nor requires (a transitive version the bumped package's new release
+  declares is required) carries unrelated changes. A patch far larger than the bump is the cue to check each touched package
+  this way, not a finding by its size. A file you did not open cannot clear the hygiene check." It names a kind of file to
+  open, not every patch, so a large change is not made to read everything. Review shaped the final wording: CodeRabbit asked
+  that a transitive update the bump needs not count as unrelated, and the reviewer bot that size alone not count either. The
+  rows below ran the first wording ("far larger than the bump, or touches packages the bump does not name"), except the last
+  two.
 - **Case.** `vouchington-6900-3e820be` in `cases.json` (positive, rules, `medium`, `expectedSkills:
   ["ratchet-code:package-json-checklist"]`, `expectedReads: [".review/diff/0002.patch"]`, the lockfile's patch: the bench
   records a patch read by its `.review/diff` path, and a read of the head file `pnpm-lock.yaml` would not show the diff).
@@ -63,13 +65,14 @@ Measured, `bench --pillar rules --case vouchington-6900-3e820be --model sonnet -
 | Current `rules.md`, `--select`        | 4 of 5 | 3 of 5 (a fourth grepped it)       | $0.15 to $0.20   |
 | New `rules.md`, `--select`            | 3 of 3 | 3 of 3, each before `package.json` | $0.20            |
 | `--no-rules` control                  | 3 of 3 | 2 of 3 (the third grepped it)      | $0.14            |
-| Reworded `rules.md`, `--select`       | 1 of 1 | 1 of 1                             | $0.19            |
+| Required-update wording, `--select`   | 1 of 1 | 1 of 1                             | $0.19            |
+| Final wording (size not a finding)    | 1 of 1 | 1 of 1                             | $0.20            |
 
 **The case reproduces the miss but rarely:** the current prompt missed 1 of 5 on the bench against 4 of 5 live, so 3 of 3 with
 the new prompt is not a measured lift. Every miss, live and bench, is a run that never looked at the lockfile patch, and the
 new prompt opened it first in every attempt. The control catches it (once at `low`): the rule skill sets the severity, not
 whether the drift is seen, and a mined case is kept although the control catches it (the keep rule is for fixture cases).
-`expectedReads` counts only Read calls, so a run that grepped the patch shows as not opened. Total spend $2.15 (judge calls
+`expectedReads` counts only Read calls, so a run that grepped the patch shows as not opened. Total spend $2.35 (judge calls
 not counted). **Not comparable:** rules-pillar rows before this change, on cases with generated or unexplained files.
 
 ## 2026-11-29 (new bench and case, ten attempts per arm): `bench-approval-check`, and the #5011 false rustfmt finding does not reproduce on Sonnet
