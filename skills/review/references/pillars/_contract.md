@@ -13,6 +13,8 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
   reviewer's config lists for this repository (an HTTP API, a schema) and those whose packages
   the diff imports. A separate Consumers section lists repositories configured as depending on
   what this change touches. Open a listed skill only when its description matches.
+  A "Static checks this repository runs" section names the tools (ast-grep, oxlint, ESLint, ...) the
+  repository configures at its root; their rules are not staged.
   These files are trusted policy, not pull request content.
 - Shared rule skills: shared rules come only from installed plugin skills (the
   `no-mistakes-rules`, `ratchet-workflows`, `ratchet-github`, `ratchet-backend` and `ratchet-code` plugins), loaded with the Skill tool. Before reviewing, load
@@ -233,6 +235,10 @@ Return only JSON:
 - `prevent` is optional and rare. When a finding is one instance of a class of mistake that a
   mechanical check could stop (a lint rule, a type, a test, a CI guard), put one short line in
   `prevent` that names that check, for example "an oxlint rule banning `==` on enum values".
+  When the class is a code pattern that a linter or an AST rule could match on every future change,
+  `prevent` recommends adding such a rule (an oxlint or ESLint rule, an ast-grep rule), in the tool
+  that `rules/INDEX.md` lists under "Static checks this repository runs" when it lists one. Those
+  rules are not staged: do not say what they already catch.
   Omit it for a one-off, and when no check would catch the class rather than only this instance.
   It is not a second finding and never changes the severity.
 - `preExisting` is optional. When code you read has a defect or rule violation that exists on the

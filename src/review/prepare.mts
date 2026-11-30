@@ -10,7 +10,7 @@ import type { PillarSettings } from './pillars-settings.mts'
 import { DEFAULT_PLAN_VALUES, type PlanValues } from './plan-settings.mts'
 import { planReview, type ReviewPlan } from './plan.mts'
 import type { PrepareIo } from './prepare-io.mts'
-import { stageRuleSources } from './rules/stage.mts'
+import { ruleSummary, stageRuleSources, type RuleSummary } from './rules/stage.mts'
 import { summarizeStack } from './stack.mts'
 import { prepareIssues } from './links-issues.mts'
 import { prepareUpgrades, type UpgradesConfig } from './upgrades/prepare.mts'
@@ -66,7 +66,7 @@ export type PrepareSummary = {
   push?: PushSummary
   /** Commits already in the default branch or another pull request, and a dead base branch. */
   carried?: CarriedSummary
-  rules: { related: string[]; consumers: string[]; missing: string[] }
+  rules: RuleSummary
 }
 
 /**
@@ -191,10 +191,6 @@ export async function prepareReview(
     ...(push === undefined ? {} : { push: pushSummary(push) }),
     ...(carried.file === undefined ? {} : { carried: carriedSummary(carried.file) }),
     written,
-    rules: {
-      related: staged.related,
-      consumers: staged.consumers,
-      missing: staged.missing,
-    },
+    rules: ruleSummary(staged),
   }
 }

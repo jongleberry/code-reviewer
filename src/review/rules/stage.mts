@@ -9,6 +9,7 @@ import { renderIndex, type Staged } from './index-render.mts'
 import type { RuleReader } from './reader.mts'
 import { findRelated, MAX_RELATED, type Related } from './related.mts'
 import { classify, copy, listAll, type Files } from './stage-files.mts'
+import { checkTools, detectStaticChecks, type StaticCheck } from './static-checks.mts'
 
 export type StageInput = {
   changedPaths: readonly string[]
@@ -40,8 +41,20 @@ export type StageResult = {
   related: string[]
   /** Repositories configured as consuming what this change touches. */
   consumers: string[]
+  /** The static checks the reviewed repository configures at its root, by tool name. */
+  checks: string[]
   missing: string[]
 }
+
+/** What `prepare` reports of the staged rules: the linked repositories, the checks and what is missing. */
+export type RuleSummary = Pick<StageResult, 'related' | 'consumers' | 'checks' | 'missing'>
+
+export const ruleSummary = ({ related, consumers, checks, missing }: StageResult): RuleSummary => ({
+  related,
+  consumers,
+  checks,
+  missing,
+})
 
 type Dep = { name: string; heading: string; label: string; code: string; staged: Staged }
 type Item = StageInput['related'][number]
@@ -117,6 +130,7 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
   const missing = [...input.missing]
   if (input.repo === undefined) missing.unshift('This repository: not staged (no --tree)')
   let repo: { label: string; staged: Staged } | undefined
+  let checks: StaticCheck[] = []
   if (input.repo !== undefined) {
     const all = await listAll(input.repo.reader, 'This repository', missing)
     const skills = skillPaths(all)
@@ -126,6 +140,7 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
       ...skills,
       ...referencePaths(all, skills),
     ]
+    checks = detectStaticChecks(all)
     repo = {
       label: input.repo.refLabel,
       staged: classify(await copy(files, input.repo.reader, 'repo', paths)),
@@ -134,6 +149,7 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
   const { deps, consumers } = await stageLinks(files, input, missing)
   const index = renderIndex({
     ...(repo === undefined ? {} : { repo }),
+    checks,
     deps,
     consumers,
     missing,
@@ -151,6 +167,7 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
     digest: hash.digest('hex'),
     related: deps.map((dep) => dep.name),
     consumers: consumers.map((dep) => dep.name),
+    checks: checkTools(checks),
     missing,
   }
 }

@@ -484,6 +484,11 @@ match on those two fields, not on `body` or `title`, decided by code with no jud
 Stage the policy files the fix must obey in the fixture's `base/.no-mistakes/rules/`, so the run sees them
 under `rules/INDEX.md`. One `--out` directory holds one attempt, so run the case once per directory for several.
 
+A case may list `requiredFixText`: literal strings of which at least one must appear (ignoring case) in a final
+finding's `fix`, `suggestion` or `prevent`, such as the name of a lint tool. It is the reverse of `forbiddenFixText`: a plain
+substring check decided by code with no judge. The score records `requiredFix` (`passed` and each match with its finding and
+field), and `summary.md` reports "Fixes with the required text: N of M cases".
+
 The verifier may add findings of its own, with an empty `sources` array. A correct addition is a
 win, so findings are graded on whether they are right rather than counted:
 

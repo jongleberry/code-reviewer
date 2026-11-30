@@ -149,6 +149,13 @@ function skippedSection(skipped: readonly SkippedPillar[]): string[] {
   return [detail(`Skipped pillars (${skipped.length})`, rows)]
 }
 
+/** One line naming the repository's static checks, so a reader knows what this review did not look at. */
+export function checksSection(checks: readonly string[] | undefined): string[] {
+  return checks === undefined || checks.length === 0
+    ? []
+    : [`Repository checks the reviewer did not read: ${checks.join(', ')}.`]
+}
+
 /** The ask under the index of an approval that still lists findings: none blocks, each is resolved before merge. */
 export const RESOLVE_NOTE =
   'None of these blocks the merge. Resolve each before merging: fix it, reply with why it stays, or link a follow-up issue.'
@@ -180,5 +187,6 @@ export function renderHeader(
     ...dependsOnSection(input.dependencies),
     ...regressionSection(input.regressionPrevent),
     ...skippedSection(input.skipped),
+    ...checksSection(input.checks),
   ].join('\n\n')
 }

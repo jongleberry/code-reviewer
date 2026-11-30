@@ -162,10 +162,46 @@ describe('summarizeVerifier and renderVerifierTable', () => {
       earlierPassed: 0,
       forbiddenFix: 0,
       forbiddenFixPassed: 0,
+      requiredFix: 0,
+      requiredFixPassed: 0,
     })
     expect(renderVerifierTable(summary).split('\n')[2]).toBe(
       '| 2 | 50% | 25% → 50% | 50% | 75% (4) | 50% | 2.0 → 1.0 |',
     )
+  })
+})
+
+describe('requiredFixText', () => {
+  const input = { findings: [finding()], real: [] as Array<[number, number]>, planted: [] }
+  const output = (extra: object) => ({
+    summary: '',
+    findings: [{ ...finding('medium'), ...extra }],
+    questions: [],
+    sources: [[0]],
+  })
+  const listed = { ...item('negative'), requiredFixText: ['lint rule', 'oxlint'] }
+
+  it('passes when a prevent line names a lint rule, and fails when none does', () => {
+    const passes = scoreVerifierCase(listed, input, output({ prevent: 'An oxlint rule' }), graded())
+    expect(passes.requiredFix).toEqual({
+      passed: true,
+      matches: [{ finding: 0, field: 'prevent' }],
+    })
+    const fails = scoreVerifierCase(listed, input, output({ fix: 'await it' }), graded())
+    expect(fails.requiredFix).toEqual({ passed: false, matches: [] })
+    expect(scoreVerifierCase(item('negative'), input, output({}), graded())).not.toHaveProperty(
+      'requiredFix',
+    )
+  })
+
+  it('counts passed cases and reports them on their own line', () => {
+    const base = scoreVerifierCase(item('negative'), input, output({}), graded())
+    const summary = summarizeVerifier([
+      { ...base, requiredFix: { passed: true, matches: [] } },
+      { ...base, requiredFix: { passed: false, matches: [] } },
+    ])
+    expect([summary.requiredFix, summary.requiredFixPassed]).toEqual([2, 1])
+    expect(renderVerifierTable(summary)).toContain('Fixes with the required text: 1 of 2 cases')
   })
 })
 

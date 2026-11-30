@@ -5,7 +5,7 @@ import { PILLARS, type Pillar } from '../pillar-name.mts'
 import type { ReviewTarget } from '../targets.mts'
 import { parseExpectedRules, type ExpectedRule } from './expected-rules.mts'
 import { parseExpectedReads } from './reads-score.mts'
-import { parseForbiddenFixText } from './forbidden-fix-text.mts'
+import { parseFixTextFields, type FixTextFields } from './fix-text-fields.mts'
 import { parseUnwantedSkills } from './unwanted-skills.mts'
 import type { ExpectedSkill } from './skills-score.mts'
 import { parseAnswerable, type AnswerableCase } from './answerable-case.mts'
@@ -25,26 +25,25 @@ export type ExpectedFinding = {
   claim: string
 }
 
-type CaseBase = FocusFields & {
-  id: string
-  title: string
-  kind: 'positive' | 'negative'
-  reason: string
-  expected: ExpectedFinding[]
-  expectedSkills?: ExpectedSkill[]
-  expectedReads?: string[]
-  expectedRules?: ExpectedRule[]
-  unwantedSkills?: string[]
-  /** Literal strings no final finding's `fix` or `suggestion` may contain; graded by `bench-verifier`. */
-  forbiddenFixText?: string[]
-  expectedTargets?: string[]
-  unwantedTargets?: string[]
-  answerable?: AnswerableCase[]
-  /** The earlier review a follow-up case judges; a fixture case only, with a `reviewed/` tree. */
-  followUp?: FollowUpCase
-  /** The review `bench-approval-check` starts from and the findings the check must not add. */
-  approvalCheck?: ApprovalCheckCase
-}
+type CaseBase = FocusFields &
+  FixTextFields & {
+    id: string
+    title: string
+    kind: 'positive' | 'negative'
+    reason: string
+    expected: ExpectedFinding[]
+    expectedSkills?: ExpectedSkill[]
+    expectedReads?: string[]
+    expectedRules?: ExpectedRule[]
+    unwantedSkills?: string[]
+    expectedTargets?: string[]
+    unwantedTargets?: string[]
+    answerable?: AnswerableCase[]
+    /** The earlier review a follow-up case judges; a fixture case only, with a `reviewed/` tree. */
+    followUp?: FollowUpCase
+    /** The review `bench-approval-check` starts from and the findings the check must not add. */
+    approvalCheck?: ApprovalCheckCase
+  }
 
 /** A real pull request, cloned and exported with git. */
 export type RepoCase = CaseBase & {
@@ -152,7 +151,6 @@ function evalCase(
   const expectedReads = parseExpectedReads(raw.expectedReads, where)
   const expectedRules = parseExpectedRules(raw.expectedRules, expectedSkills, where)
   const unwantedSkills = parseUnwantedSkills(raw.unwantedSkills, expectedSkills, where)
-  const forbiddenFixText = parseForbiddenFixText(raw.forbiddenFixText, where)
   const followUp = parseFollowUp(raw.followUp, where)
   if (followUp.followUp !== undefined && !('fixture' in origin))
     fail(where, 'followUp needs a fixture case, which holds the reviewed tree')
@@ -164,7 +162,7 @@ function evalCase(
     ...(expectedReads === undefined ? {} : { expectedReads }),
     ...(expectedRules === undefined ? {} : { expectedRules }),
     ...(unwantedSkills === undefined ? {} : { unwantedSkills }),
-    ...(forbiddenFixText === undefined ? {} : { forbiddenFixText }),
+    ...parseFixTextFields(raw, where),
     ...parseSelectionTargets(raw.expectedTargets, raw.unwantedTargets, where, targetNames),
     ...parseAnswerable(raw.answerable, where),
     ...followUp,

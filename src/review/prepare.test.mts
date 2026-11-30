@@ -132,6 +132,7 @@ describe('prepareReview', () => {
     expect(summary.rules).toMatchObject({
       related: [],
       consumers: [],
+      checks: [],
       missing: ['This repository: not staged (no --tree)', 'x: none'],
     })
     expect(read('rules/INDEX.md')).toContain('- x: none')

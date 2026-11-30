@@ -1,0 +1,70 @@
+import type { Finding } from '../finding.mts'
+import {
+  gradeForbiddenFix,
+  parseForbiddenFixText,
+  renderForbiddenFix,
+  type ForbiddenFixGrade,
+} from './forbidden-fix-text.mts'
+import {
+  gradeRequiredFix,
+  parseRequiredFixText,
+  renderRequiredFix,
+  type RequiredFixGrade,
+} from './required-fix-text.mts'
+
+/** A case's text checks on the final findings' fixes; each is graded by code, never by a model. */
+export type FixTextFields = {
+  /** Literal strings no final finding's `fix` or `suggestion` may contain. */
+  forbiddenFixText?: string[]
+  /** Literal strings of which at least one must appear in a final finding's `fix`, `suggestion` or `prevent`. */
+  requiredFixText?: string[]
+}
+
+export function parseFixTextFields(raw: Record<string, unknown>, where: string): FixTextFields {
+  const forbiddenFixText = parseForbiddenFixText(raw.forbiddenFixText, where)
+  const requiredFixText = parseRequiredFixText(raw.requiredFixText, where)
+  return {
+    ...(forbiddenFixText === undefined ? {} : { forbiddenFixText }),
+    ...(requiredFixText === undefined ? {} : { requiredFixText }),
+  }
+}
+
+/** The verdicts on a case's fix-text checks; a check the case does not list is absent. */
+export type FixTextGrades = { forbiddenFix?: ForbiddenFixGrade; requiredFix?: RequiredFixGrade }
+
+export function gradeFixText(item: FixTextFields, findings: readonly Finding[]): FixTextGrades {
+  return {
+    ...(item.forbiddenFixText === undefined
+      ? {}
+      : { forbiddenFix: gradeForbiddenFix(item.forbiddenFixText, findings) }),
+    ...(item.requiredFixText === undefined
+      ? {}
+      : { requiredFix: gradeRequiredFix(item.requiredFixText, findings) }),
+  }
+}
+
+/** Cases that list each check, and how many passed it. */
+export type FixTextSummary = {
+  forbiddenFix: number
+  forbiddenFixPassed: number
+  requiredFix: number
+  requiredFixPassed: number
+}
+
+export function summarizeFixText(scores: readonly FixTextGrades[]): FixTextSummary {
+  const forbidden = scores.flatMap((score) => score.forbiddenFix ?? [])
+  const required = scores.flatMap((score) => score.requiredFix ?? [])
+  return {
+    forbiddenFix: forbidden.length,
+    forbiddenFixPassed: forbidden.filter((grade) => grade.passed).length,
+    requiredFix: required.length,
+    requiredFixPassed: required.filter((grade) => grade.passed).length,
+  }
+}
+
+export function renderFixText(summary: FixTextSummary): string[] {
+  return [
+    ...renderForbiddenFix(summary.forbiddenFixPassed, summary.forbiddenFix),
+    ...renderRequiredFix(summary.requiredFixPassed, summary.requiredFix),
+  ]
+}
