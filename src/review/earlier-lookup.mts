@@ -22,33 +22,44 @@ function whole(io: TrackerIo, row: TrackerRow): EarlierReview | undefined {
 }
 
 /**
+ * When the run that this machine last posted for `head` started, read from the unfolded rows: a
+ * later held or failed run of the same head replaces the folded row, but not the fact that it was
+ * posted. A `posted` row that does not know its start time takes the one of the run it follows.
+ */
+function lastPostedStart(rows: readonly TrackerRow[], head: string): string | undefined {
+  const started = new Map<string, string | null>()
+  let last: string | undefined
+  for (const row of rows) {
+    if (row.state !== 'posted') {
+      started.set(row.head, row.startedAt)
+      continue
+    }
+    if (row.head !== head) continue
+    const at = row.startedAt ?? started.get(row.head) ?? ''
+    if (last === undefined || at > last) last = at
+  }
+  return last
+}
+
+/**
  * The newest review this machine finished of an earlier head of the pull request and never
  * posted, read back from its run directory. A run that failed partway, hit the cost ceiling or
  * was interrupted left no completion mark and never qualifies; a failed row that did finish its
  * review (the head moved before the post) does. With `after`, the head of the pull request's posted
- * review, only a review whose run started after that posted review's own row qualifies; a posted
- * review this machine's tracker has no row for cannot be ordered, so none is taken.
+ * review, only a review whose run started after the last time this machine posted that head qualifies,
+ * including a later run on that same head (`run --force`) that was held or failed after finishing; a
+ * posted review this machine's tracker has no row for cannot be ordered, so none is taken.
  */
 export function unpostedReview(
   io: TrackerIo,
   at: { repo: string; pr: number; headSha: string; out: string; after?: string },
 ): EarlierReview | undefined {
   const repo = at.repo.toLowerCase()
-  const all = foldRows(readRows(io).rows).filter(
-    (row) => row.repo.toLowerCase() === repo && row.pr === at.pr,
-  )
-  const since =
-    at.after === undefined
-      ? undefined
-      : all
-          .filter((row) => row.state === 'posted' && row.head === at.after)
-          .map((row) => row.startedAt ?? '')
-          .sort()
-          .at(-1)
+  const raw = readRows(io).rows.filter((row) => row.repo.toLowerCase() === repo && row.pr === at.pr)
+  const since = at.after === undefined ? undefined : lastPostedStart(raw, at.after)
   if (at.after !== undefined && since === undefined) return undefined
-  const rows = all
+  const rows = foldRows(raw)
     .filter((row) => since === undefined || (row.startedAt ?? '') > since)
-    .filter((row) => row.head !== at.after)
     .filter((row) => row.state === 'reviewed' || row.state === 'failed')
     .filter((row) => row.head !== at.headSha && SHA_RE.test(row.head))
     .filter((row) => row.runDir !== null && row.runDir !== at.out)

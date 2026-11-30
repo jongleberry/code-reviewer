@@ -123,8 +123,33 @@ describe('unpostedReview beside a posted review', () => {
     expect(unpostedReview(memoryTracker([row()]), at)).toBeUndefined()
   })
 
+  it('takes a later held run of the posted head itself, which replaces its posted row when folded', () => {
+    const again = row({ head: POSTED_HEAD, state: 'reviewed', runDir: RUN_DIR })
+    const rows = [
+      posted('2026-11-22T09:00:00.000Z'),
+      { ...again, startedAt: '2026-11-22T10:00:00.000Z' },
+    ]
+    const found = unpostedReview(
+      memoryTracker(rows, {
+        [RUN_DIR]: savedRun({ 'complete.json': JSON.stringify({ headSha: POSTED_HEAD }) }),
+      }),
+      at,
+    )
+    expect(found?.sha).toBe(POSTED_HEAD)
+  })
+
+  it('ignores a run of the posted head that started before it was posted', () => {
+    const before = row({
+      head: POSTED_HEAD,
+      state: 'reviewed',
+      startedAt: '2026-11-22T08:00:00.000Z',
+    })
+    const rows = [before, posted('2026-11-22T09:00:00.000Z')]
+    expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()
+  })
+
   it('never takes the posted review itself', () => {
-    const rows = [posted('2026-11-22T09:00:00.000Z'), row({ head: POSTED_HEAD, state: 'reviewed' })]
+    const rows = [posted('2026-11-22T09:00:00.000Z')]
     expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()
   })
 })

@@ -25,10 +25,14 @@ block comes from `earlierLines`, not copied. The earlier prompt cannot take eith
 | `followup-unposted-after-posted` | 6        | 16 of 18                             | the duplicate dropped and the write kept 6 of 6; the posted thread was left out of `fixedThreadIds` in 2 attempts (the verifier dropped the duplicate but did not report the thread) |
 
 An experiment, not kept: adding to the later-review block "a thread that is now fixed is still reported there even when one of
-these findings duplicates it" gave 0 of 3 on the thread (it made no difference worth keeping, three attempts), so the text stayed.
-**The thread miss is a known weak spot, not a fix:** 2 of 6 attempts. Spend, verifier plus checker, judge not counted: about $1.2 across
-12 runs. **Not comparable:** the follow-up rows above them (these are new cases, and the shared `earlierLines` text changed for the
-light push only by naming "the push" where it said "what came in from the base" in the path advice); the unit tests cover both wordings.
+these findings duplicates it" left the posted thread out of `fixedThreadIds` in 3 of 3 attempts (it was reported fixed in 0 of 3),
+against 2 of 6 without the sentence. The attempts without it ran before and after, not as a paired control in the same run, so the
+comparison is weak; the sentence did not help, and the text stayed without it. **The thread miss is a known weak spot, not a fix:**
+2 of 6 attempts. Spend, verifier plus checker, judge not counted: about $1.2 across 12 runs.
+
+**Not comparable:** no earlier row. The two cases are new, and the 2026-11-27 `followup-*` rows ran `previousLines` and `bodyLines`,
+which this change did not touch; only `earlierLines` changed (it now names the push kind, and says "the push" where it said "what
+came in from the base" in its path advice), and no earlier benchmark row used it. The unit tests cover each wording.
 
 ## 2026-11-29 (new bench and case, ten attempts per arm): `bench-approval-check`, and the #5011 false rustfmt finding does not reproduce on Sonnet
 

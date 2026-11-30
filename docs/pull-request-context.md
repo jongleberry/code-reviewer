@@ -47,8 +47,8 @@ it or drops it with a reason. Nothing was posted, so the output is the whole rev
 added.
 
 When a review was posted and this machine later finished a newer one that was never posted (its tracker run started after
-the posted review's own row; one older than the posted review, or a posted review this machine has no row for, is
-ignored), the follow-up is unchanged: `push.json`, the threads and `fixedThreadIds` are measured against the posted review,
+the last time this machine posted that head, which includes a later held run of the posted head itself; one older than
+that, or a posted review this machine has no row for, is ignored), the follow-up is unchanged: `push.json`, the threads and `fixedThreadIds` are measured against the posted review,
 the one the author saw. `earlier.json` also carries the unposted review, with the kind of push from its own head when the
 checkout can tell (none otherwise), and its findings are extra verifier input with no thread. The verifier keeps, merges (with a
 duplicate, including an open thread's finding) or drops each against the head. A posted review always takes precedence.
