@@ -1393,5 +1393,26 @@
         }
       ]
     }
+  },
+  {
+    "id": "vouchington-6900-3e820be",
+    "repo": "vouchington/vouchington",
+    "pr": 6900,
+    "title": "build(deps-dev): bump squawk-cli from 2.73.0 to 2.74.0",
+    "baseSha": "178e1484809f61da58da44389160615360a3715f",
+    "headSha": "3e820bee8bbe485112801bc576f26fa8c59d4cf7",
+    "kind": "positive",
+    "reason": "Mined from a recall miss on a Dependabot bump. The rules pillar caught the same drift on #6899 at 1f31be76 (medium, citing ratchet-code:package-json-checklist \"Review the lockfile and generated metadata for unrelated churn before committing.\") but approved #6900 to #6903 with no findings; in each miss it never read the pnpm-lock.yaml patch. The drift broke a merge group with \"no entry for minimatch@11.0.5\", and the lockfiles were regenerated from their merge-bases.",
+    "expected": [
+      {
+        "pillar": "rules",
+        "severity": "medium",
+        "path": "pnpm-lock.yaml",
+        "lines": [4090, 4090],
+        "claim": "The change bumps only squawk-cli, but pnpm-lock.yaml also re-resolves vouchington-tooling@4.0.0's peers in two importers (lines 4090 and 15735): it drops @typescript/typescript6@6.0.2 and adds typescript@6.0.3, with new @typescript-eslint parser, typescript-estree, project-service and tsconfig-utils snapshots for typescript@6.0.3, and adds peerDependencies metadata to ajv-formats@2.1.1. That churn is unrelated to the bump; the lockfile should be regenerated from the base so only squawk-cli entries change."
+      }
+    ],
+    "expectedReads": [".review/diff/0002.patch"],
+    "expectedSkills": ["ratchet-code:package-json-checklist"]
   }
 ]
