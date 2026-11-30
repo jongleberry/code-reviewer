@@ -24,6 +24,25 @@ export async function holdReplaced(io: LabelIo, names: LabelNames, seen: Held): 
   return true
 }
 
+/**
+ * The claim's swap. It adds in-progress before it removes anything, so a failed removal would
+ * strand it; release the claim best effort, like `abort --requeue`, and report the original failure.
+ */
+export async function swapClaim(
+  io: LabelIo,
+  names: LabelNames,
+  before: readonly string[],
+  remove: readonly string[],
+) {
+  try {
+    return await swap(io, [names.processing], remove)
+  } catch (error) {
+    const added = before.includes(names.processing) ? [] : [names.processing]
+    await undoClaim(io, names, { added }).catch(() => undefined)
+    throw error
+  }
+}
+
 export async function undoClaim(io: LabelIo, names: LabelNames, outcome: { added: string[] }) {
   // An unforced claim only gets here with the request label present, and the swap removed it.
   await io.add([names.requested])
@@ -74,7 +93,14 @@ export async function claimReplies(
   if (busy.length > 0) {
     return { claimed: false, reason: `the pull request carries ${busy.join(', ')}`, labels }
   }
-  const outcome = await swap(io, [names.processing], [names.completed])
+  let outcome: Awaited<ReturnType<typeof swap>>
+  try {
+    outcome = await swap(io, [names.processing], [names.completed])
+  } catch (error) {
+    // The swap adds in-progress before removing the completion; do not strand it on a failure.
+    await releaseReplies(io, names, options.restoreCompleted).catch(() => undefined)
+    throw error
+  }
   let lost: boolean
   try {
     lost = await claimLost(io, names, options)

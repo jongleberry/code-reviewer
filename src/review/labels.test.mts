@@ -43,6 +43,29 @@ describe('createGhLabelIo', () => {
     ])
   })
 
+  it('treats a 404 on removal as success, since the label is already gone', async () => {
+    const run = vi.fn(async (_args: readonly string[]) => {
+      throw new Error(
+        'Command failed: gh api --method DELETE repos/o/r/issues/7/labels/final-review%3Acomplete --silent\ngh: Label does not exist (HTTP 404)',
+      )
+    })
+    await expect(createGhLabelIo(target, run).remove(COMPLETE_LABEL)).resolves.toBeUndefined()
+  })
+
+  it('still throws any other removal failure', async () => {
+    const failure = new Error('gh: Server Error (HTTP 500)')
+    const run = vi.fn(async (_args: readonly string[]) => {
+      throw failure
+    })
+    await expect(createGhLabelIo(target, run).remove(COMPLETE_LABEL)).rejects.toBe(failure)
+    const forbidden = new Error('gh: Forbidden (HTTP 403)')
+    await expect(
+      createGhLabelIo(target, async () => {
+        throw forbidden
+      }).remove(COMPLETE_LABEL),
+    ).rejects.toBe(forbidden)
+  })
+
   it('url-encodes the removed label name', async () => {
     const run = vi.fn(async (_args: readonly string[]) => '')
     const io = createGhLabelIo(target, run)
@@ -190,6 +213,40 @@ describe('claimReview', () => {
       await expect(claimReview(io, DEFAULT_LABELS, { reviewedSince })).rejects.toBe(failure)
       expect([...io.set]).toEqual([REQUESTED_LABEL])
     }
+  })
+
+  it('releases the claim and rethrows when the swap fails after adding in-progress', async () => {
+    const failure = new Error('remove failed')
+    const io = fakeIo([REQUESTED_LABEL, COMPLETE_LABEL])
+    const remove = io.remove.bind(io)
+    io.remove = async (name) => {
+      if (name === REQUESTED_LABEL) throw failure
+      await remove(name)
+    }
+    await expect(claimReview(io, DEFAULT_LABELS)).rejects.toBe(failure)
+    expect(io.set.has(IN_PROGRESS_LABEL)).toBe(false)
+    expect(io.set.has(REQUESTED_LABEL)).toBe(true)
+  })
+
+  it('keeps an in-progress label it did not add when the swap fails', async () => {
+    const failure = new Error('remove failed')
+    const io = fakeIo([REQUESTED_LABEL, IN_PROGRESS_LABEL])
+    const remove = io.remove.bind(io)
+    io.remove = async (name) => {
+      if (name === REQUESTED_LABEL) throw failure
+      await remove(name)
+    }
+    await expect(claimReview(io, DEFAULT_LABELS)).rejects.toBe(failure)
+    expect(io.set.has(IN_PROGRESS_LABEL)).toBe(true)
+  })
+
+  it('still rethrows the swap failure when releasing the claim fails too', async () => {
+    const failure = new Error('remove failed')
+    const io = fakeIo([REQUESTED_LABEL])
+    io.remove = async () => {
+      throw failure
+    }
+    await expect(claimReview(io, DEFAULT_LABELS)).rejects.toBe(failure)
   })
 
   it('leaves an in-progress label it did not add when the undo runs', async () => {
