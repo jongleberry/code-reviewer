@@ -58,7 +58,9 @@ change uses. Load the installed plugin skills whose descriptions match the chang
 file against them. For the hygiene scope, open the patch of every changed file whose path or size
 the title and description do not account for, generated files (a lockfile, a snapshot, a schema
 dump) included, and check that it holds only what the stated change needs: a dependency bump whose
-lockfile patch touches packages the bump neither names nor requires (a transitive version the
-bumped package's new release declares is required) carries unrelated changes. A patch far larger
-than the bump is the cue to check each touched package this way, not a finding by its size. A file you did not open cannot clear the hygiene check. Cite the rule's source (repository, file, and a short quote) in every finding
+lockfile patch touches packages the bump neither names nor requires (a transitive update is
+required only when the bumped package's new release declares a range the previously locked version
+does not satisfy) carries unrelated changes. A patch far larger than the bump is the cue to check
+each touched package this way, not a finding by its size. A file this scope asks you to open
+cannot clear the hygiene check unopened. Cite the rule's source (repository, file, and a short quote) in every finding
 body.
