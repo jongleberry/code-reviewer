@@ -81,6 +81,10 @@ each retried once), runs the verifier, and writes:
   UUID, never derived from content) that `post` writes into every part so it does not post the same
   review twice ([Posting](posting.md#read-back)). Post it after reading `preview.md`:
   `code-reviewer post --repo owner/name --pr N --head-sha SHA --input DIR/review.json`.
+  It also carries `checks`: the static-check tools found at the reviewed repository's root (for example `ast-grep`,
+  `oxlint`), which `prepare` detects by file name alone and lists in its output. The posted review shows them as
+  "Repository checks the reviewer did not read: ast-grep, oxlint.", and `rules/INDEX.md` lists the files under
+  "Static checks this repository runs". The pillars may recommend a lint rule for a mechanical pattern.
 - `preview.md`: the reviews `post --dry-run` would send.
 - `report.md` and `report.json`: the pull request, mode and effort, what it does, the verdict, the
   verified findings, and, per pillar, the model, skills loaded, cost, turns, and every raw finding
