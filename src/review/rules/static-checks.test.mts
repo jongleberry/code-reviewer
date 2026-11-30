@@ -37,6 +37,50 @@ describe('detectStaticChecks', () => {
   })
 })
 
+describe('backups and look-alikes', () => {
+  it.each([
+    'sgconfig.yml.bak',
+    'eslint.config.mjs.bak',
+    '.eslintrc.json~',
+    '.oxlintrc.json.orig',
+    'biome.json.old',
+    'oxlint.json5',
+    'my-sgconfig.yml',
+    'prettier.config.js.bak',
+    '.flake8.bak',
+    'lefthook.yml.bak',
+  ])('does not detect %s', (name) => {
+    expect(checkTool(name)).toBeUndefined()
+    expect(detectStaticChecks([name])).toEqual([])
+  })
+
+  it.each([
+    ['sgconfig.yml', 'ast-grep'],
+    ['sgconfig.yaml', 'ast-grep'],
+    ['.oxlintrc.json', 'oxlint'],
+    ['.oxlintrc.jsonc', 'oxlint'],
+    ['eslint.config.js', 'ESLint'],
+    ['eslint.config.cts', 'ESLint'],
+    ['.eslintrc', 'ESLint'],
+    ['.eslintrc.yml', 'ESLint'],
+    ['biome.json', 'Biome'],
+    ['.prettierrc', 'Prettier'],
+    ['.prettierrc.toml', 'Prettier'],
+    ['.jscpd.json', 'jscpd'],
+    ['clippy.toml', 'Clippy'],
+    ['.rustfmt.toml', 'rustfmt'],
+    ['ruff.toml', 'Ruff'],
+    ['.flake8', 'Flake8'],
+    ['.golangci.yml', 'golangci-lint'],
+    ['cspell.json', 'cspell'],
+    ['.cspell.config.yaml', 'cspell'],
+    ['.pre-commit-config.yaml', 'pre-commit'],
+    ['.lefthook-local.yml', 'lefthook'],
+  ])('still detects %s as %s', (name, tool) => {
+    expect(checkTool(name)).toBe(tool)
+  })
+})
+
 describe('checkTool', () => {
   it.each([
     ['sgconfig.yml', 'ast-grep'],
