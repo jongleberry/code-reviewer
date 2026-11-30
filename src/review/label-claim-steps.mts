@@ -7,13 +7,13 @@ export async function swap(
   io: LabelIo,
   add: readonly string[],
   remove: readonly string[],
-  /** Told what the swap added, before any removal runs, so a caller can roll back only that. */
-  onAdded?: (added: string[]) => void,
+  /** Told what the swap added and what its own read saw, before any removal runs, so a caller can roll back only that. */
+  onAdded?: (added: string[], before: readonly string[]) => void,
 ) {
   const before = await io.labels()
   const missing = add.filter((name) => !before.includes(name))
   if (missing.length > 0) await io.add(missing)
-  onAdded?.(missing)
+  onAdded?.(missing, before)
   const removed = remove.filter((name) => before.includes(name))
   for (const name of removed) await io.remove(name)
   return { added: missing, removed }
@@ -34,15 +34,23 @@ export async function holdReplaced(io: LabelIo, names: LabelNames, seen: Held): 
 /**
  * The claim's swap. It adds in-progress before it removes anything, so a failed removal would
  * strand it; release the claim best effort, like `abort --requeue`, and report the original failure.
+ * A failure before the swap changes anything rolls nothing back.
  */
 export async function swapClaim(io: LabelIo, names: LabelNames, remove: readonly string[]) {
-  let added: string[] = []
+  let seen: { added: string[]; before: readonly string[] } | undefined
   try {
-    return await swap(io, [names.processing], remove, (done) => {
-      added = done
+    return await swap(io, [names.processing], remove, (added, before) => {
+      seen = { added, before }
     })
   } catch (error) {
-    await undoClaim(io, names, { added }).catch(() => undefined)
+    // A failure before the swap changed anything has nothing to roll back. Otherwise put back only
+    // the request the swap's own read saw (a forced claim without one stays without), and take off
+    // only the in-progress label this swap added.
+    if (seen !== undefined) {
+      const { added, before } = seen
+      if (before.includes(names.requested)) await io.add([names.requested]).catch(() => undefined)
+      if (added.includes(names.processing)) await io.remove(names.processing).catch(() => undefined)
+    }
     throw error
   }
 }

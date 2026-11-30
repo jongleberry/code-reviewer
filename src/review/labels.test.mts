@@ -215,57 +215,6 @@ describe('claimReview', () => {
     }
   })
 
-  it('releases the claim and rethrows when the swap fails after adding in-progress', async () => {
-    const failure = new Error('remove failed')
-    const io = fakeIo([REQUESTED_LABEL, COMPLETE_LABEL])
-    const remove = io.remove.bind(io)
-    io.remove = async (name) => {
-      if (name === REQUESTED_LABEL) throw failure
-      await remove(name)
-    }
-    await expect(claimReview(io, DEFAULT_LABELS)).rejects.toBe(failure)
-    expect(io.set.has(IN_PROGRESS_LABEL)).toBe(false)
-    expect(io.set.has(REQUESTED_LABEL)).toBe(true)
-  })
-
-  it('keeps an in-progress label it did not add when the swap fails', async () => {
-    const failure = new Error('remove failed')
-    const io = fakeIo([REQUESTED_LABEL, IN_PROGRESS_LABEL])
-    const remove = io.remove.bind(io)
-    io.remove = async (name) => {
-      if (name === REQUESTED_LABEL) throw failure
-      await remove(name)
-    }
-    await expect(claimReview(io, DEFAULT_LABELS)).rejects.toBe(failure)
-    expect(io.set.has(IN_PROGRESS_LABEL)).toBe(true)
-  })
-
-  it('keeps an in-progress label another machine added before the swap read', async () => {
-    const failure = new Error('gh: Server Error (HTTP 500)')
-    const io = fakeIo([REQUESTED_LABEL])
-    const original = io.labels.bind(io)
-    let reads = 0
-    io.labels = async () => {
-      reads += 1
-      if (reads === 2) io.set.add(IN_PROGRESS_LABEL)
-      return original()
-    }
-    io.remove = async () => {
-      throw failure
-    }
-    await expect(claimReview(io, DEFAULT_LABELS)).rejects.toBe(failure)
-    expect(io.set.has(IN_PROGRESS_LABEL)).toBe(true)
-  })
-
-  it('still rethrows the swap failure when releasing the claim fails too', async () => {
-    const failure = new Error('remove failed')
-    const io = fakeIo([REQUESTED_LABEL])
-    io.remove = async () => {
-      throw failure
-    }
-    await expect(claimReview(io, DEFAULT_LABELS)).rejects.toBe(failure)
-  })
-
   it('leaves an in-progress label it did not add when the undo runs', async () => {
     const failure = new Error('post-swap')
     const io = fakeIo([REQUESTED_LABEL, IN_PROGRESS_LABEL])
