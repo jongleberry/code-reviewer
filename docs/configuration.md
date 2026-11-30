@@ -473,6 +473,7 @@ limits:
 | ------------------------ | ------------------------------------------------------------------- | ------- | ---------------- |
 | `maxCostUsd`             | Cost ceiling per review, in US dollars; see below.                  | 25      | number above 0   |
 | `runTimeoutSeconds`      | Time one pillar, verifier, evidence or approval-check run may take. | 1800    | integer 60-14400 |
+| `stallTimeoutSeconds`    | Time a run may write no output before it is killed as a timeout is. | off     | integer 60-3600  |
 | `selectTimeoutSeconds`   | Time the skill-selection call may take.                             | 120     | integer 10-1800  |
 | `contextDeadlineSeconds` | Time the whole context build may take; see [context](context.md).   | 60      | integer 5-600    |
 | `pillarJobs`             | Pillars that run at once; `--jobs` beats it.                        | 3       | integer 1-16     |
@@ -508,6 +509,15 @@ spent. `run` holds it for a human (see [Unattended runs](run.md#when-the-cost-ce
 
 `--max-cost USD` on `review` and `run` sets the ceiling for that run and beats the config. A
 value that is not a number above 0 is a usage error.
+
+`stallTimeoutSeconds` is off unless set: with it absent, a hung run waits for `runTimeoutSeconds`.
+When set, a pillar, verifier, evidence or approval-check run whose process writes nothing to
+stdout or stderr for that long is killed the way a timeout kills it, fails as a timeout, and the
+step goes on to its next candidate at once. The failure message says it stalled (`no output for N
+seconds`) so it can be told from a run that hit `runTimeoutSeconds`. It applies only to harnesses
+that print while they work (Claude with its transcript output, and Codex), never to a harness that
+prints once at the end. It must be less than `runTimeoutSeconds` (the built-in 1800 when unset);
+otherwise the command stops before any work with an error naming both keys.
 
 A run that passes `runTimeoutSeconds` or `selectTimeoutSeconds` fails as a step does today: it is
 reported, the review goes on, and a review missing a step never approves.

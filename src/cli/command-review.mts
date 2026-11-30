@@ -120,6 +120,9 @@ export async function reviewCommand(
         plan: resolveModels(deps.configs(), target.repo, overrides).plan,
         limits: {
           runTimeoutMs: limits.runTimeoutSeconds * 1000,
+          ...(limits.stallTimeoutSeconds === undefined
+            ? {}
+            : { stallTimeoutMs: limits.stallTimeoutSeconds * 1000 }),
           selectTimeoutMs: limits.selectTimeoutSeconds * 1000,
           contextDeadlineMs: limits.contextDeadlineSeconds * 1000,
         },

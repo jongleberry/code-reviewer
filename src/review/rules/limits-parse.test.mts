@@ -106,3 +106,22 @@ describe('limits in a config file', () => {
     ])
   })
 })
+
+describe('parseLimits stallTimeoutSeconds', () => {
+  it('reads it at its bounds and leaves it absent otherwise', () => {
+    expect(parse({ stallTimeoutSeconds: 60 })).toEqual({
+      config: { stallTimeoutSeconds: 60 },
+      problems: [],
+    })
+    expect(parse({ stallTimeoutSeconds: 3600 }).config).toEqual({ stallTimeoutSeconds: 3600 })
+    expect(parse({ maxCostUsd: 1 }).config).toEqual({ maxCostUsd: 1 })
+  })
+
+  it.each([59, 3601, 90.5, '120'])('ignores the key whole for %s', (value) => {
+    const { config, problems } = parse({ stallTimeoutSeconds: value })
+    expect(config).toBeUndefined()
+    expect(problems).toEqual([
+      `${WHERE}.stallTimeoutSeconds: must be an integer from 60 to 3600; limits ignored`,
+    ])
+  })
+})

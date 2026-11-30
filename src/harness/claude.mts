@@ -13,6 +13,10 @@ export const harness: Harness = {
     const options = {
       ...(request.cwd === undefined ? {} : { cwd: request.cwd }),
       ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
+      // Only the stream-json output (`transcript`) writes while the step works; `json` prints at the end.
+      ...(request.stallTimeoutMs === undefined || request.transcript !== true
+        ? {}
+        : { stallTimeoutMs: request.stallTimeoutMs }),
       ...(request.env === undefined ? {} : { env: request.env }),
     }
     const args = claudeArgs(request)

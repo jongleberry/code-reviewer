@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
+import { watchStall } from './stall.mts'
+
 /** Runs a binary and resolves stdout; rejects on a non-zero exit. */
 export type Exec = (
   command: string,
@@ -9,6 +11,8 @@ export type Exec = (
   options?: {
     cwd?: string
     timeoutMs?: number
+    /** Kills the child, as `timeoutMs` does, when it writes nothing to stdout or stderr for this long. */
+    stallTimeoutMs?: number
     env?: Record<string, string>
     /** Kills the child and rejects when aborted. */
     signal?: AbortSignal
@@ -37,6 +41,8 @@ export class ExecError extends Error {
 
 /** Runs a binary; a failure reports the exit code and output tails, never the (long) arguments. */
 export const defaultExec: Exec = async (command, args, options = {}) => {
+  let stalled = false
+  let stopWatching = () => {}
   try {
     const running = execFileAsync(command, args, {
       ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
@@ -48,17 +54,26 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
     })
     // No caller feeds a child input, and one that reads it (`codex exec`) waits while the pipe is open.
     running.child.stdin?.end()
+    if (options.stallTimeoutMs !== undefined) {
+      stopWatching = watchStall(running.child, options.stallTimeoutMs, () => {
+        stalled = true
+      })
+    }
     const { stdout } = await running
     return stdout
   } catch (error) {
     // execFile errors carry the captured output as strings (empty when the binary never ran).
     const failure = error as { code?: unknown; stdout: string; stderr: string }
     const parts = [
-      `${command} exited with ${String(failure.code)}`,
+      stalled
+        ? `${command} stalled: no output for ${String((options.stallTimeoutMs as number) / 1000)} seconds`
+        : `${command} exited with ${String(failure.code)}`,
       tail(failure.stdout),
       tail(failure.stderr),
     ]
     const message = parts.filter((part) => part.length > 0).join('\n')
     throw new ExecError(message, failure.code, failure.stdout, error)
+  } finally {
+    stopWatching()
   }
 }

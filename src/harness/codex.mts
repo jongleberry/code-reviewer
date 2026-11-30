@@ -32,6 +32,8 @@ export const harness: Harness = {
       const stdout = await exec(BINARY, codexArgs(request, files), {
         ...(request.cwd === undefined ? {} : { cwd: request.cwd }),
         ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
+        // `codex exec --json` prints each event as it happens.
+        ...(request.stallTimeoutMs === undefined ? {} : { stallTimeoutMs: request.stallTimeoutMs }),
         ...(request.env === undefined ? {} : { env: request.env }),
       })
       const last = readLast(files.lastMessage)

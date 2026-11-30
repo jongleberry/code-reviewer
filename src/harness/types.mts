@@ -41,6 +41,11 @@ export type HarnessRun = {
   can: Capabilities
   cwd?: string
   timeoutMs?: number
+  /**
+   * Kill the step as a timeout does when its process writes nothing for this long. Only an adapter
+   * whose argv makes the CLI stream progress passes it on (Claude with `transcript`, Codex).
+   */
+  stallTimeoutMs?: number
   /** Added to this process's environment for the step only. */
   env?: Record<string, string>
   effort?: BenchEffort

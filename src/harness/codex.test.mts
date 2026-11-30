@@ -346,3 +346,11 @@ describe('codex classifyFailure', () => {
     })
   })
 })
+
+describe('codex harness stall timeout', () => {
+  it('passes it on, since `codex exec --json` prints each event as it happens', async () => {
+    const exec = fakeExec('{"answer":4}')
+    await harness.run(request({ stallTimeoutMs: 90_000 }), exec)
+    expect(exec.mock.calls[0]?.[2]).toStrictEqual({ stallTimeoutMs: 90_000 })
+  })
+})

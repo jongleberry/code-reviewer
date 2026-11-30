@@ -14,6 +14,8 @@ export type LimitSettings = {
   maxCostFrom: MachineLayer
   /** Seconds a model run may take; the built-in value when no layer sets it. */
   runTimeoutSeconds: number
+  /** Seconds a run may write no output before it is killed; absent when no layer sets it (stall detection off). */
+  stallTimeoutSeconds?: number
   selectTimeoutSeconds: number
   contextDeadlineSeconds: number
   /** Pillars that run at once when `--jobs` is absent. */
@@ -36,10 +38,20 @@ export function resolveLimits(configs: RepoConfigs, scope: string): LimitSetting
   )
   const pick = <K extends keyof LimitsConfig>(key: K): LimitsConfig[K] | undefined =>
     layers.find(({ limits }) => limits[key] !== undefined)?.limits[key]
+  const runTimeoutSeconds = pick('runTimeoutSeconds') ?? INT_LIMITS.runTimeoutSeconds.default
+  const stallTimeoutSeconds = pick('stallTimeoutSeconds')
+  if (stallTimeoutSeconds !== undefined && stallTimeoutSeconds >= runTimeoutSeconds) {
+    const layerOf = (key: keyof LimitsConfig) =>
+      layers.find(({ limits }) => limits[key] !== undefined)?.layer ?? 'built-in default'
+    throw new Error(
+      `limits.stallTimeoutSeconds (${stallTimeoutSeconds}, from the ${layerOf('stallTimeoutSeconds')}) must be less than limits.runTimeoutSeconds (${runTimeoutSeconds}, from the ${layerOf('runTimeoutSeconds')})`,
+    )
+  }
   return {
     maxCostUsd: pick('maxCostUsd') ?? DEFAULT_MAX_COST_USD,
     maxCostFrom: layers.find(({ limits }) => limits.maxCostUsd !== undefined)?.layer ?? null,
-    runTimeoutSeconds: pick('runTimeoutSeconds') ?? INT_LIMITS.runTimeoutSeconds.default,
+    runTimeoutSeconds,
+    ...(stallTimeoutSeconds === undefined ? {} : { stallTimeoutSeconds }),
     selectTimeoutSeconds: pick('selectTimeoutSeconds') ?? INT_LIMITS.selectTimeoutSeconds.default,
     contextDeadlineSeconds:
       pick('contextDeadlineSeconds') ?? INT_LIMITS.contextDeadlineSeconds.default,

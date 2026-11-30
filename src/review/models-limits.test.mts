@@ -39,3 +39,25 @@ describe('runModelStep with limits', () => {
     expect(await timeoutFor('pillar.rules', RUN_TIMEOUT_MS, models)).toBe(600_000)
   })
 })
+
+describe('runModelStep with a stall limit', () => {
+  const stallFor = async (step: string, models: StepModels) => {
+    const exec = vi.fn(async (..._args: unknown[]) => answer)
+    await runModelStep(
+      models,
+      { keys: [step], fallback: 'small' },
+      { prompt: 'p', label: 'Step', maxTurns: 1, schema: {}, can: NO_TOOLS, transcript: true },
+      exec as never,
+    )
+    return (exec.mock.calls[0]?.[2] as { stallTimeoutMs?: number } | undefined)?.stallTimeoutMs
+  }
+
+  it('gives it to every step but select, and none when the limit is absent', async () => {
+    const limits = { runTimeoutMs: 600_000, stallTimeoutMs: 120_000, selectTimeoutMs: 30_000 }
+    const models = { plan: DEFAULT_MODEL_PLAN, limits }
+    expect(await stallFor('verifier', models)).toBe(120_000)
+    expect(await stallFor('pillar.rules', models)).toBe(120_000)
+    expect(await stallFor('select', models)).toBeUndefined()
+    expect(await stallFor('verifier', { plan: DEFAULT_MODEL_PLAN })).toBeUndefined()
+  })
+})
