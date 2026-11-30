@@ -11,6 +11,7 @@ function words(path: string): string {
 describe('refute.md CI rules', () => {
   it.each([
     'Reject a finding whose defect a check this repository runs in CI detects (a formatter, linter, type checker, AST or static rule, or another CI check; reason: CI reports it).',
+    "Keep a finding about what a check's actual result means for the change, such as a failing check that shows an acceptance criterion is not met.",
     "Confirm a claim that a CI check fails or will fail only from that check's actual result at the reviewed head, never by inferring it from reading code; if there is no result yet, drop the claim.",
   ])('quotes verifier.md step 2 verbatim: %s', (rule) => {
     expect(words('refute.md')).toContain(rule)
