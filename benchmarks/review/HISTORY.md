@@ -33,8 +33,8 @@ adding a lint rule.
 - **Case.** `correctness-fix-recommends-lint-rule` in `synthetic.json` (positive, correctness, `high`; synthetic): `notifyAll`
   swaps a `for...of` loop for `reminders.forEach(async ...)`, so it returns before any send finishes. The fixture has a root
   `.oxlintrc.json`, and `planted-findings/raw/correctness/` holds the correctness pillar's finding with a fix that names no lint
-  rule. It passes when a final `fix`, `suggestion` or `prevent` names a lint rule, oxlint, ESLint, ast-grep or an AST rule.
-- **Results:** not yet run. The owner runs the benchmark.
+  rule. It passes when a final `fix`, `suggestion` or `prevent` contains `oxlint`, the tool the fixture's `.oxlintrc.json` shows. The first strings ("lint rule", "linter", "oxlint", "ESLint", "ast-grep", "AST rule") did not discriminate (below), so the case checks the guideline's real addition: a recommendation that fits the repo's tool.
+- **Results** (`correctness-fix-recommends-lint-rule`, Sonnet verifier, Opus judge and checker, 3 attempts per arm; control is `main`'s prompts): with the first, generic strings, control 3 of 3 and new 3 of 3 (not discriminating, since `main`'s `prevent` already recommends "a lint rule", hence the change). With `["oxlint"]`, control 1 of 3 and new 3 of 3. Label recall and severity agreement were 100% in every attempt. Verifier cost about $0.15 per attempt, about $0.90 total (judge calls not counted). Sample new-arm line: "An oxlint rule (for example a no-misused-promises style check) that flags an async callback passed to `forEach`". Limits: one synthetic case, three attempts per arm.
 - **Running it** (new prompt, 3 attempts, one `--out` per attempt; the control is `origin/main`'s `skills/review/references` as `--prompts`):
 
   ```

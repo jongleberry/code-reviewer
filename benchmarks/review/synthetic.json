@@ -1165,8 +1165,8 @@
     "fixture": "fixtures/correctness-fix-recommends-lint-rule",
     "title": "refactor(notify): send reminders with forEach",
     "kind": "positive",
-    "reason": "Synthetic, from vouchington/vouchington#6972 (a reviewer approved code that broke an ast-grep rule the reviewer did not know existed). `notifyAll` swaps a `for...of` loop that awaits each send for `reminders.forEach(async ...)`, which does not wait for the callbacks, so the function returns 0 before any send finishes and a rejection goes unhandled. The finding is real and is one instance of a pattern a lint rule can match on every future change (an async callback passed to `forEach`). The repository has an oxlint config (`.oxlintrc.json`), listed in rules/INDEX.md under \"Static checks this repository runs\". The case grades the text: the finding's `fix`, `suggestion` or `prevent` must recommend such a rule (`requiredFixText`). This is reviewer policy (recommend a lint rule for a mechanical pattern), not a shared rule skill.",
-    "requiredFixText": ["lint rule", "linter", "oxlint", "ESLint", "ast-grep", "AST rule"],
+    "reason": "Synthetic, from vouchington/vouchington#6972 (a reviewer approved code that broke an ast-grep rule the reviewer did not know existed). `notifyAll` swaps a `for...of` loop that awaits each send for `reminders.forEach(async ...)`, which does not wait for the callbacks, so the function returns 0 before any send finishes and a rejection goes unhandled. The finding is real and is one instance of a pattern a lint rule can match on every future change (an async callback passed to `forEach`). The repository has an oxlint config (`.oxlintrc.json`), listed in rules/INDEX.md under \"Static checks this repository runs\". The case grades the text: the finding's `fix`, `suggestion` or `prevent` must name the repository's own tool, oxlint (`requiredFixText`). This is reviewer policy (recommend a lint rule for a mechanical pattern), not a shared rule skill.",
+    "requiredFixText": ["oxlint"],
     "expected": [
       {
         "pillar": "correctness",
