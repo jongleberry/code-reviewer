@@ -39,6 +39,11 @@ describe('parseApprovalCheckCase', () => {
     ['not an object', 'x', 'c.approvalCheck: must be an object'],
     ['no unwanted claim', { ...START, unwanted: [] }, 'unwanted must list at least one claim'],
     [
+      'a claim that is not an object',
+      { ...START, unwanted: ['x'] },
+      'unwanted[0]: must be an object',
+    ],
+    [
       'a claim without text',
       { ...START, unwanted: [{ claim: ' ' }] },
       'claim must be a non-empty string',

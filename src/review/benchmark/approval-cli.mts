@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util'
 import { describeStepFailure } from '../../harness/runner.mts'
 import { pool } from '../run/pool.mts'
 import { runApprovalCheck, stageRunFiles } from './approval-run.mts'
+import type { ApprovalCheckCase } from './approval-check-case.mts'
 import { rawPath, readAttempt, summarize } from './approval-files.mts'
 import type { Attempt } from './approval-score.mts'
 import { parseEvalCases, type EvalCase } from './cases.mts'
@@ -36,19 +37,21 @@ const positive = (value: string, name: string): number => {
   return count
 }
 
+/** A case that has an `approvalCheck`: the ones this bench runs. */
+type ApprovalItem = EvalCase & { approvalCheck: ApprovalCheckCase }
+
 type Plugins = Awaited<ReturnType<typeof benchPlugins>>
 
 async function runCase(
-  item: EvalCase,
+  item: ApprovalItem,
   options: Options,
   refute: string,
   plugins: Plugins,
   deps: VerifierBenchDeps,
 ): Promise<void> {
-  const start = item.approvalCheck
-  if (start === undefined) return
   const snapshot = await deps.prepare(item, options.cache, join(options.out, 'work'), deps.exec)
   const { dir } = snapshot
+  const start = item.approvalCheck
   const rules = options.noRules ? NO_RULES : await deps.stageRules(item, snapshot)
   stageRunFiles(dir, deps)
   const inputs = hash({
@@ -88,24 +91,26 @@ async function runCase(
 
 /** Judges each finished attempt's added findings against the case's unwanted claims. */
 async function gradeCase(
-  item: EvalCase,
+  item: ApprovalItem,
   options: Options,
   plugins: Plugins,
   deps: VerifierBenchDeps,
 ): Promise<void> {
-  const unwanted = item.approvalCheck?.unwanted
-  if (unwanted === undefined) return
   const attempts = Array.from({ length: options.attempts }, (_, at) => at + 1)
   await pool(attempts, options.jobs, async (attempt) => {
     const path = rawPath(options, item, attempt)
     const saved = readAttempt(path, deps)
     if (saved === null || 'error' in saved || saved.check.outcome === 'failed') return
-    const key = hash({ unwanted, findings: saved.check.findings, judge: options.judge })
+    const key = hash({
+      unwanted: item.approvalCheck.unwanted,
+      findings: saved.check.findings,
+      judge: options.judge,
+    })
     if (saved.graded?.inputs === key) return
     deps.log(`judge ${item.id} ${attempt}/${options.attempts}`)
     try {
       const assignment = await judgeFindings(
-        unwanted,
+        item.approvalCheck.unwanted,
         saved.check.findings,
         options.judge,
         deps.exec,
@@ -170,7 +175,10 @@ export async function runApprovalBenchCli(
   const cases = parseEvalCases(
     JSON.parse(deps.readFile(values.cases)) as unknown,
     dirname(values.cases),
-  ).filter((item) => item.approvalCheck !== undefined && (ids.size === 0 || ids.has(item.id)))
+  ).filter(
+    (item): item is ApprovalItem =>
+      item.approvalCheck !== undefined && (ids.size === 0 || ids.has(item.id)),
+  )
   if (cases.length === 0) throw new Error('bench-approval-check found no approvalCheck cases.')
   if (!scoreOnly) {
     const plugins = await benchPlugins(deps.exec, process.cwd(), !options.noRules, (line) =>

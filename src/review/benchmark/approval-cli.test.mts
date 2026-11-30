@@ -56,7 +56,10 @@ const ask = (structured: unknown, cost = 0.3) =>
     structured_output: structured,
   })
 
-function harness(answer: (prompt: string, model: string) => string) {
+function harness(
+  answer: (prompt: string, model: string) => string,
+  broken: { plugins?: true; judge?: true } = {},
+) {
   const store = new Map<string, string>([
     ['cases.json', JSON.stringify(CASES)],
     ['/snap/ac/.review/files.md', 'INDEX TEXT'],
@@ -68,11 +71,15 @@ function harness(answer: (prompt: string, model: string) => string) {
   const staged: string[] = []
   const deps: VerifierBenchDeps = {
     exec: async (_command, args) => {
-      if (args[0] === 'plugin') return PLUGINS
+      if (args[0] === 'plugin') {
+        if (broken.plugins) throw new Error('claude plugin list failed')
+        return PLUGINS
+      }
       const prompt = args[args.indexOf('-p') + 1] ?? args.join(' ')
       const model = args[args.indexOf('--model') + 1] as string
       if (prompt.includes('You grade a code reviewer')) {
         judged.push(model)
+        if (broken.judge) throw new Error('judge down')
         const raised = prompt.includes('Imports are out of order')
         return ask({ matches: [{ expected: 0, finding: raised ? 0 : null }] })
       }
@@ -113,6 +120,49 @@ describe('runApprovalBenchCli', () => {
     await expect(
       runApprovalBenchCli(['--cases', 'cases.json', '--out', 'o'], deps),
     ).rejects.toThrow('needs --prompts')
+  })
+
+  it('refuses a run without cases or out, and a count that is not a positive integer', async () => {
+    const { deps } = harness(() => '')
+    await expect(runApprovalBenchCli(['--out', 'o'], deps)).rejects.toThrow(
+      'needs --cases and --out',
+    )
+    await expect(runApprovalBenchCli([...BASE, '--attempts', '0'], deps)).rejects.toThrow(
+      '--attempts must be a positive integer',
+    )
+  })
+
+  it('refuses a run that selects no approvalCheck case, and runs no model', async () => {
+    const h = harness(() => '')
+    await expect(runApprovalBenchCli([...BASE, '--case', 'plain'], h.deps)).rejects.toThrow(
+      'found no approvalCheck cases',
+    )
+    expect(h.calls).toEqual([])
+  })
+
+  it('records an attempt whose prompt cannot be built as an error, not a pass', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => ask({ summary: 'ok', findings: [] }))
+    h.store.set('/no/such/references/refute.md', '# MISSING ON DISK')
+    const args = BASE.map((arg) => (arg === PROMPTS ? '/no/such/references' : arg))
+    await runApprovalBenchCli([...args, '--attempts', '1'], h.deps)
+    expect(JSON.parse(h.store.get('o/raw/ac/1.json') as string).error).toContain('ENOENT')
+    expect(h.store.get('o/summary.md')).toContain('| ac | 0 of 0 | 1 | 0 | 0 | none |')
+    expect(h.calls).toEqual([])
+  })
+
+  it('leaves an attempt ungraded when the judge fails, and runs without plugin settings', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => ask({ summary: 'ok', findings: [FALSE_FINDING] }), {
+      plugins: true,
+      judge: true,
+    })
+    await runApprovalBenchCli([...BASE, '--attempts', '1'], h.deps)
+    expect(h.logs).toContain('plugins: claude plugin list failed')
+    expect(h.logs).toContain('judge ac 1 failed: judge down')
+    expect(h.store.get('o/summary.md')).toContain(
+      '| ac | 0 of 1 (1 not graded) | 0 | 1 | 0 | Comment 1 |',
+    )
   })
 
   it('sends the refute.md it is given, the clean review and the staged run files', async () => {
