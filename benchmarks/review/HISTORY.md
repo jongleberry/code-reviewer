@@ -2,6 +2,23 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (prompt change, no run): the approval check states the verifier's two CI rules
+
+no-mistakes #5011 at `a83ae79e` got a posted Comment with one `high`, "Rewritten `Positions` imports are out of rustfmt
+order, so CI's format check fails". It was false: the repository's `cargo fmt --all -- --check` job passed on that head. Every
+pillar and the verifier returned no findings, so the approval check (`refute.md`) raised it. Its step 3 only said to go "through
+the verifier's standards", so the model never applied the two CI rules of `verifier.md` step 2: reject a defect a CI check
+detects, and confirm a claim that CI fails only from that check's actual result.
+
+- **Changed.** `refute.md` step 3 now quotes those two sentences of `verifier.md` step 2 verbatim. No schema, no code, and no
+  other prompt changed.
+- **No case.** The bench has no approval-check step: `bench` runs one pillar, `bench-verifier` runs the verifier on planted
+  findings, and neither builds `approval-check-prompt.mts` or accepts `refute.md`. A case would need a new bench command (run
+  directory, review-so-far input, schema), which is more than this fix. Nothing was run, so no number is quoted.
+  `src/review/benchmark/refute-ci-rules.test.mts` pins the quote: it fails when `refute.md` and `verifier.md` drift apart.
+- **Rows made non-comparable.** Every approval-check row, live or replayed (for example the 2026-11-24 `no-mistakes-3973`
+  and `4024` live runs), from before this change. No bench row changes.
+
 ## 2026-11-29 (prompt change, three attempts per arm): a stated-outcome guarantee is `high` on its main path or a named case; an edge form stays `medium`
 
 #4716 (no-mistakes) states that an unresolved call follows the configured policy, so nothing passes silently. Three review rounds
