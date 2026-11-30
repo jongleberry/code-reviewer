@@ -69,6 +69,11 @@ describe('the block for a review that was never posted', () => {
     expect(text).toContain(QUESTION.question)
   })
 
+  it('reads a missing verdict as none in the later-review block too', () => {
+    const text = earlierLines({ ...BLOCK, verdict: null, postedSha: 'e'.repeat(40) }).join('\n')
+    expect(text).toContain('(verdict none)')
+  })
+
   it('offers evidence that still applies', () => {
     const held = [{ source: 'logs', commit: BLOCK.sha, status: 'checked', result: 'ok' }]
     const text = earlierLines({ ...BLOCK, held }).join('\n')

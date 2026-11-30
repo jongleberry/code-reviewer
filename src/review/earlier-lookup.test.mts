@@ -158,6 +158,20 @@ describe('unpostedReview beside a posted review', () => {
     expect(unpostedReview(memoryTracker(rows), { ...AT, after: carriedHead })).toBeUndefined()
   })
 
+  it('keeps only the review that started after the posted one, and drops one with no start time', () => {
+    const rows = [
+      posted('2026-11-22T10:30:00.000Z'),
+      row({ head: 'a'.repeat(39) + '0', startedAt: '2026-11-22T10:00:00.000Z', runDir: '/old' }),
+      row({ head: 'a'.repeat(39) + '1', startedAt: null, runDir: '/undated' }),
+      row(),
+    ]
+    const later = rows.map((each) =>
+      each === rows[3] ? { ...each, startedAt: '2026-11-22T11:00:00.000Z' } : each,
+    )
+    expect(unpostedReview(memoryTracker(later), at)?.sha).toBe(EARLIER_HEAD)
+    expect(unpostedReview(memoryTracker(later.slice(0, 3)), at)).toBeUndefined()
+  })
+
   it('never takes the posted review itself', () => {
     const rows = [posted('2026-11-22T09:00:00.000Z')]
     expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()

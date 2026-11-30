@@ -39,7 +39,11 @@ const result = (structured: unknown) =>
  * Runs a review whose prepare carried an unposted review forward. The base changed src/a.ts, which
  * the pull request also changes, so the carried finding on it now sits at line 5.
  */
-async function run({ carried = true, changed = '' }: { carried?: boolean; changed?: string } = {}) {
+async function run({
+  carried = true,
+  changed = '',
+  postedSha,
+}: { carried?: boolean; changed?: string; postedSha?: string } = {}) {
   const out = mkdtempSync(join(tmpdir(), 'review-earlier-'))
   dirs.push(out)
   const prompts: string[] = []
@@ -74,6 +78,8 @@ async function run({ carried = true, changed = '' }: { carried?: boolean; change
           verdict: 'Request Changes',
           findings: [MOVED, GONE],
           questions: [QUESTION],
+          push: 'substantive',
+          ...(postedSha === undefined ? {} : { postedSha }),
         }
         writeFileSync(join(out, 'earlier.json'), JSON.stringify(file))
       }
@@ -119,6 +125,14 @@ describe('runReview of a head the earlier, unposted review did not see', () => {
     expect(kept.prompt).not.toContain('"source": "logs"')
     const stale = await run({ changed: 'docs/api.md\0src/a.ts\0' })
     expect(stale.prompt).not.toContain('still applies')
+  })
+
+  it('tells the verifier a later review sits beside the posted one, when earlier.json names it', async () => {
+    const posted = '2'.repeat(40)
+    const { prompt } = await run({ postedSha: posted })
+    expect(prompt).toContain('## A later review of this pull request, never posted')
+    expect(prompt).toContain(`the author saw only the posted review at \`${posted}\``)
+    expect(prompt).toContain('The push since then changed the code')
   })
 
   it('adds nothing without a carried review', async () => {

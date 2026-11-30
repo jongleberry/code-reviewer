@@ -81,6 +81,8 @@ describe('parseFollowUp', () => {
       'unposted.push must be null or one of',
     )
     const later = { push: null, sha: 'e'.repeat(40) }
+    bad({ unposted: later, bodyFindings: [] }, 'an unposted review has bodyFindings')
+    bad({ unposted: 'x', bodyFindings: [BODY] }, 'unposted.push must be null or one of')
     const kept = parseFollowUp({ ...valid, bodyFindings: [BODY], unposted: later }, 'c')
     expect(kept.followUp?.unposted).toEqual(later)
     expect(kept.followUp?.unresolved).toHaveLength(1)
@@ -225,6 +227,16 @@ describe('the prompt a follow-up case builds', () => {
     expect(text).not.toContain('since/INDEX.md')
   })
 
+  it('words a carried review with no known push kind without claiming one', () => {
+    const { followUp } = parseFollowUp(
+      { ...valid, unresolved: [], bodyFindings: [BODY], unposted: { push: null } },
+      'c',
+    )
+    const text = followUpLines(followUp as FollowUpCase, CONTEXT_DIR, 0).join('\n')
+    expect(text).toContain('is not known to have left the code as it was')
+    expect(text).not.toContain('only merged the base')
+  })
+
   it('keeps the posted follow-up and adds the later unposted review beside it', () => {
     const item = byId('followup-unposted-after-posted')
     const both = item.followUp as FollowUpCase
@@ -309,6 +321,24 @@ describe('staging a follow-up fixture', () => {
     expect(read('context.md')).toContain('thread `PRRT_followupFixed01`')
     // The whole pull request diff is still the base to head diff.
     expect(read('diff.patch')).toContain('src/catalog.mts')
+  })
+
+  it('writes the since-diff for a later unposted review beside a posted one, and none for a lone unposted one', async () => {
+    const work = mkdtempSync(join(tmpdir(), 'followup-'))
+    dirs.push(work)
+    const stage = (id: string, name: string) =>
+      prepareSnapshot(
+        byId(id),
+        join(work, `cache-${name}`),
+        join(work, `work-${name}`),
+        defaultExec,
+      )
+    const beside = await stage('followup-unposted-after-posted', 'a')
+    expect(readFileSync(join(beside.dir, CONTEXT_DIR, 'since.patch'), 'utf8')).toContain(
+      'Math.min(Math.max(percent, 0), 100)',
+    )
+    const lone = await stage('followup-unposted-substantive', 'b')
+    expect(() => readFileSync(join(lone.dir, CONTEXT_DIR, 'since.patch'))).toThrow()
   })
 
   it('stages no since-diff for a case that is not a follow-up', async () => {
