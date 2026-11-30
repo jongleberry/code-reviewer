@@ -26,7 +26,7 @@ import {
   type PushSummary,
 } from './prepare-summary.mts'
 import { prepareEarlier } from './earlier-prepare.mts'
-import type { EarlierFile } from './earlier-file.mts'
+import type { EarlierReview } from './earlier-file.mts'
 import { clearPrepared } from './prepare-clear.mts'
 import { prepareStack } from './stack-prepare.mts'
 import { prepareSince } from './since-prepare.mts'
@@ -44,8 +44,8 @@ export type PrepareOptions = {
   pillars?: PillarSettings
   /** Configured paths, authors and size threshold. */
   values?: PlanValues
-  /** Finds this machine's whole, unposted review of an earlier head; used only when git proves the push light. */
-  earlier?: (headSha: string) => EarlierFile | undefined
+  /** Finds this machine's whole, unposted review of an earlier head; its findings are carried forward when the checkout can classify the push since. */
+  earlier?: (headSha: string, after?: string) => EarlierReview | undefined
   upgrades?: UpgradesConfig
   /** The ast-grep project (`sgconfig.yml`) of the SQL-in-code rules; absent means the check is not run. */
   sqlRules?: string

@@ -16,9 +16,12 @@ afterEach(() => {
 })
 
 /** The lookup `prepare` is handed, bound to a pull request whose tracker holds one unposted review. */
-async function lookupFor(out: string): Promise<NonNullable<PrepareOptions['earlier']>> {
+async function lookupFor(
+  out: string,
+  rows = [row({ repo: 'acme/widgets', pr: 4 })],
+): Promise<NonNullable<PrepareOptions['earlier']>> {
   const { deps } = fakeDeps()
-  const tracker = memoryTracker([row({ repo: 'acme/widgets', pr: 4 })])
+  const tracker = memoryTracker(rows)
   const target = () => ({ repo: 'acme/widgets', pr: 4 })
   await runLoopCommand('prepare', { out }, target, { ...deps, tracker: () => tracker })
   const options = vi.mocked(prepareReview).mock.lastCall?.[1] as PrepareOptions
@@ -30,6 +33,17 @@ describe('prepare and an unposted review on this machine', () => {
     const earlier = await lookupFor('/o')
     expect(earlier('a'.repeat(40))?.sha).toBe(EARLIER_HEAD)
     expect(earlier(EARLIER_HEAD)).toBeUndefined()
+  })
+
+  it('passes the posted head on, so only a review newer than the posted one is found', async () => {
+    const posted = 'c'.repeat(40)
+    const at = (startedAt: string) =>
+      row({ repo: 'acme/widgets', pr: 4, head: posted, state: 'posted', startedAt })
+    const unposted = row({ repo: 'acme/widgets', pr: 4 })
+    const newer = await lookupFor('/o', [at('2026-11-22T09:00:00.000Z'), unposted])
+    expect(newer('a'.repeat(40), posted)?.sha).toBe(EARLIER_HEAD)
+    const older = await lookupFor('/o', [at('2026-11-22T11:00:00.000Z'), unposted])
+    expect(older('a'.repeat(40), posted)).toBeUndefined()
   })
 
   it('does not take the run directory it is preparing into', async () => {

@@ -69,6 +69,30 @@ describe('parseFollowUp', () => {
     expect(followUp?.held).toEqual(held)
   })
 
+  it('reads an unposted earlier review, which has findings and no threads', () => {
+    const unposted = { push: 'substantive' }
+    const { followUp } = parseFollowUp(
+      { ...valid, unresolved: [], bodyFindings: [BODY], unposted },
+      'c',
+    )
+    expect(followUp?.unposted).toEqual(unposted)
+    bad(
+      { unposted: { push: 'light' }, bodyFindings: [BODY] },
+      'unposted.push must be null or one of',
+    )
+    const later = { push: null, sha: 'e'.repeat(40) }
+    bad({ unposted: later, bodyFindings: [] }, 'an unposted review has bodyFindings')
+    bad({ unposted: 'x', bodyFindings: [BODY] }, 'unposted.push must be null or one of')
+    const kept = parseFollowUp({ ...valid, bodyFindings: [BODY], unposted: later }, 'c')
+    expect(kept.followUp?.unposted).toEqual(later)
+    expect(kept.followUp?.unresolved).toHaveLength(1)
+    bad(
+      { unposted, bodyFindings: [BODY] },
+      'an unposted review with no sha has no unresolved threads',
+    )
+    bad({ unposted, unresolved: [], bodyFindings: [] }, 'at least one earlier finding')
+  })
+
   it('rejects a malformed field with the case path', () => {
     expect(() => parseFollowUp('x', 'c')).toThrow('c: followUp must be an object')
     bad({ unresolved: [] }, 'unresolved or bodyFindings must list at least one earlier finding')
@@ -121,6 +145,8 @@ describe('the follow-up cases', () => {
       'followup-mixed',
       'followup-body-open',
       'followup-body-fixed',
+      'followup-unposted-substantive',
+      'followup-unposted-after-posted',
     ])
     expect(cases.map((item) => item.followUp?.unresolved.map((entry) => entry.expect))).toEqual([
       ['fixed'],
@@ -129,14 +155,18 @@ describe('the follow-up cases', () => {
       ['fixed', 'open'],
       [],
       [],
+      [],
+      ['fixed'],
     ])
     expect(
       cases.flatMap((item) => item.followUp?.bodyFindings?.map((e) => e.expect) ?? []),
-    ).toEqual(['open', 'fixed'])
+    ).toEqual(['open', 'fixed', 'fixed', 'open', 'fixed', 'open'])
     expect(cases.map((item) => item.kind)).toEqual([
       'negative',
       'negative',
       'positive',
+      'negative',
+      'negative',
       'negative',
       'negative',
       'negative',
@@ -163,6 +193,63 @@ describe('the prompt a follow-up case builds', () => {
     // Every block the benchmark adds is in the live prompt, byte for byte.
     for (const line of lines) expect(live).toContain(line)
     expect(lines.join('\n')).toContain('## Your earlier review of this pull request')
+  })
+
+  it('gives an unposted review the earlier-review block a live run builds, with the push kind', () => {
+    const item = byId('followup-unposted-substantive')
+    const unposted = item.followUp as FollowUpCase
+    const lines = followUpLines(unposted, CONTEXT_DIR, 3)
+    const block = {
+      sha: unposted.previous.sha,
+      verdict: unposted.previous.verdict,
+      first: 3,
+      count: 2,
+      push: 'substantive' as const,
+      questions: [],
+      held: [],
+    }
+    const live = buildVerifierRunPrompt({
+      verifierPrompt: 'V',
+      references: '/refs',
+      run: { out: CONTEXT_DIR, sinceSha: null, hasRules: false },
+      findings: [],
+      skipped: [],
+      threads: [],
+      earlier: block,
+      now: new Date('2026-11-30T00:00:00Z'),
+    })
+    for (const line of lines) expect(live).toContain(line)
+    const text = lines.join('\n')
+    expect(text).toContain('never posted')
+    expect(text).toContain('The push since then changed the code')
+    expect(text).toContain('The 2 input findings from index 3 on')
+    expect(text).not.toContain('only merged the base')
+    expect(text).not.toContain('since/INDEX.md')
+  })
+
+  it('words a carried review with no known push kind without claiming one', () => {
+    const { followUp } = parseFollowUp(
+      { ...valid, unresolved: [], bodyFindings: [BODY], unposted: { push: null } },
+      'c',
+    )
+    const text = followUpLines(followUp as FollowUpCase, CONTEXT_DIR, 0).join('\n')
+    expect(text).toContain('is not known to have left the code as it was')
+    expect(text).not.toContain('only merged the base')
+  })
+
+  it('keeps the posted follow-up and adds the later unposted review beside it', () => {
+    const item = byId('followup-unposted-after-posted')
+    const both = item.followUp as FollowUpCase
+    const text = followUpLines(both, CONTEXT_DIR, 0).join('\n')
+    expect(text).toContain('## Your earlier review of this pull request\n')
+    expect(text).toContain('`fixedThreadIds` lists the thread ids')
+    expect(text).toContain('## A later review of this pull request, never posted')
+    expect(text).toContain(`\`${both.unposted?.sha}\``)
+    expect(text).toContain(`the author saw only the posted review at \`${both.previous.sha}\``)
+    expect(text).toContain('The 2 input findings from index 0 on')
+    const context = followUpContextText(both, 't', 'd')
+    expect(context).toContain('PRRT_followupUnpostedA1')
+    expect(context).not.toContain('saveTotal does not await')
   })
 
   it('adds the blocks and the fixedThreadIds schema field only for a follow-up case', () => {
@@ -234,6 +321,24 @@ describe('staging a follow-up fixture', () => {
     expect(read('context.md')).toContain('thread `PRRT_followupFixed01`')
     // The whole pull request diff is still the base to head diff.
     expect(read('diff.patch')).toContain('src/catalog.mts')
+  })
+
+  it('writes the since-diff for a later unposted review beside a posted one, and none for a lone unposted one', async () => {
+    const work = mkdtempSync(join(tmpdir(), 'followup-'))
+    dirs.push(work)
+    const stage = (id: string, name: string) =>
+      prepareSnapshot(
+        byId(id),
+        join(work, `cache-${name}`),
+        join(work, `work-${name}`),
+        defaultExec,
+      )
+    const beside = await stage('followup-unposted-after-posted', 'a')
+    expect(readFileSync(join(beside.dir, CONTEXT_DIR, 'since.patch'), 'utf8')).toContain(
+      'Math.min(Math.max(percent, 0), 100)',
+    )
+    const lone = await stage('followup-unposted-substantive', 'b')
+    expect(() => readFileSync(join(lone.dir, CONTEXT_DIR, 'since.patch'))).toThrow()
   })
 
   it('stages no since-diff for a case that is not a follow-up', async () => {

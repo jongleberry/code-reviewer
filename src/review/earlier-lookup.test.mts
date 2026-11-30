@@ -101,3 +101,87 @@ describe('unpostedReview', () => {
     expect(unpostedReview(memoryTracker([...rows].reverse(), runs), AT)?.sha).toBe(newer)
   })
 })
+
+describe('unpostedReview beside a posted review', () => {
+  const POSTED_HEAD = 'c'.repeat(40)
+  const POSTED_RUN = '/state/runs/o/r/7-cccccccccccc'
+  const posted = (startedAt: string) =>
+    row({ head: POSTED_HEAD, state: 'posted', startedAt, runDir: POSTED_RUN })
+  const at = { ...AT, after: POSTED_HEAD }
+
+  it('takes a review that started after the posted one', () => {
+    const rows = [posted('2026-11-22T09:00:00.000Z'), row()]
+    expect(unpostedReview(memoryTracker(rows), at)?.sha).toBe(EARLIER_HEAD)
+  })
+
+  it('ignores a review that started before the posted one', () => {
+    const rows = [posted('2026-11-22T11:00:00.000Z'), row()]
+    expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()
+  })
+
+  it('takes none when this machine has no row for the posted review, so it cannot be ordered', () => {
+    expect(unpostedReview(memoryTracker([row()]), at)).toBeUndefined()
+  })
+
+  it('takes a later held run of the posted head itself, which replaces its posted row when folded', () => {
+    const again = row({ head: POSTED_HEAD, state: 'reviewed', runDir: RUN_DIR })
+    const rows = [
+      posted('2026-11-22T09:00:00.000Z'),
+      { ...again, startedAt: '2026-11-22T10:00:00.000Z' },
+    ]
+    const found = unpostedReview(
+      memoryTracker(rows, {
+        [RUN_DIR]: savedRun({ 'complete.json': JSON.stringify({ headSha: POSTED_HEAD }) }),
+      }),
+      at,
+    )
+    expect(found?.sha).toBe(POSTED_HEAD)
+  })
+
+  it('ignores a run of the posted head that started before it was posted', () => {
+    const before = row({
+      head: POSTED_HEAD,
+      state: 'reviewed',
+      startedAt: '2026-11-22T08:00:00.000Z',
+    })
+    const rows = [before, posted('2026-11-22T09:00:00.000Z')]
+    expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()
+  })
+
+  it('takes none after a posted row with no run before it, such as a carried approval', () => {
+    const carriedHead = 'f'.repeat(40)
+    const rows = [
+      row({ head: 'a'.repeat(39) + '0' }),
+      posted('2026-11-22T09:00:00.000Z'),
+      row({ head: carriedHead, state: 'posted', startedAt: null, runDir: null }),
+    ]
+    expect(unpostedReview(memoryTracker(rows), { ...AT, after: carriedHead })).toBeUndefined()
+  })
+
+  it('keeps only the review that started after the posted one, and drops one with no start time', () => {
+    const OLD = 'a'.repeat(39) + '0'
+    const UNDATED = 'a'.repeat(39) + '1'
+    const old = row({ head: OLD, startedAt: '2026-11-22T10:00:00.000Z', runDir: '/old' })
+    const undated = row({ head: UNDATED, startedAt: null, runDir: '/undated' })
+    const newer = row({ startedAt: '2026-11-22T11:00:00.000Z' })
+    const runs = {
+      '/old': savedRun({ 'complete.json': JSON.stringify({ headSha: OLD }) }),
+      '/undated': savedRun({ 'complete.json': JSON.stringify({ headSha: UNDATED }) }),
+      [RUN_DIR]: savedRun(),
+    }
+    const lookup = (rows: ReturnType<typeof row>[], after?: string) =>
+      unpostedReview(memoryTracker(rows, runs), after === undefined ? AT : { ...AT, after })
+    const post = posted('2026-11-22T10:30:00.000Z')
+    // Each is a whole, saved review that qualifies when nothing orders it against a posted one.
+    expect(lookup([old])?.sha).toBe(OLD)
+    expect(lookup([undated])?.sha).toBe(UNDATED)
+    // Beside a posted review, only the one that started after it is kept.
+    expect(lookup([post, old, undated, newer], POSTED_HEAD)?.sha).toBe(EARLIER_HEAD)
+    expect(lookup([post, old, undated], POSTED_HEAD)).toBeUndefined()
+  })
+
+  it('never takes the posted review itself', () => {
+    const rows = [posted('2026-11-22T09:00:00.000Z')]
+    expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()
+  })
+})

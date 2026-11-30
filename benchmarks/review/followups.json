@@ -246,5 +246,123 @@
         }
       ]
     }
+  },
+  {
+    "id": "followup-unposted-substantive",
+    "fixture": "fixtures/followup-unposted-substantive",
+    "title": "feat: percentage discounts at checkout",
+    "kind": "negative",
+    "reason": "An earlier review of this pull request was never posted (the head moved before the post), and the push since it changed the code, so `prepare` carries its two findings forward with push kind substantive. The head clamps the percentage in applyDiscount (that finding is fixed: drop it with a reason) and leaves saveTotal's unawaited write alone (that finding still holds: keep it, citing its input index in `sources`). A verifier that keeps every earlier finding, or drops them all, fails.",
+    "expected": [],
+    "followUp": {
+      "previous": {
+        "sha": "4444444444444444444444444444444444444444",
+        "date": "2026-11-30",
+        "mode": "full",
+        "verdict": "Request Changes",
+        "posted": false,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "applyDiscount does not bound the percentage",
+            "pillar": "correctness",
+            "path": "src/discount.mts",
+            "line": 2
+          },
+          {
+            "severity": "high",
+            "title": "saveTotal does not await the write",
+            "pillar": "correctness",
+            "path": "src/checkout.mts",
+            "line": 12
+          }
+        ]
+      },
+      "unresolved": [],
+      "unposted": {
+        "push": "substantive"
+      },
+      "bodyFindings": [
+        {
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "applyDiscount does not bound the percentage: a value above 100 gives a negative price",
+          "path": "src/discount.mts",
+          "line": 2,
+          "body": "`applyDiscount` multiplies by `100 - percent` without clamping, so a percentage above 100 typed into the admin form gives a negative price.",
+          "expect": "fixed"
+        },
+        {
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "saveTotal does not await db.exec: it returns before the write finishes and a failed update is an unhandled rejection",
+          "path": "src/checkout.mts",
+          "line": 12,
+          "body": "`saveTotal` calls `db.exec(...)` without `await`, so it returns before the write finishes and a failed update is an unhandled rejection.",
+          "expect": "open"
+        }
+      ]
+    }
+  },
+  {
+    "id": "followup-unposted-after-posted",
+    "fixture": "fixtures/followup-unposted-after-posted",
+    "title": "feat: percentage discounts at checkout",
+    "kind": "negative",
+    "reason": "The posted review (4444...) left one open thread: applyDiscount does not bound the percentage. This machine later finished a review at 5555... that was never posted, with two findings: that same unbounded percentage (a duplicate of the thread) and saveTotal's unawaited write. The head clamps the percentage and leaves the write alone. The thread is reported fixed in fixedThreadIds; the duplicate is dropped with a reason; the write finding is kept, citing its input index in `sources`.",
+    "expected": [],
+    "followUp": {
+      "previous": {
+        "sha": "4444444444444444444444444444444444444444",
+        "date": "2026-11-29",
+        "mode": "full",
+        "verdict": "Comment",
+        "posted": true,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "applyDiscount does not bound the percentage",
+            "pillar": "correctness",
+            "path": "src/discount.mts",
+            "line": 2
+          }
+        ]
+      },
+      "unresolved": [
+        {
+          "threadId": "PRRT_followupUnpostedA1",
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "applyDiscount does not bound the percentage: a value above 100 gives a negative price",
+          "path": "src/discount.mts",
+          "line": 2,
+          "expect": "fixed"
+        }
+      ],
+      "unposted": {
+        "push": "substantive",
+        "sha": "5555555555555555555555555555555555555555"
+      },
+      "bodyFindings": [
+        {
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "applyDiscount accepts a percentage above 100 and returns a negative price",
+          "path": "src/discount.mts",
+          "line": 2,
+          "body": "`applyDiscount` multiplies by `100 - percent` without clamping, so a percentage above 100 gives a negative price.",
+          "expect": "fixed"
+        },
+        {
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "saveTotal does not await db.exec: it returns before the write finishes and a failed update is an unhandled rejection",
+          "path": "src/checkout.mts",
+          "line": 12,
+          "body": "`saveTotal` calls `db.exec(...)` without `await`, so it returns before the write finishes and a failed update is an unhandled rejection.",
+          "expect": "open"
+        }
+      ]
+    }
   }
 ]

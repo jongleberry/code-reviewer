@@ -36,13 +36,22 @@ posted it (the head moved before the post, or a person held it), and the pull re
 posted review. The baseline is the newest tracker row in state `failed` or `reviewed` for the
 pull request whose run directory holds `complete.json` naming that head, a parsable `review.json`
 and `verifier.json`; a run that stopped partway, hit the cost ceiling or was interrupted never
-has `complete.json`. `prepare` classifies the push from that head with the same git inspection and
-adopts the baseline only for `base-merges-only` or `rebase-same-change`; `substantive`, or
-anything git cannot answer, is a full review. `earlier.json` then carries the earlier findings
-and questions: they follow the pillars' findings as verifier input, with the evidence that still
-holds, and the verifier re-places each against the new head, merges it or drops it with a
-reason. Nothing was posted, so the output is the whole review of the new head. No GitHub call is
-added, and a posted review always takes precedence.
+has `complete.json`. `prepare` classifies the push from that head with the same git inspection. A light push
+(`base-merges-only` or `rebase-same-change`) is a light review and writes `push.json`. A `substantive` push, or
+anything git cannot answer, is a full review that still carries the earlier review: the author has seen none of it, so
+no `push.json` is written and the review stays a whole review of the pull request, not a follow-up scoped to the push. Without a
+checkout the push cannot be classified and nothing is carried. `earlier.json` carries the earlier findings and questions
+and the kind of push: they follow the pillars' findings as verifier input, with the evidence that still holds, and the
+verifier re-checks each against the new head (it may be fixed, moved or changed by a substantive push), keeps it, merges
+it or drops it with a reason. Nothing was posted, so the output is the whole review of the new head. No GitHub call is
+added.
+
+When a review was posted and this machine later finished a newer one that was never posted (its tracker run started after
+the last time this machine posted that head, which includes a later held run of the posted head itself; one older than
+that, or a posted review this machine has no row for, is ignored), the follow-up is unchanged: `push.json`, the threads and `fixedThreadIds` are measured against the posted review,
+the one the author saw. `earlier.json` also carries the unposted review, with the kind of push from its own head when the
+checkout can tell (none otherwise), and its findings are extra verifier input with no thread. The verifier keeps, merges (with a
+duplicate, including an open thread's finding) or drops each against the head. A posted review always takes precedence.
 
 ## Dead bases and carried commits
 
