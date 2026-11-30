@@ -66,12 +66,11 @@ const quietPillars = (): PillarResult[] =>
  */
 export function stageRunFiles(
   dir: string,
-  readFile: (path: string) => string,
-  writeFile: (path: string, text: string) => void,
+  files: { readFile(path: string): string; writeFile(path: string, text: string): void },
 ): string {
   const out = join(dir, CONTEXT_DIR)
-  writeFile(join(out, 'diff', 'INDEX.md'), readFile(join(out, 'files.md')))
-  writeFile(join(out, 'context.md'), readFile(join(out, 'pr.md')))
+  files.writeFile(join(out, 'diff', 'INDEX.md'), files.readFile(join(out, 'files.md')))
+  files.writeFile(join(out, 'context.md'), files.readFile(join(out, 'pr.md')))
   return out
 }
 

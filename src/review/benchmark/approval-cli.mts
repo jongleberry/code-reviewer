@@ -50,7 +50,7 @@ async function runCase(
   const snapshot = await deps.prepare(item, options.cache, join(options.out, 'work'), deps.exec)
   const { dir } = snapshot
   const rules = options.noRules ? NO_RULES : await deps.stageRules(item, snapshot)
-  stageRunFiles(dir, deps.readFile, deps.writeFile)
+  stageRunFiles(dir, deps)
   const inputs = hash({
     ...caseRevision(item),
     start,
