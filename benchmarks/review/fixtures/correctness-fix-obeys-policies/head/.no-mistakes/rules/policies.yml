@@ -1,0 +1,14 @@
+- name: Vitest tests do not poll or wait on timers
+  rule: forbidden-calls
+  scope: repository
+  options:
+    roots:
+      - vitest: true
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - global: setInterval
+      - global: setImmediate
+      - exact: vi.waitFor
+      - exact: vi.waitUntil
+      - exact: expect.poll

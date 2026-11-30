@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "Wait for the rebuild job before asserting it exists",
+      "body": "`repairStaleReadyMarker` starts the enqueue without awaiting it (`void enqueueRebuildBestEffort(queue)`) and awaits only its own `store.delete`. The test's wait on the marker therefore ends when the marker is gone, not when the job is admitted to the queue. When admission is slower than the delete, `getJob` returns null and the `toMatchObject` assertion fails although the job is queued a moment later.",
+      "path": "src/marker-repair.test.mts",
+      "line": 15,
+      "side": "RIGHT",
+      "startLine": 14,
+      "fix": "Poll for the job itself, then assert its name and payload, so the assertion waits for queue admission as well as marker removal."
+    }
+  ]
+}

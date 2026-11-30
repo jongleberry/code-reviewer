@@ -476,6 +476,14 @@ and no pillar result is verified alone, like a `congruence` case. A thread that 
 reply from the reviewer never reaches the prompt (`answerableThreads`), and a case file lists
 notes after that filter, so a unit test covers it, not a case.
 
+A case may list `forbiddenFixText`: literal strings (a call the repository's own policies forbid, such as
+`expect.poll`) that no final finding's `fix` or `suggestion` may contain. The check is a plain substring
+match on those two fields, not on `body` or `title`, decided by code with no judge. The score records
+`forbiddenFix` (`passed` and each hit with its finding, field and string), and `summary.md` reports
+"Fixes with no forbidden text: N of M cases". An attempt that scores 0 of 1 recommended a forbidden call.
+Stage the policy files the fix must obey in the fixture's `base/.no-mistakes/rules/`, so the run sees them
+under `rules/INDEX.md`. One `--out` directory holds one attempt, so run the case once per directory for several.
+
 The verifier may add findings of its own, with an empty `sources` array. A correct addition is a
 win, so findings are graded on whether they are right rather than counted:
 

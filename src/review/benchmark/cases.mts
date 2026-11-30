@@ -5,6 +5,7 @@ import { PILLARS, type Pillar } from '../pillar-name.mts'
 import type { ReviewTarget } from '../targets.mts'
 import { parseExpectedRules, type ExpectedRule } from './expected-rules.mts'
 import { parseExpectedReads } from './reads-score.mts'
+import { parseForbiddenFixText } from './forbidden-fix-text.mts'
 import { parseUnwantedSkills } from './unwanted-skills.mts'
 import type { ExpectedSkill } from './skills-score.mts'
 import { parseAnswerable, type AnswerableCase } from './answerable-case.mts'
@@ -34,6 +35,8 @@ type CaseBase = FocusFields & {
   expectedReads?: string[]
   expectedRules?: ExpectedRule[]
   unwantedSkills?: string[]
+  /** Literal strings no final finding's `fix` or `suggestion` may contain; graded by `bench-verifier`. */
+  forbiddenFixText?: string[]
   expectedTargets?: string[]
   unwantedTargets?: string[]
   answerable?: AnswerableCase[]
@@ -149,6 +152,7 @@ function evalCase(
   const expectedReads = parseExpectedReads(raw.expectedReads, where)
   const expectedRules = parseExpectedRules(raw.expectedRules, expectedSkills, where)
   const unwantedSkills = parseUnwantedSkills(raw.unwantedSkills, expectedSkills, where)
+  const forbiddenFixText = parseForbiddenFixText(raw.forbiddenFixText, where)
   const followUp = parseFollowUp(raw.followUp, where)
   if (followUp.followUp !== undefined && !('fixture' in origin))
     fail(where, 'followUp needs a fixture case, which holds the reviewed tree')
@@ -160,6 +164,7 @@ function evalCase(
     ...(expectedReads === undefined ? {} : { expectedReads }),
     ...(expectedRules === undefined ? {} : { expectedRules }),
     ...(unwantedSkills === undefined ? {} : { unwantedSkills }),
+    ...(forbiddenFixText === undefined ? {} : { forbiddenFixText }),
     ...parseSelectionTargets(raw.expectedTargets, raw.unwantedTargets, where, targetNames),
     ...parseAnswerable(raw.answerable, where),
     ...followUp,

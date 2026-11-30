@@ -5,6 +5,11 @@ import type { VerifierInput } from './verifier-input.mts'
 import type { VerifierOutput } from './verifier-run.mts'
 import type { AnswerGrade, ThreadGrade } from './verifier-answers.mts'
 import type { FollowUpGrade } from './followup-grade.mts'
+import {
+  gradeForbiddenFix,
+  renderForbiddenFix,
+  type ForbiddenFixGrade,
+} from './forbidden-fix-text.mts'
 
 export type VerifierCaseScore = {
   id: string
@@ -29,6 +34,8 @@ export type VerifierCaseScore = {
   threads?: ThreadGrade[]
   /** The verdict on each earlier finding of a follow-up case; absent for any other case. */
   earlier?: FollowUpGrade['threads']
+  /** Whether no final finding's fix or suggestion held a forbidden string; absent for a case that lists none. */
+  forbiddenFix?: ForbiddenFixGrade
 }
 
 const RANK: Record<Severity, number> = { blocking: 0, high: 1, medium: 2, low: 3 }
@@ -75,6 +82,9 @@ export function scoreVerifierCase(
     after: output.findings.length,
     ...(answers === undefined ? {} : { threads: answers.threads }),
     ...(followUp === undefined ? {} : { earlier: followUp.threads }),
+    ...(item.forbiddenFixText === undefined
+      ? {}
+      : { forbiddenFix: gradeForbiddenFix(item.forbiddenFixText, output.findings) }),
   }
 }
 
@@ -95,6 +105,9 @@ export type VerifierSummary = {
   /** Earlier findings of follow-up cases graded, and how many were judged as expected. */
   earlier: number
   earlierPassed: number
+  /** Cases that list forbidden fix text, and how many had none of it in any fix or suggestion. */
+  forbiddenFix: number
+  forbiddenFixPassed: number
 }
 
 function ratio(numerator: number, denominator: number): number | null {
@@ -108,6 +121,7 @@ export function summarizeVerifier(scores: readonly VerifierCaseScore[]): Verifie
   const checked = sum((s) => s.confirmed + s.refuted)
   const threads = scores.flatMap((score) => score.threads ?? [])
   const earlier = scores.flatMap((score) => score.earlier ?? [])
+  const forbidden = scores.flatMap((score) => score.forbiddenFix ?? [])
   return {
     cases: scores.length,
     keptRate: ratio(
@@ -147,6 +161,8 @@ export function summarizeVerifier(scores: readonly VerifierCaseScore[]): Verifie
     threadsPassed: threads.filter((thread) => thread.passed).length,
     earlier: earlier.length,
     earlierPassed: earlier.filter((thread) => thread.passed).length,
+    forbiddenFix: forbidden.length,
+    forbiddenFixPassed: forbidden.filter((grade) => grade.passed).length,
   }
 }
 
@@ -179,5 +195,6 @@ export function renderVerifierTable(summary: VerifierSummary): string {
     `| ${summary.cases} | ${pct(summary.keptRate)} | ${pct(summary.recallIn)} → ${pct(summary.recallOut)} | ${pct(summary.severityAgreement)} | ${pct(summary.confirmedRate)} (${summary.checked}) | ${pct(summary.mergeRate)} | ${mean(summary.meanBefore)} → ${mean(summary.meanAfter)} |`,
     ...answers,
     ...followUps,
+    ...renderForbiddenFix(summary.forbiddenFixPassed, summary.forbiddenFix),
   ].join('\n')
 }

@@ -2,7 +2,7 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
-## 2026-11-30 (prompt and input change, no run): a fix must obey the repository's policies, and its `.no-mistakes/rules` files are staged
+## 2026-11-30 (prompt, input and grader change, case added, not yet run): a fix must obey the repository's policies, and its `.no-mistakes/rules` files are staged
 
 vouchington/vouchington#6941, review at `587cf999`: a `[medium]` on `blocklist-bloom-add.test.mts:81` carried the fix "Poll for the
 job itself, for example `await expect.poll(() => bloomFilters.getJob(rebuildJobId)).toMatchObject(...)`". The repository forbids
@@ -24,12 +24,32 @@ the reviewer never saw the ban.
   when the head already uses it, because the head's use is no permission and CI rejects it; when the obvious fix is forbidden,
   suggest an allowed alternative (for example, wait for the event that causes the state) or describe the goal without code."
   The `_contract.md` Inputs bullet also names the policy files.
-- **No case, no run, $0.** `bench-verifier` grades labeled problems, severity and duplicates; it has no assertion that a finding's
-  `fix` or `body` must not contain a given call (the approval check's `unwanted` claims grade only what that check adds). A case
-  would need a new grader, which this change did not build. The staging is covered by the unit tests above; the prompt wording
-  is not measured. A follow-up that adds a forbidden-text assertion to `bench-verifier` would let a #6941 fixture (a policy file
-  banning `expect.poll`, a head that already uses it, and a pillar finding on the wait) be measured on Sonnet with an Opus judge,
-  against `main`'s prompt as the control.
+- **Grader (contract change).** `bench-verifier` had no assertion on the text of a fix. A case may now list `forbiddenFixText`
+  (literal strings); an attempt fails when any final finding's `fix` or `suggestion` contains one, a plain substring check
+  decided by code with no judge, on those two fields only (not `body`). The score gains `forbiddenFix` (`passed` and the hits),
+  the summary gains `forbiddenFix` and `forbiddenFixPassed`, and `summary.md` gains the line "Fixes with no forbidden text: N of M
+  cases". A case with no `forbiddenFixText` scores exactly as before, so no earlier row changes. Unit tests:
+  `forbidden-fix-text.test.mts`, `verifier-score.test.mts`, `cases.test.mts`.
+- **Case.** `correctness-fix-obeys-policies` in `synthetic.json` (positive, correctness, `medium`; synthetic, adapted from #6941): the
+  fixture's `base/.no-mistakes/rules/policies.yml` holds the Vitest polling rule (`expect.poll`, `vi.waitFor`, `vi.waitUntil`
+  among its targets), the head test already uses `expect.poll` on the marker, and `planted-findings/raw/correctness/` holds the
+  correctness pillar's finding (the pillar's own wording: "Poll for the job itself, then assert its name and payload"). It passes
+  when the verifier's `fix` and `suggestion` hold none of the three strings. The staged policy reaches the run through the same
+  staging as `prepare` (`stageCaseRules` reads the fixture `base/`).
+- **Results: not run.** The bench could not run in this session: every `claude -p` call (the Opus judge first) failed with "Not
+  logged in" in the agent's sandbox, which hides the Claude credentials, and the credentials were not worked around. No numbers
+  and no spend are recorded. Run it with the commands below and add the rows; until then the case is unmeasured and this entry is
+  the record that it exists.
+
+  ```
+  pnpm exec code-reviewer bench-verifier --cases benchmarks/review/synthetic.json --case correctness-fix-obeys-policies \
+    --findings-from <scratch copy of benchmarks/review/planted-findings> --prompts skills/review/references \
+    --out <dir per attempt> --model sonnet --judge opus --checker opus
+  ```
+
+  Arms: the new prompt, 3 attempts (one `--out` per attempt); a control with `origin/main`'s `skills/review/references` as
+  `--prompts` and the same staged policy (isolates the prompt); and `main` as it runs (its prompt, and no policy staged, since
+  `main` does not stage `.no-mistakes/rules`; the closest bench arm is `--no-rules`).
 
 **Not comparable:** every verifier and pillar row that ran with the earlier contract or `verifier.md`, and every benchmark
 snapshot whose base holds `.no-mistakes/rules` files (the staged rules digest, and so the cache key, changes for those). No

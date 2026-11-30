@@ -210,6 +210,23 @@ describe('expectedRules', () => {
   })
 })
 
+describe('forbiddenFixText', () => {
+  it('is kept when listed and absent otherwise', () => {
+    const [listed, plain] = parseEvalCases([
+      positive({ forbiddenFixText: ['expect.poll'] }),
+      positive({ id: 'p2' }),
+    ])
+    expect(listed?.forbiddenFixText).toEqual(['expect.poll'])
+    expect(plain).not.toHaveProperty('forbiddenFixText')
+  })
+
+  it('rejects an empty list', () => {
+    expect(message([positive({ forbiddenFixText: [] })])).toBe(
+      'cases[0]: forbiddenFixText must be a non-empty array',
+    )
+  })
+})
+
 describe('casesForPillar', () => {
   it('keeps positives for the pillar and every negative', () => {
     const cases = parseEvalCases([
