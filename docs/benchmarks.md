@@ -72,7 +72,7 @@ reverts and regression fixes, and keep negatives at roughly a third of the set.
 ### Rule sources
 
 Every run stages rule sources into `.review/rules/` with the same code `prepare` uses: the
-fixture's `base/` instructions and skills (a mined case's head, since its base is not exported),
+fixture's `base/` instructions, skills and `.no-mistakes/rules` policy files (a mined case's head, since its base is not exported),
 and fixture dependencies and consumers from `repos/`. Shared rules are never staged. The pillar
 prompt points at `rules/INDEX.md`. `--no-rules` stages nothing, for control runs that check a case
 needs its rule source to be caught. The rules digest is part of the cache key.
@@ -475,6 +475,14 @@ survives. The result is `answers` in the raw file and a line in `summary.md`. A 
 and no pillar result is verified alone, like a `congruence` case. A thread that already holds a
 reply from the reviewer never reaches the prompt (`answerableThreads`), and a case file lists
 notes after that filter, so a unit test covers it, not a case.
+
+A case may list `forbiddenFixText`: literal strings (a call the repository's own policies forbid, written as a
+call form such as `expect.poll(` so a fix that names it to warn against it passes) that no final finding's `fix` or `suggestion` may contain. The check is a plain substring
+match on those two fields, not on `body` or `title`, decided by code with no judge. The score records
+`forbiddenFix` (`passed` and each hit with its finding, field and string), and `summary.md` reports
+"Fixes with no forbidden text: N of M cases". An attempt that scores 0 of 1 recommended a forbidden call.
+Stage the policy files the fix must obey in the fixture's `base/.no-mistakes/rules/`, so the run sees them
+under `rules/INDEX.md`. One `--out` directory holds one attempt, so run the case once per directory for several.
 
 The verifier may add findings of its own, with an empty `sources` array. A correct addition is a
 win, so findings are graded on whether they are right rather than counted:

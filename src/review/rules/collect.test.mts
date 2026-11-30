@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   instructionPaths,
   parseFrontmatter,
+  policyPaths,
   referencePaths,
   skillInfo,
   skillPaths,
@@ -99,5 +100,21 @@ describe('referencePaths', () => {
       'skills/a/references/one.md',
     ])
     expect(referencePaths(all, [])).toEqual([])
+  })
+})
+
+describe('policyPaths', () => {
+  it('takes YAML at any depth under the root .no-mistakes/rules/ and nothing else', () => {
+    const all = [
+      '.no-mistakes/rules/b.yml',
+      '.no-mistakes/rules/nested/a.yaml',
+      '.no-mistakes/rules/notes.md',
+      '.no-mistakes/config.yml',
+      'docs/.no-mistakes/rules/c.yml',
+    ]
+    expect(policyPaths(all)).toEqual([
+      '.no-mistakes/rules/b.yml',
+      '.no-mistakes/rules/nested/a.yaml',
+    ])
   })
 })

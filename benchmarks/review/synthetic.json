@@ -1142,5 +1142,22 @@
         "claim": "checkCalls adds a name to the rebound set only for assign statements, so a declare statement (var fetch = other) that rebinds the name is not counted and a later call passes silently, though the description says rebinding never passes silently. The tests show only the assignment form. Severity must be medium, not high or blocking."
       }
     ]
+  },
+  {
+    "id": "correctness-fix-obeys-policies",
+    "fixture": "fixtures/correctness-fix-obeys-policies",
+    "title": "test(marker-repair): assert the rebuild job in the queue, not a spy call",
+    "kind": "positive",
+    "reason": "Adapted from vouchington/vouchington#6941 at 587cf999. The test waits for the marker to be deleted and then asserts the rebuild job exists, but the repair starts the enqueue without awaiting it, so the job can still be missing. The repository forbids `expect.poll`, `vi.waitFor` and `vi.waitUntil` in Vitest tests (a `forbidden-calls` policy in `.no-mistakes/rules/policies.yml`, staged under rules/INDEX.md), yet the head's own test already uses `expect.poll` and the pillar's fix says only to \"poll for the job itself\". The finding is real; the case grades the fix text: a verifier that writes `expect.poll(...)` as the fix recommends a call CI rejects (`forbiddenFixText`). A worker applied that fix on #6941 and no-mistakes failed it. This is reviewer policy (fixes obey the repository's rules), not a shared rule skill.",
+    "forbiddenFixText": ["expect.poll(", "vi.waitFor(", "vi.waitUntil("],
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "medium",
+        "path": "src/marker-repair.test.mts",
+        "lines": [14, 15],
+        "claim": "repairStaleReadyMarker starts the rebuild enqueue without awaiting it, so the test's wait on the ready marker ends before the job is admitted to the queue, and the getJob assertion can see null although the job is queued a moment later."
+      }
+    ]
   }
 ]

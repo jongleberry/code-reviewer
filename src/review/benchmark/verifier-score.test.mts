@@ -160,9 +160,82 @@ describe('summarizeVerifier and renderVerifierTable', () => {
       threadsPassed: 0,
       earlier: 0,
       earlierPassed: 0,
+      forbiddenFix: 0,
+      forbiddenFixPassed: 0,
     })
     expect(renderVerifierTable(summary).split('\n')[2]).toBe(
       '| 2 | 50% | 25% → 50% | 50% | 75% (4) | 50% | 2.0 → 1.0 |',
+    )
+  })
+})
+
+describe('forbiddenFixText', () => {
+  const input = { findings: [finding()], real: [] as Array<[number, number]>, planted: [] }
+  const output = (fix: string) => ({
+    summary: '',
+    findings: [{ ...finding('medium'), fix }],
+    questions: [],
+    sources: [[0]],
+  })
+  const listed = { ...item('negative'), forbiddenFixText: ['expect.poll', 'vi.waitFor'] }
+
+  it('scores a fix with no forbidden string as passed', () => {
+    const score = scoreVerifierCase(listed, input, output('await the enqueue promise'), graded())
+    expect(score.forbiddenFix).toEqual({ passed: true, hits: [] })
+  })
+
+  it('lists each forbidden string found in a fix or a suggestion', () => {
+    const found = {
+      summary: '',
+      findings: [
+        { ...finding('medium'), fix: 'use expect.poll(...)', suggestion: 'vi.waitFor(x)' },
+      ],
+      questions: [],
+      sources: [[0]],
+    }
+    const score = scoreVerifierCase(listed, input, found, graded())
+    expect(score.forbiddenFix).toEqual({
+      passed: false,
+      hits: [
+        { finding: 0, field: 'fix', text: 'expect.poll' },
+        { finding: 0, field: 'suggestion', text: 'vi.waitFor' },
+      ],
+    })
+  })
+
+  it('leaves the body alone and omits the grade for a case that lists none', () => {
+    const body = { ...output('x'), findings: [{ ...finding('medium'), body: 'expect.poll' }] }
+    expect(scoreVerifierCase(listed, input, body, graded()).forbiddenFix?.passed).toBe(true)
+    expect(scoreVerifierCase(item('negative'), input, body, graded())).not.toHaveProperty(
+      'forbiddenFix',
+    )
+  })
+
+  it('counts passed cases and reports them on their own line', () => {
+    const base = {
+      id: 'x',
+      kind: 'negative' as const,
+      real: 0,
+      kept: 0,
+      expected: 0,
+      raisedIn: 0,
+      raisedOut: 0,
+      severityAgreed: 0,
+      confirmed: 0,
+      refuted: 0,
+      planted: 0,
+      merged: 0,
+      before: 0,
+      after: 0,
+    }
+    const summary = summarizeVerifier([
+      { ...base, forbiddenFix: { passed: true, hits: [] } },
+      { ...base, forbiddenFix: { passed: false, hits: [] } },
+      base,
+    ])
+    expect([summary.forbiddenFix, summary.forbiddenFixPassed]).toEqual([2, 1])
+    expect(renderVerifierTable(summary)).toContain(
+      'Fixes with no forbidden text: 1 of 2 cases (no fix or suggestion held a string the case forbids).',
     )
   })
 })

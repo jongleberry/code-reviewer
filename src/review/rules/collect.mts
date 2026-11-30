@@ -30,6 +30,16 @@ export function skillPaths(all: readonly string[]): string[] {
   return all.filter((path) => SKILL_PATTERNS.some((pattern) => pattern.test(path))).sort()
 }
 
+/** The repository's own no-mistakes policy files: YAML at any depth under `.no-mistakes/rules/`. */
+export function policyPaths(all: readonly string[]): string[] {
+  return all.filter((path) => path.startsWith('.no-mistakes/rules/') && isPolicyPath(path)).sort()
+}
+
+/** Whether a path, bare or under a staged `<dest>/`, is a policy file. */
+export function isPolicyPath(path: string): boolean {
+  return /(?:^|\/)\.no-mistakes\/rules\/.+\.ya?ml$/u.test(path)
+}
+
 /** Markdown files at any depth under `references/` beside each of the given SKILL.md paths. */
 export function referencePaths(all: readonly string[], skills: readonly string[]): string[] {
   const dirs = skills.map((path) => `${path.slice(0, -'SKILL.md'.length)}references/`)
