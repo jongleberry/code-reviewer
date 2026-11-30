@@ -2,6 +2,15 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (default change, no run): `bench-verifier` measures Sonnet, judged by Opus
+
+`bench-verifier` defaulted to `--model opus --judge sonnet`. It now defaults to `--model sonnet --judge opus`, as `bench`
+already did, and `AGENTS.md` says benchmarks measure Sonnet: for cost, and as the minimum a prompt must meet. Live full
+reviews now run the verifier and approval check on Opus in every repository (machine config, 2026-11-29); the benchmark stays
+on Sonnet so a prompt change is not credited to the larger model. The checker stays Opus.
+
+No prompt or grader changed. Earlier `bench-verifier` rows run with the default (Opus verifier, Sonnet judge) are not comparable
+with rows run on the new default; rows that passed `--model` and `--judge` explicitly are unaffected.
 ## 2026-11-29 (prompt change and case added): skill selection checks each changed file on its own
 
 A live review of vouchington/vouchington-infra#658 at `635e7c7` approved a provider bump that also updates a test asserting the

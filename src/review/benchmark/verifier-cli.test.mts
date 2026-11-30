@@ -43,7 +43,7 @@ function harness(exec: VerifierBenchDeps['exec']) {
       JSON.stringify({
         findings: [FINDING],
         judged: {
-          model: 'sonnet',
+          model: 'opus',
           inputs: judgeInputs(CASES[0]?.expected as never, [FINDING] as never),
           assignment: [0],
         },
@@ -129,7 +129,7 @@ describe('runReviewVerifierBenchCli', () => {
     expect(h.logs).toContain('judge design n1')
     const markdown = h.store.get('o/summary.md') as string
     expect(markdown).toContain(
-      'Labels judged by sonnet; other blocking and high findings checked by opus.',
+      'Labels judged by opus; other blocking and high findings checked by opus.',
     )
     expect(markdown).toContain('| 1 | 100% | 100% → 100% | 100% | n/a (0) | 100% | 1.0 → 1.0 |')
     expect(markdown).toContain('- n1: verifier crashed')
@@ -221,10 +221,10 @@ describe('runReviewVerifierBenchCli', () => {
     expect(await callsAfter()).toBe(1)
     expect(await callsAfter()).toBe(1)
     expect(JSON.parse(h.store.get('o/raw/p1.json') as string).graded.added).toEqual([null])
-    expect(await callsAfter(['--model', 'sonnet'])).toBe(2)
-    expect(await callsAfter(['--model', 'sonnet', '--max-turns', '9'])).toBe(3)
+    expect(await callsAfter(['--model', 'opus'])).toBe(2)
+    expect(await callsAfter(['--model', 'opus', '--max-turns', '9'])).toBe(3)
     h.store.set('refs/verifier.md', 'EDITED')
-    expect(await callsAfter(['--model', 'sonnet', '--max-turns', '9'])).toBe(4)
+    expect(await callsAfter(['--model', 'opus', '--max-turns', '9'])).toBe(4)
   })
 
   it('repeats a saved verifier output that has no run inputs', async () => {
@@ -268,7 +268,7 @@ describe('runReviewVerifierBenchCli', () => {
     h.store.set('f/raw/design/p1.json', JSON.stringify({ findings: [FINDING] }))
     await runReviewVerifierBenchCli([...BASE, '--prompts', 'refs', '--case', 'p1'], h.deps)
     expect(exec).toHaveBeenCalledTimes(1)
-    expect(h.store.get('o/summary.md')).toContain('- p1: design findings are not judged by sonnet.')
+    expect(h.store.get('o/summary.md')).toContain('- p1: design findings are not judged by opus.')
   })
 
   it('reports cases with no saved run', async () => {
