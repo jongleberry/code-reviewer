@@ -159,17 +159,25 @@ describe('unpostedReview beside a posted review', () => {
   })
 
   it('keeps only the review that started after the posted one, and drops one with no start time', () => {
-    const rows = [
-      posted('2026-11-22T10:30:00.000Z'),
-      row({ head: 'a'.repeat(39) + '0', startedAt: '2026-11-22T10:00:00.000Z', runDir: '/old' }),
-      row({ head: 'a'.repeat(39) + '1', startedAt: null, runDir: '/undated' }),
-      row(),
-    ]
-    const later = rows.map((each) =>
-      each === rows[3] ? { ...each, startedAt: '2026-11-22T11:00:00.000Z' } : each,
-    )
-    expect(unpostedReview(memoryTracker(later), at)?.sha).toBe(EARLIER_HEAD)
-    expect(unpostedReview(memoryTracker(later.slice(0, 3)), at)).toBeUndefined()
+    const OLD = 'a'.repeat(39) + '0'
+    const UNDATED = 'a'.repeat(39) + '1'
+    const old = row({ head: OLD, startedAt: '2026-11-22T10:00:00.000Z', runDir: '/old' })
+    const undated = row({ head: UNDATED, startedAt: null, runDir: '/undated' })
+    const newer = row({ startedAt: '2026-11-22T11:00:00.000Z' })
+    const runs = {
+      '/old': savedRun({ 'complete.json': JSON.stringify({ headSha: OLD }) }),
+      '/undated': savedRun({ 'complete.json': JSON.stringify({ headSha: UNDATED }) }),
+      [RUN_DIR]: savedRun(),
+    }
+    const lookup = (rows: ReturnType<typeof row>[], after?: string) =>
+      unpostedReview(memoryTracker(rows, runs), after === undefined ? AT : { ...AT, after })
+    const post = posted('2026-11-22T10:30:00.000Z')
+    // Each is a whole, saved review that qualifies when nothing orders it against a posted one.
+    expect(lookup([old])?.sha).toBe(OLD)
+    expect(lookup([undated])?.sha).toBe(UNDATED)
+    // Beside a posted review, only the one that started after it is kept.
+    expect(lookup([post, old, undated, newer], POSTED_HEAD)?.sha).toBe(EARLIER_HEAD)
+    expect(lookup([post, old, undated], POSTED_HEAD)).toBeUndefined()
   })
 
   it('never takes the posted review itself', () => {
