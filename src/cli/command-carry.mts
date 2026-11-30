@@ -63,7 +63,10 @@ async function compareInGit(
 ): Promise<CarryComparison> {
   // The base is the branch's current tip when GitHub's `baseRefOid` went stale after a rebase.
   const compare = async (tree: string) =>
-    diffHeadChanges(env.git, tree, { ...shas, baseSha: await effectiveBase(env.git, tree, pull) })
+    diffHeadChanges(env.git, tree, {
+      ...shas,
+      baseSha: await effectiveBase(env.git, tree, { ...pull, headRefOid: shas.headSha }),
+    })
   const clone = await deps.findClone(clones)(repo)
   if (clone !== undefined) return compare(clone)
   const base = mkdtempSync(join(env.tmp, 'code-reviewer-carry-'))

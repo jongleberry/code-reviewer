@@ -86,8 +86,8 @@ async function search(
 /**
  * The fallback intake when hook-harness is unavailable or reports a gap: open pull requests that
  * request a review, plus ones left in progress (a restart abandoned them), oldest first. A merged
- * pull request that carries the request label is listed too (marked `merged`); no other merged
- * pull request is searched. Whether its merged head already has a review is `listQueueFor`'s check.
+ * pull request is listed too (marked `merged`) when it carries one of the three labels; no
+ * other merged pull request is searched. Whether its merged head already has a review is `listQueueFor`'s check.
  * `labels` is one label set, so callers group repositories that share one.
  */
 export async function listQueue(
@@ -97,18 +97,21 @@ export async function listQueue(
   labels: Pick<LabelNames, 'requested' | 'processing' | 'held'>,
 ): Promise<QueueEntry[]> {
   const scope = scopeQualifier(owner, repos)
-  const [requested, requestedMerged, inProgress, held] = await Promise.all([
-    search(run, scope, labels.requested, 'requested'),
-    search(run, scope, labels.requested, 'requested', true),
-    search(run, scope, labels.processing, 'in-progress'),
-    search(run, scope, labels.held, 'held'),
+  // Each label is searched on open and on merged pull requests: a post-merge review killed after
+  // its claim carries the in-progress or held label, and must be listed again.
+  const both = async (label: string, state: QueueEntry['state']) =>
+    (
+      await Promise.all([search(run, scope, label, state), search(run, scope, label, state, true)])
+    ).flat()
+  const [requested, inProgress, held] = await Promise.all([
+    both(labels.requested, 'requested'),
+    both(labels.processing, 'in-progress'),
+    both(labels.held, 'held'),
   ])
   // A pull request carrying `held` is held whatever else it carries: a person's re-request does not
   // make it claimable, and another machine's hold has no run directory here.
   const key = (entry: QueueEntry) => `${entry.repo}#${entry.pr}`
   const heldKeys = new Set(held.map(key))
-  const rest = [...inProgress, ...requested, ...requestedMerged].filter(
-    (entry) => !heldKeys.has(key(entry)),
-  )
+  const rest = [...inProgress, ...requested].filter((entry) => !heldKeys.has(key(entry)))
   return groupStacks(run, [...rest, ...held])
 }
