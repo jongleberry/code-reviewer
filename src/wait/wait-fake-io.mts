@@ -61,6 +61,8 @@ export type Setup = {
   /** What hook-harness yields, or throws, in order; the poll ends after the last, as at the timeout. */
   calls: Array<HarnessBatch | Error>
   open?: boolean
+  /** The pull request merged: closed, but still reviewable. */
+  merged?: boolean
   /** The author of each root comment id. */
   authors?: Record<number, string>
   stateDir: string
@@ -85,6 +87,7 @@ export function setup(options: Setup) {
   const run: WaitRun = {
     harness,
     isOpen: vi.fn(async () => options.open ?? true),
+    isReviewable: vi.fn(async () => (options.open ?? true) || options.merged === true),
     commentAuthor,
     replies,
   }

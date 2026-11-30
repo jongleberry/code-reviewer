@@ -72,6 +72,22 @@ describe('the real GitHub reads', () => {
     expect(gh).toHaveBeenCalledWith(['api', 'repos/acme/widgets/pulls/4', '--jq', '.state'])
   })
 
+  it('asks whether a pull request is open or merged', async () => {
+    const fake = setup({ calls: [], stateDir: dir })
+    const gh = vi.fn(async (_args: string[]) => 'true\n')
+    fake.deps.runner.mockReturnValue(gh)
+    const run = createWaitRun(fake.deps)
+    expect(await run.isReviewable({ repo: 'acme/widgets', pr: 4 })).toBe(true)
+    expect(gh).toHaveBeenCalledWith([
+      'api',
+      'repos/acme/widgets/pulls/4',
+      '--jq',
+      '.state == "open" or .merged',
+    ])
+    gh.mockResolvedValue('false\n')
+    expect(await run.isReviewable({ repo: 'acme/widgets', pr: 4 })).toBe(false)
+  })
+
   it('reads a closed pull request and a deleted comment', async () => {
     const fake = setup({ calls: [], stateDir: dir })
     fake.deps.runner.mockReturnValue(vi.fn(async () => 'closed\n'))

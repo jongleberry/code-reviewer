@@ -3,9 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 
-vi.mock('../review/benchmark/cli.mts', () => ({
-  runReviewBenchCli: vi.fn(async () => 5),
-}))
+vi.mock('../review/benchmark/cli.mts', () => ({ runReviewBenchCli: vi.fn(async () => 5) }))
 vi.mock('../review/run/review.mts', () => ({
   runReview: vi.fn(async () => ({ ok: true, summary: { claimed: true } })),
 }))
@@ -42,6 +40,7 @@ function fakeIo(overrides: Partial<MockIo> = {}): MockIo {
     standingReviews: vi.fn(async () => []),
     dismissReview: vi.fn(async () => undefined),
     hasApprovalLabel: vi.fn(async () => true),
+    isMerged: vi.fn(async () => false),
     postReview: vi.fn(async (review) => {
       posted.push({
         id: 7 + posted.length,

@@ -95,6 +95,7 @@ function fakeIo(headSha: string, initialReviews: ListedReview[]): MockIo {
     standingReviews: vi.fn(async () => []),
     dismissReview: vi.fn(async () => undefined),
     hasApprovalLabel: vi.fn(async () => false),
+    isMerged: vi.fn(async () => false),
     postReview: vi.fn(async (review) => {
       posted.push({
         id: 10 + posted.length,

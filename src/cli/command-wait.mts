@@ -40,6 +40,10 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
     harness: createHarness(),
     isOpen: async ({ repo, pr }) =>
       (await run(repo)(['api', `repos/${repo}/pulls/${pr}`, '--jq', '.state'])).trim() === 'open',
+    isReviewable: async ({ repo, pr }) =>
+      (
+        await run(repo)(['api', `repos/${repo}/pulls/${pr}`, '--jq', '.state == "open" or .merged'])
+      ).trim() === 'true',
     commentAuthor: async (repo, id) => {
       try {
         const login = (

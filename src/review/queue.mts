@@ -10,6 +10,8 @@ export type QueueEntry = {
   isDraft: boolean
   updatedAt: string
   url: string
+  /** Set on a pull request that already merged: it is reviewed after the fact and blocks nothing. */
+  merged?: true
   /** Set on a `held` entry that this machine's tracker also knows: the run directory of its unposted review of this head. */
   runDir?: string
   /** Set when the pull request is in a stack: the bottom pull request, its place, the stack size. */
@@ -58,8 +60,9 @@ async function search(
   scope: string,
   label: string,
   state: 'requested' | 'in-progress' | 'held',
+  merged = false,
 ): Promise<QueueEntry[]> {
-  const q = `${scope} is:pr is:open label:"${label}" sort:updated-asc`
+  const q = `${scope} is:pr is:${merged ? 'merged' : 'open'} label:"${label}" sort:updated-asc`
   const out = await run(['api', 'graphql', '-f', `query=${QUERY}`, '-f', `q=${q}`])
   const nodes = (JSON.parse(out) as { data: { search: { nodes: Node[] } } }).data.search.nodes
   return nodes.flatMap((node) =>
@@ -74,6 +77,7 @@ async function search(
             isDraft: node.isDraft === true,
             updatedAt: node.updatedAt ?? '',
             url: node.url ?? '',
+            ...(merged ? { merged: true as const } : {}),
           },
         ],
   )
@@ -81,7 +85,9 @@ async function search(
 
 /**
  * The fallback intake when hook-harness is unavailable or reports a gap: open pull requests that
- * request a review, plus ones left in progress (a restart abandoned them), oldest first.
+ * request a review, plus ones left in progress (a restart abandoned them), oldest first. A merged
+ * pull request that carries the request label is listed too (marked `merged`); no other merged
+ * pull request is searched. Whether its merged head already has a review is `listQueueFor`'s check.
  * `labels` is one label set, so callers group repositories that share one.
  */
 export async function listQueue(
@@ -91,8 +97,9 @@ export async function listQueue(
   labels: Pick<LabelNames, 'requested' | 'processing' | 'held'>,
 ): Promise<QueueEntry[]> {
   const scope = scopeQualifier(owner, repos)
-  const [requested, inProgress, held] = await Promise.all([
+  const [requested, requestedMerged, inProgress, held] = await Promise.all([
     search(run, scope, labels.requested, 'requested'),
+    search(run, scope, labels.requested, 'requested', true),
     search(run, scope, labels.processing, 'in-progress'),
     search(run, scope, labels.held, 'held'),
   ])
@@ -100,6 +107,8 @@ export async function listQueue(
   // make it claimable, and another machine's hold has no run directory here.
   const key = (entry: QueueEntry) => `${entry.repo}#${entry.pr}`
   const heldKeys = new Set(held.map(key))
-  const rest = [...inProgress, ...requested].filter((entry) => !heldKeys.has(key(entry)))
+  const rest = [...inProgress, ...requested, ...requestedMerged].filter(
+    (entry) => !heldKeys.has(key(entry)),
+  )
   return groupStacks(run, [...rest, ...held])
 }

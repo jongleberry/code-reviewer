@@ -82,6 +82,18 @@ describe('runCommand posting', () => {
     noTreeLeft()
   })
 
+  it('marks a review of a merged pull request postMerge and releases its labels', async () => {
+    const fake = setup({ merged: true, labels: ['final-review:requested'] })
+    const { code, line } = await run(fake)
+    expect(code).toBe(0)
+    expect(line).toMatchObject({ outcome: 'posted', verdict: 'Approve', postMerge: true })
+    expect(fake.labels).toEqual(['final-review:complete'])
+  })
+
+  it('leaves postMerge false on an open pull request', async () => {
+    expect((await run(setup())).line.postMerge).toBe(false)
+  })
+
   it('does not add a request label that is already there, and claims through review', async () => {
     const fake = setup({ labels: ['final-review:requested'] })
     const { code } = await run(fake)

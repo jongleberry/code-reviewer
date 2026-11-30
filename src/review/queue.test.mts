@@ -38,6 +38,7 @@ describe('listQueue', () => {
           {},
         ])
       }
+      if (qOf(args).includes('is:merged')) return reply([])
       return reply([
         {
           number: 1,
@@ -70,15 +71,17 @@ describe('listQueue', () => {
         url: 'u',
       },
     ])
-    // Three label searches, then one open-pull-request read for the repository that has entries.
-    expect(run).toHaveBeenCalledTimes(4)
+    // Four label searches (the merged one finds nothing), then one open-pull-request read for the repository that has entries.
+    expect(run).toHaveBeenCalledTimes(5)
     expect(run.mock.calls.filter(([args]) => args[1]?.startsWith('repos/a/b/pulls'))).toHaveLength(
       1,
     )
     const qs = run.mock.calls.map(([args]) => qOf(args)).filter((q) => q !== '')
     expect(qs.some((q) => q.includes('label:"final-review:requested"'))).toBe(true)
     expect(qs.some((q) => q.includes('label:"final-review:in-progress"'))).toBe(true)
-    for (const q of qs) expect(q).toContain('org:acme is:pr is:open')
+    for (const q of qs.filter((q) => !q.includes('is:merged'))) {
+      expect(q).toContain('org:acme is:pr is:open')
+    }
   })
 
   it('reports a pull request carrying the held label as held, not requested', async () => {
@@ -86,13 +89,42 @@ describe('listQueue', () => {
     const run = vi.fn(async (args: readonly string[]) => {
       const q = qOf(args)
       if (q.includes('final-review:held')) return reply([node(1)])
-      if (q.includes('final-review:requested')) return reply([node(1), node(2)])
+      if (q.includes('final-review:requested') && !q.includes('is:merged')) {
+        return reply([node(1), node(2)])
+      }
       return reply([])
     })
     const entries = await listQueue(run, 'acme', ['a/b'], DEFAULT_LABELS)
     expect(entries.map(({ pr, state }) => [pr, state])).toEqual([
       [2, 'requested'],
       [1, 'held'],
+    ])
+  })
+
+  it('lists a merged pull request that carries the request label, marked merged', async () => {
+    const run = vi.fn(async (args: readonly string[]) => {
+      const q = qOf(args)
+      if (q.includes('is:merged')) {
+        return reply([{ number: 7, headRefOid: 'm', repository: { nameWithOwner: 'a/b' } }])
+      }
+      return reply([])
+    })
+    const entries = await listQueue(run, 'acme', ['a/b'], DEFAULT_LABELS)
+    expect(entries).toEqual([
+      {
+        repo: 'a/b',
+        pr: 7,
+        headSha: 'm',
+        state: 'requested',
+        isDraft: false,
+        updatedAt: '',
+        url: '',
+        merged: true,
+      },
+    ])
+    const merged = run.mock.calls.map(([args]) => qOf(args)).filter((q) => q.includes('is:merged'))
+    expect(merged).toEqual([
+      'q=repo:a/b is:pr is:merged label:"final-review:requested" sort:updated-asc',
     ])
   })
 

@@ -8,6 +8,8 @@ import type { HarnessEvent } from './harness.mts'
 /** The GitHub reads and the reply run `wait` needs beyond `ReviewDeps`, injected for tests. */
 export type WaitIo = {
   isOpen(pull: PullTarget): Promise<boolean>
+  /** Open, or merged: a merged pull request that carries the request label is still reviewed. */
+  isReviewable(pull: PullTarget): Promise<boolean>
   /** The login of the author of a review comment; undefined when it is gone (deleted, so GitHub answers 404). */
   commentAuthor(repo: string, commentId: number): Promise<string | undefined>
   /** The same run as `code-reviewer replies --post auto`. */
@@ -76,7 +78,7 @@ export const isRequestEvent = (event: HarnessEvent, labels: ReadonlySet<string>)
 
 /**
  * One entry per pull request at its newest head, for the request label events that survive: not
- * this reviewer's own, not an issue, the pull request open, the request label still on it (the
+ * this reviewer's own, not an issue, the pull request open or merged (a closed one is not), the request label still on it (the
  * label is the truth, events replay), and the head not already reviewed, held or in progress
  * (`preflight`, the check `run` makes first).
  */
@@ -98,7 +100,7 @@ export async function handleRequests(
   }
   for (const { pull, headSha } of newest.values()) {
     try {
-      if (!(await ctx.io.isOpen(pull))) {
+      if (!(await ctx.io.isReviewable(pull))) {
         drop(batch, 'closed')
         continue
       }

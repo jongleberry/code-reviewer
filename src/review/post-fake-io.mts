@@ -20,6 +20,7 @@ export function fakeIo(overrides: Partial<MockIo> = {}): MockIo {
     standingReviews: vi.fn(async () => []),
     dismissReview: vi.fn(async () => undefined),
     hasApprovalLabel: vi.fn(async () => false),
+    isMerged: vi.fn(async () => false),
     postReview: vi.fn(async (review) => {
       const id = 100 + posted.length
       const url = `https://example.test/review/${id}`

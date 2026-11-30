@@ -110,8 +110,8 @@ work for the session ([docs/wait.md](../../docs/wait.md)). It prints one JSON li
 It reads each owner's request label from the machine config; pass `--label NAME` for a repository
 that overrides it. Start it again after each exit, with no cursor to pass.
 
-- `requests: [{repo, pr, headSha}]`: one per pull request at its current head, already checked: open,
-  request label present, head not reviewed, held or in progress. Review each as in Step 3.
+- `requests: [{repo, pr, headSha}]`: one per pull request at its current head, already checked: open
+  (or merged: see Post-merge reviews), request label present, head not reviewed, held or in progress. Review each as in Step 3.
 - `attention`: a `replies` run (an author's reply in a thread this reviewer started) that was held
   (10) or failed (12, 13), with its `reason`, `attention` and `applyCommand`. Flag it to the human,
   and do not apply a held result yourself. Applied and no-op runs are only counted in `handled`:
@@ -184,6 +184,21 @@ one win. It exits:
   pull request first.
 
 Anything in `attention` goes to the human even when the review was posted.
+
+### Post-merge reviews
+
+`queue`, `wait` and `run` also take a merged pull request that carries the request label and has no
+review of its merged head (an entry with `merged: true`; a merged pull request without the label is
+never picked up). Review it as any other. The line then has `postMerge: true`, and nothing it finds
+can block the merge, so route it:
+
+- Findings (`findings` counts above zero, or `questions` above zero): send the supervisor session,
+  by its session name and never a socket path, the pull request URL, `reviewUrl` and a one-line
+  summary of `findings` and the verdict, with SendMessage. The supervisor triages; do not fix,
+  revert or open a pull request yourself.
+- No findings (an Approve): only report it with the other results.
+
+A held post-merge review is flagged to the human like any held review.
 
 ## Step 4 - Explain, then ask before posting
 
