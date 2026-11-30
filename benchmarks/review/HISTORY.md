@@ -2,6 +2,47 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-29 (prompt change and case added): skill selection checks each changed file on its own
+
+A live review of vouchington/vouchington-infra#658 at `635e7c7` approved a provider bump that also updates a test asserting the
+exact provider pin (`expect(versions).toContain('version = "= 0.17.0"')`). The rules pillar never saw
+`no-mistakes-rules:testing-rules`, which says "SHOULD NOT assert what a dependency owns (its messages, markup, call order, exact
+versions or pins); assert your own outcome.": the selection step (Sonnet) chose `dependency-rules`, `infra-rules` and
+`dependabot` only, though the changed-file index listed the test.
+
+- **Prompt.** `buildSelectionPrompt` gains one line after "Pick every skill whose description matches…": "Check each changed
+  file on its own: a file that matches a skill selects it even when the change is mostly about something else, such as a test
+  edited in a dependency bump."
+- **Case.** `vouchington-infra-658` in `cases.json`, positive, `expectedSkills: ["no-mistakes-rules:testing-rules"]`, one
+  expected `low` rules finding at the assertion.
+- **Bench.** `bench-selection` now runs the select step on Sonnet by default (it ran the default plan's Haiku); `--model`
+  picks another.
+
+Measured, Sonnet, the live run's exact selection input (title, `diff/INDEX.md`, the diff excerpt, the 67 installed skills,
+the built-in targets) replayed through `selectSkills`:
+
+| Prompt | testing-rules selected                                        | Cost  |
+| ------ | ------------------------------------------------------------- | ----- |
+| Before | 10 of 15 (the 5 misses chose the live run's set, or a subset) | $0.40 |
+| After  | 15 of 15                                                      | $0.95 |
+
+After, it also selected `no-mistakes-rules:typescript-rules` and `ratchet-code:typescript-authoring` in 12 of 15 (the test is
+`.mts`), and `ratchet-github:dependabot` in 0 of 15 (before: 11 of 15). `bench-selection --case vouchington-infra-658
+--attempts 5` on the after prompt: 5 of 5, $0.35. A synthetic fixture of the same shape passed 8 of 8 on the before prompt, so
+it was not kept.
+
+Tagged suite, `bench-selection --cases cases.json --cases synthetic.json --attempts 1 --model sonnet` (31 cases, before the
+new case was added to `cases.json`):
+
+| Prompt | Hits                                                                        | Unwanted | Targets  | Mean selected | Cost  |
+| ------ | --------------------------------------------------------------------------- | -------- | -------- | ------------- | ----- |
+| Before | 29 of 31 (missed `no-mistakes-4057-d2fd340`, `congruence-missing-real-run`) | 0 of 10  | 18 of 20 | 7.6           | $4.76 |
+| After  | 29 of 31 (missed `vouchington-6282`, `congruence-missing-real-run`)         | 0 of 10  | 18 of 20 | 8.1           | $4.85 |
+
+One attempt per case, so a single changed miss is within noise. **Not comparable:** every earlier `bench-selection` row (Haiku,
+and the earlier prompt). Pillar, verifier and approval-check prompts are unchanged; `step-argv.json`'s two selection prompt
+hashes changed.
+
 ## 2026-11-29 (prompt change, no run): the approval check states the verifier's two CI rules
 
 no-mistakes #5011 at `a83ae79e` got a posted Comment with one `high`, "Rewritten `Positions` imports are out of rustfmt
