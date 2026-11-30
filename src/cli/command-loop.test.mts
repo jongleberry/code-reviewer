@@ -73,6 +73,22 @@ describe('runLoopCommand', () => {
     expect(reviewStatus).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps a merged pull request whose review read fails, and every other entry', async () => {
+    const { deps } = fakeDeps()
+    vi.mocked(listQueue).mockResolvedValueOnce([
+      { repo: 'acme/a', pr: 1 },
+      { repo: 'acme/a', pr: 2, merged: true },
+      { repo: 'acme/a', pr: 3, merged: true },
+    ] as never)
+    vi.mocked(reviewStatus)
+      .mockRejectedValueOnce(new Error('HTTP 502'))
+      .mockResolvedValueOnce({ current: true } as never)
+    await expect(runLoopCommand('queue', { owner: 'acme' }, target, deps)).resolves.toEqual([
+      { repo: 'acme/a', pr: 1 },
+      { repo: 'acme/a', pr: 2, merged: true },
+    ])
+  })
+
   it('passes the repo name to the runner for a single repo', async () => {
     const { deps, run, runner } = fakeDeps()
     await runLoopCommand('queue', { repo: ['acme/a'] }, target, deps)
