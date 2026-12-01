@@ -60,6 +60,8 @@ export async function handleComments(
           events: 0,
           tries: 0,
         }
+        // A reply in a thread not yet checked puts the whole group back through the checks.
+        if (!group.roots.has(comment.in_reply_to_id)) group.vetted = false
         group.roots.add(comment.in_reply_to_id)
         group.events += 1
         groups.set(key(pull), group)
@@ -69,10 +71,10 @@ export async function handleComments(
   for (const [id, group] of groups) {
     const { pull, events: count } = group
     try {
-      const why = await skipReason(pull, group.roots, ctx)
+      const why = await skipReason(pull, group, ctx)
       if (why === IN_PROGRESS) {
         if (group.tries + 1 >= MAX_BUSY_POLLS) drop(batch, 'in progress too long', count)
-        else ctx.pending.set(id, { ...group, tries: group.tries + 1 })
+        else ctx.pending.set(id, { ...group, tries: group.tries + 1, vetted: true })
         continue
       }
       if (why !== undefined) {
@@ -103,6 +105,26 @@ export async function handleComments(
 /** Why the replies run is not worth making for this pull request; undefined when it is. */
 async function skipReason(
   pull: PullTarget,
+  group: PendingReplies,
+  ctx: HandleContext,
+): Promise<string | undefined> {
+  // A group that already passed these checks and waits on the in-progress label re-reads only the
+  // labels: the thread's author, the open state and the earlier review do not change while it waits.
+  if (group.vetted !== true) {
+    const why = await threadReason(pull, group.roots, ctx)
+    if (why !== undefined) return why
+  }
+  const names = await labelsFor(ctx.deps, pull.repo)
+  const labels = await ctx.deps.createLabelIo(pull).labels()
+  if (labels.includes(names.requested) || labels.includes(names.held)) {
+    return 'request or held label'
+  }
+  return labels.includes(names.processing) ? IN_PROGRESS : undefined
+}
+
+/** Why the thread, the pull request or its earlier review rules the replies run out; undefined when none does. */
+async function threadReason(
+  pull: PullTarget,
   roots: ReadonlySet<number>,
   ctx: HandleContext,
 ): Promise<string | undefined> {
@@ -119,10 +141,5 @@ async function skipReason(
   if ((await reviewStatus(ctx.deps.createIo(pull))).reviewedSha === null) {
     return 'no review by this reviewer'
   }
-  const names = await labelsFor(ctx.deps, pull.repo)
-  const labels = await ctx.deps.createLabelIo(pull).labels()
-  if (labels.includes(names.requested) || labels.includes(names.held)) {
-    return 'request or held label'
-  }
-  return labels.includes(names.processing) ? IN_PROGRESS : undefined
+  return undefined
 }

@@ -14,6 +14,7 @@ import {
 } from '../review/index.mts'
 import { createGhAnswerIo, type AnswerIo } from '../review/answers-post.mts'
 import { rememberTrusted, type SharedReads } from '../review/shared-reads.mts'
+import type { ReviewFile } from '../review-payload/index.mts'
 import type { Exec } from '../review/benchmark/exec.mts'
 import { createTrackerIo } from '../tracker/io.mts'
 import type { TrackerIo } from '../tracker/types.mts'
@@ -113,9 +114,11 @@ export function createDefaultDeps(
   // The reviewer's identity and a pull request's author do not change while the process runs, so
   // each is looked up once. A lookup that found nobody is not kept: the next read tries again.
   const authors = new Map<string, Promise<string | undefined>>()
+  const files = new Map<string, Promise<ReviewFile[]>>()
   const trustedOnce = rememberTrusted(identity, () => resolved().mode === 'gh')
   const sharedFor = (target: PullTarget): SharedReads => ({
     authors,
+    files,
     trustedAuthors: () => trustedOnce(forTarget(target)),
   })
   const forTarget = (target: PullTarget) => {

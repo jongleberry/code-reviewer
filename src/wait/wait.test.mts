@@ -367,6 +367,18 @@ describe('wait: custom labels, attention lines and busy pull requests', () => {
     expect(out).toMatchObject({ outcome: 'timeout', handled: { applied: 0, noop: 1 }, dropped: {} })
   })
 
+  it('re-reads only the labels of a reply that waits, and checks a new thread in full', async () => {
+    const fake = start({
+      ...mine,
+      calls: [result([commentEvent(4, 100)]), result([]), result([commentEvent(4, 200)])],
+    })
+    fake.labelIo.labels.mockResolvedValue(['final-review:in-progress'])
+    await fake.go()
+    expect(fake.labelIo.labels).toHaveBeenCalledTimes(3)
+    // The empty poll adds no author read; the poll with a new root checks the group again.
+    expect(fake.commentAuthor).toHaveBeenCalledTimes(2)
+  })
+
   it('stops waiting for an in-progress pull request after a bounded number of polls', async () => {
     const polls = Array.from({ length: MAX_BUSY_POLLS }, (_, index) =>
       result(index === 0 ? [commentEvent(4)] : []),

@@ -1,3 +1,4 @@
+import type { ReviewFile } from '../review-payload/index.mts'
 import type { RunTextCommand } from '../gh-cli/index.mts'
 import { resolveTrustedAuthors, type TrustedAuthors } from './trust.mts'
 
@@ -9,6 +10,8 @@ export type SharedReads = {
   trustedAuthors?: () => Promise<TrustedAuthors>
   /** Pull request authors by `repo#pr`, filled as they are read. */
   authors?: Map<string, Promise<string | undefined>>
+  /** The changed files by `repo#pr@head`; a head's file list never changes. */
+  files?: Map<string, Promise<ReviewFile[]>>
 }
 
 /**
@@ -30,20 +33,19 @@ export function rememberTrusted(
   }
 }
 
-/** The pull request author through `shared`'s memory when it has one; a failed read is not kept. */
-export async function rememberedAuthor(
-  shared: SharedReads,
+/** A read through `memory` when there is one; a failed read is not kept. */
+export async function remembered<T>(
+  memory: Map<string, Promise<T>> | undefined,
   key: string,
-  read: () => Promise<string | undefined>,
-): Promise<string | undefined> {
-  const { authors } = shared
-  if (authors === undefined) return read()
-  const known = authors.get(key) ?? read()
-  authors.set(key, known)
+  read: () => Promise<T>,
+): Promise<T> {
+  if (memory === undefined) return read()
+  const known = memory.get(key) ?? read()
+  memory.set(key, known)
   try {
     return await known
   } catch (error) {
-    authors.delete(key)
+    memory.delete(key)
     throw error
   }
 }

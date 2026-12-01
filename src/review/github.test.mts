@@ -89,6 +89,32 @@ describe('createGhReviewIo', () => {
     expect(calls[0]).toEqual(['api', '--paginate', 'repos/acme/widgets/pulls/7/files?per_page=100'])
   })
 
+  it('reads the file list once per head when a memory is shared, and again for another head', async () => {
+    const calls: string[][] = []
+    const run = vi.fn(async (args: string[]) => {
+      calls.push(args)
+      return '[{"filename":"a.ts"}]'
+    })
+    const files = new Map()
+    const one = createGhReviewIo(target, run, undefined, undefined, { files })
+    const two = createGhReviewIo(target, run, undefined, undefined, { files })
+    await one.listFiles('a'.repeat(40))
+    await two.listFiles('a'.repeat(40))
+    expect(calls).toHaveLength(1)
+    await two.listFiles('b'.repeat(40))
+    await two.listFiles()
+    await two.listFiles()
+    expect(calls).toHaveLength(4)
+  })
+
+  it('does not keep a failed file list read', async () => {
+    const run = vi.fn(async () => '[]')
+    run.mockRejectedValueOnce(new Error('boom'))
+    const io = createGhReviewIo(target, run, undefined, undefined, { files: new Map() })
+    await expect(io.listFiles('a'.repeat(40))).rejects.toThrow('boom')
+    await expect(io.listFiles('a'.repeat(40))).resolves.toEqual([])
+  })
+
   it('lists reviews with authors decoded from json lines', async () => {
     const { io, calls } = setup([
       '{"id":1,"url":"https://example.test/1","body":"one\\ntwo","author":"bot"}\n\n  {"id":2,"url":"https://example.test/2","body":"three","author":null}  \n',
@@ -239,6 +265,6 @@ describe('createGhReviewIo', () => {
   })
 
   it('defaults to the gh runner', () => {
-    expect(createGhReviewIo(target)).toHaveProperty('headSha')
+    expect(createGhReviewIo(target, vi.fn())).toHaveProperty('headSha')
   })
 })

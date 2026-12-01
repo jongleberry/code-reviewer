@@ -39,6 +39,8 @@ export type PendingReplies = {
   events: number
   /** Polls it has waited so far. */
   tries: number
+  /** The thread, open state and earlier review were checked; only the labels are read again. */
+  vetted?: boolean
 }
 
 export type HandleContext = {

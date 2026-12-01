@@ -67,6 +67,17 @@ describe('postReviews confirmation', () => {
     })
   })
 
+  it('uses a baseline the caller just read instead of listing the reviews first', async () => {
+    const earlier = listed(5, first().body)
+    const { io, mocks } = pull([earlier])
+    const known = { trusted: new Set(['bot']), known: new Set([5]) }
+    const result = await postReviews(io, [first()], retrier().value, known)
+    expect(result.confirmed).toEqual([{ id: 101, url: 'https://example.test/review/101' }])
+    // Only the read-back listed the reviews; there was no snapshot read before the post.
+    expect(mocks.listReviews).toHaveBeenCalledTimes(1)
+    expect(mocks.trustedAuthors).not.toHaveBeenCalled()
+  })
+
   it('confirms each part of a split review', async () => {
     const { io } = pull()
     const result = await postReviews(io, [first(), second()], retrier().value)

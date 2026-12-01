@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { runGh, type RunTextCommand } from '../gh-cli/index.mts'
+import type { RunTextCommand } from '../gh-cli/index.mts'
 import {
   parseReviewFilesJson,
   type ReviewFile,
@@ -12,7 +12,7 @@ import { createGhLabelIo } from './labels.mts'
 import { DEFAULT_LABELS } from './settings.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 import { createPullView } from './pull-view.mts'
-import { rememberedAuthor, type SharedReads } from './shared-reads.mts'
+import { remembered, type SharedReads } from './shared-reads.mts'
 import { resolveTrustedAuthors, type TrustedAuthors } from './trust.mts'
 
 /** GitHub refused the request (HTTP 422), so it created nothing. */
@@ -40,7 +40,8 @@ export type ReviewIo = {
   headSha(): Promise<string>
   /** The pull request's unified diff against its base. */
   diff(): Promise<string>
-  listFiles(): Promise<ReviewFile[]>
+  /** The changed files; given the head just verified, one read serves every `ReviewIo` that shares the memory. */
+  listFiles(head?: string): Promise<ReviewFile[]>
   /** Reviews with their id, link, body and author login, oldest first. */
   listReviews(): Promise<ListedReview[]>
   /** Reviews that still request changes or approve, with their author logins, oldest first. */
@@ -69,7 +70,7 @@ function lines(text: string): string[] {
 /** Builds `ReviewIo` on top of the authenticated `gh` CLI. */
 export function createGhReviewIo(
   target: PullTarget,
-  run: RunTextCommand = runGh,
+  run: RunTextCommand,
   identity: () => Promise<string | undefined> = async () => undefined,
   approvalLabel: () => Promise<string> = async () => DEFAULT_LABELS.approval,
   shared: SharedReads = {},
@@ -85,8 +86,12 @@ export function createGhReviewIo(
     async diff() {
       return run(['pr', 'diff', String(pr), '-R', repo, '--color', 'never'])
     },
-    async listFiles() {
-      return parseReviewFilesJson(await run(['api', '--paginate', `${pull}/files?per_page=100`]))
+    async listFiles(head) {
+      const read = async () =>
+        parseReviewFilesJson(await run(['api', '--paginate', `${pull}/files?per_page=100`]))
+      return head === undefined
+        ? read()
+        : remembered(shared.files, `${repo.toLowerCase()}#${pr}@${head}`, read)
     },
     async listReviews() {
       const out = await run([
@@ -119,7 +124,7 @@ export function createGhReviewIo(
       ])
     },
     async pullAuthor() {
-      return rememberedAuthor(shared, `${repo.toLowerCase()}#${pr}`, async () => {
+      return remembered(shared.authors, `${repo.toLowerCase()}#${pr}`, async () => {
         const out = (await run(['api', pull, '-q', '.user.login'])).trim()
         return out === '' ? undefined : out
       })
