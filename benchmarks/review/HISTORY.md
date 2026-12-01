@@ -8,12 +8,17 @@ vouchington/vouchington#7008 (closes #6920, head `ba5f871`, base `e1aa100`, the 
 `/md/posts/:idOrSlug` and `/md/topics/:idOrSlug` routes onto `@services/entity-references` and deletes the Valkey caches
 `users_lookup`, `posts_lookup`, `topics_lookup` and `urls_lookup` with `entity-cache/lookups.mts` and `topic-lookups.mts`.
 jongs-reviewer-bot approved that head with one `low` finding (lockfile churn) and a suggestion to split an import move. The owner
-caught what it missed: every request that carries a slug now runs an uncached PostgreSQL query where it hit Valkey before, a
-new round trip on a hot public read path. The description gave the reason away (the author could not measure that the caches
-paid off). The existing by-id-or-slug caches in `backend/services/entity-fetch/get.mts` (`getPostByAnyCachedBatch`,
-`getTopicByAnyWithRedirectCached`, `getUserPublicByAnyCachedBatch`, `getUrlByAnyCached`, `getUrlHostnameByAnyCached`) were left
-untouched and fit; the `/md` routes return the whole entity anyway, so on a cache hit they could read the id from the cached
-row with no lookup query. All paths and names were verified at the pinned head. The pull request has a later commit
+caught what it missed: every request that carries a post, topic or URL slug now runs an uncached PostgreSQL query where it hit
+Valkey before, a new round trip on a hot public read path. The description gave the reason away (the author could not measure
+that the caches paid off). The existing by-id-or-slug caches in `backend/services/entity-fetch/get.mts`
+(`getPostByAnyCachedBatch`, `getTopicByAnyWithRedirectCached`, `getUrlByAnyCached`) were left untouched and are where a cached
+lookup can start; the `/md` routes return the whole entity anyway, so on a cache hit they could read the id from the cached
+row with no lookup query. All paths and names were verified at the pinned head. Two limits came from the PR 303 review and
+were checked at the head: the new topic resolver (`topics/resolve-references.mts`) also matches names and derived slugs, so a
+UUID-or-slug getter is not a straight swap and the claim says "where their semantics match"; and the removed
+`getUserIdByAnyCached` ran an active-user query after every lookup, so users add no query and are out of the claim (the
+`users_lookup` cache is deleted but not part of the miss). Severity stays `medium`: posts, topics and URLs on public read
+paths still carry the regression. The pull request has a later commit
 (`01fd550`); the case pins the approved head.
 
 - **Case.** Positive, expected pillar `design`, one `medium` finding anchored on the changed call site
