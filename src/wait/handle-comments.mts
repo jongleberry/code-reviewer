@@ -108,15 +108,11 @@ async function skipReason(
   group: PendingReplies,
   ctx: HandleContext,
 ): Promise<string | undefined> {
-  // A group that already passed these checks and waits on the in-progress label re-reads the open
-  // state (the review being made can merge or close the pull request) and the labels. The thread's
-  // author and the earlier review do not change while it waits.
-  if (group.vetted === true) {
-    if (!(await ctx.io.isOpen(pull))) return 'closed'
-  } else {
-    const why = await threadReason(pull, group.roots, ctx)
-    if (why !== undefined) return why
-  }
+  // A group that already passed these checks and waits on the in-progress label skips only the
+  // earlier-review read, which cannot change while it waits. The root comment (it can be deleted)
+  // and the open state (the review being made can merge or close the pull request) are read again.
+  const why = await threadReason(pull, group.roots, ctx, group.vetted === true)
+  if (why !== undefined) return why
   const names = await labelsFor(ctx.deps, pull.repo)
   const labels = await ctx.deps.createLabelIo(pull).labels()
   if (labels.includes(names.requested) || labels.includes(names.held)) {
@@ -130,6 +126,7 @@ async function threadReason(
   pull: PullTarget,
   roots: ReadonlySet<number>,
   ctx: HandleContext,
+  vetted: boolean,
 ): Promise<string | undefined> {
   let mine = false
   let live = 0
@@ -141,6 +138,7 @@ async function threadReason(
   }
   if (!mine) return live === 0 ? 'gone' : 'not a thread this reviewer started'
   if (!(await ctx.io.isOpen(pull))) return 'closed'
+  if (vetted) return undefined
   if ((await reviewStatus(ctx.deps.createIo(pull))).reviewedSha === null) {
     return 'no review by this reviewer'
   }

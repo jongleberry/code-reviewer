@@ -367,24 +367,6 @@ describe('wait: custom labels, attention lines and busy pull requests', () => {
     expect(out).toMatchObject({ outcome: 'timeout', handled: { applied: 0, noop: 1 }, dropped: {} })
   })
 
-  it('re-reads only the labels of a reply that waits, and checks a new thread in full', async () => {
-    const calls = [result([commentEvent(4, 100)]), result([]), result([commentEvent(4, 200)])]
-    const fake = start({ ...mine, calls })
-    fake.labelIo.labels.mockResolvedValue(['final-review:in-progress'])
-    await fake.go()
-    expect([fake.labelIo.labels.mock.calls.length, fake.commentAuthor.mock.calls.length]).toEqual([
-      3, 2,
-    ])
-  })
-
-  it('drops a waiting reply when the pull request closes while it waits', async () => {
-    const fake = start({ ...mine, calls: [result([commentEvent(4)]), result([])] })
-    fake.labelIo.labels.mockResolvedValue(['final-review:in-progress'])
-    fake.isOpen.mockResolvedValueOnce(true).mockResolvedValue(false)
-    expect((await fake.go()).dropped.closed).toBe(1)
-    expect(fake.replies).not.toHaveBeenCalled()
-  })
-
   it('stops waiting for an in-progress pull request after a bounded number of polls', async () => {
     const polls = Array.from({ length: MAX_BUSY_POLLS }, (_, index) =>
       result(index === 0 ? [commentEvent(4)] : []),

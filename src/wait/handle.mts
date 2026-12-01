@@ -39,7 +39,7 @@ export type PendingReplies = {
   events: number
   /** Polls it has waited so far. */
   tries: number
-  /** The thread, open state and earlier review were checked; only the labels are read again. */
+  /** The earlier review was checked; the root comment, the open state and the labels are read again. */
   vetted?: boolean
 }
 

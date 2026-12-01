@@ -83,7 +83,9 @@ export function setup(options: Setup) {
     }
   })
   const replies = vi.fn(async () => line({ exitCode: 11 }))
-  const commentAuthor = vi.fn(async (_repo: string, id: number) => options.authors?.[id] ?? APP)
+  const commentAuthor = vi.fn(
+    async (_repo: string, id: number): Promise<string | undefined> => options.authors?.[id] ?? APP,
+  )
   const isOpen = vi.fn(async (_pull: PullTarget) => options.open ?? true)
   const run: WaitRun = {
     harness,
