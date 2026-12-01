@@ -52,6 +52,15 @@ purpose or outcome the change fails, which the contract rates.
 
 ## Method
 
+**First, open the code the diff depends on.** The diff shows what changed, not what it relies on, and a
+defect often sits in a file it does not show. Before you write a finding or conclude there is none,
+run `Grep` or `Glob` for the name of what the change touches, then `Read` its definition outside
+`.review/`. Open at least two such files: the index, constraint, or schema a changed query or
+migration relies on; the existing helper, cache, or service the change replaces, bypasses, or
+deletes; the config, fixture, or seed a changed test, gate, or check runs against. Then name each
+file you read and what it showed.
+
+
 Hunt for defects first, then judge tests. For each changed function, ask:
 
 - **Identity and keys**: are values compared, hashed, locked, or cached in a normalized form

@@ -26,6 +26,15 @@ or `low`.
 
 ## Method
 
+**First, open the code the diff depends on.** The diff shows what changed, not what it relies on, and a
+defect often sits in a file it does not show. Before you write a finding or conclude there is none,
+run `Grep` or `Glob` for the name of what the change touches, then `Read` its definition outside
+`.review/`. Open at least two such files: the index, constraint, or schema a changed query or
+migration relies on; the existing helper, cache, or service the change replaces, bypasses, or
+deletes; the config, fixture, or seed a changed test, gate, or check runs against. Then name each
+file you read and what it showed.
+
+
 Start the first finding (or, if there are none, your reasoning) with the one-sentence intent.
 Every alternative you propose must name real code in the repository.
 
