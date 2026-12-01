@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
+import { resolveModelPlan } from '../models.mts'
 import { runPillars, type PillarsInput } from './pillars.mts'
 
 const dirs: string[] = []
@@ -256,5 +257,84 @@ describe('runPillars', () => {
     expect(JSON.parse(readFileSync(join(out, 'pillars', 'history.json'), 'utf8')).error).toBe(
       'Pillar run did not print JSON.',
     )
+  })
+})
+
+describe('runPillars staggering', () => {
+  const planned = [
+    { pillar: 'rules' as const, model: 'sonnet' as const },
+    { pillar: 'history' as const, model: 'haiku' as const },
+    { pillar: 'design' as const, model: 'sonnet' as const },
+    { pillar: 'security' as const, model: 'sonnet' as const },
+  ]
+
+  it('starts only the first pillar of each prompt-cache prefix at once, the rest after the wait', async () => {
+    vi.useFakeTimers()
+    try {
+      const started: string[] = []
+      const exec = vi.fn(async (_command: string, args: string[]) => {
+        started.push(/PILLAR (\w+)/.exec(args[1] as string)?.[1] as string)
+        return answer([])
+      })
+      const web = {
+        sources: [{ name: 'x', description: 'X', domains: ['x.example.com'] }],
+        guidance: 'W',
+      }
+      const { input } = setup(exec, { pillars: planned, jobs: 4, staggerMs: 3000, web })
+      const done = runPillars(input)
+      await vi.advanceTimersByTimeAsync(2999)
+      // rules and design share a grant; history has a shell and security has the web.
+      expect(started.toSorted()).toEqual(['history', 'rules', 'security'])
+      await vi.advanceTimersByTimeAsync(1)
+      await done
+      expect(started.toSorted()).toEqual(['design', 'history', 'rules', 'security'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('groups by the model a --model override resolves to, not the planned one', async () => {
+    vi.useFakeTimers()
+    try {
+      const started: string[] = []
+      const exec = vi.fn(async (_command: string, args: string[]) => {
+        started.push(/PILLAR (\w+)/.exec(args[1] as string)?.[1] as string)
+        return answer([])
+      })
+      const plan = resolveModelPlan(undefined, {
+        'pillar.rules': [{ harness: 'claude', model: 'opus' }],
+      })
+      const { input } = setup(exec, {
+        pillars: [planned[0], planned[2]] as PillarsInput['pillars'],
+        jobs: 4,
+        staggerMs: 3000,
+        models: { plan },
+      })
+      const done = runPillars(input)
+      await vi.advanceTimersByTimeAsync(0)
+      // Both are planned on sonnet, but rules resolves to opus, so design has no leader to wait for.
+      expect(started.toSorted()).toEqual(['design', 'rules'])
+      await vi.advanceTimersByTimeAsync(3000)
+      await done
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('starts every pillar together when no wait is set', async () => {
+    const exec = vi.fn(async (_command: string, _args: string[]) => answer([]))
+    const { input } = setup(exec, { pillars: planned, jobs: 4 })
+    await runPillars(input)
+    expect(exec).toHaveBeenCalledTimes(4)
+  })
+
+  it('sends the contract as the system prompt, not in the prompt', async () => {
+    const exec = vi.fn(async (_command: string, _args: string[]) => answer([]))
+    await runPillars(setup(exec).input)
+    for (const call of exec.mock.calls) {
+      const args = call[1] as string[]
+      expect(args[args.indexOf('--append-system-prompt') + 1]).toBe('CONTRACT')
+      expect(args[1]).not.toContain('CONTRACT')
+    }
   })
 })

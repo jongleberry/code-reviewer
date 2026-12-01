@@ -91,6 +91,7 @@ async function run(
 
 const pillarCalls = (seen: string[][]) =>
   seen.filter((args) => (args[1] as string).includes('rules prompt text'))
+const systemOf = (args: string[]) => args[args.indexOf('--append-system-prompt') + 1]
 const settingsOf = (args: string[]) => args[args.indexOf('--settings') + 1]
 
 describe('runReview models', () => {
@@ -129,7 +130,7 @@ describe('runReview rule plugins', () => {
     })
     expect(outcome.ok).toBe(true)
     const [pillar] = pillarCalls(seen) as string[][]
-    expect(pillar?.[1]).toContain(
+    expect(systemOf(pillar as string[])).toContain(
       '_contract prompt text\n\n- Shared rule skills: from the `no-mistakes-rules`, `ratchet-workflows`, `ratchet-github`, `ratchet-backend` and `ratchet-code` plugins.\n- Other input.',
     )
     expect(settingsOf(pillar as string[])).toBe(
@@ -148,8 +149,10 @@ describe('runReview rule plugins', () => {
     const { outcome, seen } = await run(['ratchet-workflows'], WITH_SKILLS)
     expect(outcome.ok).toBe(true)
     const [pillar] = pillarCalls(seen) as string[][]
-    expect(pillar?.[1]).toContain('- Shared rule skills: from the `ratchet-workflows` plugin.')
-    expect(pillar?.[1]).toContain(
+    expect(systemOf(pillar as string[])).toContain(
+      '- Shared rule skills: from the `ratchet-workflows` plugin.',
+    )
+    expect(systemOf(pillar as string[])).toContain(
       'A pillar file may name a skill from a plugin this run does not load',
     )
     expect(settingsOf(pillar as string[])).toBe(
@@ -176,7 +179,7 @@ describe('runReview rule plugins', () => {
         enabledPlugins: { 'ratchet-workflows@m': false, 'no-mistakes-rules@m': false },
       }),
     )
-    expect(pillar?.[1]).toContain('no shared rule plugins are configured')
+    expect(systemOf(pillar as string[])).toContain('no shared rule plugins are configured')
     expect(pillar?.[1]).not.toContain('no-mistakes-rules')
     expect(pillar?.[1]).not.toContain('Skill tool once')
   })

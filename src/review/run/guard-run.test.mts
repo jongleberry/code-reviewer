@@ -75,7 +75,7 @@ describe('guard step capabilities', () => {
 })
 
 describe('runGuard', () => {
-  it('asks once with the contract first, the pillar file, a turn cap and no skills, and keeps one finding', async () => {
+  it('asks once with the contract as the system prompt, the pillar file, a turn cap and no skills, and keeps one finding', async () => {
     const exec = vi.fn(async () => answer({ findings: [FINDING, { ...FINDING, title: 'Second' }] }))
     const input = setup({ exec, settings: { enabledPlugins: {} } })
     const result = await runGuard(input)
@@ -85,9 +85,9 @@ describe('runGuard', () => {
     expect(result.findings).toHaveLength(1)
     expect(result.findings[0]).toMatchObject({ pillar: 'guard', severity: 'low', path: 'a.yml' })
     const call = exec.mock.calls[0]
-    expect(JSON.stringify(call).indexOf('CONTRACT')).toBeLessThan(
-      JSON.stringify(call).indexOf('PILLAR TEXT guard'),
-    )
+    expect(flag(call, '--append-system-prompt')).toBe('CONTRACT')
+    expect(flag(call, '-p')).toContain('PILLAR TEXT guard')
+    expect(flag(call, '-p')).not.toContain('CONTRACT')
     expect(flag(call, '--max-turns')).toBe(String(GUARD_MAX_TURNS))
     expect(flag(call, '--tools')).not.toContain('Skill')
     expect((call as unknown as [string, string[]])[1]).toContain('--settings')

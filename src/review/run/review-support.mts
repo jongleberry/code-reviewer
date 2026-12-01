@@ -56,6 +56,8 @@ export type ReviewSteps = {
   /** True when the settings let the verifier answer other reviewers' threads; off when absent. */
   answers?: boolean
   pillars?: PillarSettings
+  /** Pause before pillars that share a prompt-cache prefix start; none when absent. See `PILLAR_STAGGER_MS`. */
+  staggerMs?: number
   /** Built-in targeted checks to skip; all enabled when absent. */
   targets?: TargetSettings
   models?: StepModels
@@ -127,15 +129,17 @@ export async function loadRulePlugins(
   }
 }
 
-/** The pillar contract and pillar files as the headless runs read them, for the configured rule plugins. */
+/** The pillar contract and pillar files as the headless runs read them, for the configured rule plugins, and the pillars' start stagger. */
 export function pillarTexts(steps: ReviewSteps): {
   contract: string
   readPillar: (pillar: Pillar) => string
+  staggerMs: number | undefined
 } {
   const dir = join(steps.references, 'pillars')
   return {
     contract: renderRulePlugins(read(join(dir, '_contract.md')), steps.rulePlugins, true),
     readPillar: (pillar) => renderRulePlugins(read(join(dir, `${pillar}.md`)), steps.rulePlugins),
+    staggerMs: steps.staggerMs,
   }
 }
 

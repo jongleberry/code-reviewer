@@ -38,15 +38,14 @@ const command: ExtraPillarConfig = {
   source: { run: '/code-review low' },
 }
 const common = {
-  contract: ' CONTRACT ',
   run: { out: '/o', sinceSha: null, hasRules: false },
   skills: [],
 }
 
 describe('buildExtraPillarPrompt', () => {
-  it('builds a prompt pillar like a built-in one: contract, instructions, then the run section', () => {
+  it('builds a prompt pillar like a built-in one: instructions, then the run section', () => {
     const prompt = buildExtraPillarPrompt(prompted(), common)
-    const order = ['CONTRACT', '# Pillar: a11y', 'Look for missing labels.', '## This run']
+    const order = ['# Pillar: a11y', 'Look for missing labels.', '## This run']
     const at = order.map((part) => prompt.indexOf(part))
     expect(at.every((index) => index >= 0)).toBe(true)
     expect(at).toEqual(at.toSorted((a, b) => a - b))
@@ -61,8 +60,8 @@ describe('buildExtraPillarPrompt', () => {
     expect(prompt).toContain('return an empty findings array and stop')
   })
 
-  it('sends a run command as the whole prompt, followed by the contract', () => {
-    expect(buildExtraPillarPrompt(command, common)).toBe('/code-review low\n\nCONTRACT')
+  it('sends a run command as the whole prompt', () => {
+    expect(buildExtraPillarPrompt(command, common)).toBe('/code-review low')
   })
 })
 
@@ -157,13 +156,14 @@ describe('runPillars with configured pillars', () => {
     expect(args.join(' ')).not.toContain('x.example.com')
   })
 
-  it('sends a run pillar the command and the contract only', async () => {
+  it('sends a run pillar the command as the prompt and the contract as the system prompt', async () => {
     const exec = vi.fn(async (_command: string, _args: string[]) => answer([]))
     await runPillars(setup(exec, [command]).input)
     const call = exec.mock.calls.find((entry) =>
       (entry[1] as string[])[1]?.startsWith('/code-review'),
     )
-    expect(argsOf(call)[1]).toBe('/code-review low\n\nCONTRACT')
+    expect(argsOf(call)[1]).toBe('/code-review low')
+    expect(flag(argsOf(call), '--append-system-prompt')).toBe('CONTRACT')
   })
 
   it('resolves the model from pillar.<name>, then pillars, then the medium tier', async () => {

@@ -2,6 +2,33 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-01 (prompt placement change, cache measurement, partial recall check): the pillar contract moves from the user prompt to the system prompt
+
+Every Claude pillar-shaped step (the pillars, the guard step, the focus step, a configured pillar) now sends `_contract.md` with
+`--append-system-prompt` instead of as the first text of the `-p` prompt, and `bench` does the same. The text of the contract and
+of every pillar file is unchanged; only where the model reads the contract moves. Other harnesses (codex, agy, grok, opencode)
+get the contract ahead of the prompt as before, byte for byte. A configured pillar with a `run` command no longer has the contract
+appended to its command; it reaches it as the system prompt.
+
+- **Why.** The whole `-p` prompt is one cache block, so two pillars whose prompts differ share nothing past Claude Code's own
+  prefix. Measured on turn 1 of a Sonnet pillar run (see the pull request), the contract is about 6.5k tokens of the 25k a
+  pillar wrote fresh on every run. As a system prompt it is cached ahead of the prompt, so it is read across pillars and runs.
+- **Recall check** (run on #308's head `6a7b32e`, Sonnet reviewer, Opus judge, prompts from `skills/review/references/pillars`; 3
+  attempts, each its own `bench` run, the same count as the rows they are compared with; raw results were in `$TMPDIR` and are not kept):
+
+| Row (pillar, case, arm)                                         | Before (contract in the prompt)     | After (contract as system prompt)  | Cost per attempt |
+| --------------------------------------------------------------- | ----------------------------------- | ---------------------------------- | ---------------- |
+| `rules`, `vouchington-6900-3e820be`, `--select`                 | 3 of 3 (2026-11-30, new `rules.md`) | 3 of 3, expected patch read 3 of 3 | $0.20            |
+| `correctness`, `history-dated-future`, `--no-rules`             | 3 of 3 (2026-11-27)                 | 3 of 3                             | about $0.10      |
+| `correctness`, `history-dated-utc-day` (negative), `--no-rules` | 0 of 3 false alarms                 | 0 of 3 false alarms                | about $0.10      |
+
+**Recall did not move** on these rows: 9 of 9 expected outcomes, equal to the earlier rows. That is three cases and three
+attempts each, so a one-catch difference is noise and a small drop is not excluded. The earlier rules row ran at an earlier
+head, so the comparison is across commits, not a paired control in one session. Spend: about $1.5 including the judge.
+
+- **Rows made non-comparable.** None. The two pillars above and the guard and focus steps changed placement only; no pillar
+  row beyond the three above was re-run, so the others are carried over unverified, not shown to have moved.
+
 ## 2026-12-01 (case added, piloted): `vouchington-7026-39ed9fe`, an id-ordered walk whose filter no index serves
 
 vouchington/vouchington#7026 (`fix(copyright): bound the restoration page to a deadline id walk`, head `39ed9fe`, merge base

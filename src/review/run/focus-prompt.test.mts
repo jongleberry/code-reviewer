@@ -161,7 +161,6 @@ describe('unchecked', () => {
 
 describe('the focus prompt', () => {
   const input = {
-    contract: 'CONTRACT',
     run: { out: '/out', sinceSha: null, hasRules: false },
     skills: [],
   }
@@ -206,9 +205,9 @@ describe('the focus prompt', () => {
     expect(text).toContain('"index": 1,\n    "point": "Check callers for overlap."')
   })
 
-  it('goes after the contract with the run files, and loads no skills', () => {
+  it('opens with the checks, then the run files, and loads no skills', () => {
     const prompt = buildFocusPrompt(input, [pt('a point')])
-    expect(prompt.startsWith('CONTRACT\n\n# Requested checks')).toBe(true)
+    expect(prompt.startsWith('# Requested checks')).toBe(true)
     expect(prompt).toContain('/out/diff/INDEX.md')
     expect(prompt).not.toContain('call the Skill tool')
     expect(prompt).not.toContain('## Change facts')

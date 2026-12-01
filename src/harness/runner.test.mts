@@ -260,6 +260,37 @@ describe('runStep', () => {
   })
 })
 
+describe('a system prompt', () => {
+  const echo = () => {
+    const sent: string[][] = []
+    const exec: Exec = async (_command, args) => {
+      sent.push(args)
+      return OK
+    }
+    return { exec, sent }
+  }
+
+  it('goes to claude as an appended system prompt, apart from the prompt', async () => {
+    const { exec, sent } = echo()
+    await runStep({ ...REQUEST, system: 'SYS' }, [A], exec, fakeRuntime(0).runtime)
+    expect(sent[0]?.[1]).toBe('P')
+    expect(sent[0]?.[sent[0].indexOf('--append-system-prompt') + 1]).toBe('SYS')
+  })
+
+  it('goes ahead of the prompt for an adapter that takes no system prompt', async () => {
+    const { exec, sent } = echo()
+    // The codex output is not the fake's JSON, so the step fails; what it was sent is what matters.
+    await runStep(
+      { ...REQUEST, system: 'SYS' },
+      [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }],
+      exec,
+      fakeRuntime(0).runtime,
+    ).catch(() => undefined)
+    expect(sent[0]?.join('\n')).toContain('SYS\n\nP')
+    expect(sent[0]).not.toContain('--append-system-prompt')
+  })
+})
+
 describe('runFixedModel', () => {
   it('runs the request on its own model with claude', async () => {
     const { exec, seen } = fakeExec({})

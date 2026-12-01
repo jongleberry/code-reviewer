@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { pool } from './pool.mts'
+import { delay, pool } from './pool.mts'
 
 describe('pool', () => {
   it('runs every item with at least one worker', async () => {
@@ -19,5 +19,23 @@ describe('pool', () => {
       active -= 1
     })
     expect(peak).toBe(2)
+  })
+})
+
+describe('delay', () => {
+  it('resolves at once for no wait and after the wait otherwise', async () => {
+    vi.useFakeTimers()
+    try {
+      let done = false
+      const waiting = delay(50).then(() => (done = true))
+      await delay(0)
+      await vi.advanceTimersByTimeAsync(49)
+      expect(done).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      await waiting
+      expect(done).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

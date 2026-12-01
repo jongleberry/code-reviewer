@@ -79,6 +79,7 @@ export function claudeArgs(request: HarnessRun): string[] {
   return [
     '-p',
     request.prompt,
+    ...(request.system === undefined ? [] : ['--append-system-prompt', request.system]),
     '--model',
     request.model,
     '--output-format',

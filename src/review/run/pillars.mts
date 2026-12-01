@@ -5,18 +5,32 @@ import type { StepAnalysis, StepRequest } from '../../harness/runner.mts'
 import { EFFORT } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
-import { stepKeys, tierOfPlanned, type StepModels } from '../models.mts'
+import {
+  DEFAULT_STEP_MODELS,
+  candidatesFor,
+  stepKeys,
+  tierOfPlanned,
+  type StepModels,
+} from '../models.mts'
 import type { Model } from '../plan.mts'
 import { WEB_PILLARS, pillarCapabilities } from './pillar-capabilities.mts'
 import type { ExtraPillarConfig } from '../rules/pillars-parse.mts'
 import { buildExtraPillarPrompt } from './extra-pillar-prompt.mts'
-import { buildPillarRunPrompt, forcedSkills, type RunDir } from './pillar-prompt.mts'
+import { buildPillarRunPrompt, forcedSkills, pillarSystem, type RunDir } from './pillar-prompt.mts'
 import { referenceDomains, referencesBlock, type WebReferences } from './references-prompt.mts'
 import { attemptPillar } from './pillar-attempts.mts'
-import { pool } from './pool.mts'
+import { delay, pool } from './pool.mts'
 import { parsePillarOutput } from './pillar-output.mts'
 import { PILLAR_OUTPUT_SCHEMA } from './pillar-schema.mts'
 import { REVIEW_MAX_TURNS, RUN_TIMEOUT_MS, type PillarResult } from './types.mts'
+
+/**
+ * How long a pillar waits for the first pillar with its tool grant to start before it does. That
+ * pillar's request writes the contract to the prompt cache within about two seconds (measured:
+ * followers that start 2, 4 and 6 seconds after a leader still read it), and the pillars run for
+ * minutes, so the wait costs little. Started together, every pillar writes it for itself.
+ */
+export const PILLAR_STAGGER_MS = 3_000
 
 export type PillarsInput = {
   pillars: readonly { pillar: Pillar; model: Model }[]
@@ -39,16 +53,41 @@ export type PillarsInput = {
   web?: WebReferences
   /** The built context file the pillars may read; absent when none was built. */
   contextFile?: string | undefined
+  /**
+   * How long the pillars that share a prompt-cache prefix with an earlier one wait after it starts,
+   * so its request has written the prefix by the time theirs reads it; none when absent.
+   */
+  staggerMs?: number | undefined
   exec: Exec
+}
+
+/** The web references a pillar may use: only the correctness and security pillars get any. */
+function webOf(input: PillarsInput, pillar: Pillar): WebReferences | undefined {
+  return WEB_PILLARS.includes(pillar) ? input.web : undefined
+}
+
+/**
+ * The harness and model a pillar's first attempt runs on, resolved as `runOne` does: a `--model`
+ * or config override wins over the planned model.
+ */
+function firstCandidate(input: PillarsInput, { pillar, model }: { pillar: Pillar; model: Model }) {
+  const plan = (input.models ?? DEFAULT_STEP_MODELS).plan
+  return candidatesFor(plan, stepKeys(`pillar.${pillar}`), tierOfPlanned(model))[0]
+}
+
+/** What a pillar's request starts with, one string: it shares a prompt-cache prefix only with an equal one. */
+function prefixKey(input: PillarsInput, entry: { pillar: Pillar; model: Model }): string {
+  const { pillar } = entry
+  const first = firstCandidate(input, entry)
+  return `${first?.harness}:${first?.model}:${JSON.stringify(pillarCapabilities(pillar, true, referenceDomains(webOf(input, pillar))))}`
 }
 
 async function runOne(
   input: PillarsInput,
   { pillar, model }: { pillar: Pillar; model: Model },
 ): Promise<PillarResult> {
-  const web = WEB_PILLARS.includes(pillar) ? input.web : undefined
+  const web = webOf(input, pillar)
   const common = {
-    contract: input.contract,
     run: input.run,
     contextFile: input.contextFile,
   }
@@ -63,6 +102,7 @@ async function runOne(
       : buildExtraPillarPrompt(configured, { ...common, skills: [] })
   const request: StepRequest = {
     prompt,
+    system: pillarSystem(input.contract),
     label: 'Pillar run',
     maxTurns: REVIEW_MAX_TURNS,
     schema: PILLAR_OUTPUT_SCHEMA,
@@ -93,7 +133,13 @@ export async function runPillars(input: PillarsInput): Promise<PillarResult[]> {
   const dir = join(input.run.out, 'pillars')
   mkdirSync(dir, { recursive: true })
   const results: PillarResult[] = []
+  // The first pillar of each prefix writes the contract to the prompt cache; the others wait for it.
+  const written = new Map<string, Promise<void>>()
   await pool(input.pillars, input.jobs, async (entry) => {
+    const key = prefixKey(input, entry)
+    const earlier = written.get(key)
+    if (earlier === undefined) written.set(key, delay(input.staggerMs ?? 0))
+    else await earlier
     const result = await runOne(input, entry)
     writeFileSync(join(dir, `${entry.pillar}.json`), `${JSON.stringify(result, null, 2)}\n`)
     results.push(result)
