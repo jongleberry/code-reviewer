@@ -52,7 +52,8 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
 - Report the defect, not its symptom. A missing test for a bug is part of the bug's finding, not
   a separate one. Report a test gap alone only when no defect is known and the gap matters.
 - Clean pull requests are common. Raise a finding only when you can name what goes wrong or what
-  it costs; style preferences and speculative "could be cleaner" notes are not findings.
+  it costs, or when your pillar file names a finding that needs no defect; style preferences and
+  speculative "could be cleaner" notes are not findings.
 - The run section gives the review date in UTC. Check a dated record, such as a changelog or
   HISTORY entry, against that date, never against the date your environment reports, which is the
   machine's local day. Report a record dated after the review date; a record dated that UTC day or

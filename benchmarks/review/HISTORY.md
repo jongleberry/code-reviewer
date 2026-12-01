@@ -2,6 +2,41 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-30 (prompt change, measured, did not move the case): a regression-fix guard in the design pillar
+
+Owner request for `vouchington-7003-d5b9be2`: a correct fix for a regression an earlier change caused should carry one `low`
+finding recommending a mechanical guard, when the mistake can recur and a check would stop it, and nothing otherwise.
+
+- **Prompt, verbatim.** `pillars/design.md`, Scope: "**Regression guard.** If the title, description, linked issue or a commit
+  says the change fixes something an earlier change broke, or the diff restores something an earlier change removed, report one
+  `low` finding that asks for a guard, even though the fix itself is correct. Report it only when both hold: (1) the same mistake
+  can happen again because more than one place has the pattern or new instances get added over time (a class, not a one-off), and
+  (2) a mechanical check would stop it (a test, a lint or AST rule, a CI guard, or a fail-fast check in the script). The cost is
+  the regression coming back. Before you finish, search the repository for a tool or guard directory it already uses for checks
+  like this, and open it. Anchor the finding on a changed line that fixes the regression. Say in `body` that nothing stops a
+  repeat, and name the check and where it would live in `prevent`. Skip it when the change adds such a guard itself. An ordinary
+  bug fix, a one-off breakage, or a class no mechanical check would catch gets no finding." `design.md` Method: "Start the first
+  finding (or, if there are none, your reasoning) with the one-sentence intent, then say whether the change fixes something an
+  earlier change broke (the regression guard above)." `_contract.md`, Method: "Raise a finding only when you can name what goes
+  wrong or what it costs, or when your pillar file names a finding that needs no defect". The verifier was not changed (the
+  bench here does not run it; see the open question below).
+- **Not comparable.** Every `design` row, and every pillar row for the contract line, before this entry.
+- **Run** (2026-11-30, commit 1d03d7f plus this change; Sonnet 5.5 reviewer, Opus 5.5 judge; cost: reviewer only, the judge had
+  nothing to match): `vouchington-7003-d5b9be2` design, new prompt 0 of 3, control (origin/main pillars) 0 of 3, same session. All
+  six runs returned no finding, read `pr.md`, `files.md` and one or two patches, ran one grep, and never opened
+  `static-code-analysis/` or `ci/mise-install-with-retry.sh`. $0.12 to $0.13 per run: new $0.36, control $0.37.
+- **Abandoned variants** (one attempt each, 0 findings, about $0.12 each): a trailing "Method" paragraph in `design.md`; the same
+  as a Scope bullet; a Scope bullet that says the finding overrides "clean pull requests are common"; a terse imperative bullet.
+  The session log of one run shows the new text in the prompt and a final `{"findings": []}` after one grep; the model's
+  reasoning is not recorded. Repeating the rewording is not expected to help.
+- **Noise** (new prompt, 1 attempt each, negatives, `design`): `vouchington-381` 0 findings, `vouchington-613` 0 findings,
+  `no-mistakes-4745-3ff11a1` one `low` ("two fixes for one cause; the validator one reads process cwd"), not a guard
+  recommendation and not matched by the case's claim; $0.13 to $0.16 per run, $0.43 total. The prompt did not add a
+  guard false alarm in these three.
+- **Result.** On Sonnet at normal effort the prompt does not make the design pillar raise the guard on the target case. Not
+  evidence for or against a larger model. Total spend about $1.8 (pilots $0.73, extra new arm runs $0.24, control $0.37, noise
+  $0.43).
+
 ## 2026-11-30 (case added, piloted): `vouchington-7003-d5b9be2`, a guard recommendation on a fix with no defect
 
 vouchington/vouchington#7003 (`ci(mise): pass the workflow token to the mise install step`, head `d5b9be2`, base `8bb9084`) fixes a
