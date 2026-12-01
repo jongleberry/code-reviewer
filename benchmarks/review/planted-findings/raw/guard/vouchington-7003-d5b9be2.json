@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "guard",
+      "severity": "low",
+      "title": "Nothing stops a CI step from running mise without its GitHub token from recurring",
+      "body": "This change repairs what #6944 broke: moving `mise install` out of `jdx/mise-action` silently dropped the token, and the install step began failing on anonymous rate limits. Nothing stops the next change from dropping the credential the same way, for example by adding or moving a mise-running step. The change itself is fine.",
+      "path": ".github/workflows/actionlint.yml",
+      "line": 50,
+      "side": "RIGHT",
+      "prevent": "Add a workflow policy next to the existing config-inventory checks in static-code-analysis/config-inventory/ (the workflow-env-allowlists.mts policy is the model). It would require every workflow step that runs ci/mise-install-with-retry.sh to set MISE_GITHUB_TOKEN. Alternatively, make the script fail fast when neither MISE_GITHUB_TOKEN nor GITHUB_TOKEN is set in CI, and cover that in ci/mise-install-with-retry.test.mts."
+    }
+  ]
+}

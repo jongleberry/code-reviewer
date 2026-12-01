@@ -106,12 +106,16 @@ Mined cases (8 real pull requests from `cases.json`):
   after its hostname sweep waits about a day for the next sweep, against the acceptance criterion that it is due once the
   rate limit ends (`medium`, confirmed a bug by the author). The all-Claude review approved; a Codex verifier raised both.
   One pilot attempt of the Opus verifier with no input findings caught 0 of 2; not a rate, see `HISTORY.md`.
-- Not in the table: `vouchington-7003-d5b9be2` (design, `low`, added 2026-11-30), a mined miss on an approved fix with no
+- Not in the table: `vouchington-7003-d5b9be2` (guard, `low`, added 2026-11-30), a mined miss on an approved fix with no
   defect: #7003 passes `MISE_GITHUB_TOKEN` to the four `mise install` steps that #6944 left anonymous, and nothing stops a
   later step from leaving the token out again. The case expects a `low` recommendation of a `repo-file-policy` workflow guard
-  (or a fail-fast check in the script). No skill states it, so it has no `expectedSkills`. One pilot attempt on Sonnet: design
-  0 of 1 (no findings), correctness 0 of 1 (one unrelated `low`). Expected to fail until the reviewer can raise a `prevent`-style
-  recommendation on a change with no defect; not a rate, see `HISTORY.md`.
+  (or a fail-fast check in the script). No skill states it, so it has no `expectedSkills`. Before the guard step: one pilot
+  attempt on Sonnet, design 0 of 1 (no findings), correctness 0 of 1 (one unrelated `low`). It now expects the `guard` pillar,
+  the separate step that asks whether a change fixes an earlier regression and recommends a check (`bench --pillar guard
+  --max-turns 15`): 3 of 3 attempts on Sonnet at about $0.10 each, 1 guard finding on 4 negatives (`vouchington-381`,
+  `-613`, `vouchington-tooling-132`, `no-mistakes-4745-3ff11a1`; the last is itself a regression fix), and the finding
+  survives the verifier, with and without the new verifier paragraph (1 attempt each, Sonnet and Opus). Few attempts, not
+  rates; see `HISTORY.md`.
 - Not in the table: `no-mistakes-4905-4dc5406` (negative, rules, added 2026-11-29), a mined `low` finding that a rule doc
   paragraph is wrapped unevenly, a style preference no rule states. The Opus verifier with the finding planted kept it in 2 of
   2 attempts before `_contract.md` required a cited rule to say what the finding asks, and drops it in 2 of 2 after. See

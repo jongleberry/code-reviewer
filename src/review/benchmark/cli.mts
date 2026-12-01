@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 
-import { PILLARS, type Pillar } from '../pillar-name.mts'
+import { BENCH_PILLARS } from '../guard.mts'
+import type { Pillar } from '../pillar-name.mts'
 import { defaultSelectStep, type SelectStep } from './case-selection.mts'
 import { parseEvalCases, type EvalCase } from './cases.mts'
 import { parseExcerpts } from './excerpts.mts'
@@ -55,13 +56,13 @@ const defaultPillarDeps: PillarBenchDeps = {
 function pickPillars(requested: string[], cases: readonly EvalCase[]): Pillar[] {
   if (requested.length > 0) {
     return requested.map((name) => {
-      const pillar = PILLARS.find((candidate) => candidate === name)
+      const pillar = BENCH_PILLARS.find((candidate) => candidate === name)
       if (pillar === undefined) throw new Error(`Unknown pillar: ${name}`)
       return pillar
     })
   }
   const used = new Set(cases.flatMap((item) => item.expected.map((entry) => entry.pillar)))
-  return PILLARS.filter((pillar) => used.has(pillar))
+  return BENCH_PILLARS.filter((pillar) => used.has(pillar))
 }
 
 function assertLoadsOnly(values: {

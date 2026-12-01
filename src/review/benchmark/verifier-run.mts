@@ -1,6 +1,7 @@
 import { runFixedModel } from '../../harness/runner.mts'
 import { READ_ONLY, type HarnessRun } from '../../harness/types.mts'
 import { ReviewError, SEVERITIES, parseReviewInput, type Finding } from '../finding.mts'
+import { GUARD_PILLAR } from '../guard.mts'
 import { PILLARS } from '../pillar-name.mts'
 import { FLAGS_SCHEMA, type Flag } from '../flag.mts'
 import { QUESTIONS_SCHEMA, type Question } from '../question.mts'
@@ -10,6 +11,7 @@ import { SKILL_READER } from '../run/pillar-capabilities.mts'
 import { hasRulesIndex, relatedDocs, type Exec } from './snapshot.mts'
 import { buildVerifierPrompt } from './verifier-prompt.mts'
 import type { VerifierRun } from './verifier-input.mts'
+import { withExtraPillars } from '../run/extra-pillar-schema.mts'
 import { withAnswers, type AnswerRules } from '../run/answers-prompt.mts'
 import type { Answerable } from '../context/answerable.mts'
 import { gradeAnswers, notesOf, type AnswerGrade } from './verifier-answers.mts'
@@ -70,13 +72,18 @@ export function verifierRequest(
   settings?: object,
   answerable?: readonly Answerable[],
   followUp?: FollowUpCase,
+  /** Pillar names beyond the built-in ones that the findings carry; the guard step's, when planted. */
+  extraPillars: readonly string[] = [],
 ): HarnessRun {
   return {
     prompt,
     label: 'Verifier run',
     model,
     maxTurns,
-    schema: withFixedThreads(withAnswers(VERIFIER_OUTPUT_SCHEMA, answerable), followUp),
+    schema: withFixedThreads(
+      withAnswers(withExtraPillars(VERIFIER_OUTPUT_SCHEMA, extraPillars), answerable),
+      followUp,
+    ),
     can: skills ? SKILL_READER : READ_ONLY,
     ...(answerable === undefined ? {} : { transcript: true }),
     ...(settings === undefined ? {} : { settings }),
@@ -153,6 +160,7 @@ export async function runVerifier(
         run.settings,
         notes,
         item.followUp,
+        findings.some((finding) => finding.pillar === GUARD_PILLAR) ? [GUARD_PILLAR] : [],
       ),
       cwd: dir,
     },

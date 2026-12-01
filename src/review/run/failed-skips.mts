@@ -1,0 +1,15 @@
+import { GUARD_PILLAR } from '../guard.mts'
+import type { PillarResult } from './types.mts'
+
+/**
+ * The pillars that never answered, as `skipped` entries that are safe to post. The guard step is
+ * never listed: a recommendation that did not arrive must not turn an approval into a comment.
+ */
+export function failedSkips(results: readonly PillarResult[]) {
+  return results
+    .filter((result) => result.error !== undefined && result.pillar !== GUARD_PILLAR)
+    .map((result) => ({
+      pillar: result.pillar,
+      reason: `The run failed twice: ${(result.error as string).split('\n')[0]?.slice(0, 160)}`,
+    }))
+}

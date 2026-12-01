@@ -66,6 +66,14 @@ thread; the open questions the last review asked; and other reviewers' notes), `
    contract's rule on citing a repository rule, a convention or a past revert, and you apply it to
    every such finding.
 
+   A finding from the `guard` step names no defect: it recommends a check that stops an earlier
+   regression coming back, and says nothing is wrong with this change. Do not drop it for having no
+   defect and do not reject it as speculative. Keep it, at `low`, only when you confirm three things:
+   this change fixes breakage that an earlier change caused (the description, the linked issue or the
+   history says so), the class of mistake can recur in a future change, and no check that catches the
+   class exists yet (search where its `prevent` points and the repository's other check directories).
+   Drop it when any one fails, and when the diff itself adds the check.
+
 3. **Settle the facts.** A finding, and equally a statement in your summary that something is
    safe, rests on facts: what a foreign key does on delete, how many runs of a job can overlap, who else calls a
    function, whether a failed job runs again. For each fact the review relies on, open the file

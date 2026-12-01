@@ -31,7 +31,6 @@ import type { EvidenceSetup } from './evidence-types.mts'
 import type { RunDir } from './pillar-prompt.mts'
 import { renderRulePlugins } from './rule-plugins-prompt.mts'
 import { listRuleSkills, type RuleSkill } from './select-skills.mts'
-import type { PillarResult } from './types.mts'
 
 /** Everything `review` needs from outside: the label and GitHub steps, the plugins, and the model. */
 export type ReviewSteps = {
@@ -152,16 +151,6 @@ export function threadIdsOf(out: string): string[] {
   const { unresolved } = JSON.parse(read(join(out, 'context.json'))) as { unresolved?: unknown }
   const entries = Array.isArray(unresolved) ? (unresolved as Array<{ threadId?: unknown }>) : []
   return entries.flatMap((entry) => (typeof entry?.threadId === 'string' ? [entry.threadId] : []))
-}
-
-/** The pillars that never answered, as `skipped` entries that are safe to post. */
-export function failedSkips(results: readonly PillarResult[]) {
-  return results
-    .filter((result) => result.error !== undefined)
-    .map((result) => ({
-      pillar: result.pillar,
-      reason: `The run failed twice: ${(result.error as string).split('\n')[0]?.slice(0, 160)}`,
-    }))
 }
 
 export const ZERO_FINDINGS = { blocking: 0, high: 0, medium: 0, low: 0 }

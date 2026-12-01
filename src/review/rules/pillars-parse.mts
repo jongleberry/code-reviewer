@@ -7,6 +7,7 @@ import {
   type ExtraPillar,
 } from '../pillar-name.mts'
 import { FOCUS_PILLAR } from '../focus.mts'
+import { GUARD_PILLAR } from '../guard.mts'
 import { isRecord, unknownKeys } from './settings-parse.mts'
 
 export const PILLAR_MODES = ['light', 'full'] as const
@@ -79,6 +80,10 @@ function parseName(raw: unknown, where: string, taken: readonly string[], proble
   } else if (raw === FOCUS_PILLAR) {
     problems.push(
       `${where}.name: "${raw}" is reserved for the requester-focus step; choose another name`,
+    )
+  } else if (raw === GUARD_PILLAR) {
+    problems.push(
+      `${where}.name: "${raw}" is reserved for the regression-guard step; choose another name`,
     )
   } else if (taken.includes(raw)) problems.push(`${where}.name: "${raw}" is used more than once`)
   else return extraPillar(raw)

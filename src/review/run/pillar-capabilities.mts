@@ -1,4 +1,5 @@
 import { READ_ONLY, type Capabilities } from '../../harness/types.mts'
+import { GUARD_PILLAR } from '../guard.mts'
 import type { Pillar } from '../pillar-name.mts'
 
 /** The pillars that may look things up in the configured web references. */
@@ -19,7 +20,8 @@ export function pillarCapabilities(
   domains: readonly string[] = [],
   shell: readonly string[] = [],
 ): Capabilities {
-  const base = { ...READ_ONLY, explorer: true, skills, shell }
+  // The guard step reads and searches the tree itself; it never loads a rule skill.
+  const base = { ...READ_ONLY, explorer: true, skills: skills && pillar !== GUARD_PILLAR, shell }
   if (pillar === 'history') return { ...base, shell: [...HISTORY_COMMANDS, ...shell] }
   // Only the correctness and security pillars look things up on the web.
   return WEB_PILLARS.includes(pillar) ? { ...base, web: domains } : base

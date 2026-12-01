@@ -235,6 +235,24 @@ ok, 1 problem, 1 not checked" (the stored statuses `holds`, `does_not_hold` and 
 nothing there. A plan that skips the review does not run the step; its skip reason says the requested checks were not run. A plan with no pillar still fails the review. A step that fails twice is listed as skipped like a failed pillar, every point is `not_checked`, and the
 review still completes. Its cost counts toward the cost ceiling. `bench` does not run this step.
 
+## Regression guard
+
+A full review whose plan includes the `design` pillar also runs one bounded `guard` step beside the pillars. It asks one
+question: does this change fix a regression or breakage that an earlier change caused, and can that mistake recur as a
+class that a mechanical check would stop? If so it returns one `low` finding whose `body` says nothing stops a repeat and
+whose `prevent` names the check and where it lives, preferring a tool or directory the repository already uses. It
+returns nothing for an ordinary fix, a one-off breakage, or a change that adds the guard itself. The prompt is
+`skills/review/references/pillars/guard.md`.
+
+It is one run, at most 15 turns, with the read and search tools of a pillar and no rule skills; it is not retried. A run
+that fails is recorded in the report only and is never listed as skipped, so it cannot turn an approval into a comment.
+Its finding carries the pillar name `guard`, which is reserved for [`pillars.extra`](configuration.md#pillars), and goes
+to the verifier like any pillar's: the verifier keeps it, without a defect, only when it confirms the change fixes an
+earlier regression, the class can recur and no such check exists yet. It runs on the model of `pillar.guard`, else
+`pillars`, else the `medium` tier. A configuration that disables `design` leaves the step out. Light, carry and reply-only
+reviews never run it. `bench --pillar guard` measures it on the cases that expect a `guard` finding and on every negative
+case; `bench-verifier` reads a planted finding from `planted-findings/raw/guard/`.
+
 ## Targeted checks
 
 Built-in targeted checks live in `skills/review/references/targets/`, one Markdown file per target
