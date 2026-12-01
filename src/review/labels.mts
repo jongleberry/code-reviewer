@@ -175,7 +175,7 @@ export async function completeReview(io: LabelIo, names: LabelNames) {
 
 /**
  * Drops an in-progress review without posting. `requeue` asks again, for a failure worth retrying
- * once; never requeue automatically in a loop. A moved head is the exception: it requeues once per push, so it is bounded by the pushes. `hold` is for a finished review that waits for a
+ * once; never requeue automatically in a loop. `hold` is for a finished review that waits for a
  * person: it sets the held label, which no machine claims, instead of the request label, which any
  * machine would. Without either it clears a standing hold too.
  */
