@@ -497,6 +497,13 @@ finding's `fix`, `suggestion` or `prevent`, such as the name of a lint tool. It 
 substring check decided by code with no judge. The score records `requiredFix` (`passed` and each match with its finding and
 field), and `summary.md` reports "Fixes with the required text: N of M cases".
 
+A case may declare `expectedSummary`: `{ must: [...], mustNot: [...] }`, plain-language statements about the verifier's
+prose rather than its findings. Unlike the two fix-text checks, a model decides it: the `--judge` model reads the output's
+`summary`, `flags` and `questions` (one extra call per attempt, none for a case without the field) and says whether each
+`must` is stated in substance and whether each `mustNot` is claimed. An attempt passes only when every `must` is stated and no
+`mustNot` is claimed. The grade is stored under `graded.summary`, and `summary.md` reports "Summary claims met: N of M cases",
+apart from recall.
+
 The verifier may add findings of its own, with an empty `sources` array. A correct addition is a
 win, so findings are graded on whether they are right rather than counted:
 
