@@ -112,7 +112,8 @@ Mined cases (8 real pull requests from `cases.json`):
   about +$0.03 a pillar run. The pillars miss these cases because they do not open the files outside the diff, not for lack of
   rule text; the next lever is `expectedReads`. See `HISTORY.md`.
 - Not in the table: a general "open the code the diff depends on" instruction in the correctness and design pillars (2026-12-01,
-  Sonnet, 3 attempts per arm, not merged): recall 0 of 12 before and 0 of 12 after on the same three rows; expected files opened
+  Sonnet, 3 attempts per arm, not merged): recall 0 of 11 before (one baseline attempt on `vouchington-7008-ba5f871` design was
+  lost) and 0 of 12 after on the same three rows; expected files opened
   1 of 6 before and 4 of 6 after on one row (`vouchington-2891-7d4e9a5`, correctness) and 0 of 29 across both arms on the other three,
   where the agent runs no search. Reads rose where the file sits beside the diff, and still produced no finding. About +$0.03 a
   pillar run. The wording is on the branch `reads-instruction-experiment`. See `HISTORY.md`.

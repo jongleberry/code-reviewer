@@ -12,3 +12,17 @@ Planned work that is not yet an issue or a PR.
   - Coverage on large diffs, where most changed files are never read.
 - Fixes must work on Sonnet at normal effort. Do not use Opus or high effort to get there.
 - The agent finds that code itself; the pipeline does not inject a dump of related code.
+
+## Parked: pillars that look outside the diff and then conclude
+
+- Parked on 2026-12-01 by the owner. Two prompt experiments did not raise recall on Sonnet: quoting rule text (#309) and a general
+  "open the code the diff depends on" instruction (#310). Both found 0 of the expected issues on the 7026, 7008 and 2891 rows; see
+  `benchmarks/review/HISTORY.md`.
+- Two problems, not one: the pillars rarely open the files that prove the bug (0 of 29 on three rows), and when they do (2891
+  correctness) they still do not conclude.
+- Untried levers, for when this is picked up:
+  - A short step before the pillars that lists what each changed query, removal or check relies on.
+  - A separate exploration pass whose notes the pillar reads. The agent explores; no code dump is injected.
+  - An Opus run on 7026 and 2891 (about $2) to tell a model limit from a prompt limit; Opus caught 7008 in 3 of 3. This is a
+    diagnostic, not a fix: fixes still have to work on Sonnet at normal effort.
+- Branches kept for re-runs: `rule-quotes-experiment`, `reads-instruction-experiment`.
