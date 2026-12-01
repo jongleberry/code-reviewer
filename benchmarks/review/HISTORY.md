@@ -2,6 +2,13 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-01 (contract change, no run): the `run` line gains `released`
+
+`run` now skips the hold rules a person already released on a pull request (`large-change`, `risky-change`,
+`not-app-identity`, `text-too-long`; see `docs/run.md`, "Released holds"), and the run line gains `released: string[]`, the
+rules it skipped. No prompt, schema read by a model, case or grader changed, so no benchmark row is made non-comparable. The
+unit tests in `src/run/hold.test.mts`, `src/run/released.test.mts` and `src/run/command.test.mts` cover it.
+
 ## 2026-12-01 (experiment, wording not merged): a general "open the code the diff depends on" instruction did not make the pillars open the expected files and did not raise recall
 
 **Tried.** One short, general instruction at the top of `## Method` in `correctness.md` and `design.md` (no case file, no path, no

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_RUN } from '../review/rules/run-parse.mts'
-import { holdRules, type HoldFacts } from './hold.mts'
+import { holdDecision, holdRules, type HoldFacts } from './hold.mts'
+import type { Released } from './released.mts'
 
 const CLEAN: HoldFacts = {
   questions: 0,
@@ -91,7 +92,84 @@ describe('holdRules', () => {
   it('skips a rule that is switched off and uses configured limits', () => {
     const off = { ...DEFAULT_RUN, rules: { ...DEFAULT_RUN.rules, 'not-app-identity': false } }
     expect(names({ authMode: 'gh' }, off)).toEqual([])
-    const small = { ...DEFAULT_RUN, largeChange: { files: 2, lines: 10 } }
+    const small = { ...DEFAULT_RUN, largeChange: { files: 2, lines: 10, regrowth: 1.5 } }
     expect(names({ files: 3 }, small)).toEqual(['large-change'])
+  })
+
+  describe('after a person released a hold', () => {
+    const head = 'b'.repeat(40)
+    const big = { ...CLEAN, files: 669, lines: 9000 }
+    const at = { head, files: 669, lines: 9000 }
+    const decide = (facts: Partial<HoldFacts>, released: Released) =>
+      holdDecision({ ...big, ...facts }, DEFAULT_RUN, released)
+
+    it('skips a released large-change under 1.5x the released size, and says so', () => {
+      const decision = decide({ files: 700, lines: 9500 }, { 'large-change': at })
+      expect(decision.held).toEqual([])
+      expect(decision.released).toEqual([
+        'large-change released at bbbbbbbbbbbb (669 files, 9000 lines); now 700 files, 9500 lines, within 1.5x',
+      ])
+    })
+
+    it('holds again past 1.5x the released files or lines, and at exactly 1.5x does not', () => {
+      expect(decide({ files: 1003 }, { 'large-change': at }).held).toEqual([])
+      const files = decide({ files: 1004 }, { 'large-change': at })
+      expect(files.held.map((held) => held.rule)).toEqual(['large-change'])
+      expect(files.held[0]?.why).toContain('grew past 1.5x the 669 files or 9000 lines')
+      expect(decide({ lines: 13501 }, { 'large-change': at }).held).toHaveLength(1)
+      expect(decide({ lines: 13500 }, { 'large-change': at }).held).toEqual([])
+    })
+
+    it('uses the configured regrowth factor', () => {
+      const settings = { ...DEFAULT_RUN, largeChange: { ...DEFAULT_RUN.largeChange, regrowth: 2 } }
+      const facts = { ...big, files: 1100 }
+      expect(holdRules(facts, settings, { 'large-change': at })).toEqual([])
+    })
+
+    it('keeps a cut-short hold released, as a rule with no size', () => {
+      const facts = { ...CLEAN, truncated: ['diff skipped'] }
+      const released = { 'large-change': { head, files: 10, lines: 10 } }
+      expect(holdRules(facts, DEFAULT_RUN, released)).toEqual([])
+    })
+
+    it('keeps a released risky-change, not-app-identity and text-too-long released', () => {
+      const released: Released = {
+        'risky-change': at,
+        'not-app-identity': at,
+        'text-too-long': at,
+      }
+      const facts = { ...CLEAN, riskyPaths: ['a/auth.ts'], authMode: 'gh', tooLong: ['body'] }
+      const decision = holdDecision(facts as HoldFacts, DEFAULT_RUN, released)
+      expect(decision.held).toEqual([])
+      expect(decision.released).toEqual([
+        'risky-change released at bbbbbbbbbbbb',
+        'not-app-identity released at bbbbbbbbbbbb',
+        'text-too-long released at bbbbbbbbbbbb',
+      ])
+    })
+
+    it('still holds every rule that was not released', () => {
+      const decision = decide(
+        { questions: 1, flags: ['design'], riskyPaths: ['x'] },
+        {
+          'large-change': at,
+        },
+      )
+      expect(decision.held.map((held) => held.rule)).toEqual([
+        'unclear-intent',
+        'flagged',
+        'risky-change',
+      ])
+    })
+
+    it('never carries unclear-intent, flagged or partial-failure, even if handed one', () => {
+      const wrong = { 'unclear-intent': at, flagged: at, 'partial-failure': at } as Released
+      const facts = { ...CLEAN, questions: 1, flags: ['design'], partial: ['pillar x failed'] }
+      expect(holdRules(facts, DEFAULT_RUN, wrong).map((held) => held.rule)).toEqual([
+        'unclear-intent',
+        'flagged',
+        'partial-failure',
+      ])
+    })
   })
 })

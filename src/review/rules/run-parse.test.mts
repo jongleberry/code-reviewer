@@ -19,6 +19,13 @@ describe('parseRun', () => {
     })
   })
 
+  it('reads and validates the regrowth factor', () => {
+    expect(parsed({ largeChange: { regrowth: 2 } }).run?.largeChange).toEqual({ regrowth: 2 })
+    expect(parsed({ largeChange: { regrowth: 0.5 } }).problems).toEqual([
+      'acme.json run largeChange: "regrowth" must be a number of at least 1',
+    ])
+  })
+
   it('reads riskyPaths, an empty list included, and leaves it out when absent', () => {
     expect(parsed({ riskyPaths: ['**/*.tf'] }).run?.riskyPaths).toEqual(['**/*.tf'])
     expect(parsed({ riskyPaths: [] }).run?.riskyPaths).toEqual([])
@@ -121,6 +128,10 @@ describe('resolveRun', () => {
   })
 
   it('uses the owner file for a repository without its own', () => {
-    expect(resolveRun(configs, 'acme/b').largeChange).toEqual({ files: 10, lines: 1000 })
+    expect(resolveRun(configs, 'acme/b').largeChange).toEqual({
+      files: 10,
+      lines: 1000,
+      regrowth: 1.5,
+    })
   })
 })

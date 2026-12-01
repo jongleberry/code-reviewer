@@ -6,12 +6,11 @@ import { postCommand } from '../cli/command-post.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
 import { HeadMovedError, throwIfMoved } from '../review/head-moved.mts'
 import { resolveRun } from '../review/index.mts'
-import type { RunSettings } from '../review/rules/run-parse.mts'
-import { changeFacts, runFacts, type RunFacts } from './facts.mts'
+import { changeFacts, runFacts } from './facts.mts'
 import { holdAtCeiling } from './ceiling-hold.mts'
 import { failedLine, reviewFields } from './stage-fields.mts'
 import { release, postText, worthALook, writeExplain } from './finish.mts'
-import { holdRules, type Held } from './hold.mts'
+import { decide, recordHeld } from './decide.mts'
 import { RUN_EXIT, runLine, type RunLine } from './output.mts'
 import { requestedPoints } from './request-focus.mts'
 import type { Preflight, RunFlags } from './preflight.mts'
@@ -45,19 +44,6 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 export function runDirFor(deps: ReviewDeps, repo: string, pr: number, headSha: string): string {
   return join(deps.tracker().dir, 'runs', repo.toLowerCase(), `${pr}-${headSha.slice(0, 12)}`)
 }
-
-/** The held rules, or `--post hold`'s own reason. */
-function decide(
-  stage: Stage,
-  facts: RunFacts,
-  change: ReturnType<typeof changeFacts>,
-  tooLong: string[],
-  settings: RunSettings,
-): Held[] {
-  if (stage.flags.post === 'hold') return [{ rule: 'post-hold', why: '--post hold' }]
-  return holdRules({ ...facts, ...change, tooLong, authMode: stage.deps.authMode() }, settings)
-}
-
 /** The review exists and the claim is held: decide, then post or hold. Any failure releases the claim. */
 export async function finish(
   stage: Stage,
@@ -76,12 +62,20 @@ export async function finish(
     const preview = await postCommand({ ...values, 'dry-run': true }, pull, deps)
     const settings = resolveRun(deps.configs(), pull.repo)
     const change = changeFacts(files, facts.author, settings.riskyPaths)
-    const held = decide(stage, facts, change, preview.outcome.tooLong, settings)
+    const { held, released } = decide(
+      deps,
+      stage.flags,
+      facts,
+      change,
+      preview.outcome.tooLong,
+      settings,
+    )
     signal.throwIfAborted()
     const fields = reviewFields(stage.base, summary, facts)
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
     if (held.length > 0) {
       const why = held.map(({ rule, why }) => `${rule}: ${why}`)
+      recordHeld(deps, out, held, change)
       const leftover = await release(pull, deps, 'hold', {
         reason: why.join('; '),
         headSha: pre.headSha,
@@ -91,6 +85,7 @@ export async function finish(
       return runLine('held', RUN_EXIT.held, {
         ...fields,
         held: held.map(({ rule }) => rule),
+        released,
         explainPath: explain.path,
         postCommand: command,
         problems: [...problems, ...extra],
@@ -108,6 +103,7 @@ export async function finish(
     const extra = [tracked, explain.problem, ...unconfirmed].filter((p) => p !== undefined)
     return runLine('posted', RUN_EXIT.posted, {
       ...fields,
+      released,
       verdict: outcome.verdict,
       event: outcome.event,
       // `post` always sends at least one review.

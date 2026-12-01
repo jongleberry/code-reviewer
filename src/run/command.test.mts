@@ -212,6 +212,14 @@ describe('runCommand holding', () => {
     expect(line.attention.join(' ')).toContain('src/auth/login.ts')
   })
 
+  it('records what a held run held for, so a later post of it is a release', async () => {
+    const files = [{ path: 'src/auth/login.ts', lines: 2000 }]
+    const { line } = await run(setup({ files }))
+    const record = JSON.parse(readFileSync(join(line.runDir as string, 'held.json'), 'utf8'))
+    expect(record).toEqual({ rules: ['large-change', 'risky-change'], files: 1, lines: 2000 })
+    expect(line.released).toEqual([])
+  })
+
   it('does not hold a manifest and a workflow test, and holds a workflow file', async () => {
     const quiet = [
       { path: 'package.json', lines: 2 },
