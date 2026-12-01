@@ -16,7 +16,7 @@ import {
 } from './approval-check-prompt.mts'
 import { withExtraPillars } from './extra-pillar-schema.mts'
 import { SKILL_READER } from './pillar-capabilities.mts'
-import { REVIEW_MAX_TURNS, RUN_TIMEOUT_MS } from './types.mts'
+import { APPROVAL_CHECK_MAX_TURNS, RUN_TIMEOUT_MS } from './types.mts'
 
 /** What the check did, saved as `approval-check.json` and shown in the report. */
 export type ApprovalCheck = {
@@ -122,7 +122,7 @@ export async function applyApprovalCheck(step: ApprovalCheckStep): Promise<Appro
       {
         prompt: buildApprovalCheckPrompt(input),
         label: 'Approval check run',
-        maxTurns: REVIEW_MAX_TURNS,
+        maxTurns: APPROVAL_CHECK_MAX_TURNS,
         schema: withExtraPillars(APPROVAL_CHECK_SCHEMA, step.extraPillars ?? []),
         can: SKILL_READER,
         cwd: step.tree,
