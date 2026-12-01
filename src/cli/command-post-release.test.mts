@@ -32,13 +32,16 @@ function fakeIo(): ReviewIo {
 }
 
 /** A tracker kept in memory, with `held.json` beside the input when `held` is given. */
-function setup(held?: string) {
+function setup(held?: string, failRelease?: unknown) {
   const files = new Map<string, string>()
   if (held !== undefined) files.set('/run/held.json', held)
   const tracker: TrackerIo = {
     dir: '/state',
     read: (path) => files.get(path),
-    append: (path, text) => void files.set(path, `${files.get(path) ?? ''}${text}`),
+    append: (path, text) => {
+      if (failRelease !== undefined && path.endsWith('released.jsonl')) throw failRelease
+      files.set(path, `${files.get(path) ?? ''}${text}`)
+    },
     write: (path, text) => void files.set(path, text),
     now: () => new Date('2026-05-06T07:08:09.000Z'),
   }
@@ -74,6 +77,18 @@ describe('a person posting a held run', () => {
         postedAt: '2026-05-06T07:08:09.000Z',
       },
     ])
+  })
+
+  it.each([
+    ['an error', new Error('disk full'), 'disk full'],
+    ['a thrown string', 'no space', 'no space'],
+  ])('reports %s writing the record beside the post, and still posts', async (_, thrown, why) => {
+    const { deps } = setup(HELD, thrown)
+    const printed = await postAndRelease(values, PULL, deps)
+    expect(printed).toMatchObject({
+      verdict: 'Approve',
+      releaseProblem: `the release of the held rules could not be recorded: ${why}`,
+    })
   })
 
   it('appends nothing for a dry run, a run that never held, or the plain postCommand', async () => {
