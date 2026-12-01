@@ -31,6 +31,9 @@ import { runReviewVerifierBenchCli } from '../review/benchmark/verifier-cli.mts'
 import { AppAuthError, type GhAuth } from '../gh-cli/index.mts'
 import { createDefaultDeps } from './deps.mts'
 
+// The machine's own App config must not leak into a test that moves the config home.
+vi.mock('../gh-cli/account-home.mts', () => ({ accountConfigHome: () => undefined }))
+
 const SHA = 'a'.repeat(40)
 const TARGET = { repo: 'acme/widgets', pr: 4 }
 

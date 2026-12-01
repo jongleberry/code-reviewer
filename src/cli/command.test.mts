@@ -24,6 +24,7 @@ import { runReviewSelectionBenchCli } from '../review/benchmark/selection-cli.mt
 import { runReviewVerifierBenchCli } from '../review/benchmark/verifier-cli.mts'
 import { runReviewCommand, type ReviewDeps } from './command.mts'
 
+vi.mock('../gh-cli/account-home.mts', () => ({ accountConfigHome: () => undefined }))
 const SHA = 'e'.repeat(40)
 
 type MockIo = { [K in keyof ReviewIo]: Mock<ReviewIo[K]> }
@@ -473,7 +474,6 @@ describe('runReviewCommand', () => {
 describe('runReviewCommand default dependencies', () => {
   it('reads input from disk, builds a gh io, and delegates bench', async () => {
     const { err } = capture()
-    // No App on this machine: the real auth is the gh login, so no network is touched.
     vi.stubEnv('XDG_CONFIG_HOME', '/nonexistent/code-reviewer')
     vi.stubEnv('CODE_REVIEWER_APP_ID', '')
     const dir = mkdtempSync(join(tmpdir(), 'review-cmd-'))
