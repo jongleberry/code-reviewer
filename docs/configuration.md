@@ -357,7 +357,7 @@ pillars:
 
 `disabled` names built-in pillars to skip in every mode: `rules`, `correctness`, `design`,
 `blast-radius`, `security` and `history`. `extra` adds pillars that run like the built-in ones. An
-extra has a `name` (`[a-z][a-z0-9-]*`, not a built-in name, each used once) and exactly one of:
+extra has a `name` (`[a-z][a-z0-9-]*`, not a built-in name or the reserved `focus` and `guard`, each used once) and exactly one of:
 
 - `prompt`: the pillar's instructions, what to look for. `when` is an optional plain-language
   trigger. It costs no model call: the pillar's own run reads it at the top of its prompt and, when
@@ -430,7 +430,7 @@ models:
 Which harness and model each step runs on. `tiers` name `small`, `medium` and `large`, each an
 ordered list of `{harness, model}` candidates (a Codex or agy candidate also needs `readsOutsideCheckout: true`, accepting that it may read files outside the checkout, or it refuses every step); unset, they are Claude's `haiku`, `sonnet` and
 `opus`. `steps` maps a step to a tier name or to its own ordered list. The steps are `select`,
-`pillars`, `focus` (the [requester focus](review.md#requester-focus) step), `pillar.<name>` (for a built-in or a configured pillar), `verifier`, `verifier.light`, `evidence`, `approvalCheck` and `replies` (the [reply-only re-assessment](replies.md), default `medium`). A
+`pillars`, `focus` (the [requester focus](review.md#requester-focus) step), `pillar.<name>` (for a built-in or a configured pillar, and `pillar.guard` for the [regression guard step](review.md#regression-guard)), `verifier`, `verifier.light`, `evidence`, `approvalCheck` and `replies` (the [reply-only re-assessment](replies.md), default `medium`). A
 pillar uses `pillar.<name>`, else `pillars`, else the model the plan chose for it; `focus` uses itself, else `pillars`, else the `medium` tier; light reviews
 use only `verifier.light`. A step that is not set runs exactly as it would without this key, and
 a set key replaces only that key. The pillars' `explorer` subagent runs on the `small` tier: the model of its first `claude` candidate, else Haiku. It has no step of its own. The harnesses

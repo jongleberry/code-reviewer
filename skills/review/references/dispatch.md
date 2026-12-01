@@ -80,11 +80,14 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
 
 | Mode               | Pillars                                                                            |
 | ------------------ | ---------------------------------------------------------------------------------- |
-| full               | rules, correctness, design, blast-radius, plus the rules below                     |
+| full               | rules, correctness, design, blast-radius, plus the rules below; the guard step     |
 | light first review | rules, correctness (docs-only: rules only)                                         |
 | light follow-up    | correctness, plus each pillar that has an unresolved finding from the last review  |
 | light push         | correctness; security only when a merge resolution touched a security trigger path |
 | skip               | none                                                                               |
+
+The guard step (`pillars/guard.md`) is not a planned pillar: `review` runs it beside the pillars on a full review whose
+plan includes `design`, once, with no retry, and a failed run is never listed as skipped. It never runs in a light review.
 
 A security trigger path always adds the security pillar in every mode except skip; a follow-up
 looks at the files changed since the last review. A pull request with a security trigger path is
@@ -115,6 +118,7 @@ The verifier also performs congruence.
 | -------------------------------------- | ------ |
 | Pillars (default)                      | sonnet |
 | Pillars on a docs-only change; history | haiku  |
+| Guard step                             | sonnet |
 | Verifier, full mode                    | opus   |
 | Verifier, light mode                   | sonnet |
 

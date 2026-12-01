@@ -68,6 +68,11 @@ describe('parsePillars', () => {
       'is reserved for the requester-focus step',
     ],
     [
+      'the guard step name',
+      { extra: [extra({ name: 'guard' })] },
+      'is reserved for the regression-guard step',
+    ],
+    [
       'a repeated name',
       { extra: [extra(), extra({ prompt: 'y' })] },
       'extra[1].name: "accessibility" is used more than once',

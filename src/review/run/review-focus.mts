@@ -1,15 +1,17 @@
 import type { Mode } from '../mode.mts'
 import { FOCUS_PILLAR, MAX_FOCUS_POINTS, type FocusPoint } from '../focus.mts'
+import { GUARD_PILLAR, guardApplies } from '../guard.mts'
 import { loadTargets, type ReviewTarget } from '../targets.mts'
 import { filterTargets, type TargetSettings } from '../targets-settings.mts'
 import { runFocus, type FocusRun } from './focus-run.mts'
+import { runGuard } from './guard-run.mts'
 import { runPillars, type PillarsInput } from './pillars.mts'
 import type { PillarResult } from './types.mts'
 
 export type PillarsAndFocus = {
   /** What the planned pillars returned. */
   results: PillarResult[]
-  /** The pillars and, when points were supplied, the focus step: what the verifier and the report see. */
+  /** The pillars, the guard step when it ran and, when points were supplied, the focus step: what the verifier and the report see. */
   judged: PillarResult[]
   focus?: FocusRun
   /** Selected targets omitted because requester points filled the 20-point cap. */
@@ -101,7 +103,8 @@ export async function runPillarsAndFocus(
 ): Promise<PillarsAndFocus> {
   const extra = (input.extra ?? []).map((entry) => entry.name as string)
   const { points: combined, droppedTargets } = combineFocusPoints(points, targets)
-  const [results, focus] = await Promise.all([
+  const guarded = guardApplies(input.mode, input.pillars)
+  const [results, focus, guard] = await Promise.all([
     runPillars(input),
     combined.length === 0
       ? undefined
@@ -113,13 +116,16 @@ export async function runPillarsAndFocus(
           headSha: range?.headSha,
           pr: range?.pr,
         }),
+    guarded ? runGuard(input) : undefined,
   ])
-  if (focus === undefined) return { results, judged: results, droppedTargets, extraPillars: extra }
+  const judged = guard === undefined ? results : [...results, guard]
+  const names = guard === undefined ? extra : [...extra, GUARD_PILLAR]
+  if (focus === undefined) return { results, judged, droppedTargets, extraPillars: names }
   return {
     results,
-    judged: [...results, focus.result],
+    judged: [...judged, focus.result],
     focus,
     droppedTargets,
-    extraPillars: [...extra, FOCUS_PILLAR],
+    extraPillars: [...names, FOCUS_PILLAR],
   }
 }

@@ -2,7 +2,7 @@ import { describeStepFailure } from '../../harness/runner.mts'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 
-import { PILLARS } from '../pillar-name.mts'
+import { BENCH_PILLARS } from '../guard.mts'
 import { parseEvalCases, type EvalCase } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
 import { pool } from '../run/pool.mts'
@@ -174,7 +174,7 @@ export async function runReviewVerifierBenchCli(
   if (!scoreOnly) {
     await judgeAll(
       cases,
-      PILLARS,
+      BENCH_PILLARS,
       { out: findingsFrom, model: options.judge, jobs: options.jobs },
       deps,
     )

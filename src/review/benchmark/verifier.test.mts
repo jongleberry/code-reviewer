@@ -197,4 +197,23 @@ describe('verifier run', () => {
     expect(result.output).toEqual({ summary: 's', findings: [], questions: [], sources: [] })
     expect(result.usage.byModel).toEqual({})
   })
+
+  it('lets the verifier name the guard pillar only when a guard finding is planted', async () => {
+    const schemas: string[] = []
+    const run = (findings: Finding[]) =>
+      runVerifier(
+        ITEM,
+        '/snap',
+        findings,
+        { verifierPrompt: 'V', model: 'opus', maxTurns: 5 },
+        async (_command, args) => {
+          schemas.push(args[args.indexOf('--json-schema') + 1] as string)
+          return out({ summary: 's', findings: [] })
+        },
+      )
+    await run([finding()])
+    await run([finding({ pillar: 'guard' as Finding['pillar'] })])
+    expect(schemas[0]).not.toContain('"guard"')
+    expect(schemas[1]).toContain('"guard"')
+  })
 })

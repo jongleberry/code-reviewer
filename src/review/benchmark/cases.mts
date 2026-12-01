@@ -1,7 +1,8 @@
 import { resolve } from 'node:path'
 
 import { ReviewError, SEVERITIES, type Severity } from '../finding.mts'
-import { PILLARS, type Pillar } from '../pillar-name.mts'
+import { BENCH_PILLARS } from '../guard.mts'
+import type { Pillar } from '../pillar-name.mts'
 import type { ReviewTarget } from '../targets.mts'
 import { parseExpectedRules, type ExpectedRule } from './expected-rules.mts'
 import { parseExpectedReads } from './reads-score.mts'
@@ -94,7 +95,7 @@ function lines(value: unknown, where: string): [number, number] | null {
 
 function expected(raw: unknown, where: string): ExpectedFinding {
   if (!isRecord(raw)) fail(where, 'must be an object')
-  const pillar = PILLARS.find((name) => name === raw.pillar) ?? fail(where, 'unknown pillar')
+  const pillar = BENCH_PILLARS.find((name) => name === raw.pillar) ?? fail(where, 'unknown pillar')
   const severity =
     SEVERITIES.find((name) => name === raw.severity) ?? fail(where, 'unknown severity')
   const path = typeof raw.path === 'string' && raw.path.length > 0 ? raw.path : null

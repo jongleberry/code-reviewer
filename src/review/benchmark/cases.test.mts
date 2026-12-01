@@ -54,6 +54,13 @@ describe('parseEvalCases', () => {
     expect(second).toMatchObject({ id: 'n1', reason: '', expected: [] })
   })
 
+  it('accepts the guard step as an expected pillar', () => {
+    const [item] = parseEvalCases([
+      positive({ expected: [{ pillar: 'guard', severity: 'low', claim: 'no guard' }] }),
+    ])
+    expect(item?.expected[0]?.pillar).toBe('guard')
+  })
+
   it('normalizes empty paths and missing lines to null', () => {
     const [item] = parseEvalCases([
       positive({

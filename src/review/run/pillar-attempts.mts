@@ -20,12 +20,14 @@ export type PillarAttempt<T extends PillarOutput> = {
   request: StepRequest
   models: StepModels | undefined
   exec: Exec
+  /** How many times to try; 2 unless a step is a one-shot bonus. */
+  attempts?: number
   /** Reads the run's answer; throws when it fails validation, which makes the attempt fail. */
   parse(run: StepRun): T
 }
 
 /**
- * Runs one pillar-shaped step with one retry, since a model call can fail for reasons that do not
+ * Runs one pillar-shaped step, with one retry by default, since a model call can fail for reasons that do not
  * repeat. `parsed` is what `parse` returned; it is absent when both attempts failed.
  */
 export async function attemptPillar<T extends PillarOutput>(
@@ -34,7 +36,7 @@ export async function attemptPillar<T extends PillarOutput>(
   const { pillar, model } = input
   const failedAttempts: FailedAttempt[] = []
   let ran: StepRan | undefined
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < (input.attempts ?? 2); attempt += 1) {
     let reported: Usage | null = null
     try {
       const run = await runModelStep(

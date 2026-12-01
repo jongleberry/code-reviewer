@@ -9,7 +9,7 @@ type WithPillar = {
  * verifier and the approval check can keep an extra pillar's finding. The schema itself, byte for
  * byte, when no pillar is configured.
  */
-export function withExtraPillars(schema: WithPillar, extra: readonly string[]): object {
+export function withExtraPillars<S extends WithPillar>(schema: S, extra: readonly string[]): S {
   if (extra.length === 0) return schema
   const { findings } = schema.properties
   const pillar = { type: 'string', enum: [...PILLARS, ...extra] }
@@ -22,5 +22,5 @@ export function withExtraPillars(schema: WithPillar, extra: readonly string[]): 
         items: { ...findings.items, properties: { ...findings.items.properties, pillar } },
       },
     },
-  }
+  } as S
 }

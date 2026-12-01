@@ -8,6 +8,7 @@ import { buildReport, flattenFindings, type ReportData } from './report.mts'
 import { writeReportFiles } from './report-file.mts'
 import { applyApprovalCheck } from './approval-check.mts'
 import { approvalCheckInput } from './approval-check-prompt.mts'
+import { failedSkips } from './failed-skips.mts'
 import { failureSummary } from './failure-summary.mts'
 import { approveReview } from './review-approve.mts'
 import { skipReview } from './review-skip.mts'
@@ -31,7 +32,6 @@ import {
   loadRulePlugins,
   pillarTexts,
   reviewDependencies,
-  failedSkips,
   read,
   runDir,
   titleOf,

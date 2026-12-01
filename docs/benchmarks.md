@@ -265,6 +265,14 @@ runs `claude -p` on Sonnet with the tools `review` gives that pillar (`pillarCap
 `history` pillar. There is no other shell, network, or `gh`, so the reviewer cannot look up the
 revert. Each pillar prompt is prefixed with the shared `_contract.md`.
 
+### The guard step
+
+`--pillar guard` runs the [regression guard step](review.md#regression-guard) the way `review` does: the contract,
+`guard.md`, the rules-free read-and-search tools of a pillar and no rule skills. Pass `--max-turns 15`, the step's cap in
+`review` (the bench default is 40). A case expects it with `"pillar": "guard"`; the step runs on those cases and on every
+negative case, so a negative measures its noise. `bench-verifier` reads a planted guard finding from
+`planted-findings/raw/guard/<case id>.json` and its schema accepts the `guard` pillar.
+
 ### Another harness for the pillar agent
 
 `--harness NAME` runs the pillar agent on another registered harness, such as `codex`, so a pillar

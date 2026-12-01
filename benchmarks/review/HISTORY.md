@@ -2,6 +2,138 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-30 (new step and prompt, verifier prompt change, measured): the guard step, a separate call that recommends a check after a regression fix
+
+`vouchington-7003-d5b9be2` (see below): the owner wants a review of a change that fixes an earlier change's regression to
+recommend a guard that stops it coming back. Adding that instruction to the `design` pillar scored 0 of 3 on Sonnet (the
+pillar ran one grep and stopped; jongleberry/code-reviewer#301, draft). The owner chose a separate, focused step instead.
+
+- **The step.** One Sonnet call per full review, beside the pillars, asking one question with early exits (an earlier change
+  broke it; the class can recur; this diff does not add the guard; no guard exists yet). It returns at most one `low` finding
+  under the reserved pillar name `guard`: the `body` says nothing stops a repeat and the `prevent` names the check and where it
+  lives. It never runs on a light, carry or reply-only review, and not when the plan has no `design` pillar. It is one run, 15
+  turns at most (`GUARD_MAX_TURNS`), no retry, the read and search tools of a pillar plus the explorer and no Skill tool. A
+  failed run is recorded in the report only and is never listed as skipped (a skip would turn an Approve into a Comment). It
+  uses the `pillar.guard` model key, else `pillars`, else the `medium` tier. Hooked in `runPillarsAndFocus`
+  (`src/review/run/review-focus.mts`), which appends its result to `judged` and its name to `extraPillars`; the verifier's schema
+  already admits extra pillar names.
+- **Prompt, verbatim** (`skills/review/references/pillars/guard.md`, behind `_contract.md` as for every pillar):
+
+  ```
+  # Step: guard (a check that stops a regression coming back)
+
+  You are the guard reviewer. Follow [the pillar contract](_contract.md), with one exception: the finding
+  below names no defect in this change, so the contract's "name what goes wrong" bar and its "`prevent` is
+  not a second finding" line do not apply to it. Everything else in the contract holds.
+
+  ## Question
+
+  Does this change fix a regression or breakage that an earlier change caused, and can that mistake recur
+  as a class that a mechanical check would stop?
+
+  ## Steps
+
+  Stop at the first step that fails and return `{"findings": []}`; most pull requests end at step 1.
+
+  1. **An earlier change broke it.** From the title, the description, the linked issues and `context.md`
+     (when present), find the earlier change this one repairs: a pull request, commit or change that the
+     text says caused the breakage, regression, failure or outage. An ordinary bug fix, a feature, a
+     refactor and a fix for something that never worked are not it. Quote the words that say so.
+  2. **The mistake can recur.** State the class of mistake in one sentence, general enough that a future
+     change could repeat it at another site (for example "a step that runs a tool without the credential
+     the tool needs"), not "this step is missing its token". A one-off that nothing similar can repeat is
+     not it.
+  3. **This change does not add the guard.** When the diff itself adds a lint rule, a policy check, a CI
+     check or a test that would catch the class, there is nothing to recommend.
+  4. **No guard exists yet.** Find where this repository keeps checks of this shape: read the "Static
+     checks this repository runs" and Policies sections of `rules/INDEX.md` when it exists, list the
+     top-level directories, and search for names such as `static-code-analysis`, `ast-grep-rules`,
+     `policies`, `ci`, `scripts` or `checks`. Open one existing check there as the model. Search that it
+     does not already cover the class; when one does, there is nothing to recommend.
+
+  ## The finding
+
+  Return one `low` finding, no more:
+
+  - `title`: "Nothing stops <the class> from recurring".
+  - `body`: one or two sentences. This change repairs what the earlier change broke, and nothing stops the
+    next change from breaking it the same way. Say that the change itself is fine.
+  - `prevent` (required): the check and where it lives. Prefer a tool or directory the repository already
+    uses, naming the directory and the existing check you opened as the model. When none fits, name the
+    lightest check, such as a fail-fast test in the script or a lint rule.
+  - `path` and `line`: the added line that restores what the earlier change dropped, on the RIGHT side.
+  ```
+
+- **Verifier prompt, verbatim** (new paragraph in step 2 of `verifier.md`):
+
+  > A finding from the `guard` step names no defect: it recommends a check that stops an earlier regression coming back, and says
+  > nothing is wrong with this change. Do not drop it for having no defect and do not reject it as speculative. Keep it, at `low`,
+  > only when you confirm three things: this change fixes breakage that an earlier change caused (the description, the linked issue
+  > or the history says so), the class of mistake can recur in a future change, and no check that catches the class exists yet
+  > (search where its `prevent` points and the repository's other check directories). Drop it when any one fails, and when the
+  > diff itself adds the check.
+
+- **Bench wiring.** `bench --pillar guard --prompts skills/review/references/pillars --max-turns 15 --no-rules` runs the step the
+  way `review` does (`pillarCapabilities` grants it no Skill tool whatever `--no-rules` says; pass `--max-turns 15`, since the bench
+  default is 40). A case expects it with `"pillar": "guard"`; the step runs on those cases and on every negative case. The case
+  `vouchington-7003-d5b9be2` now expects `guard` instead of `design` (the pillar the pilot above used), so its `design` rows in the
+  entry below no longer apply. `bench-verifier` reads planted findings from `planted-findings/raw/guard/` and, only when a guard
+  finding is among its inputs, adds `guard` to the pillar enum of its output schema (every other bench-verifier call keeps its
+  schema byte for byte). Unit tests: `guard-run.test.mts`, `failed-skips.test.mts`, `cli-guard.test.mts`, `cases.test.mts`,
+  `pillars-parse.test.mts`, `verifier.test.mts`.
+- **Target** (Sonnet, `--no-rules`, `--max-turns 15`, Opus judge, one `--out` per attempt, 3 attempts): 3 of 3 caught, each a `low`
+  finding that the judge matched to the expected claim. Cost $0.09, $0.11, $0.09 ($0.29 total, about $0.10 per attempt), 11, 12
+  and 9 turns. Attempt 1 anchored on the expected line (`actionlint.yml:50`) and named `static-code-analysis/config-inventory/`
+  as the guard directory; attempts 2 and 3 anchored on `static-code-analysis.yml:102` and recommended a rule in
+  `ci/workflow-safety-policy.mts` modelled on its `skills update needs GH_TOKEN` check. None named
+  `static-code-analysis/repo-file-policy/`, the directory the case's `reason` names; the judge accepted each as the same claim (a
+  workflow guard that requires `MISE_GITHUB_TOKEN`). Before the step existed in code, a pilot of the same prompt text run as the
+  `design` pillar of a scratch prompts directory also caught it, 1 of 1, $0.11, 8 turns.
+- **Noise** (1 attempt each on four negatives, same flags, $0.30 total, $0.06 to $0.09 each, 3 to 7 turns): `vouchington-381` 0
+  findings, `vouchington-613` 0, `vouchington-tooling-132` 0 (a fix that adds the ban itself), `no-mistakes-4745-3ff11a1` one
+  `low` ("Nothing stops comparing a normalized path with an un-normalized root from recurring", recommending an ast-grep rule in
+  `.ast-grep/rules/` modelled on `no-direct-source-read.yml`). The last pull request's description says it fixes what #4115
+  broke (`config resolve` rejected a valid config that 0.109.122 accepted), so by the step's question it is a regression fix and the
+  finding follows the prompt; the case is a negative because its review had no defect. Counted as one guard finding on four
+  negatives, 1 of 4.
+- **End to end** (`bench-verifier`, the target finding planted as `planted-findings/raw/guard/vouchington-7003-d5b9be2.json`, a
+  copy of attempt 1's finding, `--no-rules`, judge and checker Opus): the finding survived the verifier in every run, with the new
+  verifier prompt (Sonnet, $0.13; Opus, $0.33) and with `main`'s (Sonnet, $0.10; Opus, $0.30), one attempt each, findings 1.0 to
+  1.0, severity agreement 100%. The verifier paragraph therefore has no measured effect on this case: `main`'s verifier also keeps
+  a `low` recommendation with no defect. It is kept as the instruction that makes the behavior intended, and no case fails
+  without it. No follow-up case carries a `guard` finding, so `followups.json` was not re-run.
+- **Cost.** About $0.10 per full review (one Sonnet call, 9 to 12 turns, about 65,000 to 110,000 cached input tokens), before
+  the verifier reads the finding. Counted spend of this entry, judges not counted: pilot $0.11, target $0.29, noise $0.30,
+  verifier $0.13 + $0.10 + $0.33 + $0.30.
+
+**Not comparable:** the `design` expectation of `vouchington-7003-d5b9be2` (now `guard`); every `verifier.md` text row (a paragraph
+was added, behavior unchanged on every case without a guard finding); no `design`, `correctness` or other pillar prompt changed.
+
+## 2026-11-30 (prompt change, measured twice, did not move the case; not merged): a regression-guard clause in the design pillar, then the correctness pillar
+
+Record carried over from the draft jongleberry/code-reviewer#301, which this change supersedes. No prompt text from it is in the tree.
+
+- **Wording tried in `pillars/design.md`** (round 1), as a Scope bullet "**Regression guard.**": when the title, description, linked
+  issue or a commit says the change fixes something an earlier change broke, or the diff restores something it removed, report one
+  `low` finding asking for a guard, even though the fix is correct, only when (1) the same mistake can happen again (a class, not a
+  one-off) and (2) a mechanical check would stop it; search the repository for a tool or guard directory it already uses and open
+  it; anchor on a changed line that fixes the regression; say in `body` that nothing stops a repeat and name the check and where it
+  lives in `prevent`; skip when the change adds the guard itself, and for an ordinary fix, a one-off or an uncheckable class. It also
+  added a Method line "say whether the change fixes something an earlier change broke" and a `_contract.md` Method clause allowing a
+  finding "when your pillar file names a finding that needs no defect". The verifier was not changed.
+- **Round 1 result** (Sonnet reviewer, Opus judge, `vouchington-7003-d5b9be2`): new prompt 0 of 3, control (origin/main pillars) 0 of
+  3, $0.12 to $0.13 per run ($0.36 new, $0.37 control). All six returned no finding after reading `pr.md`, `files.md`, one or two
+  patches and one grep; none opened `static-code-analysis/` or `ci/mise-install-with-retry.sh`. Four pilot rewordings (a trailing
+  Method paragraph, the same as a Scope bullet, a bullet saying the finding overrides "clean pull requests are common", a terse
+  imperative bullet) each returned no finding, about $0.12 each. Noise (1 attempt each on `design`): `vouchington-381` 0,
+  `vouchington-613` 0, `no-mistakes-4745-3ff11a1` one unrelated `low`; $0.43. Round 1 about $1.8.
+- **Round 2, correctness pillar** (a pilot had shown correctness opening the script): the same text moved to `correctness.md`, plus
+  a Method bullet; measured on a scratch copy of `cases.json` expecting `correctness`. New 0 of 3 ($0.42), control 0 of 3 ($0.43);
+  one new run and one control run opened the script, none looked for a guard directory. Round 2 $0.86; both rounds about $2.7.
+- **Conclusion.** On Sonnet at normal effort a clause added to a pillar prompt does not make that pillar raise the guard: the pillar
+  decides there is no defect and stops, whatever the clause says. That is why the guard is a separate step with its own question and
+  turn budget (the entry above, 3 of 3).
+
 ## 2026-11-30 (case added, piloted): `vouchington-7003-d5b9be2`, a guard recommendation on a fix with no defect
 
 vouchington/vouchington#7003 (`ci(mise): pass the workflow token to the mise install step`, head `d5b9be2`, base `8bb9084`) fixes a

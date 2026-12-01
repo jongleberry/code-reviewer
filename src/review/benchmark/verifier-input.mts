@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
 import { ReviewError, type Finding } from '../finding.mts'
-import { PILLARS, type Pillar } from '../pillar-name.mts'
+import { BENCH_PILLARS } from '../guard.mts'
+import type { Pillar } from '../pillar-name.mts'
 import type { EvalCase } from './cases.mts'
 import { caseRevision } from './fixture.mts'
 import { currentAssignment, type RawResult } from './judge-all.mts'
@@ -40,7 +41,7 @@ export function collectVerifierInput(
   const findings: Finding[] = []
   const real: Array<[number, number]> = []
   let found = false
-  for (const pillar of PILLARS) {
+  for (const pillar of BENCH_PILLARS) {
     const path = join(findingsFrom, 'raw', pillar, `${item.id}.json`)
     if (!deps.exists(path)) continue
     const raw = JSON.parse(deps.readFile(path)) as RawResult
