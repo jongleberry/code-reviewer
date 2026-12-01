@@ -1,0 +1,11 @@
+{
+  "findings": [
+    {
+      "pillar": "rules",
+      "severity": "medium",
+      "title": "Advisory-lock removal is bundled with an S3 key and schema redesign",
+      "body": "The title and issue #6015 scope this PR to removing advisory locks. The diff also changes where uploads are stored and how they are recorded. `promoteFrozenImageToS3` now writes to immutable per-image keys (`S3Buckets.images / image.id`). `images.upload_promoted_at` is added. Three partial indexes switch their predicate from `s3_key = encode(sha_256,'hex')` to `upload_promoted_at IS NOT NULL`. The upload-cleanup flow, `extract-metadata`, and the deletion-page flow (`delete-page.mts`, new `delete-page-acknowledge.mts`) are rewritten. The PR description calls the S3 key change its own \"design decision\".\n\nThis is a change to the stored-object layout and schema contract. It is a separate unit of work from dropping the media-delivery advisory lock and the dead test helpers. At about 2,000 changed lines across 61 files, a reviewer cannot judge the two in isolation, and a revert of one drags the other along. The ratchet-github `pull-requests` skill asks for one scope per pull request and a stack when changes build on each other.",
+      "fix": "Split into a stack or separate PRs: (1) media-delivery `delivery-lock.mts` and the dead test-helper removal; (2) immutable per-image S3 keys, `upload_promoted_at` and the index changes; (3) the lock-free image deletion page. Land (2) before (3), since the deletion path depends on the new key scheme."
+    }
+  ]
+}

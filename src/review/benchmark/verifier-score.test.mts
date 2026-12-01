@@ -107,6 +107,33 @@ describe('scoreVerifierCase', () => {
   })
 })
 
+describe('summary claims', () => {
+  const input = { findings: [], real: [], planted: [] }
+  const output = { summary: '', findings: [], questions: [], sources: [] }
+  const claim = (passed: boolean) =>
+    scoreVerifierCase(
+      item('negative'),
+      input,
+      output,
+      graded({ summary: { must: [passed], mustNot: [false], passed } }),
+    )
+
+  it('scores the judge verdict apart from recall, and omits it for a case with none', () => {
+    expect(claim(true).summaryClaims).toBe(true)
+    expect(claim(false).summaryClaims).toBe(false)
+    expect(scoreVerifierCase(item('negative'), input, output, graded())).not.toHaveProperty(
+      'summaryClaims',
+    )
+  })
+
+  it('counts passing cases and renders the line only when a case declares claims', () => {
+    const summary = summarizeVerifier([claim(true), claim(false), claim(false)])
+    expect(summary).toMatchObject({ summaryClaims: { cases: 3, passed: 1 } })
+    expect(renderVerifierTable(summary)).toContain('Summary claims met: 1 of 3 cases')
+    expect(renderVerifierTable(summarizeVerifier([]))).not.toContain('Summary claims met')
+  })
+})
+
 describe('summarizeVerifier and renderVerifierTable', () => {
   const score = (overrides: Partial<VerifierCaseScore>): VerifierCaseScore => ({
     id: 'x',
@@ -164,6 +191,7 @@ describe('summarizeVerifier and renderVerifierTable', () => {
       forbiddenFixPassed: 0,
       requiredFix: 0,
       requiredFixPassed: 0,
+      summaryClaims: { cases: 0, passed: 0 },
     })
     expect(renderVerifierTable(summary).split('\n')[2]).toBe(
       '| 2 | 50% | 25% → 50% | 50% | 75% (4) | 50% | 2.0 → 1.0 |',

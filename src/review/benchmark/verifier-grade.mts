@@ -8,6 +8,7 @@ import { pool } from '../run/pool.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { judgeFindings, type Assignment } from './judge.mts'
 import type { Usage } from './usage.mts'
+import { judgeSummary, type SummaryGrade } from './expected-summary.mts'
 import { checkFindings, type Check } from './verifier-check.mts'
 import type { VerifierInput } from './verifier-input.mts'
 import type { AnswerGrade } from './verifier-answers.mts'
@@ -26,6 +27,8 @@ export type Graded = {
   inputs: string
   added: Assignment
   checks: Array<Check | null>
+  /** The judge's verdict on the case's `expectedSummary`; absent for a case that declares none. */
+  summary?: SummaryGrade
   /** Cost of the checker call; null when nothing was checked. Absent in results saved earlier. */
   checkUsage?: Usage | null
 }
@@ -78,7 +81,12 @@ export function creditedOutputs(
 }
 
 export function gradeInputs(item: EvalCase, output: VerifierOutput, models: string[]): string {
-  const payload = JSON.stringify({ expected: item.expected, output, models })
+  const payload = JSON.stringify({
+    expected: item.expected,
+    expectedSummary: item.expectedSummary,
+    output,
+    models,
+  })
   return createHash('sha256').update(payload).digest('hex')
 }
 
@@ -135,6 +143,10 @@ async function gradeCase(
       deps.exec,
     ))
   }
+  const summary =
+    item.expectedSummary === undefined
+      ? undefined
+      : await judgeSummary(item.expectedSummary, output, options.judge, deps.exec, settings.judge)
   return {
     judge: options.judge,
     checker: options.checker,
@@ -142,6 +154,7 @@ async function gradeCase(
     added,
     checks: output.findings.map((_, at) => checks.get(at) ?? null),
     checkUsage,
+    ...(summary === undefined ? {} : { summary }),
   }
 }
 

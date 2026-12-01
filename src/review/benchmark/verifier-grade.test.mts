@@ -114,6 +114,33 @@ describe('gradeAll', () => {
     expect(calls).toEqual([])
   })
 
+  it('judges the summary claims once for a case that declares them, and never otherwise', async () => {
+    const output = { summary: 's', findings: [], questions: [], sources: [] }
+    const withClaims = { ...ITEM, expectedSummary: { must: ['m'], mustNot: ['n'] } }
+    const prompts: string[] = []
+    const exec = async (_command: string, args: string[]) => {
+      if (args[0] === 'plugin') return '[]'
+      prompts.push(args[1] as string)
+      return JSON.stringify({ structured_output: { must: [true], mustNot: [false] } })
+    }
+    const h = harness({ p1: { input, inputs: 'run', output } }, exec)
+    await gradeAll([withClaims], OPTIONS, h.deps)
+    expect(prompts).toHaveLength(1)
+    expect(prompts[0]).toContain('[M0] m')
+    const graded = JSON.parse(h.store.get('o/raw/p1.json') as string).graded
+    expect(graded.summary).toEqual({ must: [true], mustNot: [false], passed: true })
+    // The declared claims are part of the grade fingerprint, so adding them regrades.
+    expect(gradeInputs(withClaims, output, ['a'])).not.toBe(gradeInputs(ITEM, output, ['a']))
+    // A case without the field makes no judge call and records no summary grade.
+    prompts.length = 0
+    const plain = harness({ p1: { input, inputs: 'run', output } }, exec)
+    await gradeAll([ITEM], OPTIONS, plain.deps)
+    expect(prompts).toEqual([])
+    expect(JSON.parse(plain.store.get('o/raw/p1.json') as string).graded).not.toHaveProperty(
+      'summary',
+    )
+  })
+
   it('stages rules into the checker snapshot unless --no-rules', async () => {
     const output = { summary: '', findings: [finding('high')], questions: [], sources: [[]] }
     const exec = async (_command: string, _args: string[], options?: { cwd?: string }) =>

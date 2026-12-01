@@ -2,6 +2,49 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-01 (case added, pilot): `vouchington-7110-8ad6f3c`, a `design` flag that misstated the base branch
+
+A live review of vouchington#7110 at `8ad6f3c` (Opus verifier) raised a `design` flag at `s3-upload-lifecycle.mts:36`: the S3 layout
+switches from shared `hex(sha_256)` objects to one object per image at `images/<image.id>`, with a new `upload_promoted_at`
+column, and "a person should confirm this design over keeping shared digest keys with a row lock". That misstated the base: main
+already writes a per-ID delivery alias (`ensureImageDeliveryAliasInS3`) next to the digest-keyed copy, `images.id` is already a
+UUIDv7 primary key, and dedup stays on the row (`images.sha_256` UNIQUE across all rows, deleted ones included; a flagged and
+deleted row refuses the upload). The PR drops only the redundant digest-keyed copy, and `upload_promoted_at` replaces
+`s3_key = encode(sha_256,'hex')` as the promotion marker. The owner needed three rounds of questions to see a simplification.
+
+**Case.** New negative case `vouchington-7110-8ad6f3c` (`expected: []`), with the rules pillar's finding from the live run
+planted at `planted-findings/raw/rules/vouchington-7110-8ad6f3c.json` (the verifier dropped it live and in every pilot). The
+description has not changed since the reviewed head, so no `body` is set. A good output states the base behavior first (a per-ID
+alias already exists, this PR drops the shared digest copy, dedup stays on `sha_256`) and raises no flag, or at most a short note.
+
+**Grader added: `expectedSummary`.** No field could express that: `bench-verifier` graded findings only, and
+`approvalCheck.unwanted` scores findings the approval check adds. A case may now declare `expectedSummary: { must, mustNot }`,
+plain-language statements. For each attempt on such a case the `--judge` model (one extra call, none for any other case) reads
+the verifier output's `summary`, `flags` and `questions` (the bench output has no `pullRequestSummary`; that field exists only
+in a full review) and says for each `must` whether the text states it in substance and for each `mustNot` whether it claims it,
+including by implication. The judge prompt is static and the statements and text go in as data. An attempt passes the line only
+when every `must` is stated and no `mustNot` is claimed; a short or malformed verdict is an error, never a pass. The summary
+reports it apart from recall as "Summary claims met: x of y cases". It is an added metric, stored under the grade's `summary`
+and part of the grade fingerprint, so no earlier row changes and no earlier case is made non-comparable. The case's statements:
+must state that main already writes a per-image object keyed by `image.id` besides the `sha_256`-keyed copy and that dedup stays
+on the unique `images.sha_256` row constraint; must not claim that the PR introduces a new per-image S3 layout, as if objects keyed by `image.id` did not already exist on main.
+Unit tests cover parsing, scoring from a stubbed verdict and the no-extra-call path for a case without the field.
+
+**Pilot (not a rate).** `bench-verifier --case vouchington-7110-8ad6f3c --judge opus --no-rules`, prompts at `6b1701b`, one attempt
+per verifier model, the planted rules finding as the only pillar input.
+
+| Verifier                             | Flag raised | `must` stated (alias, dedup) | `mustNot` claimed | Summary claims met | Verifier cost |
+| ------------------------------------ | ----------- | ---------------------------- | ----------------- | ------------------ | ------------- |
+| Sonnet (bench default)               | none        | no, no                       | no                | 0 of 1             | $0.15         |
+| Opus (experiment, the live verifier) | none        | no, no                       | no                | 0 of 1             | $0.43         |
+
+The line fails today on both, as expected, but for the omission and not for the live claim: neither summary says main already
+writes a per-ID alias or that dedup stays on `sha_256`, and neither raised the layout-switch flag (it did not reproduce in 2 of 2;
+the Opus run's one `medium` congruence finding on the queues doc is unrelated). The `mustNot` is therefore unexercised by these
+runs: it would fire on the live flag. The Opus row re-graded the saved verifier output from the first pilot, so no second
+verifier call was paid for; the Sonnet row is a fresh run ($0.15, against $0.16 for the first pilot's). Judge calls are not in the
+costs (one summary-judge call per attempt). Nothing else is made non-comparable.
+
 ## 2026-12-01 (contract change, no run): the `run` line gains `released`
 
 `run` now skips the hold rules a person already released on a pull request (`large-change`, `risky-change`,
