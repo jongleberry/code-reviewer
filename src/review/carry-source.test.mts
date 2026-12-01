@@ -8,6 +8,7 @@ import { narrationWarnings } from './narration.mts'
 import { deriveVerdict } from './render.mts'
 
 const OLD = 'a'.repeat(40)
+const NEW = 'b'.repeat(40)
 const OTHER = 'b'.repeat(40)
 const PULL = { repo: 'acme/widgets', pr: 7 }
 
@@ -200,7 +201,7 @@ describe('verifyApprovedSource', () => {
 
 describe('carriedReviewInput', () => {
   it('builds a concise Approve summary with no first-person or narration warnings', () => {
-    const identical = carriedReviewInput(OLD, 'high', [])
+    const identical = carriedReviewInput(OLD, NEW, 'high', [])
     expect(deriveVerdict(identical.findings, identical.questions, identical.skipped)).toBe(
       'Approve',
     )
@@ -209,7 +210,7 @@ describe('carriedReviewInput', () => {
     expect(identical.summary).not.toMatch(/\b(?:I|we|my|our)\b/iu)
     expect(narrationWarnings(identical)).toEqual([])
 
-    const allowed = carriedReviewInput(OLD, 'medium', ['src/a.ts', 'src/b.ts'])
+    const allowed = carriedReviewInput(OLD, NEW, 'medium', ['src/a.ts', 'src/b.ts'])
     expect(deriveVerdict(allowed.findings, allowed.questions, allowed.skipped)).toBe('Approve')
     expect(allowed.summary).toContain(OLD.slice(0, 12))
     expect(allowed.summary).toContain('`src/a.ts`')

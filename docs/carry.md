@@ -47,6 +47,9 @@ replacement made at a different place in the same file compares as identical.
   posting path as [`post`](posting.md): approval and lifecycle labels, the configured check run,
   read-back confirmation, the machine-local tracker `posted` row, and the head-moved check (if the
   head moves between reading it and posting, `carry` fails the same way `post` does).
+- **Repeat runs:** the carried review's id comes from `OLD` and the head, so running `carry` again
+  for the same head posts nothing and prints `outcome: noop` with `reason: review already posted`
+  (exit `0`, as `post` does). JSON output is one compact line, like `post`.
 - **Different changes (default, fail-closed):** `carry` prints the differing files with their added
   and removed line counts and the patch of the difference, then exits `1` without posting or
   changing labels.

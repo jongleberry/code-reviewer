@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
 import { foldRows, identity, readRows } from '../tracker/store.mts'
@@ -90,9 +91,14 @@ export async function verifyApprovedSource(
   return { effort: saved?.effort ?? DEFAULT_EFFORT }
 }
 
-/** Builds a finding-free Approve review input carrying the approval from `fromSha`. */
+/**
+ * Builds a finding-free Approve review input carrying the approval from `fromSha` to `headSha`.
+ * Its `reviewId` is derived from both SHAs, so a repeated carry to the same head finds the earlier
+ * post by its marker and does not post again.
+ */
 export function carriedReviewInput(
   fromSha: string,
+  headSha: string,
   effort: Effort,
   deltaFiles: readonly string[],
 ): ReviewInput {
@@ -101,5 +107,9 @@ export function carriedReviewInput(
     deltaFiles.length === 0
       ? `Approval carried from the review of \`${short}\` by diff; the changes against the base are identical.`
       : `Approval carried from the review of \`${short}\` by diff (--allow-delta). Differing files: ${deltaFiles.map((file) => `\`${file}\``).join(', ')}.`
-  return { effort, summary, skipped: [], findings: [], questions: [] }
+  const reviewId = createHash('sha256')
+    .update(`carry:${fromSha}:${headSha}`)
+    .digest('hex')
+    .slice(0, 32)
+  return { reviewId, effort, summary, skipped: [], findings: [], questions: [] }
 }

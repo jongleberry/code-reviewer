@@ -223,6 +223,29 @@ describe('carryCommand', () => {
     ])
   })
 
+  it('reports a repeated carry to the same head as a no-op and posts once, in one JSON line', async () => {
+    const { origin, oldSha } = await setupRepo()
+    await git(origin, 'merge', '--no-ff', '--no-edit', 'main')
+    const baseSha = await rev(origin, 'main')
+    const headSha = await rev(origin, 'pr')
+    const io = fakeIo(headSha, [approvedReview(oldSha)])
+    const { deps } = makeDeps({ baseSha, headSha, io, clone: origin })
+
+    const first = await carryCommand({ 'from-sha': oldSha }, PULL, deps, testEnv(origin))
+    const again = await carryCommand({ 'from-sha': oldSha }, PULL, deps, testEnv(origin))
+
+    expect(io.postReview).toHaveBeenCalledOnce()
+    expect(first.text.trimEnd().split('\n')).toHaveLength(1)
+    expect(again.exitCode).toBe(0)
+    expect(again.text.trimEnd().split('\n')).toHaveLength(1)
+    expect(JSON.parse(again.text)).toMatchObject({
+      outcome: 'noop',
+      reason: 'review already posted',
+      carriedFrom: oldSha,
+      urls: ['https://example.test/carried'],
+    })
+  })
+
   it('clones temporarily and posts when identical after a rebase without a local clone', async () => {
     const { origin, oldSha } = await setupRepo()
     // Keep oldSha reachable on origin via a tag so a fresh clone can fetch it.

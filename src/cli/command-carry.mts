@@ -106,16 +106,12 @@ export async function carryCommand(
   if (headRefOid === fromSha) {
     return {
       exitCode: RUN_EXIT.noop,
-      text: `${JSON.stringify(
-        {
-          outcome: 'noop',
-          reason: 'nothing to do: head already equals --from-sha',
-          fromSha,
-          headSha: headRefOid,
-        },
-        null,
-        2,
-      )}\n`,
+      text: `${JSON.stringify({
+        outcome: 'noop',
+        reason: 'nothing to do: head already equals --from-sha',
+        fromSha,
+        headSha: headRefOid,
+      })}\n`,
     }
   }
   const io = deps.createIo(pull)
@@ -135,7 +131,7 @@ export async function carryCommand(
     return { exitCode: 1, text: formatDelta(comparison, fromSha, headRefOid) }
   }
   const deltaFiles = comparison.files.map((file) => file.path)
-  const input = carriedReviewInput(fromSha, effort, deltaFiles)
+  const input = carriedReviewInput(fromSha, headRefOid, effort, deltaFiles)
   const posted = await postPreparedReview({
     pull,
     deps,
@@ -149,5 +145,5 @@ export async function carryCommand(
     carriedFrom: fromSha,
     ...(deltaFiles.length === 0 ? {} : { deltaFiles }),
   }
-  return { exitCode: 0, text: `${JSON.stringify(printed, null, 2)}\n` }
+  return { exitCode: 0, text: `${JSON.stringify(printed)}\n` }
 }
