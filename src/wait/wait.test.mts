@@ -368,15 +368,21 @@ describe('wait: custom labels, attention lines and busy pull requests', () => {
   })
 
   it('re-reads only the labels of a reply that waits, and checks a new thread in full', async () => {
-    const fake = start({
-      ...mine,
-      calls: [result([commentEvent(4, 100)]), result([]), result([commentEvent(4, 200)])],
-    })
+    const calls = [result([commentEvent(4, 100)]), result([]), result([commentEvent(4, 200)])]
+    const fake = start({ ...mine, calls })
     fake.labelIo.labels.mockResolvedValue(['final-review:in-progress'])
     await fake.go()
-    expect(fake.labelIo.labels).toHaveBeenCalledTimes(3)
-    // The empty poll adds no author read; the poll with a new root checks the group again.
-    expect(fake.commentAuthor).toHaveBeenCalledTimes(2)
+    expect([fake.labelIo.labels.mock.calls.length, fake.commentAuthor.mock.calls.length]).toEqual([
+      3, 2,
+    ])
+  })
+
+  it('drops a waiting reply when the pull request closes while it waits', async () => {
+    const fake = start({ ...mine, calls: [result([commentEvent(4)]), result([])] })
+    fake.labelIo.labels.mockResolvedValue(['final-review:in-progress'])
+    fake.isOpen.mockResolvedValueOnce(true).mockResolvedValue(false)
+    expect((await fake.go()).dropped.closed).toBe(1)
+    expect(fake.replies).not.toHaveBeenCalled()
   })
 
   it('stops waiting for an in-progress pull request after a bounded number of polls', async () => {

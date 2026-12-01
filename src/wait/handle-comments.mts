@@ -108,9 +108,12 @@ async function skipReason(
   group: PendingReplies,
   ctx: HandleContext,
 ): Promise<string | undefined> {
-  // A group that already passed these checks and waits on the in-progress label re-reads only the
-  // labels: the thread's author, the open state and the earlier review do not change while it waits.
-  if (group.vetted !== true) {
+  // A group that already passed these checks and waits on the in-progress label re-reads the open
+  // state (the review being made can merge or close the pull request) and the labels. The thread's
+  // author and the earlier review do not change while it waits.
+  if (group.vetted === true) {
+    if (!(await ctx.io.isOpen(pull))) return 'closed'
+  } else {
     const why = await threadReason(pull, group.roots, ctx)
     if (why !== undefined) return why
   }

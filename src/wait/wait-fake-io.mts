@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 import { line } from '../cli/command-replies-line.mts'
-import { DEFAULT_LABELS } from '../review/index.mts'
+import { DEFAULT_LABELS, type PullTarget } from '../review/index.mts'
 import { APP, HEAD, fakeDeps, marker } from '../run/fake-deps.mts'
 import type { HarnessBatch, HarnessCall, HarnessEvent } from './harness.mts'
 import type { WaitOptions, WaitRun } from './wait.mts'
@@ -84,9 +84,10 @@ export function setup(options: Setup) {
   })
   const replies = vi.fn(async () => line({ exitCode: 11 }))
   const commentAuthor = vi.fn(async (_repo: string, id: number) => options.authors?.[id] ?? APP)
+  const isOpen = vi.fn(async (_pull: PullTarget) => options.open ?? true)
   const run: WaitRun = {
     harness,
-    isOpen: vi.fn(async () => options.open ?? true),
+    isOpen,
     isReviewable: vi.fn(async () => (options.open ?? true) || options.merged === true),
     commentAuthor,
     replies,
@@ -99,5 +100,5 @@ export function setup(options: Setup) {
     cursorName: 'test',
     own: new Set([APP]),
   }
-  return { ...fake, run, harness, replies, commentAuthor, waitOptions }
+  return { ...fake, run, isOpen, harness, replies, commentAuthor, waitOptions }
 }
