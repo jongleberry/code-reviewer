@@ -2,6 +2,47 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-01 (experiment, wording not merged): a general "open the code the diff depends on" instruction did not make the pillars open the expected files and did not raise recall
+
+**Tried.** One short, general instruction at the top of `## Method` in `correctness.md` and `design.md` (no case file, no path, no
+file list; the static prefix is unchanged, nothing is added per run). Final wording: "**First, open the code the diff depends
+on.** ... run `Grep` or `Glob` for the name of what the change touches, then `Read` its definition outside `.review/`. Open at
+least two such files: the index, constraint, or schema a changed query or migration relies on; the existing helper, cache, or
+service the change replaces, bypasses, or deletes; the config, fixture, or seed a changed test, gate, or check runs against. Then
+name each file you read and what it showed." A first wording (one sentence of the same three examples, no `Grep` or `Glob`, no
+minimum) was tried with one attempt per row and moved nothing. **The wording is not merged**: it stays on the branch
+`reads-instruction-experiment` (commit b44849c) for re-runs. Nothing live changed, so no row here is made non-comparable.
+
+**Setup.** Reviewer Sonnet (`claude-sonnet-5-5`), judge Opus, normal effort, `--prompts skills/review/references/pillars`, no
+`--select`, each attempt its own `bench` run, both arms in the same session. The rows are the three #309 used. Baseline: 3
+attempts, except design on `vouchington-7008-ba5f871` (2). Treatment: 3 attempts of the final wording.
+
+| Pillar and case                                   | Recall before | Recall after | Expected reads opened before | after  | Attempts with at least one expected read, before and after |
+| ------------------------------------------------- | ------------- | ------------ | ---------------------------- | ------ | ---------------------------------------------------------- |
+| correctness, `vouchington-7026-39ed9fe` (2 reads) | 0 of 3        | 0 of 3       | 0 of 6                       | 0 of 6 | 0 of 3, 0 of 3                                             |
+| design, `vouchington-7008-ba5f871` (1 read)       | 0 of 2        | 0 of 3       | 0 of 2                       | 0 of 3 | 0 of 2, 0 of 3                                             |
+| design, `vouchington-2891-7d4e9a5` (2 reads)      | 0 of 3        | 0 of 3       | 0 of 6                       | 0 of 6 | 0 of 3, 0 of 3                                             |
+| correctness, `vouchington-2891-7d4e9a5` (2 reads) | 0 of 3        | 0 of 3       | 1 of 6                       | 4 of 6 | 1 of 3, 2 of 3                                             |
+
+- **Reads rose on one row only.** On the correctness run of `vouchington-2891-7d4e9a5` the agent opened
+  `test-helpers/vitest-effective-timeout-controls.mts` in 2 of 3 attempts after, 1 of 3 before, and `vitest.config.mts` in 2 of 3
+  after, 0 of 3 before; that row already opened its sibling helpers unprompted. The three rows whose expected file sits further from
+  the diff (the index migration and explain seed, the entity-fetch module) were opened 0 of 29 times across both arms. Design runs
+  ran no `Grep` or `Glob` in the baseline and none or almost none after.
+- **Reads rose, recall did not.** Even where both expected files were opened (correctness, 2891, 2 attempts), no finding was raised:
+  opening the files did not turn into a claim. So the problem splits in two: the agent does not look (three of four rows, no
+  movement), and where it looks it does not conclude.
+- **Cost and turns** (per pillar run, pillar agent only): before $0.15 and 7.6 turns (11 runs); after $0.18 and 8.3 turns (13 runs of the final wording). About +$0.03 a run, from the longer prompt and the extra reads and
+  turns. Spend: about $4.7 of pillar runs, the first-wording attempts and one pilot included; judge calls are not itemised by `bench`.
+- **False-alarm check not run.** Recall did not rise, so the guidance is not proposed and the two negatives (3 attempts each)
+  were skipped to stay inside the budget. A re-run with a wording that raises recall owes them.
+- **Reading.** A general instruction in the guidance is read and followed only when the first search is easy (the helper sits next
+  to the changed files). It does not make Sonnet at normal effort go find an index definition, a seed, or an existing helper it
+  has not been shown a reason to doubt. Untried levers that stay inside the constraints: a per-run step that asks, for each
+  changed query, helper removal or check, what it relies on before the pillar starts, or a separate cheap exploration pass whose
+  output the pillar reads (`--rounds` is a related labeled experiment). Neither is run here.
+- **Rows made non-comparable.** None.
+
 ## 2026-12-01 (prompt placement change, cache measurement, partial recall check): the pillar contract moves from the user prompt to the system prompt
 
 Every Claude pillar-shaped step (the pillars, the guard step, the focus step, a configured pillar) now sends `_contract.md` with
