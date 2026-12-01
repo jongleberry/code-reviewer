@@ -116,8 +116,9 @@ Mined cases (8 real pull requests from `cases.json`):
 - Not in the table: `vouchington-7026-39ed9fe` (correctness, `medium`, added 2026-12-01), a mined miss on an approved change
   that rewrites a restoration sweep page into an id-ordered walk over `copyright_notice_deadlines` with `resolved_at IS NULL
   AND cancelled_at IS NULL` as a row filter. No index serves that walk (the partial indexes lead with `escalation_at` or
-  `copyright_notice_id`) and deadlines are never deleted, so each page reads every resolved, cancelled and not-yet-due row
-  ahead of the cursor; the tightened explain gates pass because the seed has no old backlog. Tagged
+  `copyright_notice_id`) and resolved rows are kept except in a whole-case purge, so each page reads every resolved,
+  cancelled and not-yet-due row ahead of the cursor; the tightened explain gates pass because the seed has no backlog ahead
+  of the open rows (one in five is resolved, interleaved by id). Tagged
   `ratchet-backend:bounded-iteration` (rule 1: eligibility belongs in the `WHERE`, served by an index, not in a filter after
   the read). It has a `body`: the description was later edited to state the fix. One pilot attempt on Sonnet: correctness 0 of 1,
   no findings, the skill not loaded, neither expected read opened; not a rate, see `HISTORY.md`.
