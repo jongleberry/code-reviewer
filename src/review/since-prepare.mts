@@ -48,7 +48,19 @@ export async function prepareSince(
   if (context.reviewedSha === headSha) return { since: undefined, written: [], sql: {} }
   const since = await io.compare(context.reviewedSha, headSha, values.generatedPaths)
   if (since.status !== 'ahead') return { since, written: [], sql: {} }
-  const sincePatch = await io.compareDiff(context.reviewedSha, headSha)
+  let sincePatch: string
+  try {
+    sincePatch = await io.compareDiff(context.reviewedSha, headSha, options.tree)
+  } catch (error) {
+    // Neither local git nor GitHub (which refuses a large diff) could produce the patch: the plan
+    // reviews in full and says why.
+    const reason = error instanceof Error ? error.message : String(error)
+    // A failed command's message is `Command failed: <argv>` then its stderr: name the stderr.
+    const lines = reason.split('\n').filter((line) => line.trim() !== '')
+    const unavailable =
+      lines.find((line) => !line.startsWith('Command failed:')) ?? lines[0] ?? 'no reason given'
+    return { since: { ...since, unavailable }, written: [], sql: {} }
+  }
   const sql = await prepareSql(io, { ...sqlInput, patch: sincePatch, base: context.reviewedSha })
   const written = writeDiff(options.out, 'since', sincePatch, write)
   return { since: { ...since, ...sql }, written, sql: {} }

@@ -3,7 +3,7 @@ import { fetchConversation, type PrConversation } from './context-query.mts'
 import { apiFileReader, gitFileReader } from './rules/target-config.mts'
 import { productionSources, type Sources } from './rules/sources.mts'
 import { createGhReviewIo } from './github.mts'
-import { localDiffBetween, pullReads } from './local-diff.mts'
+import { localOrApiDiff, pullReads } from './local-diff.mts'
 import type { CarriedInspection } from './carried-file.mts'
 import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
 import { lookupLinked, type LinkedLookup } from './links-query.mts'
@@ -36,7 +36,11 @@ export type PrepareIo = {
   base(tree?: string): Promise<string | undefined>
   conversation(): Promise<PrConversation>
   compare(base: string, head: string, generatedPaths?: readonly string[]): Promise<SinceDiff>
-  compareDiff(base: string, head: string): Promise<string>
+  /**
+   * The patch from `base` to `head`: computed in `tree` by local git when there is one, from the
+   * API otherwise or when git fails. Rejects when neither can produce it (GitHub refuses a large diff).
+   */
+  compareDiff(base: string, head: string, tree?: string): Promise<string>
   /** The open pull requests and the default branch, for stack detection. */
   stackInput(): Promise<{ pr: number; pulls: StackMember[]; defaultBranch: string }>
   /**
@@ -134,19 +138,15 @@ export function createGhPrepareIo(
       ])
       return { pr: target.pr, pulls, defaultBranch }
     },
-    async memberDiff(member, baseSha, tree) {
-      if (tree !== undefined) {
-        try {
-          return await localDiffBetween(git, tree, baseSha, member.headSha)
-        } catch {
-          // The commits cannot be fetched or compared locally; the API is the fallback.
-        }
-      }
-      // The API refuses a diff above 300 files; the caller records that the diff was skipped.
-      return run(['pr', 'diff', String(member.number), '-R', target.repo, '--color', 'never'])
-    },
-    compareDiff: (base, head) =>
-      run(['api', compareUrl(base, head), '-H', 'Accept: application/vnd.github.diff']),
+    // The API refuses a diff above 300 files; the caller records that the diff was skipped.
+    memberDiff: (member, baseSha, tree) =>
+      localOrApiDiff(git, tree, [baseSha, member.headSha], () =>
+        run(['pr', 'diff', String(member.number), '-R', target.repo, '--color', 'never']),
+      ),
+    compareDiff: (base, head, tree) =>
+      localOrApiDiff(git, tree, [base, head], () =>
+        run(['api', compareUrl(base, head), '-H', 'Accept: application/vnd.github.diff']),
+      ),
     push: (tree, shas) => inspectPush(git, tree, shas),
     carried: (tree, args) => inspectCarried(git, tree, args),
     linked: (refs) => lookupLinked(run, target.repo, refs),

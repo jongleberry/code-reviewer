@@ -22,6 +22,8 @@ export type SinceDiff = {
   sourceLines?: number
   /** The compare API hit its file cap, so the real change is larger than `paths` shows. */
   truncated?: boolean
+  /** Why the since patch could not be produced although the compare said `ahead`; the plan reviews in full. */
+  unavailable?: string
   /** Hand-written source files whose changed lines since then are SQL. */
   sqlInCode?: string[]
   /** Why the SQL check did not run on the since-diff. */

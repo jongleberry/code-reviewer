@@ -71,7 +71,7 @@ describe('prepareReview', () => {
     const io = fakeIo({ reviewed: OLD })
     const summary = await prepareReview(io, { out })
     expect(io.compare).toHaveBeenCalledWith(OLD, HEAD, [])
-    expect(io.compareDiff).toHaveBeenCalledWith(OLD, HEAD)
+    expect(io.compareDiff).toHaveBeenCalledWith(OLD, HEAD, undefined)
     expect(summary.written).toContain('since.patch')
     expect(summary.written).toContain('since/INDEX.md')
     expect(existsSync(join(out, 'since', 'INDEX.md'))).toBe(true)
