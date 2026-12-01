@@ -336,4 +336,19 @@ describe('run when the head moved before the post', () => {
     expect(line.reason).toContain('labels are down')
     expect(fake.labels).toEqual(['final-review:requested'])
   })
+  it('records no head when the follow-up review stage throws, so wait offers the pull request', async () => {
+    const fake = setup()
+    vi.mocked(fake.io.postReview).mockImplementationOnce(async () => {
+      const error = move(fake)
+      vi.mocked(reviewCommand).mockImplementationOnce(async () => {
+        throw new Error('the review stage failed')
+      })
+      throw error
+    })
+    const { code, line } = await run(fake)
+    expect(code).toBe(13)
+    expect(line.reason).toContain('the review stage failed')
+    // The head is the live one, yet the request is a retry: the record must not name it.
+    expect(takeRequeue(fake.deps.tracker(), PULL_TARGET, NEW)).toBe(true)
+  })
 })

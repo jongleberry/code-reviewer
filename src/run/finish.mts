@@ -5,6 +5,7 @@ import type { PostOutcome, PullTarget } from '../review/index.mts'
 import { abortCommand } from '../cli/command-loop.mts'
 import { explainCommand } from '../cli/command-tracker.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
+import { HeadMovedError } from '../review/head-moved.mts'
 import { RUN_EXIT, runLine, type RunLine } from './output.mts'
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -29,7 +30,11 @@ export async function release(
   pull: PullTarget,
   deps: ReviewDeps,
   how: 'hold' | 'drop' | 'requeue',
-  why: { reason: string; headSha: string | null | undefined },
+  why: {
+    reason: string
+    headSha: string | null | undefined
+    recordHead?: string | null | undefined
+  },
 ): Promise<string | undefined> {
   try {
     await abortCommand(
@@ -37,6 +42,7 @@ export async function release(
         hold: how === 'hold',
         requeue: how === 'requeue',
         reason: why.reason,
+        recordHead: why.recordHead,
         ...(why.headSha == null ? {} : { headSha: why.headSha }),
       },
       () => pull,
@@ -82,8 +88,10 @@ export async function requeueLine(
   error: unknown,
   what: string,
 ): Promise<RunLine> {
+  // The record names a head only when the head moved; any other failure is a request to retry.
+  const recordHead = error instanceof HeadMovedError ? base.headSha : undefined
   const why = { reason: message(error), headSha: base.headSha }
-  const leftover = await release(pull, deps, 'requeue', why)
+  const leftover = await release(pull, deps, 'requeue', { ...why, recordHead })
   const reason = `${what}; the request is back for the next pass: ${why.reason}`
   const problems = leftover === undefined ? [] : [leftover]
   return runLine('error', RUN_EXIT.failed, {

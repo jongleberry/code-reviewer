@@ -18,7 +18,11 @@ const recordPath = (store: TrackerIo, pull: PullTarget) =>
  * drops this reviewer's own label events, so without the record it would never offer the pull
  * request again.
  */
-export function writeRequeue(store: TrackerIo, pull: PullTarget, headSha: string | undefined) {
+export function writeRequeue(
+  store: TrackerIo,
+  pull: PullTarget,
+  headSha: string | null | undefined,
+) {
   const record = { head: headSha ?? null, at: store.now().toISOString() }
   store.write(recordPath(store, pull), JSON.stringify(record))
 }

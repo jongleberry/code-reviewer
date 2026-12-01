@@ -84,4 +84,11 @@ describe('wait: this reviewer own request label', () => {
     const out = await fake.go()
     expect(out.dropped).toEqual({ 'own label change': 1 })
   })
+
+  it('is offered when the record names no head, as after a failed follow-up on the live head', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([own()])] })
+    writeRequeue(fake.deps.tracker(), PULL, undefined)
+    const out = await fake.go()
+    expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }] })
+  })
 })

@@ -27,7 +27,7 @@ function withStore() {
 describe('abort --requeue', () => {
   it('records the requeue so wait offers the pull request', async () => {
     const { deps, store } = withStore()
-    await runLoopCommand('abort', { requeue: true, headSha: HEAD }, target, deps)
+    await runLoopCommand('abort', { requeue: true, recordHead: HEAD }, target, deps)
     expect(JSON.parse([...store.files.values()][0] as string)).toMatchObject({ head: HEAD })
     expect(takeRequeue(store, TARGET)).toBe(true)
   })
