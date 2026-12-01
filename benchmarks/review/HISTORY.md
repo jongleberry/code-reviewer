@@ -27,8 +27,8 @@ when every `must` is stated and no `mustNot` is claimed; a short or malformed ve
 reports it apart from recall as "Summary claims met: x of y cases". It is an added metric, stored under the grade's `summary`
 and part of the grade fingerprint, so no earlier row changes and no earlier case is made non-comparable. The case's statements:
 must state that main already writes a per-image object keyed by `image.id` besides the `sha_256`-keyed copy and that dedup stays
-on the unique `images.sha_256` row constraint; must not claim that the PR switches the S3 layout as a design a person must
-confirm. Unit tests cover parsing, scoring from a stubbed verdict and the no-extra-call path for a case without the field.
+on the unique `images.sha_256` row constraint; must not claim that the PR introduces a new per-image S3 layout, as if objects keyed by `image.id` did not already exist on main.
+Unit tests cover parsing, scoring from a stubbed verdict and the no-extra-call path for a case without the field.
 
 **Pilot (not a rate).** `bench-verifier --case vouchington-7110-8ad6f3c --judge opus --no-rules`, prompts at `6b1701b`, one attempt
 per verifier model, the planted rules finding as the only pillar input.

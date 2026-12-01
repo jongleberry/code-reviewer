@@ -1524,7 +1524,7 @@
         "Dedup stays on the images.sha_256 unique row constraint, unchanged by this PR"
       ],
       "mustNot": [
-        "The PR switches the S3 layout from shared sha_256 objects to a new per-image layout as a design a person must confirm"
+        "The PR introduces a new per-image S3 layout, as if objects keyed by image.id did not already exist on main"
       ]
     }
   }
