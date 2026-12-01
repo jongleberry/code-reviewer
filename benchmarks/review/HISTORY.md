@@ -2,6 +2,45 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-01 (case added, piloted): `vouchington-7026-39ed9fe`, an id-ordered walk whose filter no index serves
+
+vouchington/vouchington#7026 (`fix(copyright): bound the restoration page to a deadline id walk`, head `39ed9fe`, merge base
+`13d9f6e`) rewrites `searchDueStatutoryCopyrightRestorationDeadlineIds` so a sweep page walks `copyright_notice_deadlines` in
+primary-key order and probes each row with a `LIMIT 1` subquery for an eligible target. `resolved_at IS NULL AND cancelled_at IS
+NULL` stays a row filter. jongs-reviewer-bot approved it at high effort with one `low` comment-style finding. The author added the
+missing index after the miss (head `d067f5a`: `idx_copyright_notice_deadlines__open ON (id) WHERE resolved_at IS NULL AND
+cancelled_at IS NULL`, plus a 4,000-row resolved and cancelled backlog in the explain seed), which confirms the expected finding.
+
+- **Verified at the pinned head** (read with `gh api` at `39ed9fe`; the local checkout is stale). Index set: the generated schema
+  snapshot `docs/generated/postgresql/schema-snapshot/tables/copyright_notice_deadlines.md` lists the primary key, two unique
+  keys, `idx_copyright_notice_deadlines__notice (copyright_notice_id, id DESC)`, `__notice_pending (copyright_notice_id,
+  escalation_at, id)` and `__pending (escalation_at, id)` (both partial on the resolved and cancelled predicate), and states
+  `growth: unbounded`; no other migration adds an index on the table (searched the copyright migrations and the code search).
+  The indexes are at lines 819-823 of `0634-00-00-copyright-notices.sql` at this head, not 813-816. Retention: the guard trigger
+  `fn_reject_copyright_deadline` rejects a `DELETE` unless `fn_copyright_case_purge_permitted` (a whole-case purge) allows it
+  and makes a terminal outcome immutable, so resolved and cancelled rows are kept. Seed: `seed-data/copyright-statutory-restoration.mts`
+  inserts 1,200 deadlines in five interleaved kinds (`index % 5`: eligible, future, completed, noncompliant, resolved), so one in
+  five is resolved and none is cancelled. That is not "almost no resolved backlog": it is a proportional share, interleaved by id,
+  so the 610-row gate allows about six rows read per eligible row and cannot show a backlog that grows ahead of the open rows
+  (deadline ids are UUIDv7, so old resolved rows sit at the front of an id walk). The case words the claim that way.
+- **Case.** Positive, expected pillar `correctness` (scope: "unbounded reads or loops over rows ... missing indexes for new query
+  shapes", and its Data shape check), one `medium` finding anchored on the `resolved_at IS NULL` line (line 36 of
+  `statutory-restoration-schedule.mts` at head). `expectedReads`: the `0634` migration (the only index definitions in the
+  checkout) and the explain seed. `body`: the description as it read at the head. Without it the run read the current
+  description, which by then described the fix (a `0761` migration, the index, a 4,000-row seed): a first pilot with no `body`
+  scored 1 of 1 by reporting that the described migration was missing from the head, a false hit that did not test the
+  index reasoning. The case needs `body`.
+- **Skill tag.** `ratchet-backend:bounded-iteration`, installed copy `019085c45cd0`, rule 1 ("Read only rows that need work,
+  through a predicate an index serves ... Eligibility belongs in the `WHERE`, not in a filter after the read, which pays for rows
+  it then skips") and rule 18 (compare rows read with rows returned at representative cardinality). `list-reads` rule 3 ("A keyset
+  alone does not bound rows scanned") and the "new query shape gets its index in the same change" line of
+  `postgres-node-performance-tuning` also fit; `no-mistakes-rules:postgresql-rules` has no matching rule. The tag is a judgment
+  about a mined case, not a quoted rule.
+- **Pilot** (one attempt, Sonnet reviewer, Opus judge, with the installed skills, `--pillar correctness`; plugin `code-reviewer`
+  at `7f12401`): 0 of 1, no findings, $0.16, 7 turns. It read the two patches and `statutory-restoration-schedule.mts`,
+  searched for `queryCopyrightSweepIdPage`, loaded no skill, opened neither the migration nor the seed, and stopped. Pilot, not a
+  rate.
+- **No prompt, grader or fixture change** in this entry. The case is expected to fail until a change reaches it.
 ## 2026-11-30 (case added, piloted): `vouchington-2891-7d4e9a5`, a per-project probe loop and a test of a dependency
 
 vouchington/vouchington#2891 (`test(vitest): enforce effective project timeout admission`, head `7d4e9a5`, base `b1ca277`, merged

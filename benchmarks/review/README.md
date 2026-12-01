@@ -113,6 +113,14 @@ Mined cases (8 real pull requests from `cases.json`):
   `entity-fetch/get.mts` where their semantics match (not a straight swap: topic references also match names). No skill
   states it, so it has no `expectedSkills`. One pilot attempt on Sonnet each: design 0 of 1 ($0.16), correctness 0 of 1
   ($0.26), both with no findings and `get.mts` unopened; not rates, see `HISTORY.md`.
+- Not in the table: `vouchington-7026-39ed9fe` (correctness, `medium`, added 2026-12-01), a mined miss on an approved change
+  that rewrites a restoration sweep page into an id-ordered walk over `copyright_notice_deadlines` with `resolved_at IS NULL
+  AND cancelled_at IS NULL` as a row filter. No index serves that walk (the partial indexes lead with `escalation_at` or
+  `copyright_notice_id`) and deadlines are never deleted, so each page reads every resolved, cancelled and not-yet-due row
+  ahead of the cursor; the tightened explain gates pass because the seed has no old backlog. Tagged
+  `ratchet-backend:bounded-iteration` (rule 1: eligibility belongs in the `WHERE`, served by an index, not in a filter after
+  the read). It has a `body`: the description was later edited to state the fix. One pilot attempt on Sonnet: correctness 0 of 1,
+  no findings, the skill not loaded, neither expected read opened; not a rate, see `HISTORY.md`.
 - Not in the table: `vouchington-7003-d5b9be2` (guard, `low`, added 2026-11-30), a mined miss on an approved fix with no
   defect: #7003 passes `MISE_GITHUB_TOKEN` to the four `mise install` steps that #6944 left anonymous, and nothing stops a
   later step from leaving the token out again. The case expects a `low` recommendation of a `repo-file-policy` workflow guard
