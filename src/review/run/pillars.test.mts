@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -117,6 +117,31 @@ describe('runPillars', () => {
     expect(forced('rules')).toBe(true)
     expect(forced('correctness')).toBe(false)
     expect(forced('history')).toBe(false)
+  })
+
+  it('gives correctness the quoted rules of the selected skills, and not rules or history', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rule-skill-'))
+    dirs.push(dir)
+    const file = join(dir, 'SKILL.md')
+    writeFileSync(file, '# Rules\n\n- MUST NOT loop until empty.')
+    const exec = vi.fn(async (_command: string, _args: string[]) => answer([]))
+    const ruleSkills = [{ name: 'ratchet-backend:bounded-iteration', description: 'd', file }]
+    await runPillars(setup(exec, { ruleSkills }).input)
+    const prompt = (pillar: string) => promptOf(forPillar(exec, pillar)[0] as unknown[])
+    expect(prompt('correctness')).toContain('> - MUST NOT loop until empty.')
+    expect(prompt('correctness').indexOf('## Rules that apply to this change')).toBeLessThan(
+      prompt('correctness').indexOf('## This run'),
+    )
+    expect(prompt('rules')).not.toContain('MUST NOT loop until empty')
+    expect(prompt('history')).not.toContain('MUST NOT loop until empty')
+  })
+
+  it('adds no rules block when no skill was selected', async () => {
+    const exec = vi.fn(async (_command: string, _args: string[]) => answer([]))
+    await runPillars(setup(exec).input)
+    expect(promptOf(forPillar(exec, 'correctness')[0] as unknown[])).not.toContain(
+      '## Rules that apply',
+    )
   })
 
   it('lets only the history pillar read git history through the shell', async () => {

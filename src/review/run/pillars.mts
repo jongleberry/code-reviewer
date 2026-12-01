@@ -1,8 +1,9 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { StepAnalysis, StepRequest } from '../../harness/runner.mts'
 import { EFFORT } from '../../harness/types.mts'
+import type { ContextSkill } from '../context/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { stepKeys, tierOfPlanned, type StepModels } from '../models.mts'
@@ -14,6 +15,7 @@ import { buildPillarRunPrompt, forcedSkills, type RunDir } from './pillar-prompt
 import { referenceDomains, referencesBlock, type WebReferences } from './references-prompt.mts'
 import { attemptPillar } from './pillar-attempts.mts'
 import { pool } from './pool.mts'
+import { RULE_QUOTE_PILLARS, ruleQuotesBlock } from './rule-quotes.mts'
 import { parsePillarOutput } from './pillar-output.mts'
 import { PILLAR_OUTPUT_SCHEMA } from './pillar-schema.mts'
 import { REVIEW_MAX_TURNS, RUN_TIMEOUT_MS, type PillarResult } from './types.mts'
@@ -30,6 +32,8 @@ export type PillarsInput = {
   /** The configured pillars; one of them is built from its config, not read from a file. */
   extra?: readonly ExtraPillarConfig[]
   skills: readonly string[]
+  /** The selected skills with their files; the non-rules pillars are given their rule text. */
+  ruleSkills?: readonly ContextSkill[]
   settings?: object
   /** The harness and model of each pillar; the default tiers when absent. */
   models?: StepModels
@@ -53,12 +57,22 @@ async function runOne(
     contextFile: input.contextFile,
   }
   const configured = input.extra?.find((entry) => entry.name === pillar)
+  const pillarFile = configured === undefined ? input.readPillar(pillar) : ''
+  const rules =
+    configured === undefined && RULE_QUOTE_PILLARS.includes(pillar)
+      ? ruleQuotesBlock({
+          pillarText: pillarFile,
+          skills: input.ruleSkills ?? [],
+          readFile: (path) => readFileSync(path, 'utf8'),
+        })
+      : []
   const prompt =
     configured === undefined
       ? buildPillarRunPrompt({
           ...common,
           skills: forcedSkills(pillar, input.skills),
-          pillarText: [input.readPillar(pillar), ...referencesBlock(web)].join('\n\n'),
+          pillarText: [pillarFile, ...referencesBlock(web)].join('\n\n'),
+          rules,
         })
       : buildExtraPillarPrompt(configured, { ...common, skills: [] })
   const request: StepRequest = {

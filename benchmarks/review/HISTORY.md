@@ -2,6 +2,51 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-01: non-rules pillars are given the selected skills' rule text (no recall gain)
+
+Reviewer Sonnet (`claude-sonnet-5-5`), judge Opus, selection Haiku, `--prompts
+skills/review/references/pillars`, 3 attempts per arm, both arms in the same session (each attempt its own `bench` run).
+**Before** is a plain `bench` (no `--select`, which changes nothing for a pillar other than `rules`); **after** is `bench --select
+--quote-rules`. The change: `correctness`, `design` and `blast-radius` prompts gain a `## Rules that apply to this change` block
+between the pillar file and `## This run`: the rule text of the skills the selection step chose, quoted verbatim by section with the
+path of each full skill (at most 5,000 characters of one skill, 12,000 in all, about 3,000 tokens; a skill the pillar file names
+comes first; a skill that is one long numbered list, such as `bounded-iteration`, is quoted by rule because the existing
+`rule-excerpts` section drops it whole). Cases: `vouchington-7008-ba5f871` (design), `vouchington-2891-7d4e9a5` (design and
+correctness), `vouchington-7026-39ed9fe` (correctness). User approved trying this on 2026-11-30.
+
+| Arm    | Pillar and case   | Recall | Findings | Skills loaded |
+| ------ | ----------------- | ------ | -------- | ------------- |
+| Before | design, 7008      | 0 of 3 | 0        | 0             |
+| After  | design, 7008      | 0 of 3 | 0        | 0             |
+| Before | design, 2891      | 0 of 3 | 1        | 0             |
+| After  | design, 2891      | 0 of 3 | 1        | 0             |
+| Before | correctness, 2891 | 0 of 3 | 0        | 0             |
+| After  | correctness, 2891 | 0 of 3 | 0        | 0             |
+| Before | correctness, 7026 | 0 of 3 | 0        | 0             |
+| After  | correctness, 7026 | 0 of 3 | 0        | 0             |
+
+False alarms: one attempt per arm on three negatives (`vouchington-6254`, `correctness-read-then-act-rechecked`,
+`correctness-gate-operators-complete`) on design and correctness: 0 of 6 judged false alarms in both arms (the before arm raised
+one design finding on `correctness-read-then-act-rechecked` that the judge did not count against it).
+
+| Arm    | Runs | Cost per run, positives | Cost per run, negatives | Turns per run | Input tokens per run |
+| ------ | ---- | ----------------------- | ----------------------- | ------------- | -------------------- |
+| Before | 18   | $0.161                  | $0.133                  | 7.7           | 141,000              |
+| After  | 18   | $0.190                  | $0.158                  | 8.1           | 174,000              |
+
+The block adds about $0.03 a pillar run (+18%, about 32,000 more input tokens, nearly all cache) and about $0.09 a full review of
+three pillars. Spend: pillar runs $6.18 (including one pilot attempt of the after arm, $0.21); selection and judge are not itemised
+by `bench` and were small (almost every run had nothing to judge). No run loaded a skill in either arm, so no run cited the quoted
+rules; the quoted text for 7026 included `bounded-iteration` rule 1 ("a predicate an index serves") and the pillar still found
+nothing. **The numbers show no gain**: recall is 0 of 12 in both arms. The pillars miss these cases because they do not open the
+files outside the diff that prove the problem, not for lack of the rule text. One tweak came after the runs: a skill is skipped
+once under 1,000 characters of room remain, instead of quoting a few lines of it.
+
+**Rows made non-comparable.** Every `bench --quote-rules` row (a new flag; no other row changes) and, in a live review, every
+`correctness`, `design` and `blast-radius` pillar run whose selection chose a skill. The `rules`, `congruence`, `security`, `history`
+and `guard` prompts, the verifier and the contract are unchanged. A case the earlier prompt fails and this one passes does not
+exist, so none is added; the unit tests in `src/review/run/rule-quotes.test.mts` and `pillars.test.mts` cover the block.
+
 ## 2026-12-01 (case added, piloted): `vouchington-7026-39ed9fe`, an id-ordered walk whose filter no index serves
 
 vouchington/vouchington#7026 (`fix(copyright): bound the restoration page to a deadline id walk`, head `39ed9fe`, merge base

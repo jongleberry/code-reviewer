@@ -130,6 +130,14 @@ contract's line to load the skills whose description matches. `--select-all-pill
 resumes) and as `selected` in each raw result. `--no-rules` ignores it. Without `--select` no
 pillar gets more than the contract's general instruction to load matching skills.
 
+`--quote-rules` (needs `--select`, not with `--no-rules`) gives the `correctness`, `design` and
+`blast-radius` pillars the block `review` gives them: the selected skills' rule text, quoted verbatim by
+section with the path of each full skill, between the pillar file and the case (at most 5,000
+characters of one skill and 12,000 in all; a skill the pillar file names comes first, and a skill that
+is one long numbered list is quoted by rule). Without it those pillars get only the contract's line to
+load matching skills, which they did not follow in 0 of 34 measured runs. It adds no code from outside
+the diff.
+
 `--excerpts alongside|replace` (needs `--select`, not with `--no-rules`) also builds review's
 `rule-excerpts` section for the selected skills and writes it to `.review/review-context.md` in
 each snapshot, with the line `review` gives the pillar about that file; a plain `bench` has neither.

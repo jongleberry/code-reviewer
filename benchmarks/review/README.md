@@ -450,6 +450,10 @@ pnpm exec code-reviewer bench \
 `bench --select --excerpts alongside|replace` compares loading every selected skill (the `rules` pillar) with skipping
 those already quoted in the shared context; see [the benchmarks reference](../../docs/benchmarks.md).
 
+`bench --select --quote-rules` gives the correctness, design and blast-radius pillars the selected skills' rule text in
+their prompt, as `review` does; see [the benchmarks reference](../../docs/benchmarks.md). Measured 2026-12-01: no recall
+change on the three missed mined cases (`HISTORY.md`).
+
 `bench --loads-only --pillar <p> --case <id>` runs a pillar on a case it expects nothing from, with no judge,
 only to record the skills it loads.
 

@@ -22,7 +22,7 @@ import { buildReviewContext, reportFields, verifierContextFields } from './revie
 import { buildReviewInput } from './review-input.mts'
 import { reviewSummary } from './review-summary.mts'
 import { webReferences, withReferenceDomains } from './references-prompt.mts'
-import { chooseSkills } from './review-select.mts'
+import { chooseSkills, pillarSkills } from './review-select.mts'
 import { runReviewVerifier } from './verify-run.mts'
 import { verifierContext } from './verifier-context.mts'
 import { answerOptions } from './answers-rules.mts'
@@ -71,7 +71,7 @@ async function review(
       mode,
       jobs: options.jobs,
       ...pillarTexts(steps),
-      skills: skillChoice.selected,
+      ...pillarSkills(skillChoice, installs, steps.rulePlugins),
       analysis,
       contextFile: context.file,
       ...(web === undefined ? {} : { web }),

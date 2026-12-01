@@ -7,8 +7,24 @@ import type { ReviewPlan } from '../plan.mts'
 import { saveFailedSteps } from './failed-steps.mts'
 import { enabledReviewTargets } from './review-focus.mts'
 import { read, writeJson, type ReviewSteps } from './review-support.mts'
-import { selectSkills, type RuleSkill } from './select-skills.mts'
+import type { PluginInstall } from '../plugins.mts'
+import type { ContextSkill } from '../context/types.mts'
+import { listRuleSkillFiles, selectSkills, type RuleSkill } from './select-skills.mts'
 import type { SkillChoice } from './types.mts'
+
+/** The selected skill names, and those skills with their files, which the non-rules pillars quote. */
+export function pillarSkills(
+  choice: SkillChoice,
+  installs: readonly PluginInstall[],
+  rulePlugins: readonly string[],
+): { skills: string[]; ruleSkills: ContextSkill[] } {
+  return {
+    skills: choice.selected,
+    ruleSkills: listRuleSkillFiles(installs, rulePlugins, []).filter((skill) =>
+      choice.selected.includes(skill.name),
+    ),
+  }
+}
 
 /**
  * Runs skill and target selection for the change and saves `skills.json`. Targets are offered only

@@ -109,6 +109,7 @@ export async function runReviewBenchCli(
       select: { type: 'boolean' },
       'select-all-pillars': { type: 'boolean' },
       excerpts: { type: 'string' },
+      'quote-rules': { type: 'boolean' },
       baseline: { type: 'string' },
       'loads-only': { type: 'boolean' },
     },
@@ -119,6 +120,8 @@ export async function runReviewBenchCli(
   const rounds = roundsCount(values)
   if (values['select-all-pillars'] === true && values.select !== true)
     throw new Error('bench --select-all-pillars needs --select.')
+  if (values['quote-rules'] === true && (values.select !== true || values['no-rules'] === true))
+    throw new Error('bench --quote-rules needs --select and cannot be used with --no-rules.')
   if (values.cases === undefined || values.out === undefined)
     throw new Error('bench needs --cases and --out.')
   if (values['score-only'] !== true && values.prompts === undefined)
@@ -153,6 +156,7 @@ export async function runReviewBenchCli(
     select: values.select === true,
     ...(values['select-all-pillars'] === true ? { selectAllPillars: true } : {}),
     ...(values['loads-only'] === true ? { loadsOnly: true } : {}),
+    ...(values['quote-rules'] === true ? { quoteRules: true } : {}),
     ...(otherHarness(values.harness) === undefined ? {} : { harness: values.harness }),
     ...(values['reads-outside-checkout'] === true ? { readsOutsideCheckout: true } : {}),
     ...(shell.length === 0 ? {} : { shell }),

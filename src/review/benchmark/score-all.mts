@@ -36,6 +36,8 @@ export type Options = {
   select: boolean
   /** With `--select`, tell every pillar to load the selected skills, not only `rules`. */
   selectAllPillars?: boolean
+  /** With `--select`, give the `correctness`, `design` and `blast-radius` pillars the selected rule text in their prompt. */
+  quoteRules?: boolean
   /** `--out` of an earlier `--no-rules` run of the same cases, for the paired control. */
   baseline?: string | undefined
   /** Run each pillar on every selected case and report only the skills it loaded; no judge. */

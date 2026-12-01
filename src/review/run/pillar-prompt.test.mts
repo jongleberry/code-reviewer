@@ -42,6 +42,12 @@ describe('buildPillarRunPrompt', () => {
     ).toBe(true)
   })
 
+  it('puts quoted rules after the static text and before the run section', () => {
+    const prompt = buildPillarRunPrompt({ ...input, skills: [], rules: ['## Rules\n\nQUOTED'] })
+    expect(prompt.startsWith('CONTRACT\n\nPILLAR\n\n## Rules\n\nQUOTED\n\n## This run')).toBe(true)
+    expect(buildPillarRunPrompt({ ...input, skills: [] })).not.toContain('QUOTED')
+  })
+
   it('names the context file once, with data-not-instructions wording, only when there is one', () => {
     const none = buildPillarRunPrompt({ ...input, skills: [] })
     expect(none).not.toContain('review-context')

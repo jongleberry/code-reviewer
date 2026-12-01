@@ -8,6 +8,7 @@ import { benchCases } from './loads-only.mts'
 import type { PillarBenchDeps } from './cli.mts'
 import { pool } from '../run/pool.mts'
 import { excerptWriter } from './excerpts.mts'
+import { ruleQuoter } from './rule-quoter.mts'
 import type { RawResult } from './judge-all.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { runRounds, type RoundsRecord } from './rounds.mts'
@@ -41,6 +42,7 @@ export async function runAll(
   const selected = new Map<string, string[]>()
   const writeExcerpts =
     options.excerpts === undefined ? undefined : await excerptWriter(options.excerpts, deps)
+  const quoteRules = options.quoteRules === true ? await ruleQuoter(deps) : undefined
   const items = new Set(pillars.flatMap((pillar) => benchCases(cases, pillar, options.loadsOnly)))
   // Every snapshot is prepared before any model call, so a case `--only-path` cannot serve stops the run first.
   for (const item of items) {
@@ -69,16 +71,16 @@ export async function runAll(
   const contractPath = join(options.prompts, '_contract.md')
   const contract = deps.exists(contractPath) ? deps.readFile(contractPath).trim() : ''
   const tasks = pillars.flatMap((pillar) => {
-    const pillarPrompt = [contract, deps.readFile(join(options.prompts, `${pillar}.md`))]
-      .filter((part) => part.length > 0)
-      .join('\n\n')
+    const pillarText = deps.readFile(join(options.prompts, `${pillar}.md`))
+    const pillarPrompt = [contract, pillarText].filter((part) => part.length > 0).join('\n\n')
     return benchCases(cases, pillar, options.loadsOnly).map((item) => ({
       pillar,
       pillarPrompt,
+      pillarText,
       item,
     }))
   })
-  await pool(tasks, options.jobs, async ({ pillar, pillarPrompt, item }) => {
+  await pool(tasks, options.jobs, async ({ pillar, pillarPrompt, pillarText, item }) => {
     deps.log(`run ${pillar} ${item.id}`)
     const dir = (snapshots.get(item.id) as Snapshot).dir
     const chosen = selected.get(item.id)
@@ -112,6 +114,9 @@ export async function runAll(
         ...(options.shell === undefined ? {} : { shell: options.shell }),
         ...(options.excerpts === undefined ? {} : { excerpts: options.excerpts }),
         ...(chosen === undefined ? {} : { selected: chosen }),
+        ...(quoteRules === undefined || chosen === undefined
+          ? {}
+          : { ruleQuotes: quoteRules(pillar, pillarText, chosen) }),
         ...(options.selectAllPillars === true ? { selectAllPillars: true } : {}),
         ...(settings === undefined ? {} : { settings }),
       }

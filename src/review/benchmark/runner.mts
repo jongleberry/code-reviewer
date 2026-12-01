@@ -30,9 +30,11 @@ export function buildPillarPrompt(
   item: EvalCase,
   hasContext = false,
   hasRules = false,
+  ruleQuotes: readonly string[] = [],
 ): string {
   return [
     pillarPrompt.trim(),
+    ...ruleQuotes,
     '## Pull request under review',
     describeCase(item),
     reviewDateLine(item.reviewedAt === undefined ? new Date() : new Date(item.reviewedAt)),
@@ -65,6 +67,8 @@ export type PillarRun = {
   selectAllPillars?: boolean
   /** Set by `--excerpts`: the rule-excerpts file is in the snapshot, and this is the arm. */
   excerpts?: ExcerptsMode
+  /** The block of quoted rule text (`bench --quote-rules`), put after the pillar text as a review does. */
+  ruleQuotes?: readonly string[]
   /** Set by `bench --effort`: the reasoning effort for the pillar agent; a review's own when omitted. */
   effort?: BenchEffort
   /** The harness running the pillar agent; Claude when omitted. */
@@ -87,7 +91,13 @@ export async function runPillar(
   exec: Exec,
 ): Promise<PillarOutput> {
   const prompt = [
-    buildPillarPrompt(run.pillarPrompt, item, hasContextNotes(dir), hasRulesIndex(dir)),
+    buildPillarPrompt(
+      run.pillarPrompt,
+      item,
+      hasContextNotes(dir),
+      hasRulesIndex(dir),
+      run.ruleQuotes,
+    ),
     ...(run.excerpts === undefined ? [] : contextLines(EXCERPTS_FILE, run.excerpts)),
     ...skillInstruction(forcedSkills(run.pillar, run.selected ?? [], run.selectAllPillars)),
     ...excerptsLines(run.excerpts, EXCERPTS_FILE),

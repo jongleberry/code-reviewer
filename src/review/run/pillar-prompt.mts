@@ -112,13 +112,16 @@ export type PillarPromptInput = {
   excerpts?: ExcerptsMode | undefined
   /** The clock; the review date line is built from it. */
   now?: Date | undefined
+  /** The block of quoted rule text (`ruleQuotesBlock`); it follows the static text, before the run section. */
+  rules?: readonly string[] | undefined
 }
 
-/** The contract, the pillar file, a run section with absolute paths, then the skill instruction. */
+/** The contract, the pillar file, any quoted rules, a run section with absolute paths, then the skill instruction. */
 export function buildPillarRunPrompt(input: PillarPromptInput): string {
   return [
     input.contract.trim(),
     input.pillarText.trim(),
+    ...(input.rules ?? []),
     '## This run',
     'The working directory is a checkout of the pull request head. The run directory files:',
     runFileLines(input.run).join('\n'),
