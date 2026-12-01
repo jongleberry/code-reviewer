@@ -352,6 +352,15 @@ describe('runCommand doing nothing', () => {
 })
 
 describe('runCommand failing', () => {
+  it('keeps the whole stderr text of a failed command in the reason', async () => {
+    const stderr = 'the response contains too many lines to return as a diff: ' + 'x'.repeat(400)
+    const error = `Command failed: gh api repos/o/r/compare/a...b -H Accept: application/vnd.github.diff\n${stderr}`
+    const { line } = await run(setup({}, { ok: false, error }))
+    // Fails if a cap is added to the reason, or to the error message, anywhere in the run path.
+    expect(line.reason).toBe(error)
+    expect(line.attention).toEqual([error])
+  })
+
   it('reports a failed review with the claim released, and removes the checkout', async () => {
     const fake = setup({}, { ok: false, error: 'every pillar failed' })
     const { code, line } = await run(fake)

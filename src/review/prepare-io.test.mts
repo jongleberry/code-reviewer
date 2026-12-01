@@ -162,6 +162,38 @@ describe('createGhPrepareIo', () => {
     ])
   })
 
+  it('computes the compare diff with local git in the checkout and never calls the API', async () => {
+    const { io, run, git } = setup()
+    git.mockImplementation(async (args) => (args.includes('diff') ? 'LOCAL' : 'abc\n'))
+    expect(await io.compareDiff('x', 'y', '/tree')).toBe('LOCAL')
+    // Fails if the tree is ignored and the API is asked first.
+    expect(run).not.toHaveBeenCalled()
+    expect(git).toHaveBeenCalledWith(['-C', '/tree', 'fetch', '--quiet', 'origin', 'x', 'y'])
+    expect(git).toHaveBeenCalledWith(
+      expect.arrayContaining(['-C', '/tree', 'diff', '--no-color', 'abc', 'y']),
+    )
+  })
+
+  it('falls back to the API when local git cannot produce the compare diff', async () => {
+    const { io, run, git } = setup(vi.fn(async (_args: readonly string[]) => 'API'))
+    git.mockRejectedValue(new Error('no such commit'))
+    // Fails if a local git failure propagates instead of reaching the API.
+    expect(await io.compareDiff('x', 'y', '/tree')).toBe('API')
+    expect(run).toHaveBeenCalledWith([
+      'api',
+      'repos/o/r/compare/x...y',
+      '-H',
+      'Accept: application/vnd.github.diff',
+    ])
+  })
+
+  it('rejects the compare diff when there is no checkout and GitHub refuses', async () => {
+    const { io } = setup(
+      vi.fn(async (_args: readonly string[]) => Promise.reject(new Error('too large'))),
+    )
+    await expect(io.compareDiff('x', 'y')).rejects.toThrow('too large')
+  })
+
   it('lists history subjects, dropping blanks and capping paths', async () => {
     const { io, git } = setup()
     git.mockResolvedValue('one\n\n  \ntwo\n')

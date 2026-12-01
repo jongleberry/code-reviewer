@@ -48,7 +48,14 @@ export async function prepareSince(
   if (context.reviewedSha === headSha) return { since: undefined, written: [], sql: {} }
   const since = await io.compare(context.reviewedSha, headSha, values.generatedPaths)
   if (since.status !== 'ahead') return { since, written: [], sql: {} }
-  const sincePatch = await io.compareDiff(context.reviewedSha, headSha)
+  let sincePatch: string
+  try {
+    sincePatch = await io.compareDiff(context.reviewedSha, headSha, options.tree)
+  } catch {
+    // Neither local git nor GitHub (which refuses a large diff) could produce the patch. The
+    // since-diff is unavailable, as when the compare fails: treated as a rewrite, a full review.
+    return { since: { ...since, status: 'missing' }, written: [], sql: {} }
+  }
   const sql = await prepareSql(io, { ...sqlInput, patch: sincePatch, base: context.reviewedSha })
   const written = writeDiff(options.out, 'since', sincePatch, write)
   return { since: { ...since, ...sql }, written, sql: {} }

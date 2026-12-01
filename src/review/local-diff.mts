@@ -20,6 +20,26 @@ export async function localDiffBetween(
 }
 
 /**
+ * The diff of `headSha` against `baseSha` from local git in `tree` when there is one, else from
+ * `api`, which also stands in when git cannot fetch or compare the commits.
+ */
+export async function localOrApiDiff(
+  git: RunTextCommand,
+  tree: string | undefined,
+  [baseSha, headSha]: [string, string],
+  api: () => Promise<string>,
+): Promise<string> {
+  if (tree !== undefined) {
+    try {
+      return await localDiffBetween(git, tree, baseSha, headSha)
+    } catch {
+      // The commits cannot be fetched or compared locally; the API is the fallback.
+    }
+  }
+  return api()
+}
+
+/**
  * The changed files of `headSha` against its merge base with `baseSha`, with their changed line
  * counts, from local git. A rename is marked `renamed` and counts its edited lines, a binary file
  * counts 0, as GitHub's file list does; unlike GitHub's, this list has no 3000-file cap.
