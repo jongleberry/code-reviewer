@@ -106,6 +106,11 @@ Mined cases (8 real pull requests from `cases.json`):
   after its hostname sweep waits about a day for the next sweep, against the acceptance criterion that it is due once the
   rate limit ends (`medium`, confirmed a bug by the author). The all-Claude review approved; a Codex verifier raised both.
   One pilot attempt of the Opus verifier with no input findings caught 0 of 2; not a rate, see `HISTORY.md`.
+- Not in the table: quoting the selected skills' rule text in the correctness, design and blast-radius prompts (2026-12-01,
+  Sonnet, 3 attempts per arm, not merged): 0 of 12 before and 0 of 12 after on `vouchington-7008-ba5f871` (design),
+  `vouchington-2891-7d4e9a5` (design and correctness) and `vouchington-7026-39ed9fe` (correctness), no skill loaded in 36 runs,
+  about +$0.03 a pillar run. The pillars miss these cases because they do not open the files outside the diff, not for lack of
+  rule text; the next lever is `expectedReads`. See `HISTORY.md`.
 - Not in the table: `vouchington-7008-ba5f871` (design, `medium`, added 2026-11-30), a mined miss on an approved cache removal:
   #7008 deletes four Valkey slug-to-id caches, so search filters and the `/md` post and topic routes run an uncached
   PostgreSQL query per request with a post, topic or URL slug (users add no query: the removed user path already checked the

@@ -29,6 +29,43 @@ head, so the comparison is across commits, not a paired control in one session. 
 - **Rows made non-comparable.** None. The two pillars above and the guard and focus steps changed placement only; no pillar
   row beyond the three above was re-run, so the others are carried over unverified, not shown to have moved.
 
+## 2026-12-01 (experiment, code not merged): giving the correctness, design and blast-radius pillars the selected rule text did not raise recall
+
+**Tried.** The three pillars that never load a skill (0 of 34 earlier runs, Sonnet and Opus) were given the rule text of the skills
+the selection step chose, quoted verbatim by section with the path of each full skill, in a `## Rules that apply to this change`
+block between the pillar file and `## This run` (static prefix unchanged). Cap: 5,000 characters of one skill and 12,000 in all
+(about 3,000 tokens); a skill the pillar file names first; a skill that is one long numbered list (`bounded-iteration`, 13 KB) quoted
+by rule, because the existing `rule-excerpts` section drops it whole. No code outside the diff was injected. **The code was not
+merged**: it stays on the branch `rule-quotes-experiment` (commit 401d0bf, linked from jongleberry/code-reviewer#309) for anyone who wants to re-run it
+(`bench --select --quote-rules`). Nothing live changed, so no row here is made non-comparable.
+
+**Setup.** Reviewer Sonnet (`claude-sonnet-5-5`), judge Opus, selection Haiku, `--prompts skills/review/references/pillars`, 3
+attempts per arm, both arms in the same session (each attempt its own `bench` run). Before is a plain `bench` (no `--select`, which
+changes nothing for a pillar other than `rules`); after is `bench --select --quote-rules`. Cases: `vouchington-7008-ba5f871`
+(design), `vouchington-2891-7d4e9a5` (design and correctness), `vouchington-7026-39ed9fe` (correctness).
+
+| Pillar and case   | Recall before | Recall after | Findings before | Findings after |
+| ----------------- | ------------- | ------------ | --------------- | -------------- |
+| design, 7008      | 0 of 3        | 0 of 3       | 0               | 0              |
+| design, 2891      | 0 of 3        | 0 of 3       | 1               | 1              |
+| correctness, 2891 | 0 of 3        | 0 of 3       | 0               | 0              |
+| correctness, 7026 | 0 of 3        | 0 of 3       | 0               | 0              |
+
+- **False alarms.** One attempt per arm on three negatives (`vouchington-6254`, `correctness-read-then-act-rechecked`,
+  `correctness-gate-operators-complete`) on design and correctness: 0 of 6 judged false alarms in both arms (the before arm raised
+  one design finding on `correctness-read-then-act-rechecked` that the judge did not count against it).
+- **Cost.** Per run, positives $0.161 before and $0.190 after; negatives $0.133 and $0.158; turns 7.7 and 8.1; input tokens about
+  141,000 and 174,000 (nearly all cache). About +$0.03 a pillar run (+18%) and about +$0.09 a full review of three pillars. Spend:
+  pillar runs $6.18, including one pilot attempt ($0.21); selection and judge are not itemised by `bench` and were small.
+- **Skill loads.** 0 of 36 runs loaded a skill in either arm, so no run cited the quoted rules.
+- **Example.** On 7026 the quoted `bounded-iteration` text included rule 1 ("a predicate an index serves"), the exact rule the
+  expected finding rests on, and the correctness pillar still reported nothing in 3 of 3 attempts.
+- **One tweak after the runs.** A skill is skipped once under 1,000 characters of room remain, instead of quoting a few lines of it.
+
+**Conclusion.** Recall is 0 of 12 in both arms. The pillars miss these cases because they do not open the files outside the diff
+that prove the problem (the index set and the seed for 7026), not for lack of rule text. **Next lever:** get the pillars to open
+those files, measured by `expectedReads` (the count of expected files opened is reported apart from recall), not more quoted rules.
+
 ## 2026-12-01 (case added, piloted): `vouchington-7026-39ed9fe`, an id-ordered walk whose filter no index serves
 
 vouchington/vouchington#7026 (`fix(copyright): bound the restoration page to a deadline id walk`, head `39ed9fe`, merge base
