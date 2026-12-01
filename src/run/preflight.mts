@@ -152,13 +152,14 @@ export async function preflight(
     // A re-request on a head already reviewed is answered by restoring what the review left:
     // the completed label and, for an approval, the approval label. A hold or a run in progress
     // is left alone.
-    if (
-      labels.includes(names.requested) &&
-      !labels.includes(names.processing) &&
-      !labels.includes(names.held)
-    ) {
+    // A follow-up run holds the in-progress label itself and claimed away the completion, so it
+    // always restores it and gives its own claim back in the same swap.
+    const answered =
+      ownClaim || (labels.includes(names.requested) && !labels.includes(names.processing))
+    if (answered && !labels.includes(names.held)) {
       const restore = [names.completed, ...(status.verdict === 'Approve' ? [names.approval] : [])]
-      await swap(deps.createLabelIo(pull), restore, [names.requested])
+      const done = ownClaim ? [names.requested, names.processing] : [names.requested]
+      await swap(deps.createLabelIo(pull), restore, done)
     }
     return { headSha, noop: `head already reviewed (verdict ${String(status.verdict)})` }
   }

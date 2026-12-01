@@ -196,7 +196,8 @@ describe('run when the head moved before the post', () => {
     expect(line.outcome).toBe('noop')
     expect(line.reason).toContain('head already reviewed')
     expect(reviewCommand).toHaveBeenCalledTimes(1)
-    expect(fake.labels).not.toContain('final-review:in-progress')
+    // The labels end as an ordinary run's answer to a reviewed head leaves them.
+    expect(fake.labels.sort()).toEqual(['final-review:approved', 'final-review:complete'])
   })
 
   it('does not review a new head whose earlier review stopped at the cost ceiling', async () => {
@@ -219,7 +220,7 @@ describe('run when the head moved before the post', () => {
     expect(code).toBe(11)
     expect(line.reason).toContain('an earlier review of this head stopped')
     expect(reviewCommand).toHaveBeenCalledTimes(1)
-    expect(fake.labels).not.toContain('final-review:in-progress')
+    expect(fake.labels).toEqual([])
   })
 
   it('says plainly that no request label is left when it cannot be added back', async () => {
@@ -241,14 +242,17 @@ describe('run when the head moved before the post', () => {
     const fake = setup()
     vi.mocked(fake.io.postReview).mockImplementationOnce(async () => {
       const error = move(fake)
-      vi.mocked(fake.io.listReviews).mockResolvedValue([
-        {
-          id: 9,
-          url: 'https://github.example/review/9',
-          body: marker('Approve', NEW),
-          author: APP,
-        },
-      ])
+      const out = join(root, 'ceiling')
+      mkdirSync(out)
+      writeFileSync(join(out, 'context.json'), JSON.stringify({ headSha: NEW }))
+      const summary = { claimed: true, error: CEILING_REACHED, costCeilingReached: true }
+      recordReview(fake.deps.tracker(), {
+        ...PULL_TARGET,
+        out,
+        startedAt: 'now',
+        ok: false,
+        summary,
+      })
       vi.mocked(fake.labelIo.remove).mockRejectedValue(new Error('labels are down'))
       throw error
     })

@@ -65,7 +65,7 @@ the review.
 When `post` finds the head moved, `run` keeps its claim, reads the new head and reviews it as a
 follow-up on the same machine, then posts that review, up to 2 times in one run. Before each
 follow-up it checks that the in-progress label is still on and no hold or completion appeared; if
-the claim is gone it stops without posting or releasing the hold, completion or request that replaced it (only its own in-progress label is removed). The new head goes through the same gates as an ordinary run, ignoring only this run's own in-progress label: a review of that head, an unposted review waiting, or an earlier cost stop ends the run as a `noop` and drops the claim. A follow-up that cannot be set up (the
+the claim is gone it stops without posting or releasing the hold, completion or request that replaced it (only its own in-progress label is removed). The new head goes through the same gates as an ordinary run, ignoring only this run's own in-progress label: a review of that head, an unposted review waiting, or an earlier cost stop ends the run as a `noop`: the claim is dropped, or, for a reviewed head, the completion (and approval) labels are restored as an ordinary run does. A follow-up that cannot be set up (the
 new head cannot be read or fetched), or a head that is still moving after the second follow-up,
 releases the claim with the request put back and says so in `attention`. That requeue is this
 reviewer's own label event, which `wait` drops unless a record says it was put back on purpose:
