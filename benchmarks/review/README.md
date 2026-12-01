@@ -154,10 +154,11 @@ Mined cases (8 real pull requests from `cases.json`):
 - Not in the table: `vouchington-7110-8ad6f3c` (negative, verifier, added 2026-12-01), a mined `design` flag that misstated
   the base branch. A cleanup that drops the redundant digest-keyed S3 copy (main already writes a per-ID alias, and dedup stays
   on the unique `images.sha_256`) was flagged as a switch of S3 layout for a person to confirm. The rules pillar's own finding is
-  planted under `planted-findings/raw/rules/`; `expected` is empty because no grader field scores a verifier flag or summary, so
-  a run is read by hand: the output should state the base behavior and raise no layout-switch flag. Pilot, one attempt per
-  verifier model, `--no-rules`: Sonnet raised no flag, Opus none either (the live Opus run did), and neither summary names the
-  per-ID alias or the unchanged dedup; not a rate, see `HISTORY.md`.
+  planted under `planted-findings/raw/rules/`, and `expected` is empty. The case declares `expectedSummary`, the first case to do
+  so: the Opus judge reads the verifier's `summary`, `flags` and `questions`, and the output must state the per-ID alias and the
+  unchanged sha_256 dedup and must not claim a layout switch for a person to confirm. Pilot, one attempt per verifier model,
+  `--no-rules`, Opus judge: "Summary claims met" 0 of 1 for both the Sonnet and the Opus verifier (neither raised the flag, and
+  neither stated either `must`); not a rate, see `HISTORY.md`.
 - Not in the table: `no-mistakes-4905-4dc5406` (negative, rules, added 2026-11-29), a mined `low` finding that a rule doc
   paragraph is wrapped unevenly, a style preference no rule states. The Opus verifier with the finding planted kept it in 2 of
   2 attempts before `_contract.md` required a cited rule to say what the finding asks, and drops it in 2 of 2 after. See
