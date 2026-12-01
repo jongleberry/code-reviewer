@@ -1,7 +1,7 @@
 # Benchmark rules
 
 - Load `ratchet-workflows:evals` before changing a case, a fixture, a grader, or these documents.
-- Run one case with `pnpm exec code-reviewer bench --cases <file> --pillar <p> --case <id> --out <dir>`.
+- Run one case with `pnpm exec code-reviewer bench --cases <file> --prompts skills/review/references/pillars --pillar <p> --case <id> --out <dir>`; `bench` needs `--prompts` unless `--score-only`.
   Use `--model sonnet --judge opus`: the judge must be a different model from the reviewer.
 - Measure on Sonnet: a benchmark's reviewer, verifier or approval check runs on Sonnet (the `bench` and `bench-verifier` defaults), for cost and as the minimum a prompt must meet, even where live full reviews run a larger model. Another model is an experiment: label its rows and say why.
 - Measure a pillar on another harness with `bench ... --harness codex --model <id> --reads-outside-checkout`; only the pillar agent moves, and its rows are not comparable with Claude rows.
