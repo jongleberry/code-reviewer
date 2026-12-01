@@ -51,6 +51,7 @@ cancelled_at IS NULL`, plus a 4,000-row resolved and cancelled backlog in the ex
   The reviewer read the patch and the changed file and stopped each time, with the description's "bounded" claim unchallenged.
   Four attempts, not rates.
 - **No prompt, grader or fixture change** in this entry. The case is expected to fail until a change reaches it.
+
 ## 2026-11-30 (case added, piloted): `vouchington-2891-7d4e9a5`, a per-project probe loop and a test of a dependency
 
 vouchington/vouchington#2891 (`test(vitest): enforce effective project timeout admission`, head `7d4e9a5`, base `b1ca277`, merged
