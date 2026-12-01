@@ -38,6 +38,8 @@ export type ReviewSteps = {
   prepare(): Promise<PrepareSummary>
   /** Posts the skip review on `headSha`, the head `prepare` saw, and closes the labels. */
   skip(reason: string, headSha: string): Promise<unknown>
+  /** `run` reviews a moved head under the same claim, so a head that moved keeps the claim. */
+  keepClaimOnMove?: boolean
   /** Drops the in-progress label without requeueing. */
   abort(reason?: string): Promise<unknown>
   /** Renders what `post` would send for `input`, without posting. */

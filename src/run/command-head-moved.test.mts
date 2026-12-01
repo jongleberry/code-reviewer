@@ -66,8 +66,11 @@ describe('run when the head moved before the post', () => {
     expect(vi.mocked(reviewCommand).mock.calls[0]?.[0]).toMatchObject({ headSha: HEAD })
     expect(vi.mocked(reviewCommand).mock.calls[1]?.[0]).toMatchObject({ headSha: NEW })
     expect(fake.git.mock.calls.some(([args]) => args.includes(NEW))).toBe(true)
-    // The follow-up holds the claim already, so it reviews without a request label.
-    expect(vi.mocked(reviewCommand).mock.calls[1]?.[0]).toMatchObject({ force: true })
+    // The follow-up holds the claim already: it claims nothing anew and is not forced.
+    expect(vi.mocked(reviewCommand).mock.calls[1]?.[0]).toMatchObject({
+      force: false,
+      ownClaim: true,
+    })
     // The claim was released once, by the post that finished the run.
     expect(vi.mocked(fake.labelIo.remove).mock.calls).toEqual([
       ['final-review:requested'],
@@ -259,5 +262,63 @@ describe('run when the head moved before the post', () => {
     const { line } = await run(fake)
     expect(line.outcome).toBe('noop')
     expect(line.attention).toEqual(['could not release the claim: labels are down'])
+  })
+
+  /** The first `review` step: claims like the real one, then does what `during` says. */
+  const firstReview = (fake: Fake, during: () => ReturnType<typeof reviewCommand>) => {
+    const real = vi.mocked(reviewCommand).getMockImplementation() as typeof reviewCommand
+    vi.mocked(reviewCommand).mockImplementationOnce(async (...args) => {
+      fake.labels.push('final-review:in-progress')
+      return during().catch(() => real(...args))
+    })
+  }
+
+  it('reviews the new head when the head moves during the review steps, under the same claim', async () => {
+    const fake = setup()
+    firstReview(fake, async () => {
+      const error = move(fake)
+      return { ok: false, summary: { claimed: true, headMoved: true, error: error.message } }
+    })
+    const { code, line } = await run(fake)
+    expect(code).toBe(0)
+    expect(line.outcome).toBe('posted')
+    expect(reviewCommand).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(reviewCommand).mock.calls[0]?.[0]).toMatchObject({ keepClaimOnMove: true })
+    expect(vi.mocked(reviewCommand).mock.calls[1]?.[0]).toMatchObject({ ownClaim: true })
+    expect(fake.labels).toEqual(['final-review:complete'])
+  })
+
+  it('looks at the new head again when the head moved before the claim, as a first run would', async () => {
+    const fake = setup()
+    vi.mocked(reviewCommand).mockImplementationOnce(async () => {
+      move(fake)
+      return { ok: true, summary: { claimed: false, reason: 'head moved' } }
+    })
+    const { code, line } = await run(fake)
+    expect(code).toBe(0)
+    expect(line.outcome).toBe('posted')
+    expect(reviewCommand).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(reviewCommand).mock.calls[1]?.[0]).not.toHaveProperty('ownClaim', true)
+    expect(fake.labels).toEqual(['final-review:complete'])
+  })
+
+  it('ends without a review when the head moved before the claim to one already reviewed', async () => {
+    const fake = setup()
+    vi.mocked(reviewCommand).mockImplementationOnce(async () => {
+      move(fake)
+      vi.mocked(fake.io.listReviews).mockResolvedValue([
+        {
+          id: 9,
+          url: 'https://github.example/review/9',
+          body: marker('Approve', NEW),
+          author: APP,
+        },
+      ])
+      return { ok: true, summary: { claimed: false, reason: 'head moved' } }
+    })
+    const { code, line } = await run(fake)
+    expect(code).toBe(11)
+    expect(line.reason).toContain('head already reviewed')
+    expect(reviewCommand).toHaveBeenCalledTimes(1)
   })
 })

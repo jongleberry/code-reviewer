@@ -59,4 +59,14 @@ describe('requeue record', () => {
     clearRequeue(store, PULL)
     expect(takeRequeue(store, PULL)).toBe(false)
   })
+
+  it('is refused when the head is the one it gave up on, and accepted when it moved', () => {
+    const store = fileStore(() => T0)
+    writeRequeue(store, PULL, HEAD)
+    expect(takeRequeue(store, PULL, HEAD)).toBe(false)
+    writeRequeue(store, PULL, HEAD)
+    expect(takeRequeue(store, PULL, 'b'.repeat(40))).toBe(true)
+    writeRequeue(store, PULL, undefined)
+    expect(takeRequeue(store, PULL, HEAD)).toBe(true)
+  })
 })

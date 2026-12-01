@@ -1,5 +1,5 @@
 import type { RunFacts } from './facts.mts'
-import type { Counts, RunLine } from './output.mts'
+import { RUN_EXIT, runLine, type Counts, type RunLine } from './output.mts'
 
 export function reviewFields(
   base: Partial<RunLine>,
@@ -17,4 +17,16 @@ export function reviewFields(
     mode: summary.mode as string,
     approvalCheck: (summary.approvalCheck ?? null) as RunLine['approvalCheck'],
   }
+}
+
+/** The line for a review that stopped, with the claim already dropped by `review`. */
+export function failedLine(base: Partial<RunLine>, summary: Record<string, unknown>): RunLine {
+  const reason = summary.error as string
+  const leftover = summary.abortError === undefined ? [] : [summary.abortError as string]
+  return runLine('error', RUN_EXIT.failed, {
+    ...base,
+    reason,
+    problems: leftover,
+    attention: [reason, ...leftover],
+  })
 }

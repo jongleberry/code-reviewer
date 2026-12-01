@@ -4,11 +4,21 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { REQUEUE_RECORD_MAX_AGE_MS, takeRequeue, writeRequeue } from '../review/requeue-record.mts'
-import { REQUESTED, APP, labelEvent, repo, result, setup, type Setup } from './wait-fake-io.mts'
+import {
+  REQUESTED,
+  APP,
+  HEAD,
+  labelEvent,
+  repo,
+  result,
+  setup,
+  type Setup,
+} from './wait-fake-io.mts'
 import { wait } from './wait.mts'
 
 let dir: string
 const PULL = { repo, pr: 4 }
+const OLD = 'c'.repeat(40)
 const own = () => labelEvent(4, { sender: { login: APP } })
 
 beforeEach(() => {
@@ -27,7 +37,7 @@ function start(options: Omit<Setup, 'stateDir'>) {
 describe('wait: this reviewer own request label', () => {
   it('is offered once when a requeue was recorded, and the record is consumed', async () => {
     const fake = start({ labels: [REQUESTED], calls: [result([own()])] })
-    writeRequeue(fake.deps.tracker(), PULL, 'a'.repeat(40))
+    writeRequeue(fake.deps.tracker(), PULL, OLD)
     const out = await fake.go()
     expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }] })
     expect(takeRequeue(fake.deps.tracker(), PULL)).toBe(false)
@@ -43,7 +53,7 @@ describe('wait: this reviewer own request label', () => {
     const fake = start({ labels: [REQUESTED], calls: [result([own()])] })
     const tracker = fake.deps.tracker()
     const old = { ...tracker, now: () => new Date(Date.now() - REQUEUE_RECORD_MAX_AGE_MS - 60_000) }
-    writeRequeue(old, PULL, 'a'.repeat(40))
+    writeRequeue(old, PULL, OLD)
     const out = await fake.go()
     expect(out.dropped).toEqual({ 'own label change': 1 })
     expect(out.requests).toEqual([])
@@ -64,6 +74,13 @@ describe('wait: this reviewer own request label', () => {
       calls: [result([labelEvent(5, { sender: { login: APP } })])],
     })
     writeRequeue(fake.deps.tracker(), PULL, undefined)
+    const out = await fake.go()
+    expect(out.dropped).toEqual({ 'own label change': 1 })
+  })
+
+  it('is dropped when the head is still the one the requeue gave up on', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([own()])] })
+    writeRequeue(fake.deps.tracker(), PULL, HEAD)
     const out = await fake.go()
     expect(out.dropped).toEqual({ 'own label change': 1 })
   })

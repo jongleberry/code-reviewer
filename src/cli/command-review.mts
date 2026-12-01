@@ -49,6 +49,8 @@ export async function reviewCommand(
     /** A file of points to check, one per line; `run` reads it first and passes `focusPoints`. */
     focus?: string | undefined
     focusPoints?: readonly string[] | undefined
+    /** Internal to `run`: a head that moved during the review keeps the claim, for a follow-up. */
+    keepClaimOnMove?: boolean | undefined
   },
   target: PullTarget,
   deps: ReviewDeps,
@@ -84,6 +86,7 @@ export async function reviewCommand(
       claim: noClaim
         ? async () => ({ claimed: true })
         : () => claimCommand(resolved, targetOf, deps),
+      keepClaimOnMove: values.keepClaimOnMove === true,
       prepare: () => prepareCommand(resolved, targetOf, deps),
       skip: noClaim
         ? async () => undefined

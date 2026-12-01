@@ -29,7 +29,7 @@ cursor, error}`.
 ## Request labels
 
 A `labeled` event with a request label (each owner's `labels.requested`, plus any `--label`) is
-dropped when this reviewer sent it, when it is for an issue, when the pull request is closed without merging (a merged one that still carries the request label is kept), when
+dropped when this reviewer sent it (unless it recorded a requeue for that pull request: a head that kept moving, or `abort --requeue`; the record, kept in the state directory for up to an hour, lets exactly one such event through, and only while the head differs from the one it gave up on), when it is for an issue, when the pull request is closed without merging (a merged one that still carries the request label is kept), when
 the request label is no longer on it (events replay for a day, so the label is the truth), or when
 `run`'s own first check would decline the head: already reviewed, in progress, held, or stopped at
 the cost ceiling (`preflight`, see [Unattended runs](run.md)). Like `run`, that check puts back the

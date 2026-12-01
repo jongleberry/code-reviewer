@@ -1,5 +1,6 @@
 import type { SanitizedReview } from '../review-payload/index.mts'
 import { ReviewError } from './finding.mts'
+import { HeadMovedError } from './head-moved.mts'
 import type { ReviewIo } from './github.mts'
 import { skipReview, type LabelIo } from './labels.mts'
 import { SHA_RE } from './post.mts'
@@ -44,9 +45,9 @@ export async function skipPullRequest(
   const headSha = await io.headSha()
   if (!SHA_RE.test(headSha)) throw new ReviewError('Cannot read the pull request head SHA.')
   if (expectedHead !== undefined && expectedHead !== headSha) {
-    throw new ReviewError(
-      `Pull request head is ${headSha}, not the prepared ${expectedHead}; re-review the new head.`,
-    )
+    throw new HeadMovedError(headSha, expectedHead, {
+      message: `Pull request head is ${headSha}, not the prepared ${expectedHead}; re-review the new head.`,
+    })
   }
   const url = await io.postReview(skipNotice(headSha, reason))
   const labels = await skipReview(labelIo, names)

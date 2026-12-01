@@ -30,14 +30,21 @@ export function clearRequeue(store: TrackerIo, pull: PullTarget) {
 
 /**
  * Whether a fresh record exists for `pull`. It is consumed either way: a record is read once, and
- * one older than `REQUEUE_RECORD_MAX_AGE_MS` or unreadable never lets an event through.
+ * one older than `REQUEUE_RECORD_MAX_AGE_MS` or unreadable never lets an event through. When both
+ * the record and the caller know a head and they are the same, the head did not move since the
+ * requeue gave up on it, so the event is not a new request.
  */
-export function takeRequeue(store: TrackerIo, pull: PullTarget): boolean {
+export function takeRequeue(
+  store: TrackerIo,
+  pull: PullTarget,
+  currentHead?: string | null,
+): boolean {
   const text = store.read(recordPath(store, pull))
   if (text === undefined || text === '') return false
   clearRequeue(store, pull)
   try {
-    const { at } = JSON.parse(text) as { at: string }
+    const { at, head } = JSON.parse(text) as { at: string; head: string | null }
+    if (head !== null && currentHead != null && head === currentHead) return false
     return store.now().getTime() - Date.parse(at) <= REQUEUE_RECORD_MAX_AGE_MS
   } catch {
     return false

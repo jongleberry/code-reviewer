@@ -30,6 +30,8 @@ export type LoopValues = {
   repo?: string[] | undefined
   force?: boolean | undefined
   requeue?: boolean | undefined
+  /** Internal to `run`: the claim is already held (a follow-up review); claim nothing, remove nothing. */
+  ownClaim?: boolean | undefined
   /** Internal to `run`: release the claim as a hold for a person. */
   hold?: boolean | undefined
   /** Internal to `run`: the head the claim covers, so the check run is never written on a moved head. */
@@ -49,12 +51,14 @@ const pullUrl = (target: PullTarget) => `https://github.com/${target.repo}/pull/
 export async function claimCommand(values: LoopValues, target: () => PullTarget, deps: ReviewDeps) {
   await requireValidConfig(deps, target().repo)
   const force = values.force === true
-  const status = force ? undefined : await reviewStatus(deps.createIo(target()))
+  const ownClaim = values.ownClaim === true
+  const status = force || ownClaim ? undefined : await reviewStatus(deps.createIo(target()))
   const outcome = await claimReview(
     deps.createLabelIo(target()),
     await labelsFor(deps, target().repo),
     {
       force,
+      ...(ownClaim ? { ownClaim } : {}),
       headReviewed: status?.current === true,
       headSha: values.headSha ?? status?.headSha,
       liveHeadSha: status?.headSha,

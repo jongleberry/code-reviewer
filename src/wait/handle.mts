@@ -97,7 +97,9 @@ export async function handleRequests(
       // This reviewer's own request label is dropped unless it recorded the requeue (a head that
       // kept moving, `abort --requeue`); the record lets one event through, once.
       const own = isTrustedAuthor(event.sender?.login, ctx.own)
-      const pulls = pullsOf(event).filter((pull) => !own || takeRequeue(ctx.deps.tracker(), pull))
+      const pulls = pullsOf(event).filter(
+        (pull) => !own || takeRequeue(ctx.deps.tracker(), pull, event.headSha),
+      )
       if (own && pulls.length === 0) drop(batch, 'own label change')
       for (const pull of pulls) {
         newest.delete(key(pull))
