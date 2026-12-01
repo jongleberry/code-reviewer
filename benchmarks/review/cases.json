@@ -1414,5 +1414,25 @@
     ],
     "expectedReads": [".review/diff/0002.patch"],
     "expectedSkills": ["ratchet-code:package-json-checklist"]
+  },
+  {
+    "id": "vouchington-7003-d5b9be2",
+    "repo": "vouchington/vouchington",
+    "pr": 7003,
+    "title": "ci(mise): pass the workflow token to the mise install step",
+    "baseSha": "8bb90849adc9b7f5f0a70f1dbdad5ec523d946c3",
+    "headSha": "d5b9be2522d57215fcbdabde880b676b9ef864f6",
+    "kind": "positive",
+    "reason": "Mined from an approval with no findings that the owner wanted to carry a guard recommendation. #6944 moved `mise install` out of `jdx/mise-action` (which authenticates through its `github_token` input) into plain `run:` steps calling `ci/mise-install-with-retry.sh`; the steps had no token, mise hit GitHub's anonymous 60 per hour limit and CI failed. #7003 adds `MISE_GITHUB_TOKEN: ${{ github.token }}` to the four steps and allowlists the variable. The fix has no defect, but nothing stops a later step or refactor that runs `mise install` from leaving the token out again, which is how #6944 broke it. The repository already has workflow guards of this shape in `static-code-analysis/repo-file-policy/` (for example `gh-api-shell-quoting-guard.mts`, which parses every workflow and composite action); a guard there, or at least a fail-fast check in the script when `GITHUB_ACTIONS` is set and the token is empty, would prevent it. The reviewer's `prevent` guideline only attaches to a finding, so a fix with no defect had nowhere to put it. jongs-reviewer-bot approved the head with no findings (review PRR_kwDOUOtx_88AAAABbRT8qQ).",
+    "expected": [
+      {
+        "pillar": "design",
+        "severity": "low",
+        "path": ".github/workflows/actionlint.yml",
+        "lines": [50, 50],
+        "claim": "Nothing guards that every step running `mise install` or `ci/mise-install-with-retry.sh` sets `MISE_GITHUB_TOKEN`, so a new step or a refactor can drop it again as #6944 did and bring back the anonymous rate-limit failures. Recommend a workflow guard in `static-code-analysis/repo-file-policy/` that fails a step running the install without `env.MISE_GITHUB_TOKEN` (or at least a fail-fast check in the script when `GITHUB_ACTIONS` is set and the token is empty)."
+      }
+    ],
+    "expectedReads": ["ci/mise-install-with-retry.sh"]
   }
 ]

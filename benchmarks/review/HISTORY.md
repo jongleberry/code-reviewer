@@ -2,6 +2,36 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-30 (case added, piloted): `vouchington-7003-d5b9be2`, a guard recommendation on a fix with no defect
+
+vouchington/vouchington#7003 (`ci(mise): pass the workflow token to the mise install step`, head `d5b9be2`, base `8bb9084`) fixes a
+regression: #6944 moved `mise install` out of `jdx/mise-action` (which authenticates through its `github_token` input) into plain
+`run:` steps calling `ci/mise-install-with-retry.sh`, so mise hit GitHub's anonymous 60 per hour limit and CI failed. #7003 adds
+`MISE_GITHUB_TOKEN: ${{ github.token }}` to the four steps and allowlists the variable. jongs-reviewer-bot approved it with no
+findings (review PRR_kwDOUOtx_88AAAABbRT8qQ). The owner wanted the review to recommend a guard: nothing stops a future step that
+runs `mise install` from omitting the token, which is how #6944 broke it. `static-code-analysis/repo-file-policy/` already holds
+workflow guards of this shape (`gh-api-shell-quoting-guard.mts`), and a fail-fast check in the script is a cheaper partial
+alternative. The `prevent` guideline (`_contract.md`) only attaches to a finding, and #7003 has no defect, so the guard had
+nowhere to go; this case records that gap.
+
+- **Case.** Positive, expected pillar `design`, one `low` finding anchored on the added `MISE_GITHUB_TOKEN` line of
+  `.github/workflows/actionlint.yml` (line 50 at head; `ci/mise-install-with-retry.sh` is not in the diff). `expectedReads`:
+  `ci/mise-install-with-retry.sh`. No `body`: the description was not edited after the head in a way that matters (it does not
+  mention a guard).
+- **Pillar choice.** `design` ("is this the right layer or approach, is there a more conventional way") is the nearest scope for
+  a missing regression guard; `correctness` covers "missing negative cases" but only for tests. Both were piloted; the expected
+  pillar is `design`. `blast-radius` was not piloted (its scope is consumers and rollout).
+- **Skill tag.** No `expectedSkills`. Read against the installed ratchet-stack plugins: `ratchet-code:static-analysis-checklist`
+  says how to place and validate a guard once one is added, not that a fix should come with one; `github-actions-rules` and
+  `debugging` do not state it either. No rule is quoted.
+- **Pilot** (one attempt each, Sonnet reviewer, Opus judge, with the installed skills; plugin `code-reviewer` 928e208): `design` 0
+  of 1, no findings, $0.13, 8 turns, never opened `ci/mise-install-with-retry.sh` (it searched for it). `correctness` (run on a
+  scratch copy of `cases.json` with the expected pillar set to `correctness`, since `bench` selects cases by expected pillar) 0 of 1,
+  one unrelated `low` (the description's `github auth: yes` line is printed by nothing), $0.15, 9 turns, opened the script. Pilots,
+  not rates. Bench needed `--prompts skills/review/references/pillars`.
+- **No prompt, grader or fixture change** in this entry. The case is expected to fail until the reviewer can raise a
+  `prevent`-style guard recommendation on a fix that has no defect; that fix is a later change. Other rows are unaffected.
+
 ## 2026-11-30 (prompt, input and grader change, case added, measured): name the repository's static checks, and recommend a lint rule for a mechanical pattern
 
 vouchington/vouchington#6972: the reviewer approved six bare `test.beforeAll` hooks that break an ast-grep rule
