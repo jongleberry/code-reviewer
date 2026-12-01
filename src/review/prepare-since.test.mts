@@ -27,7 +27,29 @@ describe('prepareReview since patch', () => {
     const summary = await prepareReview(io, { out })
     // Fails if the compareDiff rejection is not caught: prepareReview rejects instead.
     expect(summary.plan).toMatchObject({ mode: 'full', effort: 'high' })
+    // Fails if the reason falls back to the false "not an ancestor" wording.
+    expect(summary.plan.reasons).toEqual([
+      'The patch since the reviewed SHA was unavailable (the response contains too many lines): high effort.',
+    ])
     expect(summary.written).not.toContain('since.patch')
     expect(existsSync(join(out, 'since.patch'))).toBe(false)
+  })
+
+  it.each([
+    ['Command failed: gh api x\nthe response is too big\n', 'the response is too big'],
+    ['Command failed: gh api x', 'Command failed: gh api x'],
+    ['', 'no reason given'],
+  ])('names %j as %j', async (message, named) => {
+    const io = fakeIo({ reviewed: OLD })
+    io.compareDiff.mockRejectedValue(new Error(message))
+    const summary = await prepareReview(io, { out })
+    expect(summary.plan.reasons[0]).toContain(`unavailable (${named})`)
+  })
+
+  it('names a rejection that is not an Error', async () => {
+    const io = fakeIo({ reviewed: OLD })
+    io.compareDiff.mockRejectedValue('plain')
+    const summary = await prepareReview(io, { out })
+    expect(summary.plan.reasons[0]).toContain('unavailable (plain)')
   })
 })

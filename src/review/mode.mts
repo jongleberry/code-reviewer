@@ -55,6 +55,9 @@ function followUp(input: PlanInput, reviewedSha: string, reasons: string[]): Mod
     return full('high')
   }
   if (input.push !== undefined) return pushLight(input.push.kind, reasons)
+  if (since?.unavailable !== undefined) {
+    return escalate(`The patch since the reviewed SHA was unavailable (${since.unavailable}):`)
+  }
   if (since === undefined || since.status !== 'ahead') {
     return escalate('The reviewed SHA is not an ancestor of the head:')
   }
