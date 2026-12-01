@@ -41,12 +41,31 @@ afterEach(() => {
 })
 
 describe('run when the head moved before the post', () => {
-  it('puts the request back when the head moved, so wait offers the pull request again', async () => {
+  it('reviews the new head and posts it, without releasing the claim', async () => {
+    const fake = setup()
+    vi.mocked(fake.io.postReview).mockRejectedValueOnce(moved())
+    const { code, line } = await run(fake)
+    expect(code).toBe(0)
+    expect(line.outcome).toBe('posted')
+    expect(reviewCommand).toHaveBeenCalledTimes(2)
+    // The follow-up holds the claim already, so it reviews without a request label.
+    expect(vi.mocked(reviewCommand).mock.calls[1]?.[0]).toMatchObject({ force: true })
+    // The claim was released once, by the post that finished the run.
+    expect(vi.mocked(fake.labelIo.remove).mock.calls).toEqual([
+      ['final-review:requested'],
+      ['final-review:in-progress'],
+    ])
+    expect(fake.labels).toEqual(['final-review:complete'])
+  })
+
+  it('puts the request back and says so once the head moved three times', async () => {
     const fake = setup()
     vi.mocked(fake.io.postReview).mockRejectedValue(moved())
     const { code, line } = await run(fake)
     expect(code).toBe(13)
+    expect(reviewCommand).toHaveBeenCalledTimes(3)
     expect(line.problems).toEqual([])
+    expect(line.attention).toEqual([expect.stringContaining('the head kept moving')])
     expect(fake.labels).toEqual(['final-review:requested'])
   })
 

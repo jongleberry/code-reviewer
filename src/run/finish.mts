@@ -5,6 +5,7 @@ import type { PostOutcome, PullTarget } from '../review/index.mts'
 import { abortCommand } from '../cli/command-loop.mts'
 import { explainCommand } from '../cli/command-tracker.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
+import { RUN_EXIT, runLine, type RunLine } from './output.mts'
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
@@ -67,4 +68,26 @@ export function writeExplain(
  */
 export function worthALook(outcome: Pick<PostOutcome, 'warnings' | 'textWarnings'>): string[] {
   return outcome.warnings.filter((warning) => !outcome.textWarnings.includes(warning))
+}
+
+/**
+ * The line for a head that kept moving past the follow-up limit: the claim is released with the
+ * request put back, and the reason says why so the loop sees it.
+ */
+export async function movedHeadLine(
+  pull: PullTarget,
+  deps: ReviewDeps,
+  base: Partial<RunLine>,
+  error: unknown,
+): Promise<RunLine> {
+  const why = { reason: message(error), headSha: base.headSha }
+  const leftover = await release(pull, deps, 'requeue', why)
+  const reason = `the head kept moving; the request is back for the next pass: ${why.reason}`
+  const problems = leftover === undefined ? [] : [leftover]
+  return runLine('error', RUN_EXIT.failed, {
+    ...base,
+    reason,
+    problems,
+    attention: [reason, ...problems],
+  })
 }

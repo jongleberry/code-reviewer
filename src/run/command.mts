@@ -6,6 +6,8 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { watchInterrupts, type SignalSource } from './interrupt.mts'
 import { RUN_EXIT, runLine, writeLine, type RunExit, type RunLine } from './output.mts'
 import { Precondition, checkPreconditions, parseFlags, preflight } from './preflight.mts'
+import { HeadMovedError } from '../review/head-moved.mts'
+import { movedHeadLine } from './finish.mts'
 import { reviewStage } from './stage.mts'
 import { checkoutHead, type Tree } from './tree.mts'
 
@@ -44,6 +46,9 @@ export function defaultRunEnv(): RunEnv {
   }
 }
 
+/** How many times one run reviews a head that moved under it before it hands the request back. */
+const MAX_FOLLOW_UPS = 2
+
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 function failure(error: unknown, base: Partial<RunLine>): RunLine {
@@ -77,45 +82,59 @@ async function execute(
   const { pull } = flags
   Object.assign(base, { repo: pull.repo, pr: pull.pr })
   await checkPreconditions(deps, pull.repo)
-  const pre = await preflight(deps, pull, flags.force)
-  base.headSha = pre.headSha
-  if (pre.noop !== undefined) return runLine('noop', RUN_EXIT.noop, { ...base, reason: pre.noop })
+  const first = await preflight(deps, pull, flags.force)
+  base.headSha = first.headSha
+  if (first.noop !== undefined)
+    return runLine('noop', RUN_EXIT.noop, { ...base, reason: first.noop })
+  let pre = first
   base.postMerge = await deps.createIo(pull).isMerged()
   const root = values.clones ?? env.env.CODE_REVIEWER_CLONE_ROOT
   const clones = root === undefined ? undefined : resolve(root)
-  const tree = await checkoutHead({
-    repo: pull.repo,
-    headSha: pre.headSha,
-    clones,
-    git: env.git,
-    tmp: env.tmp,
-    remote: env.remote,
-  })
-  base.tree = tree.kind
-  let line: RunLine
-  try {
-    line = await reviewStage({
-      flags,
-      pre,
-      deps,
-      tree,
+  const leftovers: string[] = []
+  let line: RunLine | undefined
+  for (let followUps = 0; line === undefined; followUps++) {
+    const tree = await checkoutHead({
+      repo: pull.repo,
+      headSha: pre.headSha,
       clones,
-      jobs: values.jobs,
-      model: values.model,
-      limits: { 'max-cost': values['max-cost'], quiet: values.quiet },
-      effort: values.effort,
-      signal,
-      base,
+      git: env.git,
+      tmp: env.tmp,
+      remote: env.remote,
     })
-  } catch (error) {
-    line = failure(error, base)
+    base.tree = tree.kind
+    let moved: unknown
+    try {
+      line = await reviewStage({
+        flags: followUps === 0 ? flags : { ...flags, force: true },
+        pre,
+        deps,
+        tree,
+        clones,
+        jobs: values.jobs,
+        model: values.model,
+        limits: { 'max-cost': values['max-cost'], quiet: values.quiet },
+        effort: values.effort,
+        signal,
+        base,
+      })
+    } catch (error) {
+      if (!(error instanceof HeadMovedError)) line = failure(error, base)
+      else if (followUps < MAX_FOLLOW_UPS) moved = error
+      else line = await movedHeadLine(pull, deps, base, error)
+    }
+    const leftover = await removeTree(tree)
+    if (leftover !== undefined) leftovers.push(leftover)
+    // This run still holds the claim, so the new head is read without the checks that would stop
+    // at its own in-progress label; the review builds on the one this machine just made.
+    // A forced preflight never answers with a noop.
+    if (moved !== undefined) pre = (await preflight(deps, pull, true)) as typeof first
+    base.headSha = pre.headSha
   }
-  const leftover = await removeTree(tree)
-  if (leftover === undefined) return line
+  if (leftovers.length === 0) return line
   return {
     ...line,
-    problems: [...line.problems, leftover],
-    attention: [...line.attention, leftover],
+    problems: [...line.problems, ...leftovers],
+    attention: [...line.attention, ...leftovers],
   }
 }
 
