@@ -2,6 +2,42 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-30 (case added, piloted): `vouchington-7008-ba5f871`, an approved removal of the slug-to-id Valkey caches
+
+vouchington/vouchington#7008 (closes #6920, head `ba5f871`, base `e1aa100`, the merge base with main) moves search filters and the
+`/md/posts/:idOrSlug` and `/md/topics/:idOrSlug` routes onto `@services/entity-references` and deletes the Valkey caches
+`users_lookup`, `posts_lookup`, `topics_lookup` and `urls_lookup` with `entity-cache/lookups.mts` and `topic-lookups.mts`.
+jongs-reviewer-bot approved that head with one `low` finding (lockfile churn) and a suggestion to split an import move. The owner
+caught what it missed: every request that carries a slug now runs an uncached PostgreSQL query where it hit Valkey before, a
+new round trip on a hot public read path. The description gave the reason away (the author could not measure that the caches
+paid off). The existing by-id-or-slug caches in `backend/services/entity-fetch/get.mts` (`getPostByAnyCachedBatch`,
+`getTopicByAnyWithRedirectCached`, `getUserPublicByAnyCachedBatch`, `getUrlByAnyCached`, `getUrlHostnameByAnyCached`) were left
+untouched and fit; the `/md` routes return the whole entity anyway, so on a cache hit they could read the id from the cached
+row with no lookup query. All paths and names were verified at the pinned head. The pull request has a later commit
+(`01fd550`); the case pins the approved head.
+
+- **Case.** Positive, expected pillar `design`, one `medium` finding anchored on the changed call site
+  `backend/md/posts.mts` line 122 (`requireEntityId('post', ...)`; the deleted cache lines are not at the head). `expectedReads`:
+  `backend/services/entity-fetch/get.mts`. No `body`: the description's edit history is not available (GraphQL
+  `userContentEdits` is empty) and the current text names the dropped cache but not the fix.
+- **Pillar choice.** `design` ("is this the right approach", "a mechanism a much simpler existing one already provides",
+  naming the existing helper) fits the claim best. `correctness` lists "data and performance where the change touches them",
+  but its examples (unbounded reads, N+1, missing indexes) are about new query shapes, not a removed cache; it was piloted too
+  (on a scratch copy of `cases.json` with the expected pillar set to `correctness`, since `bench` selects cases by expected
+  pillar). `blast-radius` and `rules` were not piloted.
+- **Skill tag.** No `expectedSkills`. Read against the installed ratchet-stack plugins: `ratchet-backend:postgres-node-performance-tuning`
+  says to count and cut round trips ("Cut round trips without weakening correctness: fold dependent reads, batch per-item
+  lookups"), but that is about the shape of a query, not about keeping a cache; `no-mistakes-rules:postgresql-rules`,
+  `typescript-rules` (its Valkey rules cover key normalization) and `ratchet-code:typescript-authoring` ("one batch call for
+  per-item I/O") do not state that a hot read path keeps its cache or that a cache is not removed without a measurement. No rule is
+  quoted, so the case follows the "do not write a case for a rule no skill states" line only as a mined case that keeps its
+  original claim.
+- **Pilot** (one attempt each, Sonnet reviewer, Opus judge, with the installed skills, `--prompts skills/review/references/pillars`;
+  `code-reviewer` 48f2e85): `design` 0 of 1, no findings, $0.16, 7 turns; `correctness` 0 of 1, no findings, $0.26, 17 turns. Neither
+  opened `backend/services/entity-fetch/get.mts` (0 of 1 expected reads). Pilots, not rates.
+- **No prompt, grader or fixture change** in this entry. The case is expected to fail until a pillar weighs what a removed cache
+  costs and looks for the existing cached accessors. Other rows are unaffected.
+
 ## 2026-11-30 (new step and prompt, verifier prompt change, measured): the guard step, a separate call that recommends a check after a regression fix
 
 `vouchington-7003-d5b9be2` (see below): the owner wants a review of a change that fixes an earlier change's regression to

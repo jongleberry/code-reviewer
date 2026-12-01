@@ -106,6 +106,12 @@ Mined cases (8 real pull requests from `cases.json`):
   after its hostname sweep waits about a day for the next sweep, against the acceptance criterion that it is due once the
   rate limit ends (`medium`, confirmed a bug by the author). The all-Claude review approved; a Codex verifier raised both.
   One pilot attempt of the Opus verifier with no input findings caught 0 of 2; not a rate, see `HISTORY.md`.
+- Not in the table: `vouchington-7008-ba5f871` (design, `medium`, added 2026-11-30), a mined miss on an approved cache removal:
+  #7008 deletes the `users_lookup`, `posts_lookup`, `topics_lookup` and `urls_lookup` Valkey slug-to-id caches, so search
+  filters and the `/md` post and topic routes run an uncached PostgreSQL query per request with a slug. The case expects a
+  `medium` finding that routes them through the existing by-id-or-slug caches in `entity-fetch/get.mts` instead. No skill
+  states it, so it has no `expectedSkills`. One pilot attempt on Sonnet each: design 0 of 1 ($0.16), correctness 0 of 1
+  ($0.26), both with no findings and `get.mts` unopened; not rates, see `HISTORY.md`.
 - Not in the table: `vouchington-7003-d5b9be2` (guard, `low`, added 2026-11-30), a mined miss on an approved fix with no
   defect: #7003 passes `MISE_GITHUB_TOKEN` to the four `mise install` steps that #6944 left anonymous, and nothing stops a
   later step from leaving the token out again. The case expects a `low` recommendation of a `repo-file-policy` workflow guard
