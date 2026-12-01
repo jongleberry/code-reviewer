@@ -73,6 +73,11 @@ without one):
   "Consumers" in `rules/INDEX.md`, for the blast-radius pillar. Only machine configs are
   searched for consumers, because a consumer's own file is read when its pull request is reviewed.
 
+An unknown key stops the commands that start a review or act on its labels, and the error ends
+with a hint naming the running build and, when `~/.claude/plugins/installed_plugins.json` is
+readable and differs, the installed one: a long-running session keeps the build it started with,
+which may predate the key. Restart the session, or run a current checkout's `bin/code-reviewer`.
+
 A malformed file, an unknown key, or a configured repository with no clone is listed under
 "Missing" in `rules/INDEX.md` and in `prepare`'s output; none of them stops the review.
 

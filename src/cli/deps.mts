@@ -17,12 +17,9 @@ import type { Exec } from '../review/benchmark/exec.mts'
 import { createTrackerIo } from '../tracker/io.mts'
 import type { TrackerIo } from '../tracker/types.mts'
 import { pluginRoot } from '../plugin-root.mts'
-import {
-  parsePluginInstalls,
-  parsePluginList,
-  type Plugin,
-  type PluginInfo,
-} from '../review/plugins.mts'
+import { createPluginDeps } from './deps-plugins.mts'
+import type { BuildInfo } from './stale-build.mts'
+import type { Plugin, PluginInfo } from '../review/plugins.mts'
 import { loadRepoConfigs, machineConfigDir, type RepoConfigs } from '../review/rules/config.mts'
 import { cloneOf, createGuideReader, type GuideReader } from '../review/rules/evidence-guide.mts'
 import {
@@ -63,6 +60,8 @@ export type ReviewDeps = {
   findClone(clones: string | undefined): (repo: string) => Promise<string | undefined>
   /** The machine-local tracker: its state directory, files and clock. */
   tracker(): TrackerIo
+  /** The build this code runs from and the installed plugin build, for a stale-build hint. */
+  buildInfo(): BuildInfo
   /** The Claude Code plugins enabled for this session's user and project. */
   listPlugins(): Promise<Plugin[]>
   /** The enabled plugins and where the user-scope ones are installed. */
@@ -167,21 +166,7 @@ export function createDefaultDeps(
       }
     },
     tracker: () => createTrackerIo(env),
-    listPlugins: async () => {
-      const { defaultExec } = await import('../review/benchmark/exec.mts')
-      return parsePluginList(
-        await defaultExec('claude', ['plugin', 'list', '--json']),
-        process.cwd(),
-      )
-    },
-    pluginInfo: async () => {
-      const { defaultExec } = await import('../review/benchmark/exec.mts')
-      const listed = await defaultExec('claude', ['plugin', 'list', '--json'])
-      return {
-        enabled: parsePluginList(listed, process.cwd()),
-        installs: parsePluginInstalls(listed),
-      }
-    },
+    ...createPluginDeps(env),
     exec: async (command, args, options) =>
       (await import('../review/benchmark/exec.mts')).defaultExec(command, args, options),
     progress: (text) => void process.stderr.write(text),

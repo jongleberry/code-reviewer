@@ -22,7 +22,14 @@ export type ContextValues = {
 
 type Needs = Pick<
   ReviewDeps,
-  'configs' | 'targetConfig' | 'pluginInfo' | 'runner' | 'exec' | 'authIdentity' | 'tracker'
+  | 'configs'
+  | 'targetConfig'
+  | 'buildInfo'
+  | 'pluginInfo'
+  | 'runner'
+  | 'exec'
+  | 'authIdentity'
+  | 'tracker'
 >
 
 function chosen(all: ContextSkill[], names: readonly string[]): ContextSkill[] {
