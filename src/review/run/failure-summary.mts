@@ -1,3 +1,4 @@
+import { HeadMovedError } from '../head-moved.mts'
 import { CostCeilingReached } from '../step-watch.mts'
 import { message, type ReviewSteps } from './review-support.mts'
 
@@ -8,9 +9,14 @@ import { message, type ReviewSteps } from './review-support.mts'
  */
 export async function failureSummary(
   error: unknown,
-  steps: Pick<ReviewSteps, 'abort'> | undefined,
+  steps: Pick<ReviewSteps, 'abort' | 'keepClaimOnMove'> | undefined,
 ): Promise<Record<string, unknown>> {
   const summary: Record<string, unknown> = { claimed: true, error: message(error) }
+  if (error instanceof HeadMovedError && steps?.keepClaimOnMove === true) {
+    // The caller reviews the new head under the same claim, so the claim stays.
+    summary.headMoved = true
+    return summary
+  }
   if (error instanceof CostCeilingReached) {
     summary.costCeilingReached = true
     summary.costUsd = error.spentUsd

@@ -141,3 +141,60 @@ export async function releaseReplies(io: LabelIo, names: LabelNames, restoreComp
   const waiting = labels.includes(names.requested) || labels.includes(names.held)
   return swap(io, waiting || !restoreCompleted ? [] : [names.completed], [names.processing])
 }
+
+/**
+ * Puts the request back after a run that could not finish. GitHub sends a `labeled` event only when
+ * the label is added, so a request still on the pull request is removed first. In-progress goes
+ * before the request returns: `wait` reads the labels when the event arrives and would take a pull
+ * request still in progress as claimed.
+ */
+export async function requeue(io: LabelIo, names: LabelNames) {
+  const before = await io.labels()
+  const removed = [names.processing, names.held].filter((name) => before.includes(name))
+  for (const name of removed) await io.remove(name)
+  if (before.includes(names.requested)) await io.remove(names.requested)
+  // The labels are already off, so a failed add leaves the pull request with none: try once more,
+  // then say so plainly.
+  try {
+    await io.add([names.requested])
+  } catch {
+    await io.add([names.requested]).catch((error: unknown) => {
+      throw new Error(
+        `the request label could not be added back, so the pull request has no ${names.requested} label and needs a person: ${(error as Error).message}`,
+        { cause: error },
+      )
+    })
+  }
+  return { added: [names.requested], removed }
+}
+
+/**
+ * The claim of a follow-up whose run holds the in-progress label already: it is kept as it is, only
+ * the author's new request is answered, and nothing else is removed. A claim that is gone, or a hold
+ * or completion that appeared, is not taken, even under `force`.
+ */
+export async function keepClaim(io: LabelIo, names: LabelNames, labels: readonly string[]) {
+  if (
+    !labels.includes(names.processing) ||
+    [names.held, names.completed].some((name) => labels.includes(name))
+  ) {
+    return { claimed: false, reason: 'claim lost', labels: [...labels] } satisfies ClaimOutcome
+  }
+  const outcome = await swap(io, [], labels.includes(names.requested) ? [names.requested] : [])
+  return { claimed: true, ...outcome } satisfies ClaimOutcome
+}
+
+/**
+ * Whether a run that claimed earlier still holds the claim: its in-progress label is on and no hold
+ * or completion has appeared. A request is not a sign of loss; it may be the author's, for the head
+ * the run is about to review. The in-progress label carries no identity (nor does the check run,
+ * which has no external id), so another machine's claim of the same pull request looks the same; the
+ * window is narrow and accepted.
+ */
+export async function claimHeld(io: LabelIo, names: LabelNames): Promise<boolean> {
+  const after = await io.labels()
+  return (
+    after.includes(names.processing) &&
+    ![names.held, names.completed].some((name) => after.includes(name))
+  )
+}

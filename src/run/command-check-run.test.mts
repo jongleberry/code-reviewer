@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 
 import { reviewCommand } from '../cli/command-review.mts'
+import { HeadMovedError } from '../review/head-moved.mts'
 import { HEAD, type FakeOptions } from './fake-deps.mts'
 import { PULL, runWith, setup as makeFake, type Review } from './harness.mts'
 
@@ -73,6 +74,21 @@ describe('run writes the check run', () => {
     expect(cancelled).toContain('conclusion=cancelled')
     expect(cancelled).toContain('output[summary]=GitHub is down')
     expect(cancelled).toContain(`head_sha=${HEAD}`)
+  })
+
+  it('cancels the check run of a head it moves on from, then completes the new one', async () => {
+    const { fake, gh } = setup()
+    vi.mocked(fake.io.postReview).mockImplementationOnce(async () => {
+      vi.mocked(fake.io.headSha).mockResolvedValue('b'.repeat(40))
+      throw new HeadMovedError('b'.repeat(40), HEAD)
+    })
+    await runWith(fake, stdout, PULL)
+    const [moved, done] = writes(gh)
+    expect(moved).toContain('conclusion=cancelled')
+    expect(moved).toContain(
+      'output[summary]=The head moved; the new head is reviewed on its own check run.',
+    )
+    expect(done).toContain('conclusion=success')
   })
 
   it('writes nothing when the head is already reviewed or the claim was lost', async () => {

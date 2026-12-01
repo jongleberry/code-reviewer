@@ -180,6 +180,19 @@ describe('runLoopCommand', () => {
     expect(reviewStatus).not.toHaveBeenCalled()
   })
 
+  it('claims for a run that holds the claim without reading the status', async () => {
+    const { deps, labelIo } = fakeDeps()
+    vi.mocked(reviewStatus).mockClear()
+    await runLoopCommand('claim', { ownClaim: true }, target, deps)
+    expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
+      force: false,
+      ownClaim: true,
+      headReviewed: false,
+      reviewedSince: expect.any(Function),
+    })
+    expect(reviewStatus).not.toHaveBeenCalled()
+  })
+
   it('declines a head the newest review covers and reports its status', async () => {
     const { deps, labelIo } = fakeDeps()
     const status = { current: true, verdict: 'Approve' }

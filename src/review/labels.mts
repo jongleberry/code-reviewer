@@ -2,7 +2,15 @@ import { classifyFailure, type RunTextCommand } from '../gh-cli/index.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 import type { LabelNames } from './settings.mts'
 import { heldFrom, holdStatus, lastLabeledBy, parseTimelineRows, type Held } from './held-head.mts'
-import { claimLost, holdReplaced, swap, swapClaim, undoClaim } from './label-claim-steps.mts'
+import {
+  claimLost,
+  holdReplaced,
+  keepClaim,
+  requeue,
+  swap,
+  swapClaim,
+  undoClaim,
+} from './label-claim-steps.mts'
 
 /** Label reads and writes for one pull request, injectable for tests. */
 export type LabelIo = {
@@ -93,6 +101,7 @@ export async function claimReview(
     headSha?: string | undefined
     /** The pull request's head as read now; a claim for another head declines, the head moved. */
     liveHeadSha?: string | undefined
+    ownClaim?: boolean // a follow-up that holds the claim: see `keepClaim`
     /** True when a review of this head was posted since the claim began; only asked of a first claim. */
     reviewedSince?: () => Promise<boolean>
   } = {},
@@ -103,10 +112,10 @@ export async function claimReview(
     options.liveHeadSha !== undefined &&
     options.headSha.toLowerCase() !== options.liveHeadSha.toLowerCase()
   ) {
-    // The head moved since the caller pinned it, so a hold may belong to the newer head; the
-    // caller reviews the new head instead.
+    // The head moved since the caller pinned it; the caller reviews the new head instead.
     return { claimed: false, reason: 'head moved', labels } satisfies ClaimOutcome
   }
+  if (options.ownClaim === true) return keepClaim(io, names, labels)
   if (options.force !== true && options.headReviewed === true && labels.includes(names.completed)) {
     // The newest review covers this head: answer the request without touching the verdict.
     await swap(io, labels.includes(names.requested) ? [names.completed] : [], [names.requested])
@@ -178,7 +187,8 @@ export async function abortReview(
   options: { requeue?: boolean; hold?: boolean } = {},
 ) {
   if (options.hold === true) return swap(io, [names.held], [names.processing])
-  return swap(io, options.requeue === true ? [names.requested] : [], [names.processing, names.held])
+  if (options.requeue === true) return requeue(io, names)
+  return swap(io, [], [names.processing, names.held])
 }
 
 /**

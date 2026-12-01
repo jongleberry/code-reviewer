@@ -55,9 +55,27 @@ A posted review completes it as success, failure or neutral (Approve, Request Ch
 and links the first review URL. A held review (a hold rule, `--post hold` or the cost ceiling)
 completes it as `action_required`, titled `Held for a person: <reasons>`, linking the pull request;
 `post` completes the same run later. A run that fails after the claim completes it as `cancelled`
-with the reason, also when the head moved. A `noop` writes nothing. Under the `gh` login the same
+with the reason. When the head moved, the old head's check run is completed as `cancelled` and the
+new head gets its own (see below). A `noop` writes nothing. Under the `gh` login the same
 states are commit statuses (a held review is `pending`). A check-run error never loses or blocks
 the review.
+
+## A head that moves during the run
+
+When the head moves (found by `prepare`, a skip review or the preview inside `review`, or by `post`), `run` keeps its claim, reads the new head and reviews it as a
+follow-up on the same machine, then posts that review, at most `MAX_FOLLOW_UPS` times in one run. Before each
+follow-up it checks that the in-progress label is still on and no hold or completion appeared; if
+the claim is gone it stops without posting or releasing the hold, completion or request that replaced it (only its own in-progress label is removed). The new head goes through the same gates as an ordinary run, ignoring only this run's own in-progress label: a review of that head, an unposted review waiting, or an earlier cost stop ends the run as a `noop`: the claim is dropped, or, for a reviewed head, the completion (and approval) labels are restored as an ordinary run does. A follow-up that cannot be set up (the
+new head cannot be read or fetched), or a head that is still moving after the last follow-up,
+releases the claim with the request put back and says so in `attention`. That requeue is this
+reviewer's own label event, which `wait` drops unless a record says it was put back on purpose:
+`run` and `abort --requeue` write one small file per pull request in the state directory first
+(`requeue-<owner>-<repo>-<pr>.json`), and `wait` lets exactly one own request label event
+through for that pull request and deletes the record. A record older than `REQUEUE_RECORD_MAX_AGE_MS` is ignored and
+deleted. When the record names a head, the event is let through only if the pull request's head
+differs from it. A move found before the claim leaves no claim to keep: the pass starts again from
+the ordinary checks. A follow-up takes no new claim: it keeps the in-progress label it holds, removes only
+the author's new request, and never removes a hold or a completion, even under `--force`.
 
 ## The JSON line
 

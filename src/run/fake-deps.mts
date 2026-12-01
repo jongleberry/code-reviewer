@@ -48,7 +48,10 @@ export function fakeDeps(options: FakeOptions) {
   const labels = [...(options.labels ?? [])]
   const labelIo: Mocked<LabelIo> = {
     labels: vi.fn(async () => [...labels]),
-    add: vi.fn(async (names) => void labels.push(...names)),
+    // A label is on a pull request once, however often it is added.
+    add: vi.fn(
+      async (names) => void labels.push(...names.filter((name) => !labels.includes(name))),
+    ),
     heldHead: vi.fn(async () => {
       if (options.heldHeadFails === true) throw new Error('timeline unavailable')
       return { head: options.heldHead, placements: 1 }

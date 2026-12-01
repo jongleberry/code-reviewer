@@ -110,6 +110,15 @@ describe('wait: request label events', () => {
     },
   ]
 
+  it('names a pull request already in progress in its own drop reason', async () => {
+    const fake = start({
+      labels: [REQUESTED, 'final-review:in-progress'],
+      calls: [result([labelEvent(4)])],
+    })
+    const out = await fake.go()
+    expect(out.dropped).toEqual({ 'already in progress': 1 })
+  })
+
   it.each(labelCases)(
     'drops a label event for $name and goes on to the timeout',
     async ({ event, rest }) => {

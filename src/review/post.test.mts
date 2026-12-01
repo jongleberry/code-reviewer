@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { ReviewError, type ReviewInput } from './finding.mts'
+import { HeadMovedError } from './head-moved.mts'
 import { ReviewRejectedError, type ListedReview } from './github.mts'
 import { postReviews } from './submit.mts'
 import { revokeFinalApproval } from './approval-label.mts'
@@ -36,9 +37,7 @@ describe('revokeFinalApproval', () => {
 describe('postFinalReview', () => {
   it('rejects malformed SHAs and a moved head', async () => {
     await expect(postFinalReview(fakeIo(), input(), 'ABC')).rejects.toThrow(ReviewError)
-    await expect(postFinalReview(fakeIo(), input(), OTHER)).rejects.toThrow(
-      /re-review the new head/u,
-    )
+    await expect(postFinalReview(fakeIo(), input(), OTHER)).rejects.toThrow(HeadMovedError)
   })
 
   it('dry runs without posting', async () => {

@@ -284,6 +284,36 @@ describe('claimReview', () => {
   })
 })
 
+describe('claimReview for a run that holds the claim', () => {
+  const own = { force: true, ownClaim: true }
+
+  it('answers the new request and removes nothing else', async () => {
+    const io = fakeIo([IN_PROGRESS_LABEL, REQUESTED_LABEL])
+    expect(await claimReview(io, DEFAULT_LABELS, own)).toMatchObject({ claimed: true })
+    expect([...io.set]).toEqual([IN_PROGRESS_LABEL])
+    const bare = fakeIo([IN_PROGRESS_LABEL])
+    expect(await claimReview(bare, DEFAULT_LABELS, own)).toMatchObject({ claimed: true })
+    expect(bare.calls).toEqual([])
+  })
+
+  it.each([
+    [[REQUESTED_LABEL]],
+    [[IN_PROGRESS_LABEL, HELD_LABEL]],
+    [[IN_PROGRESS_LABEL, COMPLETE_LABEL]],
+  ])(
+    'does not take a claim that is gone or replaced by a hold or completion, even forced (%j)',
+    async (labels) => {
+      const io = fakeIo(labels)
+      expect(await claimReview(io, DEFAULT_LABELS, own)).toMatchObject({
+        claimed: false,
+        reason: 'claim lost',
+      })
+      expect([...io.set]).toEqual(labels)
+      expect(io.calls).toEqual([])
+    },
+  )
+})
+
 describe('completeReview', () => {
   it('clears a hold when a person posts the held review', async () => {
     const io = fakeIo([HELD_LABEL])
@@ -322,13 +352,40 @@ describe('abortReview', () => {
     expect(io.calls).toEqual([`remove:${IN_PROGRESS_LABEL}`])
   })
 
-  it('requeues by adding requested before removing in-progress', async () => {
+  it('requeues by removing in-progress, then adding requested', async () => {
     const io = fakeIo([IN_PROGRESS_LABEL])
     expect(await abortReview(io, DEFAULT_LABELS, { requeue: true })).toEqual({
       added: [REQUESTED_LABEL],
       removed: [IN_PROGRESS_LABEL],
     })
-    expect(io.calls).toEqual([`add:${REQUESTED_LABEL}`, `remove:${IN_PROGRESS_LABEL}`])
+    expect(io.calls).toEqual([`remove:${IN_PROGRESS_LABEL}`, `add:${REQUESTED_LABEL}`])
+  })
+
+  it('removes a request still on the pull request before adding it, so GitHub sends an event', async () => {
+    const io = fakeIo([IN_PROGRESS_LABEL, REQUESTED_LABEL])
+    await abortReview(io, DEFAULT_LABELS, { requeue: true })
+    expect(io.calls).toEqual([
+      `remove:${IN_PROGRESS_LABEL}`,
+      `remove:${REQUESTED_LABEL}`,
+      `add:${REQUESTED_LABEL}`,
+    ])
+    expect([...io.set]).toEqual([REQUESTED_LABEL])
+  })
+
+  it('retries the request once when adding it back fails', async () => {
+    const io = fakeIo([IN_PROGRESS_LABEL])
+    const add = vi.spyOn(io, 'add').mockRejectedValueOnce(new Error('502'))
+    await abortReview(io, DEFAULT_LABELS, { requeue: true })
+    expect(add).toHaveBeenCalledTimes(2)
+    expect([...io.set]).toEqual([REQUESTED_LABEL])
+  })
+
+  it('says the pull request has no request label when the retry fails too', async () => {
+    const io = fakeIo([IN_PROGRESS_LABEL])
+    vi.spyOn(io, 'add').mockRejectedValue(new Error('502'))
+    await expect(abortReview(io, DEFAULT_LABELS, { requeue: true })).rejects.toThrow(
+      /has no final-review:requested label and needs a person: 502/u,
+    )
   })
 
   it('holds by adding held, never requested, before removing in-progress', async () => {

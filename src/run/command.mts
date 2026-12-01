@@ -6,6 +6,9 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { watchInterrupts, type SignalSource } from './interrupt.mts'
 import { RUN_EXIT, runLine, writeLine, type RunExit, type RunLine } from './output.mts'
 import { Precondition, checkPreconditions, parseFlags, preflight } from './preflight.mts'
+import { HeadMovedError } from '../review/head-moved.mts'
+import { requeueLine } from './finish.mts'
+import { cancelOldHead, MAX_FOLLOW_UPS, nextPass } from './follow-up.mts'
 import { reviewStage } from './stage.mts'
 import { checkoutHead, type Tree } from './tree.mts'
 
@@ -77,45 +80,75 @@ async function execute(
   const { pull } = flags
   Object.assign(base, { repo: pull.repo, pr: pull.pr })
   await checkPreconditions(deps, pull.repo)
-  const pre = await preflight(deps, pull, flags.force)
-  base.headSha = pre.headSha
-  if (pre.noop !== undefined) return runLine('noop', RUN_EXIT.noop, { ...base, reason: pre.noop })
+  const first = await preflight(deps, pull, flags.force)
+  base.headSha = first.headSha
+  if (first.noop !== undefined)
+    return runLine('noop', RUN_EXIT.noop, { ...base, reason: first.noop })
+  let pre = first
   base.postMerge = await deps.createIo(pull).isMerged()
   const root = values.clones ?? env.env.CODE_REVIEWER_CLONE_ROOT
   const clones = root === undefined ? undefined : resolve(root)
-  const tree = await checkoutHead({
-    repo: pull.repo,
-    headSha: pre.headSha,
-    clones,
-    git: env.git,
-    tmp: env.tmp,
-    remote: env.remote,
-  })
-  base.tree = tree.kind
-  let line: RunLine
-  try {
-    line = await reviewStage({
-      flags,
-      pre,
-      deps,
-      tree,
-      clones,
-      jobs: values.jobs,
-      model: values.model,
-      limits: { 'max-cost': values['max-cost'], quiet: values.quiet },
-      effort: values.effort,
-      signal,
-      base,
-    })
-  } catch (error) {
-    line = failure(error, base)
+  const leftovers: string[] = []
+  let line: RunLine | undefined
+  // Whether this run holds the in-progress claim: a move found before the claim leaves none.
+  let held = false
+  for (let followUps = 0; line === undefined; followUps++) {
+    let tree: Tree | undefined
+    let staged = false
+    try {
+      if (followUps > 0) {
+        const next = await nextPass(deps, pull, { held, force: flags.force, pre, base })
+        if ('line' in next) line = next.line
+        else pre = next.pre
+      }
+      if (line === undefined) {
+        tree = await checkoutHead({
+          repo: pull.repo,
+          headSha: pre.headSha,
+          clones,
+          git: env.git,
+          tmp: env.tmp,
+          remote: env.remote,
+        })
+        base.tree = tree.kind
+        if (followUps > 0 && held) await cancelOldHead(deps, pull, base.headSha as string)
+        base.headSha = pre.headSha
+        staged = true
+        line = await reviewStage({
+          flags,
+          ownClaim: followUps > 0 && held,
+          pre,
+          deps,
+          tree,
+          clones,
+          jobs: values.jobs,
+          model: values.model,
+          limits: { 'max-cost': values['max-cost'], quiet: values.quiet },
+          effort: values.effort,
+          signal,
+          base,
+        })
+      }
+    } catch (error) {
+      // A moved head under the limit leaves `line` unset: the next pass reviews the new head.
+      if (error instanceof HeadMovedError) {
+        held = error.claimed
+        if (followUps >= MAX_FOLLOW_UPS) {
+          line = await requeueLine(pull, deps, base, error, 'the head kept moving')
+        }
+      } else if (followUps > 0 && (!staged || held)) {
+        // Setup failed, or the follow-up's claim step threw while this run still holds the claim.
+        line = await requeueLine(pull, deps, base, error, 'the moved head could not be set up')
+      } else line = failure(error, base)
+    }
+    const leftover = tree === undefined ? undefined : await removeTree(tree)
+    if (leftover !== undefined) leftovers.push(leftover)
   }
-  const leftover = await removeTree(tree)
-  if (leftover === undefined) return line
+  if (leftovers.length === 0) return line
   return {
     ...line,
-    problems: [...line.problems, leftover],
-    attention: [...line.attention, leftover],
+    problems: [...line.problems, ...leftovers],
+    attention: [...line.attention, ...leftovers],
   }
 }
 

@@ -10,6 +10,7 @@ import { checkPostedText, DEFAULT_TEXT_LIMITS, type TextLimits } from './concise
 import { chooseEvent, withEvent, type Downgrade } from './event.mts'
 import { dismissRequests, staleRequests } from './dismiss.mts'
 import { ReviewError, type ReviewInput } from './finding.mts'
+import { HeadMovedError } from './head-moved.mts'
 import type { ReviewIo, StandingState } from './github.mts'
 import { findingPlacements, type Placement } from './placements.mts'
 import { revokeFinalApproval } from './approval-label.mts'
@@ -70,9 +71,7 @@ export async function postFinalReview(
   if (!SHA_RE.test(headSha)) throw new ReviewError('--head-sha must be a full lowercase SHA.')
   const current = await io.headSha()
   if (current !== headSha) {
-    throw new ReviewError(
-      `Pull request head is ${current}, not the reviewed ${headSha}; re-review the new head.`,
-    )
+    throw new HeadMovedError(current, headSha)
   }
   const given = input.reviewId
   const reviewId = given ?? randomUUID()

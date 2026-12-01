@@ -4,11 +4,12 @@ import { join } from 'node:path'
 import { reviewCommand } from '../cli/command-review.mts'
 import { postCommand } from '../cli/command-post.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
+import { HeadMovedError, throwIfMoved } from '../review/head-moved.mts'
 import { resolveRun } from '../review/index.mts'
 import type { RunSettings } from '../review/rules/run-parse.mts'
 import { changeFacts, runFacts, type RunFacts } from './facts.mts'
 import { holdAtCeiling } from './ceiling-hold.mts'
-import { reviewFields } from './stage-fields.mts'
+import { failedLine, reviewFields } from './stage-fields.mts'
 import { release, postText, worthALook, writeExplain } from './finish.mts'
 import { holdRules, type Held } from './hold.mts'
 import { RUN_EXIT, runLine, type RunLine } from './output.mts'
@@ -31,6 +32,8 @@ export type Stage = {
   signal: AbortSignal
   /** What every line of this run carries. */
   base: Partial<RunLine>
+  /** This run already holds the claim (a follow-up of a head that moved): nothing is claimed anew. */
+  ownClaim: boolean
 }
 
 /** What `post` says when a review may have landed but the read-back could not show it. */
@@ -115,10 +118,9 @@ export async function finish(
       attention: [...new Set([...problems, ...extra, ...worthALook(outcome)])],
     })
   } catch (error) {
-    const leftover = await release(pull, deps, 'drop', {
-      reason: message(error),
-      headSha: pre.headSha,
-    })
+    if (error instanceof HeadMovedError) throw error // `run` reviews the new head
+    const why = { reason: message(error), headSha: pre.headSha }
+    const leftover = await release(pull, deps, 'drop', why)
     // `post` throws this when a part may have landed and the read-back could not say. The claim
     // is still released, without a requeue; the unposted review in `runDir` keeps a later run a
     // no-op, so nothing reviews this head again. The post command is withheld until a human looks.
@@ -160,6 +162,8 @@ export async function reviewStage(stage: Stage): Promise<RunLine> {
       out,
       tree: tree.path,
       force: flags.force,
+      ownClaim: stage.ownClaim,
+      keepClaimOnMove: true,
       headSha: pre.headSha,
       ...(stage.clones === undefined ? {} : { clones: stage.clones }),
       ...(stage.jobs === undefined ? {} : { jobs: stage.jobs }),
@@ -172,20 +176,12 @@ export async function reviewStage(stage: Stage): Promise<RunLine> {
     pull,
     abortable,
   )
+  throwIfMoved(ok, summary, pre.headSha)
   if (summary.claimed === false) {
     return runLine('noop', RUN_EXIT.noop, { ...base, reason: summary.reason as string })
   }
   if (!ok && summary.costCeilingReached === true) return holdAtCeiling(pull, deps, base, summary)
-  if (!ok) {
-    const reason = summary.error as string
-    const leftover = summary.abortError === undefined ? [] : [summary.abortError as string]
-    return runLine('error', RUN_EXIT.failed, {
-      ...base,
-      reason,
-      problems: leftover,
-      attention: [reason, ...leftover],
-    })
-  }
+  if (!ok) return failedLine(base, summary)
   if (summary.review === null) {
     // A skip plan already posted its skip review and closed the labels.
     return runLine('posted', RUN_EXIT.posted, {
