@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { reviewCommand } from '../cli/command-review.mts'
 import { postCommand } from '../cli/command-post.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
+import { HeadMovedError } from '../review/head-moved.mts'
 import { resolveRun } from '../review/index.mts'
 import type { RunSettings } from '../review/rules/run-parse.mts'
 import { changeFacts, runFacts, type RunFacts } from './facts.mts'
@@ -115,13 +116,12 @@ export async function finish(
       attention: [...new Set([...problems, ...extra, ...worthALook(outcome)])],
     })
   } catch (error) {
-    const leftover = await release(pull, deps, 'drop', {
-      reason: message(error),
-      headSha: pre.headSha,
-    })
+    // A moved head is a request for the new head: put the request back so `wait` offers it again.
+    const how = error instanceof HeadMovedError ? 'requeue' : 'drop'
+    const why = { reason: message(error), headSha: pre.headSha }
+    const leftover = await release(pull, deps, how, why)
     // `post` throws this when a part may have landed and the read-back could not say. The claim
-    // is still released, without a requeue; the unposted review in `runDir` keeps a later run a
-    // no-op, so nothing reviews this head again. The post command is withheld until a human looks.
+    // is released without a requeue; the unposted review in `runDir` keeps a later run a no-op.
     const unsure = MAY_HAVE_POSTED.test(message(error))
     const reason = unsure
       ? `the review may or may not have posted; look at the pull request before posting again: ${message(error)}`

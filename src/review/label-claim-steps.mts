@@ -141,3 +141,18 @@ export async function releaseReplies(io: LabelIo, names: LabelNames, restoreComp
   const waiting = labels.includes(names.requested) || labels.includes(names.held)
   return swap(io, waiting || !restoreCompleted ? [] : [names.completed], [names.processing])
 }
+
+/**
+ * Puts the request back after a run that could not finish. GitHub sends a `labeled` event only when
+ * the label is added, so a request still on the pull request is removed first. In-progress goes
+ * before the request returns: `wait` reads the labels when the event arrives and would take a pull
+ * request still in progress as claimed.
+ */
+export async function requeue(io: LabelIo, names: LabelNames) {
+  const before = await io.labels()
+  const removed = [names.processing, names.held].filter((name) => before.includes(name))
+  for (const name of removed) await io.remove(name)
+  if (before.includes(names.requested)) await io.remove(names.requested)
+  await io.add([names.requested])
+  return { added: [names.requested], removed }
+}

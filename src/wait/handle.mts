@@ -1,7 +1,7 @@
 import type { ReviewDeps } from '../cli/deps.mts'
 import type { RepliesLine } from '../cli/command-replies-line.mts'
 import type { PullTarget } from '../review/index.mts'
-import { isTrustedAuthor, type TrustedAuthors } from '../review/trust.mts'
+import type { TrustedAuthors } from '../review/trust.mts'
 import { preflight } from '../run/preflight.mts'
 import type { HarnessEvent } from './harness.mts'
 
@@ -80,7 +80,7 @@ export const isRequestEvent = (event: HarnessEvent, labels: ReadonlySet<string>)
 
 /**
  * One entry per pull request at its newest head, for the request label events that survive: not
- * this reviewer's own, not an issue, the pull request open or merged (a closed one is not), the request label still on it (the
+ * an issue's, the pull request open or merged (a closed one is not), the request label still on it (the
  * label is the truth, events replay), and the head not already reviewed, held or in progress
  * (`preflight`, the check `run` makes first).
  */
@@ -91,8 +91,9 @@ export async function handleRequests(
 ): Promise<void> {
   const newest = new Map<string, { pull: PullTarget; headSha: string | null }>()
   for (const event of events) {
+    // A request label this reviewer put back itself (a moved head, a rolled-back claim) is kept:
+    // nobody else will repeat it, and `preflight` below checks the labels either way.
     if (event.issue !== undefined && event.issue !== null) drop(batch, 'issue')
-    else if (isTrustedAuthor(event.sender?.login, ctx.own)) drop(batch, 'own label change')
     else {
       for (const pull of pullsOf(event)) {
         newest.delete(key(pull))
@@ -107,7 +108,8 @@ export async function handleRequests(
         continue
       }
       const found = await preflight(ctx.deps, pull, false)
-      if (found.noop !== undefined) drop(batch, 'head already handled')
+      if (found.noop === 'already in progress') drop(batch, 'already in progress')
+      else if (found.noop !== undefined) drop(batch, 'head already handled')
       else if (!found.labels.some((name) => ctx.labels.has(name.toLowerCase()))) {
         drop(batch, 'no request label')
       } else batch.requests.push({ ...pull, headSha: found.headSha })

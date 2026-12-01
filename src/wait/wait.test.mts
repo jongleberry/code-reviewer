@@ -94,7 +94,6 @@ describe('wait: request label events', () => {
     event: Partial<HarnessEvent>
     rest: Omit<Setup, 'calls' | 'stateDir'>
   }> = [
-    { name: 'this reviewer sent', event: { sender: { login: 'reviewer[bot]' } }, rest: {} },
     { name: 'an issue', event: { issue: { number: 4 } }, rest: {} },
     { name: 'a closed pull request', event: {}, rest: { open: false } },
     { name: 'a pull request with no request label any more', event: {}, rest: { labels: [] } },
@@ -109,6 +108,24 @@ describe('wait: request label events', () => {
       rest: { labels: [REQUESTED, 'final-review:in-progress'] },
     },
   ]
+
+  it('offers a request this reviewer put back itself, such as after a moved head', async () => {
+    const fake = start({
+      labels: [REQUESTED],
+      calls: [result([labelEvent(4, { sender: { login: 'reviewer[bot]' } })])],
+    })
+    const out = await fake.go()
+    expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }] })
+  })
+
+  it('names a pull request already in progress in its own drop reason', async () => {
+    const fake = start({
+      labels: [REQUESTED, 'final-review:in-progress'],
+      calls: [result([labelEvent(4)])],
+    })
+    const out = await fake.go()
+    expect(out.dropped).toEqual({ 'already in progress': 1 })
+  })
 
   it.each(labelCases)(
     'drops a label event for $name and goes on to the timeout',

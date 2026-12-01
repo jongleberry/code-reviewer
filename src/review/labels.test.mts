@@ -322,13 +322,24 @@ describe('abortReview', () => {
     expect(io.calls).toEqual([`remove:${IN_PROGRESS_LABEL}`])
   })
 
-  it('requeues by adding requested before removing in-progress', async () => {
+  it('requeues by removing in-progress, then adding requested', async () => {
     const io = fakeIo([IN_PROGRESS_LABEL])
     expect(await abortReview(io, DEFAULT_LABELS, { requeue: true })).toEqual({
       added: [REQUESTED_LABEL],
       removed: [IN_PROGRESS_LABEL],
     })
-    expect(io.calls).toEqual([`add:${REQUESTED_LABEL}`, `remove:${IN_PROGRESS_LABEL}`])
+    expect(io.calls).toEqual([`remove:${IN_PROGRESS_LABEL}`, `add:${REQUESTED_LABEL}`])
+  })
+
+  it('removes a request still on the pull request before adding it, so GitHub sends an event', async () => {
+    const io = fakeIo([IN_PROGRESS_LABEL, REQUESTED_LABEL])
+    await abortReview(io, DEFAULT_LABELS, { requeue: true })
+    expect(io.calls).toEqual([
+      `remove:${IN_PROGRESS_LABEL}`,
+      `remove:${REQUESTED_LABEL}`,
+      `add:${REQUESTED_LABEL}`,
+    ])
+    expect([...io.set]).toEqual([REQUESTED_LABEL])
   })
 
   it('holds by adding held, never requested, before removing in-progress', async () => {

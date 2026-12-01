@@ -27,13 +27,14 @@ export function postText(pull: PullTarget, headSha: string, runDir: string): str
 export async function release(
   pull: PullTarget,
   deps: ReviewDeps,
-  how: 'hold' | 'drop',
+  how: 'hold' | 'drop' | 'requeue',
   why: { reason: string; headSha: string | null | undefined },
 ): Promise<string | undefined> {
   try {
     await abortCommand(
       {
         hold: how === 'hold',
+        requeue: how === 'requeue',
         reason: why.reason,
         ...(why.headSha == null ? {} : { headSha: why.headSha }),
       },
