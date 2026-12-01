@@ -4,9 +4,17 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { createTrackerIo } from '../tracker/io.mts'
-import { appendRow } from '../tracker/store.mts'
-import type { TrackerIo, TrackerRow } from '../tracker/types.mts'
-import { HELD_FILE, readReleased, resetRunDir, type HeldRecord } from './released.mts'
+import type { TrackerIo } from '../tracker/types.mts'
+import {
+  HELD_FILE,
+  RELEASED_FILE,
+  readReleased,
+  recordRelease,
+  resetRunDir,
+  type HeldRecord,
+} from './released.mts'
+import { recordHeld } from './decide.mts'
+import type { ReviewDeps } from '../cli/deps.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -19,94 +27,100 @@ function tracker(): TrackerIo {
   return createTrackerIo({ CODE_REVIEWER_STATE_DIR: join(dir, 'state') })
 }
 
-const BLANK = {
-  title: null,
-  author: null,
-  mode: null,
-  verdict: null,
-  counts: null,
-  questions: null,
-  costUsd: null,
-  startedAt: null,
-  finishedAt: null,
-  reason: null,
-  reviewUrl: null,
-  reviewId: null,
-  event: null,
-  downgraded: null,
-  postedAt: null,
-  runDir: null,
-} as const
-
-/** A run that held for `record.rules`, and was posted when `postedAt` is given. */
-function heldRun(io: TrackerIo, head: string, record: HeldRecord, postedAt?: string) {
+/** A run directory whose run held for `record.rules`. */
+function heldRun(io: TrackerIo, head: string, record: HeldRecord): string {
   const runDir = join(io.dir, 'runs', 'acme', `4-${head}`)
   mkdirSync(runDir, { recursive: true })
   writeFileSync(join(runDir, HELD_FILE), JSON.stringify(record))
-  const key = { repo: 'acme/widgets', pr: 4, head }
-  appendRow(io, { ...BLANK, ...key, state: 'reviewed', runDir } as TrackerRow)
-  if (postedAt !== undefined) {
-    appendRow(io, { ...BLANK, ...key, state: 'posted', runDir, postedAt } as TrackerRow)
-  }
+  return runDir
 }
 
-const DAY1 = '2026-12-01T00:00:00.000Z'
-const DAY2 = '2026-12-02T00:00:00.000Z'
+const release = (io: TrackerIo, head: string, record: HeldRecord, pr = 4) =>
+  recordRelease(io, {
+    repo: 'acme/widgets',
+    pr,
+    head,
+    input: join(heldRun(io, head, record), 'review.json'),
+  })
 
-describe('readReleased', () => {
+const RECORD: HeldRecord = { rules: ['large-change', 'flagged'], files: 669, lines: 9000 }
+
+describe('recordRelease and readReleased', () => {
   it('reads the carried rules of a held run a person posted, with its size', () => {
     const io = tracker()
-    const rules = ['large-change', 'flagged', 'risky-change']
-    heldRun(io, 'aaaa', { rules, files: 669, lines: 9000 }, DAY1)
+    release(io, 'aaaa', { ...RECORD, rules: [...RECORD.rules, 'risky-change'] })
     expect(readReleased(io, 'Acme/Widgets', 4)).toEqual({
       'large-change': { head: 'aaaa', files: 669, lines: 9000 },
       'risky-change': { head: 'aaaa', files: 669, lines: 9000 },
     })
   })
 
-  it('never carries unclear-intent, flagged or partial-failure', () => {
+  it('never carries unclear-intent, flagged, partial-failure or text-too-long', () => {
     const io = tracker()
-    const rules = ['unclear-intent', 'flagged', 'partial-failure']
-    heldRun(io, 'aaaa', { rules, files: 1, lines: 1 }, DAY1)
+    const rules = ['unclear-intent', 'flagged', 'partial-failure', 'text-too-long']
+    release(io, 'aaaa', { rules, files: 1, lines: 1 })
+    expect(existsSync(join(io.dir, RELEASED_FILE))).toBe(false)
     expect(readReleased(io, 'acme/widgets', 4)).toEqual({})
   })
 
-  it('ignores a held run nobody posted, and another pull request', () => {
+  it('records nothing for a run with no held.json, and reads nothing without a file', () => {
     const io = tracker()
-    heldRun(io, 'aaaa', { rules: ['large-change'], files: 60, lines: 1 })
+    recordRelease(io, { repo: 'acme/widgets', pr: 4, head: 'cccc', input: join(io.dir, 'x.json') })
+    expect(existsSync(join(io.dir, RELEASED_FILE))).toBe(false)
     expect(readReleased(io, 'acme/widgets', 4)).toEqual({})
-    heldRun(io, 'bbbb', { rules: ['large-change'], files: 60, lines: 1 }, DAY1)
+  })
+
+  it('does not release another pull request or repository', () => {
+    const io = tracker()
+    release(io, 'bbbb', RECORD)
     expect(readReleased(io, 'acme/widgets', 5)).toEqual({})
     expect(readReleased(io, 'acme/other', 4)).toEqual({})
   })
 
-  it('ignores a posted run that was never held', () => {
+  it('uses the newest release of a rule, and skips a malformed line', () => {
     const io = tracker()
-    const runDir = join(io.dir, 'runs', 'acme', '4-cccc')
-    mkdirSync(runDir, { recursive: true })
-    const row = { ...BLANK, repo: 'acme/widgets', pr: 4, head: 'cccc', state: 'posted' }
-    appendRow(io, { ...row, runDir, postedAt: DAY1 } as TrackerRow)
-    expect(readReleased(io, 'acme/widgets', 4)).toEqual({})
+    release(io, 'aaaa', RECORD)
+    writeFileSync(
+      join(io.dir, RELEASED_FILE),
+      `not json\n${readFileSync(join(io.dir, RELEASED_FILE), 'utf8')}`,
+    )
+    release(io, 'bbbb', { ...RECORD, files: 900 })
+    const released = readReleased(io, 'acme/widgets', 4)['large-change']
+    expect(released?.head).toBe('bbbb')
   })
 
-  it('uses the latest release of a rule', () => {
+  it('keeps a release when a later run of the pull request holds for different rules', () => {
     const io = tracker()
-    heldRun(io, 'bbbb', { rules: ['large-change'], files: 900, lines: 5 }, DAY2)
-    heldRun(io, 'aaaa', { rules: ['large-change'], files: 669, lines: 5 }, DAY1)
-    expect(readReleased(io, 'acme/widgets', 4)['large-change']?.head).toBe('bbbb')
+    release(io, 'aaaa', RECORD)
+    const later = join(io.dir, 'runs', 'acme', '4-bbbb')
+    mkdirSync(later, { recursive: true })
+    recordHeld(
+      { tracker: () => io } as unknown as ReviewDeps,
+      later,
+      [{ rule: 'flagged', why: '' }],
+      {
+        files: 1,
+        lines: 1,
+      },
+    )
+    expect(readReleased(io, 'acme/widgets', 4)['large-change']?.head).toBe('aaaa')
   })
 })
 
 describe('resetRunDir', () => {
-  it('empties the run directory but keeps held.json, so a forced re-run keeps the release', () => {
+  it('empties the run directory but keeps held.json, so a forced re-run can still be posted', () => {
     const io = tracker()
-    const record = { rules: ['large-change'], files: 669, lines: 5 }
-    heldRun(io, 'aaaa', record, DAY1)
-    const runDir = join(io.dir, 'runs', 'acme', '4-aaaa')
+    const runDir = heldRun(io, 'aaaa', RECORD)
     writeFileSync(join(runDir, 'review.json'), '{}')
     resetRunDir(runDir)
     expect(existsSync(join(runDir, 'review.json'))).toBe(false)
-    expect(JSON.parse(readFileSync(join(runDir, HELD_FILE), 'utf8'))).toEqual(record)
+    expect(JSON.parse(readFileSync(join(runDir, HELD_FILE), 'utf8'))).toEqual(RECORD)
+  })
+
+  it('keeps a recorded release through a forced re-run of its head', () => {
+    const io = tracker()
+    release(io, 'aaaa', RECORD)
+    resetRunDir(join(io.dir, 'runs', 'acme', '4-aaaa'))
     expect(readReleased(io, 'acme/widgets', 4)['large-change']?.head).toBe('aaaa')
   })
 

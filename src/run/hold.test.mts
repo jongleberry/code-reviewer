@@ -132,19 +132,14 @@ describe('holdDecision', () => {
       expect(holdDecision(facts, DEFAULT_RUN, released).held).toEqual([])
     })
 
-    it('keeps a released risky-change, not-app-identity and text-too-long released', () => {
-      const released: Released = {
-        'risky-change': at,
-        'not-app-identity': at,
-        'text-too-long': at,
-      }
-      const facts = { ...CLEAN, riskyPaths: ['a/auth.ts'], authMode: 'gh', tooLong: ['body'] }
+    it('keeps a released risky-change and not-app-identity released', () => {
+      const released: Released = { 'risky-change': at, 'not-app-identity': at }
+      const facts = { ...CLEAN, riskyPaths: ['a/auth.ts'], authMode: 'gh' }
       const decision = holdDecision(facts as HoldFacts, DEFAULT_RUN, released)
       expect(decision.held).toEqual([])
       expect(decision.released).toEqual([
         'risky-change released at bbbbbbbbbbbb',
         'not-app-identity released at bbbbbbbbbbbb',
-        'text-too-long released at bbbbbbbbbbbb',
       ])
     })
 
@@ -162,13 +157,25 @@ describe('holdDecision', () => {
       ])
     })
 
-    it('never carries unclear-intent, flagged or partial-failure, even if handed one', () => {
-      const wrong = { 'unclear-intent': at, flagged: at, 'partial-failure': at } as Released
-      const facts = { ...CLEAN, questions: 1, flags: ['design'], partial: ['pillar x failed'] }
+    it('never carries a per-run rule, even if handed one', () => {
+      const wrong = {
+        'unclear-intent': at,
+        flagged: at,
+        'partial-failure': at,
+        'text-too-long': at,
+      } as Released
+      const facts = {
+        ...CLEAN,
+        questions: 1,
+        flags: ['design'],
+        partial: ['pillar x failed'],
+        tooLong: ['body'],
+      }
       expect(holdDecision(facts, DEFAULT_RUN, wrong).held.map((held) => held.rule)).toEqual([
         'unclear-intent',
         'flagged',
         'partial-failure',
+        'text-too-long',
       ])
     })
   })

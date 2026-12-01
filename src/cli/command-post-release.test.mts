@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+
+import type { ReviewIo } from '../review/index.mts'
+import { NO_CONFIGS } from '../review/rules/config.mts'
+import type { TrackerIo } from '../tracker/types.mts'
+import { postAndRelease, postCommand } from './command-post.mts'
+import type { ReviewDeps } from './deps.mts'
+
+const SHA = 'e'.repeat(40)
+const PULL = { repo: 'acme/widgets', pr: 4 }
+const INPUT = '/run/review.json'
+const HELD = JSON.stringify({ rules: ['large-change', 'flagged'], files: 669, lines: 9000 })
+
+function fakeIo(): ReviewIo {
+  const posted: Array<{ id: number; url: string; body: string; author: string }> = []
+  return {
+    headSha: async () => SHA,
+    listFiles: async () => [],
+    listReviews: async () => [...posted],
+    trustedAuthors: async () => new Set(['bot']),
+    pullAuthor: async () => 'dev',
+    standingReviews: async () => [],
+    hasApprovalLabel: async () => false,
+    postReview: async (review: { body: string }) => {
+      const url = 'https://example.test/r'
+      posted.push({ id: 7, url, body: review.body, author: 'bot' })
+      return url
+    },
+    addApprovalLabel: async () => undefined,
+    removeApprovalLabel: async () => undefined,
+  } as unknown as ReviewIo
+}
+
+/** A tracker kept in memory, with `held.json` beside the input when `held` is given. */
+function setup(held?: string) {
+  const files = new Map<string, string>()
+  if (held !== undefined) files.set('/run/held.json', held)
+  const tracker: TrackerIo = {
+    dir: '/state',
+    read: (path) => files.get(path),
+    append: (path, text) => void files.set(path, `${files.get(path) ?? ''}${text}`),
+    write: (path, text) => void files.set(path, text),
+    now: () => new Date('2026-05-06T07:08:09.000Z'),
+  }
+  const deps = {
+    authMode: () => 'gh',
+    configs: () => NO_CONFIGS,
+    targetConfig: async () => ({ config: undefined, problems: [] }),
+    createIo: () => fakeIo(),
+    createLabelIo: () => ({ labels: async () => [], add: async () => {}, remove: async () => {} }),
+    readFile: () => JSON.stringify({ findings: [] }),
+    writeFile: () => undefined,
+    runner: () => async () => '',
+    tracker: () => tracker,
+  } as unknown as ReviewDeps
+  return { files, deps }
+}
+
+const values = { 'head-sha': SHA, input: INPUT }
+
+describe('a person posting a held run', () => {
+  it('appends a record of the carried rules', async () => {
+    const { files, deps } = setup(HELD)
+    await postAndRelease(values, PULL, deps)
+    const lines = (files.get('/state/released.jsonl') ?? '').trim().split('\n')
+    expect(lines.map((line) => JSON.parse(line))).toEqual([
+      {
+        repo: 'acme/widgets',
+        pr: 4,
+        head: SHA,
+        rules: ['large-change'],
+        files: 669,
+        lines: 9000,
+        postedAt: '2026-05-06T07:08:09.000Z',
+      },
+    ])
+  })
+
+  it('appends nothing for a dry run, a run that never held, or the plain postCommand', async () => {
+    const dry = setup(HELD)
+    await postAndRelease({ ...values, 'dry-run': true }, PULL, dry.deps)
+    const plain = setup()
+    await postAndRelease(values, PULL, plain.deps)
+    const automatic = setup(HELD)
+    await postCommand(values, PULL, automatic.deps)
+    for (const { files } of [dry, plain, automatic]) {
+      expect(files.has('/state/released.jsonl')).toBe(false)
+    }
+  })
+})

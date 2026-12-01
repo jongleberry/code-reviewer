@@ -5,7 +5,7 @@ Newest first. Every measured run and every change to what is measured gets an en
 ## 2026-12-01 (contract change, no run): the `run` line gains `released`
 
 `run` now skips the hold rules a person already released on a pull request (`large-change`, `risky-change`,
-`not-app-identity`, `text-too-long`; see `docs/run.md`, "Released holds"), and the run line gains `released: string[]`, the
+`not-app-identity`; a person's `code-reviewer post` of a held run appends the release to `released.jsonl`; see `docs/run.md`, "Released holds"), and the run line gains `released: string[]`, the
 rules it skipped. No prompt, schema read by a model, case or grader changed, so no benchmark row is made non-comparable. The
 unit tests in `src/run/hold.test.mts`, `src/run/released.test.mts` and `src/run/command.test.mts` cover it.
 

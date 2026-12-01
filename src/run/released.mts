@@ -1,20 +1,19 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 import type { HoldRule } from '../review/rules/run-parse.mts'
-import { asNumber, readJson } from '../tracker/json.mts'
-import { foldRows, readRows } from '../tracker/store.mts'
+import { asNumber, asString, readJson } from '../tracker/json.mts'
 import type { TrackerIo } from '../tracker/types.mts'
 
 /**
- * The rules a release carries to later heads. `unclear-intent`, `flagged` and `partial-failure`
- * describe one run's content (a new question, flag or failure is new), so they are never carried.
+ * The rules a release carries to later heads. `unclear-intent`, `flagged`, `partial-failure` and
+ * `text-too-long` describe one run's content (a new question, flag, failure or long text is new;
+ * an automatic post refuses long text anyway), so they are never carried.
  */
 export const CARRIED_RULES = [
   'large-change',
   'risky-change',
   'not-app-identity',
-  'text-too-long',
 ] as const satisfies readonly HoldRule[]
 
 export type CarriedRule = (typeof CARRIED_RULES)[number]
@@ -24,15 +23,26 @@ export type Release = { head: string; files: number; lines: number }
 
 export type Released = Partial<Record<CarriedRule, Release>>
 
-/** Written beside `review.json` when a run holds, so a later `post` of that run is a release. */
+/** Written beside `review.json` when a run holds; `post` reads it to record a release. */
 export const HELD_FILE = 'held.json'
 
 /** What `held.json` holds: the rules the run held for and the size of its change. */
 export type HeldRecord = { rules: string[]; files: number; lines: number }
 
+/** The append-only file of releases, in the tracker's state directory. */
+export const RELEASED_FILE = 'released.jsonl'
+
+/** One line of `released.jsonl`: a person posted the held review of `head`. */
+export type ReleaseRecord = HeldRecord & {
+  repo: string
+  pr: number
+  head: string
+  postedAt: string
+}
+
 /**
  * Empties and recreates a run directory for a new run, keeping `held.json`: a `--force` re-run of
- * a head whose hold a person released must not erase the record that release depends on.
+ * a held head must not lose the file before a person posts that review.
  */
 export function resetRunDir(out: string): void {
   const file = join(out, HELD_FILE)
@@ -43,26 +53,56 @@ export function resetRunDir(out: string): void {
 }
 
 /**
- * The rules this machine's earlier held runs of the pull request had released: a run whose
- * `held.json` this machine wrote and whose review a person then posted. Only the machine's own
- * tracker and run directory count; a pull request's text and labels cannot make one. The latest
- * release of each rule wins.
+ * Records a release when a person ran `code-reviewer post` on `input`, the review of a run that
+ * held: one line with the held rules and size, copied from the run's `held.json`. The automatic
+ * post of `run` never calls this. A run with no `held.json`, or with no carried rule, adds nothing.
+ */
+export function recordRelease(
+  io: TrackerIo,
+  run: { repo: string; pr: number; head: string; input: string },
+): void {
+  const held = readJson((path) => io.read(path), join(dirname(resolve(run.input)), HELD_FILE))
+  const rules = (Array.isArray(held.rules) ? held.rules : []).filter((rule: unknown) =>
+    (CARRIED_RULES as readonly unknown[]).includes(rule),
+  )
+  const files = asNumber(held.files)
+  const lines = asNumber(held.lines)
+  if (rules.length === 0 || files === null || lines === null) return
+  const record: ReleaseRecord = {
+    repo: run.repo,
+    pr: run.pr,
+    head: run.head,
+    rules,
+    files,
+    lines,
+    postedAt: io.now().toISOString(),
+  }
+  io.append(join(io.dir, RELEASED_FILE), `${JSON.stringify(record)}\n`)
+}
+
+/**
+ * The rules a person released on this pull request, from `released.jsonl` alone: only this
+ * machine's own `post` writes it, so a pull request's text and labels cannot make a release. The
+ * newest release of each rule wins; a malformed line is skipped.
  */
 export function readReleased(io: TrackerIo, repo: string, pr: number): Released {
   const released: Released = {}
   const at: Partial<Record<CarriedRule, string>> = {}
-  for (const row of foldRows(readRows(io).rows)) {
-    if (row.pr !== pr || row.repo.toLowerCase() !== repo.toLowerCase()) continue
-    if (row.state !== 'posted' || row.runDir === null || row.postedAt === null) continue
-    const held = readJson((path) => io.read(path), join(row.runDir, HELD_FILE))
-    const rules = Array.isArray(held.rules) ? held.rules : []
-    const files = asNumber(held.files)
-    const lines = asNumber(held.lines)
-    if (files === null || lines === null) continue
+  const text = io.read(join(io.dir, RELEASED_FILE)) ?? ''
+  for (const line of text.split('\n')) {
+    if (line.trim() === '') continue
+    const record = readJson(() => line, '')
+    const postedAt = asString(record.postedAt)
+    const head = asString(record.head)
+    const files = asNumber(record.files)
+    const lines = asNumber(record.lines)
+    const rules = Array.isArray(record.rules) ? record.rules : []
+    if (postedAt === null || head === null || files === null || lines === null) continue
+    if (record.pr !== pr || asString(record.repo)?.toLowerCase() !== repo.toLowerCase()) continue
     for (const rule of CARRIED_RULES) {
-      if (!rules.includes(rule) || (at[rule] ?? '') > row.postedAt) continue
-      at[rule] = row.postedAt
-      released[rule] = { head: row.head, files, lines }
+      if (!rules.includes(rule) || (at[rule] ?? '') > postedAt) continue
+      at[rule] = postedAt
+      released[rule] = { head, files, lines }
     }
   }
   return released

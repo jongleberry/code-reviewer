@@ -137,15 +137,19 @@ along with the in-progress one. Running that command again for a review already 
 ### Released holds
 
 A person who posts a held review releases the rules it was held for. Later runs of the same pull
-request on the same machine skip a released `large-change`, `risky-change`, `not-app-identity` or
-`text-too-long`; every other rule still holds. `unclear-intent`, `flagged` and `partial-failure` are
-never carried over, because they describe one run's content: a new open question, flag or failure
-holds again. `--post hold` is not a rule and is never released.
+request on the same machine skip a released `large-change`, `risky-change` or `not-app-identity`;
+every other rule still holds. `unclear-intent`, `flagged`, `partial-failure` and `text-too-long` are
+never carried over, because they describe one run's content: a new open question, flag, failure or
+long text holds again (an automatic post refuses long text anyway). `--post hold` is not a rule and
+is never released.
 
-- **Where it is read from.** A held run writes `held.json` (the rules and the files and changed
-  lines of the change) into its run directory. A later run counts it as a release only when this
-  machine's tracker has a `posted` row for that run directory. A pull request's text, labels and
-  other machines' records cannot create one. The latest release of each rule wins.
+- **Where it is stored.** A held run writes `held.json` (the rules and the files and changed lines
+  of the change) into its run directory. When a person runs `code-reviewer post` on that run, the
+  command appends one line (repo, pull request, head, carried rules, files, lines, time) to
+  `released.jsonl` in the state directory. The automatic post of `run` never writes it, and a later
+  run's `held.json` does not erase it. A later run reads only `released.jsonl`, so a pull request's
+  text, labels and other machines' records cannot create a release. The newest release of each rule
+  wins. A held run from before this file existed releases nothing.
 - **`large-change`** holds again only when the change has more than `largeChange.regrowth` (default
   1.5) times the released files or lines, and is over the limit. A cut-short diff counts as no
   size, so a released one stays released.
