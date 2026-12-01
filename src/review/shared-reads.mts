@@ -33,7 +33,7 @@ export function rememberTrusted(
   }
 }
 
-/** A read through `memory` when there is one; a failed read is not kept. */
+/** A read through `memory` when there is one; a failed read, or one that found nothing (undefined), is not kept. */
 export async function remembered<T>(
   memory: Map<string, Promise<T>> | undefined,
   key: string,
@@ -43,7 +43,9 @@ export async function remembered<T>(
   const known = memory.get(key) ?? read()
   memory.set(key, known)
   try {
-    return await known
+    const found = await known
+    if (found === undefined && memory.get(key) === known) memory.delete(key)
+    return found
   } catch (error) {
     memory.delete(key)
     throw error

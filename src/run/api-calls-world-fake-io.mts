@@ -1,6 +1,8 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
+import { storeCheckRun, type CheckRun } from './api-calls-check-run-fake-io.mts'
+
 const BOT = 'reviewer[bot]'
 const APP_SLUG = 'reviewer'
 
@@ -19,7 +21,7 @@ export type World = {
     user: { login: string }
     state: string
   }>
-  checkRuns: Array<{ id: number; app: { slug: string }; name: string }>
+  checkRuns: CheckRun[]
   checkRunWrites: string[]
   files: Array<{ filename: string; status: string; additions: number; deletions: number }>
   diff: string
@@ -133,13 +135,28 @@ export function respond(world: World, args: string[]): string {
   const checks = `repos/${world.repo}/check-runs`
   if (path === checks) {
     const id = 7000 + world.checkRuns.length
-    world.checkRuns.push({ id, app: { slug: APP_SLUG }, name: 'review' })
+    const html_url = `https://github.com/${world.repo}/runs/${id}`
+    const created = {
+      id,
+      app: { slug: APP_SLUG },
+      name: 'review',
+      html_url,
+      status: 'queued',
+      conclusion: null,
+      details_url: null,
+      output: { title: null, summary: null },
+    }
+    storeCheckRun(created, args)
+    world.checkRuns.push(created)
     world.checkRunWrites.push(joined)
-    return jq(args, { html_url: `https://github.com/${world.repo}/runs/${id}` })
+    return jq(args, { html_url })
   }
   if (path.startsWith(`${checks}/`)) {
+    const stored = world.checkRuns.find((run) => `${checks}/${run.id}` === path)
+    if (stored === undefined) throw new Error(`replay has no check run for: gh ${joined}`)
+    storeCheckRun(stored, args)
     world.checkRunWrites.push(joined)
-    return jq(args, { html_url: `https://github.com/${world.repo}/runs/1` })
+    return jq(args, { html_url: stored.html_url })
   }
   if (path.includes('/check-runs?')) return jq(args, { check_runs: world.checkRuns })
   if (path === `repos/${world.repo}/contents`) return jq(args, [])

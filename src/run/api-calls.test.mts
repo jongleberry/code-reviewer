@@ -9,8 +9,11 @@ vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 import { reviewCommand } from '../cli/command-review.mts'
 import { claimCommand, prepareCommand } from '../cli/command-loop.mts'
 import { createDefaultDeps } from '../cli/deps.mts'
+import { checkRunFor } from '../cli/review-settings.mts'
+import { postedStep, STARTED } from '../review/check-run.mts'
 import { parseReviewInput } from '../review/finding.mts'
 import { postFinalReview } from '../review/post.mts'
+import { DEFAULT_RULE_PLUGINS } from '../review/plugins.mts'
 import { runGit } from '../gh-cli/index.mts'
 import { runCommand, type RunEnv } from './command.mts'
 import { replay, type Replay } from './api-calls-fake-io.mts'
@@ -75,7 +78,18 @@ async function oneRun(mode: 'app' | 'gh'): Promise<Replay> {
     CODE_REVIEWER_CONFIG_DIR: join(root, 'config'),
     HOME: root,
   }
-  const deps = createDefaultDeps(() => replayed.auth, env)
+  // The rule plugins are what the machine has installed; a fixed list keeps the replay machine-independent.
+  const plugins = DEFAULT_RULE_PLUGINS.map((name) => ({ id: `${name}@market`, version: '1.0.0' }))
+  const deps = {
+    ...createDefaultDeps(() => replayed.auth, env),
+    pluginInfo: async () => ({
+      enabled: plugins,
+      installs: plugins.map(({ id }) => ({
+        name: id.split('@')[0] as string,
+        installPath: `/plugins/${id}`,
+      })),
+    }),
+  }
   vi.mocked(reviewCommand).mockImplementation(async (values, pull, used) => {
     const { out, tree } = values as { out: string; tree: string }
     const resolved = { ...values, out, tree }
@@ -130,6 +144,24 @@ describe('GitHub calls in one run of a new pull request (the model steps left ou
       graphql: 10,
       jwt: 3,
     })
+  })
+
+  it('completes the same check run twice with one write', async () => {
+    const world = newWorld()
+    const replayed = replay(world, 'app')
+    const deps = createDefaultDeps(() => replayed.auth, {
+      CODE_REVIEWER_CONFIG_DIR: join(root, 'config'),
+      HOME: root,
+    })
+    const pull = { repo: world.repo, pr: world.pr }
+    await checkRunFor(deps, pull, STARTED, world.head)
+    const done = postedStep('Approve', ['https://example.test/review/1'])
+    const first = await checkRunFor(deps, pull, done, world.head)
+    const again = await checkRunFor(deps, pull, done, world.head)
+    // One POST to start it, one PATCH to complete it; the repeat finds the same state and writes nothing.
+    expect(world.checkRunWrites.map((write) => write.split(' ')[2])).toEqual(['POST', 'PATCH'])
+    expect(again).toEqual(first)
+    expect(world.checkRuns).toHaveLength(1)
   })
 
   it('under a gh login, looks the viewer up once', async () => {

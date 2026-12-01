@@ -150,6 +150,14 @@ describe('createDefaultDeps', () => {
     expect(run.mock.calls.filter(([args]) => args.includes('.user.login'))).toHaveLength(2)
   })
 
+  it('does not keep an empty pull request author', async () => {
+    const run = vi.fn<(args: string[]) => Promise<string>>().mockResolvedValueOnce('\n')
+    run.mockResolvedValue('dev\n')
+    const deps = createDefaultDeps(() => ({ ...fakeAuth('gh').getAuth(), runner: () => run }), {})
+    await expect(deps.createIo(TARGET).pullAuthor()).resolves.toBeUndefined()
+    await expect(deps.createIo(TARGET).pullAuthor()).resolves.toBe('dev')
+  })
+
   it('reports the identity, or why nothing is trusted', async () => {
     const app = fakeAuth('app', async () => 'App[bot]')
     const found = createDefaultDeps(() => ({ ...app.getAuth(), source: '/cfg/app.json' }), {})
