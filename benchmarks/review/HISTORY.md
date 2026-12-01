@@ -109,6 +109,31 @@ pillar ran one grep and stopped; jongleberry/code-reviewer#301, draft). The owne
 **Not comparable:** the `design` expectation of `vouchington-7003-d5b9be2` (now `guard`); every `verifier.md` text row (a paragraph
 was added, behavior unchanged on every case without a guard finding); no `design`, `correctness` or other pillar prompt changed.
 
+## 2026-11-30 (prompt change, measured twice, did not move the case; not merged): a regression-guard clause in the design pillar, then the correctness pillar
+
+Record carried over from the draft jongleberry/code-reviewer#301, which this change supersedes. No prompt text from it is in the tree.
+
+- **Wording tried in `pillars/design.md`** (round 1), as a Scope bullet "**Regression guard.**": when the title, description, linked
+  issue or a commit says the change fixes something an earlier change broke, or the diff restores something it removed, report one
+  `low` finding asking for a guard, even though the fix is correct, only when (1) the same mistake can happen again (a class, not a
+  one-off) and (2) a mechanical check would stop it; search the repository for a tool or guard directory it already uses and open
+  it; anchor on a changed line that fixes the regression; say in `body` that nothing stops a repeat and name the check and where it
+  lives in `prevent`; skip when the change adds the guard itself, and for an ordinary fix, a one-off or an uncheckable class. It also
+  added a Method line "say whether the change fixes something an earlier change broke" and a `_contract.md` Method clause allowing a
+  finding "when your pillar file names a finding that needs no defect". The verifier was not changed.
+- **Round 1 result** (Sonnet reviewer, Opus judge, `vouchington-7003-d5b9be2`): new prompt 0 of 3, control (origin/main pillars) 0 of
+  3, $0.12 to $0.13 per run ($0.36 new, $0.37 control). All six returned no finding after reading `pr.md`, `files.md`, one or two
+  patches and one grep; none opened `static-code-analysis/` or `ci/mise-install-with-retry.sh`. Four pilot rewordings (a trailing
+  Method paragraph, the same as a Scope bullet, a bullet saying the finding overrides "clean pull requests are common", a terse
+  imperative bullet) each returned no finding, about $0.12 each. Noise (1 attempt each on `design`): `vouchington-381` 0,
+  `vouchington-613` 0, `no-mistakes-4745-3ff11a1` one unrelated `low`; $0.43. Round 1 about $1.8.
+- **Round 2, correctness pillar** (a pilot had shown correctness opening the script): the same text moved to `correctness.md`, plus
+  a Method bullet; measured on a scratch copy of `cases.json` expecting `correctness`. New 0 of 3 ($0.42), control 0 of 3 ($0.43);
+  one new run and one control run opened the script, none looked for a guard directory. Round 2 $0.86; both rounds about $2.7.
+- **Conclusion.** On Sonnet at normal effort a clause added to a pillar prompt does not make that pillar raise the guard: the pillar
+  decides there is no defect and stops, whatever the clause says. That is why the guard is a separate step with its own question and
+  turn budget (the entry above, 3 of 3).
+
 ## 2026-11-30 (case added, piloted): `vouchington-7003-d5b9be2`, a guard recommendation on a fix with no defect
 
 vouchington/vouchington#7003 (`ci(mise): pass the workflow token to the mise install step`, head `d5b9be2`, base `8bb9084`) fixes a

@@ -115,7 +115,8 @@ Mined cases (8 real pull requests from `cases.json`):
   --max-turns 15`): 3 of 3 attempts on Sonnet at about $0.10 each, 1 guard finding on 4 negatives (`vouchington-381`,
   `-613`, `vouchington-tooling-132`, `no-mistakes-4745-3ff11a1`; the last is itself a regression fix), and the finding
   survives the verifier, with and without the new verifier paragraph (1 attempt each, Sonnet and Opus). Few attempts, not
-  rates; see `HISTORY.md`.
+  rates; see `HISTORY.md`. A clause in the `design` or `correctness` pillar prompt did not raise it (0 of 3 each, control 0 of 3
+  each; the record of the superseded #301 is in `HISTORY.md`).
 - Not in the table: `no-mistakes-4905-4dc5406` (negative, rules, added 2026-11-29), a mined `low` finding that a rule doc
   paragraph is wrapped unevenly, a style preference no rule states. The Opus verifier with the finding planted kept it in 2 of
   2 attempts before `_contract.md` required a cited rule to say what the finding asks, and drops it in 2 of 2 after. See
