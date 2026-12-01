@@ -136,7 +136,8 @@ async function execute(
         if (followUps >= MAX_FOLLOW_UPS) {
           line = await requeueLine(pull, deps, base, error, 'the head kept moving')
         }
-      } else if (followUps > 0 && !staged) {
+      } else if (followUps > 0 && (!staged || held)) {
+        // Setup failed, or the follow-up's claim step threw while this run still holds the claim.
         line = await requeueLine(pull, deps, base, error, 'the moved head could not be set up')
       } else line = failure(error, base)
     }

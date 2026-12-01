@@ -321,4 +321,19 @@ describe('run when the head moved before the post', () => {
     expect(line.reason).toContain('head already reviewed')
     expect(reviewCommand).toHaveBeenCalledTimes(1)
   })
+
+  it('puts the request back when the follow-up claim step throws', async () => {
+    const fake = setup()
+    vi.mocked(fake.io.postReview).mockImplementationOnce(async () => {
+      vi.mocked(reviewCommand).mockImplementationOnce(async () => {
+        throw new Error('labels are down')
+      })
+      throw move(fake)
+    })
+    const { code, line } = await run(fake)
+    expect(code).toBe(13)
+    expect(line.reason).toContain('the moved head could not be set up')
+    expect(line.reason).toContain('labels are down')
+    expect(fake.labels).toEqual(['final-review:requested'])
+  })
 })

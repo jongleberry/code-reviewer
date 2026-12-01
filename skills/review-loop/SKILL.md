@@ -123,7 +123,7 @@ that overrides it. Start it again after each exit, with no cursor to pass.
 - `timedOut`: nothing to do; start it again.
 
 `problems` lists reads that failed; a request listed with one is still returned, and `run` checks it
-again. Your own label changes never reach you, except the one request label a `run` or `abort --requeue` recorded on purpose (a requeue record in the state directory, valid for an hour, used once); CodeRabbit replies never reach you.
+again. Your own label changes never reach you, except the one request label a `run` or `abort --requeue` recorded on purpose (a requeue record in the state directory, used once and valid for `REQUEUE_RECORD_MAX_AGE_MS`); CodeRabbit replies never reach you.
 
 **Fallbacks**, when `wait` itself cannot run:
 
