@@ -42,6 +42,7 @@ function fake(plugins = ['team']) {
     }),
     targetConfig: async () => ({ config: undefined, problems: [] }),
     authIdentity: async () => ({ login: 'reviewer-app' }),
+    authMode: () => 'app',
     tracker: () => ({ dir: stateDir }),
     pluginInfo: async () => ({
       enabled: [],

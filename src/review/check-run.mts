@@ -1,6 +1,6 @@
 import type { GhAuth, RunTextCommand } from '../gh-cli/index.mts'
 import type { Verdict } from './render.mts'
-import { findCheckRun } from './check-run-find.mts'
+import { findCheckRun, type FoundCheckRun } from './check-run-find.mts'
 import type { ReviewSettings } from './settings.mts'
 
 export type CheckRunConclusion =
@@ -118,12 +118,27 @@ function stepFields(step: CheckRunStep): string[] {
   ]
 }
 
+function sameState(found: FoundCheckRun, step: CheckRunStep): boolean {
+  return (
+    found.status === 'completed' &&
+    found.conclusion === step.conclusion &&
+    found.title === step.title &&
+    found.summary === step.summary &&
+    (step.url === undefined || found.detailsUrl === step.url)
+  )
+}
+
 async function writeCheckRun(input: Report, name: string): Promise<CheckRunResult> {
   const { step } = input
   const completed = step.conclusion !== undefined
   const sha = await input.headSha()
   // Only the start step creates a run; a later step completes that run when it can be found.
-  const id = completed ? await findCheckRun(input, name, sha) : undefined
+  const found = completed ? await findCheckRun(input, name, sha) : undefined
+  // The same state again (a repeated post or abort) changes nothing, so it is not written again.
+  if (found !== undefined && sameState(found, step)) {
+    return { status: 'completed', url: found.url, via: 'check-run' }
+  }
+  const id = found?.id
   const out = await input.run([
     'api',
     '--method',

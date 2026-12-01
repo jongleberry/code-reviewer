@@ -40,7 +40,8 @@ function fields(run: { mock: { calls: unknown[][] } }): string[] {
   return lastArgs(run).filter((arg) => arg.includes('='))
 }
 
-const LOOKUP = (id: number, slug = 'my-app') => `${id} ${slug}\n`
+const LOOKUP = (id: number, slug = 'my-app', state: Record<string, unknown> = {}) =>
+  `${JSON.stringify({ id, slug, url: `https://example.test/check/${id}`, status: 'in_progress', conclusion: null, title: 'Code review in progress', summary: 'x', detailsUrl: null, ...state })}\n`
 
 describe('reportCheckRun', () => {
   it('creates an in-progress check run at the head', async () => {
@@ -99,7 +100,7 @@ describe('reportCheckRun', () => {
       )
 
     it('looks the run up by name and head, and patches the newest one of this App', async () => {
-      const run = lookupThen(`${LOOKUP(11, 'other-app')}${LOOKUP(7)}${LOOKUP(8)}junk\n`)
+      const run = lookupThen(`${LOOKUP(11, 'other-app')}${LOOKUP(7)}${LOOKUP(8)}`)
       const { result } = report(postedStep('Approve', ['https://r/1', 'https://r/2']), {
         run,
         appLogin: async () => 'my-app[bot]',
@@ -127,6 +128,48 @@ describe('reportCheckRun', () => {
         'output[title]=Approve',
         'output[summary]=https://r/1\nhttps://r/2',
       ])
+    })
+
+    it('does not write a run again that already holds the same state', async () => {
+      const step = postedStep('Approve', ['https://r/1'])
+      const done = {
+        status: 'completed',
+        conclusion: 'success',
+        title: 'Approve',
+        summary: 'https://r/1',
+        detailsUrl: 'https://r/1',
+      }
+      const run = lookupThen(LOOKUP(8, 'my-app', done))
+      const { result } = report(step, { run, appLogin: async () => 'my-app[bot]' })
+      await expect(result).resolves.toEqual({
+        status: 'completed',
+        url: 'https://example.test/check/8',
+        via: 'check-run',
+      })
+      expect(run).toHaveBeenCalledOnce()
+    })
+
+    it.each([
+      ['the conclusion', { conclusion: 'failure' }],
+      ['the summary', { summary: 'https://r/2' }],
+      ['the title', { title: 'Comment' }],
+      ['the link', { detailsUrl: 'https://r/9' }],
+      ['an unfinished run', { status: 'in_progress' }],
+    ])('writes a run again when %s differs', async (_what, change) => {
+      const done = {
+        status: 'completed',
+        conclusion: 'success',
+        title: 'Approve',
+        summary: 'https://r/1',
+        detailsUrl: 'https://r/1',
+        ...change,
+      }
+      const run = lookupThen(LOOKUP(8, 'my-app', done))
+      await report(postedStep('Approve', ['https://r/1']), {
+        run,
+        appLogin: async () => 'my-app[bot]',
+      }).result
+      expect(lastArgs(run)).toContain('PATCH')
     })
 
     it('creates a run instead of patching another App run when the App login is unknown', async () => {

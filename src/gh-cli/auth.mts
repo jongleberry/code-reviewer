@@ -4,7 +4,7 @@ import {
   type AppAuthEnv,
   type TokenProvider,
 } from './app-auth.mts'
-import { loadAppConfig } from './app-config.mts'
+import { assertNoStrandedApp, loadAppConfig } from './app-config.mts'
 import { ghSpawnEnv } from './env.mts'
 import { withRetry } from './retry.mts'
 import { createCommandRunner, runGh, type ExecFileText, type RunTextCommand } from './exec.mts'
@@ -49,13 +49,15 @@ export function createGhAuth(
   identityFor: typeof createAppIdentityProvider = createAppIdentityProvider,
 ): GhAuth {
   const config = loadAppConfig(env)
-  if (config === undefined)
+  if (config === undefined) {
+    assertNoStrandedApp(env)
     return {
       mode: 'gh',
       identity: async () => undefined,
       runner: () => runGh,
       checkInstallation: async () => undefined,
     }
+  }
   const tokens = tokensFor(config)
   return {
     mode: 'app',

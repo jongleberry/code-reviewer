@@ -31,6 +31,9 @@ import { runReviewVerifierBenchCli } from '../review/benchmark/verifier-cli.mts'
 import { AppAuthError, type GhAuth } from '../gh-cli/index.mts'
 import { createDefaultDeps } from './deps.mts'
 
+// The machine's own App config must not leak into a test that moves the config home.
+vi.mock('../gh-cli/account-home.mts', () => ({ accountConfigHome: () => undefined }))
+
 const SHA = 'a'.repeat(40)
 const TARGET = { repo: 'acme/widgets', pr: 4 }
 
@@ -40,7 +43,7 @@ function fakeAuth(
 ) {
   const fakeRun = vi.fn(async (args: string[]) => {
     if (args.includes('--paginate')) return 'one\ntwo\n'
-    if (args[0] === 'pr') return `${SHA}\n`
+    if (args[0] === 'pr') return JSON.stringify({ headRefOid: SHA, labels: [{ name: 'lgtm' }] })
     return '[]'
   })
   const runner = vi.fn(() => fakeRun)
@@ -106,6 +109,58 @@ describe('createDefaultDeps', () => {
     await expect(deps.createPrepareIo(TARGET).trusted()).resolves.toEqual(new Set(['app[bot]']))
   })
 
+  it('looks the viewer up once for the process under a gh login, and never under the App', async () => {
+    const viewer = vi.fn(async (args: string[]) => {
+      if (args.some((arg) => arg.includes('viewer'))) return '{"data":{"viewer":{"login":"Me"}}}'
+      return 'dev\n'
+    })
+    const gh = createDefaultDeps(() => ({ ...fakeAuth('gh').getAuth(), runner: () => viewer }), {})
+    await Promise.all([
+      gh.createIo(TARGET).trustedAuthors(),
+      gh.createIo(TARGET).trustedAuthors(),
+      gh.createPrepareIo(TARGET).trusted(),
+    ])
+    await expect(gh.createIo(TARGET).trustedAuthors()).resolves.toEqual(new Set(['me']))
+    expect(viewer).toHaveBeenCalledOnce()
+    const fromApp = vi.fn(async () => '')
+    const app = createDefaultDeps(
+      () => ({ ...fakeAuth('app', async () => 'App[bot]').getAuth(), runner: () => fromApp }),
+      {},
+    )
+    await app.createIo(TARGET).trustedAuthors()
+    await app.createIo(TARGET).trustedAuthors()
+    expect(fromApp).not.toHaveBeenCalled()
+  })
+
+  it('looks the identity up again when nobody was found', async () => {
+    const identity = vi.fn(async (): Promise<string | undefined> => undefined)
+    const deps = createDefaultDeps(() => ({ ...fakeAuth('app').getAuth(), identity }), {})
+    await expect(deps.createIo(TARGET).trustedAuthors()).resolves.toEqual(new Set())
+    identity.mockResolvedValue('App[bot]')
+    await expect(deps.createIo(TARGET).trustedAuthors()).resolves.toEqual(new Set(['app[bot]']))
+    expect(identity).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads a pull request author once for the process, and again after a failed read', async () => {
+    const run = vi
+      .fn<(args: string[]) => Promise<string>>()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValue('dev\n')
+    const deps = createDefaultDeps(() => ({ ...fakeAuth('gh').getAuth(), runner: () => run }), {})
+    await expect(deps.createIo(TARGET).pullAuthor()).rejects.toThrow('down')
+    await expect(deps.createIo(TARGET).pullAuthor()).resolves.toBe('dev')
+    await expect(deps.createIo(TARGET).pullAuthor()).resolves.toBe('dev')
+    expect(run.mock.calls.filter(([args]) => args.includes('.user.login'))).toHaveLength(2)
+  })
+
+  it('does not keep an empty pull request author', async () => {
+    const run = vi.fn<(args: string[]) => Promise<string>>().mockResolvedValueOnce('\n')
+    run.mockResolvedValue('dev\n')
+    const deps = createDefaultDeps(() => ({ ...fakeAuth('gh').getAuth(), runner: () => run }), {})
+    await expect(deps.createIo(TARGET).pullAuthor()).resolves.toBeUndefined()
+    await expect(deps.createIo(TARGET).pullAuthor()).resolves.toBe('dev')
+  })
+
   it('reports the identity, or why nothing is trusted', async () => {
     const app = fakeAuth('app', async () => 'App[bot]')
     const found = createDefaultDeps(() => ({ ...app.getAuth(), source: '/cfg/app.json' }), {})
@@ -138,7 +193,7 @@ describe('createDefaultDeps', () => {
         checkInstallation: async () => undefined,
         runner: () => async (args) => {
           if (args[0] === 'api') throw new Error('HTTP 404')
-          return 'lgtm\n'
+          return JSON.stringify({ headRefOid: SHA, labels: [{ name: 'lgtm' }] })
         },
       }))
       const deps = createDefaultDeps(getAuth, { CODE_REVIEWER_CONFIG_DIR: dir })
@@ -154,7 +209,7 @@ describe('createDefaultDeps', () => {
     const run = vi.fn(async (args: string[]) => {
       if (args.at(-1)?.endsWith('/contents')) return '.code-reviewer.json\n'
       if (args[0] === 'api') return '{"labels":{"approval":"own lgtm"}}'
-      return 'own lgtm\n'
+      return JSON.stringify({ headRefOid: SHA, labels: [{ name: 'own lgtm' }] })
     })
     const getAuth = vi.fn((): GhAuth => ({
       mode: 'gh',

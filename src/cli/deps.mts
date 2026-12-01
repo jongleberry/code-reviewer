@@ -13,6 +13,8 @@ import {
   type PullTarget,
 } from '../review/index.mts'
 import { createGhAnswerIo, type AnswerIo } from '../review/answers-post.mts'
+import { rememberTrusted, type SharedReads } from '../review/shared-reads.mts'
+import type { ReviewFile } from '../review-payload/index.mts'
 import type { Exec } from '../review/benchmark/exec.mts'
 import { createTrackerIo } from '../tracker/io.mts'
 import type { TrackerIo } from '../tracker/types.mts'
@@ -109,6 +111,16 @@ export function createDefaultDeps(
   }
   const resolved = () => (auth ??= getAuth())
   const identity = () => resolved().identity()
+  // The reviewer's identity and a pull request's author do not change while the process runs, so
+  // each is looked up once. A lookup that found nobody is not kept: the next read tries again.
+  const authors = new Map<string, Promise<string | undefined>>()
+  const files = new Map<string, Promise<ReviewFile[]>>()
+  const trustedOnce = rememberTrusted(identity, () => resolved().mode === 'gh')
+  const sharedFor = (target: PullTarget): SharedReads => ({
+    authors,
+    files,
+    trustedAuthors: () => trustedOnce(forTarget(target)),
+  })
   const forTarget = (target: PullTarget) => {
     const { owner, name } = splitRepo(target.repo)
     return resolved().runner(owner, name)
@@ -139,6 +151,7 @@ export function createDefaultDeps(
         forTarget(target),
         identity,
         async () => (await repoSettings({ configs, targetConfig }, target.repo)).labels.approval,
+        sharedFor(target),
       ),
     createLabelIo: (target) => createGhLabelIo(target, forTarget(target)),
     createAnswerIo: (target) => createGhAnswerIo(target, forTarget(target)),
@@ -150,6 +163,7 @@ export function createDefaultDeps(
         identity,
         env.CODE_REVIEWER_CLONE_ROOT,
         configDir,
+        sharedFor(target),
       ),
     guideReader: (clones) =>
       createGuideReader({ clones: clones ?? env.CODE_REVIEWER_CLONE_ROOT, git: runGit }),

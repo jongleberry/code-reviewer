@@ -1,4 +1,10 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const accountHome = vi.hoisted(() => vi.fn<() => string | undefined>(() => undefined))
+vi.mock('./account-home.mts', () => ({ accountConfigHome: accountHome }))
 
 import { appRunner, createGhAuth, splitRepo } from './auth.mts'
 import { AppNotInstalledError } from './app-auth.mts'
@@ -9,6 +15,8 @@ const KEY = '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----'
 
 afterEach(() => {
   vi.unstubAllEnvs()
+  accountHome.mockReset()
+  accountHome.mockReturnValue(undefined)
 })
 
 describe('createGhAuth', () => {
@@ -19,6 +27,19 @@ describe('createGhAuth', () => {
     await expect(auth.identity()).resolves.toBeUndefined()
     expect(auth.runner('o', 'r')).toBe(runGh)
     expect(tokensFor).not.toHaveBeenCalled()
+  })
+
+  it('stops with a configuration error when the account has an App config this process cannot see', () => {
+    const account = mkdtempSync(join(tmpdir(), 'auth-account-'))
+    try {
+      writeFileSync(join(account, 'app.json'), '{"appId":"1"}')
+      accountHome.mockReturnValue(account)
+      expect(() => createGhAuth({ XDG_CONFIG_HOME: NO_CONFIG })).toThrow(
+        new RegExp(`${join(account, 'app.json')}.*${NO_CONFIG}/code-reviewer`),
+      )
+    } finally {
+      rmSync(account, { recursive: true, force: true })
+    }
   })
 
   it('uses App auth when configured', async () => {

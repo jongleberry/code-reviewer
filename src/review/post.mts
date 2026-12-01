@@ -12,6 +12,7 @@ import { dismissRequests, staleRequests } from './dismiss.mts'
 import { ReviewError, type ReviewInput } from './finding.mts'
 import type { ReviewIo, StandingState } from './github.mts'
 import { findingPlacements, type Placement } from './placements.mts'
+import { revokeFinalApproval } from './approval-label.mts'
 import { postedParts } from './posted-parts.mts'
 import { postReviews } from './submit.mts'
 import { actionable, deriveVerdict, type Verdict } from './render.mts'
@@ -47,13 +48,6 @@ export type PostOutcome = {
 
 export const SHA_RE = /^[0-9a-f]{40}$/u
 
-/** Removes a stale `final-review:approved` label; run before every re-review. */
-export async function revokeFinalApproval(io: ReviewIo): Promise<boolean> {
-  if (!(await io.hasApprovalLabel())) return false
-  await io.removeApprovalLabel()
-  return true
-}
-
 /**
  * Renders the reviews for `headSha` and, unless `dryRun`, posts them and sets the label. The
  * first review carries the verdict's event (APPROVE, REQUEST_CHANGES, or COMMENT), downgraded to
@@ -88,7 +82,7 @@ export async function postFinalReview(
     given === undefined
       ? ['review.json has no reviewId, so a repeated post of it cannot be detected as a duplicate.']
       : []
-  const files = await io.listFiles()
+  const files = await io.listFiles(headSha)
   const index = indexReviewFiles(files)
   const placements = findingPlacements(actionable(input.findings), index)
   const verdict = deriveVerdict(input.findings, input.questions, input.skipped)
@@ -138,8 +132,8 @@ export async function postFinalReview(
       `Posted text is over three times its target (${tooLong.join('; ')}); shorten it or pass --allow-long.`,
     )
   }
-  const { parts: existing, warning: unchecked } =
-    given === undefined ? {} : await postedParts(io, reviews, headSha, given)
+  const earlier = given === undefined ? {} : await postedParts(io, reviews, headSha, given)
+  const existing = earlier.parts
   if (existing !== undefined) {
     return {
       verdict,
@@ -157,7 +151,12 @@ export async function postFinalReview(
       ...choice,
     }
   }
-  const { urls, confirmed, warnings: confirmation, ...posted } = await postReviews(io, reviews)
+  const {
+    urls,
+    confirmed,
+    warnings: confirmation,
+    ...posted
+  } = await postReviews(io, reviews, undefined, earlier.baseline)
   const sent = { ...choice, ...posted }
   const landed = confirmed.length > 0
   // The old request is dismissed only once the new review is read back from the pull request, so
@@ -179,7 +178,7 @@ export async function postFinalReview(
     warnings: [
       ...warnings,
       ...noId,
-      ...(unchecked === undefined ? [] : [unchecked]),
+      ...(earlier.warning === undefined ? [] : [earlier.warning]),
       ...confirmation,
       ...unconfirmed,
       ...stale.warnings,

@@ -40,6 +40,14 @@ fails the command the same way, still without a fallback. `code-reviewer auth --
 reports it as a precondition failure. `issues` reads repositories from the tracker and checks the
 App only when it first calls each one.
 
+One more configuration error stops the command before any work: an `app.*` file exists in the
+config home of the account that runs the process (`~/.config/code-reviewer`), but the process
+resolved another config home because `HOME` or `XDG_CONFIG_HOME` points elsewhere, and
+`CODE_REVIEWER_APP_ID` is not set. Using the `gh` login there would post as the wrong identity, so
+the error names the file and the directory it looked in. Point `HOME` and `XDG_CONFIG_HOME` back, or
+set `CODE_REVIEWER_APP_ID` with the key variables. A machine with no App config anywhere still uses
+the login.
+
 ## Trusting a repository's own config
 
 A repository's own `.code-reviewer` file may not grant commands, web domains or rule plugins

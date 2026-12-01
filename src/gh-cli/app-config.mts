@@ -9,6 +9,7 @@ import {
   type ConfigParseError,
 } from '../review/rules/config-files.mts'
 import { configHome } from '../review/rules/config.mts'
+import { accountConfigHome } from './account-home.mts'
 import { AppAuthError, type AppAuthEnv, type AppConfig } from './app-auth.mts'
 
 /** File access for App config, injectable so tests never touch a real key. */
@@ -164,5 +165,30 @@ export function loadAppConfig(
     ...(installationId ? { installationId } : {}),
     apiUrl: apiUrl(env),
     source: 'env',
+  }
+}
+
+/**
+ * Throws when an `app.*` file sits in the account's own config home while the config home this
+ * process resolved (`configHome(env)`, moved by HOME or XDG_CONFIG_HOME) has none: the App is
+ * configured, so a silent fall back to the `gh` login would post as the wrong identity. Call it
+ * only when `loadAppConfig` found no App.
+ */
+export function assertNoStrandedApp(
+  env: AppAuthEnv = process.env,
+  fs: AppConfigFs = realAppConfigFs,
+  accountDir: string | undefined = accountConfigHome(),
+): void {
+  if (accountDir === undefined || accountDir === configHome(env)) return
+  for (const ext of CONFIG_EXTENSIONS) {
+    const file = join(accountDir, `app${ext}`)
+    if (fs.readText(file) === undefined) continue
+    fail(
+      file,
+      `an App is configured there, but this process looks for app${ext} in ${configHome(env)} ` +
+        '(HOME or XDG_CONFIG_HOME points elsewhere); set CODE_REVIEWER_APP_ID and the ' +
+        'CODE_REVIEWER_APP_PRIVATE_KEY variables, or point HOME and XDG_CONFIG_HOME back, instead ' +
+        'of falling back to the gh login',
+    )
   }
 }

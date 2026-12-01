@@ -10,7 +10,7 @@ import { isTrustedAuthor, type TrustedAuthors } from './trust.mts'
 export type PostedReview = { id: number; url: string }
 
 /** What was on the pull request before posting, so only reviews this run created are counted. */
-type Baseline = { trusted: TrustedAuthors; known: ReadonlySet<number> }
+export type Baseline = { trusted: TrustedAuthors; known: ReadonlySet<number> }
 
 export type Submitted = {
   urls: string[]
@@ -156,17 +156,19 @@ async function confirm(
  * part's approve or request-changes event, it is posted once more as a COMMENT; nothing was
  * created by the rejected request. A transient post failure is retried only after the read-back
  * shows the part is absent; a read that misses it is repeated a couple of times first, because the
- * list can lag. A part submitted but missing from the read-back throws; duplicates and
+ * list can lag. `known` is a baseline the caller just read (the list `postedParts` made), which saves
+ * the snapshot's own read. A part submitted but missing from the read-back throws; duplicates and
  * an unreadable read-back are warnings.
  */
 export async function postReviews(
   io: ReviewIo,
   reviews: SanitizedReview[],
   retrier: Retrier = processRetrier,
+  known?: Baseline,
 ): Promise<Submitted> {
   const [first, ...rest] = reviews
   if (first === undefined) return { urls: [], event: 'COMMENT', confirmed: [], warnings: [] }
-  const base = await snapshot(io)
+  const base = known ?? (await snapshot(io))
   const urls: string[] = []
   let sent = first
   let downgraded: Downgrade | undefined

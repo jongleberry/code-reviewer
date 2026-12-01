@@ -3,6 +3,7 @@ import { fetchConversation, type PrConversation } from './context-query.mts'
 import { apiFileReader, gitFileReader } from './rules/target-config.mts'
 import { productionSources, type Sources } from './rules/sources.mts'
 import { createGhReviewIo } from './github.mts'
+import type { SharedReads } from './shared-reads.mts'
 import { localOrApiDiff, pullReads } from './local-diff.mts'
 import type { CarriedInspection } from './carried-file.mts'
 import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
@@ -80,8 +81,9 @@ export function createGhPrepareIo(
   identity: () => Promise<string | undefined>,
   cloneRoot: string | undefined,
   configDir: string,
+  shared: SharedReads = {},
 ): PrepareIo {
-  const io = createGhReviewIo(target, run, identity)
+  const io = createGhReviewIo(target, run, identity, undefined, shared)
   const compareUrl = (base: string, head: string) =>
     `repos/${target.repo}/compare/${base}...${head}`
   const local = pullReads(target, run, git)
