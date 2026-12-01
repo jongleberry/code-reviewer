@@ -7,7 +7,8 @@ import { watchInterrupts, type SignalSource } from './interrupt.mts'
 import { RUN_EXIT, runLine, writeLine, type RunExit, type RunLine } from './output.mts'
 import { Precondition, checkPreconditions, parseFlags, preflight } from './preflight.mts'
 import { HeadMovedError } from '../review/head-moved.mts'
-import { movedHeadLine } from './finish.mts'
+import { requeueLine } from './finish.mts'
+import { cancelOldHead, MAX_FOLLOW_UPS, movedHead } from './follow-up.mts'
 import { reviewStage } from './stage.mts'
 import { checkoutHead, type Tree } from './tree.mts'
 
@@ -45,9 +46,6 @@ export function defaultRunEnv(): RunEnv {
     signals: process,
   }
 }
-
-/** How many times one run reviews a head that moved under it before it hands the request back. */
-const MAX_FOLLOW_UPS = 2
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
@@ -93,42 +91,60 @@ async function execute(
   const leftovers: string[] = []
   let line: RunLine | undefined
   for (let followUps = 0; line === undefined; followUps++) {
-    const tree = await checkoutHead({
-      repo: pull.repo,
-      headSha: pre.headSha,
-      clones,
-      git: env.git,
-      tmp: env.tmp,
-      remote: env.remote,
-    })
-    base.tree = tree.kind
-    let moved: unknown
+    let tree: Tree | undefined
+    let staged = false
     try {
-      line = await reviewStage({
-        flags: followUps === 0 ? flags : { ...flags, force: true },
-        pre,
-        deps,
-        tree,
-        clones,
-        jobs: values.jobs,
-        model: values.model,
-        limits: { 'max-cost': values['max-cost'], quiet: values.quiet },
-        effort: values.effort,
-        signal,
-        base,
-      })
+      if (followUps > 0) {
+        // This run holds the claim; the new head is read without the checks that would stop at its
+        // own in-progress label, and only while the claim is still its own.
+        const next = await movedHead(deps, pull)
+        if (next === undefined) {
+          await cancelOldHead(deps, pull, pre.headSha)
+          line = runLine('noop', RUN_EXIT.noop, {
+            ...base,
+            reason: 'the claim is gone; the new head is not reviewed here',
+          })
+        } else pre = next
+      }
+      if (line === undefined) {
+        tree = await checkoutHead({
+          repo: pull.repo,
+          headSha: pre.headSha,
+          clones,
+          git: env.git,
+          tmp: env.tmp,
+          remote: env.remote,
+        })
+        base.tree = tree.kind
+        if (followUps > 0) await cancelOldHead(deps, pull, base.headSha as string)
+        base.headSha = pre.headSha
+        staged = true
+        line = await reviewStage({
+          flags: followUps === 0 ? flags : { ...flags, force: true },
+          pre,
+          deps,
+          tree,
+          clones,
+          jobs: values.jobs,
+          model: values.model,
+          limits: { 'max-cost': values['max-cost'], quiet: values.quiet },
+          effort: values.effort,
+          signal,
+          base,
+        })
+      }
     } catch (error) {
-      if (!(error instanceof HeadMovedError)) line = failure(error, base)
-      else if (followUps < MAX_FOLLOW_UPS) moved = error
-      else line = await movedHeadLine(pull, deps, base, error)
+      // A moved head under the limit leaves `line` unset: the next pass reviews the new head.
+      if (error instanceof HeadMovedError) {
+        if (followUps >= MAX_FOLLOW_UPS) {
+          line = await requeueLine(pull, deps, base, error, 'the head kept moving')
+        }
+      } else if (followUps > 0 && !staged) {
+        line = await requeueLine(pull, deps, base, error, 'the moved head could not be set up')
+      } else line = failure(error, base)
     }
-    const leftover = await removeTree(tree)
+    const leftover = tree === undefined ? undefined : await removeTree(tree)
     if (leftover !== undefined) leftovers.push(leftover)
-    // This run still holds the claim, so the new head is read without the checks that would stop
-    // at its own in-progress label; the review builds on the one this machine just made.
-    // A forced preflight never answers with a noop.
-    if (moved !== undefined) pre = (await preflight(deps, pull, true)) as typeof first
-    base.headSha = pre.headSha
   }
   if (leftovers.length === 0) return line
   return {

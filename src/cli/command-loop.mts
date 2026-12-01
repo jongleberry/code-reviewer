@@ -13,6 +13,8 @@ import {
 } from '../review/index.mts'
 import { join } from 'node:path'
 
+import { clearRequeue, writeRequeue } from '../review/requeue-record.mts'
+
 import { splitRepo } from '../gh-cli/index.mts'
 import { pluginRoot } from '../plugin-root.mts'
 import { earlierFor } from './prepare-earlier.mts'
@@ -75,14 +77,17 @@ export async function claimCommand(values: LoopValues, target: () => PullTarget,
 /** Drops the in-progress label; `--requeue` asks again, and `run` holds a review for a person. */
 export async function abortCommand(values: LoopValues, target: () => PullTarget, deps: ReviewDeps) {
   await requireValidConfig(deps, target().repo)
-  const labels = await abortReview(
-    deps.createLabelIo(target()),
-    await labelsFor(deps, target().repo),
-    {
-      requeue: values.requeue === true,
-      ...(values.hold === true ? { hold: true } : {}),
-    },
-  )
+  const names = await labelsFor(deps, target().repo)
+  // `wait` drops this machine's own label events, so a requeue leaves a record that lets exactly
+  // one through. It is written first and withdrawn when the label step fails.
+  if (values.requeue === true) writeRequeue(deps.tracker(), target(), values.headSha)
+  const labels = await abortReview(deps.createLabelIo(target()), names, {
+    requeue: values.requeue === true,
+    ...(values.hold === true ? { hold: true } : {}),
+  }).catch((error: unknown) => {
+    if (values.requeue === true) clearRequeue(deps.tracker(), target())
+    throw error
+  })
   const step =
     values.hold === true
       ? heldStep(values.reason ?? 'a person must post it', pullUrl(target()))

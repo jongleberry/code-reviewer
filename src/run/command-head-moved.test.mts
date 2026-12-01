@@ -102,4 +102,54 @@ describe('run when the head moved before the post', () => {
     expect(line.problems).toEqual(['could not release the claim: labels are down'])
     expect(line.attention).toContain('could not release the claim: labels are down')
   })
+
+  it("stops without posting or releasing when the claim is no longer this run's", async () => {
+    const fake = setup()
+    vi.mocked(fake.io.postReview).mockImplementationOnce(async () => {
+      fake.labels.splice(fake.labels.indexOf('final-review:in-progress'), 1)
+      throw moved()
+    })
+    const { code, line } = await run(fake)
+    expect(code).toBe(11)
+    expect(line.outcome).toBe('noop')
+    expect(reviewCommand).toHaveBeenCalledTimes(1)
+    expect(fake.io.postReview).toHaveBeenCalledTimes(1)
+    expect(fake.labelIo.remove).not.toHaveBeenCalledWith('final-review:in-progress')
+  })
+
+  it('stops when a hold appeared while the head moved', async () => {
+    const fake = setup()
+    vi.mocked(fake.io.postReview).mockImplementationOnce(async () => {
+      fake.labels.push('final-review:held')
+      throw moved()
+    })
+    expect((await run(fake)).line.outcome).toBe('noop')
+    expect(reviewCommand).toHaveBeenCalledTimes(1)
+  })
+
+  it('puts the request back when the new head cannot be read, so it is not stranded', async () => {
+    const fake = setup()
+    vi.mocked(fake.io.postReview).mockImplementationOnce(async () => {
+      vi.mocked(fake.io.listReviews).mockRejectedValue(new Error('GitHub 502'))
+      throw moved()
+    })
+    const { code, line } = await run(fake)
+    expect(code).toBe(13)
+    expect(line.reason).toContain('the moved head could not be set up')
+    expect(line.reason).toContain('GitHub 502')
+    expect(line.attention).toContain(line.reason)
+    expect(fake.labels).toEqual(['final-review:requested'])
+  })
+
+  it('puts the request back when the new head cannot be fetched', async () => {
+    const fake = setup()
+    vi.mocked(fake.io.postReview).mockImplementationOnce(async () => {
+      fake.git.mockRejectedValue(new Error('fetch failed'))
+      throw moved()
+    })
+    const { code, line } = await run(fake)
+    expect(code).toBe(13)
+    expect(line.reason).toContain('fetch failed')
+    expect(fake.labels).toEqual(['final-review:requested'])
+  })
 })

@@ -71,18 +71,20 @@ export function worthALook(outcome: Pick<PostOutcome, 'warnings' | 'textWarnings
 }
 
 /**
- * The line for a head that kept moving past the follow-up limit: the claim is released with the
- * request put back, and the reason says why so the loop sees it.
+ * The line for a follow-up that could not go on: the claim is released with the request put back,
+ * not dropped, because the new head is known to be unreviewed and nothing else would offer it. The
+ * reason says why, so the loop sees it.
  */
-export async function movedHeadLine(
+export async function requeueLine(
   pull: PullTarget,
   deps: ReviewDeps,
   base: Partial<RunLine>,
   error: unknown,
+  what: string,
 ): Promise<RunLine> {
   const why = { reason: message(error), headSha: base.headSha }
   const leftover = await release(pull, deps, 'requeue', why)
-  const reason = `the head kept moving; the request is back for the next pass: ${why.reason}`
+  const reason = `${what}; the request is back for the next pass: ${why.reason}`
   const problems = leftover === undefined ? [] : [leftover]
   return runLine('error', RUN_EXIT.failed, {
     ...base,

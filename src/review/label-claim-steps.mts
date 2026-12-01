@@ -156,3 +156,16 @@ export async function requeue(io: LabelIo, names: LabelNames) {
   await io.add([names.requested])
   return { added: [names.requested], removed }
 }
+
+/**
+ * Whether a run that claimed earlier still holds the claim: its in-progress label is on and no hold
+ * or completion has appeared. A request is not a sign of loss; it may be the author's, for the head
+ * the run is about to review.
+ */
+export async function claimHeld(io: LabelIo, names: LabelNames): Promise<boolean> {
+  const after = await io.labels()
+  return (
+    after.includes(names.processing) &&
+    ![names.held, names.completed].some((name) => after.includes(name))
+  )
+}

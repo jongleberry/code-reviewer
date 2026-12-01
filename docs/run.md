@@ -55,9 +55,24 @@ A posted review completes it as success, failure or neutral (Approve, Request Ch
 and links the first review URL. A held review (a hold rule, `--post hold` or the cost ceiling)
 completes it as `action_required`, titled `Held for a person: <reasons>`, linking the pull request;
 `post` completes the same run later. A run that fails after the claim completes it as `cancelled`
-with the reason, also when the head moved. A `noop` writes nothing. Under the `gh` login the same
+with the reason. When the head moved, the old head's check run is completed as `cancelled` and the
+new head gets its own (see below). A `noop` writes nothing. Under the `gh` login the same
 states are commit statuses (a held review is `pending`). A check-run error never loses or blocks
 the review.
+
+## A head that moves during the run
+
+When `post` finds the head moved, `run` keeps its claim, reads the new head and reviews it as a
+follow-up on the same machine, then posts that review, up to 2 times in one run. Before each
+follow-up it checks that the in-progress label is still on and no hold or completion appeared; if
+the claim is gone it stops without posting or releasing. A follow-up that cannot be set up (the
+new head cannot be read or fetched), or a head that is still moving after the second follow-up,
+releases the claim with the request put back and says so in `attention`. That requeue is this
+reviewer's own label event, which `wait` drops unless a record says it was put back on purpose:
+`run` and `abort --requeue` write one small file per pull request in the state directory first
+(`requeue-<owner>-<repo>-<pr>.json`), and `wait` lets exactly one own request label event
+through for that pull request and deletes the record. A record older than an hour is ignored and
+deleted.
 
 ## The JSON line
 

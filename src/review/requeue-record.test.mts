@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest'
+
+import { fileStore } from './requeue-fake-io.mts'
+import {
+  REQUEUE_RECORD_MAX_AGE_MS,
+  clearRequeue,
+  takeRequeue,
+  writeRequeue,
+} from './requeue-record.mts'
+
+const PULL = { repo: 'Acme/Widgets', pr: 4 }
+const HEAD = 'a'.repeat(40)
+const T0 = new Date('2026-12-01T08:00:00.000Z')
+
+describe('requeue record', () => {
+  it('is taken once, then gone', () => {
+    const store = fileStore(() => T0)
+    writeRequeue(store, PULL, HEAD)
+    expect(takeRequeue(store, PULL)).toBe(true)
+    expect(takeRequeue(store, PULL)).toBe(false)
+  })
+
+  it('belongs to one pull request, however the repository is cased', () => {
+    const store = fileStore(() => T0)
+    writeRequeue(store, PULL, undefined)
+    expect(takeRequeue(store, { repo: 'acme/widgets', pr: 5 })).toBe(false)
+    expect(takeRequeue(store, { repo: 'acme/widgets', pr: 4 })).toBe(true)
+  })
+
+  it('is refused and deleted once it is older than the limit', () => {
+    let now = T0
+    const store = fileStore(() => now)
+    writeRequeue(store, PULL, HEAD)
+    now = new Date(T0.getTime() + REQUEUE_RECORD_MAX_AGE_MS + 1)
+    expect(takeRequeue(store, PULL)).toBe(false)
+    expect([...store.files.values()]).toEqual([''])
+  })
+
+  it('is still good at the limit', () => {
+    let now = T0
+    const store = fileStore(() => now)
+    writeRequeue(store, PULL, HEAD)
+    now = new Date(T0.getTime() + REQUEUE_RECORD_MAX_AGE_MS)
+    expect(takeRequeue(store, PULL)).toBe(true)
+  })
+
+  it('is refused and deleted when it cannot be read', () => {
+    const store = fileStore(() => T0)
+    writeRequeue(store, PULL, HEAD)
+    const [path] = [...store.files.keys()] as [string]
+    store.files.set(path, '{not json')
+    expect(takeRequeue(store, PULL)).toBe(false)
+    expect(store.files.get(path)).toBe('')
+  })
+
+  it('is withdrawn by clearRequeue', () => {
+    const store = fileStore(() => T0)
+    writeRequeue(store, PULL, HEAD)
+    clearRequeue(store, PULL)
+    expect(takeRequeue(store, PULL)).toBe(false)
+  })
+})
