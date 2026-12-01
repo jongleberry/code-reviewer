@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { parseRepoConfig } from '../review/rules/config.mts'
+import { unknownKeyProblem } from '../review/rules/unknown-key.mts'
 import { requireValidConfig } from './config-check.mts'
 import { readBuildInfo, staleBuildHint, type BuildIo } from './stale-build.mts'
 
@@ -68,7 +70,7 @@ describe('the settings error', () => {
     targetConfig: async () => ({ config: undefined, problems: [] }),
     buildInfo: () => ({ running: 'eecc0c25b16b', installed: '0049831b9c95' }),
   })
-  const PROBLEM = 'acme.json limits: unknown key "stallTimeoutSeconds" ignored'
+  const PROBLEM = unknownKeyProblem('acme.json limits', 'stallTimeoutSeconds')
 
   // Fails if the hint is dropped, loses either build, or the command stops being stopped.
   it('names both builds after an unknown key and still stops', async () => {
@@ -81,6 +83,28 @@ describe('the settings error', () => {
     )
     expect(message).toContain('running build eecc0c25b16b, installed build 0049831b9c95')
     expect(message).toContain('restart the session')
+  })
+
+  // Fails if a failed root lookup replaces the settings error or the hint is kept.
+  it('keeps the settings error alone when the running build cannot be found', async () => {
+    const broken = {
+      ...deps([PROBLEM]),
+      buildInfo: () => {
+        throw new Error('code-reviewer: no .claude-plugin/plugin.json above /x')
+      },
+    }
+    await expect(requireValidConfig(broken as never, 'acme/web')).rejects.toThrow(
+      new RegExp(`^settings invalid: ${PROBLEM}$`, 'u'),
+    )
+  })
+
+  // Fails if the parsers' own unknown-key text stops getting the hint.
+  it('adds the hint for the real parser output', async () => {
+    const problems = parseRepoConfig('{"limits":{"nope":1}}', 'acme.json').problems
+    const error = await requireValidConfig(deps(problems) as never, 'acme/web').catch(
+      (caught: Error) => caught,
+    )
+    expect((error as Error).message).toContain('running build')
   })
 
   // Fails if the hint is added to every settings error rather than only unknown-key ones.
