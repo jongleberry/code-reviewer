@@ -133,6 +133,12 @@ describe('runGuard', () => {
     expect(result.ran).toBeDefined()
   })
 
+  it('records the cost of a run whose answer fails validation', async () => {
+    const result = await runGuard(setup({ exec: vi.fn(async () => answer({ nothing: true })) }))
+    expect(result.failedAttempts).toHaveLength(1)
+    expect(result.failedAttempts[0]?.usage?.costUsd).toBeCloseTo(0.1)
+  })
+
   it('is never listed as a skipped pillar, so a failure cannot turn an approval into a comment', async () => {
     const failed = await runGuard(setup({ exec: vi.fn(async () => 'not json') }))
     expect(failedSkips([failed])).toEqual([])

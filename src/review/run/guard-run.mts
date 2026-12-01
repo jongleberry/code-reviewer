@@ -1,7 +1,8 @@
-import { describeStepFailure, type StepRan, type StepRequest } from '../../harness/runner.mts'
+import type { StepRequest } from '../../harness/runner.mts'
 import { EFFORT } from '../../harness/types.mts'
 import { GUARD_MAX_TURNS, GUARD_PILLAR } from '../guard.mts'
-import { DEFAULT_STEP_MODELS, runModelStep, stepKeys } from '../models.mts'
+import { stepKeys } from '../models.mts'
+import { attemptPillar } from './pillar-attempts.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput } from './pillar-output.mts'
 import { buildPillarRunPrompt } from './pillar-prompt.mts'
@@ -34,40 +35,15 @@ export async function runGuard(input: PillarsInput): Promise<PillarResult> {
     transcript: true,
     ...(input.settings === undefined ? {} : { settings: input.settings }),
   }
-  // Set once the model has answered, so an answer that fails validation still names who gave it.
-  let ran: StepRan | undefined
-  try {
-    const run = await runModelStep(
-      input.models ?? DEFAULT_STEP_MODELS,
-      { keys: stepKeys(`pillar.${GUARD_PILLAR}`), fallback: 'medium' },
-      request,
-      input.exec,
-    )
-    ran = run.ran
-    const output = parsePillarOutput(run, GUARD_PILLAR)
-    return {
-      pillar: GUARD_PILLAR,
-      model: run.ran.model,
-      skills: output.skills,
-      reads: output.reads,
-      searches: output.searches,
-      findings: output.findings.slice(0, 1),
-      usage: output.usage,
-      failedAttempts: [],
-      ran,
-    }
-  } catch (error) {
-    const { message, usage, ran: failedRun } = describeStepFailure(error)
-    ran = failedRun ?? ran
-    return {
-      pillar: GUARD_PILLAR,
-      model: ran?.model ?? 'sonnet',
-      skills: [],
-      findings: [],
-      usage: null,
-      error: message,
-      failedAttempts: [{ error: message, usage }],
-      ...(ran === undefined ? {} : { ran }),
-    }
-  }
+  const { result, parsed } = await attemptPillar({
+    pillar: GUARD_PILLAR,
+    model: 'sonnet',
+    step: { keys: stepKeys(`pillar.${GUARD_PILLAR}`), fallback: 'medium' },
+    request,
+    models: input.models,
+    exec: input.exec,
+    attempts: 1,
+    parse: (run) => parsePillarOutput(run, GUARD_PILLAR),
+  })
+  return parsed === undefined ? result : { ...result, findings: parsed.findings.slice(0, 1) }
 }
