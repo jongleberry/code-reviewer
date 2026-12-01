@@ -153,7 +153,18 @@ export async function requeue(io: LabelIo, names: LabelNames) {
   const removed = [names.processing, names.held].filter((name) => before.includes(name))
   for (const name of removed) await io.remove(name)
   if (before.includes(names.requested)) await io.remove(names.requested)
-  await io.add([names.requested])
+  // The labels are already off, so a failed add leaves the pull request with none: try once more,
+  // then say so plainly.
+  try {
+    await io.add([names.requested])
+  } catch {
+    await io.add([names.requested]).catch((error: unknown) => {
+      throw new Error(
+        `the request label could not be added back, so the pull request has no ${names.requested} label and needs a person: ${(error as Error).message}`,
+        { cause: error },
+      )
+    })
+  }
   return { added: [names.requested], removed }
 }
 

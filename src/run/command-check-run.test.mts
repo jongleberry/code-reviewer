@@ -78,7 +78,10 @@ describe('run writes the check run', () => {
 
   it('cancels the check run of a head it moves on from, then completes the new one', async () => {
     const { fake, gh } = setup()
-    vi.mocked(fake.io.postReview).mockRejectedValueOnce(new HeadMovedError('b'.repeat(40), HEAD))
+    vi.mocked(fake.io.postReview).mockImplementationOnce(async () => {
+      vi.mocked(fake.io.headSha).mockResolvedValue('b'.repeat(40))
+      throw new HeadMovedError('b'.repeat(40), HEAD)
+    })
     await runWith(fake, stdout, PULL)
     const [moved, done] = writes(gh)
     expect(moved).toContain('conclusion=cancelled')

@@ -342,6 +342,22 @@ describe('abortReview', () => {
     expect([...io.set]).toEqual([REQUESTED_LABEL])
   })
 
+  it('retries the request once when adding it back fails', async () => {
+    const io = fakeIo([IN_PROGRESS_LABEL])
+    const add = vi.spyOn(io, 'add').mockRejectedValueOnce(new Error('502'))
+    await abortReview(io, DEFAULT_LABELS, { requeue: true })
+    expect(add).toHaveBeenCalledTimes(2)
+    expect([...io.set]).toEqual([REQUESTED_LABEL])
+  })
+
+  it('says the pull request has no request label when the retry fails too', async () => {
+    const io = fakeIo([IN_PROGRESS_LABEL])
+    vi.spyOn(io, 'add').mockRejectedValue(new Error('502'))
+    await expect(abortReview(io, DEFAULT_LABELS, { requeue: true })).rejects.toThrow(
+      /has no final-review:requested label and needs a person: 502/u,
+    )
+  })
+
   it('holds by adding held, never requested, before removing in-progress', async () => {
     const io = fakeIo([IN_PROGRESS_LABEL])
     expect(await abortReview(io, DEFAULT_LABELS, { hold: true })).toEqual({

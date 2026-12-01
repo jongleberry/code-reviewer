@@ -138,6 +138,8 @@ export async function preflight(
   deps: ReviewDeps,
   pull: PullTarget,
   force: boolean,
+  /** A follow-up run holds the in-progress label itself: only that check is skipped, every other gate applies. */
+  ownClaim = false,
 ): Promise<Preflight> {
   const names = await labelsFor(deps, pull.repo)
   const [status, labels] = await Promise.all([
@@ -160,7 +162,9 @@ export async function preflight(
     }
     return { headSha, noop: `head already reviewed (verdict ${String(status.verdict)})` }
   }
-  if (labels.includes(names.processing)) return { headSha, noop: 'already in progress' }
+  if (!ownClaim && labels.includes(names.processing)) {
+    return { headSha, noop: 'already in progress' }
+  }
   const waiting = heldReview(deps.tracker(), { repo: pull.repo, pr: pull.pr, headSha })
   if (waiting !== undefined) {
     return { headSha, noop: `an unposted review of this head waits in ${waiting}` }

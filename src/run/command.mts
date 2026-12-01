@@ -7,7 +7,7 @@ import { watchInterrupts, type SignalSource } from './interrupt.mts'
 import { RUN_EXIT, runLine, writeLine, type RunExit, type RunLine } from './output.mts'
 import { Precondition, checkPreconditions, parseFlags, preflight } from './preflight.mts'
 import { HeadMovedError } from '../review/head-moved.mts'
-import { requeueLine } from './finish.mts'
+import { release, requeueLine } from './finish.mts'
 import { cancelOldHead, MAX_FOLLOW_UPS, movedHead } from './follow-up.mts'
 import { reviewStage } from './stage.mts'
 import { checkoutHead, type Tree } from './tree.mts'
@@ -103,6 +103,20 @@ async function execute(
           line = runLine('noop', RUN_EXIT.noop, {
             ...base,
             reason: 'the claim is gone; the new head is not reviewed here',
+          })
+        } else if (next.noop !== undefined) {
+          // The new head needs no review here (already reviewed, a review waits, an earlier stop):
+          // this run holds the claim, so it gives it back, as it would any review that ends unposted.
+          await cancelOldHead(deps, pull, pre.headSha)
+          base.headSha = next.headSha
+          const leftover = await release(pull, deps, 'drop', {
+            reason: next.noop,
+            headSha: next.headSha,
+          })
+          line = runLine('noop', RUN_EXIT.noop, {
+            ...base,
+            reason: next.noop,
+            ...(leftover === undefined ? {} : { problems: [leftover], attention: [leftover] }),
           })
         } else pre = next
       }

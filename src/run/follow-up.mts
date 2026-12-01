@@ -16,11 +16,17 @@ export const MAX_FOLLOW_UPS = 2
 export async function movedHead(
   deps: ReviewDeps,
   pull: PullTarget,
-): Promise<Extract<Preflight, { names: unknown }> | undefined> {
+): Promise<Preflight | undefined> {
   const names = await labelsFor(deps, pull.repo)
-  if (!(await claimHeld(deps.createLabelIo(pull), names))) return undefined
-  // A forced preflight never answers with a noop.
-  return (await preflight(deps, pull, true)) as Extract<Preflight, { names: unknown }>
+  const io = deps.createLabelIo(pull)
+  if (!(await claimHeld(io, names))) {
+    // A hold or completion that appeared stays; only this run's own in-progress label goes.
+    if ((await io.labels()).includes(names.processing)) await io.remove(names.processing)
+    return undefined
+  }
+  // Not forced: a review of the new head, a waiting unposted review, an earlier cost stop and a
+  // hold answer as they would for an ordinary run. Only this run's own in-progress label is ignored.
+  return preflight(deps, pull, false, true)
 }
 
 /** Completes the check run of the head this run moves on from, so it is not left in progress. */
