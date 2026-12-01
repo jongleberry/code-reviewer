@@ -11,6 +11,8 @@ import {
 import { createGhLabelIo } from './labels.mts'
 import { DEFAULT_LABELS } from './settings.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
+import { createPullView } from './pull-view.mts'
+import { rememberedAuthor, type SharedReads } from './shared-reads.mts'
 import { resolveTrustedAuthors, type TrustedAuthors } from './trust.mts'
 
 /** GitHub refused the request (HTTP 422), so it created nothing. */
@@ -70,25 +72,15 @@ export function createGhReviewIo(
   run: RunTextCommand = runGh,
   identity: () => Promise<string | undefined> = async () => undefined,
   approvalLabel: () => Promise<string> = async () => DEFAULT_LABELS.approval,
+  shared: SharedReads = {},
 ): ReviewIo {
   assertPullTarget(target)
   const { repo, pr } = target
   const pull = `repos/${repo}/pulls/${pr}`
+  const view = createPullView(run, repo, pr)
   return {
     async headSha() {
-      return (
-        await run([
-          'pr',
-          'view',
-          String(pr),
-          '-R',
-          repo,
-          '--json',
-          'headRefOid',
-          '-q',
-          '.headRefOid',
-        ])
-      ).trim()
+      return (await view()).headRefOid.trim()
     },
     async diff() {
       return run(['pr', 'diff', String(pr), '-R', repo, '--color', 'never'])
@@ -127,26 +119,18 @@ export function createGhReviewIo(
       ])
     },
     async pullAuthor() {
-      const out = (await run(['api', pull, '-q', '.user.login'])).trim()
-      return out === '' ? undefined : out
+      return rememberedAuthor(shared, `${repo.toLowerCase()}#${pr}`, async () => {
+        const out = (await run(['api', pull, '-q', '.user.login'])).trim()
+        return out === '' ? undefined : out
+      })
     },
-    trustedAuthors: () => resolveTrustedAuthors(run, identity),
+    trustedAuthors: shared.trustedAuthors ?? (() => resolveTrustedAuthors(run, identity)),
     async isMerged() {
       return (await run(['api', pull, '--jq', '.merged'])).trim() === 'true'
     },
     async hasApprovalLabel() {
-      const out = await run([
-        'pr',
-        'view',
-        String(pr),
-        '-R',
-        repo,
-        '--json',
-        'labels',
-        '-q',
-        '.labels[].name',
-      ])
-      return lines(out).includes(await approvalLabel())
+      const [{ labels }, label] = await Promise.all([view(), approvalLabel()])
+      return labels.some(({ name }) => name === label)
     },
     async postReview(review) {
       const dir = mkdtempSync(join(tmpdir(), 'review-'))

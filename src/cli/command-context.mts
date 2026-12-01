@@ -29,6 +29,7 @@ type Needs = Pick<
   | 'runner'
   | 'exec'
   | 'authIdentity'
+  | 'authMode'
   | 'tracker'
 >
 
@@ -82,7 +83,12 @@ export async function contextCommand(
     exec: deps.exec,
     readFile: async (path) => readFileSync(path, 'utf8'),
     gh,
-    trusted: () => resolveTrustedAuthors(gh, async () => (await deps.authIdentity()).login),
+    trusted: () =>
+      resolveTrustedAuthors(
+        gh,
+        async () => (await deps.authIdentity()).login,
+        deps.authMode() === 'gh',
+      ),
     stateDir: deps.tracker().dir,
   }
   const built = await buildContext(

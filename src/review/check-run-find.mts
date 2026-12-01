@@ -6,6 +6,17 @@ type Lookup = {
   appLogin?: () => Promise<string | undefined>
 }
 
+/** A check run this App wrote, as GitHub holds it. */
+export type FoundCheckRun = {
+  id: number
+  url: string
+  status: string
+  conclusion: string | null
+  title: string | null
+  summary: string | null
+  detailsUrl: string | null
+}
+
 /**
  * The newest check run of this name at `sha` that this App wrote, so a later process (`post` after
  * a held `run`) completes the run `claim` opened instead of adding a second one. A failed lookup
@@ -16,7 +27,7 @@ export async function findCheckRun(
   input: Lookup,
   name: string,
   sha: string,
-): Promise<number | undefined> {
+): Promise<FoundCheckRun | undefined> {
   try {
     const login = await input.appLogin?.()
     if (login === undefined) return undefined
@@ -25,13 +36,14 @@ export async function findCheckRun(
       'api',
       `repos/${input.repo}/commits/${sha}/check-runs?check_name=${encodeURIComponent(name)}&per_page=100`,
       '-q',
-      '.check_runs[] | "\\(.id) \\(.app.slug)"',
+      '.check_runs[] | {id, slug: .app.slug, url: .html_url, status, conclusion, title: .output.title, summary: .output.summary, detailsUrl: .details_url} | @json',
     ])
-    const ids = out.split('\n').flatMap((line) => {
-      const [, id, appSlug] = /^(\d+) (\S*)$/u.exec(line.trim()) ?? []
-      return id !== undefined && appSlug === slug ? [Number(id)] : []
-    })
-    return ids.length === 0 ? undefined : Math.max(...ids)
+    const found = out
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => JSON.parse(line) as FoundCheckRun & { slug: string })
+      .filter((run) => run.slug === slug)
+    return found.sort((a, b) => b.id - a.id)[0]
   } catch {
     return undefined
   }

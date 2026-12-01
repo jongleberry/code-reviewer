@@ -93,7 +93,12 @@ export async function runWaitCommand(
     const own = new Set<string>()
     for (const owner of owners) {
       const identity = async () => (await deps.authIdentity()).login
-      for (const login of await resolveTrustedAuthors(deps.runner(owner), identity)) own.add(login)
+      for (const login of await resolveTrustedAuthors(
+        deps.runner(owner),
+        identity,
+        deps.authMode() === 'gh',
+      ))
+        own.add(login)
     }
     if (own.size === 0) throw new Precondition('the reviewer identity is unknown.')
     const requested = new Set(values.label ?? [])

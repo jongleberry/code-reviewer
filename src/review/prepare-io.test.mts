@@ -31,7 +31,9 @@ describe('createGhPrepareIo pullCommits', () => {
 describe('createGhPrepareIo', () => {
   it('delegates headSha, diff and paths to the gh io', async () => {
     const run = vi.fn(async (args: readonly string[]) => {
-      if (args[0] === 'pr' && args[1] === 'view') return `${'a'.repeat(40)}\n`
+      if (args[0] === 'pr' && args[1] === 'view') {
+        return JSON.stringify({ headRefOid: 'a'.repeat(40), labels: [] })
+      }
       if (args[0] === 'pr') return 'DIFF'
       return '[{"filename":"a.ts","patch":"@@ -1 +1 @@\\n+x\\n"},{"filename":"b.md"}]'
     })

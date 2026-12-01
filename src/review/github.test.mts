@@ -15,6 +15,9 @@ function setup(responses: string[] = []) {
   return { calls, run, io: createGhReviewIo(target, run) }
 }
 
+const VIEW = (headRefOid: string, labels: string[]) =>
+  JSON.stringify({ headRefOid, labels: labels.map((name) => ({ name })) })
+
 const review = { event: 'COMMENT' as const, commit_id: 'x', body: 'b', comments: [] }
 
 describe('assertPullTarget', () => {
@@ -40,7 +43,7 @@ describe('createGhReviewIo', () => {
   })
 
   it('reads the head sha', async () => {
-    const { io, calls } = setup(['abc123\n'])
+    const { io, calls } = setup([VIEW('abc123', [])])
     await expect(io.headSha()).resolves.toBe('abc123')
     expect(calls[0]).toEqual([
       'pr',
@@ -49,10 +52,27 @@ describe('createGhReviewIo', () => {
       '-R',
       'acme/widgets',
       '--json',
-      'headRefOid',
-      '-q',
-      '.headRefOid',
+      'headRefOid,labels',
     ])
+  })
+
+  it('reads the head and the labels once when both are asked together, and again later', async () => {
+    const { io, calls } = setup([VIEW('abc123', ['final-review:approved']), VIEW('def456', [])])
+    const [head, labeled] = await Promise.all([io.headSha(), io.hasApprovalLabel()])
+    expect([head, labeled, calls.length]).toEqual(['abc123', true, 1])
+    // A later guard against a moved head is not served from the earlier read.
+    await expect(io.headSha()).resolves.toBe('def456')
+    expect(calls).toHaveLength(2)
+  })
+
+  it('reads again after a failed read', async () => {
+    const run = vi
+      .fn<(args: string[]) => Promise<string>>()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValueOnce(VIEW('abc123', []))
+    const io = createGhReviewIo(target, run)
+    await expect(io.headSha()).rejects.toThrow('down')
+    await expect(io.headSha()).resolves.toBe('abc123')
   })
 
   it('reads the diff', async () => {
@@ -108,21 +128,21 @@ describe('createGhReviewIo', () => {
   })
 
   it('detects the approval label', async () => {
-    const yes = setup(['bug\nfinal-review:approved\n'])
+    const yes = setup([VIEW('a', ['bug', 'final-review:approved'])])
     await expect(yes.io.hasApprovalLabel()).resolves.toBe(true)
-    const no = setup(['bug\n'])
+    const no = setup([VIEW('a', ['bug'])])
     await expect(no.io.hasApprovalLabel()).resolves.toBe(false)
   })
 
   it('uses the configured approval label', async () => {
-    const yes = setup(['final-review:approved\n'])
+    const yes = setup([VIEW('a', ['final-review:approved'])])
     await expect(yes.io.hasApprovalLabel()).resolves.toBe(true)
     const calls: string[][] = []
     const io = createGhReviewIo(
       target,
       async (args) => {
         calls.push(args)
-        return 'bug\nlgtm\n'
+        return VIEW('a', ['bug', 'lgtm'])
       },
       async () => undefined,
       async () => 'lgtm',
