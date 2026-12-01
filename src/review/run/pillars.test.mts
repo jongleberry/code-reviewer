@@ -258,3 +258,54 @@ describe('runPillars', () => {
     )
   })
 })
+
+describe('runPillars staggering', () => {
+  const planned = [
+    { pillar: 'rules' as const, model: 'sonnet' as const },
+    { pillar: 'history' as const, model: 'haiku' as const },
+    { pillar: 'design' as const, model: 'sonnet' as const },
+    { pillar: 'security' as const, model: 'sonnet' as const },
+  ]
+
+  it('starts only the first pillar of each prompt-cache prefix at once, the rest after the wait', async () => {
+    vi.useFakeTimers()
+    try {
+      const started: string[] = []
+      const exec = vi.fn(async (_command: string, args: string[]) => {
+        started.push(/PILLAR (\w+)/.exec(args[1] as string)?.[1] as string)
+        return answer([])
+      })
+      const web = {
+        sources: [{ name: 'x', description: 'X', domains: ['x.example.com'] }],
+        guidance: 'W',
+      }
+      const { input } = setup(exec, { pillars: planned, jobs: 4, staggerMs: 3000, web })
+      const done = runPillars(input)
+      await vi.advanceTimersByTimeAsync(2999)
+      // rules and design share a grant; history has a shell and security has the web.
+      expect(started.toSorted()).toEqual(['history', 'rules', 'security'])
+      await vi.advanceTimersByTimeAsync(1)
+      await done
+      expect(started.toSorted()).toEqual(['design', 'history', 'rules', 'security'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('starts every pillar together when no wait is set', async () => {
+    const exec = vi.fn(async (_command: string, _args: string[]) => answer([]))
+    const { input } = setup(exec, { pillars: planned, jobs: 4 })
+    await runPillars(input)
+    expect(exec).toHaveBeenCalledTimes(4)
+  })
+
+  it('sends the contract as the system prompt, not in the prompt', async () => {
+    const exec = vi.fn(async (_command: string, _args: string[]) => answer([]))
+    await runPillars(setup(exec).input)
+    for (const call of exec.mock.calls) {
+      const args = call[1] as string[]
+      expect(args[args.indexOf('--append-system-prompt') + 1]).toBe('CONTRACT')
+      expect(args[1]).not.toContain('CONTRACT')
+    }
+  })
+})

@@ -7,7 +7,7 @@ import type { StepModels } from '../models.mts'
 import { attemptPillar } from './pillar-attempts.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput, type PillarOutput } from './pillar-output.mts'
-import type { RunDir } from './pillar-prompt.mts'
+import { pillarSystem, type RunDir } from './pillar-prompt.mts'
 import { buildFocusFacts } from './focus-facts.mts'
 import { renderFocusFacts } from './focus-facts-render.mts'
 import { buildNamedPrFacts, namedPullRequests } from './focus-named-prs.mts'
@@ -61,10 +61,11 @@ async function runFocusCall(input: FocusInput, points: readonly FocusPoint[]): P
   const facts = blocks.length === 0 ? undefined : blocks.join('\n\n')
   const request: StepRequest = {
     prompt: buildFocusPrompt(
-      { contract: input.contract, run: input.run, contextFile: input.contextFile, skills: [] },
+      { run: input.run, contextFile: input.contextFile, skills: [] },
       points,
       facts,
     ),
+    system: pillarSystem(input.contract),
     label: 'Focus run',
     maxTurns: REVIEW_MAX_TURNS,
     schema: FOCUS_OUTPUT_SCHEMA,

@@ -5,7 +5,7 @@ import { stepKeys } from '../models.mts'
 import { attemptPillar } from './pillar-attempts.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput } from './pillar-output.mts'
-import { buildPillarRunPrompt } from './pillar-prompt.mts'
+import { buildPillarRunPrompt, pillarSystem } from './pillar-prompt.mts'
 import { PILLAR_OUTPUT_SCHEMA } from './pillar-schema.mts'
 import type { PillarsInput } from './pillars.mts'
 import { RUN_TIMEOUT_MS, type PillarResult } from './types.mts'
@@ -18,12 +18,12 @@ import { RUN_TIMEOUT_MS, type PillarResult } from './types.mts'
 export async function runGuard(input: PillarsInput): Promise<PillarResult> {
   const request: StepRequest = {
     prompt: buildPillarRunPrompt({
-      contract: input.contract,
       run: input.run,
       contextFile: input.contextFile,
       skills: [],
       pillarText: input.readPillar(GUARD_PILLAR),
     }),
+    system: pillarSystem(input.contract),
     label: 'Guard run',
     maxTurns: GUARD_MAX_TURNS,
     schema: PILLAR_OUTPUT_SCHEMA,

@@ -12,6 +12,7 @@ import { resolveModels } from '../review/models-settings.mts'
 import { requirePillars } from '../review/pillars-settings.mts'
 import { resolveTargets } from '../review/targets-settings.mts'
 import { stepWatchFor } from './step-watch-for.mts'
+import { PILLAR_STAGGER_MS } from '../review/run/pillars.mts'
 import { recordReview, recordStoppedReview } from '../tracker/record.mts'
 import {
   resolveAnswers,
@@ -113,6 +114,7 @@ export async function reviewCommand(
       rulePlugins: resolveRulePlugins(deps.configs(), target.repo, own).names,
       // Machine or repository config; a repository may switch off or add pillars of its own.
       pillars,
+      staggerMs: PILLAR_STAGGER_MS,
       // Machine or repository config; a repository may switch off built-in targeted checks.
       targets: { disabled: targets.disabled },
       // Machine config, then --model: a repository cannot choose which model reads its code.

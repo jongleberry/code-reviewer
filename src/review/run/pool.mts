@@ -10,3 +10,8 @@ export async function pool<T>(
   }
   await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker))
 }
+
+/** Resolves after `ms` milliseconds; at once for none. */
+export function delay(ms: number): Promise<void> {
+  return ms <= 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms))
+}

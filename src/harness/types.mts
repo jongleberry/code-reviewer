@@ -32,6 +32,12 @@ export const EFFORT: Record<Exclude<Mode, 'skip' | 'approve'>, RunEffort> = {
 /** One headless step: a prompt answered with JSON under a set of capabilities. */
 export type HarnessRun = {
   prompt: string
+  /**
+   * Text every step of a review shares, such as the pillar contract. Claude gets it as an appended
+   * system prompt, which its prompt cache keeps apart from the user turn, so steps whose prompts
+   * differ still reuse it. A harness that cannot take one gets it ahead of `prompt`.
+   */
+  system?: string
   /** Names the step in errors, such as "Pillar run". */
   label: string
   model: string
@@ -96,6 +102,8 @@ export type FailureClass =
 
 export type Harness = {
   name: string
+  /** The adapter passes `HarnessRun.system` as a system prompt; absent when it takes it ahead of the prompt. */
+  takesSystem?: true
   /** Rejects with whatever `exec` rejects with, and when the output holds no JSON. */
   run(request: HarnessRun, exec: Exec): Promise<HarnessResult>
   /** Throws a `HarnessRefusal` when the request asks for what the adapter cannot confine; absent when it refuses nothing. */

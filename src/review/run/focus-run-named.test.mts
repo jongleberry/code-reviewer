@@ -63,10 +63,11 @@ function setup(points: FocusPoint[], exec: Exec, extra: { pr?: number } = {}) {
   return { input, run }
 }
 
-/** The prompt the model step was given: the one argument that starts with the contract. */
+/** The prompt the model step was given: the argument after `-p`. */
 const sentPrompt = (exec: ReturnType<typeof fakeExec>) => {
   const call = exec.mock.calls.find(([command]) => command !== 'git')
-  return (call as [string, string[]])[1].find((arg) => arg.startsWith('CONTRACT')) as string
+  const args = (call as [string, string[]])[1]
+  return args[args.indexOf('-p') + 1] as string
 }
 
 describe('runFocus with a point that names another pull request', () => {
@@ -115,7 +116,7 @@ describe('runFocus with no point that names another pull request', () => {
     const { input, run } = setup(points, exec, pr === undefined ? {} : { pr })
     await runFocus(input)
     const expected = buildFocusPrompt(
-      { contract: 'CONTRACT', run, contextFile: undefined, skills: [] },
+      { run, contextFile: undefined, skills: [] },
       points,
       undefined,
     )

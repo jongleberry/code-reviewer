@@ -2,6 +2,24 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-01 (prompt placement change, cache measurement, no recall run): the pillar contract moves from the user prompt to the system prompt
+
+Every Claude pillar-shaped step (the pillars, the guard step, the focus step, a configured pillar) now sends `_contract.md` with
+`--append-system-prompt` instead of as the first text of the `-p` prompt, and `bench` does the same. The text of the contract and
+of every pillar file is unchanged; only where the model reads the contract moves. Other harnesses (codex, agy, grok, opencode)
+get the contract ahead of the prompt as before, byte for byte. A configured pillar with a `run` command no longer has the contract
+appended to its command; it reaches it as the system prompt.
+
+- **Why.** The whole `-p` prompt is one cache block, so two pillars whose prompts differ share nothing past Claude Code's own
+  prefix. Measured on turn 1 of a Sonnet pillar run (see the pull request), the contract is about 6.5k tokens of the 25k a
+  pillar wrote fresh on every run. As a system prompt it is cached ahead of the prompt, so it is read across pillars and runs.
+- **Rows made non-comparable.** None are proven to move, and none was re-run: no recall benchmark was run for this change
+  (cost cap). Treat every pillar row, `bench-focus` row and guard row recorded before this entry as unverified against it until
+  one pillar set is re-run on the new placement. `bench-verifier` and `bench-approval-check` do not use this path.
+- **Open.** Whether instructions in the system prompt are weighted differently from the same text in the user turn, on
+  Sonnet at medium effort, is the unmeasured risk. The change should be re-run on `--pillar rules` and `--pillar correctness`
+  before it counts as behaviour-neutral.
+
 ## 2026-12-01 (case added, piloted): `vouchington-7026-39ed9fe`, an id-ordered walk whose filter no index serves
 
 vouchington/vouchington#7026 (`fix(copyright): bound the restoration page to a deadline id walk`, head `39ed9fe`, merge base

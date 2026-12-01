@@ -263,7 +263,7 @@ numbered diff (base and head line numbers on every line) into `.review/` inside 
 runs `claude -p` on Sonnet with the tools `review` gives that pillar (`pillarCapabilities`): `Read`,
 `Grep`, `Glob`, `Agent` and `Skill`, plus `git log` and `git show` through `Bash` for the
 `history` pillar. There is no other shell, network, or `gh`, so the reviewer cannot look up the
-revert. Each pillar prompt is prefixed with the shared `_contract.md`.
+revert. Each pillar run gets the shared `_contract.md` as its system prompt, as a review sends it.
 
 ### The guard step
 

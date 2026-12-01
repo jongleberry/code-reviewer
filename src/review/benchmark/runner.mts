@@ -55,6 +55,8 @@ export function buildPillarPrompt(
 export type PillarRun = {
   pillar: Pillar
   pillarPrompt: string
+  /** The pillar contract, sent as the system prompt as a review sends it; absent without one. */
+  system?: string
   model: string
   maxTurns: number
   /** False for control runs: no Skill tool, so no installed rule skills. */
@@ -96,6 +98,7 @@ export async function runPillar(
   const result = await runFixedModel(
     {
       prompt,
+      ...(run.system === undefined ? {} : { system: run.system }),
       label: 'Pillar run',
       model: run.model,
       maxTurns: run.maxTurns,

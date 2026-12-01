@@ -32,6 +32,13 @@ describe('claudeArgs', () => {
     expect(JSON.parse(value(args, '--json-schema') as string)).toEqual(SCHEMA)
   })
 
+  it('appends a system prompt only when the run has one', () => {
+    expect(args).not.toContain('--append-system-prompt')
+    const withSystem = claudeArgs(run({ system: 'SYSTEM' }))
+    expect(value(withSystem, '--append-system-prompt')).toBe('SYSTEM')
+    expect(withSystem[1]).toBe('P')
+  })
+
   it('skips MCP servers, reads user settings only, and sets the effort', () => {
     expect(args).toContain('--strict-mcp-config')
     expect(value(args, '--setting-sources')).toBe('user')

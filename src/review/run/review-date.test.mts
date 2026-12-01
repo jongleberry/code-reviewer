@@ -25,7 +25,6 @@ describe('reviewDateLine', () => {
 
   it('goes into the pillar and verifier prompts from the injected clock', () => {
     const pillar = buildPillarRunPrompt({
-      contract: 'C',
       pillarText: 'P',
       run: RUN,
       skills: [],
@@ -41,7 +40,7 @@ describe('reviewDateLine', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-27T23:59:59Z'))
     try {
-      const pillar = buildPillarRunPrompt({ contract: 'C', pillarText: 'P', run: RUN, skills: [] })
+      const pillar = buildPillarRunPrompt({ pillarText: 'P', run: RUN, skills: [] })
       expect(pillar).toContain('Review date (UTC): 2026-11-27.')
       expect(buildVerifierRunPrompt(VERIFIER)).toContain('Review date (UTC): 2026-11-27.')
     } finally {

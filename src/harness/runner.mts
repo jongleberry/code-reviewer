@@ -75,7 +75,13 @@ export type StepRequest = Omit<HarnessRun, 'model'> & { analysis?: StepAnalysis 
  */
 function forAdapter(request: StepRequest, adapter: Harness, candidate: Candidate): HarnessRun {
   const { model, readsOutsideCheckout: reads } = candidate
-  const { analysis, ...rest } = request
+  const { analysis, system, ...unsystemed } = request
+  const rest: Omit<HarnessRun, 'model'> =
+    system === undefined
+      ? unsystemed
+      : adapter.takesSystem === true
+        ? { ...unsystemed, system }
+        : { ...unsystemed, prompt: `${system}\n\n${unsystemed.prompt}` }
   const plain: HarnessRun = {
     ...rest,
     model,

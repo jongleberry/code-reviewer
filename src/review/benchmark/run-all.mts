@@ -69,9 +69,7 @@ export async function runAll(
   const contractPath = join(options.prompts, '_contract.md')
   const contract = deps.exists(contractPath) ? deps.readFile(contractPath).trim() : ''
   const tasks = pillars.flatMap((pillar) => {
-    const pillarPrompt = [contract, deps.readFile(join(options.prompts, `${pillar}.md`))]
-      .filter((part) => part.length > 0)
-      .join('\n\n')
+    const pillarPrompt = deps.readFile(join(options.prompts, `${pillar}.md`))
     return benchCases(cases, pillar, options.loadsOnly).map((item) => ({
       pillar,
       pillarPrompt,
@@ -103,6 +101,7 @@ export async function runAll(
       const run = {
         pillar,
         pillarPrompt,
+        ...(contract === '' ? {} : { system: contract }),
         model,
         maxTurns,
         skills: !options.noRules,

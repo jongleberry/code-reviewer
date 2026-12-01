@@ -92,6 +92,11 @@ export function skillInstruction(skills: readonly string[]): string[] {
       ]
 }
 
+/** The system prompt of every pillar-shaped step: the contract, identical for all of them. */
+export function pillarSystem(contract: string): string {
+  return contract.trim()
+}
+
 /** The prompt paragraph for the mechanically built context file; empty when there is none. */
 export function contextLines(contextFile: string | undefined, excerpts?: ExcerptsMode): string[] {
   return contextFile === undefined
@@ -102,7 +107,6 @@ export function contextLines(contextFile: string | undefined, excerpts?: Excerpt
 }
 
 export type PillarPromptInput = {
-  contract: string
   pillarText: string
   run: RunDir
   skills: readonly string[]
@@ -114,10 +118,13 @@ export type PillarPromptInput = {
   now?: Date | undefined
 }
 
-/** The contract, the pillar file, a run section with absolute paths, then the skill instruction. */
+/**
+ * The pillar file, a run section with absolute paths, then the skill instruction. The contract
+ * every pillar shares is not here: callers send it as `StepRequest.system` (`pillarSystem`), so the
+ * prompt cache can reuse it across pillars whose prompts differ.
+ */
 export function buildPillarRunPrompt(input: PillarPromptInput): string {
   return [
-    input.contract.trim(),
     input.pillarText.trim(),
     '## This run',
     'The working directory is a checkout of the pull request head. The run directory files:',

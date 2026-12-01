@@ -215,7 +215,7 @@ describe('runReviewBenchCli runs', () => {
     }
   })
 
-  it('prefixes each pillar prompt with the shared contract when present', async () => {
+  it('sends the shared contract as the system prompt, as a review does, when present', async () => {
     stdoutSpy()
     const h = harness({
       'cases.json': JSON.stringify(CASES),
@@ -223,8 +223,9 @@ describe('runReviewBenchCli runs', () => {
       'prompts/security.md': 'Security prompt',
     })
     await runReviewBenchCli(BASE, h.deps)
-    const prompt = h.execCalls[0]?.args[1] ?? ''
-    expect(prompt.startsWith('Shared contract\n\nSecurity prompt')).toBe(true)
+    const args = h.execCalls[0]?.args ?? []
+    expect(args[args.indexOf('--append-system-prompt') + 1]).toBe('Shared contract')
+    expect(args[1]).toMatch(/^Security prompt/)
   })
 
   it('records run failures as errors and keeps going', async () => {

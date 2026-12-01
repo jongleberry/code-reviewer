@@ -6,6 +6,7 @@ import {
   forcedSkills,
   runFileLines,
   skillInstruction,
+  pillarSystem,
 } from './pillar-prompt.mts'
 import { reviewDateLine } from './review-date.mts'
 
@@ -30,11 +31,11 @@ describe('runFileLines', () => {
 })
 
 describe('buildPillarRunPrompt', () => {
-  const input = { contract: ' CONTRACT ', pillarText: ' PILLAR ', run: RUN }
+  const input = { pillarText: ' PILLAR ', run: RUN }
 
-  it('orders the contract, the pillar, the run section, and ends with the skill instruction', () => {
+  it('orders the pillar, the run section, and ends with the skill instruction, with no contract', () => {
     const prompt = buildPillarRunPrompt({ ...input, skills: ['skills:a', 'skills:b'] })
-    expect(prompt.startsWith('CONTRACT\n\nPILLAR\n\n## This run')).toBe(true)
+    expect(prompt.startsWith('PILLAR\n\n## This run')).toBe(true)
     expect(
       prompt.endsWith(
         'Before reading any file, call the Skill tool once for each of these skills, all in your first turn: skills:a, skills:b. They were selected for the files this pull request changes, so load every one, including any that looks unrelated to this pillar.',
@@ -67,7 +68,7 @@ describe('buildPillarRunPrompt', () => {
 })
 
 describe('the stack block in a pillar prompt', () => {
-  const input = { contract: 'CONTRACT', pillarText: 'PILLAR', skills: [] }
+  const input = { pillarText: 'PILLAR', skills: [] }
   const STACK = {
     members: [
       { number: 1, title: 'Base', headRef: 'a', baseRef: 'main', headSha: 's' },
@@ -88,7 +89,6 @@ describe('the stack block in a pillar prompt', () => {
 
   it('leaves the prompt of a flat pull request exactly as it was', () => {
     const expected = [
-      'CONTRACT',
       'PILLAR',
       '## This run',
       'The working directory is a checkout of the pull request head. The run directory files:',
@@ -122,5 +122,11 @@ describe('forcedSkills', () => {
 
   it('forces them on every pillar when asked, as the bench comparison arm does', () => {
     expect(forcedSkills('security', ['s:a'], true)).toEqual(['s:a'])
+  })
+})
+
+describe('pillarSystem', () => {
+  it('is the contract, trimmed', () => {
+    expect(pillarSystem(' CONTRACT \n')).toBe('CONTRACT')
   })
 })

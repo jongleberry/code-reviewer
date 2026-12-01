@@ -2,15 +2,15 @@ import type { ExtraPillarConfig } from '../rules/pillars-parse.mts'
 import { buildPillarRunPrompt, type PillarPromptInput } from './pillar-prompt.mts'
 
 /**
- * The prompt of a configured pillar. A `run` command is the whole prompt, followed by the output
- * contract. Instructions go where a built-in pillar file does, behind the trigger when the pillar
+ * The prompt of a configured pillar. A `run` command is the whole prompt; the output contract
+ * reaches it as the step's system prompt. Instructions go where a built-in pillar file does, behind the trigger when the pillar
  * has one: the pillar itself decides whether it applies, so the trigger costs no extra model call.
  */
 export function buildExtraPillarPrompt(
   extra: ExtraPillarConfig,
   input: Omit<PillarPromptInput, 'pillarText'>,
 ): string {
-  if ('run' in extra.source) return [extra.source.run, input.contract.trim()].join('\n\n')
+  if ('run' in extra.source) return extra.source.run
   const trigger =
     extra.when === undefined
       ? []
