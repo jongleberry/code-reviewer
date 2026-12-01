@@ -2,7 +2,7 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
-## 2026-12-01 (prompt placement change, cache measurement, no recall run): the pillar contract moves from the user prompt to the system prompt
+## 2026-12-01 (prompt placement change, cache measurement, partial recall check): the pillar contract moves from the user prompt to the system prompt
 
 Every Claude pillar-shaped step (the pillars, the guard step, the focus step, a configured pillar) now sends `_contract.md` with
 `--append-system-prompt` instead of as the first text of the `-p` prompt, and `bench` does the same. The text of the contract and

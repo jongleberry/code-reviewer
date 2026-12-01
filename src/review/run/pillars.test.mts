@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
+import { resolveModelPlan } from '../models.mts'
 import { runPillars, type PillarsInput } from './pillars.mts'
 
 const dirs: string[] = []
@@ -287,6 +288,34 @@ describe('runPillars staggering', () => {
       await vi.advanceTimersByTimeAsync(1)
       await done
       expect(started.toSorted()).toEqual(['design', 'history', 'rules', 'security'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('groups by the model a --model override resolves to, not the planned one', async () => {
+    vi.useFakeTimers()
+    try {
+      const started: string[] = []
+      const exec = vi.fn(async (_command: string, args: string[]) => {
+        started.push(/PILLAR (\w+)/.exec(args[1] as string)?.[1] as string)
+        return answer([])
+      })
+      const plan = resolveModelPlan(undefined, {
+        'pillar.rules': [{ harness: 'claude', model: 'opus' }],
+      })
+      const { input } = setup(exec, {
+        pillars: [planned[0], planned[2]] as PillarsInput['pillars'],
+        jobs: 4,
+        staggerMs: 3000,
+        models: { plan },
+      })
+      const done = runPillars(input)
+      await vi.advanceTimersByTimeAsync(0)
+      // Both are planned on sonnet, but rules resolves to opus, so design has no leader to wait for.
+      expect(started.toSorted()).toEqual(['design', 'rules'])
+      await vi.advanceTimersByTimeAsync(3000)
+      await done
     } finally {
       vi.useRealTimers()
     }

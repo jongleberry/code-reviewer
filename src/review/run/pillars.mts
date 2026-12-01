@@ -5,7 +5,13 @@ import type { StepAnalysis, StepRequest } from '../../harness/runner.mts'
 import { EFFORT } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
-import { stepKeys, tierOfPlanned, type StepModels } from '../models.mts'
+import {
+  DEFAULT_STEP_MODELS,
+  candidatesFor,
+  stepKeys,
+  tierOfPlanned,
+  type StepModels,
+} from '../models.mts'
 import type { Model } from '../plan.mts'
 import { WEB_PILLARS, pillarCapabilities } from './pillar-capabilities.mts'
 import type { ExtraPillarConfig } from '../rules/pillars-parse.mts'
@@ -60,12 +66,20 @@ function webOf(input: PillarsInput, pillar: Pillar): WebReferences | undefined {
   return WEB_PILLARS.includes(pillar) ? input.web : undefined
 }
 
-/** What a pillar's tool grant is, one string: its request shares a prompt-cache prefix only with an equal one. */
-function prefixKey(
-  input: PillarsInput,
-  { pillar, model }: { pillar: Pillar; model: Model },
-): string {
-  return `${model}:${JSON.stringify(pillarCapabilities(pillar, true, referenceDomains(webOf(input, pillar))))}`
+/**
+ * The harness and model a pillar's first attempt runs on, resolved as `runOne` does: a `--model`
+ * or config override wins over the planned model.
+ */
+function firstCandidate(input: PillarsInput, { pillar, model }: { pillar: Pillar; model: Model }) {
+  const plan = (input.models ?? DEFAULT_STEP_MODELS).plan
+  return candidatesFor(plan, stepKeys(`pillar.${pillar}`), tierOfPlanned(model))[0]
+}
+
+/** What a pillar's request starts with, one string: it shares a prompt-cache prefix only with an equal one. */
+function prefixKey(input: PillarsInput, entry: { pillar: Pillar; model: Model }): string {
+  const { pillar } = entry
+  const first = firstCandidate(input, entry)
+  return `${first?.harness}:${first?.model}:${JSON.stringify(pillarCapabilities(pillar, true, referenceDomains(webOf(input, pillar))))}`
 }
 
 async function runOne(
