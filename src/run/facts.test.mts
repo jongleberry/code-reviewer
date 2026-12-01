@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { changeFacts, runFacts } from './facts.mts'
 import { DEFAULT_RUN } from '../review/rules/run-parse.mts'
-import { holdRules } from './hold.mts'
+import { holdDecision } from './hold.mts'
 import { stageRun, type RunOverrides } from './fixture-run.mts'
 
 const dirs: string[] = []
@@ -127,7 +127,7 @@ describe('changeFacts', () => {
     const edits = (n: number) =>
       Array.from({ length: n }, (_, i) => ({ path: `e${i}.ts`, lines: 1 }))
     const held = (list: typeof renames) =>
-      holdRules(
+      holdDecision(
         {
           ...changeFacts(list, 'octocat'),
           questions: 0,
@@ -138,7 +138,7 @@ describe('changeFacts', () => {
           tooLong: [],
         },
         DEFAULT_RUN,
-      ).map((h) => h.rule)
+      ).held.map((h) => h.rule)
     expect(held([...renames, ...edits(90)])).toEqual(['large-change'])
     expect(held([...renames, ...edits(50)])).toEqual([])
   })

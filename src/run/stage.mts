@@ -1,4 +1,3 @@
-import { mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { reviewCommand } from '../cli/command-review.mts'
@@ -11,6 +10,7 @@ import { holdAtCeiling } from './ceiling-hold.mts'
 import { failedLine, reviewFields } from './stage-fields.mts'
 import { release, postText, worthALook, writeExplain } from './finish.mts'
 import { decide, recordHeld } from './decide.mts'
+import { resetRunDir } from './released.mts'
 import { RUN_EXIT, runLine, type RunLine } from './output.mts'
 import { requestedPoints } from './request-focus.mts'
 import type { Preflight, RunFlags } from './preflight.mts'
@@ -140,8 +140,7 @@ export async function reviewStage(stage: Stage): Promise<RunLine> {
   const { deps, flags, pre, tree, signal } = stage
   const { pull } = flags
   const out = runDirFor(deps, pull.repo, pull.pr, pre.headSha)
-  rmSync(out, { recursive: true, force: true })
-  mkdirSync(out, { recursive: true })
+  resetRunDir(out)
   const { names, labels } = pre
   const { focus, problems: requestProblems } = await requestedPoints(deps, pull, pre, flags.focus)
   const base = { ...stage.base, runDir: out }

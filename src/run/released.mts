@@ -1,3 +1,4 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { HoldRule } from '../review/rules/run-parse.mts'
@@ -28,6 +29,18 @@ export const HELD_FILE = 'held.json'
 
 /** What `held.json` holds: the rules the run held for and the size of its change. */
 export type HeldRecord = { rules: string[]; files: number; lines: number }
+
+/**
+ * Empties and recreates a run directory for a new run, keeping `held.json`: a `--force` re-run of
+ * a head whose hold a person released must not erase the record that release depends on.
+ */
+export function resetRunDir(out: string): void {
+  const file = join(out, HELD_FILE)
+  const kept = existsSync(file) ? readFileSync(file) : undefined
+  rmSync(out, { recursive: true, force: true })
+  mkdirSync(out, { recursive: true })
+  if (kept !== undefined) writeFileSync(file, kept)
+}
 
 /**
  * The rules this machine's earlier held runs of the pull request had released: a run whose

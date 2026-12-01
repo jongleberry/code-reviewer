@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createTrackerIo } from '../tracker/io.mts'
 import { appendRow } from '../tracker/store.mts'
 import type { TrackerIo, TrackerRow } from '../tracker/types.mts'
-import { HELD_FILE, readReleased, type HeldRecord } from './released.mts'
+import { HELD_FILE, readReleased, resetRunDir, type HeldRecord } from './released.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -94,5 +94,25 @@ describe('readReleased', () => {
     heldRun(io, 'bbbb', { rules: ['large-change'], files: 900, lines: 5 }, DAY2)
     heldRun(io, 'aaaa', { rules: ['large-change'], files: 669, lines: 5 }, DAY1)
     expect(readReleased(io, 'acme/widgets', 4)['large-change']?.head).toBe('bbbb')
+  })
+})
+
+describe('resetRunDir', () => {
+  it('empties the run directory but keeps held.json, so a forced re-run keeps the release', () => {
+    const io = tracker()
+    const record = { rules: ['large-change'], files: 669, lines: 5 }
+    heldRun(io, 'aaaa', record, DAY1)
+    const runDir = join(io.dir, 'runs', 'acme', '4-aaaa')
+    writeFileSync(join(runDir, 'review.json'), '{}')
+    resetRunDir(runDir)
+    expect(existsSync(join(runDir, 'review.json'))).toBe(false)
+    expect(JSON.parse(readFileSync(join(runDir, HELD_FILE), 'utf8'))).toEqual(record)
+    expect(readReleased(io, 'acme/widgets', 4)['large-change']?.head).toBe('aaaa')
+  })
+
+  it('creates a missing run directory', () => {
+    const runDir = join(tracker().dir, 'runs', 'acme', '4-new')
+    resetRunDir(runDir)
+    expect(existsSync(runDir)).toBe(true)
   })
 })

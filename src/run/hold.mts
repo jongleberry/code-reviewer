@@ -37,17 +37,9 @@ function grewPast(facts: HoldFacts, size: { files: number; lines: number }, regr
   return facts.files > size.files * regrowth || facts.lines > size.lines * regrowth
 }
 
-/** The enabled rules that match, in a fixed order. An empty list means the review may be posted. */
-export function holdRules(
-  facts: HoldFacts,
-  settings: RunSettings,
-  released: Released = {},
-): Held[] {
-  return holdDecision(facts, settings, released).held
-}
-
 /**
- * `holdRules`, minus the rules a person released on this pull request (`released`, read from this
+ * The enabled rules that match, in a fixed order (an empty `held` means the review may be posted),
+ * minus the rules a person released on this pull request (`released`, read from this
  * machine's own records). A released `large-change` holds again only past `regrowth` times the
  * released size; a cut-short diff counts as no size, so a released one stays released.
  */

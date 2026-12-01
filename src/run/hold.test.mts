@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_RUN } from '../review/rules/run-parse.mts'
-import { holdDecision, holdRules, type HoldFacts } from './hold.mts'
+import { holdDecision, type HoldFacts } from './hold.mts'
 import type { Released } from './released.mts'
 
 const CLEAN: HoldFacts = {
@@ -17,11 +17,11 @@ const CLEAN: HoldFacts = {
 }
 
 const names = (facts: Partial<HoldFacts>, settings = DEFAULT_RUN) =>
-  holdRules({ ...CLEAN, ...facts }, settings).map((held) => held.rule)
+  holdDecision({ ...CLEAN, ...facts }, settings).held.map((held) => held.rule)
 
-describe('holdRules', () => {
+describe('holdDecision', () => {
   it('holds nothing for a small, clean review under the App', () => {
-    expect(holdRules(CLEAN, DEFAULT_RUN)).toEqual([])
+    expect(holdDecision(CLEAN, DEFAULT_RUN).held).toEqual([])
   })
 
   it('holds on an open question', () => {
@@ -31,7 +31,7 @@ describe('holdRules', () => {
   it('holds on a flag, naming each kind once, and not without one', () => {
     expect(names({ flags: [] })).toEqual([])
     expect(
-      holdRules({ ...CLEAN, flags: ['irreversible', 'design', 'design'] }, DEFAULT_RUN),
+      holdDecision({ ...CLEAN, flags: ['irreversible', 'design', 'design'] }, DEFAULT_RUN).held,
     ).toEqual([{ rule: 'flagged', why: '3 flag(s): irreversible, design' }])
   })
 
@@ -52,13 +52,13 @@ describe('holdRules', () => {
   })
 
   it('holds a change that was cut short, however small', () => {
-    const held = holdRules({ ...CLEAN, truncated: ['diff skipped'] }, DEFAULT_RUN)
+    const held = holdDecision({ ...CLEAN, truncated: ['diff skipped'] }, DEFAULT_RUN).held
     expect(held).toEqual([{ rule: 'large-change', why: 'cut short: diff skipped' }])
   })
 
   it('holds on risky paths and names at most five, then how many more', () => {
     const riskyPaths = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => `${name}/auth.ts`)
-    const [held] = holdRules({ ...CLEAN, riskyPaths }, DEFAULT_RUN)
+    const [held] = holdDecision({ ...CLEAN, riskyPaths }, DEFAULT_RUN).held
     expect(held).toEqual({
       rule: 'risky-change',
       why: 'touches a/auth.ts, b/auth.ts, c/auth.ts, d/auth.ts, e/auth.ts and 2 more',
@@ -66,7 +66,7 @@ describe('holdRules', () => {
   })
 
   it('names every path when there are five or fewer', () => {
-    expect(holdRules({ ...CLEAN, riskyPaths: ['a/auth.ts'] }, DEFAULT_RUN)[0]?.why).toBe(
+    expect(holdDecision({ ...CLEAN, riskyPaths: ['a/auth.ts'] }, DEFAULT_RUN).held[0]?.why).toBe(
       'touches a/auth.ts',
     )
   })
@@ -123,13 +123,13 @@ describe('holdRules', () => {
     it('uses the configured regrowth factor', () => {
       const settings = { ...DEFAULT_RUN, largeChange: { ...DEFAULT_RUN.largeChange, regrowth: 2 } }
       const facts = { ...big, files: 1100 }
-      expect(holdRules(facts, settings, { 'large-change': at })).toEqual([])
+      expect(holdDecision(facts, settings, { 'large-change': at }).held).toEqual([])
     })
 
     it('keeps a cut-short hold released, as a rule with no size', () => {
       const facts = { ...CLEAN, truncated: ['diff skipped'] }
       const released = { 'large-change': { head, files: 10, lines: 10 } }
-      expect(holdRules(facts, DEFAULT_RUN, released)).toEqual([])
+      expect(holdDecision(facts, DEFAULT_RUN, released).held).toEqual([])
     })
 
     it('keeps a released risky-change, not-app-identity and text-too-long released', () => {
@@ -165,7 +165,7 @@ describe('holdRules', () => {
     it('never carries unclear-intent, flagged or partial-failure, even if handed one', () => {
       const wrong = { 'unclear-intent': at, flagged: at, 'partial-failure': at } as Released
       const facts = { ...CLEAN, questions: 1, flags: ['design'], partial: ['pillar x failed'] }
-      expect(holdRules(facts, DEFAULT_RUN, wrong).map((held) => held.rule)).toEqual([
+      expect(holdDecision(facts, DEFAULT_RUN, wrong).held.map((held) => held.rule)).toEqual([
         'unclear-intent',
         'flagged',
         'partial-failure',
