@@ -23,7 +23,7 @@ selection cost $54.82 (judge calls not counted). See [HISTORY.md](HISTORY.md) fo
 
 **Still stale** (not re-measured since the changes listed in [HISTORY.md](HISTORY.md)): the mined-case table and the
 notes under it (the pillar contract, the correctness, design, security and congruence prompt lines of #225 classes 1 to 3, the output schemas, the verifier prompt (which also carries the review date in UTC, as every pillar prompt does), the congruence pillar, the verifier's
-step 2 (and its `fix` text, which now must obey the repository's policies, 2026-11-30), the skip of CI-detectable defects and the mined snapshots changed since 2026-11-16); the review-round cases;
+step 2 (and its `fix` text, which now must obey the repository's policies, 2026-11-30, and whose `prevent` line recommends a lint rule for a mechanical pattern, 2026-11-30), the skip of CI-detectable defects and the mined snapshots changed since 2026-11-16); the review-round cases;
 `links-declared-api-payload` and the `lock-scope-*` positives; the verifier row on mined cases; the six mined
 misses of 2026-11-26 and 2026-11-27 (measured before #233); `vouchington-6282` and `vouchington-6254`; the negative
 congruence twins (`bench-verifier` skips a case with no pillar result and no expected finding); and every mined

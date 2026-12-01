@@ -17,10 +17,11 @@ export function buildReviewInput(parts: {
   questions: Question[]
   run: RunDir
   dependencies: Dependency[]
-  /** The answers of the focus step; absent when no points were supplied. */
-  focus?: FocusAnswer[] | undefined
+  /** Informational parts: the focus step's answers, and the repository's static checks by tool name from `prepare`. Each is absent or empty when there is none. */
+  extras?: { focus?: FocusAnswer[] | undefined; checks?: readonly string[] | undefined }
 }): ReviewInput {
-  const { effort, output, skipped, findings, questions, run, dependencies, focus } = parts
+  const { effort, output, skipped, findings, questions, run, dependencies, extras } = parts
+  const { focus, checks } = extras ?? {}
   return {
     reviewId: randomUUID(),
     effort,
@@ -40,5 +41,6 @@ export function buildReviewInput(parts: {
       ? {}
       : { answers: output.answers }),
     ...(focus === undefined || focus.length === 0 ? {} : { focus }),
+    ...(checks === undefined || checks.length === 0 ? {} : { checks: [...checks] }),
   }
 }

@@ -3,6 +3,7 @@ import { DEPENDENCY_KINDS, DEPENDENCY_STATES, type Dependency } from './dependen
 import { readImpact, type Impact } from './impact.mts'
 import { FLAG_KINDS, type Flag } from './flag.mts'
 import { REVIEW_ID_RE } from './markers.mts'
+import { parseRaisedBy } from './raised-by.mts'
 import { isRecord, oneOf, ReviewError, text, type Finding } from './finding.mts'
 
 type Json = Record<string, unknown>
@@ -17,6 +18,28 @@ export function parseReviewId(raw: unknown): { reviewId?: string } {
     throw new ReviewError('reviewId must be 8 to 64 letters, digits, "-" or "_".')
   }
   return { reviewId: raw }
+}
+
+/** The optional credit to another reviewer's open thread, validated. */
+export function parseCredit(record: Json, where: string): Pick<Finding, 'raisedBy'> {
+  const raisedBy = parseRaisedBy(record, where)
+  return raisedBy === undefined ? {} : { raisedBy }
+}
+
+const MAX_CHECKS = 20
+const MAX_CHECK_CHARS = 40
+
+/** The static checks the repository runs that the reviewer did not read: tool names, bounded, absent when none. */
+export function parseChecks(raw: unknown): { checks?: string[] } {
+  if (raw === undefined) return {}
+  if (!Array.isArray(raw)) throw new ReviewError('checks must be an array.')
+  const checks = raw.slice(0, MAX_CHECKS).map((entry: unknown, index) => {
+    if (typeof entry !== 'string' || entry.trim().length === 0) {
+      throw new ReviewError(`checks[${index}] must be a non-empty string.`)
+    }
+    return entry.trim().slice(0, MAX_CHECK_CHARS)
+  })
+  return checks.length === 0 ? {} : { checks }
 }
 
 /** The informational notes of a `review.json`: bounded, trimmed, never empty strings. */

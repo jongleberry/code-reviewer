@@ -2,6 +2,52 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-30 (prompt, input and grader change, case added, measured): name the repository's static checks, and recommend a lint rule for a mechanical pattern
+
+vouchington/vouchington#6972: the reviewer approved six bare `test.beforeAll` hooks that break an ast-grep rule
+(`ast-grep-rules/playwright-all-hook-inline-guard.yml`, listed in `sgconfig.yml` `ruleDirs`), and CI rejected them. Not reporting
+what CI's ast-grep catches is by design, but neither the reviewer nor the loop knew that rule set existed, so a person relaying
+the review said it had "checked the rules" after reading only `.no-mistakes/rules/policies.yml`. Owner direction: do not stage or
+parse the lint rules (nothing repository-specific); name the checks a repository has, and add a general guideline to recommend
+adding a lint rule.
+
+- **Input.** `rules/INDEX.md` gains a "Static checks this repository runs" section: one line per root config file found by name
+  at the base ref (ast-grep `sgconfig.yml`, oxlint, ESLint, Biome, Prettier and the other tools in `static-checks.mts`), and a
+  note that the reviewer has not read their rules and does not report what they catch. No config is read. The section is part of
+  `INDEX.md`, so the staged rules digest changes for every repository that has such a file (reused evidence is invalidated once).
+  The `repository-checks` context section, which the pillars read, now lists `sgconfig.yml` and `sgconfig.yaml` too, from the
+  same detector. `prepare` reports `rules.checks` (tool names); the posted review gains one line after the skipped pillars,
+  "Repository checks the reviewer did not read: ast-grep, oxlint."; `review.json` gains `checks`. None of these changes the verdict. Unit tests: `static-checks.test.mts`, `stage-checks.test.mts`, `render.test.mts`,
+  `finding.test.mts`, `review-checks.test.mts`, `repository-checks.test.mts` (fixtures under `src/review/rules/fixtures/checks/`).
+- **Prompt, verbatim.** `_contract.md`, under `prevent` (the pillars and the verifier both read it; the `prevent` line is posted
+  in the same collapsed block as `fix`): "When the class is a code pattern that a linter or an AST rule could match on every future
+  change, `prevent` recommends adding such a rule (an oxlint or ESLint rule, an ast-grep rule), in the tool that `rules/INDEX.md`
+  lists under "Static checks this repository runs" when it lists one. Those rules are not staged: do not say what they already
+  catch." The Inputs bullet for `rules/INDEX.md` also names the new section.
+- **Grader (contract change).** `bench-verifier` had no required text. A case may now list `requiredFixText` (literal strings);
+  an attempt passes when any final finding's `fix`, `suggestion` or `prevent` contains one, a case-insensitive substring check
+  decided by code with no judge. The score gains `requiredFix` (`passed` and the matches), the summary gains `requiredFix` and
+  `requiredFixPassed`, and `summary.md` gains "Fixes with the required text: N of M cases". A case with no `requiredFixText`
+  scores exactly as before, so no earlier row changes. Unit tests: `required-fix-text.test.mts`, `verifier-score.test.mts`,
+  `cases.test.mts`.
+- **Case.** `correctness-fix-recommends-lint-rule` in `synthetic.json` (positive, correctness, `high`; synthetic): `notifyAll`
+  swaps a `for...of` loop for `reminders.forEach(async ...)`, so it returns before any send finishes. The fixture has a root
+  `.oxlintrc.json`, and `planted-findings/raw/correctness/` holds the correctness pillar's finding with a fix that names no lint
+  rule. It passes when a final `fix`, `suggestion` or `prevent` contains `oxlint`, the tool the fixture's `.oxlintrc.json` shows. The first strings ("lint rule", "linter", "oxlint", "ESLint", "ast-grep", "AST rule") did not discriminate (below), so the case checks the guideline's real addition: a recommendation that fits the repo's tool.
+- **Results** (`correctness-fix-recommends-lint-rule`, Sonnet verifier, Opus judge and checker, 3 attempts per arm; control is `main`'s prompts): with the first, generic strings, control 3 of 3 and new 3 of 3 (not discriminating, since `main`'s `prevent` already recommends "a lint rule", hence the change). With `["oxlint"]`, control 1 of 3 and new 3 of 3. Label recall and severity agreement were 100% in every attempt. Verifier cost about $0.15 per attempt, about $0.90 total (judge calls not counted). Sample new-arm line: "An oxlint rule (for example a no-misused-promises style check) that flags an async callback passed to `forEach`". Limits: one synthetic case, three attempts per arm.
+- **Running it** (new prompt, 3 attempts, one `--out` per attempt; the control is `origin/main`'s `skills/review/references` as `--prompts`):
+
+  ```
+  pnpm exec code-reviewer bench-verifier --cases benchmarks/review/synthetic.json --case correctness-fix-recommends-lint-rule \
+    --findings-from <scratch copy of benchmarks/review/planted-findings> --prompts skills/review/references \
+    --out <dir per attempt> --model sonnet --judge opus --checker opus
+  ```
+
+**Not comparable:** every verifier and pillar row that ran with the earlier contract, and every benchmark snapshot whose base
+holds a root static-check config (`sgconfig.yml`, `.oxlintrc.json`, `eslint.config.*`, ...): its `INDEX.md`, staged rules
+digest and cache key change. No fixture in `fixtures/` other than `correctness-fix-recommends-lint-rule` has one, so no other cached fixture
+snapshot changes.
+
 ## 2026-11-30 (prompt, input and grader change, case added, measured): a fix must obey the repository's policies, and its `.no-mistakes/rules` files are staged
 
 vouchington/vouchington#6941, review at `587cf999`: a `[medium]` on `blocklist-bloom-add.test.mts:81` carried the fix "Poll for the

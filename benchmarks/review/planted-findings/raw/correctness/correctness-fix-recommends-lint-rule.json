@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "forEach with an async callback returns before any reminder is sent",
+      "body": "`reminders.forEach(async ...)` does not wait for the callbacks: `forEach` ignores the promises they return, so `notifyAll` reaches `return sent` while every `send` is still pending and returns 0. A `send` that rejects becomes an unhandled rejection that nothing awaits.",
+      "path": "src/notify.mts",
+      "line": 12,
+      "side": "RIGHT",
+      "startLine": 9,
+      "fix": "Loop with `for (const reminder of reminders) { await send(reminder); sent += 1 }` as the base did, or await `Promise.all(reminders.map(...))` when the sends may run together."
+    }
+  ]
+}

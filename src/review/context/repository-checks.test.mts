@@ -30,13 +30,14 @@ describe('repositoryChecks', () => {
     const section = await repositoryChecks.build(
       input,
       deps(
-        ['.no-mistakes.yml', '.oxlintrc.json', 'AGENTS.md', 'README.md', 'src'],
+        ['.no-mistakes.yml', '.oxlintrc.json', 'sgconfig.yml', 'AGENTS.md', 'README.md', 'src'],
         ['.github/workflows/ci.yml'],
       ),
     )
     expect(section!.title).toBe('Repository checks')
     expect(section!.body).toContain('- `.no-mistakes.yml`')
     expect(section!.body).toContain('- `.oxlintrc.json`')
+    expect(section!.body).toContain('- `sgconfig.yml`')
     expect(section!.body).toContain('- `.github/workflows/ci.yml`')
     expect(section!.body).not.toContain('AGENTS.md')
     expect(section!.body).not.toContain('README')

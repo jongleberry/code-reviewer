@@ -203,6 +203,17 @@ describe('renderHeader', () => {
     expect(out.indexOf('**Notes**')).toBeLessThan(out.indexOf('Skipped pillars'))
   })
 
+  it('names the repository checks in one line after the skipped pillars, and nothing without them', () => {
+    const base = renderHeader(input(), SHA)
+    expect(renderHeader(input({ checks: [] }), SHA)).toBe(base)
+    const out = renderHeader(
+      input({ checks: ['ast-grep', 'oxlint'], skipped: [{ pillar: 'history', reason: 'r' }] }),
+      SHA,
+    )
+    expect(out).toContain('Repository checks the reviewer did not read: ast-grep, oxlint.')
+    expect(out.indexOf('Skipped pillars')).toBeLessThan(out.indexOf('Repository checks'))
+  })
+
   it('uses the singular noun for one finding', () => {
     expect(renderHeader(input({ findings: [f({ severity: 'medium' })] }), SHA)).toContain(
       '1 finding (1 medium)',

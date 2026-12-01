@@ -227,6 +227,23 @@ describe('forbiddenFixText', () => {
   })
 })
 
+describe('requiredFixText', () => {
+  it('is kept when listed and absent otherwise', () => {
+    const [listed, plain] = parseEvalCases([
+      positive({ requiredFixText: ['lint rule'] }),
+      positive({ id: 'p2' }),
+    ])
+    expect(listed?.requiredFixText).toEqual(['lint rule'])
+    expect(plain).not.toHaveProperty('requiredFixText')
+  })
+
+  it('rejects an empty list', () => {
+    expect(message([positive({ requiredFixText: [] })])).toBe(
+      'cases[0]: requiredFixText must be a non-empty array',
+    )
+  })
+})
+
 describe('casesForPillar', () => {
   it('keeps positives for the pillar and every negative', () => {
     const cases = parseEvalCases([

@@ -90,6 +90,23 @@ describe('parseReviewInput', () => {
     expect(parseReviewInput({ notes: ['x'.repeat(900)] }).notes?.[0]).toHaveLength(600)
   })
 
+  it('keeps repository check names, trimmed and bounded, and omits an empty list', () => {
+    expect(parseReviewInput({ checks: [] })).not.toHaveProperty('checks')
+    expect(parseReviewInput({ checks: [' ast-grep ', 'x'.repeat(60)] }).checks).toEqual([
+      'ast-grep',
+      'x'.repeat(40),
+    ])
+    expect(parseReviewInput({ checks: Array.from({ length: 25 }, () => 't') }).checks).toHaveLength(
+      20,
+    )
+  })
+
+  it('rejects checks that are not a list of non-empty strings', () => {
+    expect(failure({ checks: 'x' })).toBe('checks must be an array.')
+    expect(failure({ checks: [' '] })).toBe('checks[0] must be a non-empty string.')
+    expect(failure({ checks: [3] })).toBe('checks[0] must be a non-empty string.')
+  })
+
   it('keeps well-formed dependencies, capped, and omits an empty list', () => {
     const dep = { on: ' #1 ', kind: 'pull', state: 'open', why: ' w ' }
     expect(parseReviewInput({ dependencies: [] })).not.toHaveProperty('dependencies')

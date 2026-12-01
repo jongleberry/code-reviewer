@@ -1,31 +1,11 @@
+import { checkTool } from '../rules/static-checks.mts'
 import type { ContextSection, SectionBuilder } from './types.mts'
-
-/** A root file whose name starts with one of these configures a check the repository runs. */
-const CONFIG_PREFIXES = [
-  '.no-mistakes',
-  '.oxlintrc',
-  '.oxfmtrc',
-  '.eslintrc',
-  'eslint.config.',
-  '.prettierrc',
-  'prettier.config.',
-  'biome.json',
-  'clippy.toml',
-  'rustfmt.toml',
-  '.rustfmt.toml',
-  '.jscpd',
-  '.pre-commit-config',
-  'lefthook',
-  'cspell',
-  '.golangci',
-  'ruff.toml',
-  '.flake8',
-]
 
 const WORKFLOWS = '.github/workflows'
 
+/** A root file that configures a check the repository runs: no-mistakes, or a tool the static-check list names. */
 const isConfig = (name: string): boolean =>
-  CONFIG_PREFIXES.some((prefix) => name.startsWith(prefix))
+  name.startsWith('.no-mistakes') || checkTool(name) !== undefined
 
 /**
  * Where this repository configures the checks CI runs, found by file name at the base ref (a pull

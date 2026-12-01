@@ -1,4 +1,5 @@
 import type { SkillInfo } from './collect.mts'
+import type { StaticCheck } from './static-checks.mts'
 
 /** Staged files of one source; paths are relative to `rules/`. */
 export type Staged = {
@@ -13,6 +14,8 @@ type Linked = { heading: string; label: string; code: string; staged: Staged }
 
 export type IndexInput = {
   repo?: { label: string; staged: Staged }
+  /** The static checks this repository configures at its root, found by file name. */
+  checks?: StaticCheck[]
   deps: Linked[]
   /** Repositories that consume what this change touches; their rules do not govern this diff. */
   consumers: Linked[]
@@ -22,6 +25,9 @@ export type IndexInput = {
 const MAX_DESCRIPTION = 200
 const CONSUMERS_NOTE =
   'These repositories are configured as depending on what this change touches. Check their code for breakage; their rules explain their code and do not govern this diff.'
+
+const CHECKS_NOTE =
+  'The reviewer has not read the rules of these checks and does not report what they catch. Their presence is all it knows; do not take a review as having checked them.'
 
 function truncate(text: string): string {
   return text.length <= MAX_DESCRIPTION ? text : `${text.slice(0, MAX_DESCRIPTION - 3)}...`
@@ -68,6 +74,12 @@ export function renderIndex(input: IndexInput): string {
       `Code: ${dep.code}`,
       ...body(dep.staged),
     ])
+  const checks = section(
+    '## Static checks this repository runs',
+    input.checks === undefined || input.checks.length === 0
+      ? []
+      : [[CHECKS_NOTE, ...input.checks.map((check) => `- ${check.tool}: ${check.path}`)]],
+  )
   const deps = section('## Dependencies', linked(input.deps))
   const consumers = section(
     '## Consumers',
@@ -80,6 +92,7 @@ export function renderIndex(input: IndexInput): string {
     'Paths are relative to this file. Read the instructions that apply; open skills only when their description matches the change.',
     '',
     ...repo,
+    ...checks,
     ...deps,
     ...consumers,
     ...missing,

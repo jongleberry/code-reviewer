@@ -15,13 +15,15 @@ import {
   parseFix,
   parseSuggestion,
   parseNotes,
+  parseChecks,
+  parseCredit,
   parsePrevent,
   parsePreExisting,
   parseAnswers,
 } from './finding-extras.mts'
 import { PILLARS, pillarOf, type Pillar } from './pillar-name.mts'
 import { parseLocation } from './finding-location.mts'
-import { parseRaisedBy, type RaisedBy } from './raised-by.mts'
+import type { RaisedBy } from './raised-by.mts'
 
 export const SEVERITIES = ['blocking', 'high', 'medium', 'low'] as const
 export type Severity = (typeof SEVERITIES)[number]
@@ -78,6 +80,8 @@ export type ReviewInput = {
   answers?: Answer[]
   /** What the step that checks the requester's focus points found for each; informational, never part of the verdict. */
   focus?: FocusAnswer[]
+  /** The static checks (ast-grep, oxlint, ...) the repository runs, by tool name. The reviewer did not read their rules and does not report what they catch. Never part of the verdict. */
+  checks?: string[]
 }
 
 export class ReviewError extends Error {
@@ -107,11 +111,6 @@ export function text(record: Json, field: string, where: string): string {
     throw new ReviewError(`${where}.${field} must be a non-empty string.`)
   }
   return value
-}
-
-function parseCredit(record: Json, where: string): Pick<Finding, 'raisedBy'> {
-  const raisedBy = parseRaisedBy(record, where)
-  return raisedBy === undefined ? {} : { raisedBy }
 }
 
 function parsePillarName(raw: unknown, where: string): Pillar {
@@ -185,6 +184,7 @@ export function parseReviewInput(raw: unknown): ReviewInput {
     ...(flags.length === 0 ? {} : { flags }),
     ...(notes.length === 0 ? {} : { notes }),
     ...(dependencies.length === 0 ? {} : { dependencies }),
+    ...parseChecks(raw.checks),
     ...parseReviewId(raw.reviewId),
     ...parseAdvice(raw),
     ...parseAnswers(raw.answers),
