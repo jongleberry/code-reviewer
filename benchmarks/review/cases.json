@@ -1454,5 +1454,33 @@
       }
     ],
     "expectedReads": ["backend/services/entity-fetch/get.mts"]
+  },
+  {
+    "id": "vouchington-2891-7d4e9a5",
+    "repo": "vouchington/vouchington",
+    "pr": 2891,
+    "title": "test(vitest): enforce effective project timeout admission",
+    "baseSha": "b1ca277c310529612e140f1c2ee815a773bcc872",
+    "headSha": "7d4e9a5814db1a5653f3e4ba8f059101f788a1ed",
+    "kind": "positive",
+    "reason": "Mined from a review that missed two things in a merged pull request (merged 2026-10-15 as 89ab644282; measured in vouchington/vouchington#7014). #2891 adds `ci/check-effective-vitest-timeouts.mts`, a step of the static-code-analysis job that proves every Vitest project rejects a test timeout over the 30000 ms cap. (1) After one `createVitest` over the root config, which already asserts that each project carries the cap plugin exactly once and that each resolved timeout is in range, the script starts a full Vitest instance per project, one after another, to prove that `testTimeout: 30_001` is rejected. The plugin is installed once at the root (`vitest.config.mts` `plugins: [effectiveTimeoutCap()]`) and inherited by every project, so one probe over the root config proves the same thing, and the loop's cost grows with every project added (45 at the head, 47 later; at 0.57 s each it was 26.7 s of a 30 s run, 88%, and the step took 61 s in CI, the job's second-slowest step; running the probes concurrently gave no speedup). Medium: a recurring CI cost that scales with the repository and has a one-probe alternative, with no wrong result. (2) `checkFiniteTimeoutProfiles` runs twelve generated fixture profiles through real Vitest. They exercise the cap helper and Vitest's own config normalization (CLI overrides, child projects under unused root zeros, reporter overrides, and a `removed-guard-negative` profile that only shows that Vitest admits 30001 ms when the plugin is absent), not this repository's config, which the root pass and the per-project probes already check. At the head the plugin was repo-local (`test-helpers/vitest-effective-timeout-cap.mts`); it moved to vouchington-tooling later (#3539), which runs these profiles in its own tests. The repository's `docs/development/tests.md` R10 says to test the behavior the repository owns, not a dependency's internals, and `ratchet-code:test-authoring` says to assert what the repository owns and to delete a test that re-tests another package; the cap helper's own cases belong in a small-fixture test next to it (R8), not in the CI admission script. Low: about one second of runtime, no wrong result, and at this head the plugin was local, so the claim is that the check tests Vitest and a generic helper, not the config this script exists to prove.",
+    "expected": [
+      {
+        "pillar": "design",
+        "severity": "medium",
+        "path": "ci/check-effective-vitest-timeouts.mts",
+        "lines": [46, 46],
+        "claim": "The script starts a full Vitest instance per project (`for (const project of projects)`, `createVitest({ project: [project], testTimeout: 30_001 })`), one at a time, to prove that the cap rejects 30001 ms. The cap plugin is installed once at the root in `vitest.config.mts` and inherited by every project, and the first pass already asserts each project has the plugin exactly once and a resolved timeout of at most 30000. One probe over the root config proves the same thing, so the loop adds a startup and teardown per project (about 0.57 s each) that grows with every project added; it is most of the script and of a CI step in the static-code-analysis job."
+      },
+      {
+        "pillar": "correctness",
+        "severity": "low",
+        "path": "ci/check-effective-vitest-timeouts.mts",
+        "lines": [78, 78],
+        "claim": "`checkFiniteTimeoutProfiles` runs twelve generated fixture profiles that exercise the cap helper (`effectiveTimeoutCap`) and Vitest's own config handling (the `removed-guard-negative` profile only shows that Vitest admits 30001 ms without the plugin), not this repository's config, which the first pass and the probes already check. That is a test of a dependency rather than of behavior this repository owns (`docs/development/tests.md` R10, and `ratchet-code:test-authoring`); the helper's cases belong in a small-fixture test next to it, not in the CI admission script."
+      }
+    ],
+    "expectedReads": ["vitest.config.mts", "test-helpers/vitest-effective-timeout-controls.mts"],
+    "expectedSkills": ["ratchet-code:test-authoring"]
   }
 ]
