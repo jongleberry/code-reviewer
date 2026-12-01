@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -50,6 +58,16 @@ function breakRelease(fake: Fake) {
 const noTreeLeft = () => expect(readdirSync(join(root, 'tmp'))).toEqual([])
 
 describe('runCommand posting', () => {
+  it('never records a release when it posts on its own, even over a leftover held.json', async () => {
+    const runDir = join(root, 'state', 'runs', 'acme', 'widgets', `4-${HEAD.slice(0, 12)}`)
+    mkdirSync(join(root, 'state', 'runs', 'acme', 'widgets'), { recursive: true })
+    mkdirSync(runDir)
+    writeFileSync(join(runDir, 'held.json'), JSON.stringify({ rules: ['large-change'] }))
+    const { code } = await run(setup())
+    expect(code).toBe(0)
+    expect(existsSync(join(root, 'state', 'released.jsonl'))).toBe(false)
+  })
+
   it('requests, claims, reviews, posts and cleans up, printing one line', async () => {
     const fake = setup()
     const { code, line } = await run(fake)
@@ -210,6 +228,14 @@ describe('runCommand holding', () => {
     const { line } = await run(setup({ files }))
     expect(line.held).toEqual(['large-change', 'risky-change'])
     expect(line.attention.join(' ')).toContain('src/auth/login.ts')
+  })
+
+  it('records what a held run held for, so a later post of it is a release', async () => {
+    const files = [{ path: 'src/auth/login.ts', lines: 2000 }]
+    const { line } = await run(setup({ files }))
+    const record = JSON.parse(readFileSync(join(line.runDir as string, 'held.json'), 'utf8'))
+    expect(record).toEqual({ rules: ['large-change', 'risky-change'], files: 1, lines: 2000 })
+    expect(line.released).toEqual([])
   })
 
   it('does not hold a manifest and a workflow test, and holds a workflow file', async () => {

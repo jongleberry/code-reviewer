@@ -80,7 +80,7 @@ the author's new request, and never removes a hold or a completion, even under `
 ## The JSON line
 
 `repo`, `pr`, `headSha`, `outcome`, `exitCode`, `verdict`, `event` (the posted review event),
-`held` (the rules that matched), `findings` (counts by severity), `questions`, `flags` (the kind of each flag the review raised), `reviewUrl`,
+`held` (the rules that matched), `released` (the rules skipped because a person released them, see [Released holds](#released-holds)), `findings` (counts by severity), `questions`, `flags` (the kind of each flag the review raised), `reviewUrl`,
 `postMerge` (`true` when the pull request had already merged at review time; `false` otherwise), `reviewIds` (the reviews `post` read back, one per part), `approvalCheck` (`upheld`, `changed` or
 `failed`, when the review ran the second check on an approval), `costUsd`, `tokens`, `mode`, `tree` (`worktree` or `clone`), `runDir`, `explainPath`,
 `postCommand`, `attention`, `problems` and `reason`. Fields that do not apply are `null`, or `[]`
@@ -134,6 +134,28 @@ posted by a human, after reading the document at `explainPath`, with the printed
 along with the in-progress one. Running that command again for a review already posted is a no-op
 ([posting](posting.md#read-back)). `run --force` reviews the head again.
 
+### Released holds
+
+A person who posts a held review releases the rules it was held for. Later runs of the same pull
+request on the same machine skip a released `large-change`, `risky-change` or `not-app-identity`;
+every other rule still holds. `unclear-intent`, `flagged`, `partial-failure` and `text-too-long` are
+never carried over, because they describe one run's content: a new open question, flag, failure or
+long text holds again (an automatic post refuses long text anyway). `--post hold` is not a rule and
+is never released.
+
+- **Where it is stored.** A held run writes `held.json` (the rules and the files and changed lines
+  of the change) into its run directory. When a person runs `code-reviewer post` on that run, the
+  command appends one line (repo, pull request, head, carried rules, files, lines, time) to
+  `released.jsonl` in the state directory. The automatic post of `run` never writes it, and a later
+  run's `held.json` does not erase it. A later run reads only `released.jsonl`, so a pull request's
+  text, labels and other machines' records cannot create a release. The newest release of each rule
+  wins. A held run from before this file existed releases nothing.
+- **`large-change`** holds again only when the change has more than `largeChange.regrowth` (default
+  1.5) times the released files or lines, and is over the limit. A cut-short diff counts as no
+  size, so a released one stays released.
+- The run line's `released` lists what was skipped, for example
+  `large-change released at 1a2b3c4d5e6f (669 files, 9000 lines); now 700 files, 9500 lines, within 1.5x`.
+
 ## When the cost ceiling stops a review
 
 A review that reaches [the cost ceiling](configuration.md#limits) has nothing to post, so `run`
@@ -167,14 +189,15 @@ rule names and keys are a config problem, which fails the precondition check.
 {
   "run": {
     "rules": { "risky-change": false },
-    "largeChange": { "files": 80, "lines": 2000 },
+    "largeChange": { "files": 80, "lines": 2000, "regrowth": 1.5 },
     "riskyPaths": ["**/payments/**", "**/*.tf"]
   }
 }
 ```
 
 - `run.rules`: each rule above, `true` or `false`.
-- `run.largeChange`: `files` and `lines`, positive integers. Defaults: 50 files, 1,000 lines.
+- `run.largeChange`: `files` and `lines`, positive integers, and `regrowth`, a number of at least 1 (how far past a released size a change
+  holds again). Defaults: 50 files, 1,000 lines, 1.5.
 - `run.riskyPaths`: glob patterns that replace the default risky paths; `[]` makes no path risky.
   Test and doc paths never count.
 

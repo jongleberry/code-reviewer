@@ -1,0 +1,132 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { createTrackerIo } from '../tracker/io.mts'
+import type { TrackerIo } from '../tracker/types.mts'
+import {
+  HELD_FILE,
+  RELEASED_FILE,
+  readReleased,
+  recordRelease,
+  resetRunDir,
+  type HeldRecord,
+} from './released.mts'
+import { recordHeld } from './decide.mts'
+import type { ReviewDeps } from '../cli/deps.mts'
+
+const dirs: string[] = []
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+function tracker(): TrackerIo {
+  const dir = mkdtempSync(join(tmpdir(), 'released-'))
+  dirs.push(dir)
+  return createTrackerIo({ CODE_REVIEWER_STATE_DIR: join(dir, 'state') })
+}
+
+/** A run directory whose run held for `record.rules`. */
+function heldRun(io: TrackerIo, head: string, record: HeldRecord): string {
+  const runDir = join(io.dir, 'runs', 'acme', `4-${head}`)
+  mkdirSync(runDir, { recursive: true })
+  writeFileSync(join(runDir, HELD_FILE), JSON.stringify(record))
+  return runDir
+}
+
+const release = (io: TrackerIo, head: string, record: HeldRecord, pr = 4) =>
+  recordRelease(io, {
+    repo: 'acme/widgets',
+    pr,
+    head,
+    input: join(heldRun(io, head, record), 'review.json'),
+  })
+
+const RECORD: HeldRecord = { rules: ['large-change', 'flagged'], files: 669, lines: 9000 }
+
+describe('recordRelease and readReleased', () => {
+  it('reads the carried rules of a held run a person posted, with its size', () => {
+    const io = tracker()
+    release(io, 'aaaa', { ...RECORD, rules: [...RECORD.rules, 'risky-change'] })
+    expect(readReleased(io, 'Acme/Widgets', 4)).toEqual({
+      'large-change': { head: 'aaaa', files: 669, lines: 9000 },
+      'risky-change': { head: 'aaaa', files: 669, lines: 9000 },
+    })
+  })
+
+  it('never carries unclear-intent, flagged, partial-failure or text-too-long', () => {
+    const io = tracker()
+    const rules = ['unclear-intent', 'flagged', 'partial-failure', 'text-too-long']
+    release(io, 'aaaa', { rules, files: 1, lines: 1 })
+    expect(existsSync(join(io.dir, RELEASED_FILE))).toBe(false)
+    expect(readReleased(io, 'acme/widgets', 4)).toEqual({})
+  })
+
+  it('records nothing for a run with no held.json, and reads nothing without a file', () => {
+    const io = tracker()
+    recordRelease(io, { repo: 'acme/widgets', pr: 4, head: 'cccc', input: join(io.dir, 'x.json') })
+    expect(existsSync(join(io.dir, RELEASED_FILE))).toBe(false)
+    expect(readReleased(io, 'acme/widgets', 4)).toEqual({})
+  })
+
+  it('does not release another pull request or repository', () => {
+    const io = tracker()
+    release(io, 'bbbb', RECORD)
+    expect(readReleased(io, 'acme/widgets', 5)).toEqual({})
+    expect(readReleased(io, 'acme/other', 4)).toEqual({})
+  })
+
+  it('uses the newest release of a rule, and skips a malformed line', () => {
+    const io = tracker()
+    release(io, 'aaaa', RECORD)
+    writeFileSync(
+      join(io.dir, RELEASED_FILE),
+      `not json\n${readFileSync(join(io.dir, RELEASED_FILE), 'utf8')}`,
+    )
+    release(io, 'bbbb', { ...RECORD, files: 900 })
+    const released = readReleased(io, 'acme/widgets', 4)['large-change']
+    expect(released?.head).toBe('bbbb')
+  })
+
+  it('keeps a release when a later run of the pull request holds for different rules', () => {
+    const io = tracker()
+    release(io, 'aaaa', RECORD)
+    const later = join(io.dir, 'runs', 'acme', '4-bbbb')
+    mkdirSync(later, { recursive: true })
+    recordHeld(
+      { tracker: () => io } as unknown as ReviewDeps,
+      later,
+      [{ rule: 'flagged', why: '' }],
+      {
+        files: 1,
+        lines: 1,
+      },
+    )
+    expect(readReleased(io, 'acme/widgets', 4)['large-change']?.head).toBe('aaaa')
+  })
+})
+
+describe('resetRunDir', () => {
+  it('empties the run directory but keeps held.json, so a forced re-run can still be posted', () => {
+    const io = tracker()
+    const runDir = heldRun(io, 'aaaa', RECORD)
+    writeFileSync(join(runDir, 'review.json'), '{}')
+    resetRunDir(runDir)
+    expect(existsSync(join(runDir, 'review.json'))).toBe(false)
+    expect(JSON.parse(readFileSync(join(runDir, HELD_FILE), 'utf8'))).toEqual(RECORD)
+  })
+
+  it('keeps a recorded release through a forced re-run of its head', () => {
+    const io = tracker()
+    release(io, 'aaaa', RECORD)
+    resetRunDir(join(io.dir, 'runs', 'acme', '4-aaaa'))
+    expect(readReleased(io, 'acme/widgets', 4)['large-change']?.head).toBe('aaaa')
+  })
+
+  it('creates a missing run directory', () => {
+    const runDir = join(tracker().dir, 'runs', 'acme', '4-new')
+    resetRunDir(runDir)
+    expect(existsSync(runDir)).toBe(true)
+  })
+})

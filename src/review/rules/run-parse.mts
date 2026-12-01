@@ -13,8 +13,11 @@ export const HOLD_RULES = [
 
 export type HoldRule = (typeof HOLD_RULES)[number]
 
-/** A change over either limit is large. */
-export type LargeChange = { files: number; lines: number }
+/**
+ * A change over either limit is large. A released hold (a person posted the held review) holds
+ * again only when the change passes `regrowth` times the files or lines of the released run.
+ */
+export type LargeChange = { files: number; lines: number; regrowth: number }
 
 export type RunSettings = {
   rules: Record<HoldRule, boolean>
@@ -34,7 +37,7 @@ export const DEFAULT_RUN: RunSettings = {
     'not-app-identity': true,
     'text-too-long': true,
   },
-  largeChange: { files: 50, lines: 1000 },
+  largeChange: { files: 50, lines: 1000, regrowth: 1.5 },
 }
 
 export type RunConfig = {
@@ -70,13 +73,19 @@ function parseLarge(raw: unknown, where: string, problems: string[]) {
     problems.push(`${where} largeChange: must be an object`)
     return large
   }
-  problems.push(...unknownKeys(raw, ['files', 'lines'], `${where} largeChange`))
+  problems.push(...unknownKeys(raw, ['files', 'lines', 'regrowth'], `${where} largeChange`))
   for (const key of ['files', 'lines'] as const) {
     const value = raw[key]
     if (isCount(value)) large[key] = value
     else if (value !== undefined) {
       problems.push(`${where} largeChange: "${key}" must be a positive integer`)
     }
+  }
+  const regrowth = raw.regrowth
+  if (typeof regrowth === 'number' && Number.isFinite(regrowth) && regrowth >= 1) {
+    large.regrowth = regrowth
+  } else if (regrowth !== undefined) {
+    problems.push(`${where} largeChange: "regrowth" must be a number of at least 1`)
   }
   return large
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_RUN } from '../review/rules/run-parse.mts'
-import { holdRules, type HoldFacts } from './hold.mts'
+import { holdDecision, type HoldFacts } from './hold.mts'
+import type { Released } from './released.mts'
 
 const CLEAN: HoldFacts = {
   questions: 0,
@@ -16,11 +17,11 @@ const CLEAN: HoldFacts = {
 }
 
 const names = (facts: Partial<HoldFacts>, settings = DEFAULT_RUN) =>
-  holdRules({ ...CLEAN, ...facts }, settings).map((held) => held.rule)
+  holdDecision({ ...CLEAN, ...facts }, settings).held.map((held) => held.rule)
 
-describe('holdRules', () => {
+describe('holdDecision', () => {
   it('holds nothing for a small, clean review under the App', () => {
-    expect(holdRules(CLEAN, DEFAULT_RUN)).toEqual([])
+    expect(holdDecision(CLEAN, DEFAULT_RUN).held).toEqual([])
   })
 
   it('holds on an open question', () => {
@@ -30,7 +31,7 @@ describe('holdRules', () => {
   it('holds on a flag, naming each kind once, and not without one', () => {
     expect(names({ flags: [] })).toEqual([])
     expect(
-      holdRules({ ...CLEAN, flags: ['irreversible', 'design', 'design'] }, DEFAULT_RUN),
+      holdDecision({ ...CLEAN, flags: ['irreversible', 'design', 'design'] }, DEFAULT_RUN).held,
     ).toEqual([{ rule: 'flagged', why: '3 flag(s): irreversible, design' }])
   })
 
@@ -51,13 +52,13 @@ describe('holdRules', () => {
   })
 
   it('holds a change that was cut short, however small', () => {
-    const held = holdRules({ ...CLEAN, truncated: ['diff skipped'] }, DEFAULT_RUN)
+    const held = holdDecision({ ...CLEAN, truncated: ['diff skipped'] }, DEFAULT_RUN).held
     expect(held).toEqual([{ rule: 'large-change', why: 'cut short: diff skipped' }])
   })
 
   it('holds on risky paths and names at most five, then how many more', () => {
     const riskyPaths = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => `${name}/auth.ts`)
-    const [held] = holdRules({ ...CLEAN, riskyPaths }, DEFAULT_RUN)
+    const [held] = holdDecision({ ...CLEAN, riskyPaths }, DEFAULT_RUN).held
     expect(held).toEqual({
       rule: 'risky-change',
       why: 'touches a/auth.ts, b/auth.ts, c/auth.ts, d/auth.ts, e/auth.ts and 2 more',
@@ -65,7 +66,7 @@ describe('holdRules', () => {
   })
 
   it('names every path when there are five or fewer', () => {
-    expect(holdRules({ ...CLEAN, riskyPaths: ['a/auth.ts'] }, DEFAULT_RUN)[0]?.why).toBe(
+    expect(holdDecision({ ...CLEAN, riskyPaths: ['a/auth.ts'] }, DEFAULT_RUN).held[0]?.why).toBe(
       'touches a/auth.ts',
     )
   })
@@ -91,7 +92,91 @@ describe('holdRules', () => {
   it('skips a rule that is switched off and uses configured limits', () => {
     const off = { ...DEFAULT_RUN, rules: { ...DEFAULT_RUN.rules, 'not-app-identity': false } }
     expect(names({ authMode: 'gh' }, off)).toEqual([])
-    const small = { ...DEFAULT_RUN, largeChange: { files: 2, lines: 10 } }
+    const small = { ...DEFAULT_RUN, largeChange: { files: 2, lines: 10, regrowth: 1.5 } }
     expect(names({ files: 3 }, small)).toEqual(['large-change'])
+  })
+
+  describe('after a person released a hold', () => {
+    const head = 'b'.repeat(40)
+    const big = { ...CLEAN, files: 669, lines: 9000 }
+    const at = { head, files: 669, lines: 9000 }
+    const decide = (facts: Partial<HoldFacts>, released: Released) =>
+      holdDecision({ ...big, ...facts }, DEFAULT_RUN, released)
+
+    it('skips a released large-change under 1.5x the released size, and says so', () => {
+      const decision = decide({ files: 700, lines: 9500 }, { 'large-change': at })
+      expect(decision.held).toEqual([])
+      expect(decision.released).toEqual([
+        'large-change released at bbbbbbbbbbbb (669 files, 9000 lines); now 700 files, 9500 lines, within 1.5x',
+      ])
+    })
+
+    it('holds again past 1.5x the released files or lines, and at exactly 1.5x does not', () => {
+      expect(decide({ files: 1003 }, { 'large-change': at }).held).toEqual([])
+      const files = decide({ files: 1004 }, { 'large-change': at })
+      expect(files.held.map((held) => held.rule)).toEqual(['large-change'])
+      expect(files.held[0]?.why).toContain('grew past 1.5x the 669 files or 9000 lines')
+      expect(decide({ lines: 13501 }, { 'large-change': at }).held).toHaveLength(1)
+      expect(decide({ lines: 13500 }, { 'large-change': at }).held).toEqual([])
+    })
+
+    it('uses the configured regrowth factor', () => {
+      const settings = { ...DEFAULT_RUN, largeChange: { ...DEFAULT_RUN.largeChange, regrowth: 2 } }
+      const facts = { ...big, files: 1100 }
+      expect(holdDecision(facts, settings, { 'large-change': at }).held).toEqual([])
+    })
+
+    it('keeps a cut-short hold released, as a rule with no size', () => {
+      const facts = { ...CLEAN, truncated: ['diff skipped'] }
+      const released = { 'large-change': { head, files: 10, lines: 10 } }
+      expect(holdDecision(facts, DEFAULT_RUN, released).held).toEqual([])
+    })
+
+    it('keeps a released risky-change and not-app-identity released', () => {
+      const released: Released = { 'risky-change': at, 'not-app-identity': at }
+      const facts = { ...CLEAN, riskyPaths: ['a/auth.ts'], authMode: 'gh' }
+      const decision = holdDecision(facts as HoldFacts, DEFAULT_RUN, released)
+      expect(decision.held).toEqual([])
+      expect(decision.released).toEqual([
+        'risky-change released at bbbbbbbbbbbb',
+        'not-app-identity released at bbbbbbbbbbbb',
+      ])
+    })
+
+    it('still holds every rule that was not released', () => {
+      const decision = decide(
+        { questions: 1, flags: ['design'], riskyPaths: ['x'] },
+        {
+          'large-change': at,
+        },
+      )
+      expect(decision.held.map((held) => held.rule)).toEqual([
+        'unclear-intent',
+        'flagged',
+        'risky-change',
+      ])
+    })
+
+    it('never carries a per-run rule, even if handed one', () => {
+      const wrong = {
+        'unclear-intent': at,
+        flagged: at,
+        'partial-failure': at,
+        'text-too-long': at,
+      } as Released
+      const facts = {
+        ...CLEAN,
+        questions: 1,
+        flags: ['design'],
+        partial: ['pillar x failed'],
+        tooLong: ['body'],
+      }
+      expect(holdDecision(facts, DEFAULT_RUN, wrong).held.map((held) => held.rule)).toEqual([
+        'unclear-intent',
+        'flagged',
+        'partial-failure',
+        'text-too-long',
+      ])
+    })
   })
 })

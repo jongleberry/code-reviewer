@@ -12,6 +12,7 @@ import { actionable } from '../review/render.mts'
 import type { TextLimits } from '../review/concise.mts'
 import { savePostedFindings } from '../tracker/posted-file.mts'
 import { recordPosted } from '../tracker/record.mts'
+import { recordRelease } from '../run/released.mts'
 import type { ReviewDeps } from './deps.mts'
 import { answersFor } from './post-answers.mts'
 import { requireValidConfig } from './config-check.mts'
@@ -129,4 +130,33 @@ export async function postCommand(
     inputPath: values.input,
     ...postOptions(values, (path) => deps.readFile(path), values.input, headSha),
   })
+}
+
+/**
+ * The `code-reviewer post` a person runs: `postCommand`, then a record of the release of the rules
+ * the run was held for. The automatic post of `run` calls `postCommand` and never releases. A dry
+ * run and a review already posted release nothing, and a failure to write the record is reported
+ * beside the post and never fails it.
+ */
+export async function postAndRelease(
+  values: PostCommandValues,
+  pull: PullTarget,
+  deps: ReviewDeps,
+): Promise<Record<string, unknown>> {
+  const { outcome, printed } = await postCommand(values, pull, deps)
+  if (values['dry-run'] === true || outcome.alreadyPosted === true) return printed
+  try {
+    recordRelease(deps.tracker(), {
+      ...pull,
+      head: values['head-sha'] as string,
+      input: values.input as string,
+    })
+    return printed
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    return {
+      ...printed,
+      releaseProblem: `the release of the held rules could not be recorded: ${reason}`,
+    }
+  }
 }

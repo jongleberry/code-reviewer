@@ -10,7 +10,7 @@ import { runRepliesCommand } from './command-replies.mts'
 import { runWaitCommand, waitUsageFailure } from './command-wait.mts'
 import { runLazyBench } from './command-lazy-bench.mts'
 import { runLoopCommand } from './command-loop.mts'
-import { postCommand } from './command-post.mts'
+import { postAndRelease } from './command-post.mts'
 import { labelsFor } from './review-settings.mts'
 import { createDefaultDeps, type ReviewDeps } from './deps.mts'
 import { explainCommand, trackerCommand } from './command-tracker.mts'
@@ -147,7 +147,7 @@ async function run(
   const io = deps.createIo(pull)
   switch (subcommand) {
     case 'post':
-      process.stdout.write(`${JSON.stringify((await postCommand(values, pull, deps)).printed)}\n`)
+      process.stdout.write(`${JSON.stringify(await postAndRelease(values, pull, deps))}\n`)
       return 0
     case 'carry': {
       const result = await carryCommand(values, pull, deps)

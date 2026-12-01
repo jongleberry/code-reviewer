@@ -1,4 +1,5 @@
 import type { HoldRule, RunSettings } from '../review/rules/run-parse.mts'
+import { CARRIED_RULES, type CarriedRule, type Released } from './released.mts'
 
 /** What the hold rules look at; every field is read from the finished run or from GitHub. */
 export type HoldFacts = {
@@ -28,9 +29,27 @@ function listPaths(paths: readonly string[]): string {
   return `${paths.slice(0, 5).join(', ')}${more > 0 ? ` and ${more} more` : ''}`
 }
 
-/** The enabled rules that match, in a fixed order. An empty list means the review may be posted. */
-export function holdRules(facts: HoldFacts, settings: RunSettings): Held[] {
+/** The held rules, and a note for each rule a person's earlier release skipped. */
+export type HoldDecision = { held: Held[]; released: string[] }
+
+/** Whether the change grew past `regrowth` times the files or lines of the released run. */
+function grewPast(facts: HoldFacts, size: { files: number; lines: number }, regrowth: number) {
+  return facts.files > size.files * regrowth || facts.lines > size.lines * regrowth
+}
+
+/**
+ * The enabled rules that match, in a fixed order (an empty `held` means the review may be posted),
+ * minus the rules a person released on this pull request (`released`, read from this
+ * machine's own records). A released `large-change` holds again only past `regrowth` times the
+ * released size; a cut-short diff counts as no size, so a released one stays released.
+ */
+export function holdDecision(
+  facts: HoldFacts,
+  settings: RunSettings,
+  released: Released = {},
+): HoldDecision {
   const { rules, largeChange } = settings
+  const overLimit = facts.files > largeChange.files || facts.lines > largeChange.lines
   const checks: Array<[HoldRule, string | undefined]> = [
     [
       'unclear-intent',
@@ -44,7 +63,7 @@ export function holdRules(facts: HoldFacts, settings: RunSettings): Held[] {
     ],
     [
       'large-change',
-      facts.files > largeChange.files || facts.lines > largeChange.lines
+      overLimit
         ? `${facts.files} changed files and ${facts.lines} changed lines, over ${largeChange.files} files or ${largeChange.lines} lines`
         : facts.truncated.length > 0
           ? `cut short: ${facts.truncated.join('; ')}`
@@ -66,5 +85,29 @@ export function holdRules(facts: HoldFacts, settings: RunSettings): Held[] {
         : undefined,
     ],
   ]
-  return checks.flatMap(([rule, why]) => (rules[rule] && why !== undefined ? [{ rule, why }] : []))
+  const held: Held[] = []
+  const skipped: string[] = []
+  for (const [rule, why] of checks) {
+    if (!rules[rule] || why === undefined) continue
+    const carried = (CARRIED_RULES as readonly string[]).includes(rule)
+    const release = carried ? released[rule as CarriedRule] : undefined
+    if (release === undefined) {
+      held.push({ rule, why })
+      continue
+    }
+    const at = release.head.slice(0, 12)
+    if (rule !== 'large-change') {
+      skipped.push(`${rule} released at ${at}`)
+    } else if (overLimit && grewPast(facts, release, largeChange.regrowth)) {
+      held.push({
+        rule,
+        why: `${why}; grew past ${largeChange.regrowth}x the ${release.files} files or ${release.lines} lines released at ${at}`,
+      })
+    } else {
+      skipped.push(
+        `large-change released at ${at} (${release.files} files, ${release.lines} lines); now ${facts.files} files, ${facts.lines} lines, within ${largeChange.regrowth}x`,
+      )
+    }
+  }
+  return { held, released: skipped }
 }

@@ -26,6 +26,8 @@ export type RunLine = {
   event: string | null
   /** The hold rules that matched. */
   held: string[]
+  /** Hold rules skipped because a person already released them on this pull request. */
+  released: string[]
   findings: Counts | null
   questions: number | null
   /** The kind of each flag the review raised (hold rule `flagged`). */
@@ -60,6 +62,7 @@ const BLANK: Omit<RunLine, 'outcome' | 'exitCode'> = {
   verdict: null,
   event: null,
   held: [],
+  released: [],
   findings: null,
   questions: null,
   flags: null,
