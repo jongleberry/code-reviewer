@@ -112,8 +112,9 @@ Mined cases (8 real pull requests from `cases.json`):
   (or a fail-fast check in the script). No skill states it, so it has no `expectedSkills`. One pilot attempt on Sonnet: design
   0 of 1 (no findings), correctness 0 of 1 (one unrelated `low`). Expected to fail until the reviewer can raise a `prevent`-style
   recommendation on a change with no defect; not a rate, see `HISTORY.md`.
-  After the regression-guard line in `design.md` (2026-11-30): design 0 of 3, control 0 of 3 (Sonnet); still failing, see
-  `HISTORY.md`. The design rows above were measured before that line and are not re-measured.
+  After the regression-guard text (2026-11-30, Sonnet): in `design.md` design 0 of 3, control 0 of 3; moved to `correctness.md`
+  (case pillar set to correctness on a scratch copy) 0 of 3, control 0 of 3. Still failing; see `HISTORY.md`. The
+  correctness rows above were measured before that text and are not re-measured.
 - Not in the table: `no-mistakes-4905-4dc5406` (negative, rules, added 2026-11-29), a mined `low` finding that a rule doc
   paragraph is wrapped unevenly, a style preference no rule states. The Opus verifier with the finding planted kept it in 2 of
   2 attempts before `_contract.md` required a cited rule to say what the finding asks, and drops it in 2 of 2 after. See

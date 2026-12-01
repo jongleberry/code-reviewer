@@ -2,12 +2,12 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
-## 2026-11-30 (prompt change, measured, did not move the case): a regression-fix guard in the design pillar
+## 2026-11-30 (prompt change, measured twice, did not move the case): a regression-fix guard in the design pillar, then the correctness pillar
 
 Owner request for `vouchington-7003-d5b9be2`: a correct fix for a regression an earlier change caused should carry one `low`
 finding recommending a mechanical guard, when the mistake can recur and a check would stop it, and nothing otherwise.
 
-- **Prompt, verbatim.** `pillars/design.md`, Scope: "**Regression guard.** If the title, description, linked issue or a commit
+- **Prompt, verbatim, first tried in `pillars/design.md`** (round 1; moved to `correctness.md` in round 2, below). Scope: "**Regression guard.** If the title, description, linked issue or a commit
   says the change fixes something an earlier change broke, or the diff restores something an earlier change removed, report one
   `low` finding that asks for a guard, even though the fix itself is correct. Report it only when both hold: (1) the same mistake
   can happen again because more than one place has the pattern or new instances get added over time (a class, not a one-off), and
@@ -20,7 +20,7 @@ finding recommending a mechanical guard, when the mistake can recur and a check 
   earlier change broke (the regression guard above)." `_contract.md`, Method: "Raise a finding only when you can name what goes
   wrong or what it costs, or when your pillar file names a finding that needs no defect". The verifier was not changed (the
   bench here does not run it; see the open question below).
-- **Not comparable.** Every `design` row, and every pillar row for the contract line, before this entry.
+- **Not comparable.** Every `correctness` row (round 2 keeps the text in `correctness.md`), and every pillar row for the `_contract.md` line, before this entry. `design` rows are comparable again: `design.md` is unchanged after round 2.
 - **Run** (2026-11-30, commit 1d03d7f plus this change; Sonnet 5.5 reviewer, Opus 5.5 judge; cost: reviewer only, the judge had
   nothing to match): `vouchington-7003-d5b9be2` design, new prompt 0 of 3, control (origin/main pillars) 0 of 3, same session. All
   six runs returned no finding, read `pr.md`, `files.md` and one or two patches, ran one grep, and never opened
@@ -36,6 +36,15 @@ finding recommending a mechanical guard, when the mistake can recur and a check 
 - **Result.** On Sonnet at normal effort the prompt does not make the design pillar raise the guard on the target case. Not
   evidence for or against a larger model. Total spend about $1.8 (pilots $0.73, extra new arm runs $0.24, control $0.37, noise
   $0.43).
+- **Round 2: correctness pillar** (owner's choice, because a pilot showed correctness opening the script). The same Scope text
+  moved to `correctness.md` as a Scope bullet, plus a Method bullet "Regression guard: does the change fix something an earlier
+  change broke? If so, apply the regression guard in Scope."; `design.md` restored to origin/main; the `_contract.md` line kept.
+  Measured on a scratch copy of `cases.json` with the case's expected pillar set to `correctness` (the committed case stays
+  `design`), Sonnet reviewer, Opus judge, same session: new prompt 0 of 3 ($0.15, $0.14, $0.13; $0.42), control (origin/main
+  pillars) 0 of 3 ($0.15, $0.13, $0.15; $0.43). All six runs returned no finding. One new run opened the script and ran two greps
+  of it, one control run opened it; the other four read only `pr.md` and `files.md` and grepped. None looked for a guard
+  directory. Per the plan the committed case stays `design`, no noise check was run, and no further rewording was tried. Round 2
+  spend $0.86; both rounds about $2.7.
 
 ## 2026-11-30 (case added, piloted): `vouchington-7003-d5b9be2`, a guard recommendation on a fix with no defect
 
