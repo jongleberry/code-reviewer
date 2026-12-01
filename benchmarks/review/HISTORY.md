@@ -40,6 +40,16 @@ cancelled_at IS NULL`, plus a 4,000-row resolved and cancelled backlog in the ex
   at `7f12401`): 0 of 1, no findings, $0.16, 7 turns. It read the two patches and `statutory-restoration-schedule.mts`,
   searched for `queryCopyrightSweepIdPage`, loaded no skill, opened neither the migration nor the seed, and stopped. Pilot, not a
   rate.
+- **Wording attempts that did not reach it** (not merged; one attempt each, Sonnet reviewer, Opus judge, `correctness` pillar,
+  `skills/review/references/pillars/correctness.md` only; every run ended with no findings, loaded no skill and opened neither
+  expected read, 6 to 8 turns, $0.15 to $0.17 for the reviewer): (1) the "Data shape" bullet extended to say that for a query
+  walking a table in key order with a row filter the reviewer opens the index definitions and the seed behind a passing gate; (2)
+  the same plus "a query's table, order and filters" in the definitions step and the index definitions named in the open-the-
+  sites step; (3) the bullet plus a paragraph after the steps: "Do not conclude with no findings until you have opened the
+  table's index definitions and ... the seed it ran on"; (4) the Data and performance scope bullet told to "search the
+  repository for the `CREATE INDEX` definitions on each table it reads" and compare them with the query's order and filters.
+  The reviewer read the patch and the changed file and stopped each time, with the description's "bounded" claim unchallenged.
+  Four attempts, not rates.
 - **No prompt, grader or fixture change** in this entry. The case is expected to fail until a change reaches it.
 ## 2026-11-30 (case added, piloted): `vouchington-2891-7d4e9a5`, a per-project probe loop and a test of a dependency
 
