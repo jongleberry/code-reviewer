@@ -2,6 +2,16 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-01 (code change, no run): the approval check gets its own 80-turn limit
+
+On no-mistakes#5123 (95 files, 1641 lines) the approval check stopped with `claude exited with 1 (error_max_turns)` at the shared
+40-turn limit, so the verdict became Comment and the review was held. The approval check now runs with
+`APPROVAL_CHECK_MAX_TURNS = 80`; every other step stays at `REVIEW_MAX_TURNS = 40`. `bench-approval-check` calls the real
+`applyApprovalCheck`, so it picks up the new limit with no bench change. No prompt, schema or contract changed and no benchmark was run.
+
+- **Rows made non-comparable.** None known. Only an approval-check run that would have hit 40 turns differs (it can now finish, at
+  up to twice the cost); an approval-check row that finished in fewer turns is unaffected.
+
 ## 2026-12-01 (case added, pilot): `vouchington-7110-8ad6f3c`, a `design` flag that misstated the base branch
 
 A live review of vouchington#7110 at `8ad6f3c` (Opus verifier) raised a `design` flag at `s3-upload-lifecycle.mts:36`: the S3 layout
