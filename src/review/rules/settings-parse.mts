@@ -1,3 +1,5 @@
+import { unknownKeyProblem } from './unknown-key.mts'
+
 /** The five labels the review lifecycle uses on a pull request. */
 export type LabelNames = {
   requested: string
@@ -29,7 +31,7 @@ function isName(value: unknown): value is string {
 export function unknownKeys(record: Json, known: readonly string[], where: string): string[] {
   return Object.keys(record)
     .filter((key) => !known.includes(key))
-    .map((key) => `${where}: unknown key "${key}" ignored`)
+    .map((key) => unknownKeyProblem(where, key))
 }
 
 const NAME_RULE = 'must be a non-empty string without quotes or control characters; ignored'

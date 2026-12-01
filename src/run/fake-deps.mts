@@ -136,6 +136,7 @@ export function fakeDeps(options: FakeOptions) {
     findClone: vi.fn(),
     tracker: vi.fn(() => tracker),
     listPlugins: vi.fn(),
+    buildInfo: vi.fn(() => ({ running: 'b' })),
     pluginInfo: vi.fn(async () => ({
       enabled: plugins,
       installs: plugins.map((plugin) => ({

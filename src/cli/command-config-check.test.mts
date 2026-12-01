@@ -49,6 +49,7 @@ describe('a configuration problem stops a command before it works', () => {
     const problem = 'acme/widgets/.code-reviewer.json: unknown key "x" ignored'
     const own = {
       ...deps,
+      buildInfo: () => ({ running: 'b' }),
       targetConfig: async () => ({ config: undefined, problems: [problem] }),
       readFile: () => JSON.stringify({ findings: [] }),
     } as unknown as ReviewDeps

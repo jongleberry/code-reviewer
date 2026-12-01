@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -262,6 +262,25 @@ describe('createDefaultDeps', () => {
       installs: [{ name: 'skills', installPath: '/p/skills', marketplace: 'm' }],
     })
     expect(defaultExec).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the installed build from the home given in the environment', () => {
+    const home = mkdtempSync(join(tmpdir(), 'deps-home-'))
+    try {
+      mkdirSync(join(home, '.claude/plugins'), { recursive: true })
+      const installPath = `${home}/.claude/plugins/cache/m/code-reviewer/abc123`
+      const plugins = { 'code-reviewer@m': [{ installPath }] }
+      const file = join(home, '.claude/plugins/installed_plugins.json')
+      writeFileSync(file, JSON.stringify({ plugins }))
+      const deps = createDefaultDeps(fakeAuth().getAuth, { HOME: home })
+      expect(deps.buildInfo().installed).toBe('abc123')
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  })
+
+  it('leaves out the installed build when the environment has no home', () => {
+    expect(createDefaultDeps(fakeAuth().getAuth, {}).buildInfo().installed).toBeUndefined()
   })
 
   it('runs a binary through the default exec and locates the references', async () => {

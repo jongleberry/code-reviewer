@@ -23,6 +23,7 @@ import type { EvidenceSource } from './evidence-parse.mts'
 import type { ReferenceSource } from './references-parse.mts'
 import type { LimitsConfig } from './limits-parse.mts'
 import { parseMachineKeys } from './machine-keys.mts'
+import { unknownKeyProblem } from './unknown-key.mts'
 import { parsePillars, type PillarsConfig } from './pillars-parse.mts'
 import { parsePlan, type PlanConfig } from './plan-parse.mts'
 import type { RunConfig } from './run-parse.mts'
@@ -110,7 +111,7 @@ function isRecord(value: unknown): value is Json {
 function unknownKeys(record: Json, known: ReadonlySet<string>, where: string): string[] {
   return Object.keys(record)
     .filter((key) => !known.has(key))
-    .map((key) => `${where}: unknown key "${key}" ignored`)
+    .map((key) => unknownKeyProblem(where, key))
 }
 
 /** Parses one config file's text; errors become problems that name `file`. */

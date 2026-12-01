@@ -104,6 +104,7 @@ function deps(io: ReviewIo, input = '{}', tracker = memoryTracker()): MockDeps {
     findClone: vi.fn(() => vi.fn(async () => undefined)),
     tracker: vi.fn(() => tracker),
     listPlugins: vi.fn(async () => [{ id: 'rules@m', version: '1.0.0' }]),
+    buildInfo: vi.fn(() => ({ running: 'b' })),
     pluginInfo: vi.fn(async () => ({ enabled: [], installs: [] })),
     exec: vi.fn(async () => ''),
     progress: vi.fn(),
