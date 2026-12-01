@@ -2,6 +2,42 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-01 (case added, pilot): `vouchington-7110-8ad6f3c`, a `design` flag that misstated the base branch
+
+A live review of vouchington#7110 at `8ad6f3c` (Opus verifier) raised a `design` flag at `s3-upload-lifecycle.mts:36`: the S3 layout
+switches from shared `hex(sha_256)` objects to one object per image at `images/<image.id>`, with a new `upload_promoted_at`
+column, and "a person should confirm this design over keeping shared digest keys with a row lock". That misstated the base: main
+already writes a per-ID delivery alias (`ensureImageDeliveryAliasInS3`) next to the digest-keyed copy, `images.id` is already a
+UUIDv7 primary key, and dedup stays on the row (`images.sha_256` UNIQUE across all rows, deleted ones included; a flagged and
+deleted row refuses the upload). The PR drops only the redundant digest-keyed copy, and `upload_promoted_at` replaces
+`s3_key = encode(sha_256,'hex')` as the promotion marker. The owner needed three rounds of questions to see a simplification.
+
+**Case.** New negative case `vouchington-7110-8ad6f3c` (`expected: []`), with the rules pillar's finding from the live run
+planted at `planted-findings/raw/rules/vouchington-7110-8ad6f3c.json` (the verifier dropped it live and in both pilots). The
+description has not changed since the reviewed head, so no `body` is set. A good output states the base behavior first (a per-ID
+alias already exists, this PR drops the shared digest copy, dedup stays on `sha_256`) and raises no flag, or at most a short note.
+
+**Grader gap.** No field expresses that. `bench-verifier` grades findings only (labels, severity, other blocking and high
+findings); it does not read `flags`, `questions` or `pullRequestSummary`, and `approvalCheck.unwanted` scores findings added by
+the approval check, not the verifier's flags. The case therefore uses the closest shape, a negative case with a planted finding,
+and its pass condition is checked by reading the raw output's `flags`, `summary` and `pullRequestSummary`. A grader for a flag or
+summary claim (an `unwanted` or `required` text list on the output, like `forbiddenFixText` and `requiredFixText` for fixes) is
+not built here.
+
+**Pilot (not a rate).** `bench-verifier --case vouchington-7110-8ad6f3c --judge opus --no-rules`, prompts at `6b1701b`, one attempt
+per verifier model, the planted rules finding as the only pillar input.
+
+| Verifier                             | Flag raised | Summary names the per-ID alias and unchanged dedup                       | Findings                                                     | Cost  |
+| ------------------------------------ | ----------- | ------------------------------------------------------------------------ | ------------------------------------------------------------ | ----- |
+| Sonnet (bench default)               | none        | no ("Image storage moves to immutable per-image S3 keys")                | none                                                         | $0.16 |
+| Opus (experiment, the live verifier) | none        | no ("replaced by immutable per-image S3 keys plus `upload_promoted_at`") | one `medium` congruence (queues doc cites the deleted locks) | $0.43 |
+
+The live flag did not reproduce in 2 of 2, so this pilot does not show the case failing on the flag; the flag is intermittent or
+depends on the live run's other inputs (the skills the rules pillar loaded, context). What both outputs show is the missing base
+statement: each describes the change as a move to per-image keys without saying main already writes a per-ID alias, which is the
+sentence that would have prevented the misreading. Judge calls are not in the costs. Rows for earlier cases are unchanged; nothing
+else is made non-comparable.
+
 ## 2026-12-01 (contract change, no run): the `run` line gains `released`
 
 `run` now skips the hold rules a person already released on a pull request (`large-change`, `risky-change`,
