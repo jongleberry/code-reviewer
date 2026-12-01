@@ -124,6 +124,13 @@ Mined cases (8 real pull requests from `cases.json`):
   survives the verifier, with and without the new verifier paragraph (1 attempt each, Sonnet and Opus). Few attempts, not
   rates; see `HISTORY.md`. A clause in the `design` or `correctness` pillar prompt did not raise it (0 of 3 each, control 0 of 3
   each; the record of the superseded #301 is in `HISTORY.md`).
+- Not in the table: `vouchington-2891-7d4e9a5` (design `medium` and correctness `low`, added 2026-11-30), a mined miss on a
+  merged CI script that checks every Vitest project's timeout cap: it starts a full Vitest instance per project to prove the
+  root-installed cap rejects 30001 ms, though one probe over the root config proves the same (design, `medium`, cost grows with
+  the project count), and `checkFiniteTimeoutProfiles` runs fixture profiles that test the cap helper and Vitest rather than this
+  repository's config (correctness, `low`, tagged `ratchet-code:test-authoring`). One pilot attempt per pillar on Sonnet: design 0
+  of 1 (one unrelated `low` about a duplicated predicate), correctness 0 of 1 (no findings), neither loaded the skill or opened
+  the expected reads; not a rate, see `HISTORY.md`.
 - Not in the table: `no-mistakes-4905-4dc5406` (negative, rules, added 2026-11-29), a mined `low` finding that a rule doc
   paragraph is wrapped unevenly, a style preference no rule states. The Opus verifier with the finding planted kept it in 2 of
   2 attempts before `_contract.md` required a cited rule to say what the finding asks, and drops it in 2 of 2 after. See

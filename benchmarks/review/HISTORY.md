@@ -2,6 +2,39 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-11-30 (case added, piloted): `vouchington-2891-7d4e9a5`, a per-project probe loop and a test of a dependency
+
+vouchington/vouchington#2891 (`test(vitest): enforce effective project timeout admission`, head `7d4e9a5`, base `b1ca277`, merged
+2026-10-15 as `89ab644282`) added `ci/check-effective-vitest-timeouts.mts`, a step of the static-code-analysis job. The review
+missed two things, measured in vouchington/vouchington#7014: the script starts a full Vitest instance per project to prove the cap
+rejects an over-limit timeout (26.7 s of 30 s with 47 projects, 61 s as a CI step; concurrent probes gave no speedup), and
+`checkFiniteTimeoutProfiles` tests the cap plugin, not the repository's config. The first pass (one `createVitest` over the root config)
+already asserts the plugin is present exactly once per project.
+
+- **Case.** Positive, two expected findings, both anchored in `ci/check-effective-vitest-timeouts.mts` at the head: design
+  `medium` at line 46 (the `for (const project of projects)` probe loop; `testTimeout: 30_001` at line 55) and correctness `low`
+  at line 78 (the `checkFiniteTimeoutProfiles` call). `expectedReads`: `vitest.config.mts` (the root `plugins: [effectiveTimeoutCap()]`),
+  `test-helpers/vitest-effective-timeout-controls.mts` (the profiles).
+- **What differed from the issue.** The cap at the head is 30000 ms and the probe uses 30001, not 5001 (the 5000 ms cap came later
+  with #2149); 45 projects at the head, 47 later. At the head the plugin was repo-local
+  (`test-helpers/vitest-effective-timeout-cap.mts`, plugin name `voucha-effective-test-timeout-cap`), not in vouchington-tooling
+  (moved by #3539). So the second claim is worded for the head: the profiles test Vitest's config normalization (including a
+  `removed-guard-negative` profile that only shows Vitest admits an over-limit timeout without the plugin) and a generic helper, not
+  this repository's config. The repository's own `docs/development/tests.md` R10 (test behavior this repository owns, not a
+  dependency's internals) and R8 (a tool's own tests use a small fixture) were in force at the head.
+- **Severity.** `medium` for the loop: a recurring CI cost that scales with the repository and has a one-probe alternative, no wrong
+  result. `low` for the profiles: about one second, and the plugin was local at the head.
+- **Skill tag.** `expectedSkills: ["ratchet-code:test-authoring"]`, read against installed ratchet-code `f2768c56c4a9`: "Assert what
+  this repository owns, not what a dependency produces ... A package in the same repository or workspace is a dependency too ...
+  Delete a test that re-tests another package." A loose fit for the head: the helper was a local module, not yet a package. The
+  tag covers the second finding only. The `correctness` pillar's scope loads this skill when a change adds a test.
+- **Pilot** (one attempt each, Sonnet reviewer, Opus judge, with the installed skills; plugin `code-reviewer` 48f2e85): `design` 0 of
+  1 claim, one `low` finding (the cap predicate duplicated between the plugin and the script, line 19; it also said the script's
+  resolved-value loop adds nothing), $0.16, 8 turns, opened neither expected read. `correctness` 0 of 1 claim, no findings, $0.16,
+  8 turns, opened neither expected read; `ratchet-code:test-authoring` was not loaded in either run. Pilots, not rates. Both
+  pillars were run with `--case`; the case lists two pillars, and each run scores the claim for its own pillar.
+- **No prompt, grader or fixture change** in this entry. Other rows are unaffected.
+
 ## 2026-11-30 (case added, piloted): `vouchington-7008-ba5f871`, an approved removal of the slug-to-id Valkey caches
 
 vouchington/vouchington#7008 (closes #6920, head `ba5f871`, base `e1aa100`, the merge base with main) moves search filters and the
