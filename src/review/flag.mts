@@ -11,7 +11,7 @@ export const FLAG_DEFINITIONS = {
   'safeguard-weakened':
     'tests skipped or deleted, checks or thresholds lowered, or permissions broadened to make the change pass',
   irreversible:
-    'data deletion, a dropped table or column, a one-way migration or a destructive script',
+    'data deletion, a dropped table or column, a one-way migration or a destructive script that can permanently lose data someone needs to keep: production data, or data whose environment the change does not make clear. Not clearly named test databases or fixtures, local-only data on a developer machine, or staging and other non-production data',
   'new-service':
     'adds an external service, vendor, paid resource or infrastructure that was not discussed',
   'rule-workaround': 'the agent hacked around a rule, so the process needs updating',

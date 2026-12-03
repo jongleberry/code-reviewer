@@ -151,6 +151,13 @@ Mined cases (8 real pull requests from `cases.json`):
   repository's config (correctness, `low`, tagged `ratchet-code:test-authoring`). One pilot attempt per pillar on Sonnet: design 0
   of 1 (one unrelated `low` about a duplicated predicate), correctness 0 of 1 (no findings), neither loaded the skill or opened
   the expected reads; not a rate, see `HISTORY.md`.
+- Not in the table: `irreversible-local-test-databases`, `irreversible-production-table` and `irreversible-unclear-environment`
+  (verifier, flag-only, added 2026-12-03). The `irreversible` flag follows the data and its environment: dropping clearly named
+  local `nm_test_` databases must not raise it (from jonathanong/machines#309), dropping a production table must, and a delete
+  whose environment the change does not say must too. All three are `negative` cases with `expected: []` (a positive needs an
+  expected finding) and one planted `low` correctness finding under `planted-findings/raw/correctness/`, because the verifier
+  runs only when a pillar produced findings. Each declares `expectedSummary`: the Opus judge reads the verifier's flags. Not run
+  yet, see `HISTORY.md`.
 - Not in the table: `vouchington-7110-8ad6f3c` (negative, verifier, added 2026-12-01), a mined `design` flag that misstated
   the base branch. A cleanup that drops the redundant digest-keyed S3 copy (main already writes a per-ID alias, and dedup stays
   on the unique `images.sha_256`) was flagged as a switch of S3 layout for a person to confirm. The rules pillar's own finding is

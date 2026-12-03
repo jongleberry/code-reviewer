@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "low",
+      "title": "Dry run exits non-zero when the last database is skipped",
+      "path": "clean-machine.sh",
+      "line": 13,
+      "side": "RIGHT",
+      "body": "`[ \"$apply\" = 1 ] && dropdb ...` is the last command of the loop body. Without `--apply` the test fails, so the loop and the script end with status 1 even though nothing went wrong.",
+      "fix": "Use `if [ \"$apply\" = 1 ]; then dropdb -h localhost \"$db\"; fi`."
+    }
+  ]
+}

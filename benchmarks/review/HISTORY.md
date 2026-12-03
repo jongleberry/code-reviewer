@@ -2,6 +2,31 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-03 (prompt change, cases added, not run): `irreversible` follows the data and its environment
+
+jonathanong/machines#309 held four times on an `irreversible` flag because `clean-machine --apply` drops local `nm_test_*` test
+databases. The owner decided that the reviewer weighs the risk by context: a clearly named test database, local-only data and
+staging data need no person, and production, or data whose environment the change does not make clear, still does.
+
+**Prompt.** The `irreversible` definition in `skills/review/references/verifier.md` (and `FLAG_DEFINITIONS` in `src/review/flag.mts`,
+which the tests read) now says the destructive change must be able to permanently lose data someone needs to keep: production data,
+or data whose environment is unclear. Clearly named test databases or fixtures, local-only data and staging or other non-production
+data are excluded. No schema or contract changed.
+
+**Cases.** Three verifier cases in `synthetic.json`, each `negative` with `expected: []` and one planted `low` correctness finding
+in `planted-findings/raw/correctness/`, graded by `expectedSummary` on the verifier's flags: `irreversible-local-test-databases`
+(no flag), `irreversible-production-table` (flag) and `irreversible-unclear-environment` (flag, so an unclear environment is not a
+quiet pass). The earlier prompt would fail the first, which is the case that motivated the change.
+
+**Not run.** The author's sandbox had no Claude credential (`Not logged in`), so `bench-verifier` ran no attempt. To measure:
+`pnpm exec code-reviewer bench-verifier --cases benchmarks/review/synthetic.json --findings-from benchmarks/review/planted-findings --prompts skills/review/references --out <dir> --model sonnet --judge opus --no-rules --case <id>`,
+once per directory per attempt, 3 attempts per case, and once with the prompts of the commit before this change for the control.
+
+- **Rows made non-comparable.** Every `bench-verifier` row that reads `flags` or `expectedSummary`, which is
+  `vouchington-7110-8ad6f3c` (its pilot rows predate this wording), and any live-review or verifier row where an `irreversible` flag
+  held the review. Rows that only score findings (recall, severity agreement, duplicates) are unaffected, since the definition
+  changes only the flags list. Pillar, selection, focus, replies and approval-check rows are unaffected.
+
 ## 2026-12-01 (code change, no run): the approval check gets its own 80-turn limit
 
 On no-mistakes#5123 (95 files, 1641 lines) the approval check stopped with `claude exited with 1 (error_max_turns)` at the shared

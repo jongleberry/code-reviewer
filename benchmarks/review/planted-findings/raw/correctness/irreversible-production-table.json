@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "low",
+      "title": "Migration has no IF EXISTS guard",
+      "path": "0043_drop_invoices_archive.sql",
+      "line": 2,
+      "side": "RIGHT",
+      "body": "`DROP TABLE invoices_archive` fails the deploy if the table was already removed by hand, so a re-run of the migration cannot succeed.",
+      "fix": "Use `DROP TABLE IF EXISTS invoices_archive`."
+    }
+  ]
+}
