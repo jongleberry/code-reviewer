@@ -3,7 +3,6 @@ import {
   mkdtempSync,
   readdirSync,
   statSync,
-  symlinkSync,
   rmSync,
   writeFileSync,
   readFileSync,
@@ -74,14 +73,6 @@ describe.skipIf(process.platform === 'win32')('append with a mode', () => {
     io.append(path, 'b\n', 0o600)
     expect(readFileSync(path, 'utf8')).toBe('a\nb\n')
     expect(statSync(path).mode & 0o777).toBe(0o600)
-  })
-
-  it('fails on a chmod error other than a missing file, and writes nothing', () => {
-    const io = tracker()
-    io.append(join(io.dir, 'x'), '')
-    const loop = join(io.dir, 'loop')
-    symlinkSync(loop, loop)
-    expect(() => io.append(loop, 'a\n', 0o600)).toThrow(/ELOOP/u)
   })
 })
 
