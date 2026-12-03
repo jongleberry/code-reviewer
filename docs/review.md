@@ -57,7 +57,9 @@ the most restrictive of agy's modes (`accept-edits` and `auto` edit or run unpro
 `--mode auto` nor `--dangerously-skip-permissions` is ever passed. The step's effort goes to `--effort`
 (never `max`) and `addDirs` to `--add-dir`. agy has no flag that names its tools or bounds its reads,
 so, like Codex, it refuses every step unless its candidate sets `readsOutsideCheckout: true`, and it
-refuses no-tools steps and shell and web grants, before starting anything. It ignores `explorer`,
+refuses no-tools steps and shell grants, before starting anything. A step's web hosts, and the
+[`references`](configuration.md#references) hosts, become its `read_url` allowlist; a host that is
+not a plain hostname is refused. It ignores `explorer`,
 `skills`, `settings`, `transcript` and `maxTurns`. The answer is the result object's structured output,
 else the JSON in its reply text, and usage is read when the object has it. Its sign-in message is
 classified as an auth failure, so the step moves to its next candidate. No run has been made through
