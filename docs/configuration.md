@@ -177,6 +177,12 @@ the `WebFetch` tool with one `WebFetch(domain:<host>)` allow rule per domain und
 [`skills/review/references/web-references.md`](../skills/review/references/web-references.md). The
 other pillars are unchanged. These runs, like runs with a shell, pass `--setting-sources ''` so
 no user setting can widen the allow-list. With no references every prompt and flag is unchanged.
+
+Grok, OpenCode and Codex cannot confine a step to named web hosts (Codex's only web option,
+`--search`, is open web search), so a candidate on one of them is refused for these three steps and
+the step runs on its next candidate. `claude` and `agy` confine the hosts. Give the correctness
+pillar, the security pillar and the verifier a `claude` or `agy` candidate when references are
+configured; see [`models`](#models).
 `bench` does not use references. `code-reviewer settings` lists the configured names and domains.
 
 ## `answers`
@@ -440,7 +446,8 @@ limit hangs until the step timeout and is then treated as rate limited, so the s
 A free OpenCode model (an id ending `-free`, or a known free id) may not run `verifier`,
 `verifier.light`, `approvalCheck` or `replies`, in any candidate. `pillar.history` and `evidence` need shell,
 which Grok, OpenCode, Codex and agy refuse, so a list with no Claude candidate for them is a problem (a
-`pillars` list reaches `pillar.history` unless that step is set). Refused web hosts are not known
+`pillars` list reaches `pillar.history` unless that step is set). Web hosts come from [`references`](#references), which grant them to the correctness pillar,
+the security pillar and the verifier; `grok`, `opencode` and `codex` refuse them. They are not known
 from the step name, so they are refused at run time and the step moves to its next candidate.
 
 A step tries its candidates in order. A rate limit or an overloaded API waits (the delay the

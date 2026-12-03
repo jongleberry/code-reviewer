@@ -31,7 +31,8 @@ Codex (`src/harness/codex.mts`) is a fourth, run as `codex exec --json` in its `
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so no write access, user config or rules
 are loaded, and web search is off. The schema goes in through `--output-schema` and the answer is
 read from the `-o` file. Codex reads files through its one shell tool, so it refuses no-tools steps
-and shell and web grants, before starting anything. The sandbox already reads the run directory, so
+and shell and web grants, before starting anything (the Codex CLI has no per-host web allowlist, so a step
+with [`references`](configuration.md#references) runs on its next candidate). The sandbox already reads the run directory, so
 `addDirs` is not passed (Codex's `--add-dir` grants write access). `project_doc_max_bytes=0` stops
 Codex loading the checkout's `AGENTS.md`, so a pull request cannot change the instructions that
 govern its own review. The schema is rewritten for Codex's strict structured outputs (every
