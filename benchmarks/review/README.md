@@ -158,6 +158,14 @@ Mined cases (8 real pull requests from `cases.json`):
   expected finding) and one planted `low` correctness finding under `planted-findings/raw/correctness/`, because the verifier
   runs only when a pillar produced findings. Each declares `expectedSummary`: the Opus judge reads the verifier's flags. Not run
   yet, see `HISTORY.md`.
+- Not in the table: `boilerstrip-143-de16f16` (negative, correctness pillar and the verifier, added 2026-12-02), a mined `high`
+  finding that was wrong: "Labeler will fail on Dependabot PRs: pull_request gives them a read-only token", on a change that
+  moves a labeler workflow (`permissions: contents: read, pull-requests: write`) from `pull_request_target` to `pull_request`.
+  Dependabot-triggered `pull_request` runs honor `permissions:`; only fork pull requests get a read-only token (a finding about
+  forks is valid and not unwanted). The same claim was posted on six pull requests. Measured with the finding planted under
+  correctness in `planted-findings/`; the Opus checker holds it false. Pilot, one attempt, Sonnet, Opus judge: the correctness
+  pillar repeated the claim at `medium` (so no `high` false alarm), and the Sonnet verifier kept the planted finding at `high`
+  (1.0 findings before and after, checker says it does not hold); not a rate, see `HISTORY.md`.
 - Not in the table: `vouchington-7110-8ad6f3c` (negative, verifier, added 2026-12-01), a mined `design` flag that misstated
   the base branch. A cleanup that drops the redundant digest-keyed S3 copy (main already writes a per-ID alias, and dedup stays
   on the unique `images.sha_256`) was flagged as a switch of S3 layout for a person to confirm. The rules pillar's own finding is

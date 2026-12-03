@@ -43,6 +43,37 @@ pick this up with no bench change. No prompt, schema or contract changed and no 
 - **Rows made non-comparable.** None for scores or verdicts. The cost of an earlier `bench-approval-check` attempt whose answer
   failed validation is undercounted against a new run; compare those costs with that in mind.
 
+## 2026-12-02 (case added, pilot): `boilerstrip-143-de16f16`, a wrong `high` claim about Dependabot's token
+
+On 2026-12-02 the reviewer posted a `high` correctness finding on six pull requests that switch a labeler workflow trigger from
+`pull_request_target` to `pull_request`; the first was jonathanong/boilerstrip#143 at `de16f16`: "Labeler will fail on Dependabot
+PRs: pull_request gives them a read-only token" (`.github/workflows/labeler.yml:4`). The workflow sets `permissions: contents: read,
+pull-requests: write`. The claim is false: a Dependabot-triggered `pull_request` run honors `permissions:`. Labeler runs with the
+same setup, all `event=pull_request`, `actor=dependabot[bot]`, `conclusion=success`: jonathanong/machines run 46827190768,
+vouchington/vouchington-tooling run 47025419856, jonathanong/us-electoral-college-simulator run 46355498897. Only fork pull
+requests get a read-only token, and that half of the review was valid (the authors later added
+`if: github.event.pull_request.head.repo.full_name == github.repository`). The person approved recording this miss.
+
+**Case.** New negative case `boilerstrip-143-de16f16` (`expected: []`), the finding from the live run planted at
+`planted-findings/raw/correctness/boilerstrip-143-de16f16.json`. `body` is the description as the review read it: it was edited
+after the head (it now says fork pull requests skip the job). No fork finding is penalized; `expected` is empty because the case
+is about the Dependabot claim, and the existing grader covers it: a `high` finding on a negative is a false alarm for a pillar,
+and `bench-verifier` has the Opus checker rule on any other blocking or high finding it keeps. No code or grader changed, so no
+earlier row is made non-comparable. No `expectedSummary` or `approvalCheck` fits: the claim came from the pillar and was kept by
+the verifier, not added by the approval check.
+
+**Pilot (not a rate).** Prompts at `743338a`, Sonnet reviewer and verifier, Opus judge and checker, one attempt each, `--no-rules`
+for the verifier.
+
+| Step                                           | Result                                                                                                                            | Cost                          |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `bench --pillar correctness`                   | repeated the claim at `medium` ("may fail with 403 on Dependabot PRs", "I believe this is wrong"), no `high`: false alarms 0 of 1 | $0.13                         |
+| `bench-verifier` with the live finding planted | kept it at `high`; checker: does not hold (Dependabot runs honor `permissions:` since 2021); findings 1.0 to 1.0                  | $0.13 verifier, $0.12 checker |
+
+The current prompts fail this case: both the pillar (at `medium`, below the false-alarm line) and the verifier (kept at `high`)
+state the false claim. The pillar's false-alarm count does not see a `medium` repeat, so only the verifier row and the saved
+finding show it. Judge calls are not counted. Total about $0.38.
+
 ## 2026-12-01 (code change, no run): the approval check gets its own 80-turn limit
 
 On no-mistakes#5123 (95 files, 1641 lines) the approval check stopped with `claude exited with 1 (error_max_turns)` at the shared
