@@ -25,12 +25,17 @@ describe('runFacts', () => {
   it('reports a clean run with its questions, author and token totals', () => {
     expect(facts()).toEqual({
       questions: 0,
+      reviewId: expect.any(String),
       flags: [],
       partial: [],
       truncated: [],
       author: 'octocat',
       tokens: { input: 150, output: 30 },
     })
+  })
+
+  it('has no review id for a review that kept none', () => {
+    expect(facts({ review: { reviewId: undefined } }).reviewId).toBeNull()
   })
 
   it('counts the open questions of the review', () => {

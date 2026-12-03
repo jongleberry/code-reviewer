@@ -42,8 +42,8 @@ export type TrackerIo = {
   dir: string
   /** The file's text, or undefined when it does not exist. */
   read(path: string): string | undefined
-  /** Appends `text` in one write, creating the directory first. */
-  append(path: string, text: string): void
+  /** Appends `text` in one write, creating the directory first. `mode` makes the file that private, as created and when it already exists; absent leaves permissions alone. */
+  append(path: string, text: string, mode?: number): void
   /** Replaces the file with `text` atomically, creating the directory first. */
   write(path: string, text: string): void
   now(): Date

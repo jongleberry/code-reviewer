@@ -1,4 +1,13 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdtempSync,
+  readdirSync,
+  statSync,
+  symlinkSync,
+  rmSync,
+  writeFileSync,
+  readFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -43,6 +52,38 @@ function row(overrides: Partial<TrackerRow> = {}): TrackerRow {
     ...overrides,
   }
 }
+
+// File modes are POSIX; Windows reports its own.
+describe.skipIf(process.platform === 'win32')('append with a mode', () => {
+  it('creates the file private, and makes an existing one private', () => {
+    const io = tracker()
+    const path = join(io.dir, 'released.jsonl')
+    io.append(path, 'a\n', 0o600)
+    expect(statSync(path).mode & 0o777).toBe(0o600)
+    chmodSync(path, 0o644)
+    io.append(path, 'b\n', 0o600)
+    expect(statSync(path).mode & 0o777).toBe(0o600)
+    expect(readFileSync(path, 'utf8')).toBe('a\nb\n')
+  })
+
+  it('restricts an existing file before it writes, so a read-only file still takes the text', () => {
+    const io = tracker()
+    const path = join(io.dir, 'released.jsonl')
+    io.append(path, 'a\n')
+    chmodSync(path, 0o444)
+    io.append(path, 'b\n', 0o600)
+    expect(readFileSync(path, 'utf8')).toBe('a\nb\n')
+    expect(statSync(path).mode & 0o777).toBe(0o600)
+  })
+
+  it('fails on a chmod error other than a missing file, and writes nothing', () => {
+    const io = tracker()
+    io.append(join(io.dir, 'x'), '')
+    const loop = join(io.dir, 'loop')
+    symlinkSync(loop, loop)
+    expect(() => io.append(loop, 'a\n', 0o600)).toThrow(/ELOOP/u)
+  })
+})
 
 describe('stateHome', () => {
   it('prefers CODE_REVIEWER_STATE_DIR, then the XDG state home, then ~/.local/state', () => {

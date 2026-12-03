@@ -199,6 +199,13 @@ describe('applyApprovalCheck', () => {
     expect(outcome.skipped).toHaveLength(1)
   })
 
+  it('keeps the charge of an answer that fails validation in the check usage', async () => {
+    const exec = vi.fn(async () => result({ summary: 'no findings list' }, 0.5))
+    const outcome = await applyApprovalCheck(step({ exec }))
+    expect(outcome.check?.outcome).toBe('failed')
+    expect(outcome.check?.usage?.costUsd).toBe(0.5)
+  })
+
   it('passes the settings to the run when given', async () => {
     const withSettings = step({ settings: { enabledPlugins: {} } })
     await applyApprovalCheck(withSettings)

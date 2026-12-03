@@ -115,6 +115,8 @@ export async function applyApprovalCheck(step: ApprovalCheckStep): Promise<Appro
   if (!step.enabled || step.mode !== 'full' || before !== 'Approve') return base
   // Set once the model has answered, so an answer that fails to parse still names who gave it.
   let ran: StepRan | undefined
+  // What the answer cost; a billed answer that then fails to parse is still billed.
+  let billed: Usage | null = null
   try {
     const answered = await runModelStep(
       step.models ?? DEFAULT_STEP_MODELS,
@@ -135,6 +137,7 @@ export async function applyApprovalCheck(step: ApprovalCheckStep): Promise<Appro
       step.exec,
     )
     ran = answered.ran
+    billed = answered.usage
     const run = parseApprovalCheck(answered)
     const findings = [...base.findings, ...run.findings]
     const questions = [...base.questions, ...run.questions]
@@ -173,7 +176,7 @@ export async function applyApprovalCheck(step: ApprovalCheckStep): Promise<Appro
       note: '',
       findings: [],
       questions: [],
-      usage,
+      usage: usage ?? billed,
       error: firstLine(message),
     }
     return { check, findings: base.findings, questions: base.questions, skipped }

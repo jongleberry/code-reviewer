@@ -14,6 +14,8 @@ export type RunFacts = {
   questions: number
   /** The kind of each flag the review raised. */
   flags: string[]
+  /** The id of the review these facts were read from; `held.json` keeps it. */
+  reviewId: string | null
   partial: string[]
   truncated: string[]
   author: string | null
@@ -58,6 +60,7 @@ export function runFacts(out: string): RunFacts {
   const totals = report.usageByModel.flatMap((step) => step.models)
   return {
     questions: review.questions.length,
+    reviewId: review.reviewId ?? null,
     flags: (review.flags ?? []).map((flag) => flag.kind),
     partial: partialFailures(report),
     truncated: [
