@@ -117,6 +117,19 @@ describe('createGhPrepareIo diff', () => {
     expect((error as Error).message).toContain('maximum number of files (300)')
   })
 
+  it('names rejections that are not errors', async () => {
+    const git = vi.fn(async () => Promise.reject('plain git failure'))
+    const failing = async (args: readonly string[]) =>
+      args[1] === 'diff'
+        ? Promise.reject('plain api failure')
+        : '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}'
+    const io = createGhPrepareIo(target, failing, git, async () => undefined, undefined, '/nowhere')
+    const error = await io.diff('/tree').catch((caught: unknown) => caught)
+    expect(error).toMatchObject({ tooLarge: false })
+    expect((error as Error).message).toContain('plain git failure')
+    expect((error as Error).message).toContain('plain api failure')
+  })
+
   it('does not call a failure of GitHub too large when it was something else', async () => {
     const git = vi.fn(async () => Promise.reject(new Error('no such commit')))
     const failing = async (args: readonly string[]) =>
