@@ -231,10 +231,11 @@ describe('runCommand holding', () => {
   })
 
   it('records what a held run held for, so a later post of it is a release', async () => {
-    const files = [{ path: 'src/auth/login.ts', lines: 2000 }]
-    const { line } = await run(setup({ files }))
-    const record = JSON.parse(readFileSync(join(line.runDir as string, 'held.json'), 'utf8'))
-    expect(record).toEqual({ rules: ['large-change', 'risky-change'], files: 1, lines: 2000 })
+    const { line } = await run(setup({ files: [{ path: 'src/auth/login.ts', lines: 2000 }] }))
+    const read = (n: string) => JSON.parse(readFileSync(join(line.runDir as string, n), 'utf8'))
+    const rules = ['large-change', 'risky-change']
+    const reviewId = read('review.json').reviewId
+    expect(read('held.json')).toEqual({ rules, files: 1, lines: 2000, reviewId })
     expect(line.released).toEqual([])
   })
 

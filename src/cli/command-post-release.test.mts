@@ -9,7 +9,12 @@ import type { ReviewDeps } from './deps.mts'
 const SHA = 'e'.repeat(40)
 const PULL = { repo: 'acme/widgets', pr: 4 }
 const INPUT = '/run/review.json'
-const HELD = JSON.stringify({ rules: ['large-change', 'flagged'], files: 669, lines: 9000 })
+const HELD = JSON.stringify({
+  rules: ['large-change', 'flagged'],
+  files: 669,
+  lines: 9000,
+  reviewId: 'review-1',
+})
 
 function fakeIo(): ReviewIo {
   const posted: Array<{ id: number; url: string; body: string; author: string }> = []
@@ -51,7 +56,7 @@ function setup(held?: string, failRelease?: unknown) {
     targetConfig: async () => ({ config: undefined, problems: [] }),
     createIo: () => fakeIo(),
     createLabelIo: () => ({ labels: async () => [], add: async () => {}, remove: async () => {} }),
-    readFile: () => JSON.stringify({ findings: [] }),
+    readFile: () => JSON.stringify({ findings: [], reviewId: 'review-1' }),
     writeFile: () => undefined,
     runner: () => async () => '',
     tracker: () => tracker,
@@ -77,6 +82,37 @@ describe('a person posting a held run', () => {
         postedAt: '2026-05-06T07:08:09.000Z',
       },
     ])
+  })
+
+  it('releases nothing when the posted review is not the one that was held', async () => {
+    const { files, deps } = setup(HELD)
+    deps.readFile = () => JSON.stringify({ findings: [], reviewId: 'review-2' })
+    await postAndRelease(values, PULL, deps)
+    expect(files.has('/state/released.jsonl')).toBe(false)
+  })
+
+  it('uses the review id of the file that was posted, not of a later read of it', async () => {
+    const { files, deps } = setup(HELD)
+    let reads = 0
+    // A forced rerun rewrites the input with a new review while the post is in flight.
+    deps.readFile = () =>
+      JSON.stringify({ findings: [], reviewId: reads++ === 0 ? 'review-2' : 'review-1' })
+    await postAndRelease(values, PULL, deps)
+    expect(files.has('/state/released.jsonl')).toBe(false)
+  })
+
+  it('releases from the held.json read before the post, not one a rerun wrote during it', async () => {
+    const { files, deps } = setup(HELD)
+    const io = fakeIo()
+    const postReview = io.postReview.bind(io)
+    // A forced rerun of the same head replaces held.json while the post is in flight.
+    io.postReview = async (review) => {
+      files.set('/run/held.json', JSON.stringify({ ...JSON.parse(HELD), reviewId: 'review-2' }))
+      return postReview(review)
+    }
+    deps.createIo = () => io
+    await postAndRelease(values, PULL, deps)
+    expect(files.get('/state/released.jsonl')).toContain('"rules":["large-change"]')
   })
 
   it.each([

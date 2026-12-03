@@ -1,4 +1,11 @@
-import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  chmodSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -27,9 +34,17 @@ export function createTrackerIo(env: Record<string, string | undefined>): Tracke
       }
     },
     // One appendFileSync is one write on an O_APPEND descriptor, so concurrent runs interleave whole lines.
-    append: (path, text) => {
+    append: (path, text, mode) => {
       mkdirSync(dirname(path), { recursive: true })
-      appendFileSync(path, text)
+      if (mode !== undefined) {
+        // Restrict an existing file before the new text is written to it. A new file has none (ENOENT).
+        try {
+          chmodSync(path, mode)
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        }
+      }
+      appendFileSync(path, text, mode === undefined ? undefined : { mode })
     },
     // Written beside the target and renamed over it, so a reader never sees half a file.
     write: (path, text) => {

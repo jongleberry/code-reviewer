@@ -27,6 +27,22 @@ once per directory per attempt, 3 attempts per case, and once with the prompts o
   held the review. Rows that only score findings (recall, severity agreement, duplicates) are unaffected, since the definition
   changes only the flags list. Pillar, selection, focus, replies and approval-check rows are unaffected.
 
+## 2026-12-03 (code change, no run): a release applies only when the posted review is the held one
+
+`held.json` now keeps the `reviewId` of the review a hold was decided on, and `code-reviewer post` records a release only when the
+posted review has that `reviewId`. No prompt, schema or contract of a model step changed, and no benchmark scores the hold or release
+decision, so none was run. Rows made non-comparable: none.
+
+## 2026-12-03 (code change, no run): a failed approval check keeps the cost of its answer
+
+An approval-check answer that is billed and then fails validation (no findings list, malformed findings) used to report no usage,
+so the review summary left its charge out. `applyApprovalCheck` now keeps the usage of that answer in `approvalCheck.usage` of `report.json`, and
+the review's cost counts it. `bench-approval-check` calls the real `applyApprovalCheck`, so its reported usage and cost totals
+pick this up with no bench change. No prompt, schema or contract changed and no benchmark was run.
+
+- **Rows made non-comparable.** None for scores or verdicts. The cost of an earlier `bench-approval-check` attempt whose answer
+  failed validation is undercounted against a new run; compare those costs with that in mind.
+
 ## 2026-12-01 (code change, no run): the approval check gets its own 80-turn limit
 
 On no-mistakes#5123 (95 files, 1641 lines) the approval check stopped with `claude exited with 1 (error_max_turns)` at the shared

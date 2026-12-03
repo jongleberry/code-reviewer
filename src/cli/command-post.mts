@@ -12,7 +12,7 @@ import { actionable } from '../review/render.mts'
 import type { TextLimits } from '../review/concise.mts'
 import { savePostedFindings } from '../tracker/posted-file.mts'
 import { recordPosted } from '../tracker/record.mts'
-import { recordRelease } from '../run/released.mts'
+import { readHeld, recordRelease } from '../run/released.mts'
 import type { ReviewDeps } from './deps.mts'
 import { answersFor } from './post-answers.mts'
 import { requireValidConfig } from './config-check.mts'
@@ -26,6 +26,8 @@ export type PostCommandValues = PostValues & {
 }
 
 export type PostResult = {
+  /** The `reviewId` of the review as posted, from the input `postCommand` parsed. */
+  reviewId?: string | undefined
   outcome: PostOutcome
   /** What `post` prints; a dry run prints the outcome alone. */
   printed: Record<string, unknown>
@@ -120,7 +122,7 @@ export async function postCommand(
   const headSha = values['head-sha']
   const input = parseReviewInput(JSON.parse(deps.readFile(values.input)) as unknown)
   await requireValidConfig(deps, pull.repo)
-  return postPreparedReview({
+  const posted = await postPreparedReview({
     pull,
     deps,
     io: deps.createIo(pull),
@@ -130,6 +132,8 @@ export async function postCommand(
     inputPath: values.input,
     ...postOptions(values, (path) => deps.readFile(path), values.input, headSha),
   })
+  // From the input that was posted: the file may be rewritten while the post is in flight.
+  return { ...posted, reviewId: input.reviewId }
 }
 
 /**
@@ -143,13 +147,17 @@ export async function postAndRelease(
   pull: PullTarget,
   deps: ReviewDeps,
 ): Promise<Record<string, unknown>> {
-  const { outcome, printed } = await postCommand(values, pull, deps)
+  // Read before the post: a forced rerun of the head can replace `held.json` while it is in flight.
+  const held = values.input === undefined ? undefined : readHeld(deps.tracker(), values.input)
+  const { outcome, printed, reviewId } = await postCommand(values, pull, deps)
   if (values['dry-run'] === true || outcome.alreadyPosted === true) return printed
   try {
     recordRelease(deps.tracker(), {
       ...pull,
+      held,
       head: values['head-sha'] as string,
       input: values.input as string,
+      reviewId,
     })
     return printed
   } catch (error) {

@@ -27,7 +27,7 @@ export type Released = Partial<Record<CarriedRule, Release>>
 export const HELD_FILE = 'held.json'
 
 /** What `held.json` holds: the rules the run held for and the size of its change. */
-export type HeldRecord = { rules: string[]; files: number; lines: number }
+export type HeldRecord = { rules: string[]; files: number; lines: number; reviewId?: string }
 
 /** The append-only file of releases, in the tracker's state directory. */
 export const RELEASED_FILE = 'released.jsonl'
@@ -52,21 +52,39 @@ export function resetRunDir(out: string): void {
   if (kept !== undefined) writeFileSync(file, kept)
 }
 
+/** The `held.json` beside `input`, `{}` when there is none. */
+export function readHeld(io: TrackerIo, input: string): Record<string, unknown> {
+  return readJson((path) => io.read(path), join(dirname(resolve(input)), HELD_FILE))
+}
+
 /**
  * Records a release when a person ran `code-reviewer post` on `input`, the review of a run that
- * held: one line with the held rules and size, copied from the run's `held.json`. The automatic
- * post of `run` never calls this. A run with no `held.json`, or with no carried rule, adds nothing.
+ * held: one line with the held rules and size, copied from the run's `held.json`. It does so only
+ * when the posted review is the one the hold was decided on (`reviewId`, kept in `held.json`): a
+ * replacement a `--force` re-run wrote beside the old `held.json`, or another draft of the head,
+ * releases nothing. The automatic post of `run` never calls this. A run with no `held.json`, or
+ * with no carried rule, adds nothing.
  */
 export function recordRelease(
   io: TrackerIo,
-  run: { repo: string; pr: number; head: string; input: string },
+  run: {
+    repo: string
+    pr: number
+    head: string
+    input: string
+    reviewId?: string | undefined
+    /** The `held.json` read before the post; read now when absent. */
+    held?: Record<string, unknown> | undefined
+  },
 ): void {
-  const held = readJson((path) => io.read(path), join(dirname(resolve(run.input)), HELD_FILE))
+  const held = run.held ?? readHeld(io, run.input)
   const rules = (Array.isArray(held.rules) ? held.rules : []).filter((rule: unknown) =>
     (CARRIED_RULES as readonly unknown[]).includes(rule),
   )
   const files = asNumber(held.files)
   const lines = asNumber(held.lines)
+  const heldId = asString(held.reviewId)
+  if (heldId === null || run.reviewId !== heldId) return
   if (rules.length === 0 || files === null || lines === null) return
   const record: ReleaseRecord = {
     repo: run.repo,
@@ -77,7 +95,8 @@ export function recordRelease(
     lines,
     postedAt: io.now().toISOString(),
   }
-  io.append(join(io.dir, RELEASED_FILE), `${JSON.stringify(record)}\n`)
+  // Private: it holds paths and sizes of pull requests, so only this user reads it.
+  io.append(join(io.dir, RELEASED_FILE), `${JSON.stringify(record)}\n`, 0o600)
 }
 
 /**

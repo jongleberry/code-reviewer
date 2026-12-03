@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -35,15 +44,30 @@ function heldRun(io: TrackerIo, head: string, record: HeldRecord): string {
   return runDir
 }
 
-const release = (io: TrackerIo, head: string, record: HeldRecord, pr = 4) =>
+/** The review id the hold was decided on, and the one `post` normally finds in the posted file. */
+const HELD_ID = 'review-1'
+
+const release = (
+  io: TrackerIo,
+  head: string,
+  record: HeldRecord,
+  pr = 4,
+  posted: string | null = HELD_ID,
+) =>
   recordRelease(io, {
     repo: 'acme/widgets',
     pr,
     head,
     input: join(heldRun(io, head, record), 'review.json'),
+    reviewId: posted ?? undefined,
   })
 
-const RECORD: HeldRecord = { rules: ['large-change', 'flagged'], files: 669, lines: 9000 }
+const RECORD: HeldRecord = {
+  rules: ['large-change', 'flagged'],
+  files: 669,
+  lines: 9000,
+  reviewId: HELD_ID,
+}
 
 describe('recordRelease and readReleased', () => {
   it('reads the carried rules of a held run a person posted, with its size', () => {
@@ -102,9 +126,51 @@ describe('recordRelease and readReleased', () => {
         files: 1,
         lines: 1,
       },
+      null,
     )
     expect(readReleased(io, 'acme/widgets', 4)['large-change']?.head).toBe('aaaa')
   })
+})
+
+describe('the review that was held', () => {
+  it.each([
+    ['another draft of the head', 'review-2'],
+    ['a review with no reviewId', null],
+  ])('releases nothing when the posted review is %s', (_, posted) => {
+    const io = tracker()
+    release(io, 'aaaa', RECORD, 4, posted)
+    expect(existsSync(join(io.dir, RELEASED_FILE))).toBe(false)
+  })
+
+  it('releases nothing from a held.json that kept no reviewId', () => {
+    const io = tracker()
+    const { reviewId: _id, ...old } = RECORD
+    release(io, 'aaaa', old)
+    expect(existsSync(join(io.dir, RELEASED_FILE))).toBe(false)
+  })
+
+  it.each([
+    ['no carried rule', { ...RECORD, rules: ['flagged'] }],
+    ['no file count', { ...RECORD, files: undefined }],
+    ['no line count', { ...RECORD, lines: undefined }],
+  ])('releases nothing from a held.json with %s', (_, record) => {
+    const io = tracker()
+    release(io, 'aaaa', record as unknown as HeldRecord)
+    expect(existsSync(join(io.dir, RELEASED_FILE))).toBe(false)
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'writes the ledger with mode 0600, also when it already existed',
+    () => {
+      const io = tracker()
+      release(io, 'aaaa', RECORD)
+      const path = join(io.dir, RELEASED_FILE)
+      expect(statSync(path).mode & 0o777).toBe(0o600)
+      chmodSync(path, 0o644)
+      release(io, 'bbbb', RECORD)
+      expect(statSync(path).mode & 0o777).toBe(0o600)
+    },
+  )
 })
 
 describe('resetRunDir', () => {

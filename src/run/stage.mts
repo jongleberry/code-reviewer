@@ -75,7 +75,7 @@ export async function finish(
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
     if (held.length > 0) {
       const why = held.map(({ rule, why }) => `${rule}: ${why}`)
-      recordHeld(deps, out, held, change)
+      recordHeld(deps, out, held, change, facts.reviewId)
       const leftover = await release(pull, deps, 'hold', {
         reason: why.join('; '),
         headSha: pre.headSha,
