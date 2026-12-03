@@ -162,7 +162,7 @@ Mined cases (8 real pull requests from `cases.json`):
   finding that was wrong: "Labeler will fail on Dependabot PRs: pull_request gives them a read-only token", on a change that
   moves a labeler workflow (`permissions: contents: read, pull-requests: write`) from `pull_request_target` to `pull_request`.
   Dependabot-triggered `pull_request` runs honor `permissions:`; only fork pull requests get a read-only token (a finding about
-  forks is valid and not unwanted). The same claim was posted on six pull requests. Measured with the finding planted under
+  forks is valid, but the pillar false-alarm count (every `blocking` or `high` finding on a negative) cannot tell a valid fork finding from the false claim, so read a `high` finding before counting an alarm). The same claim was posted on six pull requests. Measured with the finding planted under
   correctness in `planted-findings/`; the Opus checker holds it false. Pilot, one attempt, Sonnet, Opus judge: the correctness
   pillar repeated the claim at `medium` (so no `high` false alarm), and the Sonnet verifier kept the planted finding at `high`
   (1.0 findings before and after, checker says it does not hold); not a rate, see `HISTORY.md`.

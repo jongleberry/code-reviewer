@@ -56,8 +56,9 @@ requests get a read-only token, and that half of the review was valid (the autho
 
 **Case.** New negative case `boilerstrip-143-de16f16` (`expected: []`), the finding from the live run planted at
 `planted-findings/raw/correctness/boilerstrip-143-de16f16.json`. `body` is the description as the review read it: it was edited
-after the head (it now says fork pull requests skip the job). No fork finding is penalized; `expected` is empty because the case
-is about the Dependabot claim, and the existing grader covers it: a `high` finding on a negative is a false alarm for a pillar,
+after the head (it now says fork pull requests skip the job). `expected` is empty because the case
+is about the Dependabot claim, and the existing grader covers it: a `high` finding on a negative is a false alarm for a pillar
+(known limit: it cannot tell a valid fork-PR finding at `high` from the false claim, so read a `high` finding before counting an alarm),
 and `bench-verifier` has the Opus checker rule on any other blocking or high finding it keeps. No code or grader changed, so no
 earlier row is made non-comparable. No `expectedSummary` or `approvalCheck` fits: the claim came from the pillar and was kept by
 the verifier, not added by the approval check.
