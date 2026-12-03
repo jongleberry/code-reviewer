@@ -52,8 +52,8 @@ export function holdAtCeiling(
 
 /**
  * A pull request whose diff neither the checkout nor GitHub could give, because it is above
- * GitHub's 300-file limit. Retrying cannot help, so it is held for a person; the reason names why
- * the local diff failed too.
+ * GitHub's 300-file limit, after the local diff was tried twice and failed both times. Retrying
+ * the run cannot help, so it is held for a person; the reason names why the local diff failed.
  */
 export function holdDiffTooLarge(
   pull: PullTarget,

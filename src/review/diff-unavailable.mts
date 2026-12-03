@@ -17,29 +17,35 @@ export class DiffUnavailableError extends ReviewError {
   }
 }
 
-function errorText(error: unknown): string {
+export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
 /**
- * The local diff, else GitHub's. A local failure is noted in `problems` and, when GitHub's diff
- * fails too, named beside GitHub's in the error that is thrown.
+ * The local diff, tried twice (the first failure is often a transient git or lock error), else
+ * GitHub's. A local failure is noted in `problems` and, when GitHub's diff fails too, named beside
+ * GitHub's in the error that is thrown.
  */
 export async function diffOr(
   local: () => Promise<string>,
   api: () => Promise<string>,
   problems: Set<string>,
 ): Promise<string> {
+  let localReason: string
   try {
     return await local()
-  } catch (localError) {
-    const localReason = errorText(localError)
-    problems.add(`the local diff failed, so GitHub's was used: ${localReason}`)
+  } catch {
     try {
-      return await api()
-    } catch (apiError) {
-      throw new DiffUnavailableError(localReason, errorText(apiError), isTooLargeRefusal(apiError))
+      return await local()
+    } catch (localError) {
+      localReason = errorText(localError)
     }
+  }
+  problems.add(`the local diff failed twice, so GitHub's was used: ${localReason}`)
+  try {
+    return await api()
+  } catch (apiError) {
+    throw new DiffUnavailableError(localReason, errorText(apiError), isTooLargeRefusal(apiError))
   }
 }
 
@@ -48,6 +54,5 @@ export async function diffOr(
  * `gh` CLI gives only that text, so it is matched here, once.
  */
 export function isTooLargeRefusal(error: unknown): boolean {
-  const text = error instanceof Error ? error.message : String(error)
-  return /too_large|maximum number of files/i.test(text)
+  return /too_large|maximum number of files/i.test(errorText(error))
 }

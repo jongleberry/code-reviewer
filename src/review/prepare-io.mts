@@ -4,7 +4,7 @@ import { apiFileReader, gitFileReader } from './rules/target-config.mts'
 import { productionSources, type Sources } from './rules/sources.mts'
 import { createGhReviewIo } from './github.mts'
 import type { SharedReads } from './shared-reads.mts'
-import { diffOr } from './diff-unavailable.mts'
+import { diffOr, errorText } from './diff-unavailable.mts'
 import { localOrApiDiff, pullReads } from './local-diff.mts'
 import type { CarriedInspection } from './carried-file.mts'
 import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
@@ -100,8 +100,9 @@ export function createGhPrepareIo(
       if (tree !== undefined) {
         try {
           return await local.files(tree)
-        } catch {
+        } catch (error) {
           // A checkout that cannot fetch or diff still gets GitHub's file list.
+          problems.add(`the local file list failed, so GitHub's was used: ${errorText(error)}`)
         }
       }
       return (await io.listFiles()).map(changedFile)
@@ -111,24 +112,8 @@ export function createGhPrepareIo(
     },
     conversation: async () =>
       fetchConversation(target, run, { trusted: await io.trustedAuthors() }),
-    async compare(base, head, generatedPaths) {
-      let parsed: CompareJson
-      try {
-        parsed = JSON.parse(await run(['api', compareUrl(base, head)])) as CompareJson
-      } catch {
-        // An unknown base (force-pushed away and garbage-collected) is a rewrite.
-        return { status: 'missing', paths: [], lines: 0, sourceLines: 0 }
-      }
-      const files = parsed.files ?? []
-      return {
-        status: parsed.status ?? 'missing',
-        paths: files.map((file) => file.filename),
-        // The compare API lists at most 300 files; more means the since-diff is a rewrite.
-        ...(files.length >= MAX_COMPARE_FILES ? { truncated: true } : {}),
-        lines: reviewableLines(files.map(changedFile), generatedPaths),
-        sourceLines: sourceLines(files.map(changedFile), generatedPaths),
-      }
-    },
+    compare: (base, head, generatedPaths) =>
+      compareRange(run, compareUrl(base, head), generatedPaths),
     async stackInput() {
       const [pulls, defaultBranch] = await Promise.all([
         fetchOpenPulls(run, target.repo),
@@ -137,12 +122,20 @@ export function createGhPrepareIo(
       return { pr: target.pr, pulls, defaultBranch }
     },
     memberDiff: (member, baseSha, tree) =>
-      localOrApiDiff(git, tree, [baseSha, member.headSha], () =>
-        run(['pr', 'diff', String(member.number), '-R', target.repo, '--color', 'never']),
+      localOrApiDiff(
+        git,
+        tree,
+        [baseSha, member.headSha],
+        () => run(['pr', 'diff', String(member.number), '-R', target.repo, '--color', 'never']),
+        problems,
       ),
     compareDiff: (base, head, tree) =>
-      localOrApiDiff(git, tree, [base, head], () =>
-        run(['api', compareUrl(base, head), '-H', 'Accept: application/vnd.github.diff']),
+      localOrApiDiff(
+        git,
+        tree,
+        [base, head],
+        () => run(['api', compareUrl(base, head), '-H', 'Accept: application/vnd.github.diff']),
+        problems,
       ),
     push: (tree, shas) => inspectPush(git, tree, shas),
     ownChange: (tree, shas) => ownChange(git, tree, shas),

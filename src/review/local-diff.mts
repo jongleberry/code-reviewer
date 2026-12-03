@@ -1,4 +1,5 @@
 import type { RunTextCommand } from '../gh-cli/index.mts'
+import { diffOr } from './diff-unavailable.mts'
 import type { PullTarget } from './target.mts'
 import type { ChangedFile } from './triggers.mts'
 
@@ -21,22 +22,18 @@ export async function localDiffBetween(
 
 /**
  * The diff of `headSha` against `baseSha` from local git in `tree` when there is one, else from
- * `api`, which also stands in when git cannot fetch or compare the commits.
+ * `api`, which stands in when git cannot fetch or compare the commits twice running; that failure
+ * is noted in `problems` and named in the error when `api` fails too.
  */
 export async function localOrApiDiff(
   git: RunTextCommand,
   tree: string | undefined,
   [baseSha, headSha]: [string, string],
   api: () => Promise<string>,
+  problems: Set<string>,
 ): Promise<string> {
-  if (tree !== undefined) {
-    try {
-      return await localDiffBetween(git, tree, baseSha, headSha)
-    } catch {
-      // The commits cannot be fetched or compared locally; the API is the fallback.
-    }
-  }
-  return api()
+  if (tree === undefined) return api()
+  return diffOr(() => localDiffBetween(git, tree, baseSha, headSha), api, problems)
 }
 
 /**
@@ -181,6 +178,8 @@ export function pullReads(target: PullTarget, run: RunTextCommand, git: RunTextC
       return { baseSha, diff, files }
     })
     reads.set(tree, read)
+    // A failed read is dropped, so the next call tries again instead of reusing the failure.
+    read.catch(() => reads.delete(tree))
     return read
   }
   return {
