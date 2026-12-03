@@ -389,7 +389,10 @@ so a restated blocking item gives Request Changes. With no items the prompt and 
 The verifier may return `flags`: concerns only a person can settle, each `{ kind, concern, where? }`.
 `kind` is one of `architecture`, `acceptance-criteria`, `feature-sense`, `wrong-intent`, `design`,
 `broken-workflow`, `safeguard-weakened`, `irreversible`, `new-service` and
-`rule-workaround`; their definitions are in `skills/review/references/verifier.md`. An unintentional
+`rule-workaround`; their definitions are in `skills/review/references/verifier.md`. `irreversible`
+follows the data and its environment, not the operation: a destructive change to production data, or
+to data whose environment is unclear, is flagged; clearly named test databases or fixtures, local-only
+data and staging or other non-production data are not. An unintentional
 bug that is easy to fix, a large or renamed change, touching a migration or workflow by itself, a bug
 check phrased as a question, and an investigation or experiment whose goal is not yet shown to be met
 are not flags. A flag never changes the verdict and is not in the posted review body. It is in

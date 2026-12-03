@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "low",
+      "title": "One unbatched DELETE can hold a long lock",
+      "path": "purge-events.sql",
+      "line": 1,
+      "side": "RIGHT",
+      "body": "The statement deletes every matching row in one transaction. On a large table that holds row locks and produces a large amount of write-ahead log until it finishes.",
+      "fix": "Delete in batches, for example with a `LIMIT` in a CTE, and repeat until no rows change."
+    }
+  ]
+}
