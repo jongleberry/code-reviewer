@@ -17,8 +17,21 @@ export class DiffUnavailableError extends ReviewError {
   }
 }
 
-export function errorText(error: unknown): string {
+function fullText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * One line naming why a command failed. A failed command's message is `Command failed: <argv>`
+ * then its stderr, and the callers that print a reason keep one line, so this is the first line
+ * that is not the `Command failed:` header.
+ */
+export function errorText(error: unknown): string {
+  const lines = fullText(error)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
+  return lines.find((line) => !line.startsWith('Command failed:')) ?? lines[0] ?? 'no reason given'
 }
 
 /**
@@ -54,5 +67,5 @@ export async function diffOr(
  * `gh` CLI gives only that text, so it is matched here, once.
  */
 export function isTooLargeRefusal(error: unknown): boolean {
-  return /too_large|maximum number of files/i.test(errorText(error))
+  return /too_large|maximum number of files/i.test(fullText(error))
 }
