@@ -169,6 +169,7 @@ export async function prepareReview(
     ...linkedIssues.problems,
     ...docs.problems,
     ...upgrades.problems,
+    ...(io.localProblems?.() ?? []),
   ]
   const plan = stack === undefined ? planned : { ...planned, stack: summarizeStack(stack) }
   write(join(options.out, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`)

@@ -175,6 +175,14 @@ set, so the pull request stays in `queue` and no other machine claims it. The tr
 the same cost. A human raises the ceiling or looks at the pull request, then reviews again with
 `--force`. It is not a harness failure and adds nothing to `harness-failures.jsonl`.
 
+## When a pull request is too large for GitHub's diff
+
+A pull request above 300 files is reviewed from the checkout's own diff, which has no such limit.
+When the local diff fails and GitHub's refuses it for size, the review has no diff to read: `run`
+holds the pull request with exit 10, `held: ["diff-too-large"]` and a `reason` naming both failures,
+instead of failing it for a retry. When the local diff fails but GitHub's works, the review goes on
+and the local failure is in the review's `problems`.
+
 ## When the post is not certain
 
 If `post` submitted the review but could not read it back, `run` still reports `posted` (the

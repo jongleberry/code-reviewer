@@ -4,6 +4,7 @@ import { apiFileReader, gitFileReader } from './rules/target-config.mts'
 import { productionSources, type Sources } from './rules/sources.mts'
 import { createGhReviewIo } from './github.mts'
 import type { SharedReads } from './shared-reads.mts'
+import { diffOr } from './diff-unavailable.mts'
 import { localOrApiDiff, pullReads } from './local-diff.mts'
 import type { CarriedInspection } from './carried-file.mts'
 import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
@@ -64,6 +65,8 @@ export type PrepareIo = {
   ruleSources(args: { clones?: string; tree?: string; baseSha: string }): Promise<Sources>
   /** Commit subjects touching `paths` in the year before `base`, from a local checkout. */
   history(tree: string, base: string, paths: readonly string[]): Promise<string[] | undefined>
+  /** Why a local read gave way to GitHub's, once each; absent when the io has no checkout reads. */
+  localProblems?(): string[]
   astGrep(args: string[]): Promise<string>
   /** Runs `git` with `args` in `tree`; resolves `''` when the search matched nothing (exit 1). */
   docGrep(tree: string, args: string[]): Promise<string>
@@ -84,18 +87,15 @@ export function createGhPrepareIo(
   const compareUrl = (base: string, head: string) =>
     `repos/${target.repo}/compare/${base}...${head}`
   const local = pullReads(target, run, git)
+  const problems = new Set<string>()
+  const github = () => io.diff()
   return {
     self: { repo: target.repo, number: target.pr },
     headSha: () => io.headSha(),
     trusted: () => io.trustedAuthors(),
-    async diff(tree) {
-      if (tree === undefined) return io.diff()
-      try {
-        return await local.diff(tree)
-      } catch {
-        return io.diff()
-      }
-    },
+    diff: (tree) =>
+      tree === undefined ? github() : diffOr(() => local.diff(tree), github, problems),
+    localProblems: () => [...problems],
     async files(tree) {
       if (tree !== undefined) {
         try {

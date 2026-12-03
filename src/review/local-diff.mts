@@ -174,10 +174,10 @@ export function pullReads(target: PullTarget, run: RunTextCommand, git: RunTextC
     const known = reads.get(tree)
     if (known !== undefined) return known
     const read = localPullRange(target, run, git, tree).then(async ({ baseSha, headSha }) => {
-      const [diff, files] = await Promise.all([
-        localDiffBetween(git, tree, baseSha, headSha),
-        localFilesBetween(git, tree, baseSha, headSha),
-      ])
+      // One after the other: both fetch the same commits, and two concurrent fetches in one
+      // clone (beside other reviews' fetches) contend for its locks.
+      const diff = await localDiffBetween(git, tree, baseSha, headSha)
+      const files = await localFilesBetween(git, tree, baseSha, headSha)
       return { baseSha, diff, files }
     })
     reads.set(tree, read)

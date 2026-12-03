@@ -21,6 +21,8 @@ export type Review = {
   error?: string
   /** `review` stopped at the cost ceiling after spending this much; with `ok: false`. */
   ceilingCostUsd?: number
+  /** `review` could not read a diff above GitHub's 300-file limit; with `ok: false`. */
+  diffTooLarge?: boolean
   /** What `review` reports of its second check on an approval. */
   approvalCheck?: 'upheld' | 'changed' | 'failed'
 }
@@ -42,7 +44,12 @@ function fakeReview(deps: ReviewDeps, review: Review = {}) {
         review.ceilingCostUsd === undefined
           ? {}
           : { costCeilingReached: true, costUsd: review.ceilingCostUsd }
-      const summary = { claimed: true, error: review.error, ...ceiling }
+      const summary = {
+        claimed: true,
+        error: review.error,
+        ...ceiling,
+        ...(review.diffTooLarge === true ? { diffTooLarge: true } : {}),
+      }
       if (review.ceilingCostUsd !== undefined) {
         // The real review has written `context.json` by the time a step is stopped.
         writeFileSync(join(out, 'context.json'), JSON.stringify({ headSha: HEAD }))
