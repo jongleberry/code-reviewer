@@ -1,5 +1,5 @@
 import type { RunTextCommand } from '../gh-cli/index.mts'
-import { diffOr } from './diff-unavailable.mts'
+import { diffOr, twice } from './diff-unavailable.mts'
 import type { PullTarget } from './target.mts'
 import type { ChangedFile } from './triggers.mts'
 
@@ -33,7 +33,7 @@ export async function localOrApiDiff(
   problems: Set<string>,
 ): Promise<string> {
   if (tree === undefined) return api()
-  return diffOr(() => localDiffBetween(git, tree, baseSha, headSha), api, problems)
+  return diffOr(() => twice(() => localDiffBetween(git, tree, baseSha, headSha)), api, problems)
 }
 
 /**
@@ -181,7 +181,7 @@ export function pullReads(target: PullTarget, run: RunTextCommand, git: RunTextC
     // The first failure is often transient, so the read tries twice. Its outcome is kept either
     // way: the diff, the file list and the base all see the same attempt, and a failure sends all
     // three to GitHub together instead of letting a later retry mix local and GitHub reads.
-    const read = attempt().catch(attempt)
+    const read = twice(attempt)
     reads.set(tree, read)
     return read
   }

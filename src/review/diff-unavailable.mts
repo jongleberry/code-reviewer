@@ -34,10 +34,15 @@ export function errorText(error: unknown): string {
   return lines.find((line) => !line.startsWith('Command failed:')) ?? lines[0] ?? 'no reason given'
 }
 
+/** Runs `read`, and once more when it fails: the first failure is often a transient git or lock error. */
+export async function twice<T>(read: () => Promise<T>): Promise<T> {
+  return read().catch(read)
+}
+
 /**
- * The local diff, tried twice (the first failure is often a transient git or lock error), else
- * GitHub's. A local failure is noted in `problems` and, when GitHub's diff fails too, named beside
- * GitHub's in the error that is thrown.
+ * The local diff, else GitHub's. `local` makes its own retries (see `twice`). A local failure is
+ * noted in `problems` once GitHub's diff has stood in for it, and, when GitHub's diff fails too,
+ * named beside GitHub's in the error that is thrown.
  */
 export async function diffOr(
   local: () => Promise<string>,
@@ -47,16 +52,13 @@ export async function diffOr(
   let localReason: string
   try {
     return await local()
-  } catch {
-    try {
-      return await local()
-    } catch (localError) {
-      localReason = errorText(localError)
-    }
+  } catch (localError) {
+    localReason = errorText(localError)
   }
-  problems.add(`the local diff failed twice, so GitHub's was used: ${localReason}`)
   try {
-    return await api()
+    const patch = await api()
+    problems.add(`the local diff failed twice, so GitHub's was used: ${localReason}`)
+    return patch
   } catch (apiError) {
     throw new DiffUnavailableError(localReason, errorText(apiError), isTooLargeRefusal(apiError))
   }

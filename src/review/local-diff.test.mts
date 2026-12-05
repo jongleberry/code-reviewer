@@ -287,6 +287,28 @@ describe('createGhPrepareIo memberDiff', () => {
     }
   })
 
+  it('retries a compare diff once before asking GitHub', async () => {
+    const run = vi.fn(async (_args: readonly string[]) => 'API')
+    const base = gitFake()
+    let fetches = 0
+    const flaky = vi.fn(async (args: readonly string[]) => {
+      if (args[2] === 'fetch' && fetches++ === 0) throw new Error('cannot lock ref')
+      return base(args)
+    })
+    const io = createGhPrepareIo(target, run, flaky, async () => undefined, undefined, '/nowhere')
+    expect(await io.compareDiff('bbb', 'hhh', '/tree')).toBe('LOCAL')
+    expect(run).not.toHaveBeenCalled()
+    expect(io.localProblems?.()).toEqual([])
+  })
+
+  it('notes no GitHub fallback when GitHub failed too', async () => {
+    const run = vi.fn(async () => Promise.reject(new Error('HTTP 502')))
+    const failing = vi.fn(async () => Promise.reject(new Error('no such commit')))
+    const io = createGhPrepareIo(target, run, failing, async () => undefined, undefined, '/nowhere')
+    await expect(io.memberDiff(member, 'bbb', '/tree')).rejects.toBeInstanceOf(DiffUnavailableError)
+    expect(io.localProblems?.()).toEqual([])
+  })
+
   it('notes the local failure of a compare diff that GitHub then gave', async () => {
     const run = vi.fn(async (_args: readonly string[]) => 'API')
     const failing = vi.fn(async () => Promise.reject(new Error('no such commit')))
