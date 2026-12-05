@@ -47,7 +47,10 @@ thread that is neither resolved nor outdated, stays `disputed`.
 
 One JSON line per finding in `outcomes.jsonl`, in the state directory beside `reviews.jsonl`. Re-running
 replaces rows by their `key` (`repo#pr/reviewId/commentId`, or `.../body/N` for a body finding), writes
-the file atomically, and never duplicates. Fields: `repo`, `pr`, `reviewId`, `head`, `key`, `pillar`,
+the file atomically, and never duplicates. A collecting `outcomes` run (not `outcomes digest`) holds the
+state directory's `outcomes-sweep.running` marker, so two runs, or a run and the daily
+[sweep](wait.md#daily-outcomes-sweep), never rewrite the store at the same time: one that finds the
+marker held stops before any work and says when the holder started. Fields: `repo`, `pr`, `reviewId`, `head`, `key`, `pillar`,
 `severity`, `rule`, `title`, `path`, `url`, `outcome`, `reactions`, `checkedAt`. `severity`, `pillar`
 and `title` are read from the posted comment; `rule` is the first `plugin:skill` the comment writes in
 backticks, else null. `reactions` has `finding` (the comment) and `review` (the review body), each with

@@ -1,24 +1,18 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { REQUESTED, labelEvent, result, setup } from './wait-fake-io.mts'
-import {
-  SWEEP_RETRY_MS,
-  SWEEP_TIMEOUT_MS,
-  readSweepRecord,
-  runningFile,
-  sweepFile,
-  type Sweep,
-} from './sweep.mts'
+import { SWEEP_RETRY_MS, readSweepRecord, sweepFile, type Sweep } from './sweep.mts'
+import { SWEEP_TIMEOUT_MS, runningFile } from '../outcomes/lock.mts'
 import { wait } from './wait.mts'
 
 let dir: string
 const today = () => new Date().toISOString().slice(0, 10)
 const file = (owner = 'acme') => sweepFile(dir, owner)
 const record = (owner = 'acme') => readSweepRecord(readFileSync(file(owner), 'utf8'))
-const running = () => JSON.parse(readFileSync(runningFile(dir), 'utf8')) as { startedAt: unknown }
+const released = () => !existsSync(runningFile(dir))
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
 const waitsForAbort: Sweep['owner'] = (_owner, signal) =>
   new Promise((_resolve, reject) =>
@@ -39,8 +33,6 @@ function start(
     calls?: Parameters<typeof setup>[0]['calls']
     owners?: string[]
     timeoutMs?: number
-    /** Makes the tracker's write of a file throw. */
-    failWrite?: (path: string, text: string) => boolean
     /** Makes the tracker's read of a file throw (the poll's own cursor read is untouched). */
     failRead?: (path: string) => boolean
     /** The tracker's clock: starts at `from` and moves on a minute at every reading. */
@@ -51,7 +43,7 @@ function start(
   const owner = vi.fn(sweep?.owner ?? (async () => undefined))
   const digest = vi.fn(sweep?.digest ?? (() => undefined))
   if (sweep !== undefined) fake.run.sweep = { owner, digest }
-  const { failWrite, failRead, from } = options
+  const { failRead, from } = options
   const real = fake.deps.tracker()
   let readings = 0
   fake.deps.tracker.mockReturnValue({
@@ -59,10 +51,6 @@ function start(
     read: (path: string) => {
       if (failRead?.(path)) throw new Error('permission denied')
       return real.read(path)
-    },
-    write: (path: string, text: string) => {
-      if (failWrite?.(path, text)) throw new Error('disk full')
-      real.write(path, text)
     },
     now: () => (from === undefined ? real.now() : new Date(Date.parse(from) + readings++ * 60_000)),
   })
@@ -79,10 +67,14 @@ describe('wait: the daily outcomes sweep', () => {
     writeFileSync(file(), JSON.stringify({ day: '2020-01-01', attemptAt: ago(86_400_000) }))
     const first = start({})
     const out = await first.go()
-    expect(first.owner).toHaveBeenCalledExactlyOnceWith('acme', expect.any(AbortSignal))
+    expect(first.owner).toHaveBeenCalledExactlyOnceWith(
+      'acme',
+      expect.any(AbortSignal),
+      expect.any(String),
+    )
     expect(first.digest).toHaveBeenCalledOnce()
     expect(record().day).toBe(today())
-    expect(running().startedAt).toBeNull()
+    expect(released()).toBe(true)
     expect(out.problems).toEqual([])
 
     const second = start({})
@@ -138,7 +130,7 @@ describe('wait: the daily outcomes sweep', () => {
     // The owner may have stored results before it failed, so the digest is still written.
     expect(failing.digest).toHaveBeenCalledOnce()
     expect(record().day).toBeNull()
-    expect(running().startedAt).toBeNull()
+    expect(released()).toBe(true)
 
     const again = start({})
     await again.go()
@@ -171,7 +163,7 @@ describe('wait: the daily outcomes sweep', () => {
     ])
     expect(out.outcome).toBe('work')
     expect(record().day).toBeNull()
-    expect(running().startedAt).toBeNull()
+    expect(released()).toBe(true)
   })
 
   it('retries a failed sweep once an hour has passed', async () => {
@@ -187,6 +179,25 @@ describe('wait: the daily outcomes sweep', () => {
     const run = start({})
     await run.go()
     expect(run.owner).not.toHaveBeenCalled()
+  })
+
+  it('lets one of two waits that start at the same moment sweep, and skips the other without a problem', async () => {
+    let second: Awaited<ReturnType<ReturnType<typeof start>['go']>> | undefined
+    let secondOwner: ReturnType<typeof start>['owner'] | undefined
+    const first = start({
+      owner: async () => {
+        // The other wait reaches its sweep while the first one is inside its own.
+        const other = start({})
+        secondOwner = other.owner
+        second = await other.go()
+      },
+    })
+    const out = await first.go()
+    expect(first.owner).toHaveBeenCalledOnce()
+    expect(secondOwner).not.toHaveBeenCalled()
+    expect(second?.problems).toEqual([])
+    expect(out.problems).toEqual([])
+    expect(released()).toBe(true)
   })
 
   it('does not start while a sweep for any owner is running, but does once that one is stale', async () => {
@@ -210,22 +221,17 @@ describe('wait: the daily outcomes sweep', () => {
     const out = await run.go()
     expect(out.problems).toEqual(['outcomes digest or sweep record failed: disk full'])
     expect(record().day).toBeNull()
-    expect(running().startedAt).toBeNull()
+    expect(released()).toBe(true)
   })
 
-  it('skips the sweep with a problem, and still polls, when the running marker cannot be written', async () => {
-    const run = start(
-      {},
-      {
-        calls: [result([labelEvent(4)])],
-        failWrite: (path) => path === runningFile(dir),
-      },
-    )
+  it('skips the sweep with a problem, and still polls, when the running marker cannot be taken', async () => {
+    mkdirSync(runningFile(dir))
+    const run = start({}, { calls: [result([labelEvent(4)])] })
     const out = await run.go()
     expect(run.owner).not.toHaveBeenCalled()
     expect(out.outcome).toBe('work')
     expect(out.problems).toEqual([
-      'outcomes sweep skipped: the running marker could not be written: disk full',
+      expect.stringContaining('outcomes sweep skipped: the running marker could not be taken:'),
     ])
   })
 
@@ -233,19 +239,21 @@ describe('wait: the daily outcomes sweep', () => {
     const run = start(
       {
         owner: async () => {
+          // The marker turns into something that cannot be read as a file.
+          rmSync(runningFile(dir))
+          mkdirSync(runningFile(dir))
           throw new Error('rate limited')
         },
       },
-      {
-        calls: [result([labelEvent(4)])],
-        failWrite: (path, text) => path === runningFile(dir) && text.includes('null'),
-      },
+      { calls: [result([labelEvent(4)])] },
     )
     const out = await run.go()
     expect(out.outcome).toBe('work')
     expect(out.problems).toEqual([
       'outcomes sweep for acme failed: rate limited',
-      'outcomes sweep marker not cleared (sweeps resume once it is stale): disk full',
+      expect.stringContaining(
+        'outcomes sweep marker not cleared (sweeps resume once it is stale):',
+      ),
     ])
   })
 
@@ -278,7 +286,7 @@ describe('wait: the daily outcomes sweep', () => {
   })
 
   it('skips the sweep with a problem, and still polls, when a sweep state file cannot be read', async () => {
-    for (const unreadable of [file(), runningFile(dir)]) {
+    for (const unreadable of [file()]) {
       writeFileSync(file(), JSON.stringify({ day: '2020-01-01', attemptAt: null }))
       const run = start(
         {},

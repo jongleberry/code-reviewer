@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import type { TrackerIo } from '../tracker/types.mts'
 import { collectOutcomes, DEFAULT_SINCE_DAYS, MAX_PULLS } from './collect.mts'
 import { writeDigest } from './digest.mts'
+import { SWEEP_TOKEN_ENV, runningFile, withLock } from './lock.mts'
 import { saveMisses, saveOutcomes } from './store.mts'
 import { OUTCOMES, type OutcomesIo } from './types.mts'
 
@@ -75,3 +76,18 @@ export function digestCommand(values: OutcomesValues, tracker: TrackerIo): { pat
   const out = values.out === undefined ? undefined : resolve(values.out)
   return { path: writeDigest(tracker, day, out) }
 }
+
+/**
+ * `outcomesCommand` while holding the sweep's running marker, so it never rewrites the store at the
+ * same time as a sweep or another run. It throws before any work when one is running, and releases the
+ * marker when it ends. Run by a sweep, it inherits the sweep's marker through `SWEEP_TOKEN_ENV`.
+ */
+export const lockedOutcomes = (
+  values: OutcomesValues,
+  tracker: TrackerIo,
+  io: OutcomesIo,
+  env: Record<string, string | undefined> = process.env,
+) =>
+  withLock(runningFile(tracker.dir), tracker.now(), env[SWEEP_TOKEN_ENV], () =>
+    outcomesCommand(values, tracker, io),
+  )

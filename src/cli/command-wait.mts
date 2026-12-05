@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 
 import { digestCommand } from '../outcomes/command.mts'
+import { SWEEP_TOKEN_ENV } from '../outcomes/lock.mts'
 import { classifyFailure, isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
 import { assertOwner, reviewSettings } from '../review/index.mts'
 import { resolveTrustedAuthors } from '../review/trust.mts'
@@ -67,11 +68,11 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
     // `outcomes` runs as a child process the sweep's deadline kills (a gh or git call in flight may finish
     // by itself). It exits 0 when it skipped pull requests it could not read, so its summary says.
     sweep: {
-      owner: async (owner, signal) => {
+      owner: async (owner, signal, token) => {
         const summary = await deps.exec(
           process.execPath,
           [CLI_ENTRY, 'outcomes', '--owner', owner],
-          { signal },
+          { signal, env: { [SWEEP_TOKEN_ENV]: token } },
         )
         const { unread = [] } = JSON.parse(summary) as { unread?: string[] }
         if (unread.length > 0) {
