@@ -116,7 +116,7 @@ export function buildVerifierRunPrompt(input: VerifierInput): string {
     ...regressionLines(input.regression),
     ...splitLines(input.split),
     ...impactLines(input.impact),
-    ...previousLines(input.previous, input.heldEvidence),
+    ...previousLines(input.previous, input.heldEvidence, input.run.sinceRewritten === true),
     ...earlierLines(input.earlier),
     ...bodyLines(input.bodyFindings),
     ...focusVerifierLines(input.focus, input.findings),

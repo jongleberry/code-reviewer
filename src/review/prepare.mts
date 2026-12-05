@@ -160,6 +160,7 @@ export async function prepareReview(
   })
   const problems = [
     ...(problem === undefined ? [] : [problem]),
+    ...compared.problems,
     ...(push?.problems ?? []),
     ...carried.problems,
     ...links.problems,

@@ -10,6 +10,7 @@ import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
 import { lookupLinked, type LinkedLookup } from './links-query.mts'
 import type { Ref } from './links-refs.mts'
 import { inspectPush, type PushShas } from './push-inspect.mts'
+import { ownChange, type OwnChangeResult } from './own-change.mts'
 import type { PushInspection } from './push-types.mts'
 import { fetchPullCommits, type PullCommits } from './pull-commits.mts'
 import { commitSubjects, docGrep } from './prepare-git.mts'
@@ -17,7 +18,7 @@ import { createUpgradeIo, type UpgradeIo } from './upgrades/io.mts'
 import type { PullTarget } from './target.mts'
 import { reviewableLines, sourceLines, type ChangedFile } from './triggers.mts'
 import { changedFile, MAX_COMPARE_FILES, type CompareJson } from './changed-file.mts'
-import type { SinceDiff } from './plan.mts'
+import type { SinceDiff } from './since-diff.mts'
 import { fetchDefaultBranch, fetchOpenPulls } from './stack-gh.mts'
 import type { StackMember } from './stack.mts'
 import type { TrustedAuthors } from './trust.mts'
@@ -33,24 +34,20 @@ export type PrepareIo = {
   diff(tree?: string): Promise<string>
   /** The changed files with their changed line counts: from local git in `tree` when there is one, else from GitHub. */
   files(tree?: string): Promise<ChangedFile[]>
-  /** The base branch's tip when it descends from the stale `baseRefOid`; undefined without a tree or on failure. */
+  /** The base branch's tip when it descends from the stale `baseRefOid`; else undefined. */
   base(tree?: string): Promise<string | undefined>
   conversation(): Promise<PrConversation>
   compare(base: string, head: string, generatedPaths?: readonly string[]): Promise<SinceDiff>
-  /**
-   * The patch from `base` to `head`: computed in `tree` by local git when there is one, from the
-   * API otherwise or when git fails. Rejects when neither can produce it (GitHub refuses a large diff).
-   */
+  /** The patch from `base` to `head`: local git in `tree`, else the API; rejects when neither can (GitHub refuses a large diff). */
   compareDiff(base: string, head: string, tree?: string): Promise<string>
   /** The open pull requests and the default branch, for stack detection. */
   stackInput(): Promise<{ pr: number; pulls: StackMember[]; defaultBranch: string }>
-  /**
-   * The diff of a stack member against its own base, whose tip is `baseSha`: computed in `tree` by
-   * local git when there is one, from the API otherwise or when git fails.
-   */
+  /** The diff of a stack member against its own base tip `baseSha`: local git in `tree`, else the API. */
   memberDiff(member: StackMember, baseSha: string, tree?: string): Promise<string>
   /** What was pushed since the last trusted review, classified by local git in `tree`. */
   push(tree: string, shas: PushShas): Promise<PushInspection>
+  /** How the pull request's own diff changed since the reviewed head after a rewrite, by local git in `tree`; never rejects. */
+  ownChange(tree: string, shas: PushShas): Promise<OwnChangeResult>
   /** Which of the pull request's commits already exist elsewhere, by local git in `tree`; never rejects. */
   carried(tree: string, args: CarriedArgs): Promise<CarriedInspection>
   /** The pull request's commits as GitHub attributes them, bounded; rejects when GitHub fails. */
@@ -96,7 +93,6 @@ export function createGhPrepareIo(
       try {
         return await local.diff(tree)
       } catch {
-        // A checkout that cannot fetch or diff still gets GitHub's diff, when GitHub has one.
         return io.diff()
       }
     },
@@ -140,7 +136,6 @@ export function createGhPrepareIo(
       ])
       return { pr: target.pr, pulls, defaultBranch }
     },
-    // The API refuses a diff above 300 files; the caller records that the diff was skipped.
     memberDiff: (member, baseSha, tree) =>
       localOrApiDiff(git, tree, [baseSha, member.headSha], () =>
         run(['pr', 'diff', String(member.number), '-R', target.repo, '--color', 'never']),
@@ -150,6 +145,7 @@ export function createGhPrepareIo(
         run(['api', compareUrl(base, head), '-H', 'Accept: application/vnd.github.diff']),
       ),
     push: (tree, shas) => inspectPush(git, tree, shas),
+    ownChange: (tree, shas) => ownChange(git, tree, shas),
     carried: (tree, args) => inspectCarried(git, tree, args),
     linked: (refs) => lookupLinked(run, target.repo, refs),
     pullCommits: () => fetchPullCommits(run, target.repo, target.pr),

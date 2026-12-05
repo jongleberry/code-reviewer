@@ -25,11 +25,12 @@ export type PlanValues = {
 export const SMALL_PR_LINES = 100
 
 /**
- * A follow-up of at most this many changed lines stays light even when it edits source. 40 lines is
- * a review fix or a small tweak; a follow-up above it adds code (a lock, a query, a new branch) that
- * no pillar has read yet, and the light path gave such pushes about 5 turns and missed it.
+ * A follow-up of at most this many changed lines stays light even when it edits source. The owner
+ * chose 100 on 2026-12-04 (it was 40, a review fix or a small tweak): the 218 pushes that exceeded 40
+ * had a median of 105 changed lines. A follow-up above it adds code (a lock, a query, a new branch)
+ * that no pillar has read yet, and the light path gave such pushes about 5 turns and missed it.
  */
-export const FOLLOW_UP_SOURCE_LINES = 40
+export const FOLLOW_UP_SOURCE_LINES = 100
 
 export const DEFAULT_PLAN_VALUES: PlanValues = {
   securityPaths: [],

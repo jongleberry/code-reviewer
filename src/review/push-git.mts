@@ -10,13 +10,19 @@ export const treeGit =
 
 const VERSION = /(\d+)\.(\d+)/u
 
-/** `git show --remerge-diff` needs git 2.36. */
-export async function supportsRemerge(git: TreeGit): Promise<boolean> {
+/** The installed git is at least `major.minor`. */
+async function gitAtLeast(git: TreeGit, major: number, minor: number): Promise<boolean> {
   const match = VERSION.exec(await git('--version'))
   if (match === null) return false
-  const [major, minor] = [Number(match[1]), Number(match[2])]
-  return major > 2 || (major === 2 && minor >= 36)
+  const [have, haveMinor] = [Number(match[1]), Number(match[2])]
+  return have > major || (have === major && haveMinor >= minor)
 }
+
+/** `git show --remerge-diff` needs git 2.36. */
+export const supportsRemerge = (git: TreeGit) => gitAtLeast(git, 2, 36)
+
+/** `git merge-tree --write-tree --merge-base` needs git 2.40. */
+export const supportsMergeTreeBase = (git: TreeGit) => gitAtLeast(git, 2, 40)
 
 /** The best common ancestor, or undefined when the commits share none. */
 export async function mergeBase(git: TreeGit, a: string, b: string): Promise<string | undefined> {
