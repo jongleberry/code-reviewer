@@ -1,0 +1,103 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { parkRequest, parkedRequests } from '../review/park-record.mts'
+import { HEAD, REQUESTED, labelEvent, repo, result, setup, type Setup } from './wait-fake-io.mts'
+import { wait } from './wait.mts'
+
+let dir: string
+const PULL = { repo, pr: 4 }
+const HOUR = 60 * 60 * 1000
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'wait-parked-'))
+})
+
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true })
+})
+
+function start(options: Omit<Setup, 'stateDir'>) {
+  const fake = setup({ ...options, stateDir: dir })
+  return { ...fake, go: () => wait(fake.waitOptions, fake.deps, fake.run) }
+}
+
+const at = (offset: number) => new Date(Date.now() + offset).toISOString()
+
+describe('wait: requests parked for a usage limit', () => {
+  it('are handed back before any poll once their time has passed, and only once', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [] })
+    writeFileSync(join(dir, 'wait-test.cursor'), 'saved\n')
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    const out = await fake.go()
+    expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }], cursor: 'saved' })
+    expect(fake.harness).not.toHaveBeenCalled()
+    expect((await fake.go()).requests).toEqual([])
+  })
+
+  it('wait for the first poll when there is no saved cursor, so the cursor is saved first', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    const out = await fake.go()
+    expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }], cursor: 'c0' })
+    expect(readFileSync(join(dir, 'wait-test.cursor'), 'utf8')).toBe('c0\n')
+  })
+
+  it('of another owner stay for that owner', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), { repo: 'other/widgets', pr: 4 }, at(-1000))
+    expect(await fake.go()).toMatchObject({ outcome: 'timeout', requests: [] })
+    expect(parkedRequests(fake.deps.tracker())).toHaveLength(1)
+  })
+
+  it('stay parked before their time, whatever the polls bring', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), PULL, at(HOUR))
+    expect(await fake.go()).toMatchObject({ outcome: 'timeout', requests: [] })
+  })
+
+  it('are dropped when the request label is gone', async () => {
+    const fake = start({ labels: [], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    const out = await fake.go()
+    expect(out.requests).toEqual([])
+    expect(out.dropped).toEqual({ 'no request label': 1 })
+  })
+
+  it('come back with the post mode they were parked with, when it is a hold', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+    const out = await fake.go()
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD, post: 'hold' }])
+  })
+
+  it('come back without a post mode when it was the default or a record has none', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    const out = await fake.go()
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
+  })
+
+  it('keep a hold when the request is parked again without one', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    expect((await fake.go()).requests).toMatchObject([{ post: 'hold' }])
+  })
+
+  it('are not returned twice when a request event names the same pull request, and keep their hold', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([labelEvent(4)])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+    const out = await fake.go()
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD, post: 'hold' }])
+  })
+
+  it('are not returned twice when a request event names the same pull request, with no hold', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([labelEvent(4)])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    const out = await fake.go()
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
+  })
+})

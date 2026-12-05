@@ -2,6 +2,14 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (run line change, no run): a usage limit parks the request until the reset
+
+Issue #330: `run` gains `parkedUntil` (an ISO time or null) and, when a usage limit stops a review or is already known, parks the
+request (state-directory records `usage-limit.json` and `parked-*.json`; `wait` hands it back after that time, with `post: "hold"` when it was parked under `--post hold`). No prompt, schema
+read by a model, plan or verdict changes, and no benchmark was run.
+
+- **Rows made non-comparable.** None: the new field is read only by the loop, and no case or row depends on `run`'s line.
+
 ## 2026-12-04 (plan change, no run): a rewritten push whose own diff barely changed is a follow-up
 
 Issue #331: a push that rewrote history (a rebase plus a fix) planned a full, high-effort review of the whole pull request (538 of

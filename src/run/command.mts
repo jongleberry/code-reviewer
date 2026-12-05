@@ -8,6 +8,7 @@ import { RUN_EXIT, runLine, writeLine, type RunExit, type RunLine } from './outp
 import { Precondition, checkPreconditions, parseFlags, preflight } from './preflight.mts'
 import { HeadMovedError } from '../review/head-moved.mts'
 import { requeueLine } from './finish.mts'
+import { parkedLine } from './park.mts'
 import { cancelOldHead, MAX_FOLLOW_UPS, nextPass } from './follow-up.mts'
 import { reviewStage } from './stage.mts'
 import { checkoutHead, type Tree } from './tree.mts'
@@ -84,6 +85,10 @@ async function execute(
   base.headSha = first.headSha
   if (first.noop !== undefined)
     return runLine('noop', RUN_EXIT.noop, { ...base, reason: first.noop })
+  // A limit in force parks the request without a claim, a checkout or a model call; `--force` is a
+  // person's word that it should run, such as after a fallback candidate was configured.
+  const parked = flags.force ? undefined : await parkedLine(pull, deps, base, first, flags.post)
+  if (parked !== undefined) return parked
   let pre = first
   base.postMerge = await deps.createIo(pull).isMerged()
   const root = values.clones ?? env.env.CODE_REVIEWER_CLONE_ROOT
