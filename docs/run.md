@@ -83,7 +83,7 @@ the author's new request, and never removes a hold or a completion, even under `
 `held` (the rules that matched), `released` (the rules skipped because a person released them, see [Released holds](#released-holds)), `findings` (counts by severity), `questions`, `flags` (the kind of each flag the review raised), `reviewUrl`,
 `postMerge` (`true` when the pull request had already merged at review time; `false` otherwise), `reviewIds` (the reviews `post` read back, one per part), `approvalCheck` (`upheld`, `changed` or
 `failed`, when the review ran the second check on an approval), `costUsd`, `tokens`, `mode`, `tree` (`worktree` or `clone`), `runDir`, `explainPath`,
-`postCommand`, `attention`, `problems`, `reason` and `usageLimit` (see [When a usage limit stops the review](#when-a-usage-limit-stops-the-review)). Fields that do not apply are `null`, or `[]`
+`postCommand`, `attention`, `problems`, `reason`, `usageLimit` and `parkedUntil` (see [When a usage limit stops the review](#when-a-usage-limit-stops-the-review)). Fields that do not apply are `null`, or `[]`
 for lists. `attention` is a list of short reasons a person should look; it is empty when a clean
 review was posted. A posted review's `attention` also carries the warnings `post` printed: a
 duplicate review, an earlier request for changes left undismissed, or a review it could not
@@ -196,8 +196,21 @@ candidate at once, and fails when none is left. `run` exits 13 with a one-line `
 `{harness, resetText, resetsAt}`: the reset as the CLI printed it, and as an ISO time when it could
 be read (`null` otherwise); it is `null` for any other outcome. A retry before `resetsAt` fails the
 same way. The step's failure is recorded in `harness-failures.jsonl` as `usage_limit`, and is never
-proposed as an issue. The claim is released as for any failed run; `run` does not park the request
-until the reset.
+proposed as an issue.
+
+`run` then parks the request instead of leaving it to be retried at once. It puts the request label
+back (the claim took it off, so `queue` still lists the request), posts nothing, and writes two
+files in the state directory: `usage-limit.json` (this machine is limited until T) and
+`parked-<owner>-<repo>-<pr>.json` (this request waits until T). T is `resetsAt` plus five minutes
+(`PARK_MARGIN_MS`); the line's `parkedUntil` is T. When the reset is unknown (`resetsAt` null, or
+already past, or more than eight days away, which no weekly limit is) T is 60 minutes away
+(`PARK_FALLBACK_MS`), and `problems` says so, so the loop goes on trying at the normal cadence.
+
+While `usage-limit.json` is in force a `run` that passes its first check parks its pull request for
+the same T at once, with no claim, checkout or model call: exit 11 `noop`, `parkedUntil` and
+`usageLimit` set, no label changed. `--force` skips this gate. Once T has passed the file no longer
+counts, and `wait` hands each parked request back (see [wait](wait.md#parked-requests)). A hold,
+including the cost ceiling, is unaffected.
 
 ## When the post is not certain
 

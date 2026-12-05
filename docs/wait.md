@@ -26,6 +26,15 @@ It prints one JSON line and exits:
 The line is `{outcome, exitCode, requests, attention, handled, dropped, problems, gap, timedOut,
 cursor, error}`.
 
+## Parked requests
+
+A request that `run` parked for a usage limit (`parked-<owner>-<repo>-<pr>.json` in the state
+directory, see [When a usage limit stops the review](run.md#when-a-usage-limit-stops-the-review))
+is not an event: `wait` looks for one before it polls and after each poll. Once its time has passed
+the record is deleted and the request goes through the checks of any request (open, request label
+still on, head not handled), then is returned in `requests`. A request that was reviewed or closed
+meanwhile is dropped. Nothing is returned before the time.
+
 ## Request labels
 
 A `labeled` event with a request label (each owner's `labels.requested`, plus any `--label`) is

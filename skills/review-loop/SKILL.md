@@ -124,7 +124,7 @@ that overrides it. Start it again after each exit, with no cursor to pass.
 - `timedOut`: nothing to do; start it again.
 
 `problems` lists reads that failed; a request listed with one is still returned, and `run` checks it
-again. Your own label changes never reach you, except the one request label a `run` or `abort --requeue` recorded on purpose (a requeue record in the state directory, used once and valid for `REQUEUE_RECORD_MAX_AGE_MS`); CodeRabbit replies never reach you.
+again. Your own label changes never reach you, except the one request label a `run` or `abort --requeue` recorded on purpose (a requeue record in the state directory, used once and valid for `REQUEUE_RECORD_MAX_AGE_MS`); a request `run` parked for a usage limit comes back in `requests` once its `parkedUntil` has passed; CodeRabbit replies never reach you.
 
 **Fallbacks**, when `wait` itself cannot run:
 
@@ -184,8 +184,10 @@ one win. It exits:
   Stop dispatching and tell the human `reason`.
 - 13 `error`: the run failed and released its claim. Say so with `reason`; retry once at most. When
   `reason` says the review may or may not have posted, do not retry: tell the human to look at the
-  pull request first. When `usageLimit` is not null (a harness's usage limit), do not retry now: tell
-  the human `reason`, wait until `usageLimit.resetsAt` (or `resetText` when it is null), then re-request the review. When both are null the CLI printed no reset: retry only when the human says to.
+  pull request first. When `usageLimit` is not null (a harness's usage limit), the request is already
+  parked until `parkedUntil` (the reset plus a margin, or 60 minutes when the CLI printed no reset, which
+  `problems` says): do not retry or re-request it; tell the human `reason` once. `wait` returns it in
+  `requests` after that time. Other requests that arrive meanwhile exit 11 `noop` with `parkedUntil`: take no action.
 
 Anything in `attention` goes to the human even when the review was posted.
 

@@ -58,6 +58,11 @@ export type RunLine = {
    * and as an ISO time when that could be read. A retry before then fails the same way.
    */
   usageLimit: { harness: string; resetText: string | null; resetsAt: string | null } | null
+  /**
+   * Set with `usageLimit` when the request is parked: the ISO time `wait` hands it back, never
+   * before the reset. Nothing was posted and the request label is on.
+   */
+  parkedUntil: string | null
 }
 
 const BLANK: Omit<RunLine, 'outcome' | 'exitCode'> = {
@@ -86,6 +91,7 @@ const BLANK: Omit<RunLine, 'outcome' | 'exitCode'> = {
   problems: [],
   reason: null,
   usageLimit: null,
+  parkedUntil: null,
 }
 
 /** A line with every field present, so a caller reads the same shape for every outcome. */

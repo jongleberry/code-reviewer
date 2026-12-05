@@ -107,6 +107,15 @@ export async function handleRequests(
       }
     }
   }
+  await vetRequests(newest, ctx, batch)
+}
+
+/** Checks each request still stands (`handleRequests`) and adds it to the batch. */
+export async function vetRequests(
+  newest: ReadonlyMap<string, { pull: PullTarget; headSha: string | null }>,
+  ctx: HandleContext,
+  batch: Batch,
+): Promise<void> {
   for (const { pull, headSha } of newest.values()) {
     try {
       if (!(await ctx.io.isReviewable(pull))) {
