@@ -43,6 +43,7 @@ describe('parseStartingReview', () => {
 
   it.each([
     ['findings that are not a list', { findings: 'x' }, 'findings must be an array'],
+    ['a null list of pillars that ran', { ran: null }, 'c.ran must be an array'],
     ['a finding that is not an object', { findings: ['x'] }, 'c.findings[0] must be an object'],
     [
       'an unknown severity',

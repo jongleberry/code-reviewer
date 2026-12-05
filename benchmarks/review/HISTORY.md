@@ -1895,7 +1895,7 @@ The `jong-skills` plugin is split into `ratchet-workflows`, `ratchet-github`, `r
 - **What changed.** `DEFAULT_RULE_PLUGINS` is now `no-mistakes-rules`, `ratchet-workflows`, `ratchet-github`,
   `ratchet-backend`, `ratchet-code`. Every `jong-skills:<skill>` in `cases.json` and `synthetic.json`
   (`expectedSkills`, `unwantedSkills`), in the pillar prompts (`_contract.md`, `rules.md`, `correctness.md`,
-  `congruence.md`) and in the verifier prompt now names the new plugin. The "Shared rule skills" bullet lists the four
+  `congruence.md`) and in the verifier prompt now names the new plugin. The "Shared rule skills" bullet lists the five
   default plugins, so the default prompt text is longer by three plugin names.
 - **Comparability.** The skill text is unchanged, so every earlier row is comparable on content: `bench` loads the same
   rules, in the same words, under new ids. Rows that quote a plugin name or an `expectedSkills` id from before this
@@ -2468,7 +2468,7 @@ schema or grader changed, so no earlier row changes.
 - **Runtime change.** The focus step ran at the plan's effort, so in a light plan (a follow-up
   included) it ran at low effort. When the step carries a requester point it now runs at the full
   plan's effort (medium). `bench-focus` takes its mode from `--mode`, so no earlier row changes.
-- **Why.** The live light follow-up of no-mistakes #3963 at `eedd0e5` returned four of the four
+- **Why.** The live light follow-up of no-mistakes #3963 at `eedd0e5` returned four of the five
   requested points `not_checked` and approved. A hand read found untraceable shapes that still
   pass silently.
 - **Comparison**, Sonnet 5.5, the five live points in one call, three attempts per mode, same

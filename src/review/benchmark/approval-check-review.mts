@@ -25,6 +25,9 @@ export type StartingReview = {
  * live review's findings go through; each defaults to a quiet review.
  */
 export function parseStartingReview(raw: Record<string, unknown>, here: string): StartingReview {
+  // `list` reads a null as an empty list; a case that says null for one of these is malformed.
+  for (const field of ['findings', 'dropped', 'ran', 'skipped'])
+    if (raw[field] === null) throw new ReviewError(`${here}.${field} must be an array.`)
   return {
     findings: list(raw, 'findings').map((entry, index) =>
       parseFinding(entry, `${here}.findings[${index}]`),
