@@ -2,6 +2,42 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (prompt change, pilot): three targeted checks, `matcher-input-can-occur`, `gate-scope-has-data`, `restriction-dropped-in-one-pass`
+
+Issue #350, part of #349. **User:** 2026-12-05: write the 3 targeted checks. On the baseline: "If the rules are correct, no baseline run needed. Ratchet skills and no mistakes have
+their own evals." So no `--no-rules` control and no 3-attempt run were made; each target is one attempt after, against the pillar pilot of the "pilot, sorting" entry below as the before.
+
+- **Targets added** (`skills/review/references/targets/`, same file shape as the six earlier ones, picked up from the directory, no code registration): `matcher-input-can-occur`
+  (a new detector or matcher: each pattern it accepts still matches an input that can occur in running code once its own filter has run), `gate-scope-has-data` (a new or widened
+  check over files: each kind of file the include pattern admits has the data the check needs, or is excluded or handled) and `restriction-dropped-in-one-pass` (a rule skipped or
+  shadowed in one path: the pass that still enforces does not become more permissive without it). Each states the sweep in general terms; bodies are one paragraph under 500 characters.
+  `docs/review.md` gains a paragraph on them. Nine targets are now offered to selection.
+- **Cases changed.** `no-mistakes-4711-f9a9598`, `no-mistakes-5041-9dda960`, `supervisor-218-7eace4e` (mined, `cases.json`) gain `expectedTargets` and one `focus` entry each
+  (`does_not_hold`), the way `vouchington-6656-12fe22b` declares `sibling-keeps-old-shape`. Their expected pillar claims are unchanged.
+- **Before** (pillar pilot, "pilot, sorting" entry, same cases, same day, `--select`): 0 of 1 each.
+- **After** (`bench-focus --mode full --model sonnet`, one attempt each; the step is graded on status only, so each answer was read): 1 of 1 each, each answer named the defect's file and cause.
+
+| Case                       | Target                            | Before | After  | Cost  |
+| -------------------------- | --------------------------------- | ------ | ------ | ----- |
+| `no-mistakes-4711-f9a9598` | `matcher-input-can-occur`         | 0 of 1 | 1 of 1 | $0.17 |
+| `no-mistakes-5041-9dda960` | `gate-scope-has-data`             | 0 of 1 | 1 of 1 | $0.26 |
+| `supervisor-218-7eace4e`   | `restriction-dropped-in-one-pass` | 0 of 1 | 1 of 1 | $0.20 |
+
+- **Selection** (`bench-selection --attempts 1`, targets only): the target was selected for each of the three cases (3 of 3), no unwanted target (none labeled). $0.67 for five
+  cases in the run (it also ran the two skill-tagged cases of the "pilot, sorting" entry, $0.13 each): `no-mistakes-4676-0541683` selected `ratchet-code:lint-rule-authoring` (1 of 1),
+  `supervisor-182-a941507` did not select `no-mistakes-rules:security-rules` (0 of 1).
+- **Quiet check.** The suite has no clean focus case for these targets, so each was run once on an existing clean synthetic fixture in a scratch file (not committed, not recorded):
+  `matcher-input-can-occur` on `focus-target-untraced-reported` held (no finding); `restriction-dropped-in-one-pass` on `focus-target-guard-needed` held (no finding);
+  `gate-scope-has-data` on `focus-target-undecided-reported` did **not** hold: it read the fixture's file list, found a listed workflow file absent at head that the check
+  turns into a failure, and raised a high finding. That is a loose reading of "no data" on a fixture built for another target, not the defect the target is for, but it is a
+  false alarm by the case's own expectation: 2 of 3 quiet at one attempt each. Nothing was tuned to it. About $0.39.
+- **Cost.** $0.63 for the three after runs, $0.67 for selection, $0.39 for the quiet checks: $1.69 (cap $6). Judge not used (focus is graded on status).
+- **What it showed.** Each target moved its own case from a miss to a catch on one attempt. Not a rate; three attempts and a control arm were not run. Risk of fitting: each target
+  was drafted from its case's defect (the sorting in the "pilot, sorting" entry), and `matcher-input-can-occur` carries an example (a filter that keeps only values the matched call
+  rejects) that has the shape of the case, so these three hits are the weakest kind of evidence. A different head with the same defect class, and the quiet check on real changes, are not measured.
+- **Rows made non-comparable.** Every `bench-selection` row that scores targets before this entry (nine targets are offered now, six before). `select-target-no-guard` does not list the
+  new targets in `unwantedTargets` and was not re-run. Pillar, verifier and focus prompts are unchanged.
+
 ## 2026-12-05 (default change, prompt change, case added): the verifier defaults to Sonnet, the approval check to off, and the rules pillar's scope names the rules it covers
 
 Part of #351, items 3 and 2. **User:** 2026-12-05: "Change both" (item 3: the built-in defaults follow this machine); "Reword, with a case" (item 2).
