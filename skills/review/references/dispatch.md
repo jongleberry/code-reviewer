@@ -46,8 +46,19 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
   pillars and a `skipReason`; do not review. With `--effort` (any value) a skip or approve case is
   reviewed instead.
 - Escalations of a follow-up to full: the last reviewed SHA
-  is not an ancestor of the head (force-push or rebase), the diff since it is too large to list, or
-  the new commits change more than half of the pull request's lines.
+  is not an ancestor of the head and how the pull request's own diff changed could not be computed
+  or is too large (below), the diff since it is too large to list, or the new commits change more
+  than half of the pull request's lines.
+- When history was rewritten and the pull request's own change differs, `prepare` computes with
+  local git (git 2.40 or newer) how that diff changed: it merges the reviewed head's change (against the base tip the posted review used, recorded in
+  this machine's tracker and not overwritten by a later run of the head; unknown means full) onto
+  the new fork point (`git merge-tree --write-tree`) and diffs the result against the head, so what
+  the base changed drops out. A change that passes the thresholds of an ordinary follow-up (at most
+  half the pull request, at most `plan.followUpSourceLines` lines of source, no SQL in code) is a
+  follow-up with `sinceSha` the reviewed head and `sinceRewritten` set: `since/` holds that change,
+  not `sinceSha..head`. A rename in that difference is a full review ("The rewritten push renames files"). A conflict, an old git or a missing commit is a `problems` entry and a full
+  review, and a change over a threshold is a full review; `reasons` says which. Unlike
+  `rebase-same-change`, this does not review what came in from the base.
 - A push is classified in `prepare` with git in the `--tree` checkout and written to `push.json`.
   `base-merges-only`: every new first-parent commit since the last reviewed SHA is a merge whose
   other parents are all already in the base. `rebase-same-change`: the reviewed SHA is not an
@@ -97,7 +108,7 @@ never small. History is added in full mode only.
 
 - **Docs-only** (every changed file has a doc extension: md, mdx, markdown, txt, rst, adoc; `requirements*.txt`, `CMakeLists.txt` and agent instruction files are code): rules only (the verifier
   still performs congruence). An instruction file is `SKILL.md`, `AGENTS.md`, `CLAUDE.md`, or an `.md` under a `skills/`, `agents/`, `plugins/` or `.claude/` directory at any depth: it changes what an agent does, so it is reviewed as code. It never triggers the security pillar by its name.
-- **Follow-up that changes source**: when the new commits change hand-written source (not tests, docs or generated files) in more than `plan.followUpSourceLines` lines (default 40), the follow-up is a full review at high effort, not a light one.
+- **Follow-up that changes source**: when the new commits change hand-written source (not tests, docs or generated files) in more than `plan.followUpSourceLines` lines (default 100), the follow-up is a full review at high effort, not a light one.
 - **SQL**: a pull request that changes (outside tests and generated files) a `.sql` file, a path under `migrations/`, or a path matching `plan.sqlPaths` is a full review, never a docs-only or small light one.
 - **SQL in source**: when ast-grep (rules in `ast-rules/sql/`, run by `prepare`) finds that a hand-written, non-test JavaScript or TypeScript file's changed lines (added or removed) are SQL by construction, the pull request is a full review at high effort even when small, and a follow-up whose new commits change such lines is a full review too (`plan.sqlInCode`, default on). SQL by construction is a template tagged `sql`, the first argument of `.query(` or `.execute(`, a Kysely `selectFrom`, `insertInto`, `updateTable` or `deleteFrom` call, or a literal that is an upper-case statement. The reviewer parses no source. Other languages are not checked; `plan.sqlPaths` marks them by path. When ast-grep is missing or fails, the check is skipped and the plan records the reason.
 - **Test- or docs-only**: blast-radius is skipped.

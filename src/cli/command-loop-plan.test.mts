@@ -36,6 +36,7 @@ describe('prepare plan values', () => {
     expect(prepareReview).toHaveBeenLastCalledWith(prepareIo, {
       out: '/o',
       earlier: expect.any(Function),
+      reviewedBase: expect.any(Function),
       sqlRules: expect.stringMatching(/ast-rules\/sql\/sgconfig.yml$/),
       pillars: { disabled: [], extra: [] },
       values: {
@@ -45,7 +46,7 @@ describe('prepare plan values', () => {
         smallChangeLines: 30,
         sqlPaths: [],
         sqlInCode: true,
-        followUpSourceLines: 40,
+        followUpSourceLines: 100,
       },
       upgrades: { enabled: false, packages: [] },
     })

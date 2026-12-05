@@ -2,6 +2,33 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-04 (plan change, no run): a rewritten push whose own diff barely changed is a follow-up
+
+Issue #331: a push that rewrote history (a rebase plus a fix) planned a full, high-effort review of the whole pull request (538 of
+2,876 reviews in a week, 33% of spend), although in 306 of them 10% or less of the pull request's own diff had changed. The owner
+decided on 2026-12-04 to review such a push as a follow-up, and to raise the default `followUpSourceLines` from 40 to 100.
+
+**Plan.** After a rewrite `prepare` measures with local git how the pull request's own diff changed (the reviewed head's change merged
+onto the new fork point, diffed against the head), and the plan applies the follow-up thresholds to it: within them a light follow-up
+with `sinceSha` the reviewed head and `sinceRewritten` set, above them or when git cannot compute it a full review whose `reasons`
+and `problems` say which. A follow-up of that kind reads this machine's earlier review and applies the unchanged-code filter on the
+own-change lines. `followUpSourceLines` defaults to 100. The comparison starts from the base tip the posted review used, which
+`prepare` reads from the `context.json` of the run this machine posted for that head; when it is not recorded the plan is full.
+A later run of the same head in that directory (a held rerun) makes the base unknown, and a rename in the own diff plans full, so
+the thresholds, the line filter and the SQL scan read one rename-free diff. The earlier review read is the posted review's head, not a newer held one.
+
+**Prompt.** Two sentences are conditional and byte-identical for an ordinary follow-up: the pillars' `since/` bullet says the diff
+is how the own diff changed since the reviewed commit, with changes from the base left out, and the verifier's earlier-review block
+no longer calls the reviewed commit an ancestor of the head. No case can show this: it states where `since/` came from and changes no
+judgment. `runFileLines` in `pillar-prompt.test.mts` and `previousLines` in `previous-prompt.test.mts` cover the wording.
+
+**Not run.** No benchmark was run. Replaying jongleberry/no-mistakes#4621 heads with `--no-claim` is the check the issue names.
+
+- **Rows made non-comparable.** Every live-review row and every cost or mode figure measured against the plan before this change: a
+  rewritten push was full and is now often light, and a follow-up of 41 to 100 source lines was full and is now light. The follow-up
+  cases in `followups.json` (an ahead since-diff) and every pillar, verifier, selection, focus, replies and approval-check row are
+  unaffected: their inputs and prompts do not change.
+
 ## 2026-12-03 (prompt change, cases added, not run): `irreversible` follows the data and its environment
 
 jonathanong/machines#309 held four times on an `irreversible` flag because `clean-machine --apply` drops local `nm_test_*` test

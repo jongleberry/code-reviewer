@@ -22,6 +22,8 @@ export type ContextInput = {
   tree: string
   baseSha: string
   headSha: string
+  /** The reviewed head of a rewritten history; its review is the earlier one although it is no ancestor of `headSha`. */
+  rewrittenFrom?: string
   /** The run directory the context may be written to. */
   out: string
   skills: readonly ContextSkill[]

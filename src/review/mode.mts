@@ -2,6 +2,7 @@ import type { Effort } from './finding.mts'
 import { authorReview, type AuthorReview } from './author-rules.mts'
 import type { PlanInput } from './plan.mts'
 import { DEFAULT_PLAN_VALUES } from './plan-settings.mts'
+import { followUp, full, light, pushLight } from './follow-up.mts'
 import type { LightPush } from './push-types.mts'
 import {
   isDependencyFile,
@@ -10,7 +11,6 @@ import {
   isSqlPath,
   isTestOrDocsOnly,
   isTestPath,
-  isSourcePath,
   securityTriggers,
 } from './triggers.mts'
 
@@ -23,6 +23,8 @@ export type ModeChoice = {
   sinceSha: string | null
   /** The push kind when the light re-review covers merges or a rewrite instead of a diff since a SHA. */
   push?: LightPush
+  /** `sinceSha` is the reviewed head of a rewritten history: the follow-up covers how the pull request's own diff changed, not `sinceSha..head`. */
+  sinceRewritten?: true
   skipReason?: string
 }
 
@@ -34,53 +36,6 @@ export function activeAuthorReview(input: PlanInput): AuthorReview | undefined {
   if (input.authorSuspended !== undefined) return undefined
   const { authors } = input.values ?? DEFAULT_PLAN_VALUES
   return authorReview(input.authorLogin, input.authorIsBot === true, authors)
-}
-
-const full = (effort: Effort): ModeChoice => ({ mode: 'full', effort, sinceSha: null })
-const light = (sinceSha: string | null): ModeChoice => ({ mode: 'light', effort: 'low', sinceSha })
-
-function pushLight(kind: LightPush, reasons: string[]): ModeChoice {
-  reasons.push(
-    kind === 'base-merges-only'
-      ? 'The push since the earlier review only merges the base: light review of the merge resolutions and of what came in.'
-      : "History was rewritten since the earlier review but the pull request's own change is the same: light review of the range-diff and of what came in.",
-  )
-  return { mode: 'light', effort: 'low', sinceSha: null, push: kind }
-}
-
-function followUp(input: PlanInput, reviewedSha: string, reasons: string[]): ModeChoice {
-  const { since } = input
-  const escalate = (reason: string) => {
-    reasons.push(`${reason} high effort.`)
-    return full('high')
-  }
-  if (input.push !== undefined) return pushLight(input.push.kind, reasons)
-  if (since?.unavailable !== undefined) {
-    return escalate(`The patch since the reviewed SHA was unavailable (${since.unavailable}):`)
-  }
-  if (since === undefined || since.status !== 'ahead') {
-    return escalate('The reviewed SHA is not an ancestor of the head:')
-  }
-  if (since.truncated === true) {
-    return escalate('The diff since the reviewed SHA is too large to list:')
-  }
-  if (since.lines * 2 > input.reviewableLines) {
-    return escalate('New commits change more than half the pull request:')
-  }
-  const { followUpSourceLines, generatedPaths, sqlInCode } = input.values ?? DEFAULT_PLAN_VALUES
-  const code = sqlInCode ? (since.sqlInCode ?? []) : []
-  if (code.length > 0) {
-    return escalate(`The new commits change SQL in ${code.slice(0, 3).join(', ')}:`)
-  }
-  const sourceLines = since.sourceLines ?? since.lines
-  const source = since.paths.filter((path) => isSourcePath(path, generatedPaths))
-  if (source.length > 0 && sourceLines > followUpSourceLines) {
-    return escalate(
-      `The new commits change ${sourceLines} lines of source (${source.slice(0, 3).join(', ')}), more than ${followUpSourceLines}:`,
-    )
-  }
-  reasons.push('Follow-up after an earlier review: light review of the new commits.')
-  return light(reviewedSha)
 }
 
 /**

@@ -526,7 +526,8 @@ It is saved as `impact` in `review.json` and `report.json` and shown under `Impa
 
 On a follow-up (a light review of the diff since the last reviewed commit, `plan.sinceSha` set),
 `review` also reads the most recent review of this pull request in the [tracker](tracker.md)
-whose reviewed commit is a strict ancestor of the head, from the same context run as the other
+whose reviewed commit is a strict ancestor of the head (or, after a rewrite of history, is the reviewed
+head `plan.sinceSha`), from the same context run as the other
 sections (the past-reviews section, which is never written to `review-context.md`). It keeps
 a structured form of it: the commit, date, mode, verdict, whether that review was posted (the
 saved data says nothing per finding), and its verified findings with severity, pillar, title and
@@ -549,6 +550,27 @@ line of the head. `blocking` and `high` findings stay wherever they are, and so 
 confirm one the earlier review carried or that credit another reviewer's thread. The dropped
 findings are saved as `unchangedSinceLastReview` in `verifier.json`. If git cannot give the diff
 (or it is empty), nothing is dropped. A first review and a full review are unchanged.
+
+**After a rewrite.** When history was rewritten (the reviewed head is not an ancestor of the head) and
+the pull request's own change differs, `sinceSha..head` would also hold what the base changed, so
+`prepare` measures how the pull request's own diff changed instead: it three-way merges the
+reviewed head's change (taken from the fork point with the base tip the posted review used, read
+from `context.json` of the run that posted it in this machine's tracker; a later run of the same head
+in that directory rewrote the file, so it counts as not recorded) onto the new fork point (`git merge-tree --write-tree`, git 2.40 or newer) and
+diffs that tree against the head. The result is written as `since.patch` and `since/` (read as
+"what changed since the reviewed commit"), with a zero-context copy in `since-lines.patch` that the
+filter above reads in place of `git diff -U0 sinceSha head`. The plan applies the same thresholds as
+an ordinary follow-up (at most half the pull request, `followUpSourceLines`, no SQL in code); within
+them it is a light follow-up with `plan.sinceRewritten` set, and above them, or when git cannot
+compute it (a conflict because the rebase resolved one, git older than 2.40, a commit missing from the
+checkout, no record of the base the posted review used, as when another machine posted it or a held
+rerun overwrote its run directory, or a rename in the own diff), it is a full review whose `reasons` say which and whose `problems` carry the git failure.
+Code the branch kept from a former base (a retarget) is new against the recorded base, so it is in the
+follow-up and counts toward the thresholds. A rename (or any change the rename-aware and the rename-unaware readings of the diff would count
+differently) is not read as a follow-up: the plan is full with "The rewritten push renames files", so the
+thresholds, the line filter and the SQL scan never disagree. The
+follow-up does not review what came in from the base, which the `rebase-same-change` push does. The
+earlier review it reads is the posted review's head, not a newer held one.
 
 Saved evidence is offered only for a source that declares `paths` (see
 [evidence](configuration.md#evidence)). `review` reads the earlier run's `evidence.json`, lists with

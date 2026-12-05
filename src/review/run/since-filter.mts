@@ -167,11 +167,17 @@ export async function keepChangedCode<T extends { findings: Finding[]; sources: 
     headSha: string | undefined
     /** How many input findings the pillars raised; the ones after are the earlier review's own. */
     pillarCount: number
+    /**
+     * After a rewrite, the zero-context diff of how the pull request's own diff changed (`prepare`
+     * wrote it); `sinceSha..headSha` would also hold what the base changed.
+     */
+    ownChange?: string
   },
 ): Promise<T & { unchangedSinceLastReview?: Finding[] }> {
   if (at.sinceSha === null || at.headSha === undefined) return output
-  const changed = await changedSince(at.exec, at.tree, at.sinceSha, at.headSha)
-  if (changed === undefined) return output
+  const own = at.ownChange === undefined ? undefined : parseChangedLines(at.ownChange)
+  const changed = own ?? (await changedSince(at.exec, at.tree, at.sinceSha, at.headSha))
+  if (changed === undefined || changed.size === 0) return output
   const kept = dropUnchanged(output, changed, at.pillarCount)
   return kept.dropped.length === 0
     ? kept.output

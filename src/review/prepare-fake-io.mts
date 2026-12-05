@@ -2,7 +2,8 @@ import { vi } from 'vitest'
 
 import type { CarriedInspection } from './carried-file.mts'
 import type { PrConversation } from './context-query.mts'
-import type { SinceDiff } from './plan.mts'
+import type { OwnChangeResult } from './own-change.mts'
+import type { SinceDiff } from './since-diff.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import type { PushInspection } from './push-types.mts'
 import { reviewMarker } from './render.mts'
@@ -82,6 +83,8 @@ type Overrides = {
   lines?: number
   paths?: string[]
   push?: PushInspection
+  /** What `ownChange` answers after a rewrite; a problem when not given. */
+  own?: OwnChangeResult
 }
 
 export function fakeIo({
@@ -92,6 +95,7 @@ export function fakeIo({
   lines,
   paths,
   push,
+  own,
 }: Overrides = {}) {
   return {
     headSha: vi.fn(async () => HEAD),
@@ -109,6 +113,7 @@ export function fakeIo({
     compareDiff: vi.fn(async () => PATCH),
     treeHead: vi.fn(async () => HEAD),
     push: vi.fn(async () => push ?? inspection({})),
+    ownChange: vi.fn(async () => own ?? { problem: 'no own change was stubbed' }),
     history: vi.fn(async () => history),
     ruleSources: vi.fn(async () => ({ related: [], missing: ['x: none'] })),
     stackInput: vi.fn(async () => ({ pr: 7, pulls: [] as StackMember[], defaultBranch: 'main' })),

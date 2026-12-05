@@ -37,6 +37,13 @@ describe('the earlier review block', () => {
     expect(plain).not.toContain('## Your earlier review')
   })
 
+  it('does not call the earlier commit an ancestor of a rewritten head', () => {
+    expect(previousLines(PREVIOUS).join('\n')).toContain('an ancestor of the head')
+    const text = previousLines(PREVIOUS, [], true).join('\n')
+    expect(text).not.toContain('an ancestor of the head')
+    expect(text).toContain('before it was rewritten')
+  })
+
   it('has no lines without an earlier review', () => {
     expect(previousLines(undefined)).toEqual([])
   })

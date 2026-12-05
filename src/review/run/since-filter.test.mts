@@ -199,6 +199,30 @@ describe('keepChangedCode', () => {
     expect(await keepChangedCode(out, { ...at, headSha: undefined })).toBe(out)
   })
 
+  it('reads the lines the pull request own diff changed after a rewrite, not sinceSha..head', async () => {
+    const own = [
+      'diff --git a/src/a.ts b/src/a.ts',
+      '--- a/src/a.ts',
+      '+++ b/src/a.ts',
+      '@@ -3 +3 @@',
+    ].join('\n')
+    const calls: string[][] = []
+    const spy: Exec = async (_command, args) => {
+      calls.push(args)
+      return DIFF
+    }
+    const out = output([finding({ line: 11 }), finding({ line: 3 })])
+    const kept = await keepChangedCode(out, { ...at, exec: spy, ownChange: own })
+    expect(kept.findings.map((f) => f.line)).toEqual([3])
+    expect(kept.unchangedSinceLastReview).toHaveLength(1)
+    expect(calls).toEqual([])
+  })
+
+  it('keeps every finding when a rewrite left no own-change lines to read', async () => {
+    const out = output([finding({ path: 'src/other.ts' })])
+    expect(await keepChangedCode(out, { ...at, ownChange: '' })).toBe(out)
+  })
+
   it('returns the output unfiltered when git cannot diff', async () => {
     const out = output([finding({ path: 'src/other.ts' })])
     expect(await keepChangedCode(out, { ...at, exec: async () => '' })).toBe(out)

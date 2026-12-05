@@ -179,6 +179,23 @@ describe('buildReviewContext on a follow-up', () => {
     })
   })
 
+  it('reads the reviewed head of a rewritten history, although it is no ancestor', async () => {
+    const exec: Exec = async (_command, args) => {
+      if (args.includes('--is-ancestor')) throw new Error('not an ancestor')
+      return ''
+    }
+    const base = followUp(exec, state(row(stateRun)))
+    const plan = { sinceSha: OLD, sinceRewritten: true as const }
+    const built = await buildReviewContext({ ...base, prepared: { ...base.prepared, plan } })
+    expect(built.previous?.sha).toBe(OLD)
+    const none = { sinceSha: null, sinceRewritten: true as const }
+    const unknown = await buildReviewContext({
+      ...base,
+      prepared: { ...base.prepared, plan: none },
+    })
+    expect(unknown).not.toHaveProperty('previous')
+  })
+
   it('reads nothing on a first review, however many earlier ones the tracker holds', async () => {
     const calls: string[][] = []
     const exec: Exec = async (_command, args) => {

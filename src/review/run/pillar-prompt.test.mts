@@ -28,6 +28,19 @@ describe('runFileLines', () => {
     expect(lines).toContain('abc123')
     expect(lines).not.toContain('rules/INDEX.md')
   })
+
+  it('says after a rewrite that since/ is how the own diff changed, with the base left out', () => {
+    const rewritten = runFileLines({
+      out: '/o',
+      sinceSha: 'abc123',
+      sinceRewritten: true,
+      hasRules: false,
+    })
+    const ahead = runFileLines({ out: '/o', sinceSha: 'abc123', hasRules: false })
+    expect(rewritten.join('\n')).toContain('left out')
+    expect(rewritten.join('\n')).toContain('history was rewritten')
+    expect(ahead.join('\n')).not.toContain('rewritten')
+  })
 })
 
 describe('buildPillarRunPrompt', () => {

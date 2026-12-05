@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -209,6 +209,36 @@ describe('runReviewVerifier', () => {
     expect(JSON.parse(readFileSync(join(out, 'failed-steps.json'), 'utf8'))).toEqual([
       expect.objectContaining({ step: 'verifier', harness: 'claude', failure: 'timeout' }),
     ])
+  })
+
+  it('filters a rewritten follow-up to the lines the own diff changed, read from the run directory', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'verifier-'))
+    dirs.push(out)
+    const header = ['diff --git a/src/y.ts b/src/y.ts', '--- a/src/y.ts', '+++ b/src/y.ts']
+    writeFileSync(join(out, 'since-lines.patch'), [...header, '@@ -3 +3 @@'].join('\n'))
+    const low: Finding = {
+      pillar: 'rules',
+      severity: 'low',
+      title: 'L',
+      body: 'l',
+      path: 'src/x.ts',
+      line: 50,
+    }
+    const exec = vi.fn(async () =>
+      stream({ summary: 's', pullRequestSummary: 'p', findings: [{ ...low, sources: [0] }] }),
+    )
+    const input = {
+      ...INPUT,
+      findings: [low],
+      run: { out, sinceSha: 'a'.repeat(40), sinceRewritten: true, hasRules: true },
+    }
+    const at = { model: 'opus' as const, mode: 'full' as const, tree: '/t', headSha: 'h', exec }
+    const filtered = await runReviewVerifier(input, at)
+    expect(filtered.findings).toEqual([])
+    expect(filtered).toHaveProperty('unchangedSinceLastReview')
+    // The file is gone: nothing can be told to be unchanged, so the review goes on unfiltered.
+    rmSync(join(out, 'since-lines.patch'))
+    expect((await runReviewVerifier(input, at)).findings).toHaveLength(1)
   })
 
   it('runs read-only with the Skill tool, no explorer, and the extended schema', async () => {

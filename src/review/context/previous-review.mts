@@ -70,7 +70,7 @@ async function readReview(row: TrackerRow, deps: ContextDeps): Promise<Found> {
 
 /**
  * The newest of `rows` (oldest first) whose reviewed commit is a strict ancestor of the current
- * head, read from its run directory. None when no row qualifies, such as after a force-push; the
+ * head, or is `input.rewrittenFrom` after a rewrite, read from its run directory. None when no row qualifies, such as after a force-push; the
  * note says why when the newest qualifying row could not be read, and no older row stands in.
  */
 export async function previousReview(
@@ -80,7 +80,13 @@ export async function previousReview(
 ): Promise<Found> {
   for (const row of rows.toReversed()) {
     const earlier = row.head !== input.headSha && row.runDir !== input.out && SHA_RE.test(row.head)
-    if (earlier && (await isAncestor(row.head, input, deps))) return readReview(row, deps)
+    if (!earlier) continue
+    // After a rewrite the earlier review is the reviewed head the patch starts at, not a newer held one.
+    const wanted =
+      input.rewrittenFrom === undefined
+        ? await isAncestor(row.head, input, deps)
+        : row.head === input.rewrittenFrom
+    if (wanted) return readReview(row, deps)
   }
   return {}
 }

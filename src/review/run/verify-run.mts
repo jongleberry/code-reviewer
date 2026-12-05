@@ -4,6 +4,7 @@ import type { Exec } from '../benchmark/exec.mts'
 import { DEFAULT_STEP_MODELS, runModelStep, tierOfPlanned, type StepModels } from '../models.mts'
 import type { Model } from '../plan.mts'
 import { keepUnanswered } from './body-carry.mts'
+import { readOwnChangeLines } from '../own-change-prepare.mts'
 import { keepChangedCode } from './since-filter.mts'
 import { saveFailedSteps } from './failed-steps.mts'
 import { withExtraPillars } from './extra-pillar-schema.mts'
@@ -110,6 +111,7 @@ export async function runReviewVerifier(
     sinceSha: input.run.sinceSha,
     headSha: options.headSha,
     pillarCount,
+    ...(input.run.sinceRewritten === true ? { ownChange: readOwnChangeLines(input.run.out) } : {}),
   })
 }
 

@@ -38,7 +38,9 @@ export type ReviewContextInput = {
   steps: Pick<ReviewSteps, 'exec' | 'rulePlugins' | 'stateDir' | 'models'>
   options: Pick<ReviewOptions, 'repo' | 'pr' | 'tree' | 'out'>
   /** A plan with a `sinceSha` makes this a follow-up, which also reads the earlier review. */
-  prepared: Pick<PrepareSummary, 'baseSha' | 'headSha'> & { plan?: { sinceSha: string | null } }
+  prepared: Pick<PrepareSummary, 'baseSha' | 'headSha'> & {
+    plan?: { sinceSha: string | null; sinceRewritten?: true }
+  }
   installs: readonly PluginInstall[]
   skillChoice: Pick<SkillChoice, 'selected'>
 }
@@ -102,7 +104,15 @@ export async function buildReviewContext(
     const followUp = typeof prepared.plan?.sinceSha === 'string' && steps.stateDir !== undefined
     const built = await Promise.race([
       buildContext(
-        { ...options, baseSha: prepared.baseSha, headSha: prepared.headSha, skills },
+        {
+          ...options,
+          baseSha: prepared.baseSha,
+          headSha: prepared.headSha,
+          skills,
+          ...(prepared.plan?.sinceRewritten === true && typeof prepared.plan.sinceSha === 'string'
+            ? { rewrittenFrom: prepared.plan.sinceSha }
+            : {}),
+        },
         {
           exec,
           readFile: async (path) => readFileSync(path, 'utf8'),

@@ -96,11 +96,13 @@ export function runDir(
   out: string,
   sinceSha: string | null,
   rulePlugins?: readonly string[],
+  sinceRewritten = false,
 ): RunDir {
   return {
     rulePlugins,
     out,
     sinceSha,
+    sinceRewritten,
     hasRules: existsSync(join(out, 'rules', 'INDEX.md')),
     hasUpgrades: existsSync(join(out, 'upgrades', 'INDEX.md')),
     stack: readStackFile(out),

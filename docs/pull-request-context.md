@@ -31,6 +31,10 @@ skipped. A resolution that drops one side's change, keeps both when one replaced
 edits a generated file by hand is a finding. Anything git cannot answer is `substantive`, with the
 reason recorded in `problems`. `report.md` shows the kind and the merges checked.
 
+A rewrite whose own change differs is `substantive` too, but `prepare` also measures how the own
+diff changed, and a small change is reviewed as a follow-up of that difference instead of in full;
+see "Follow-ups build on this machine's last review" in [review](review.md).
+
 The same light review runs when this machine finished a review of an earlier head and never
 posted it (the head moved before the post, or a person held it), and the pull request has no
 posted review. The baseline is the newest tracker row in state `failed` or `reviewed` for the

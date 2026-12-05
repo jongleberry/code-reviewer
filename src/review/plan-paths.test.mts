@@ -55,26 +55,29 @@ describe('planReview follow-ups that change source', () => {
     })
 
   it('escalates above the threshold and says why', () => {
-    const result = edit(['src/lock.ts', 'src/lock.test.ts'], 41)
+    const result = edit(['src/lock.ts', 'src/lock.test.ts'], 101)
     expect(result).toMatchObject({ mode: 'full', effort: 'high', sinceSha: null })
     expect(result.reasons).toEqual([
-      'The new commits change 41 lines of source (src/lock.ts), more than 40: high effort.',
+      'The new commits change 101 lines of source (src/lock.ts), more than 100: high effort.',
     ])
   })
 
   it('counts only source lines, not the tests and docs that come with them', () => {
-    const since = { status: 'ahead', paths: ['src/lock.ts', 'src/lock.test.ts'], lines: 62 }
-    expect(edit(since.paths, 62, {}).mode).toBe('full')
+    const since = { status: 'ahead', paths: ['src/lock.ts', 'src/lock.test.ts'], lines: 162 }
+    expect(edit(since.paths, 162, {}).mode).toBe('full')
     const fix = plan({ context: reviewed({ lines: 10_000 }), since: { ...since, sourceLines: 2 } })
     expect(fix).toMatchObject({ mode: 'light', sinceSha: OLD })
-    const big = plan({ context: reviewed({ lines: 10_000 }), since: { ...since, sourceLines: 41 } })
+    const big = plan({
+      context: reviewed({ lines: 10_000 }),
+      since: { ...since, sourceLines: 101 },
+    })
     expect(big.reasons).toEqual([
-      'The new commits change 41 lines of source (src/lock.ts), more than 40: high effort.',
+      'The new commits change 101 lines of source (src/lock.ts), more than 100: high effort.',
     ])
   })
 
   it('stays light at the threshold', () => {
-    expect(edit(['src/lock.ts'], 40)).toMatchObject({ mode: 'light', sinceSha: OLD })
+    expect(edit(['src/lock.ts'], 100)).toMatchObject({ mode: 'light', sinceSha: OLD })
   })
 
   it.each([
@@ -86,11 +89,11 @@ describe('planReview follow-ups that change source', () => {
   })
 
   it('counts an instruction file as source', () => {
-    expect(edit(['skills/review/SKILL.md'], 41).mode).toBe('full')
+    expect(edit(['skills/review/SKILL.md'], 101).mode).toBe('full')
   })
 
   it('moves with followUpSourceLines and generatedPaths', () => {
-    expect(edit(['src/a.ts'], 41, { values: values({ followUpSourceLines: 100 }) }).mode).toBe(
+    expect(edit(['src/a.ts'], 101, { values: values({ followUpSourceLines: 200 }) }).mode).toBe(
       'light',
     )
     expect(edit(['src/a.ts'], 11, { values: values({ followUpSourceLines: 10 }) }).mode).toBe(

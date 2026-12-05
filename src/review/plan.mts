@@ -4,31 +4,13 @@ import { DISPATCHED_PILLARS, type Pillar } from './pillar-name.mts'
 import { applyPillarSettings } from './plan-pillars.mts'
 import type { PlanValues } from './plan-settings.mts'
 import { NO_PILLARS, type PillarSettings } from './pillars-settings.mts'
+import type { SinceDiff } from './since-diff.mts'
 import { chooseMode, securityPaths, type Mode, type ModeChoice } from './mode.mts'
 import type { LightPush } from './push-types.mts'
 import type { StackSummary } from './stack.mts'
 import { isDocsOnly, isTestOrDocsOnly } from './triggers.mts'
 
 export type Model = 'haiku' | 'sonnet' | 'opus'
-
-/** What changed since the last reviewed SHA, from the compare API. */
-export type SinceDiff = {
-  /** `ahead` when the reviewed SHA is an ancestor of the head; anything else means rewritten. */
-  status: string
-  paths: string[]
-  /** Changed lines outside generated files. */
-  lines: number
-  /** Changed lines of hand-written source: `lines` without tests and docs; absent means `lines` is used. */
-  sourceLines?: number
-  /** The compare API hit its file cap, so the real change is larger than `paths` shows. */
-  truncated?: boolean
-  /** Why the since patch could not be produced although the compare said `ahead`; the plan reviews in full. */
-  unavailable?: string
-  /** Hand-written source files whose changed lines since then are SQL. */
-  sqlInCode?: string[]
-  /** Why the SQL check did not run on the since-diff. */
-  sqlSkipped?: string
-}
 
 export type PlanInput = {
   paths: string[]
@@ -78,6 +60,8 @@ export type ReviewPlan = {
   effort: Effort
   /** Review only the diff since this SHA (light follow-up), or the whole pull request when null. */
   sinceSha: string | null
+  /** The history was rewritten since `sinceSha`: the follow-up reviews how the pull request's own diff changed (`since/`), not `sinceSha..head`. */
+  sinceRewritten?: true
   /** Set when a light re-review covers a merge-only or same-change push, not a diff since a SHA. */
   push?: LightPush
   pillars: { pillar: Pillar; model: Model }[]
@@ -186,6 +170,7 @@ export function planReview(input: PlanInput): ReviewPlan {
     mode,
     effort,
     sinceSha,
+    ...(choice.sinceRewritten === undefined ? {} : { sinceRewritten: true }),
     ...(choice.push === undefined ? {} : { push: choice.push }),
     pillars,
     verifierModel,
