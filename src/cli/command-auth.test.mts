@@ -87,6 +87,15 @@ describe('requireApp', () => {
     expect(check).toHaveBeenCalledTimes(3)
   })
 
+  it('checks each owner of a comma list, never the whole string', async () => {
+    const { deps, check } = machine('app', async () => undefined)
+    await requireApp({ owner: 'a,b,' }, deps, false)
+    expect(check.mock.calls).toEqual([
+      ['a', undefined],
+      ['b', undefined],
+    ])
+  })
+
   it('rethrows the not-installed error itself', async () => {
     const notInstalled = new AppNotInstalledError('acme', undefined, undefined)
     const { deps } = machine('app', async () => {

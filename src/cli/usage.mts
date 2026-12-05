@@ -1,6 +1,6 @@
 export const REVIEW_USAGE = `code-reviewer auth
 code-reviewer settings (--repo owner/name | --owner LOGIN)
-code-reviewer queue (--owner LOGIN | --repo owner/name...)
+code-reviewer queue (--owner LOGIN[,LOGIN...] | --repo owner/name...)
 code-reviewer claim --repo owner/name --pr N [--force]
 code-reviewer skip --repo owner/name --pr N --reason TEXT
 code-reviewer prepare --repo owner/name --pr N --out DIR [--effort low|medium|high] [--tree DIR] [--clones DIR]
@@ -36,7 +36,7 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   auth reports whether gh calls use the GitHub App (app.yaml, .yml, .json or .jsonc in the config home ~/.config/code-reviewer, or
   CODE_REVIEWER_APP_ID with CODE_REVIEWER_APP_PRIVATE_KEY or _PATH, which wins) or the local gh
   login. Under App auth it also prints source (env or the App config file path) and
-  login (the <app-slug>[bot] identity whose reviews are trusted) or loginError. With --owner or --repo it also checks that the App is installed there; if not it prints installationError and exits 1. queue lists open pull requests
+  login (the <app-slug>[bot] identity whose reviews are trusted) or loginError. With --owner or --repo it also checks that the App is installed there; if not it prints installationError and exits 1. queue lists open pull requests (for a comma list of owners, one array with each owner's entries in order)
   labeled requested or processing (GraphQL fallback for hook-harness); queue, claim, skip, abort,
   post, revoke and status use the label names from the machine config (<owner>.yaml, <owner>/<name>.yaml; .yml, .json and .jsonc also) and the
   repository's own .code-reviewer.yaml (or .yml, .json, .jsonc) on its default branch (defaults final-review:requested, final-review:in-progress, final-review:complete, final-review:approved).

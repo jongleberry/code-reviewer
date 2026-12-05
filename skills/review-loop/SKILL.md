@@ -74,7 +74,8 @@ change to how you queue, review or post; `report.md` says which kind of push it 
    The rules are only as new as the installed plugins, and nothing updates them for you. Report
    the printed versions to the human at every start, with the update command for each
    (`claude plugin update <plugin>@<marketplace>`); an update needs a session restart.
-2. `code-reviewer auth` (App or `gh`) and `code-reviewer queue --owner <owner>`.
+2. `code-reviewer auth` (App or `gh`) and `code-reviewer queue --owner <owner>[,<owner>...]` (the same
+   owner list `wait` takes; one array, each owner's entries in order).
 3. Entries in state `in-progress` were abandoned by an earlier session: review them with
    `claim --force`. Entries in state `requested` are queued in the order listed. Entries in state
    `held` carry the `final-review:held` label (or have a finished review waiting in this machine's

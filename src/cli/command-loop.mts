@@ -21,6 +21,7 @@ import { earlierFor, reviewedBaseFor } from './prepare-earlier.mts'
 import { requireValidConfig } from './config-check.mts'
 import { authCommand } from './command-auth.mts'
 import type { ReviewDeps } from './deps.mts'
+import { parseOwners } from './owners.mts'
 import { listQueueFor } from './queue.mts'
 import { settings } from './command-settings.mts'
 import { checkRunFor, effort, labelsFor, prepareSettingsFor } from './review-settings.mts'
@@ -159,7 +160,7 @@ export async function runLoopCommand(
     case 'settings':
       return settings(values, deps)
     case 'queue':
-      return listQueueFor(deps, values.owner, values.repo ?? [])
+      return listQueueFor(deps, parseOwners(values.owner), values.repo ?? [])
     case 'claim':
       return claimCommand(values, target, deps)
     case 'abort':

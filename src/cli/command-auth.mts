@@ -1,5 +1,28 @@
 import { AppNotInstalledError, isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
 import type { ReviewDeps } from './deps.mts'
+import { parseOwners } from './owners.mts'
+
+/** Subcommands that call GitHub for a repository or owner; `run` checks the App in its own preflight. */
+export const NEEDS_IDENTITY = new Set([
+  'post',
+  'carry',
+  'status',
+  'claim',
+  'skip',
+  'prepare',
+  'review',
+  'context',
+])
+export const NEEDS_APP = new Set([
+  ...NEEDS_IDENTITY,
+  'diff',
+  'revoke',
+  'abort',
+  'queue',
+  'resolve',
+  'settings',
+  'outcomes',
+])
 
 /** The auth mode and trusted identity; with `--owner` or `--repo`, also whether the App covers it. */
 export async function authCommand(
@@ -39,7 +62,7 @@ export async function requireApp(
     const { owner, name } = splitRepo(repo)
     scopes.set(`${owner}/${name}`, [owner, name])
   }
-  if (values.owner !== undefined) scopes.set(values.owner, [values.owner, undefined])
+  for (const owner of parseOwners(values.owner)) scopes.set(owner, [owner, undefined])
   for (const [owner, name] of scopes.values()) {
     try {
       await deps.checkInstallation(owner, name)

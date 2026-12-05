@@ -56,6 +56,20 @@ describe('runLoopCommand', () => {
     expect(listQueue).toHaveBeenCalledWith(run, 'acme', [], DEFAULT_LABELS)
   })
 
+  it('lists the queue of every owner in a comma list, in order', async () => {
+    const { deps, run, runner } = fakeDeps()
+    const byOwner = (async (_run: unknown, owner: string) =>
+      owner === 'acme' ? [{ repo: 'acme/a', pr: 1 }] : [{ repo: 'other/b', pr: 2 }]) as never
+    vi.mocked(listQueue).mockImplementationOnce(byOwner).mockImplementationOnce(byOwner)
+    await expect(runLoopCommand('queue', { owner: 'acme,other,' }, target, deps)).resolves.toEqual([
+      { repo: 'acme/a', pr: 1 },
+      { repo: 'other/b', pr: 2 },
+    ])
+    expect(runner).toHaveBeenCalledWith('acme')
+    expect(runner).toHaveBeenCalledWith('other')
+    expect(listQueue).toHaveBeenCalledWith(run, 'other', [], DEFAULT_LABELS)
+  })
+
   it('keeps a merged pull request only while its merged head has no review', async () => {
     const { deps } = fakeDeps()
     vi.mocked(listQueue).mockResolvedValueOnce([
