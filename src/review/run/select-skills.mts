@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describeStepFailure } from '../../harness/runner.mts'
+import { allUsageLimited } from '../../harness/usage-limit.mts'
 import { NO_TOOLS } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { addUsage } from '../benchmark/usage.mts'
@@ -97,7 +98,8 @@ export async function selectSkills(input: SelectionInput): Promise<SkillChoice> 
   }
   const first = await selectOnce(input, available, targetsOnly)
   // A usage limit has just failed every candidate; a second call would fail the same way.
-  if (first.error === undefined || first.ran?.failure === 'usage_limit') return first
+  if (first.error === undefined || (first.ran !== undefined && allUsageLimited(first.ran)))
+    return first
   const second = await selectOnce(input, available, targetsOnly)
   // The second attempt's model is the one recorded; the first attempt's wait still happened.
   const waited = first.ran?.waitedMs ?? 0

@@ -1,6 +1,7 @@
 import type { FailureClass, UsageLimitReset } from './types.mts'
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+export const USAGE_LIMIT_WHY = 'usage limit'
 const RESETS = /\bresets\s+(.+?)\s*$/iu
 const WHEN =
   /^(?:([a-z]{3})[a-z]*\s+(\d{1,2}),?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s+\(([^)]+)\)$/iu
@@ -46,7 +47,7 @@ export function parseReset(text: string, now: Date): string | undefined {
   const match = WHEN.exec(text.trim())
   if (match === null) return undefined
   const [, month, day, hour12, minute, meridiem, zone] = match
-  if (Number(hour12) < 1 || Number(hour12) > 12) return undefined
+  if (Number(hour12) < 1 || Number(hour12) > 12 || Number(minute ?? 0) > 59) return undefined
   const hour = (Number(hour12) % 12) + (meridiem?.toLowerCase() === 'pm' ? 12 : 0)
   const monthIndex = month === undefined ? -1 : MONTHS.indexOf(month.toLowerCase())
   if (month !== undefined && monthIndex < 0) return undefined
@@ -56,11 +57,21 @@ export function parseReset(text: string, now: Date): string | undefined {
     const build = (year: number, mon: number, dom: number) =>
       instantIn(Date.UTC(year, mon, dom, hour, Number(minute ?? 0)), clock)
     const year = today.getUTCFullYear()
+    // A day the month does not have (Feb 31) would roll into the next month.
+    if (
+      month !== undefined &&
+      new Date(Date.UTC(year, monthIndex, Number(day))).getUTCMonth() !== monthIndex
+    ) {
+      return undefined
+    }
     let at =
       month === undefined
         ? build(year, today.getUTCMonth(), today.getUTCDate())
         : build(year, monthIndex, Number(day))
-    if (month === undefined && at < now.getTime()) at += DAY_MS
+    // The next local occurrence, not 24 elapsed hours: a daylight-saving change moves the offset.
+    if (month === undefined && at < now.getTime()) {
+      at = build(year, today.getUTCMonth(), today.getUTCDate() + 1)
+    }
     if (month !== undefined && at < now.getTime() - DAY_MS) {
       at = build(year + 1, monthIndex, Number(day))
     }
@@ -89,6 +100,20 @@ export function usageLimitOf(
 /** The `usageLimit` field of a failed step's record for `failure`; nothing for any other failure. */
 export function resetOf(failure: FailureClass): { usageLimit?: UsageLimitReset } {
   return failure.kind === 'usage_limit' ? { usageLimit: failure.reset } : {}
+}
+
+/**
+ * Whether every candidate a step ran hit a usage limit, so another pass over the same candidates
+ * would fail the same way. A step whose earlier candidate failed for another reason (a crash, a
+ * timeout) is not: a second pass starts again from that candidate.
+ */
+export function allUsageLimited(ran: {
+  failure?: string
+  skipped?: readonly { why: string }[]
+}): boolean {
+  return (
+    ran.failure === 'usage_limit' && (ran.skipped ?? []).every(({ why }) => why === USAGE_LIMIT_WHY)
+  )
 }
 
 /** The one line for a usage limit of `harness`. */

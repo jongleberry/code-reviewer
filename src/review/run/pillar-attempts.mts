@@ -4,6 +4,7 @@ import {
   type StepRequest,
   type StepRun,
 } from '../../harness/runner.mts'
+import { allUsageLimited } from '../../harness/usage-limit.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { addUsage, type Usage } from '../benchmark/usage.mts'
 import { DEFAULT_STEP_MODELS, runModelStep, type StepModels, type Tier } from '../models.mts'
@@ -67,7 +68,7 @@ export async function attemptPillar<T extends PillarOutput>(
       // A run that answered but failed validation still cost what its result event says.
       failedAttempts.push({ error: message, usage: usage ?? reported })
       // Every candidate hit its usage limit; another attempt would fail the same way.
-      if (failedRun?.failure === 'usage_limit') break
+      if (failedRun !== undefined && allUsageLimited(failedRun)) break
     }
   }
   const error = (failedAttempts.at(-1) as FailedAttempt).error

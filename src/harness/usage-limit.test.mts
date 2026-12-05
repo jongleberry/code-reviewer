@@ -82,12 +82,21 @@ describe('parseReset', () => {
     expect(parseReset(text, now)).toBe(iso)
   })
 
+  it('reads a time-only reset as the next local time across a daylight-saving change', () => {
+    // The clocks in Los Angeles move forward at 2am on Mar 8 2026, so 1:30am on Mar 9 is 08:30Z.
+    expect(parseReset('1:30am (America/Los_Angeles)', new Date('2026-03-08T09:40:00Z'))).toBe(
+      '2026-03-09T08:30:00.000Z',
+    )
+  })
+
   it.each([
     'soon',
     'Dec 4, 11pm',
     'Foo 4, 11pm (UTC)',
     'Dec 4, 13pm (UTC)',
     'Dec 4, 11pm (Not/AZone)',
+    'Feb 31, 11pm (UTC)',
+    'Dec 4, 11:75pm (UTC)',
   ])('does not read %s', (text) => {
     expect(parseReset(text, now)).toBeUndefined()
   })

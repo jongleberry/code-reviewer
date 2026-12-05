@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ExecError } from '../benchmark/exec.mts'
+import { resolveModelPlan } from '../models.mts'
 import { DEFAULT_RULE_PLUGINS, type PluginInstall } from '../plugins.mts'
 import {
   SKILL_AND_TARGET_SELECTION_SCHEMA,
@@ -156,6 +157,33 @@ describe('selectSkills', () => {
       failure: 'usage_limit',
       usageLimit: { resetText: 'Dec 4, 11pm (America/Los_Angeles)' },
     })
+  })
+
+  it('tries again when an earlier candidate failed for another reason than the usage limit', async () => {
+    const plan = resolveModelPlan(undefined, {
+      select: [
+        { harness: 'claude', model: 'haiku' },
+        { harness: 'claude', model: 'sonnet' },
+      ],
+    })
+    const limited = JSON.stringify({
+      type: 'result',
+      is_error: true,
+      api_error: 'usage_limit_reached',
+      result: "You've hit your weekly limit",
+    })
+    let haikuCalls = 0
+    const exec = vi.fn(async (_command: string, args: string[]) => {
+      if (args[args.indexOf('--model') + 1] === 'sonnet') {
+        throw new ExecError('claude exited with 1', 1, limited, undefined)
+      }
+      haikuCalls += 1
+      if (haikuCalls === 1) throw new ExecError('claude exited with 1', 1, '', undefined)
+      return answer(['ratchet-workflows:documentation'])
+    })
+    const choice = await selectSkills({ ...base, models: { plan }, exec })
+    expect(choice.selected).toEqual(['ratchet-workflows:documentation'])
+    expect(choice.error).toBeUndefined()
   })
 
   it('tries a failed call once more and uses the second answer', async () => {

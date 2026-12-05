@@ -5,7 +5,7 @@ import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
 import { HarnessRefusal } from './refusal.mts'
 import { harnessNamed } from './registry.mts'
 import type { Candidate, Harness, HarnessResult, HarnessRun, UsageLimitReset } from './types.mts'
-import { resetOf } from './usage-limit.mts'
+import { USAGE_LIMIT_WHY, resetOf } from './usage-limit.mts'
 
 /** A configured candidate the step moved past, and the short reason it never answered. */
 export type SkippedCandidate = { harness: string; model: string; why: string }
@@ -174,7 +174,7 @@ export async function runStep(
             : failure.kind === 'auth'
               ? 'auth'
               : failure.kind === 'usage_limit'
-                ? 'usage limit'
+                ? USAGE_LIMIT_WHY
                 : waits
                   ? `${failure.kind === 'rate_limited' ? 'rate limit' : 'overload'} wait budget spent`
                   : (kind as HarnessFailureKind)
