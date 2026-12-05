@@ -154,3 +154,37 @@ describe('planReview with configured pillars', () => {
     expect(skipped.mode === 'skip' ? skipped.pillars : []).toEqual([])
   })
 })
+
+describe('a security trigger path with the security pillar disabled', () => {
+  const small = { paths: ['src/auth.ts'], context: context({ lines: 5 }), reviewableLines: 5 }
+
+  it('makes a small pull request full while the pillar is enabled, and light once it is disabled', () => {
+    const enabled = plan(settings(), small)
+    expect(enabled.mode).toBe('full')
+    expect(names(enabled)).toContain('security')
+    const disabled = plan(settings({ disabled: ['security'] }), small)
+    expect(disabled).toMatchObject({ mode: 'light', effort: 'low', verifierModel: 'sonnet' })
+    expect(names(disabled)).toEqual(['rules', 'correctness'])
+    expect(disabled.reasons.join(' ')).not.toContain('Security trigger')
+    expect(disabled.skipped).toContainEqual({ pillar: 'security', reason: 'Disabled in config.' })
+  })
+
+  it('stays full when another pillar is disabled', () => {
+    expect(plan(settings({ disabled: ['design'] }), small).mode).toBe('full')
+  })
+
+  it('records no trigger reason for a follow-up or a merge-only push that touches a trigger path', () => {
+    const followUp = plan(settings({ disabled: ['security'] }), {
+      context: context({ reviewedSha: OLD }),
+      since: { status: 'ahead', paths: ['.github/workflows/ci.yml'], lines: 10 },
+    })
+    expect(names(followUp)).toEqual(['correctness'])
+    expect(followUp.reasons.join(' ')).not.toContain('Security trigger')
+    const merge = plan(settings({ disabled: ['security'] }), {
+      context: context({ reviewedSha: OLD }),
+      push: { kind: 'base-merges-only', resolvedPaths: ['src/auth.ts'] },
+    })
+    expect(names(merge)).toEqual(['correctness'])
+    expect(merge.reasons.join(' ')).not.toContain('Security trigger')
+  })
+})

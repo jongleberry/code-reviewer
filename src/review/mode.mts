@@ -2,6 +2,7 @@ import type { Effort } from './finding.mts'
 import { authorReview, type AuthorReview } from './author-rules.mts'
 import type { PlanInput } from './plan.mts'
 import { DEFAULT_PLAN_VALUES } from './plan-settings.mts'
+import { NO_PILLARS } from './pillars-settings.mts'
 import { followUp, full, light, pushLight } from './follow-up.mts'
 import type { LightPush } from './push-types.mts'
 import {
@@ -38,11 +39,18 @@ export function activeAuthorReview(input: PlanInput): AuthorReview | undefined {
   return authorReview(input.authorLogin, input.authorIsBot === true, authors)
 }
 
+/** The security pillar is enabled: a disabled pillar never runs, so a trigger path has no effect on the plan. */
+function securityEnabled(input: PlanInput): boolean {
+  return !(input.pillars ?? NO_PILLARS).disabled.includes('security')
+}
+
 /**
- * The paths that trigger the security pillar. A pull request under a `light` author rule (Dependabot
- * by default) edits manifests, lockfiles, and workflow files by design, so those do not count.
+ * The paths that trigger the security pillar, none while the pillar is disabled. A pull request
+ * under a `light` author rule (Dependabot by default) edits manifests, lockfiles, and workflow
+ * files by design, so those do not count.
  */
 export function securityPaths(input: PlanInput, paths: readonly string[]): string[] {
+  if (!securityEnabled(input)) return []
   const { securityPaths: extra } = input.values ?? DEFAULT_PLAN_VALUES
   const hits = securityTriggers(paths, extra)
   if (activeAuthorReview(input) !== 'light') return hits
@@ -117,7 +125,9 @@ export function chooseMode(input: PlanInput, reasons: string[]): ModeChoice {
     return light(null)
   }
   const small = input.reviewableLines <= values.smallChangeLines
-  if (small && securityTriggers(handWritten, values.securityPaths).length === 0) {
+  const triggered =
+    securityEnabled(input) && securityTriggers(handWritten, values.securityPaths).length > 0
+  if (small && !triggered) {
     reasons.push(`Small pull request (${input.reviewableLines} reviewable lines): light review.`)
     return light(null)
   }

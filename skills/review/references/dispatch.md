@@ -19,7 +19,7 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
 | 4     | An earlier review exists and an escalation applies, or `--effort low` is given with no earlier review                                | full            | high         |
 | 5     | First review by Dependabot (any files)                                                                                               | light           | low          |
 | 6     | First review that changes only docs and/or tests                                                                                     | light           | low          |
-| 7     | First review of at most 100 reviewable lines (`SMALL_PR_LINES`) with no security trigger path                                        | light           | low          |
+| 7     | First review of at most 100 reviewable lines (`SMALL_PR_LINES`) with no security trigger path (the security pillar enabled)          | light           | low          |
 | 8     | Everything else                                                                                                                      | full            | high         |
 
 - Dependabot is the author login `dependabot[bot]` or `app/dependabot`, or `dependabot` for a bot
@@ -100,9 +100,12 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
 The guard step (`pillars/guard.md`) is not a planned pillar: `review` runs it beside the pillars on a full review whose
 plan includes `design`, once, with no retry, and a failed run is never listed as skipped. It never runs in a light review.
 
-A security trigger path always adds the security pillar in every mode except skip; a follow-up
-looks at the files changed since the last review. A pull request with a security trigger path is
-never small. History is added in full mode only.
+A security trigger path adds the security pillar in every mode except skip, while the pillar is
+enabled; a follow-up looks at the files changed since the last review. While the pillar is enabled, a
+pull request with a security trigger path is never small. Where `pillars.disabled` contains
+`security` (from any config layer), a trigger path has no effect on the plan: it neither adds the
+pillar, nor makes a pull request non-small, nor appears in the plan's reasons. History is added in
+full mode only.
 
 ## Path rules
 
