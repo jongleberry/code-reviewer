@@ -89,7 +89,7 @@ poll starts, before any event is read or the cursor is written, so a few minutes
 the first wait of a day loses nothing: hook-harness replays events from the cursor, and with no saved
 cursor the poll starts from the time the wait began (`since`), not from when the sweep ended. Due owners
 are swept oldest attempt first, never-attempted ones before all, so an owner that uses the whole deadline
-goes last next time. A running marker that cannot be written skips the sweep, and one that cannot be
+goes last next time. A running marker that cannot be taken skips the sweep, and one that cannot be
 cleared is reported, both in `problems`; neither stops the poll. `outcomes` runs as
 a child process, and a deadline of 10 minutes for the whole sweep (`SWEEP_TIMEOUT_MS`) kills it, so
 `wait` is not kept alive after it prints. A `gh` or `git` call the child had in flight may still finish by
@@ -101,11 +101,16 @@ Two kinds of record sit in the state directory. `outcomes-sweep-<owner>.json` is
 UTC day of the owner's last success and the time of its last attempt. A sweep is due for an owner when
 `day` is before today and no attempt was made in the last hour (`SWEEP_RETRY_MS`); the attempt is
 recorded before the sweep starts, so a failed or stopped sweep is tried again an hour later, not on
-every poll. `outcomes-sweep.running` is one file for the whole directory: when the running sweep began,
-null when none is. A `wait` that finds it set (and younger than twice the deadline) skips the sweep, so
-waits for different owners do not sweep at once and rewrite `outcomes.jsonl` and `misses.jsonl` from
-separate snapshots. The check and the write are two steps, so two waits started in the same instant can
-still both pass, and a manual `outcomes` run is not covered. The day is recorded only after the sweep
+every poll. `outcomes-sweep.running` exists only while a sweep or a manual `outcomes` run writes the store: it holds
+when it began, the holder's process id and a token. It is taken by an exclusive create, which fails if the file exists, so of
+two waits started in the same instant exactly one sweeps and the other skips without a problem. A
+marker is abandoned when it is older than twice the deadline and its process is gone (a manual run has
+no deadline, so a live one keeps its marker for up to a day). It is taken over under an exclusive claim
+file named for that marker (`outcomes-sweep.running.takeover.*`), which contenders never delete, so two
+waits that both see it abandoned cannot both hold it. The
+holder removes the marker only when it still carries the holder's own token. The sweep's `outcomes`
+child gets the token in `CODE_REVIEWER_SWEEP_TOKEN` and does not take the marker again. Waits for different owners and manual runs
+therefore never rewrite `outcomes.jsonl` and `misses.jsonl` from separate snapshots. The day is recorded only after the sweep
 and the digest both succeeded. A failure is one line in `problems` (`outcomes sweep for <owner> failed:
 ...`, `stopped after Ns`, or `outcomes digest or sweep record failed: ...`) and never changes
 `outcome`, the exit code or the requests. [`doctor`](doctor.md) warns when an owner's last sweep is

@@ -64,11 +64,11 @@ describe('the real GitHub reads', () => {
     const sweep = createWaitRun(fake.deps).sweep!
     const signal = new AbortController().signal
     fake.deps.exec.mockResolvedValueOnce('{"unread": []}')
-    await sweep.owner('acme', signal)
+    await sweep.owner('acme', signal, 'tok')
     expect(fake.deps.exec).toHaveBeenCalledWith(
       process.execPath,
       [expect.stringMatching(/bin[/\\]code-reviewer\.mts$/u), 'outcomes', '--owner', 'acme'],
-      { signal },
+      { signal, env: { CODE_REVIEWER_SWEEP_TOKEN: 'tok' } },
     )
     sweep.digest()
     expect(readdirSync(dir).some((name) => /^outcomes-.*\.md$/u.test(name))).toBe(true)
@@ -80,7 +80,7 @@ describe('the real GitHub reads', () => {
     fake.deps.exec.mockResolvedValueOnce(
       JSON.stringify({ unread: ['acme/a#1: HTTP 502', 'acme/b#2: nope'] }),
     )
-    await expect(sweep.owner('acme', new AbortController().signal)).rejects.toThrow(
+    await expect(sweep.owner('acme', new AbortController().signal, 'tok')).rejects.toThrow(
       '2 pull request(s) could not be read: acme/a#1: HTTP 502; acme/b#2: nope',
     )
   })

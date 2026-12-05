@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { digestCommand, outcomesCommand } from './command.mts'
+import { digestCommand, lockedOutcomes, outcomesCommand } from './command.mts'
+import { runningFile } from './lock.mts'
 import { MAX_PULLS } from './collect.mts'
 import { fakeGh, io, posted, review, seeded, thread } from './github-fake-io.mts'
 import { readMisses, readOutcomes } from './store.mts'
@@ -107,5 +108,40 @@ describe('digestCommand', () => {
     expect(digestCommand({ day: '2026-01-02', out }, tracker).path).toBe(
       join(out, 'outcomes-2026-01-02.md'),
     )
+  })
+})
+
+describe('lockedOutcomes', () => {
+  const scope = { repo: ['acme/widgets'] }
+  const startedAt = '2026-06-10T11:55:00.000Z'
+
+  it('stores the rows holding the marker, and leaves none behind', async () => {
+    const tracker = seeded()
+    const { summary } = await lockedOutcomes(scope, tracker, io({}, fakeGh({ 7: pull })), {})
+    expect(summary).toMatchObject({ stored: 2 })
+    expect(existsSync(runningFile(tracker.dir))).toBe(false)
+  })
+
+  it('stops before any work when a sweep is running, and says when it started', async () => {
+    const tracker = seeded()
+    mkdirSync(tracker.dir, { recursive: true })
+    writeFileSync(runningFile(tracker.dir), JSON.stringify({ startedAt, pid: 1, token: 'sweep' }))
+    const gh = fakeGh({ 7: pull })
+    await expect(lockedOutcomes(scope, tracker, io({}, gh), {})).rejects.toThrow(
+      `started ${startedAt}`,
+    )
+    expect(readOutcomes(tracker)).toEqual([])
+    expect(gh.run).not.toHaveBeenCalled()
+  })
+
+  it("runs as a sweep's child, with the marker's token, without taking or clearing it", async () => {
+    const tracker = seeded()
+    mkdirSync(tracker.dir, { recursive: true })
+    const text = JSON.stringify({ startedAt, pid: 1, token: 'sweep' })
+    writeFileSync(runningFile(tracker.dir), text)
+    const env = { CODE_REVIEWER_SWEEP_TOKEN: 'sweep' }
+    await lockedOutcomes(scope, tracker, io({}, fakeGh({ 7: pull })), env)
+    expect(readOutcomes(tracker)).toHaveLength(2)
+    expect(readFileSync(runningFile(tracker.dir), 'utf8')).toBe(text)
   })
 })
