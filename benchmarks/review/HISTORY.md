@@ -14,7 +14,8 @@ with `sinceSha` the reviewed head and `sinceRewritten` set, above them or when g
 and `problems` say which. A follow-up of that kind reads this machine's earlier review and applies the unchanged-code filter on the
 own-change lines. `followUpSourceLines` defaults to 100. The comparison starts from the base tip the posted review used, which
 `prepare` reads from the `context.json` of the run this machine posted for that head; when it is not recorded the plan is full.
-Renames count by their edits. The earlier review read is the posted review's head, not a newer held one.
+A later run of the same head in that directory (a held rerun) makes the base unknown, and a rename in the own diff plans full, so
+the thresholds, the line filter and the SQL scan read one rename-free diff. The earlier review read is the posted review's head, not a newer held one.
 
 **Prompt.** Two sentences are conditional and byte-identical for an ordinary follow-up: the pillars' `since/` bullet says the diff
 is how the own diff changed since the reviewed commit, with changes from the base left out, and the verifier's earlier-review block

@@ -13,6 +13,8 @@ export type SinceDiff = {
   truncated?: boolean
   /** Why the since patch could not be produced although the compare said `ahead`; the plan reviews in full. */
   unavailable?: string
+  /** After a rewrite: the pull request's own diff renames these files, so it is not read as a follow-up (the plan reviews in full). */
+  renames?: string[]
   /** Hand-written source files whose changed lines since then are SQL. */
   sqlInCode?: string[]
   /** Why the SQL check did not run on the since-diff. */

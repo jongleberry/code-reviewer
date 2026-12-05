@@ -197,22 +197,30 @@ describe('reviewedBase', () => {
     expect(reviewedBase(tracker, at)).toBe(BASE)
   })
 
-  it('takes the newest posted run that still has a context, and ignores unposted ones', () => {
+  it('takes the newest posted run, and a held run of another directory does not change it', () => {
     const older = '/state/runs/older'
     const newest = '/state/runs/newest'
+    const held = '/state/runs/held'
     const tracker = memoryTracker(
       [
         row({ state: 'posted', runDir: older }),
         row({ state: 'posted', runDir: newest }),
-        row({ state: 'reviewed', runDir: '/state/runs/held' }),
+        row({ state: 'reviewed', runDir: held }),
       ],
       {
-        [older]: { 'context.json': context(BASE) },
-        [newest]: {},
-        '/state/runs/held': { 'context.json': context('e'.repeat(40)) },
+        [older]: { 'context.json': context('e'.repeat(40)) },
+        [newest]: { 'context.json': context(BASE) },
+        [held]: { 'context.json': context('f'.repeat(40)) },
       },
     )
     expect(reviewedBase(tracker, at)).toBe(BASE)
+  })
+
+  it('is unknown when a later run rewrote the directory of the posted review', () => {
+    const tracker = memoryTracker([POSTED, row({ state: 'reviewed' })], {
+      [RUN_DIR]: { 'context.json': context(BASE) },
+    })
+    expect(reviewedBase(tracker, at)).toBeUndefined()
   })
 
   it('is unknown without a posted run of this head, a run directory or a readable base', () => {

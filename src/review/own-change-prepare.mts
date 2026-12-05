@@ -53,6 +53,12 @@ export async function prepareOwnChange(
     reviewedBaseSha === undefined
       ? { problem: 'The base the earlier review used is not recorded on this machine.' }
       : await io.ownChange(tree, { ...rest, reviewedBaseSha })
+  const renames = 'change' in result ? result.change.files.filter((file) => file.renamed) : []
+  if (renames.length > 0) {
+    // One rename-free reading for every reader: the thresholds, the line filter and the SQL scan.
+    const names = renames.map((file) => file.path)
+    return { since: { ...since, rewritten: true, renames: names }, written: [], problems: [] }
+  }
   return 'change' in result
     ? measured(io, write, { ...args, tree, change: result.change })
     : {

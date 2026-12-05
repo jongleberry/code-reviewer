@@ -82,6 +82,12 @@ describe('planReview after history was rewritten', () => {
     ])
   })
 
+  it('reviews in full when the own diff renames files, which no reader can see alike', () => {
+    const result = rewritten({ renames: ['src/b.ts'] })
+    expect(result).toMatchObject({ mode: 'full', sinceSha: null })
+    expect(result.reasons).toEqual(['The rewritten push renames files (src/b.ts): high effort.'])
+  })
+
   it('still reviews in full when the own change was not measured', () => {
     const result = planReview({
       paths: ['src/a.ts'],

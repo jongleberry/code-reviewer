@@ -41,6 +41,9 @@ export function followUp(input: PlanInput, reviewedSha: string, reasons: string[
         : `The patch since the reviewed SHA was unavailable (${since.unavailable}):`,
     )
   }
+  if (since?.renames !== undefined) {
+    return escalate(`The rewritten push renames files (${since.renames.slice(0, 3).join(', ')}):`)
+  }
   if (since === undefined || (since.status !== 'ahead' && !rewritten)) {
     return escalate('The reviewed SHA is not an ancestor of the head:')
   }

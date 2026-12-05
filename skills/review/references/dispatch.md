@@ -51,12 +51,12 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
   than half of the pull request's lines.
 - When history was rewritten and the pull request's own change differs, `prepare` computes with
   local git (git 2.40 or newer) how that diff changed: it merges the reviewed head's change (against the base tip the posted review used, recorded in
-  this machine's tracker; unknown means full) onto
+  this machine's tracker and not overwritten by a later run of the head; unknown means full) onto
   the new fork point (`git merge-tree --write-tree`) and diffs the result against the head, so what
   the base changed drops out. A change that passes the thresholds of an ordinary follow-up (at most
   half the pull request, at most `plan.followUpSourceLines` lines of source, no SQL in code) is a
   follow-up with `sinceSha` the reviewed head and `sinceRewritten` set: `since/` holds that change,
-  not `sinceSha..head`. A conflict, an old git or a missing commit is a `problems` entry and a full
+  not `sinceSha..head`. A rename in that difference is a full review ("The rewritten push renames files"). A conflict, an old git or a missing commit is a `problems` entry and a full
   review, and a change over a threshold is a full review; `reasons` says which. Unlike
   `rebase-same-change`, this does not review what came in from the base.
 - A push is classified in `prepare` with git in the `--tree` checkout and written to `push.json`.

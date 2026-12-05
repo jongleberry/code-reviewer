@@ -555,16 +555,20 @@ findings are saved as `unchangedSinceLastReview` in `verifier.json`. If git cann
 the pull request's own change differs, `sinceSha..head` would also hold what the base changed, so
 `prepare` measures how the pull request's own diff changed instead: it three-way merges the
 reviewed head's change (taken from the fork point with the base tip the posted review used, read
-from `context.json` of the run that posted it in this machine's tracker) onto the new fork point (`git merge-tree --write-tree`, git 2.40 or newer) and
+from `context.json` of the run that posted it in this machine's tracker; a later run of the same head
+in that directory rewrote the file, so it counts as not recorded) onto the new fork point (`git merge-tree --write-tree`, git 2.40 or newer) and
 diffs that tree against the head. The result is written as `since.patch` and `since/` (read as
 "what changed since the reviewed commit"), with a zero-context copy in `since-lines.patch` that the
 filter above reads in place of `git diff -U0 sinceSha head`. The plan applies the same thresholds as
 an ordinary follow-up (at most half the pull request, `followUpSourceLines`, no SQL in code); within
 them it is a light follow-up with `plan.sinceRewritten` set, and above them, or when git cannot
 compute it (a conflict because the rebase resolved one, git older than 2.40, a commit missing from the
-checkout, or no record of the base the posted review used, as when another machine posted it), it is a full review whose `reasons` say which and whose `problems` carry the git failure.
+checkout, no record of the base the posted review used, as when another machine posted it or a held
+rerun overwrote its run directory, or a rename in the own diff), it is a full review whose `reasons` say which and whose `problems` carry the git failure.
 Code the branch kept from a former base (a retarget) is new against the recorded base, so it is in the
-follow-up and counts toward the thresholds. Renames count by their edits, as in an ordinary follow-up. The
+follow-up and counts toward the thresholds. A rename (or any change the rename-aware and the rename-unaware readings of the diff would count
+differently) is not read as a follow-up: the plan is full with "The rewritten push renames files", so the
+thresholds, the line filter and the SQL scan never disagree. The
 follow-up does not review what came in from the base, which the `rebase-same-change` push does. The
 earlier review it reads is the posted review's head, not a newer held one.
 

@@ -47,6 +47,16 @@ describe('after history was rewritten', () => {
     expect(summary.problems).toBeUndefined()
   })
 
+  it('reviews in full, and writes no since-diff, when the own diff renames a file', async () => {
+    const files = [{ path: 'tests/a.ts', lines: 2, renamed: true }]
+    const io = fakeIo({ reviewed: OLD, since: diverged, own: { change: { ...change, files } } })
+    const summary = await prepareReview(io, { out, ...recorded })
+    expect(summary.plan).toMatchObject({ mode: 'full', sinceSha: null })
+    expect(summary.plan.reasons[0]).toContain('renames files (tests/a.ts)')
+    expect(summary.written).not.toContain('since-lines.patch')
+    expect(existsSync(join(out, 'since.patch'))).toBe(false)
+  })
+
   it('reviews in full and records the problem when git cannot compute it', async () => {
     const io = fakeIo({ reviewed: OLD, since: diverged, own: { problem: 'conflicts' } })
     const summary = await prepareReview(io, { out, ...recorded })
