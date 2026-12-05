@@ -136,6 +136,75 @@ describe('runReviewVerifierBenchCli', () => {
     expect(out).toHaveBeenCalledWith(`${markdown.trimEnd()}\n`)
   })
 
+  it('records only the cases this run verified, never a stale saved result', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(async (command, _args, options) => {
+      if (command === 'git') return 'abc1234\n'
+      // n1 has one low input finding, which needs no independent check.
+      const small = options?.cwd === '/snap/n1'
+      const finding = small
+        ? { ...FINDING, severity: 'low', sources: [0] }
+        : { ...FINDING, sources: [0, 1] }
+      return JSON.stringify({ structured_output: { summary: 's', findings: [finding] } })
+    })
+    h.store.set(
+      'f/raw/design/n1.json',
+      JSON.stringify({ findings: [{ ...FINDING, severity: 'low' }] }),
+    )
+    const args = [...BASE, '--prompts', 'refs', '--jobs', '1', '--record', 'r.json']
+    await runReviewVerifierBenchCli(args, h.deps)
+    const saved = () => JSON.parse(h.store.get('r.json') ?? '{"cases":{}}') as { cases: object }
+    expect(Object.keys(saved().cases)).toEqual(['n1', 'p1'])
+    expect(saved().cases).toMatchObject({
+      p1: { verifier: { 'with-skills': { model: 'sonnet', judge: 'opus', commit: 'abc1234' } } },
+    })
+    // n1 now has no pillar findings, so this run skips it, but its old graded output stays in o/.
+    h.store.delete('f/raw/design/n1.json')
+    h.store.delete('r.json')
+    await runReviewVerifierBenchCli(args, h.deps)
+    expect(h.logs).toContain('skip n1: no pillar findings')
+    expect(Object.keys(saved().cases)).toEqual(['p1'])
+    h.store.delete('r.json')
+    await runReviewVerifierBenchCli([...BASE, '--score-only', '--record', 'r.json'], h.deps)
+    expect(Object.keys(saved().cases)).toEqual(['n1', 'p1'])
+    expect(h.logs).toContain('record: 2 saved result(s) in o')
+  })
+
+  it('stamps a resumed output saved before model and arm were recorded, and records it', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(async (command) =>
+      command === 'git'
+        ? 'abc1234\n'
+        : JSON.stringify({
+            structured_output: { summary: 's', findings: [{ ...FINDING, sources: [0, 1] }] },
+          }),
+    )
+    const args = [...BASE, '--prompts', 'refs', '--jobs', '1', '--case', 'p1', '--record', 'r.json']
+    await runReviewVerifierBenchCli(args, h.deps)
+    const old = JSON.parse(h.store.get('o/raw/p1.json') as string) as Record<string, unknown>
+    delete old.model
+    delete old.noRules
+    h.store.set('o/raw/p1.json', JSON.stringify(old))
+    h.store.delete('r.json')
+    await runReviewVerifierBenchCli(args, h.deps)
+    expect(h.logs.filter((line) => line === 'verify p1')).toHaveLength(1)
+    expect(JSON.parse(h.store.get('o/raw/p1.json') as string)).toMatchObject({
+      model: 'sonnet',
+      noRules: false,
+    })
+    expect(JSON.parse(h.store.get('r.json') as string).cases).toHaveProperty('p1')
+  })
+
+  it('stops on a malformed record before any model call', async () => {
+    const h = harness(async () => {
+      throw new Error('no model call expected')
+    })
+    h.store.set('r.json', '{}')
+    await expect(
+      runReviewVerifierBenchCli([...BASE, '--prompts', 'refs', '--record', 'r.json'], h.deps),
+    ).rejects.toThrow('r.json: version must be 1')
+  })
+
   it('stages rules into each verifier snapshot', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness(async () =>

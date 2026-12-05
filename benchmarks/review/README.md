@@ -5,6 +5,14 @@ requests. A score answers one question: does the reviewer find the defect a case
 does it find more with the installed rule skills than without them? Clean changes are in the
 suite to measure noise.
 
+## Latest result per case
+
+`results.json` records each case's latest result (date, commit, model, attempts, both arms), written by `bench` and
+`bench-verifier` with `--record benchmarks/review/results.json`. It is empty until a case is re-measured, and the tables
+below are prose from the runs named above, which stay until their rows are re-measured. Print the record with
+`pnpm exec code-reviewer bench-results --results benchmarks/review/results.json --older-than <date>`; it marks ceiling rows
+and rows older than the date. The format is in [docs/benchmarks.md](../../docs/benchmarks.md#results-record).
+
 ## Current results
 
 Two runs. The mined-case table and the notes under it come from 2026-11-16, at the commit that added this table:

@@ -30,6 +30,8 @@ export type CaseResult =
       /** Expected reads opened; separate from the finding score. Null when the case expects none. */
       readCase: ReadCase | null
       skillTool: boolean
+      /** What the saved result records of its run, for `--record`; absent fields are older results. */
+      provenance: { model?: string; selected?: string[]; selectAll?: boolean; loadsOnly?: boolean }
       usage: Usage | null
       /** The `--excerpts` arm of the run; null when the flag was not given. */
       excerpts: ExcerptsMode | null
@@ -101,6 +103,12 @@ export function readCaseResult(
     skillCase,
     readCase: readList.length > 0 ? scoreReads(item, readList, raw) : null,
     skillTool: raw.skillTool !== false,
+    provenance: {
+      ...(raw.model === undefined ? {} : { model: raw.model }),
+      ...(raw.selected === undefined ? {} : { selected: raw.selected }),
+      ...(raw.selectAll === undefined ? {} : { selectAll: raw.selectAll }),
+      ...(raw.loadsOnly === undefined ? {} : { loadsOnly: raw.loadsOnly }),
+    },
     usage,
     excerpts,
     skillLoads: raw.skills?.length ?? null,

@@ -82,7 +82,10 @@ describe('runReviewBenchCli --loads-only', () => {
     await runReviewBenchCli([...BASE, '--pillar', 'rules', '--loads-only'], only.deps)
     expect(plain.calls).toHaveLength(1)
     expect(only.calls).toEqual(plain.calls)
-    expect(only.files.get('out/raw/rules/p1.json')).toBe(plain.files.get('out/raw/rules/p1.json'))
+    expect(JSON.parse(only.files.get('out/raw/rules/p1.json') as string)).toEqual({
+      ...JSON.parse(plain.files.get('out/raw/rules/p1.json') as string),
+      loadsOnly: true,
+    })
     expect(JSON.parse(plain.files.get('out/summary.json') as string)[0].summary).toHaveProperty(
       'recall',
     )

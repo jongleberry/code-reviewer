@@ -655,6 +655,78 @@ pnpm exec code-reviewer bench-focus \
   staging and plugins, `--cache DIR` reuses a repo cache, and `--score-only` re-scores saved runs
   without calling any model.
 
+## Results record
+
+`benchmarks/review/results.json` holds each case's latest result, apart from the hand-written cases: a separate file keyed by case id,
+written by the bench commands, not `cases.csv` and not fields in the case files. It starts empty (`{"version": 1, "cases": {}}`). Nothing writes it unless a command is given `--record FILE`.
+
+```json
+{
+  "version": 1,
+  "cases": {
+    "<case id>": {
+      "<step>": {
+        "<arm>": {
+          "attempts": 3,
+          "passed": 5,
+          "total": 6,
+          "verdict": { "passed": 3, "total": 3 },
+          "date": "2026-12-04",
+          "commit": "abc1234",
+          "model": "sonnet",
+          "judge": "opus",
+          "runs": {
+            "<--out as given>": {
+              "attempts": 1,
+              "passed": 2,
+              "total": 2,
+              "verdict": { "passed": 1, "total": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+- `step` is a pillar name or `verifier` (the format also takes `focus`, `selection`, `replies` and `approval-check`).
+  `arm` is `with-skills`, `no-rules`, `with-skills-select` or `with-skills-select-all`.
+- `passed` of `total` is the score as counts, summed over `attempts`: for a pillar, expected findings found (the verifier:
+  expected problems its output raises); a case with none counts 1 of 1 when it has no false alarm (the verifier: no output
+  finding). `verdict` counts `expectedVerdict` passes and is absent when the case declares none. `date` is the UTC date of
+  recording and `commit` is `git rev-parse --short HEAD` then, so record right after the run.
+- A run replaces only the case, step and arm entries it measured. One `--out` holds one attempt, so a run whose date, commit,
+  model and judge equal the entry's adds its counts under its `--out` in `runs` (three directories make 3 attempts); any other
+  run replaces the entry. Recording an `--out` again replaces its counts instead of adding them twice.
+- An experiment is not recorded, so it cannot replace a normal row: another harness, `--shell`, `--only-path`, `--effort`,
+  `--rounds`, `--excerpts`, `--loads-only`, or a model other than `sonnet`. The command logs which flag skipped it. Their numbers
+  stay in `HISTORY.md`.
+- The model, arm, harness and experiment flags come from what each saved result records (`model`, `skillTool`, `selected`,
+  `selectAll`, `loadsOnly`, `effort` and the rest for `bench`; `model`, `noRules` and `harness` for `bench-verifier`), never from the current
+  flags, so `--score-only --record` cannot file an Opus run or a control as the normal row. A saved result that does not record
+  `model` (a result saved before it was recorded), or a directory that mixes models or arms, is not recorded; the log names the
+  missing field. A `bench-verifier` run that resumes such a saved output with `--record` stamps it with the run's model and arm, since a resume
+  has the same inputs (through a temporary file and a rename; a failed stamp leaves the saved output as it was), and records it; a pillar result needs a new run.
+- A live `bench-verifier --record` records only the cases it verified or resumed with the same run inputs; a case it skipped
+  (no pillar results) keeps no row, even if an old graded output is still in `--out`. `bench-verifier --score-only --record`
+  records what the directory holds, and logs how many saved results that is.
+- Writing resolves the commit first, then reads, merges and writes through a temporary file and a rename with nothing awaited
+  between the read and the write, so a reader never sees half a file. There is no lock: do not record into one file from two
+  commands at the same time, since a second recording that reads inside that short window can still drop the first one's update.
+- A malformed file stops the command before any model call, with a message naming the file and key. Keys are written sorted,
+  with a trailing newline, so a diff shows only the entries that changed.
+
+`bench` and `bench-verifier` take `--record benchmarks/review/results.json`. The skill selection, focus, replies and approval-check
+commands do not write it yet. Print the table, with no model call:
+
+```bash
+pnpm exec code-reviewer bench-results --results benchmarks/review/results.json --older-than 2026-11-27
+```
+
+It prints one row per case and step with the arms side by side (counts, attempts, date and commit of each), `ceiling` when
+`with-skills` and `no-rules` both pass everything, and `stale` when an arm was measured before `--older-than`.
+
 ## Metrics
 
 | Metric             | Meaning                                                                              |

@@ -4,6 +4,7 @@ type Bench = (args: string[]) => Promise<number>
 const LAZY_BENCHES: Record<string, () => Promise<Bench>> = {
   'bench-replies': async () =>
     (await import('../review/benchmark/replies-cli.mts')).runRepliesBenchCli,
+  'bench-results': async () => (await import('../review/benchmark/results-cli.mts')).runResultsCli,
   'bench-approval-check': async () =>
     (await import('../review/benchmark/approval-cli.mts')).runApprovalBenchCli,
 }

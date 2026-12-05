@@ -42,6 +42,9 @@ export type VerifierRaw =
       usage?: Usage
       /** The harness that ran the verifier when it was not Claude. */
       harness?: string
+      /** The model and rules arm of the run; absent in older results, which `--record` refuses. */
+      model?: string
+      noRules?: boolean
       /** Present for a case that lists notes to answer. */
       answers?: AnswerGrade
       /** Present for a follow-up case: each earlier finding judged fixed or still open. */

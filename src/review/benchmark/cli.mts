@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -11,6 +11,8 @@ import { otherEffort, parseBenchEffort } from './effort-option.mts'
 import { assertPillarHarness, otherHarness } from './harness-option.mts'
 import { judgeAll } from './judge-all.mts'
 import { onlyPaths } from './only-path-option.mts'
+import { readRecord } from './results-write.mts'
+import { recordPillarRuns } from './results-pillar.mts'
 import { roundsCount } from './rounds.mts'
 import { shellPrefixes } from './shell-option.mts'
 import { runAll } from './run-all.mts'
@@ -23,6 +25,8 @@ export type BenchDeps = {
   readFile(path: string): string
   writeFile(path: string, text: string): void
   exists(path: string): boolean
+  /** Replaces `to` with `from` in one step; `--record` writes through it so a reader never sees half a file. */
+  rename?(from: string, to: string): void
   log(line: string): void
   prepare: typeof prepareSnapshot
 }
@@ -42,6 +46,7 @@ export const defaultBenchDeps: BenchDeps = {
     writeFileSync(path, text)
   },
   exists: existsSync,
+  rename: renameSync,
   log: (line) => process.stderr.write(`${line}\n`),
   prepare: prepareSnapshot,
 }
@@ -111,6 +116,7 @@ export async function runReviewBenchCli(
       excerpts: { type: 'string' },
       baseline: { type: 'string' },
       'loads-only': { type: 'boolean' },
+      record: { type: 'string' },
     },
   })
   if (values['loads-only'] === true) assertLoadsOnly(values)
@@ -123,6 +129,8 @@ export async function runReviewBenchCli(
     throw new Error('bench needs --cases and --out.')
   if (values['score-only'] !== true && values.prompts === undefined)
     throw new Error('bench needs --prompts.')
+  // A malformed record stops the command before any model call.
+  if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
   const cases = parseEvalCases(
     JSON.parse(deps.readFile(values.cases)) as unknown,
@@ -172,5 +180,7 @@ export async function runReviewBenchCli(
     )
   }
   process.stdout.write(`${scoreAll(cases, pillars, options, deps)}\n`)
+  if (values.record !== undefined)
+    await recordPillarRuns(values.record, cases, pillars, options, deps)
   return 0
 }
