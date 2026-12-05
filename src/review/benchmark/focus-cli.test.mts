@@ -413,7 +413,20 @@ describe('bench-focus --record', () => {
     expect(h.store.has('results.json')).toBe(false)
     expect(h.logs).toContain('record: 1 case(s) not run or in error left out')
     expect(h.logs).toContain(
-      'record: skipped focus, the saved results do not record model and noRules',
+      'record: skipped focus, the saved results do not record model and noRules and mode',
+    )
+  })
+
+  it('does not record a saved result that has no mode, as it may be a light run', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(both)
+    const saved = { answers: [], findings: [], usage: null, model: 'sonnet', noRules: false }
+    h.store.set('o/raw/f1.json', JSON.stringify({ ...saved, id: 'f1' }))
+    h.store.set('o/raw/f2.json', JSON.stringify({ ...saved, id: 'f2' }))
+    await runReviewFocusBenchCli([...RECORD, '--score-only'], h.deps)
+    expect(h.store.has('results.json')).toBe(false)
+    expect(h.logs).toContain(
+      'record: skipped focus, the saved results do not record noRules and mode',
     )
   })
 

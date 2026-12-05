@@ -129,6 +129,20 @@ describe('bench-approval-check --record', () => {
     expect(recorded(h.store).cases.exp).toBeUndefined()
   })
 
+  it('does not count an attempt judged for another claim of the same count', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(BOTH)
+    await runApprovalBenchCli(RECORD, h.deps)
+    const cases = JSON.parse(h.store.get('cases.json') as string)
+    const exp = cases.find((item: { id: string }) => item.id === 'exp')
+    exp.expected[0].claim = 'The cache is never invalidated on update.'
+    h.store.set('cases.json', JSON.stringify(cases))
+    h.store.delete('r.json')
+    await runApprovalBenchCli([...RECORD, '--score-only'], h.deps)
+    expect(recorded(h.store).cases.exp).toBeUndefined()
+    expect(recorded(h.store).cases.ac).toBeDefined()
+  })
+
   describe('an attempt saved before the model and arm were recorded', () => {
     const legacy = async (h: ReturnType<typeof harness>) => {
       await runApprovalBenchCli(

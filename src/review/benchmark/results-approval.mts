@@ -1,19 +1,21 @@
+import { gradeKey } from './approval-key.mts'
 import type { Attempt } from './approval-score.mts'
+import type { ExpectedFinding } from './cases.mts'
 import type { Measured, StepRow } from './results-write.mts'
 
 type Finished = Extract<Attempt, { check: unknown }>
 
-/** The attempts that finished and were judged for the case's current claims; the others are not counted. */
+/** The attempts that finished and were judged for the case's current claims, findings and judge; the others are not counted. */
 function judged(
   attempts: ReadonlyArray<Attempt | null>,
-  { expected: expecting, unwanted }: { unwanted: number; expected: number },
+  claims: { unwanted: ExpectedFinding[]; expected: ExpectedFinding[] },
 ): Finished[] {
   return attempts.flatMap((attempt) =>
     attempt !== null &&
     'check' in attempt &&
     attempt.check.outcome !== 'failed' &&
-    attempt.graded?.found?.length === expecting &&
-    attempt.graded.raised.length === unwanted
+    attempt.graded !== undefined &&
+    attempt.graded.inputs === gradeKey(claims, attempt.check.findings, attempt.graded.judge)
       ? [attempt]
       : [],
   )
@@ -28,7 +30,7 @@ function judged(
  */
 export function approvalMeasured(
   caseId: string,
-  claims: { unwanted: number; expected: number },
+  claims: { unwanted: ExpectedFinding[]; expected: ExpectedFinding[] },
   attempts: ReadonlyArray<Attempt | null>,
   log: (line: string) => void,
 ): StepRow[] {
@@ -49,7 +51,7 @@ export function approvalMeasured(
     counts: { attempts: done.length, passed, total: done.length },
   })
   return [
-    ...(claims.unwanted === 0
+    ...(claims.unwanted.length === 0
       ? []
       : [
           {
@@ -57,7 +59,7 @@ export function approvalMeasured(
             row: row(done.filter((attempt) => !attempt.graded?.raised.some(Boolean)).length),
           },
         ]),
-    ...(claims.expected === 0
+    ...(claims.expected.length === 0
       ? []
       : [
           {

@@ -14,7 +14,13 @@ export function focusMeasured(
   return {
     caseId: score.id,
     model: raw.model,
-    arm: raw.noRules === undefined ? undefined : raw.noRules ? 'no-rules' : 'with-skills',
+    // A result saved without `mode` predates the flag, so it cannot be told from a light run.
+    arm:
+      raw.noRules === undefined || raw.mode === undefined
+        ? undefined
+        : raw.noRules
+          ? 'no-rules'
+          : 'with-skills',
     flags: { 'mode light': raw.mode === 'light' },
     counts: { attempts: 1, passed: score.passed, total: score.total },
   }
@@ -30,6 +36,6 @@ export async function recordFocusRun(
 ): Promise<void> {
   if (measured.length < cases)
     deps.log(`record: ${cases - measured.length} case(s) not run or in error left out`)
-  const run = measuredRun('focus', 'noRules', measured, out, deps.log)
+  const run = measuredRun('focus', 'noRules and mode', measured, out, deps.log)
   await recordRuns(path, run === undefined ? [] : [run], deps)
 }
