@@ -48,6 +48,72 @@ schema read by a model, case or grader changes, and no benchmark was run.
   pull requests that touch a trigger path (full before, light now). Every pillar, verifier, selection, focus, replies and approval-check
   row is unaffected: no case enables or disables a pillar.
 
+## 2026-12-05 (pilot, sorting): the 9 mined approval-check cases under their pillars, 1 of 9 on one attempt
+
+Issue #350. **User:** 2026-12-05: Sonnet evals with an Opus judge are approved; a learning is an observation that changes over time and never stores a rule; a
+rule belongs in a skill or `AGENTS.md`; an eval is generally for a case a rule misses.
+
+Commit: `01d2524` (origin/main after #348), pillar prompts unchanged. Each case ran once under the pillar that owns its expected claim:
+`bench ... --pillar <p> --case <id> --model sonnet --judge opus --select --record benchmarks/review/results.json`, one `--out` per attempt. No `--no-rules`
+control, no 3-attempt measurement. Reviewer cost $1.69 in total ($0.13 to $0.26 a run, 6 to 16 turns); the judge's cost is not reported by `bench`.
+The rows are in `results.json`. In every run the `skills` list is empty (`--select` told only the `rules` pillar to load skills), so the correctness
+and security pillars ran without a shared rule skill.
+
+| Case                            | Pillar      | Pilot  | What the run opened, against the defect's file                                                                                              | Miss class                     | Disposition                                            |
+| ------------------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------ |
+| `machines-287-09f3acc`          | correctness | 0 of 1 | Opened the `safe-commands.json` patch; one search for placeholders. Reported `tree -o` (a write, medium) instead of tmux `#(...)` formats.  | found something else           | Rule, no installed skill states it                     |
+| `no-mistakes-4676-0541683`      | correctness | 0 of 1 | Opened the rule file's patch and one more; no search. Reported a relative `require` namespace that is skipped (medium), not the lost alias. | found something else           | Rule exists: tagged `ratchet-code:lint-rule-authoring` |
+| `no-mistakes-4711-f9a9598`      | correctness | 0 of 1 | Opened the `http_clients.rs` patch among 11 reads, then `builder_helpers.rs` and searched `python.rs` and `go.rs`. No finding.              | opened it, did not conclude    | Targeted check (new)                                   |
+| `no-mistakes-5041-9dda960`      | correctness | 0 of 1 | Opened the `coverage-patch.yml` patch and `ci.yml`; searched `ci.yml` for lcov. No finding.                                                 | opened it, did not conclude    | Targeted check (new)                                   |
+| `no-mistakes-5096-48b6ad2`      | correctness | 0 of 1 | Never opened the `fragments/joined.rs` patch; opened `star_projection/shadow.rs` and `whole_row.rs` (neighbors). No finding.                | never opened the defect's file | Learning                                               |
+| `supervisor-182-a941507`        | security    | 0 of 1 | Never opened the `SKILL.md` patch; read `policy-classify-answer.ts` and `policy-fields.ts`. No finding.                                     | never opened the defect's file | Rule exists: tagged `no-mistakes-rules:security-rules` |
+| `supervisor-218-7eace4e`        | correctness | 0 of 1 | Opened the `shadow.ts` patch and `merge-check.ts`; searched `checkPull(` and `nextStep.action`. No finding.                                 | opened it, did not conclude    | Targeted check (new)                                   |
+| `vouchington-infra-679-85c1737` | correctness | 1 of 1 | Opened `publish-static.yml`, searched it and `deploy-from-source.yml` for `setup-node`, read `.nvmrc`; the expected finding (high).         | hit                            | Rule, no installed skill states it                     |
+| `vouchington-7027-c2ea1a0`      | security    | 0 of 1 | Never opened the `update-username-publication.mts` patch or the delete path; opened three other patches. No finding.                        | never opened the defect's file | Rule, no installed skill states it                     |
+
+**What the misses read.** 3 never opened the defect's file (#5096, #182, #7027), 3 opened it and did not conclude (#4711, #5041, #218), 2 opened it and
+reported another defect (#287, #4676). The `reads` and `searches` come from the raw results (`raw/<pillar>/<case>.json`; for a case whose patch holds
+the defect, "opened" means its `.review/diff/NNNN.patch` was read). With the approval-check notes of the entry below, the pillar agent behaves like the second look
+on Sonnet: it reads the right file about half the time and does not draw the conclusion, which a rule alone does not fix where it never opened the file.
+
+**Not shown.** A rate (one attempt per case, 1 of 9 is not a rate). Selection bias: every case is a head where the live pillars missed the defect,
+so a low pilot is the expected outcome by construction and says nothing about the pillars on other heads; #679 hitting once is as likely luck as a
+stable catch. No `--no-rules` control, so nothing says whether a skill would have changed a run. Skills were not loaded on the correctness and security
+pillars in these runs (`--select` only loads them on `rules`).
+
+**Dispositions.** Each is a judgment of the agent, to be confirmed by a person before any rule or target is written. No skill, target or prompt file was edited.
+
+- **#287 machines (rule).** MUST NOT put a command in an auto-approved list unless every flag and format string it accepts stays within the list's stated limit
+  (tmux `#(...)` formats run shell commands, `tree -o` writes). Nearest installed text: `no-mistakes-rules:security-rules` "MUST NOT pass untrusted input to SQL, shell,
+  file paths, templates, or regexes unescaped." covers neither an allowlist nor a tool's own command execution. Not tagged.
+- **#4676 no-mistakes (rule exists; the miss is a rule that fails to fire).** `ratchet-code:lint-rule-authoring`: "Follow the indirect ways code reaches the
+  subject: an alias, a re-export, a namespace import, and a local wrapper or factory that returns it." and "A rule that stays silent reads as a clean result".
+  Tagged. A loose fit: the skill is about writing a rule, and this case is a regression review (the alias worked at base). The existing target
+  `untraced-name-passes` names local aliases as a shape that "do[es] not fail the claim", so it would not have caught this and is not the owner.
+- **#4711 no-mistakes (target, new).** A matcher whose accepted inputs, after the code's own filter, are inputs that cannot occur in running code (here:
+  `static_path` keeps only relative literals while the new regexes match calls that need an absolute URL). No existing target fits (`undecided-input-passes`
+  is about inputs the analysis leaves undecided, not inputs it cannot receive). The draft is in the [#350 comment](https://github.com/jongleberry/code-reviewer/issues/350#issuecomment-7447281203).
+- **#5041 no-mistakes (target, new).** A new gate over a set of files fails on a missing data record: for each kind of file the include pattern admits, the
+  data source can produce the record the gate needs (here, `cargo llvm-cov` writes none for a file with no functions). No existing target fits.
+- **#5096 no-mistakes (learning).** Specific to one analyzer: opaque appends vanish from the joined statement in `fragments/joined.rs`, so a whole-row use inside
+  one is not seen. No rule generalizes it. Candidate for the coverage pass in #349 and for #347.
+- **#182 supervisor (rule exists; the miss is a rule that fails to fire).** `no-mistakes-rules:security-rules`: "MUST NOT pass untrusted input to SQL, shell, file
+  paths, templates, or regexes unescaped." Tagged. A loose fit: the shell step is prose in a `SKILL.md`, not code, and the pillar never opened that file.
+- **#218 supervisor (target, new).** A change that drops or skips a restricting rule in one pass (a dry run) can make the enforcing pass more permissive: test
+  what the pass that enforces does once the rule is gone. No existing target fits.
+- **#679 vouchington-infra (rule).** MUST NOT run a step in a job that does not set up what the step needs (a new `node` call needs `setup-node` in every job
+  that runs it). Nearest installed text: `no-mistakes-rules:github-actions-rules` has no line on a job's toolchain; `ratchet-github:github-actions-authoring`
+  `references/revisions-secrets-caches.md` only says "Read the runtime version from the repository's version file". The pilot hit it, so this case is the
+  rule's eval only if the rule is added and a run without it misses. Not tagged.
+- **#7027 vouchington (rule).** MUST NOT add a cache of an entity without evicting it on every writer of a field it embeds, including deletion and scrubbing.
+  Nearest installed text: `no-mistakes-rules:typescript-rules` lists Valkey caches in its description but its only cache line is "MUST NOT compare, hash, lock, or
+  cache identities in non-normalized form." Not tagged. It is also a sweep (every writer of the cached columns), so a target may fit better; a person decides.
+
+**Case change.** `expectedSkills` added to `no-mistakes-4676-0541683` and `supervisor-182-a941507` (read against `ratchet-code` and `no-mistakes-rules` as installed on
+2026-12-05). `bench-selection` now includes these two; it was not run.
+
+- **Rows made non-comparable.** None for scores. The two tags add cases to the selection eval, whose earlier counts did not include them.
+
 ## 2026-12-05 (run, approval-check recall cases): Sonnet 0 of 27, Opus experiment 2 of 9
 
 **Why it matters.** These numbers are the record of why the live approval check was turned off on 2026-12-05 (`approvalCheck: false` for every owner),
