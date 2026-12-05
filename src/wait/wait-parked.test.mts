@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { parkRequest, parkedRequests } from '../review/park-record.mts'
-import { HEAD, REQUESTED, repo, result, setup, type Setup } from './wait-fake-io.mts'
+import { HEAD, REQUESTED, labelEvent, repo, result, setup, type Setup } from './wait-fake-io.mts'
 import { wait } from './wait.mts'
 
 let dir: string
@@ -85,5 +85,19 @@ describe('wait: requests parked for a usage limit', () => {
     parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
     parkRequest(fake.deps.tracker(), PULL, at(-1000))
     expect((await fake.go()).requests).toMatchObject([{ post: 'hold' }])
+  })
+
+  it('are not returned twice when a request event names the same pull request, and keep their hold', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([labelEvent(4)])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+    const out = await fake.go()
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD, post: 'hold' }])
+  })
+
+  it('are not returned twice when a request event names the same pull request, with no hold', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([labelEvent(4)])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    const out = await fake.go()
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
   })
 })
