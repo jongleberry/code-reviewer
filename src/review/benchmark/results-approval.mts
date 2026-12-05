@@ -1,15 +1,19 @@
 import type { Attempt } from './approval-score.mts'
-import type { Measured, StepRow } from './results-write.mts'
+import type { Measured, RecordDeps, StepRow } from './results-write.mts'
 
 type Finished = Extract<Attempt, { check: unknown }>
 
-/** The attempts that finished and were judged for this many expected claims; the others are not counted. */
-function judged(attempts: ReadonlyArray<Attempt | null>, expecting: number): Finished[] {
+/** The attempts that finished and were judged for the case's current claims; the others are not counted. */
+function judged(
+  attempts: ReadonlyArray<Attempt | null>,
+  { expected: expecting, unwanted }: { unwanted: number; expected: number },
+): Finished[] {
   return attempts.flatMap((attempt) =>
     attempt !== null &&
     'check' in attempt &&
     attempt.check.outcome !== 'failed' &&
-    attempt.graded?.found?.length === expecting
+    attempt.graded?.found?.length === expecting &&
+    attempt.graded.raised.length === unwanted
       ? [attempt]
       : [],
   )
@@ -28,7 +32,7 @@ export function approvalMeasured(
   attempts: ReadonlyArray<Attempt | null>,
   log: (line: string) => void,
 ): StepRow[] {
-  const done = judged(attempts, claims.expected)
+  const done = judged(attempts, claims)
   const [first] = done
   if (first === undefined) return []
   const same = (pick: (attempt: Finished) => unknown) =>
@@ -62,4 +66,29 @@ export function approvalMeasured(
           },
         ]),
   ]
+}
+
+/**
+ * With `--record`, a saved attempt that a run resumes has this run's inputs, which include the
+ * model and the rules, so its model and arm are this run's: one saved before they were recorded
+ * gets them now. The update goes through a temporary file and a rename, and a failure leaves the
+ * saved attempt as it was, so it is only not recorded.
+ */
+export function stampResumedAttempt(
+  path: string,
+  saved: Finished,
+  options: { model: string; noRules: boolean; record: boolean },
+  deps: Pick<RecordDeps, 'writeFile' | 'rename' | 'log'>,
+): void {
+  if (!options.record || saved.model !== undefined) return
+  const text = `${JSON.stringify({ ...saved, model: options.model, noRules: options.noRules }, null, 2)}\n`
+  try {
+    if (deps.rename === undefined) deps.writeFile(path, text)
+    else {
+      deps.writeFile(`${path}.tmp`, text)
+      deps.rename(`${path}.tmp`, path)
+    }
+  } catch (error) {
+    deps.log(`record: could not stamp ${path}, left as saved: ${(error as Error).message}`)
+  }
 }

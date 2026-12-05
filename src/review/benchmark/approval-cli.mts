@@ -13,6 +13,7 @@ import { judgeFindings } from './judge.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { NO_RULES } from './rules.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
+import { stampResumedAttempt } from './results-approval.mts'
 import { readRecord, recordStepRows } from './results-write.mts'
 import { defaultVerifierDeps, type VerifierBenchDeps } from './verifier-snapshot.mts'
 
@@ -25,6 +26,7 @@ type Options = {
   attempts: number
   jobs: number
   noRules: boolean
+  record: boolean
 }
 
 const hash = (value: unknown): string =>
@@ -63,7 +65,8 @@ async function runCase(
   await pool(attempts, options.jobs, async (attempt) => {
     const path = rawPath(options, item, attempt)
     const saved = readAttempt(path, deps)
-    if (saved !== null && 'check' in saved && saved.inputs === inputs) return
+    if (saved !== null && 'check' in saved && saved.inputs === inputs)
+      return stampResumedAttempt(path, saved, options, deps)
     deps.log(`approval check ${item.id} ${attempt}/${options.attempts}`)
     let result: Attempt
     try {
@@ -166,6 +169,7 @@ export async function runApprovalBenchCli(
     attempts: positive(values.attempts ?? '3', 'attempts'),
     jobs: positive(values.jobs ?? '3', 'jobs'),
     noRules: values['no-rules'] === true,
+    record: values.record !== undefined,
   }
   if (options.judge === options.model)
     throw new Error('bench-approval-check: --judge must differ from --model.')
