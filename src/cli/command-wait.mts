@@ -10,6 +10,7 @@ import { createHarness } from '../wait/harness.mts'
 import { wait, waitFailure, type WaitRun } from '../wait/wait.mts'
 import { repliesLine } from './command-replies.mts'
 import type { ReviewDeps } from './deps.mts'
+import { parseOwners } from './owners.mts'
 
 export type WaitValues = {
   owner?: string | undefined
@@ -97,7 +98,7 @@ export async function runWaitCommand(
 ): Promise<RunExit> {
   let result
   try {
-    const owners = (values.owner ?? '').split(',').filter((owner) => owner !== '')
+    const owners = parseOwners(values.owner)
     if (owners.length === 0)
       throw new Precondition('wait needs --owner (a login, or a comma list).')
     for (const owner of owners) {

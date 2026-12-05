@@ -4,7 +4,7 @@ import { checkPlugins } from '../review/plugins.mts'
 import { reportCommand, reviewCommand } from './command-review.mts'
 import { contextCommand } from './command-context.mts'
 import { doctorCommand } from './command-doctor.mts'
-import { requireApp } from './command-auth.mts'
+import { NEEDS_APP, NEEDS_IDENTITY, requireApp } from './command-auth.mts'
 import { carryCommand } from './command-carry.mts'
 import { runRepliesCommand } from './command-replies.mts'
 import { runWaitCommand, waitUsageFailure } from './command-wait.mts'
@@ -19,6 +19,7 @@ import { modelsCommand } from '../models/command.mts'
 import { digestCommand, outcomesCommand } from '../outcomes/command.mts'
 import { issuesCommand } from '../issues/command.mts'
 import { createIssuesIo } from '../issues/io.mts'
+import { assertSingleOwner } from './owners.mts'
 import { parse } from './parse.mts'
 import { REVIEW_USAGE } from './usage.mts'
 
@@ -26,28 +27,6 @@ export type { ReviewDeps } from './deps.mts'
 
 const SUBCOMMANDS =
   'post, carry, diff, revoke, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, issues, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, bench-approval-check, replies, or wait'
-
-/** Subcommands that call GitHub for a repository or owner; `run` checks the App in its own preflight. */
-const NEEDS_IDENTITY = new Set([
-  'post',
-  'carry',
-  'status',
-  'claim',
-  'skip',
-  'prepare',
-  'review',
-  'context',
-])
-const NEEDS_APP = new Set([
-  ...NEEDS_IDENTITY,
-  'diff',
-  'revoke',
-  'abort',
-  'queue',
-  'resolve',
-  'settings',
-  'outcomes',
-])
 
 function target(values: { repo?: string[] | undefined; pr?: string | undefined }): PullTarget {
   const repo = values.repo?.[0]
@@ -79,6 +58,7 @@ async function run(
   const digest = subcommand === 'outcomes' && args[0] === 'digest'
   const values = parse(digest ? args.slice(1) : args)
   if (subcommand === undefined) throw new Error(`give a subcommand: ${SUBCOMMANDS}.`)
+  if (subcommand !== 'queue' && subcommand !== 'wait') assertSingleOwner(values.owner)
   if (!digest && NEEDS_APP.has(subcommand)) {
     await requireApp(values, deps, NEEDS_IDENTITY.has(subcommand))
   }

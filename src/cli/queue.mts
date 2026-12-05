@@ -34,13 +34,7 @@ async function listRepos(deps: ReviewDeps, repos: readonly string[]): Promise<Qu
  * with a machine config are checked for overrides; a repository's own file is read when it is
  * named with `--repo`.
  */
-async function queueEntries(
-  deps: ReviewDeps,
-  owner: string | undefined,
-  repos: readonly string[],
-): Promise<QueueEntry[]> {
-  if (repos.length > 0) return listRepos(deps, repos)
-  if (owner === undefined || owner === '') throw new Error('queue needs --owner or --repo.')
+async function ownerEntries(deps: ReviewDeps, owner: string): Promise<QueueEntry[]> {
   const base = await labelsFor(deps, owner)
   const prefix = `${owner.toLowerCase()}/`
   const configured = [...deps.configs().byRepo.keys()].filter((repo) => repo.startsWith(prefix))
@@ -69,6 +63,16 @@ async function queueEntries(
   })
 }
 
+async function queueEntries(
+  deps: ReviewDeps,
+  owners: readonly string[],
+  repos: readonly string[],
+): Promise<QueueEntry[]> {
+  if (repos.length > 0) return listRepos(deps, repos)
+  if (owners.length === 0) throw new Error('queue needs --owner or --repo.')
+  return (await Promise.all(owners.map((owner) => ownerEntries(deps, owner)))).flat()
+}
+
 /**
  * The review queue, with a requested pull request that has a held review on this machine marked
  * `held`. A merged pull request stays only while its merged head has no review by this reviewer
@@ -76,10 +80,10 @@ async function queueEntries(
  */
 export async function listQueueFor(
   deps: ReviewDeps,
-  owner: string | undefined,
+  owners: readonly string[],
   repos: readonly string[],
 ): Promise<QueueEntry[]> {
-  const entries = await queueEntries(deps, owner, repos)
+  const entries = await queueEntries(deps, owners, repos)
   const checked = await Promise.allSettled(
     entries.map(
       async (entry) => entry.merged !== true || !(await reviewStatus(deps.createIo(entry))).current,
