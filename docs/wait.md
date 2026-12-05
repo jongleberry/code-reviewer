@@ -92,7 +92,9 @@ are swept oldest attempt first, never-attempted ones before all, so an owner tha
 goes last next time. A running marker that cannot be written skips the sweep, and one that cannot be
 cleared is reported, both in `problems`; neither stops the poll. `outcomes` runs as
 a child process, and a deadline of 10 minutes for the whole sweep (`SWEEP_TIMEOUT_MS`) kills it, so
-nothing is left running to keep `wait` alive after it prints.
+`wait` is not kept alive after it prints. A `gh` or `git` call the child had in flight may still finish by
+itself. A sweep that skipped pull requests it could not read (`unread` in the `outcomes` summary) is a
+failure for that owner: its day is not recorded and it is retried in an hour.
 
 Two kinds of record sit in the state directory. `outcomes-sweep-<owner>.json` is `{day, attemptAt}`: the
 UTC day of the owner's last success and the time of its last attempt. A sweep is due for an owner when

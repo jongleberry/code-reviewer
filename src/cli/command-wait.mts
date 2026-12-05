@@ -64,10 +64,21 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
     replies: ({ repo, pr }) => repliesLine({ repo: [repo], pr: String(pr), post: 'auto' }, deps),
     // The sweep reads GitHub and writes only the state directory, so it needs no setting: clones come
     // from CODE_REVIEWER_CLONE_ROOT when set, else the compare API answers.
-    // `outcomes` runs as a child process, so the sweep's deadline kills it and its own children.
+    // `outcomes` runs as a child process the sweep's deadline kills (a gh or git call in flight may finish
+    // by itself). It exits 0 when it skipped pull requests it could not read, so its summary says.
     sweep: {
       owner: async (owner, signal) => {
-        await deps.exec(process.execPath, [CLI_ENTRY, 'outcomes', '--owner', owner], { signal })
+        const summary = await deps.exec(
+          process.execPath,
+          [CLI_ENTRY, 'outcomes', '--owner', owner],
+          { signal },
+        )
+        const { unread = [] } = JSON.parse(summary) as { unread?: string[] }
+        if (unread.length > 0) {
+          throw new Error(
+            `${unread.length} pull request(s) could not be read: ${unread.slice(0, 3).join('; ')}`,
+          )
+        }
       },
       digest: () => void digestCommand({}, deps.tracker()),
     },

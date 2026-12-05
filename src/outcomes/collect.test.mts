@@ -304,6 +304,7 @@ describe('changed lines, with and without a clone', () => {
     expect(compared.problems.join('\n')).toContain('plain')
     const read = await collectOutcomes(OPTIONS, seeded(), io({ run: () => throwing('nope') }, gh))
     expect(read.problems).toEqual(['acme/widgets#7 was not checked: nope'])
+    expect(read.unread).toEqual(['acme/widgets#7: nope'])
   })
 
   it('without a commit or a path to compare, nothing counts as changed', async () => {
@@ -401,6 +402,8 @@ describe('which pull requests are read', () => {
     })
     const found = await collectOutcomes(OPTIONS, tracker, io({}, gh))
     expect(found.rows).toHaveLength(1)
+    // Only a failed read is unread; a review gone from its pull request is a problem, not a failure.
+    expect(found.unread).toEqual(['acme/widgets#7: HTTP 502'])
     expect(found.problems).toEqual(
       expect.arrayContaining([
         'acme/widgets#7 was not checked: HTTP 502',

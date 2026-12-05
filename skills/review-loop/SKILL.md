@@ -242,7 +242,11 @@ Merge authority is separate: the human, or the triage loop within its grant, mer
 `code-reviewer wait` runs the sweep itself: once per UTC day for each owner it polls, it runs
 `code-reviewer outcomes --owner <owner>` and then `outcomes digest` (clones from
 `CODE_REVIEWER_CLONE_ROOT`) and records the day. It runs before the poll starts, so the first `wait`
-of a UTC day can take several minutes (10 at most) to print. Do not run them by hand. A failure appears in the
+of a UTC day can take several minutes (10 at most) to print. A session that polls with `wait` does not run
+them by hand. A session without `wait` (hook-harness MCP, or no event source) still runs them once per UTC
+day, at start and again the first time a pass finds the date changed: `code-reviewer outcomes --owner <owner>`
+(with `--repo` for a repository list, `--clones` as in Step 1), then `code-reviewer outcomes digest`; a
+failure of either is noted and does not stop the loop. A failure under `wait` appears in the
 wait line's `problems` (`outcomes sweep for <owner> failed: ...`); `wait` tries again an hour later and
 never stops the poll. `code-reviewer doctor` warns when an owner's last sweep is older than a day.
 The digest is the day's `outcomes-DAY.md` in the state directory; no model runs.

@@ -63,6 +63,7 @@ describe('the real GitHub reads', () => {
     const fake = setup({ calls: [], stateDir: dir })
     const sweep = createWaitRun(fake.deps).sweep!
     const signal = new AbortController().signal
+    fake.deps.exec.mockResolvedValueOnce('{"unread": []}')
     await sweep.owner('acme', signal)
     expect(fake.deps.exec).toHaveBeenCalledWith(
       process.execPath,
@@ -71,6 +72,17 @@ describe('the real GitHub reads', () => {
     )
     sweep.digest()
     expect(readdirSync(dir).some((name) => /^outcomes-.*\.md$/u.test(name))).toBe(true)
+  })
+
+  it('fails an owner whose sweep could not read some pull requests, though outcomes exited 0', async () => {
+    const fake = setup({ calls: [], stateDir: dir })
+    const sweep = createWaitRun(fake.deps).sweep!
+    fake.deps.exec.mockResolvedValueOnce(
+      JSON.stringify({ unread: ['acme/a#1: HTTP 502', 'acme/b#2: nope'] }),
+    )
+    await expect(sweep.owner('acme', new AbortController().signal)).rejects.toThrow(
+      '2 pull request(s) could not be read: acme/a#1: HTTP 502; acme/b#2: nope',
+    )
   })
 
   it('asks for the pull request state and the comment author as the owner', async () => {

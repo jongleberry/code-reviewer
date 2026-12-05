@@ -22,6 +22,8 @@ export type Collected = {
   misses: MissRow[]
   pulls: number
   notChecked: number
+  /** Pull requests whose read failed (`repo#pr: reason`); the bounded-collection notices are not here. */
+  unread: string[]
   problems: string[]
 }
 
@@ -62,6 +64,7 @@ export async function collectOutcomes(
   const groups = groupByPull(foldRows(tracked).filter((row) => wanted(row, options, cutoff)))
   const rows: OutcomeRow[] = []
   const misses: MissRow[] = []
+  const unread: string[] = []
   for (const group of groups.slice(0, MAX_PULLS)) {
     const { repo, pr } = group[0] as TrackerRow
     try {
@@ -84,6 +87,7 @@ export async function collectOutcomes(
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       problems.push(`${repo}#${pr} was not checked: ${reason}`)
+      unread.push(`${repo}#${pr}: ${reason}`)
     }
   }
   return {
@@ -91,6 +95,7 @@ export async function collectOutcomes(
     misses,
     pulls: Math.min(groups.length, MAX_PULLS),
     notChecked: Math.max(groups.length - MAX_PULLS, 0),
+    unread,
     problems,
   }
 }

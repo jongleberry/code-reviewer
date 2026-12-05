@@ -23,7 +23,7 @@ export function sweepChecks({ io }: Context): Check[] {
         name,
         status: 'warn',
         detail: day === null ? 'no sweep has succeeded' : `last sweep ${day}, before today (UTC)`,
-        fix: `run code-reviewer wait --owner ${owner} (it retries hourly), or code-reviewer outcomes --owner ${owner} then code-reviewer outcomes digest; see its problems`,
+        fix: `run code-reviewer wait --owner ${owner} (it retries hourly); see its problems`,
       }
     })
 }

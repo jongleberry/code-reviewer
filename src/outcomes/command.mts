@@ -36,7 +36,7 @@ export async function outcomesCommand(
   if (repos.length === 0 && values.owner === undefined) {
     throw new Error('outcomes needs --repo or --owner.')
   }
-  const { rows, misses, pulls, notChecked, problems } = await collectOutcomes(
+  const { rows, misses, pulls, notChecked, unread, problems } = await collectOutcomes(
     {
       repos,
       owner: values.owner,
@@ -62,6 +62,7 @@ export async function outcomesCommand(
       stored: stored.length,
       candidateMisses: misses.length,
       notChecked,
+      unread,
       byOutcome,
     },
     messages,

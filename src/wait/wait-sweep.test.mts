@@ -41,23 +41,31 @@ function start(
     timeoutMs?: number
     /** Makes the tracker's write of a file throw. */
     failWrite?: (path: string, text: string) => boolean
+    /** Makes the tracker's read of a file throw (the poll's own cursor read is untouched). */
+    failRead?: (path: string) => boolean
+    /** The tracker's clock: starts at `from` and moves on a minute at every reading. */
+    from?: string
   } = {},
 ) {
   const fake = setup({ calls: options.calls ?? [result([])], stateDir: dir, labels: [REQUESTED] })
   const owner = vi.fn(sweep?.owner ?? (async () => undefined))
   const digest = vi.fn(sweep?.digest ?? (() => undefined))
   if (sweep !== undefined) fake.run.sweep = { owner, digest }
-  const failWrite = options.failWrite
-  if (failWrite !== undefined) {
-    const real = fake.deps.tracker()
-    fake.deps.tracker.mockReturnValue({
-      ...real,
-      write: (path: string, text: string) => {
-        if (failWrite(path, text)) throw new Error('disk full')
-        real.write(path, text)
-      },
-    })
-  }
+  const { failWrite, failRead, from } = options
+  const real = fake.deps.tracker()
+  let readings = 0
+  fake.deps.tracker.mockReturnValue({
+    ...real,
+    read: (path: string) => {
+      if (failRead?.(path)) throw new Error('permission denied')
+      return real.read(path)
+    },
+    write: (path: string, text: string) => {
+      if (failWrite?.(path, text)) throw new Error('disk full')
+      real.write(path, text)
+    },
+    now: () => (from === undefined ? real.now() : new Date(Date.parse(from) + readings++ * 60_000)),
+  })
   const waitOptions = {
     ...fake.waitOptions,
     owners: options.owners ?? fake.waitOptions.owners,
@@ -266,5 +274,38 @@ describe('wait: the daily outcomes sweep', () => {
     await resumed.go()
     expect(resumed.harness.mock.calls[0]?.[0]).toMatchObject({ after: 'saved' })
     expect(resumed.harness.mock.calls[0]?.[0]).not.toHaveProperty('since')
+  })
+
+  it('skips the sweep with a problem, and still polls, when a sweep state file cannot be read', async () => {
+    for (const unreadable of [file(), runningFile(dir)]) {
+      writeFileSync(file(), JSON.stringify({ day: '2020-01-01', attemptAt: null }))
+      const run = start(
+        {},
+        { calls: [result([labelEvent(4)])], failRead: (path) => path === unreadable },
+      )
+      const out = await run.go()
+      expect(run.owner).not.toHaveBeenCalled()
+      expect(out.outcome).toBe('work')
+      expect(out.problems).toEqual([
+        'outcomes sweep skipped: a sweep state file could not be read: permission denied',
+      ])
+    }
+  })
+
+  it('stamps each owner with the time of its own attempt, not the start of the sweep', async () => {
+    const run = start({}, { owners: ['acme', 'widgets'], from: '2026-12-05T10:00:00Z' })
+    await run.go()
+    // Readings: wait start, sweep start, acme's attempt, widgets' attempt, the finish.
+    expect(JSON.parse(readFileSync(file(), 'utf8')).attemptAt).toBe('2026-12-05T10:02:00.000Z')
+    expect(JSON.parse(readFileSync(file('widgets'), 'utf8'))).toEqual({
+      day: '2026-12-05',
+      attemptAt: '2026-12-05T10:03:00.000Z',
+    })
+  })
+
+  it('records the day on which the sweep finished when it ran across midnight', async () => {
+    const run = start({}, { from: '2026-12-05T23:58:00Z' })
+    await run.go()
+    expect(record().day).toBe('2026-12-06')
   })
 })
