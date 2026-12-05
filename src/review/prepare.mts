@@ -15,7 +15,7 @@ import { summarizeStack } from './stack.mts'
 import { prepareIssues } from './links-issues.mts'
 import { prepareUpgrades, type UpgradesConfig } from './upgrades/prepare.mts'
 import { prepareDocs } from './docs-prepare.mts'
-import { checkTreeHead } from './prepare-tree.mts'
+import { checkTreeHead, rethrowAfterHeadCheck } from './prepare-tree.mts'
 import { prepareLinks } from './links-prepare.mts'
 import { prepareCarried } from './carried-prepare.mts'
 import {
@@ -89,7 +89,7 @@ export async function prepareReview(
     io.conversation(),
     io.trusted(),
     io.base(options.tree),
-  ])
+  ]).catch((error: unknown) => rethrowAfterHeadCheck(io, options.tree, error))
   const paths = files.map((file) => file.path)
   if (options.tree !== undefined) await checkTreeHead(io, options.tree, headSha)
   const context = withEffectiveBase(buildFollowUpContext(conversation, trusted), base, files)

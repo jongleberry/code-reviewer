@@ -1,5 +1,5 @@
 import type { RunTextCommand } from '../gh-cli/index.mts'
-import type { SinceDiff } from './plan.mts'
+import type { SinceDiff } from './since-diff.mts'
 import { reviewableLines, sourceLines, type ChangedFile } from './triggers.mts'
 
 export type CompareJson = {
