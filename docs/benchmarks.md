@@ -729,7 +729,7 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
   `model` (a result saved before it was recorded), or a directory that mixes models or arms, is not recorded; the log names the
   missing field. The other commands save the same identity: `bench-focus` raw results save `model`, `noRules` and `mode`,
   `bench-selection` raw results save `model`, `bench-replies` `summary.json` saves `model`, and `bench-approval-check` attempts save
-  `model` and `noRules` (its judge is the saved `graded.judge`). A `bench-approval-check --record` run that resumes an attempt saved without them stamps it with the run's model and arm, as `bench-verifier` does; an attempt is counted only when it was judged for the case's current expected and unwanted claims. A `bench-verifier` run that resumes such a saved output with `--record` stamps it with the run's model and arm, since a resume
+  `model` and `noRules` (its judge is the saved `graded.judge`). A `bench-approval-check --record` run runs again an attempt saved without them (its inputs do not prove it saw this run's context); an attempt is counted only when it was judged for the case's current expected and unwanted claims. A `bench-verifier` run that resumes such a saved output with `--record` stamps it with the run's model and arm, since a resume
   has the same inputs (through a temporary file and a rename; a failed stamp leaves the saved output as it was), and records it; a pillar result needs a new run.
 - A live `bench-verifier --record` records only the cases it verified or resumed with the same run inputs; a case it skipped
   (no pillar results) keeps no row, even if an old graded output is still in `--out`. `bench-verifier --score-only --record`
