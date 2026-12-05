@@ -86,7 +86,11 @@ Once per UTC day for each `--owner`, `wait` runs [`outcomes --owner`](outcomes.m
 digest` (no model; clones from `CODE_REVIEWER_CLONE_ROOT`, else the compare API answers). It needs no
 setting: it only reads GitHub and writes files in the state directory. It runs to its end before the
 poll starts, before any event is read or the cursor is written, so a few minutes' delay at the start of
-the first wait of a day loses nothing: hook-harness replays events from the cursor. `outcomes` runs as
+the first wait of a day loses nothing: hook-harness replays events from the cursor, and with no saved
+cursor the poll starts from the time the wait began (`since`), not from when the sweep ended. Due owners
+are swept oldest attempt first, never-attempted ones before all, so an owner that uses the whole deadline
+goes last next time. A running marker that cannot be written skips the sweep, and one that cannot be
+cleared is reported, both in `problems`; neither stops the poll. `outcomes` runs as
 a child process, and a deadline of 10 minutes for the whole sweep (`SWEEP_TIMEOUT_MS`) kills it, so
 nothing is left running to keep `wait` alive after it prints.
 

@@ -54,7 +54,7 @@ const labelEnvelope = envelope({
 })
 
 /** The first two batches of one poll over both owners, then stops it. */
-async function collect(harness: ReturnType<typeof createHarness>, after?: string) {
+async function collect(harness: ReturnType<typeof createHarness>, after?: string, since?: Date) {
   const batches: HarnessBatch[] = []
   for await (const batch of harness({
     owners: ['acme', 'beta'],
@@ -62,6 +62,7 @@ async function collect(harness: ReturnType<typeof createHarness>, after?: string
     ignoreSenders: ['bot[bot]'],
     signal: AbortSignal.timeout(1000),
     after,
+    ...(since === undefined ? {} : { since }),
   })) {
     batches.push(batch)
     if (batches.length >= 2) break
@@ -129,6 +130,12 @@ describe('the hook-harness client harness', () => {
     fetch.mockClear()
     await collect(harnessOver(fetch), cursor)
     expect(requested(fetch)[0]?.searchParams.get('after')).toBe('2000')
+  })
+
+  it('starts from `since` when there is no saved cursor', async () => {
+    const fetch = vi.fn(async (_url: string | URL | Request) => page([], '2000'))
+    await collect(harnessOver(fetch), undefined, new Date(1234))
+    expect(requested(fetch)[0]?.searchParams.get('after')).toBe('1234')
   })
 
   it('yields a transient error and goes on polling', async () => {

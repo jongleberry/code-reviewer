@@ -155,6 +155,7 @@ describe('code-reviewer wait', () => {
       ignoreSenders: [APP.toLowerCase(), 'coderabbitai[bot]'],
       signal: expect.any(AbortSignal),
       after: undefined,
+      since: expect.any(Date),
     })
     expect(out).toHaveLength(1)
     expect(printed()).toMatchObject({ outcome: 'timeout', timedOut: true, cursor: 'z' })

@@ -39,12 +39,25 @@ function start(
     calls?: Parameters<typeof setup>[0]['calls']
     owners?: string[]
     timeoutMs?: number
+    /** Makes the tracker's write of a file throw. */
+    failWrite?: (path: string, text: string) => boolean
   } = {},
 ) {
   const fake = setup({ calls: options.calls ?? [result([])], stateDir: dir, labels: [REQUESTED] })
   const owner = vi.fn(sweep?.owner ?? (async () => undefined))
   const digest = vi.fn(sweep?.digest ?? (() => undefined))
   if (sweep !== undefined) fake.run.sweep = { owner, digest }
+  const failWrite = options.failWrite
+  if (failWrite !== undefined) {
+    const real = fake.deps.tracker()
+    fake.deps.tracker.mockReturnValue({
+      ...real,
+      write: (path: string, text: string) => {
+        if (failWrite(path, text)) throw new Error('disk full')
+        real.write(path, text)
+      },
+    })
+  }
   const waitOptions = {
     ...fake.waitOptions,
     owners: options.owners ?? fake.waitOptions.owners,
@@ -189,5 +202,69 @@ describe('wait: the daily outcomes sweep', () => {
     expect(out.problems).toEqual(['outcomes digest or sweep record failed: disk full'])
     expect(record().day).toBeNull()
     expect(running().startedAt).toBeNull()
+  })
+
+  it('skips the sweep with a problem, and still polls, when the running marker cannot be written', async () => {
+    const run = start(
+      {},
+      {
+        calls: [result([labelEvent(4)])],
+        failWrite: (path) => path === runningFile(dir),
+      },
+    )
+    const out = await run.go()
+    expect(run.owner).not.toHaveBeenCalled()
+    expect(out.outcome).toBe('work')
+    expect(out.problems).toEqual([
+      'outcomes sweep skipped: the running marker could not be written: disk full',
+    ])
+  })
+
+  it('reports a marker that cannot be cleared without hiding the sweep failure, and still polls', async () => {
+    const run = start(
+      {
+        owner: async () => {
+          throw new Error('rate limited')
+        },
+      },
+      {
+        calls: [result([labelEvent(4)])],
+        failWrite: (path, text) => path === runningFile(dir) && text.includes('null'),
+      },
+    )
+    const out = await run.go()
+    expect(out.outcome).toBe('work')
+    expect(out.problems).toEqual([
+      'outcomes sweep for acme failed: rate limited',
+      'outcomes sweep marker not cleared (sweeps resume once it is stale): disk full',
+    ])
+  })
+
+  it('reaches later owners when the first one uses the whole deadline every time', async () => {
+    const first = start({ owner: waitsForAbort }, { owners: ['acme', 'widgets'], timeoutMs: 5 })
+    await first.go()
+    expect(first.owner.mock.calls.map(([owner]) => owner)).toEqual(['acme'])
+
+    // An hour on: acme is due again (its attempt is old) but widgets was never attempted.
+    writeFileSync(file(), JSON.stringify({ day: null, attemptAt: ago(SWEEP_RETRY_MS + 1000) }))
+    const second = start({}, { owners: ['acme', 'widgets'] })
+    await second.go()
+    expect(second.owner.mock.calls.map(([owner]) => owner)).toEqual(['widgets', 'acme'])
+  })
+
+  it('polls from the time the wait began when there is no saved cursor, and from the cursor when there is', async () => {
+    let during = 0
+    const fresh = start({ owner: async () => void (during = Date.now()) })
+    await fresh.go()
+    const call = fresh.harness.mock.calls[0]?.[0]
+    expect(call?.after).toBeUndefined()
+    expect(call?.since).toBeInstanceOf(Date)
+    expect(call?.since?.getTime()).toBeLessThanOrEqual(during)
+
+    writeFileSync(join(dir, 'wait-test.cursor'), 'saved\n')
+    const resumed = start({})
+    await resumed.go()
+    expect(resumed.harness.mock.calls[0]?.[0]).toMatchObject({ after: 'saved' })
+    expect(resumed.harness.mock.calls[0]?.[0]).not.toHaveProperty('since')
   })
 })

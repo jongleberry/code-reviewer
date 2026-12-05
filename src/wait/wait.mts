@@ -100,6 +100,8 @@ export async function wait(
     }
     return line(batch, patch)
   }
+  // Without a saved cursor the poll starts from the time it is asked to, so it is asked from now, before the sweep.
+  const startedAt = deps.tracker().now()
   // Before any event is read or cursor written: events replay from the cursor, so the delay loses nothing.
   if (run.sweep !== undefined) {
     await runSweep(options.owners, deps, run.sweep, batch.problems, options.sweepTimeoutMs)
@@ -114,6 +116,7 @@ export async function wait(
       ignoreSenders: options.ignoreSenders,
       signal,
       after: cursor,
+      ...(cursor === undefined ? { since: startedAt } : {}),
     })) {
       if ('error' in polled) {
         const count = (errors.get(polled.owner) ?? 0) + 1

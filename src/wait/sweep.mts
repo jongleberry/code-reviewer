@@ -71,11 +71,17 @@ export async function runSweep(
   const records = new Map(
     owners.map((owner) => [owner, readSweepRecord(store.read(sweepFile(store.dir, owner)))]),
   )
-  const due = owners.filter((owner) => {
-    const { day, attemptAt } = records.get(owner) as SweepRecord
-    if (day !== null && day >= today) return false
-    return !(now.getTime() - Date.parse(attemptAt ?? '') < SWEEP_RETRY_MS)
-  })
+  const attempted = (owner: string) =>
+    Date.parse((records.get(owner) as SweepRecord).attemptAt ?? '') || Number.NEGATIVE_INFINITY
+  // Oldest attempt first, never-attempted before all, then by name: an owner that uses the whole
+  // deadline gets its attempt stamped and goes last, so the owners after it are reached next time.
+  const due = owners
+    .filter((owner) => {
+      const { day } = records.get(owner) as SweepRecord
+      if (day !== null && day >= today) return false
+      return !(now.getTime() - attempted(owner) < SWEEP_RETRY_MS)
+    })
+    .sort((a, b) => attempted(a) - attempted(b) || a.localeCompare(b))
   if (due.length === 0 || isRunning(store.read(runningFile(store.dir)), now.getTime())) return
   const save = (owner: string, day: string | null) =>
     store.write(
@@ -83,7 +89,14 @@ export async function runSweep(
       `${JSON.stringify({ day, attemptAt: now.toISOString() })}\n`,
     )
   const signal = AbortSignal.timeout(timeoutMs)
-  store.write(runningFile(store.dir), `${JSON.stringify({ startedAt: now.toISOString() })}\n`)
+  try {
+    store.write(runningFile(store.dir), `${JSON.stringify({ startedAt: now.toISOString() })}\n`)
+  } catch (error) {
+    problems.push(
+      `outcomes sweep skipped: the running marker could not be written: ${(error as Error).message}`,
+    )
+    return
+  }
   const swept: string[] = []
   try {
     for (const owner of due) {
@@ -106,7 +119,12 @@ export async function runSweep(
     }
   } catch (error) {
     problems.push(`outcomes digest or sweep record failed: ${(error as Error).message}`)
-  } finally {
+  }
+  try {
     store.write(runningFile(store.dir), `${JSON.stringify({ startedAt: null })}\n`)
+  } catch (error) {
+    problems.push(
+      `outcomes sweep marker not cleared (sweeps resume once it is stale): ${(error as Error).message}`,
+    )
   }
 }
