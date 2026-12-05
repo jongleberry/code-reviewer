@@ -42,6 +42,9 @@ Opus misses with a finding report different defects than the expected ones (and 
 9 of 9 on them by construction, and this rerun (2 of 9) is also not independent of that selection. Any effect of `refute.md` wording: all rows use one prompt.
 A `--no-rules` control was not run.
 
+**Code after review, no score change.** The starting-review parser now reuses `parseFinding`, `parseSkipped` and `list` of `finding.mts` (a case's findings
+parse as a live review's do), and a failed judge rerun clears the attempt's old grade, so it counts as not graded.
+
 - **Rows made non-comparable.** None: no case, grader or prompt changed since the entry below. The Opus arm is an experiment and not recorded in `results.json`.
 
 ## 2026-12-05 (cases and grader added, pilot): approval-check recall cases mined from real catches

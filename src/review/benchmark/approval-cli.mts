@@ -119,6 +119,8 @@ async function gradeCase(
       }
       deps.writeFile(path, `${JSON.stringify({ ...saved, graded }, null, 2)}\n`)
     } catch (error) {
+      // The old grade was made for other claims or findings: leave the attempt ungraded, not stale.
+      deps.writeFile(path, `${JSON.stringify({ ...saved, graded: undefined }, null, 2)}\n`)
       deps.log(`judge ${item.id} ${attempt} failed: ${describeStepFailure(error).message}`)
     }
   })

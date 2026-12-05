@@ -121,8 +121,8 @@ function parsePillarName(raw: unknown, where: string): Pillar {
   return pillar
 }
 
-function parseFinding(raw: unknown, index: number): Finding {
-  const where = `findings[${index}]`
+/** Reads one finding; `where` names it in an error. */
+export function parseFinding(raw: unknown, where: string): Finding {
   if (!isRecord(raw)) throw new ReviewError(`${where} must be an object.`)
   return {
     pillar: parsePillarName(raw.pillar, `${where}.pillar`),
@@ -138,7 +138,7 @@ function parseFinding(raw: unknown, index: number): Finding {
   }
 }
 
-function parseSkipped(raw: unknown, index: number): SkippedPillar {
+export function parseSkipped(raw: unknown, index: number): SkippedPillar {
   const where = `skipped[${index}]`
   if (!isRecord(raw)) throw new ReviewError(`${where} must be an object.`)
   return {
@@ -160,7 +160,7 @@ function parseQuestion(raw: unknown, index: number): Question {
   }
 }
 
-function list(record: Json, field: string): unknown[] {
+export function list(record: Json, field: string): unknown[] {
   const value = record[field] ?? []
   if (!Array.isArray(value)) throw new ReviewError(`${field} must be an array.`)
   return value
@@ -179,7 +179,7 @@ export function parseReviewInput(raw: unknown): ReviewInput {
     effort: raw.effort === undefined ? DEFAULT_EFFORT : oneOf(EFFORTS, raw.effort, 'effort'),
     summary: typeof raw.summary === 'string' ? raw.summary.trim() : '',
     skipped: list(raw, 'skipped').map(parseSkipped),
-    findings: list(raw, 'findings').map(parseFinding),
+    findings: list(raw, 'findings').map((item, index) => parseFinding(item, `findings[${index}]`)),
     questions: list(raw, 'questions').map(parseQuestion),
     ...(flags.length === 0 ? {} : { flags }),
     ...(notes.length === 0 ? {} : { notes }),

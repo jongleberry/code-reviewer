@@ -268,6 +268,31 @@ describe('runApprovalBenchCli', () => {
     })
   })
 
+  it('drops an old grade when the judge fails on a rerun after the claims changed', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const cache = {
+      pillar: 'correctness',
+      severity: 'high',
+      title: 'Cache outlives a delete',
+      body: 'B',
+    }
+    const broken: { judge?: true } = {}
+    const h = harness(() => ask({ summary: 'Found it.', findings: [cache] }), broken)
+    const args = [...BASE, '--case', 'exp', '--attempts', '1']
+    await runApprovalBenchCli(args, h.deps)
+    expect(JSON.parse(h.store.get('o/raw/exp/1.json') as string).graded.found).toEqual([true])
+    const edited = CASES.map((item) =>
+      item.id === 'exp'
+        ? { ...item, expected: [{ ...item.expected[0], claim: 'Another claim.' }] }
+        : item,
+    )
+    h.store.set('cases.json', JSON.stringify(edited))
+    broken.judge = true
+    await runApprovalBenchCli(args, h.deps)
+    expect(JSON.parse(h.store.get('o/raw/exp/1.json') as string).graded).toBeUndefined()
+    expect(h.store.get('o/summary.md')).toContain('| exp | 0 of 1 (1 not graded) |')
+  })
+
   it('records a case whose own review would not Approve as an error, not a pass', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness(() => ask({ summary: 'ok', findings: [] }))
