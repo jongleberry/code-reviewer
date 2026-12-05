@@ -236,6 +236,10 @@ findings; pilots are in [HISTORY.md](HISTORY.md). Two cases were added by hand, 
 - `vouchington-6050-02ad62d4`: new tests replace a singleton cursor row on the shared test database
   while test files run in parallel. It passes when the review says the tests can break each other.
 
+Fixture case `rules-log-bearer-token` (rules, added 2026-12-05): a debug log line serializes request headers that hold a bearer token; expects a `high`
+finding citing `no-mistakes-rules:security-rules`. One attempt each before and after the `rules.md` "Not in scope" rewording, Sonnet, Opus judge, `--select`:
+recall 100% both, so no difference; the no-rules control (1 attempt) missed it; not a rate (see `HISTORY.md`).
+
 Fixture cases (`synthetic.json`, rules and correctness pillars):
 
 | Group                                                   | With skills   | Without      |
@@ -331,7 +335,7 @@ cases: each top-level `expected` is a real defect the pillars missed live (a hea
 Approve and the Opus approval check then added a real `high` finding the author fixed), and `bench` runs it as a positive for the pillar that
 owns it; they are **not measured yet** under the pillars. Each also carries an `approvalCheck` block, the review as it stood before the second look,
 kept as input for `bench-approval-check` and for the combined judging step designed in #349. The numbers here are the record of why the live
-approval check was turned off on 2026-12-05 (`approvalCheck: false`), not a target to improve. Sonnet (the bench default), Opus judge, 3 attempts per
+approval check was turned off on 2026-12-05 (it is now off unless a machine config sets `approvalCheck: true`), not a target to improve. Sonnet (the bench default), Opus judge, 3 attempts per
 case (one `--out` each); the Opus reviewer is an experiment arm, 1 attempt per case, judged by Sonnet because `--judge` must differ from `--model`
 (a Sonnet judge, read again by hand), and is not a normal row.
 

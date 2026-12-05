@@ -132,8 +132,8 @@ describe('resolveApprovalCheck', () => {
     problems: [],
   }
 
-  it('is on without a machine value', () => {
-    expect(resolveApprovalCheck(NO_CONFIGS, 'acme/web')).toEqual({ enabled: true, from: null })
+  it('is off without a machine value', () => {
+    expect(resolveApprovalCheck(NO_CONFIGS, 'acme/web')).toEqual({ enabled: false, from: null })
   })
 
   it('takes the repository value over the owner value', () => {

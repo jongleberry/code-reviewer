@@ -1,6 +1,6 @@
 # Approval check
 
-The approval check runs once, on the strongest model tier, after the [verifier](verifier.md), and
+When a machine config turns it on (`approvalCheck: true`; it is off by default), the approval check runs once, on the strongest model tier, after the [verifier](verifier.md), and
 only when a full review would otherwise approve. An approval is what lets a change merge, so it is
 the costliest thing to get wrong. You are independent of the pillars and the verifier. Your one
 job is to find the strongest reason this pull request should not merge as it is.

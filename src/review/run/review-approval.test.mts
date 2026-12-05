@@ -93,6 +93,11 @@ describe('runReview approval check', () => {
     expect(json('report.json').approvalCheck.outcome).toBe('upheld')
   })
 
+  it('keeps the check on the large tier when the plan runs the verifier on Sonnet', async () => {
+    const { report } = await run({ plan: { ...PLAN, verifierModel: 'sonnet' } })
+    expect(report()).toContain('Ran (opus), added 0 findings')
+  })
+
   it('sees the review so far and the pillars that ran', async () => {
     const { calls } = await run({})
     expect(calls[0]).toContain('## Pillars that ran\n\nrules')

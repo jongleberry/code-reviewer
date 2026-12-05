@@ -133,7 +133,7 @@ The verifier also performs congruence.
 | Pillars (default)                      | sonnet |
 | Pillars on a docs-only change; history | haiku  |
 | Guard step                             | sonnet |
-| Verifier, full mode                    | opus   |
+| Verifier, full mode                    | sonnet |
 | Verifier, light mode                   | sonnet |
 
 The correctness pillar invokes the host's built-in code review at low effort when one exists.

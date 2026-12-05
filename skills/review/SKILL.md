@@ -111,11 +111,11 @@ rather than label, or to review a head that is already reviewed. The command:
    `report.md` and writes `evidence.json`. It never changes a severity or the verdict. A source
    reported `blocked` in `report.md` (denied command, missing credentials, unreadable guide)
    was not checked: say so when you relay the review.
-   A full review that would approve first gets one more independent run, the
+   When a machine config sets `approvalCheck: true` (off by default), a full review that would approve first gets one more independent run, the
    [approval check](references/refute.md), that tries to refute the approval; what it confirms is
    added to the findings and questions and the verdict is derived again. If that run fails the
    review still completes, lists `approval-check` under `skipped`, and is a Comment, not an
-   approval. `approvalCheck: false` in a machine config switches it off.
+   approval.
    When the machine config lists `references`, the correctness and security pillars and the
    verifier also get `WebFetch`, allowed only for the listed domains, to check a specific claim
    against the documentation ([web-references](references/web-references.md)).

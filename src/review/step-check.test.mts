@@ -56,7 +56,6 @@ describe('modelConfigProblems', () => {
   it('finds a free model a tier carries into the verifier', () => {
     const problems = modelConfigProblems({ tiers: { large: [opencode('opencode/big-pickle')] } })
     expect(problems).toEqual([
-      'step "verifier" cannot use the free model "opencode/big-pickle"',
       'step "approvalCheck" cannot use the free model "opencode/big-pickle"',
     ])
   })

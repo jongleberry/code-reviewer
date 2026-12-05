@@ -113,7 +113,7 @@ async function review(
   const second = await applyApprovalCheck({
     enabled: steps.approvalCheck,
     mode,
-    model: plan.verifierModel,
+    model: 'opus', // the check stays on the large tier, whatever tier the verifier ran on
     extraPillars,
     ...harness,
     input: approvalCheckInput(steps.references, run, output, judged, findings, pillarSkips),

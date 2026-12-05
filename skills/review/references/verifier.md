@@ -215,7 +215,7 @@ posted review as pre-existing with a one-line ask that the author decide on each
 track it in an issue), and never request changes. An acknowledged breaking change is `medium` and is
 counted, so a review that only had it as `blocking` can now approve.
 
-A full review that would approve then gets one more pass, the [approval check](refute.md), which
+When the machine config turns the check on, a full review that would approve then gets one more pass, the [approval check](refute.md), which
 may add findings and questions; the caller derives the verdict again. You do not run it.
 
 A failed pillar changes none of this: it is listed under `skipped`, and when every pillar fails

@@ -77,7 +77,7 @@ const checked = (overrides: Partial<ApprovalCheck>) => ({
 function setup(options: { ownerConfig?: unknown; remove?: () => Promise<void> } = {}) {
   const fake = fakeDeps({
     stateDir: '/unused',
-    ...(options.ownerConfig === undefined ? {} : { ownerConfig: options.ownerConfig }),
+    ownerConfig: options.ownerConfig ?? { approvalCheck: true },
   })
   fake.deps.references.mockReturnValue(references)
   const remove = vi.fn(options.remove ?? (async () => undefined))
@@ -109,6 +109,12 @@ describe('approveReplies', () => {
     const fake = setup({ ownerConfig: { approvalCheck: false } })
     expect(await approve(fake)).toMatchObject({ approval: { passed: true }, outcome: undefined })
     expect(checkoutHead).not.toHaveBeenCalled()
+    expect(applyApprovalCheck).not.toHaveBeenCalled()
+  })
+
+  it('passes without a check when the machine config does not turn it on', async () => {
+    const fake = setup({ ownerConfig: {} })
+    expect(await approve(fake)).toMatchObject({ approval: { passed: true }, outcome: undefined })
     expect(applyApprovalCheck).not.toHaveBeenCalled()
   })
 

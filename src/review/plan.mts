@@ -160,7 +160,8 @@ export function planReview(input: PlanInput): ReviewPlan {
     // A configured pillar always plans the medium tier, whatever the change.
     ...extra.map((pillar) => ({ pillar, model: 'sonnet' as const })),
   ]
-  const verifierModel: Model = mode === 'light' ? 'sonnet' : 'opus'
+  // The verifier defaults to the medium tier in every mode; `models.steps.verifier` raises it.
+  const verifierModel: Model = 'sonnet'
   const skipped = DISPATCHED_PILLARS.filter((pillar) => !run.has(pillar)).map((pillar) => ({
     pillar,
     reason: why.get(pillar) as string,

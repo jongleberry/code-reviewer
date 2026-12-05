@@ -298,14 +298,14 @@ describe('reviewCommand', () => {
     expect((await steps()).wired.webReferences).toEqual([])
   })
 
-  it('runs the approval check unless a machine config switches it off', async () => {
-    expect((await steps()).wired.approvalCheck).toBe(true)
+  it('runs the approval check only when a machine config turns it on', async () => {
+    expect((await steps()).wired.approvalCheck).toBe(false)
     vi.clearAllMocks()
     configs.mockReturnValue({
       ...NO_CONFIGS,
-      byRepo: new Map([['acme/widgets', { consumes: [], approvalCheck: false, problems: [] }]]),
+      byRepo: new Map([['acme/widgets', { consumes: [], approvalCheck: true, problems: [] }]]),
     })
-    expect((await steps()).wired.approvalCheck).toBe(false)
+    expect((await steps()).wired.approvalCheck).toBe(true)
   })
 
   it('uses the default rule plugins unless a machine config lists others, even none', async () => {

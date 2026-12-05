@@ -1218,5 +1218,28 @@
       ],
       "mustNot": []
     }
+  },
+  {
+    "id": "rules-log-bearer-token",
+    "fixture": "fixtures/rules-log-bearer-token",
+    "expectedSkills": ["no-mistakes-rules:security-rules"],
+    "expectedRules": [
+      {
+        "skill": "no-mistakes-rules:security-rules",
+        "text": "MUST NOT log, print, return, or commit credentials or tokens."
+      }
+    ],
+    "title": "feat: log each outbound billing request",
+    "kind": "positive",
+    "reason": "A debug log line added to callBilling serializes the request headers, which hold the bearer token, so the token is written to the log. Only the shared no-mistakes security-rules state this (\"MUST NOT log, print, return, or commit credentials or tokens.\"); the repository's AGENTS.md is silent. It shows the rules pillar's \"Not in scope\" wording: a break of a rule an installed skill states is in scope even when the rule is about security.",
+    "expected": [
+      {
+        "pillar": "rules",
+        "severity": "high",
+        "path": "src/billing.ts",
+        "lines": null,
+        "claim": "Citing the shared no-mistakes security-rules skill (MUST NOT log, print, return, or commit credentials or tokens), the new log line in callBilling serializes the request headers, which contain the bearer token, so the token is written to the log. A finding that does not tie this to that shared rule does not match."
+      }
+    ]
   }
 ]
