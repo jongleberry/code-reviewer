@@ -1,9 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { parkRequest } from '../review/park-record.mts'
+import { parkRequest, parkedRequests } from '../review/park-record.mts'
 import { REQUESTED, repo, result, setup, type Setup } from './wait-fake-io.mts'
 import { wait } from './wait.mts'
 
@@ -29,11 +29,27 @@ const at = (offset: number) => new Date(Date.now() + offset).toISOString()
 describe('wait: requests parked for a usage limit', () => {
   it('are handed back before any poll once their time has passed, and only once', async () => {
     const fake = start({ labels: [REQUESTED], calls: [] })
+    writeFileSync(join(dir, 'wait-test.cursor'), 'saved\n')
     parkRequest(fake.deps.tracker(), PULL, at(-1000))
     const out = await fake.go()
-    expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }] })
+    expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }], cursor: 'saved' })
     expect(fake.harness).not.toHaveBeenCalled()
     expect((await fake.go()).requests).toEqual([])
+  })
+
+  it('wait for the first poll when there is no saved cursor, so the cursor is saved first', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    const out = await fake.go()
+    expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }], cursor: 'c0' })
+    expect(readFileSync(join(dir, 'wait-test.cursor'), 'utf8')).toBe('c0\n')
+  })
+
+  it('of another owner stay for that owner', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), { repo: 'other/widgets', pr: 4 }, at(-1000))
+    expect(await fake.go()).toMatchObject({ outcome: 'timeout', requests: [] })
+    expect(parkedRequests(fake.deps.tracker())).toHaveLength(1)
   })
 
   it('stay parked before their time, whatever the polls bring', async () => {
@@ -43,7 +59,7 @@ describe('wait: requests parked for a usage limit', () => {
   })
 
   it('are dropped when the request label is gone', async () => {
-    const fake = start({ labels: [], calls: [] })
+    const fake = start({ labels: [], calls: [result([])] })
     parkRequest(fake.deps.tracker(), PULL, at(-1000))
     const out = await fake.go()
     expect(out.requests).toEqual([])

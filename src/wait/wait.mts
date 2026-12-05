@@ -111,9 +111,12 @@ export async function wait(
   let cursor = store.read(path)?.trim() || undefined
   const errors = new Map<string, number>()
   // Requests parked for a usage limit come back once their time has passed, whatever else happens.
-  await handleParked(context, batch)
-  if (batch.requests.length > 0) {
-    return finish({ outcome: 'work', exitCode: RUN_EXIT.posted, cursor: cursor ?? null })
+  // With no saved cursor the first poll does this, so the cursor is saved before work is returned.
+  if (cursor !== undefined) {
+    await handleParked(context, options.owners, batch)
+    if (batch.requests.length > 0) {
+      return finish({ outcome: 'work', exitCode: RUN_EXIT.posted, cursor })
+    }
   }
   try {
     for await (const polled of run.harness({
@@ -162,7 +165,7 @@ export async function wait(
         context,
         batch,
       )
-      await handleParked(context, batch)
+      await handleParked(context, options.owners, batch)
       cursor = polled.cursor
       store.write(path, `${cursor}\n`)
       if (batch.requests.length > 0 || batch.attention.length > 0) {

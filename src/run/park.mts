@@ -47,18 +47,30 @@ export async function parkFailed(
  * The line for a request that arrives while a usage limit is in force: it is parked for the same
  * time without a claim, a checkout or a model call. Undefined when no limit is in force.
  */
-export function parkedLine(
+export async function parkedLine(
   pull: PullTarget,
   deps: ReviewDeps,
   base: Partial<RunLine>,
-): RunLine | undefined {
+  pre: { names: LabelNames; labels: readonly string[] },
+): Promise<RunLine | undefined> {
   const store = deps.tracker()
   const limit = activeLimit(store)
   if (limit === undefined) return undefined
   parkRequest(store, pull, limit.until)
+  const problems: string[] = []
+  // A request made by running `run` by hand carries no label yet; `wait` hands back only a labeled request.
+  if (!pre.labels.includes(pre.names.requested)) {
+    await deps
+      .createLabelIo(pull)
+      .add([pre.names.requested])
+      .catch((error: unknown) => {
+        problems.push(`could not put the request label on: ${message(error)}`)
+      })
+  }
   const { harness, resetText, resetsAt, until } = limit
   return runLine('noop', RUN_EXIT.noop, {
     ...base,
+    problems,
     reason: `parked until ${until}: ${harness} usage limit reached${resetText === null ? '' : `; resets ${resetText}`}`,
     usageLimit: { harness, resetText, resetsAt },
     parkedUntil: until,

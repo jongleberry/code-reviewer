@@ -100,10 +100,10 @@ describe('parked requests', () => {
 
   it('are taken once, when their time has passed', () => {
     parkRequest(store(), pull, new Date(T0.getTime() + HOUR).toISOString())
-    expect(takeDueParked(store())).toEqual([])
+    expect(takeDueParked(store(), ['acme'])).toEqual([])
     clock = new Date(T0.getTime() + HOUR)
-    expect(takeDueParked(store())).toEqual([pull])
-    expect(takeDueParked(store())).toEqual([])
+    expect(takeDueParked(store(), ['ACME'])).toEqual([pull])
+    expect(takeDueParked(store(), ['acme'])).toEqual([])
   })
 
   it('are listed with their repository as given, and skip a record that cannot be read', () => {

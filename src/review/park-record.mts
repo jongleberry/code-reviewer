@@ -83,10 +83,18 @@ export function parkedRequests(store: TrackerIo): Parked[] {
   return found
 }
 
-/** Takes the parked requests whose time has passed, once: their records are deleted. */
-export function takeDueParked(store: TrackerIo): PullTarget[] {
+/**
+ * Takes the parked requests of `owners` whose time has passed, once: their records are deleted. A
+ * request of any other owner stays for the `wait` of that owner.
+ */
+export function takeDueParked(store: TrackerIo, owners: readonly string[]): PullTarget[] {
   const now = store.now().getTime()
-  const due = parkedRequests(store).filter((parked) => Date.parse(parked.until) <= now)
+  const mine = new Set(owners.map((owner) => owner.toLowerCase()))
+  const due = parkedRequests(store).filter(
+    (parked) =>
+      Date.parse(parked.until) <= now &&
+      mine.has((parked.repo.split('/')[0] as string).toLowerCase()),
+  )
   for (const { repo, pr } of due) store.write(parkedPath(store, { repo, pr }), '')
   return due.map(({ repo, pr }) => ({ repo, pr }))
 }

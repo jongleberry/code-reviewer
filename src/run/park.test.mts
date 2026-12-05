@@ -143,6 +143,25 @@ describe('a request that arrives while the limit is in force', () => {
     expect(reviewCommand).toHaveBeenCalledTimes(1)
   })
 
+  it('gets the request label when a hand-run request had none, so wait can hand it back', async () => {
+    const fake = fakeWith([KNOWN])
+    await run(fake)
+    fake.labels.splice(0, fake.labels.length)
+    const parked = await run(fake)
+    expect(parked.line.problems).toEqual([])
+    expect(fake.labels).toEqual(['final-review:requested'])
+  })
+
+  it('reports a request label it could not put on', async () => {
+    const fake = fakeWith([KNOWN])
+    await run(fake)
+    fake.labels.splice(0, fake.labels.length)
+    fake.labelIo.add.mockRejectedValueOnce(new Error('GitHub is down'))
+    const parked = await run(fake)
+    expect(parked.line.parkedUntil).toBe(UNTIL)
+    expect(parked.line.problems[0]).toContain('GitHub is down')
+  })
+
   it('runs under --force', async () => {
     const fake = fakeWith([KNOWN])
     await run(fake)

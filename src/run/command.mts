@@ -87,7 +87,7 @@ async function execute(
     return runLine('noop', RUN_EXIT.noop, { ...base, reason: first.noop })
   // A limit in force parks the request without a claim, a checkout or a model call; `--force` is a
   // person's word that it should run, such as after a fallback candidate was configured.
-  const parked = flags.force ? undefined : parkedLine(pull, deps, base)
+  const parked = flags.force ? undefined : await parkedLine(pull, deps, base, first)
   if (parked !== undefined) return parked
   let pre = first
   base.postMerge = await deps.createIo(pull).isMerged()
