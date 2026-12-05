@@ -6,6 +6,7 @@ import {
   serializeResults,
   type RecordedRun,
   type ResultsRecord,
+  type RunRow,
 } from './results-record.mts'
 
 /** What recording needs: `exec` for the commit, and the file calls the bench already has. */
@@ -96,4 +97,89 @@ export function singleRun(
   if (models.size > 1 || arms.size > 1)
     return `record: skipped ${step}, the saved results mix models or arms`
   return { model: [...models][0] as string, arm: [...arms][0] as string }
+}
+
+/** One case's counts from one saved result, with the identity that result records of its run. */
+export type Measured = {
+  caseId: string
+  /** The model the saved result records; undefined for a result saved before it was recorded. */
+  model: string | undefined
+  arm: string | undefined
+  /** The judge the saved result records; undefined for a step graded with no judge. */
+  judge?: string | undefined
+  /** Experiment flags the saved result records; a set one makes the run an experiment. */
+  flags?: Readonly<Record<string, unknown>>
+  counts: Omit<RunRow, 'caseId'>
+}
+
+/**
+ * One step's run for `recordRuns`, taking model, arm, judge and experiment flags from the saved
+ * results. Logs and returns nothing when there are no rows, when the results do not record a
+ * model or arm or mix them or their judges, or when the run is an experiment.
+ */
+export function measuredRun(
+  step: string,
+  armField: string,
+  measured: readonly Measured[],
+  out: string,
+  log: (line: string) => void,
+): PendingRun | undefined {
+  if (measured.length === 0) return undefined
+  const run = singleRun(
+    step,
+    armField,
+    new Set(measured.map((row) => row.model)),
+    new Set(measured.map((row) => row.arm)),
+  )
+  if (typeof run === 'string') {
+    log(run)
+    return undefined
+  }
+  const judges = new Set(measured.map((row) => row.judge))
+  if (judges.size > 1) {
+    log(`record: skipped ${step}, the saved results mix judges`)
+    return undefined
+  }
+  const flags: Record<string, unknown> = {}
+  for (const row of measured)
+    for (const [name, value] of Object.entries(row.flags ?? {})) flags[name] ||= value
+  const reason = experimentReason(flags, run.model)
+  if (reason !== undefined) {
+    log(`record: skipped ${step}, an experiment (${reason}) that is not comparable`)
+    return undefined
+  }
+  const [judge] = judges
+  return {
+    step,
+    arm: run.arm,
+    out,
+    model: run.model,
+    judge,
+    rows: measured.map(({ caseId, counts }) => ({ caseId, ...counts })),
+  }
+}
+
+/** One case's counts under a step of the record, for a command that records several steps. */
+export type StepRow = { step: string; row: Measured }
+
+/** Merges the rows into the record at `path`, one run per step; an experiment step is skipped. */
+export async function recordStepRows(
+  path: string,
+  rows: readonly StepRow[],
+  armField: string,
+  out: string,
+  deps: RecordDeps,
+): Promise<void> {
+  const runs: PendingRun[] = []
+  for (const step of new Set(rows.map((row) => row.step))) {
+    const run = measuredRun(
+      step,
+      armField,
+      rows.filter((row) => row.step === step).map((row) => row.row),
+      out,
+      deps.log,
+    )
+    if (run !== undefined) runs.push(run)
+  }
+  await recordRuns(path, runs, deps)
 }

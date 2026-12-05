@@ -6,21 +6,15 @@ import { resolveModelPlan, type StepModels } from '../models.mts'
 import { runFocus } from '../run/focus-run.mts'
 import { pool } from '../run/pool.mts'
 import { defaultReferencesDir, loadTargets } from '../targets.mts'
-import { isFixtureCase, parseEvalCases, type EvalCase } from './cases.mts'
+import { isFixtureCase, parseEvalCases } from './cases.mts'
 import { defaultBenchDeps, type BenchDeps } from './cli.mts'
-import type { FocusCasePoint } from './focus-case.mts'
 import { prepareFocusCase } from './focus-prepare.mts'
-import {
-  renderFocus,
-  scoreFocusCase,
-  summarizeFocus,
-  type FocusCaseScore,
-  type FocusRawResult,
-} from './focus-score.mts'
-import { summarizeByModel } from './model-usage.mts'
+import type { FocusRawResult } from './focus-score.mts'
+import { rawPath, scoreAll, type FocusCase } from './focus-summary.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { stageCaseRules } from './rules.mts'
-import type { Usage } from './usage.mts'
+import { readRecord, RECORDED_MODEL } from './results-write.mts'
+import { recordFocusRun } from './results-focus.mts'
 
 export type FocusBenchDeps = BenchDeps & {
   prepareFocus: typeof prepareFocusCase
@@ -34,7 +28,6 @@ export const defaultFocusDeps: FocusBenchDeps = {
   runFocus,
 }
 
-type FocusCase = EvalCase & { focus: FocusCasePoint[] }
 type Options = {
   out: string
   cache: string
@@ -44,8 +37,6 @@ type Options = {
   jobs: number
   noRules: boolean
 }
-
-const rawPath = (out: string, id: string) => join(out, 'raw', `${id}.json`)
 
 function positive(value: string, name: string): number {
   const count = Number(value)
@@ -75,6 +66,12 @@ async function runAll(
   )
   const contract = deps.readFile(join(options.prompts, 'pillars', '_contract.md'))
   const models = modelsFor(options.model)
+  // The step runs on Sonnet unless `--model` names another; the saved result records which.
+  const identity = {
+    model: options.model ?? RECORDED_MODEL,
+    noRules: options.noRules,
+    mode: options.mode,
+  }
   await pool(cases, options.jobs, async (item) => {
     deps.log(`focus ${item.id}`)
     let raw: FocusRawResult
@@ -104,6 +101,7 @@ async function runAll(
       })
       raw = {
         id: item.id,
+        ...identity,
         answers: done.answers,
         findings: done.result.findings,
         usage: done.result.usage,
@@ -112,6 +110,7 @@ async function runAll(
     } catch (error) {
       raw = {
         id: item.id,
+        ...identity,
         answers: [],
         findings: [],
         usage: null,
@@ -120,29 +119,6 @@ async function runAll(
     }
     deps.writeFile(rawPath(options.out, item.id), `${JSON.stringify(raw, null, 2)}\n`)
   })
-}
-
-function scoreAll(cases: readonly FocusCase[], out: string, deps: BenchDeps): string {
-  const scores: FocusCaseScore[] = []
-  const usages: Usage[] = []
-  const runs: Array<Usage | null> = []
-  for (const item of cases) {
-    const file = rawPath(out, item.id)
-    const raw = deps.exists(file) ? (JSON.parse(deps.readFile(file)) as FocusRawResult) : undefined
-    runs.push(raw?.usage ?? null)
-    if (raw?.usage !== undefined && raw.usage !== null) usages.push(raw.usage)
-    scores.push(scoreFocusCase(item.id, item.focus, raw))
-  }
-  const summary = summarizeFocus(scores, usages)
-  const models = summarizeByModel('focus', null, runs)
-  const report = renderFocus(scores, summary, models)
-  deps.writeFile(
-    join(out, 'summary.json'),
-    `${JSON.stringify({ summary, scores, models: [models] }, null, 2)}\n`,
-  )
-  const summaryPath = join(out, 'summary.md')
-  deps.writeFile(summaryPath, `${report}\n`)
-  return JSON.stringify({ summary: summaryPath, ...summary })
 }
 
 /**
@@ -167,11 +143,14 @@ export async function runReviewFocusBenchCli(
       cache: { type: 'string' },
       'no-rules': { type: 'boolean' },
       'score-only': { type: 'boolean' },
+      record: { type: 'string' },
     },
   })
   const files = values.cases ?? []
   if (files.length === 0 || values.out === undefined)
     throw new Error('bench-focus needs --cases and --out.')
+  // A malformed record stops the command before any model call.
+  if (values.record !== undefined) readRecord(values.record, deps)
   const prompts = values.prompts ?? defaultReferencesDir()
   const targets = loadTargets(prompts)
   const ids = new Set(values.case ?? [])
@@ -195,6 +174,9 @@ export async function runReviewFocusBenchCli(
     noRules: values['no-rules'] === true,
   }
   if (values['score-only'] !== true) await runAll(cases, options, deps)
-  process.stdout.write(`${scoreAll(cases, options.out, deps)}\n`)
+  const { line, measured } = scoreAll(cases, options.out, deps)
+  process.stdout.write(`${line}\n`)
+  if (values.record !== undefined)
+    await recordFocusRun(values.record, measured, cases.length, options.out, deps)
   return 0
 }
