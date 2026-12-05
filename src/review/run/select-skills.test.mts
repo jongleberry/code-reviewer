@@ -148,6 +148,7 @@ describe('selectSkills', () => {
       throw new ExecError('claude exited with 1', 1, JSON.stringify(event), undefined)
     })
     const choice = await selectSkills({ ...base, exec: limited })
+    expect(limited).toHaveBeenCalledOnce()
     expect(choice.error).toBe(
       'claude usage limit reached; resets Dec 4, 11pm (America/Los_Angeles)',
     )

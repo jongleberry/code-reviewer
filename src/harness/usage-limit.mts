@@ -1,7 +1,4 @@
-import type { FailureClass } from './types.mts'
-
-/** When a usage limit resets: the text the CLI printed, and the instant it names when that can be told. */
-export type UsageLimitReset = { resetText?: string; resetsAt?: string }
+import type { FailureClass, UsageLimitReset } from './types.mts'
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const RESETS = /\bresets\s+(.+?)\s*$/iu
@@ -67,7 +64,8 @@ export function parseReset(text: string, now: Date): string | undefined {
     if (month !== undefined && at < now.getTime() - DAY_MS) {
       at = build(year + 1, monthIndex, Number(day))
     }
-    return Number.isNaN(at) ? undefined : new Date(at).toISOString()
+    // An impossible date makes `toISOString` throw a `RangeError`.
+    return new Date(at).toISOString()
   } catch {
     return undefined
   }
@@ -90,14 +88,7 @@ export function usageLimitOf(
 
 /** The `usageLimit` field of a failed step's record for `failure`; nothing for any other failure. */
 export function resetOf(failure: FailureClass): { usageLimit?: UsageLimitReset } {
-  if (failure.kind !== 'usage_limit') return {}
-  const { resetText, resetsAt } = failure
-  return {
-    usageLimit: {
-      ...(resetText === undefined ? {} : { resetText }),
-      ...(resetsAt === undefined ? {} : { resetsAt }),
-    },
-  }
+  return failure.kind === 'usage_limit' ? { usageLimit: failure.reset } : {}
 }
 
 /** The one line for a usage limit of `harness`. */

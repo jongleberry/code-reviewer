@@ -66,6 +66,8 @@ export async function attemptPillar<T extends PillarOutput>(
       ran = failedRun ?? ran
       // A run that answered but failed validation still cost what its result event says.
       failedAttempts.push({ error: message, usage: usage ?? reported })
+      // Every candidate hit its usage limit; another attempt would fail the same way.
+      if (failedRun?.failure === 'usage_limit') break
     }
   }
   const error = (failedAttempts.at(-1) as FailedAttempt).error

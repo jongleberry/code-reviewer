@@ -24,7 +24,7 @@ export function classifyFailure(error: unknown): FailureClass {
   const event = resultEvent(error.stdout)
   if (event === undefined || event.is_error !== true) return OTHER
   const limit = usageLimitOf(event)
-  if (limit !== undefined) return { kind: 'usage_limit', ...limit }
+  if (limit !== undefined) return { kind: 'usage_limit', reset: limit }
   const status = statusOf(event)
   if (status === 429) return { kind: 'rate_limited' }
   if (status === 529) return { kind: 'overloaded' }

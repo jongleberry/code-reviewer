@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { ExecError } from '../benchmark/exec.mts'
 import type { Finding } from '../finding.mts'
 import type { EvidenceSource } from '../rules/evidence-parse.mts'
 import { claudeTools } from '../../harness/claude-args.mts'
@@ -188,6 +189,28 @@ describe('runEvidenceModel', () => {
     expect(exec).toHaveBeenCalledTimes(2)
     expect(run).toMatchObject({ error: 'Evidence run did not print JSON.' })
     expect(run.failedAttempts).toHaveLength(2)
+  })
+
+  it('does not retry a run whose candidates hit a usage limit', async () => {
+    const exec = vi.fn(async () => {
+      throw new ExecError(
+        'claude exited with 1',
+        1,
+        JSON.stringify({
+          type: 'result',
+          is_error: true,
+          api_error: 'usage_limit_reached',
+          result: "You've hit your weekly limit · resets Dec 4, 11pm (America/Los_Angeles)",
+        }),
+        null,
+      )
+    })
+    const run = await runEvidenceModel(INPUT, { ...OPTIONS, exec })
+    expect(exec).toHaveBeenCalledOnce()
+    expect(run).toMatchObject({
+      error: 'claude usage limit reached; resets Dec 4, 11pm (America/Los_Angeles)',
+    })
+    expect(run.failedAttempts).toHaveLength(1)
   })
 
   it('records a crashed run without usage', async () => {

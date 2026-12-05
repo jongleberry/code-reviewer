@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 
 import { reviewCommand } from '../cli/command-review.mts'
+import { fakeDeps } from './fake-deps.mts'
 import { PULL, runWith, setup, type Fake } from './harness.mts'
+import { usageLimitOf } from './stage-fields.mts'
 import type { RunLine } from './output.mts'
 
 const RESET = 'Dec 4, 11pm (America/Los_Angeles)'
@@ -44,6 +46,14 @@ async function run(fake: Fake) {
   expect(lines).toHaveLength(1)
   return { code, line: lines[0] as RunLine }
 }
+
+describe('usageLimitOf', () => {
+  it('is null for a run with no run directory', () => {
+    expect(
+      usageLimitOf(null, fakeDeps({ stateDir: join(root, 'state') }).deps.tracker()),
+    ).toBeNull()
+  })
+})
 
 describe('runCommand when a usage limit stops the review', () => {
   it('reports the one-line reason and the harness, reset text and reset time', async () => {

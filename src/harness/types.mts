@@ -89,6 +89,9 @@ export type HarnessResult = {
 /** One harness and the model it runs; a step tries its candidates in order. */
 export type Candidate = { harness: string; model: string; readsOutsideCheckout?: true }
 
+/** When a usage limit resets: the text the CLI printed, and the instant it names when that can be told. */
+export type UsageLimitReset = { resetText?: string; resetsAt?: string }
+
 /**
  * Why a run failed, as far as the harness can tell. `rate_limited` and `overloaded` are worth
  * waiting out; `usage_limit` (a weekly or session allowance, and when it resets) and `auth` are
@@ -98,7 +101,7 @@ export type Candidate = { harness: string; model: string; readsOutsideCheckout?:
 export type FailureClass =
   | { kind: 'rate_limited'; retryAfterSeconds?: number }
   | { kind: 'overloaded' }
-  | { kind: 'usage_limit'; resetText?: string; resetsAt?: string }
+  | { kind: 'usage_limit'; reset: UsageLimitReset }
   | { kind: 'auth' }
   | { kind: 'other' }
 

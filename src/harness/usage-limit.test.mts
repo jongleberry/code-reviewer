@@ -32,8 +32,7 @@ describe('a usage limit result', () => {
   it('is its own failure kind, with the reset text and time', () => {
     expect(classifyFailure(failed(EVENT))).toEqual({
       kind: 'usage_limit',
-      resetText: RESET,
-      resetsAt: '2026-12-05T07:00:00.000Z',
+      reset: { resetText: RESET, resetsAt: '2026-12-05T07:00:00.000Z' },
     })
   })
 
@@ -46,7 +45,7 @@ describe('a usage limit result', () => {
     const plain = { ...EVENT, api_error: undefined }
     expect(classifyFailure(failed(plain))).toEqual({ kind: 'rate_limited' })
     const bare = { type: 'result', is_error: true, api_error: 'usage_limit_reached' }
-    expect(classifyFailure(failed(bare))).toEqual({ kind: 'usage_limit' })
+    expect(classifyFailure(failed(bare))).toEqual({ kind: 'usage_limit', reset: {} })
     expect(usageLimitOf({ ...EVENT, is_error: false })).toBeUndefined()
   })
 
@@ -54,7 +53,7 @@ describe('a usage limit result', () => {
     const odd = { ...EVENT, result: 'You hit your limit, resets when Mars rises' }
     expect(classifyFailure(failed(odd))).toEqual({
       kind: 'usage_limit',
-      resetText: 'when Mars rises',
+      reset: { resetText: 'when Mars rises' },
     })
   })
 

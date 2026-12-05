@@ -4,8 +4,8 @@ import { harness as claude } from './claude.mts'
 import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
 import { HarnessRefusal } from './refusal.mts'
 import { harnessNamed } from './registry.mts'
-import type { Candidate, Harness, HarnessResult, HarnessRun } from './types.mts'
-import { resetOf, type UsageLimitReset } from './usage-limit.mts'
+import type { Candidate, Harness, HarnessResult, HarnessRun, UsageLimitReset } from './types.mts'
+import { resetOf } from './usage-limit.mts'
 
 /** A configured candidate the step moved past, and the short reason it never answered. */
 export type SkippedCandidate = { harness: string; model: string; why: string }

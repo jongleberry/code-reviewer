@@ -126,6 +126,8 @@ export async function runEvidenceModel(
       const { message, usage, ran: failedRun } = describeStepFailure(error)
       ran = failedRun ?? ran
       failedAttempts.push({ error: message, usage: usage ?? reported })
+      // Every candidate hit its usage limit; another attempt would fail the same way.
+      if (failedRun?.failure === 'usage_limit') break
     }
   }
   return {

@@ -96,7 +96,8 @@ export async function selectSkills(input: SelectionInput): Promise<SkillChoice> 
     return { selected: [], available, error: 'No rule skills are installed.', usage: null }
   }
   const first = await selectOnce(input, available, targetsOnly)
-  if (first.error === undefined) return first
+  // A usage limit has just failed every candidate; a second call would fail the same way.
+  if (first.error === undefined || first.ran?.failure === 'usage_limit') return first
   const second = await selectOnce(input, available, targetsOnly)
   // The second attempt's model is the one recorded; the first attempt's wait still happened.
   const waited = first.ran?.waitedMs ?? 0
