@@ -56,10 +56,7 @@ export function summarize(
     )
     all.push(...attempts)
     if (recording) {
-      const claims = {
-        unwanted: item.approvalCheck.unwanted.length,
-        expected: item.expected.length,
-      }
+      const claims = { unwanted: item.approvalCheck.unwanted, expected: item.expected }
       rows.push(...approvalMeasured(item.id, claims, attempts, (line) => deps.log(line)))
     }
     return tallyCase(item.id, attempts, item.expected.length)

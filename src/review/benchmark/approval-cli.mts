@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { describeStepFailure } from '../../harness/runner.mts'
+import { gradeKey, hash } from './approval-key.mts'
 import { pool } from '../run/pool.mts'
 import { runApprovalCheck, stageRunFiles } from './approval-run.mts'
 import {
@@ -34,9 +34,6 @@ type Options = {
   noRules: boolean
   record: boolean
 }
-
-const hash = (value: unknown): string =>
-  createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
 type Plugins = Awaited<ReturnType<typeof benchPlugins>>
 
@@ -101,7 +98,7 @@ async function gradeCase(
     if (saved === null || 'error' in saved || saved.check.outcome === 'failed') return
     const { unwanted } = item.approvalCheck
     const { findings } = saved.check
-    const key = hash({ unwanted, expected: item.expected, findings, judge: options.judge })
+    const key = gradeKey({ unwanted, expected: item.expected }, findings, options.judge)
     if (saved.graded?.inputs === key) return
     deps.log(`judge ${item.id} ${attempt}/${options.attempts}`)
     const judge = async (claims: ExpectedFinding[]): Promise<boolean[]> =>

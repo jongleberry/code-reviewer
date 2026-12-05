@@ -12,7 +12,7 @@ Issue #334. No paid benchmark ran: this entry wires `--record` into `bench-focus
   again replaces its counts, and a malformed file stops the command before any model call. New saved fields (results saved earlier
   lack them and are not recorded until re-run): `bench-focus` raw results save `model`, `noRules` and `mode`; `bench-selection` raw
   results save `model`; `bench-replies` `summary.json` saves `model` and each score's `caseId`; `bench-approval-check` attempts save
-  `model` and `noRules` (a live `--record` run runs an older attempt again instead of reusing it; an attempt judged for other claims than the case now has is not counted). Steps: `focus`, `selection`, `selection-unwanted`, `selection-targets`, `replies`, `approval-check` (attempts
+  `model` and `noRules` (a live `--record` run runs an older attempt again instead of reusing it; an attempt whose saved grade key differs from the current claims, findings and judge is not counted; a focus result saved without `mode` is not recorded). Steps: `focus`, `selection`, `selection-unwanted`, `selection-targets`, `replies`, `approval-check` (attempts
   that added no unwanted finding) and `approval-check-found` (attempts that added every expected finding). The first four have no judge;
   the format already allowed that. `bench-selection` and `bench-replies` have no rules arm and record under `with-skills`.
   Experiments (not recorded): a model other than Sonnet, and `bench-focus --mode light`. `bench-results` needed no change.
@@ -37,6 +37,7 @@ Issue #334. No paid benchmark ran: this entry wires `--record` into `bench-focus
 - **Changed tag.** `lock-scope-ancestor-locks` `expectedRules`: "never lock a read set or a parent row to serialize writers" became
   "never lock a read set or a parent row to serialize". The case, its fixture and its `reason` are unchanged, so no row is
   non-comparable; only `bench-context` reads this tag.
+
 ## 2026-12-05 (default change, prompt change, case added): the verifier defaults to Sonnet, the approval check to off, and the rules pillar's scope names the rules it covers
 
 Part of #351, items 3 and 2. **User:** 2026-12-05: "Change both" (item 3: the built-in defaults follow this machine); "Reword, with a case" (item 2).
