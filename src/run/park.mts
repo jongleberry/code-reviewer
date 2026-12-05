@@ -71,7 +71,7 @@ export async function parkedLine(
   return runLine('noop', RUN_EXIT.noop, {
     ...base,
     problems,
-    reason: `parked until ${until}: ${harness} usage limit reached${resetText === null ? '' : `; resets ${resetText}`}`,
+    reason: `parked until ${until}: ${harness} usage limit reached${resetText === null ? '' : `; resets ${resetText}`}; it comes back as a request in the loop's post mode, so a hold needs the held label`,
     usageLimit: { harness, resetText, resetsAt },
     parkedUntil: until,
   })

@@ -209,7 +209,7 @@ already past, or more than eight days away, which no weekly limit is) T is 60 mi
 While `usage-limit.json` is in force a `run` that passes its first check parks its pull request for
 the same T at once, with no claim, checkout or model call: exit 11 `noop`, `parkedUntil` and
 `usageLimit` set, the request label put on when a hand-run request had none (`wait` returns only a labeled request). `--force` skips this gate. Once T has passed the file no longer
-counts, and `wait` hands each parked request back (see [wait](wait.md#parked-requests)). A hold,
+counts, and `wait` hands each parked request back (see [wait](wait.md#parked-requests)). A parked request comes back as an ordinary request in the loop's post mode: `--post hold` is not remembered, so a review that must wait for a person needs the held label. A hold,
 including the cost ceiling, is unaffected.
 
 ## When the post is not certain
