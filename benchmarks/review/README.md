@@ -7,8 +7,8 @@ suite to measure noise.
 
 ## Latest result per case
 
-`results.json` records each case's latest result (date, commit, model, attempts, both arms), written by `bench` and
-`bench-verifier` with `--record benchmarks/review/results.json`. It is empty until a case is re-measured, and the tables
+`results.json` records each case's latest result (date, commit, model, attempts, both arms), written by `bench`,
+`bench-verifier`, `bench-focus`, `bench-selection`, `bench-replies` and `bench-approval-check` with `--record benchmarks/review/results.json`. It is empty until a case is re-measured, and the tables
 below are prose from the runs named above, which stay until their rows are re-measured. Print the record with
 `pnpm exec code-reviewer bench-results --results benchmarks/review/results.json --older-than <date>`; it marks ceiling rows
 and rows older than the date. The format is in [docs/benchmarks.md](../../docs/benchmarks.md#results-record).

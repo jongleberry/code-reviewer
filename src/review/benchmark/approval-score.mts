@@ -7,6 +7,9 @@ export type Attempt =
   | {
       inputs: string
       check: ApprovalCheck
+      /** The model and arm the check ran on; absent in an attempt saved before `--record`, which is then not recorded. */
+      model?: string
+      noRules?: boolean
       /** Per unwanted claim, then per expected claim: whether a finding the check added raises it. */
       graded?: { judge: string; inputs: string; raised: boolean[]; found?: boolean[] }
     }

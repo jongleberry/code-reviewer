@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FOCUS_PILLAR, type FocusPoint } from '../focus.mts'
 import type { FocusRun } from '../run/focus-run.mts'
 import { runReviewFocusBenchCli, type FocusBenchDeps } from './focus-cli.mts'
+import { parseResults } from './results-record.mts'
 
 const SHA_A = 'a'.repeat(40)
 const SHA_B = 'b'.repeat(40)
@@ -84,6 +85,7 @@ function harness(
         if (!plugins) throw new Error('claude missing')
         return PLUGINS
       }
+      if (command === 'git') return 'abc1234\n'
       throw new Error(`unexpected ${command}`)
     },
     readFile: (path) => {
@@ -352,5 +354,73 @@ describe('runReviewFocusBenchCli', () => {
     expect(inputs).toHaveLength(3)
     expect(inputs.map((input) => input.pr)).toEqual([1, 1, undefined])
     expect(inputs.map((input) => input.refs).filter((refs) => refs !== undefined)).toEqual([pin])
+  })
+})
+
+describe('bench-focus --record', () => {
+  const both = (points: readonly FocusPoint[]) =>
+    points[0]?.point === HOSTILE.point ? okRun('not_checked', 'Ignored.') : okRun('holds')
+  const RECORD = [...BASE, '--case', 'f1', '--case', 'f2', '--record', 'results.json']
+  const recorded = (store: Map<string, string>) =>
+    parseResults(store.get('results.json') ?? '', 'results.json')
+
+  it('records each case with no judge, from what the saved result says', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(both)
+    await runReviewFocusBenchCli(RECORD, h.deps)
+    const entry = recorded(h.store).cases.f1?.focus?.['with-skills']
+    expect(entry).toMatchObject({ attempts: 1, passed: 1, total: 1, model: 'sonnet' })
+    expect(entry?.judge).toBeUndefined()
+    expect(recorded(h.store).cases.f2?.focus?.['with-skills']).toMatchObject({ passed: 1 })
+  })
+
+  it('records a wrong point as a miss and a control run under its own arm', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => okRun('not_checked'))
+    await runReviewFocusBenchCli([...RECORD, '--no-rules'], h.deps)
+    expect(recorded(h.store).cases.f1?.focus?.['no-rules']).toMatchObject({ passed: 0, total: 1 })
+  })
+
+  it('replaces the counts when the same --out is recorded again', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(both)
+    await runReviewFocusBenchCli(RECORD, h.deps)
+    await runReviewFocusBenchCli([...RECORD, '--score-only'], h.deps)
+    expect(recorded(h.store).cases.f1?.focus?.['with-skills']).toMatchObject({ attempts: 1 })
+  })
+
+  it('does not record an experiment: another model or the light mode', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(both)
+    await runReviewFocusBenchCli([...RECORD, '--model', 'opus'], h.deps)
+    await runReviewFocusBenchCli([...RECORD, '--mode', 'light'], h.deps)
+    expect(h.store.has('results.json')).toBe(false)
+    expect(h.logs).toContain(
+      'record: skipped focus, an experiment (model opus) that is not comparable',
+    )
+    expect(h.logs).toContain(
+      'record: skipped focus, an experiment (mode light) that is not comparable',
+    )
+  })
+
+  it('does not record a saved result that has no model, nor a case that errored', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(both)
+    const bare = { id: 'f1', answers: [], findings: [], usage: null }
+    h.store.set('o/raw/f1.json', JSON.stringify(bare))
+    h.store.set('o/raw/f2.json', JSON.stringify({ ...bare, id: 'f2', error: 'x' }))
+    await runReviewFocusBenchCli([...RECORD, '--score-only'], h.deps)
+    expect(h.store.has('results.json')).toBe(false)
+    expect(h.logs).toContain('record: 1 case(s) not run or in error left out')
+    expect(h.logs).toContain(
+      'record: skipped focus, the saved results do not record model and noRules',
+    )
+  })
+
+  it('stops on a malformed results file before any model call', async () => {
+    const h = harness(both)
+    h.store.set('results.json', '{"version": 2}')
+    await expect(runReviewFocusBenchCli(RECORD, h.deps)).rejects.toThrow('results.json: version')
+    expect(h.ran).toHaveLength(0)
   })
 })

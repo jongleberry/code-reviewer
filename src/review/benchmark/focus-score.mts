@@ -11,6 +11,10 @@ export type FocusRawResult = {
   findings: Finding[]
   usage: Usage | null
   error?: string
+  /** What the run was: absent in a result saved before `--record`, which then is not recorded. */
+  model?: string
+  noRules?: boolean
+  mode?: 'light' | 'full'
 }
 
 export type FocusPointScore = {

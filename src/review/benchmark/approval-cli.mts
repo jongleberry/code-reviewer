@@ -5,15 +5,15 @@ import { parseArgs } from 'node:util'
 import { describeStepFailure } from '../../harness/runner.mts'
 import { pool } from '../run/pool.mts'
 import { runApprovalCheck, stageRunFiles } from './approval-run.mts'
-import type { ApprovalCheckCase } from './approval-check-case.mts'
-import { rawPath, readAttempt, summarize } from './approval-files.mts'
+import { rawPath, readAttempt, summarize, type ApprovalItem } from './approval-files.mts'
 import type { Attempt } from './approval-score.mts'
-import { parseEvalCases, type EvalCase, type ExpectedFinding } from './cases.mts'
+import { parseEvalCases, type ExpectedFinding } from './cases.mts'
 import { caseRevision } from './fixture.mts'
 import { judgeFindings } from './judge.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { NO_RULES } from './rules.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
+import { readRecord, recordStepRows } from './results-write.mts'
 import { defaultVerifierDeps, type VerifierBenchDeps } from './verifier-snapshot.mts'
 
 type Options = {
@@ -36,9 +36,6 @@ const positive = (value: string, name: string): number => {
     throw new Error(`bench-approval-check: --${name} must be a positive integer.`)
   return count
 }
-
-/** A case that has an `approvalCheck`: the ones this bench runs. */
-type ApprovalItem = EvalCase & { approvalCheck: ApprovalCheckCase }
 
 type Plugins = Awaited<ReturnType<typeof benchPlugins>>
 
@@ -81,7 +78,7 @@ async function runCase(
         { ...run, ...(plugins.settings === undefined ? {} : { settings: plugins.settings }) },
         deps.exec,
       )
-      result = { inputs, check }
+      result = { inputs, check, model: options.model, noRules: options.noRules }
     } catch (error) {
       result = { error: describeStepFailure(error).message }
     }
@@ -150,9 +147,12 @@ export async function runApprovalBenchCli(
       jobs: { type: 'string' },
       'score-only': { type: 'boolean' },
       'no-rules': { type: 'boolean' },
+      record: { type: 'string' },
     },
   })
   const scoreOnly = values['score-only'] === true
+  // A malformed record stops the command before any model call.
+  if (values.record !== undefined) readRecord(values.record, deps)
   if (values.cases === undefined || values.out === undefined)
     throw new Error('bench-approval-check needs --cases and --out.')
   if (!scoreOnly && values.prompts === undefined)
@@ -186,6 +186,9 @@ export async function runApprovalBenchCli(
     for (const item of cases) await runCase(item, options, refute, plugins, deps)
     for (const item of cases) await gradeCase(item, options, plugins, deps)
   }
-  process.stdout.write(`${summarize(cases, options, deps)}\n`)
+  const { text, rows } = summarize(cases, options, deps, values.record !== undefined)
+  process.stdout.write(`${text}\n`)
+  if (values.record !== undefined)
+    await recordStepRows(values.record, rows, 'noRules', options.out, deps)
   return 0
 }

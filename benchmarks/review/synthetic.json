@@ -18,7 +18,7 @@
     "expectedRules": [
       {
         "skill": "ratchet-backend:postgres-locking",
-        "text": "never lock a read set or a parent row to serialize writers"
+        "text": "never lock a read set or a parent row to serialize"
       }
     ]
   },
