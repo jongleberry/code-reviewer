@@ -1,4 +1,185 @@
 {
-  "version": 1,
-  "cases": {}
+  "cases": {
+    "machines-287-09f3acc": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-machines-287": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "no-mistakes-4676-0541683": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-nm-4676": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "no-mistakes-4711-f9a9598": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-nm-4711": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "no-mistakes-5041-9dda960": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-nm-5041": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "no-mistakes-5096-48b6ad2": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-nm-5096": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "supervisor-182-a941507": {
+      "security": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-sup-182": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "supervisor-218-7eace4e": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-sup-218": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "vouchington-7027-c2ea1a0": {
+      "security": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-v-7027": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "vouchington-infra-679-85c1737": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-inf-679": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    }
+  },
+  "version": 1
 }
