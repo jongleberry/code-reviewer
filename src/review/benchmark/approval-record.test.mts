@@ -129,7 +129,7 @@ describe('bench-approval-check --record', () => {
     expect(recorded(h.store).cases.exp).toBeUndefined()
   })
 
-  describe('resuming an attempt saved before the model and arm were recorded', () => {
+  describe('an attempt saved before the model and arm were recorded', () => {
     const legacy = async (h: ReturnType<typeof harness>) => {
       await runApprovalBenchCli(
         RECORD.filter((arg) => arg !== '--record' && arg !== 'r.json'),
@@ -145,13 +145,22 @@ describe('bench-approval-check --record', () => {
       }
     }
 
-    it('stamps them with this run, records them, and makes no model call', async () => {
+    it('is reused without --record, as before', async () => {
+      vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+      const h = harness(BOTH)
+      await legacy(h)
+      const calls = h.calls.length
+      await runApprovalBenchCli(RECORD.slice(0, -2), h.deps)
+      expect(h.calls).toHaveLength(calls)
+    })
+
+    it('runs again with --record, so the saved attempt records this run', async () => {
       vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
       const h = harness(BOTH)
       await legacy(h)
       const calls = h.calls.length
       await runApprovalBenchCli(RECORD, h.deps)
-      expect(h.calls).toHaveLength(calls)
+      expect(h.calls.length).toBeGreaterThan(calls)
       expect(JSON.parse(h.store.get('o/raw/ac/1.json') as string)).toMatchObject({
         model: 'sonnet',
         noRules: false,
@@ -161,37 +170,13 @@ describe('bench-approval-check --record', () => {
       })
     })
 
-    it('stamps through a temporary file and a rename when the deps have one', async () => {
+    it('runs once: a second --record run reuses the attempts the first recorded', async () => {
       vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
       const h = harness(BOTH)
-      await legacy(h)
-      const renamed: string[][] = []
-      const deps = {
-        ...h.deps,
-        rename: (from: string, to: string) => {
-          renamed.push([from, to])
-          h.store.set(to, h.store.get(from) ?? '')
-        },
-      }
-      await runApprovalBenchCli(RECORD, deps)
-      expect(renamed).toContainEqual(['o/raw/ac/1.json.tmp', 'o/raw/ac/1.json'])
-      expect(recorded(h.store).cases.ac).toBeDefined()
-    })
-
-    it('leaves the saved attempt as it was when the stamp cannot be written', async () => {
-      vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
-      const h = harness(BOTH)
-      await legacy(h)
-      const deps = {
-        ...h.deps,
-        writeFile: (path: string, text: string) => {
-          if (path.startsWith('o/raw/')) throw new Error('disk full')
-          h.store.set(path, text)
-        },
-      }
-      await runApprovalBenchCli(RECORD, deps)
-      expect(h.logs).toContain('record: could not stamp o/raw/ac/1.json, left as saved: disk full')
-      expect(JSON.parse(h.store.get('o/raw/ac/1.json') as string).model).toBeUndefined()
+      await runApprovalBenchCli(RECORD, h.deps)
+      const calls = h.calls.length
+      await runApprovalBenchCli(RECORD, h.deps)
+      expect(h.calls).toHaveLength(calls)
     })
   })
 

@@ -16,6 +16,24 @@ type Saved = { out: string; attempts: number; model: string }
 export const rawPath = (options: Pick<Saved, 'out'>, item: EvalCase, attempt: number): string =>
   join(options.out, 'raw', item.id, `${attempt}.json`)
 
+export const positive = (value: string, name: string): number => {
+  const count = Number(value)
+  if (!Number.isInteger(count) || count < 1)
+    throw new Error(`bench-approval-check: --${name} must be a positive integer.`)
+  return count
+}
+
+/**
+ * Whether a saved attempt is reused by this run: it ran on the same inputs. With `--record`, an
+ * attempt saved before the model and arm were recorded runs again, since its inputs do not prove
+ * it saw this run's context, so it is not stamped as this run's.
+ */
+export const isResumable = (saved: Attempt | null, inputs: string, record: boolean): boolean =>
+  saved !== null &&
+  'check' in saved &&
+  saved.inputs === inputs &&
+  (!record || saved.model !== undefined)
+
 export const readAttempt = (path: string, deps: BenchDeps): Attempt | null =>
   deps.exists(path) ? (JSON.parse(deps.readFile(path)) as Attempt) : null
 
