@@ -7,8 +7,8 @@ export type Attempt =
   | {
       inputs: string
       check: ApprovalCheck
-      /** Per unwanted claim: whether a finding the check added raises it. */
-      graded?: { judge: string; inputs: string; raised: boolean[] }
+      /** Per unwanted claim, then per expected claim: whether a finding the check added raises it. */
+      graded?: { judge: string; inputs: string; raised: boolean[]; found: boolean[] }
     }
   | { error: string }
 
@@ -19,6 +19,10 @@ export type CaseTally = {
   failed: number
   /** Attempts that added a finding matching an unwanted claim. */
   unwanted: number
+  /** How many claims the case expects the check to add; 0 for a case that only lists unwanted ones. */
+  expecting: number
+  /** Attempts that added a finding for every expected claim. */
+  found: number
   /** Attempts that finished but were not judged. */
   ungraded: number
   findings: number
@@ -27,12 +31,18 @@ export type CaseTally = {
 }
 
 /** Counts a case's attempts; `null` is an attempt that was never run. */
-export function tallyCase(id: string, attempts: ReadonlyArray<Attempt | null>): CaseTally {
+export function tallyCase(
+  id: string,
+  attempts: ReadonlyArray<Attempt | null>,
+  expecting: number,
+): CaseTally {
   const tally: CaseTally = {
     id,
     attempts: attempts.length,
     failed: 0,
     unwanted: 0,
+    expecting,
+    found: 0,
     ungraded: 0,
     findings: 0,
     questions: 0,
@@ -48,7 +58,10 @@ export function tallyCase(id: string, attempts: ReadonlyArray<Attempt | null>): 
     tally.questions += check.questions.length
     tally.verdicts[check.verdictAfter] = (tally.verdicts[check.verdictAfter] ?? 0) + 1
     if (attempt.graded === undefined) tally.ungraded += 1
-    else if (attempt.graded.raised.some(Boolean)) tally.unwanted += 1
+    else {
+      if (attempt.graded.raised.some(Boolean)) tally.unwanted += 1
+      if (expecting > 0 && attempt.graded.found.every(Boolean)) tally.found += 1
+    }
   }
   return tally
 }
@@ -67,7 +80,10 @@ export function renderApprovalSummary(
 ): string {
   const rows = tallies.map((tally) => {
     const done = tally.attempts - tally.failed
-    return `| ${tally.id} | ${tally.unwanted} of ${done}${tally.ungraded > 0 ? ` (${tally.ungraded} not graded)` : ''} | ${tally.failed} | ${tally.findings} | ${tally.questions} | ${verdictsOf(tally)} |`
+    const note = tally.ungraded > 0 ? ` (${tally.ungraded} not graded)` : ''
+    const found = tally.expecting > 0 ? `${tally.found} of ${done}${note}` : '-'
+    const unwanted = `${tally.unwanted} of ${done}${note}`
+    return `| ${tally.id} | ${found} | ${unwanted} | ${tally.failed} | ${tally.findings} | ${tally.questions} | ${verdictsOf(tally)} |`
   })
   const usages = attempts.map((attempt) =>
     attempt === null || 'error' in attempt ? null : attempt.check.usage,
@@ -75,8 +91,8 @@ export function renderApprovalSummary(
   return [
     `Approval check on ${model}.`,
     '',
-    '| Case | Added an unwanted finding | Failed runs | Findings added | Questions added | Verdicts |',
-    '| --- | --- | --- | --- | --- | --- |',
+    '| Case | Added the expected finding | Added an unwanted finding | Failed runs | Findings added | Questions added | Verdicts |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
     '',
     renderModelReports([summarizeByModel('approval check', null, usages)]),

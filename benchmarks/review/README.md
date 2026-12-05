@@ -326,6 +326,15 @@ turned into a false `high` rustfmt finding; Sonnet, 2026-11-29): the false findi
 with the pre-#284 `refute.md` and in 0 of 10 (no rules) and 0 of 5 (with rules) with the current one, and nothing else was added, so it does not reproduce on
 Sonnet and cannot yet show #284 helping ([history](HISTORY.md)).
 
+Approval check recall (`bench-approval-check`, 9 mined cases, each a head where the pillars and verifier left a review that would
+Approve and the Opus approval check added a real `high` finding the author then fixed: `machines-287-09f3acc`,
+`no-mistakes-4676-0541683`, `no-mistakes-4711-f9a9598`, `no-mistakes-5041-9dda960`, `no-mistakes-5096-48b6ad2`,
+`supervisor-182-a941507`, `supervisor-218-7eace4e`, `vouchington-infra-679-85c1737`, `vouchington-7027-c2ea1a0`; Sonnet, Opus judge, 1 attempt
+each, 2026-12-05, pilot only): the approval check added the expected finding in 0 of 9 and added no finding at all in 9 of 9 (verdict
+Approve in all), at $1.05 for the 9 Sonnet runs. One attempt per case is a pilot, not a rate: it shows Sonnet does not find these
+reliably, not how often. The judge never ran on these attempts (it is skipped when the check adds nothing); it was checked once on a
+planted copy of the original Opus findings for two cases, which it matched as found ([history](HISTORY.md)).
+
 The fixture row is the 28 fixture cases that have pillar findings from the rules and correctness runs (labels
 judged by Opus, other high or blocking findings checked by Opus); the mined row is stale.
 

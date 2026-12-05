@@ -1,11 +1,14 @@
 import { ReviewError } from '../finding.mts'
+import { parseStartingReview, type StartingReview } from './approval-check-review.mts'
 import type { ExpectedFinding } from './cases.mts'
 
 /**
- * The review an approval-check case starts from: no findings and no questions, so a full review
- * would Approve, with every pillar run. `unwanted` lists the findings the check must not add.
+ * The review an approval-check case starts from: one a full review would Approve (no finding
+ * above medium, no question), as the verifier left it. `unwanted` lists the findings the check
+ * must not add. The case's own `expected` claims are the findings the check must add; a positive
+ * case is mined from a head where it did.
  */
-export type ApprovalCheckCase = {
+export type ApprovalCheckCase = StartingReview & {
   /** The verifier's description of the change, as `approvalCheckInput` is given it. */
   pullRequestSummary: string
   /** The verifier's review summary. */
@@ -30,13 +33,17 @@ function text(record: Json, field: string, where: string): string {
 export function parseApprovalCheckCase(
   raw: unknown,
   where: string,
+  expectedCount: number,
 ): { approvalCheck?: ApprovalCheckCase } {
   if (raw === undefined) return {}
   const here = `${where}.approvalCheck`
   if (!isRecord(raw)) throw new ReviewError(`${here}: must be an object`)
-  if (!Array.isArray(raw.unwanted) || raw.unwanted.length === 0)
-    throw new ReviewError(`${here}: unwanted must list at least one claim`)
-  const unwanted = raw.unwanted.map((entry: unknown, index) => {
+  const claims = raw.unwanted ?? []
+  if (!Array.isArray(claims) || (claims.length === 0 && expectedCount === 0))
+    throw new ReviewError(
+      `${here}: unwanted must list at least one claim, or the case must expect one`,
+    )
+  const unwanted = claims.map((entry: unknown, index) => {
     const at = `${here}.unwanted[${index}]`
     if (!isRecord(entry)) throw new ReviewError(`${at}: must be an object`)
     const path = typeof entry.path === 'string' && entry.path !== '' ? entry.path : null
@@ -50,6 +57,7 @@ export function parseApprovalCheckCase(
   })
   return {
     approvalCheck: {
+      ...parseStartingReview(raw, here),
       pullRequestSummary: text(raw, 'pullRequestSummary', here),
       summary: text(raw, 'summary', here),
       unwanted,
