@@ -30,6 +30,10 @@ describe('parseOwners', () => {
     expect(parseOwners('a')).toEqual(['a'])
   })
 
+  it('drops a repeated login, whatever its case', () => {
+    expect(parseOwners('a,B,a,b,c')).toEqual(['a', 'B', 'c'])
+  })
+
   it('returns no owners for a missing or empty value', () => {
     expect(parseOwners(undefined)).toEqual([])
     expect(parseOwners('')).toEqual([])

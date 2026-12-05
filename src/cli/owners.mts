@@ -1,6 +1,15 @@
-/** The logins of a `--owner` value: one login or a comma list; empty entries are dropped. */
+/**
+ * The logins of a `--owner` value: one login or a comma list; empty entries and repeats (logins are
+ * case-insensitive) are dropped, so no owner is searched twice.
+ */
 export function parseOwners(text: string | undefined): string[] {
-  return (text ?? '').split(',').filter((owner) => owner !== '')
+  const seen = new Set<string>()
+  return (text ?? '').split(',').filter((owner) => {
+    const key = owner.toLowerCase()
+    if (owner === '' || seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 /**
