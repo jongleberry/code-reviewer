@@ -89,6 +89,16 @@ describe('parseReset', () => {
     )
   })
 
+  it('reads a time-only reset as the repeated hour when the clocks fall back', () => {
+    // 1:30am in Los Angeles happens at 08:30Z and again at 09:30Z on Nov 1 2026.
+    expect(parseReset('1:30am (America/Los_Angeles)', new Date('2026-11-01T08:40:00Z'))).toBe(
+      '2026-11-01T09:30:00.000Z',
+    )
+    expect(parseReset('1:30am (America/Los_Angeles)', new Date('2026-11-01T09:40:00Z'))).toBe(
+      '2026-11-02T09:30:00.000Z',
+    )
+  })
+
   it.each([
     'soon',
     'Dec 4, 11pm',

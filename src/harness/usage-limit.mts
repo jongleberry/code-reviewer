@@ -4,6 +4,7 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const RESETS = /\bresets\s+(.+?)\s*$/iu
 const WHEN =
   /^(?:([a-z]{3})[a-z]*\s+(\d{1,2}),?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s+\(([^)]+)\)$/iu
+const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** The offset of `zone` from UTC at `ms`, in milliseconds. Throws a `RangeError` for an unknown zone. */
@@ -69,7 +70,13 @@ export function parseReset(text: string, now: Date): string | undefined {
         : build(year, monthIndex, Number(day))
     // The next local occurrence, not 24 elapsed hours: a daylight-saving change moves the offset.
     if (month === undefined && at < now.getTime()) {
-      at = build(year, today.getUTCMonth(), today.getUTCDate() + 1)
+      // When the clocks fall back, the same reading comes round again an hour later.
+      const again = at + HOUR_MS
+      const repeats = again + offsetMs(again, clock) === at + offsetMs(at, clock)
+      at =
+        repeats && again >= now.getTime()
+          ? again
+          : build(year, today.getUTCMonth(), today.getUTCDate() + 1)
     }
     if (month !== undefined && at < now.getTime() - DAY_MS) {
       at = build(year + 1, monthIndex, Number(day))
