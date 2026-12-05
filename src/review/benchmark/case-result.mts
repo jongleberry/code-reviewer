@@ -2,10 +2,12 @@ import { join } from 'node:path'
 
 import type { BenchEffort } from '../../harness/types.mts'
 import type { ExcerptsMode } from '../context/types.mts'
+import type { Finding } from '../finding.mts'
 import type { Pillar } from '../pillar-name.mts'
 import type { EvalCase } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
 import { currentAssignment, type RawResult } from './judge-all.mts'
+import { gradeVerdict, type VerdictGrade } from './expected-verdict.mts'
 import { scoreCase, type CaseScore } from './score.mts'
 import type { Usage } from './usage.mts'
 import { expectedReadsFor, scoreReads, type ReadCase } from './reads-score.mts'
@@ -95,7 +97,7 @@ export function readCaseResult(
   const skillCase = wanted.length > 0 ? scoreSkills(item, wanted, raw.skills ?? [], caught) : null
   const readList = expectedReadsFor(item, pillar)
   return {
-    score,
+    score: { ...score, ...verdictField(item, raw.findings) },
     skillCase,
     readCase: readList.length > 0 ? scoreReads(item, readList, raw) : null,
     skillTool: raw.skillTool !== false,
@@ -109,4 +111,9 @@ export function readCaseResult(
     rounds,
     roundError: raw.roundError ?? null,
   }
+}
+
+function verdictField(item: EvalCase, findings: readonly Finding[]): { verdict?: VerdictGrade } {
+  const verdict = gradeVerdict(item, findings)
+  return verdict === undefined ? {} : { verdict }
 }

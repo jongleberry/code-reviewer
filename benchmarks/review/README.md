@@ -90,7 +90,7 @@ Mined cases (8 real pull requests from `cases.json`):
   accessibility pull request adds `role='alert'` to error paragraphs on the claim that they were silent, but a toast already
   announces them, so the change double-announces, interrupts on page load, and leaves the one silent path (a 409 fallback)
   alone. The reviewer gave one `low` finding and Approve; a person judged `medium` or higher and Request changes. The case
-  expects the claim at `medium`; the format has no expected verdict, so the blocking half is not scored. One pilot attempt on
+  expects the claim at `medium`; it also declares `expectedVerdict: "Request Changes"`, so `bench` and `bench-verifier` report "Verdict as expected" for it (not measured yet, apart from recall). One pilot attempt on
   Sonnet with skills caught 0 of 1 and opened none of the three expected reads; not a rate, see `HISTORY.md`. After the
   2026-11-28 prompt change for #262 (a false or reversed stated outcome blocks), 3 pilot attempts caught it in 2, at `blocking`;
   a retest caught it 0 of 3, so neither is a rate, see `HISTORY.md`.

@@ -1260,7 +1260,8 @@
       "web/app/(my)/my/data/data-request-section.tsx",
       "web/app/(my)/my/data/use-data-request.ts",
       "web/lib/on-error/on-error.ts"
-    ]
+    ],
+    "expectedVerdict": "Request Changes"
   },
   {
     "id": "vouchington-6800-30912b6",

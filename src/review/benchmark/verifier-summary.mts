@@ -5,6 +5,12 @@ import type { BenchDeps } from './cli.mts'
 import { otherHarness } from './harness-option.mts'
 import type { Usage } from './usage.mts'
 import { renderModelReports, summarizeByModel } from './model-usage.mts'
+import {
+  gradeVerdict,
+  renderVerdicts,
+  summarizeVerdicts,
+  type VerdictGrade,
+} from './expected-verdict.mts'
 import { collectUsage, gradeInputs, type VerifierRaw } from './verifier-grade.mts'
 import {
   renderVerifierTable,
@@ -32,6 +38,7 @@ export function scoreAll(cases: EvalCase[], options: SummaryOptions, deps: Bench
   const verifierUsage: Array<Usage | null> = []
   const harnesses: Array<string | undefined> = []
   const checkerUsage: Usage[] = []
+  const verdicts: Array<VerdictGrade | undefined> = []
   for (const item of cases) {
     const raw = readRaw(join(options.out, 'raw', `${item.id}.json`), deps)
     if (raw === undefined) {
@@ -48,12 +55,15 @@ export function scoreAll(cases: EvalCase[], options: SummaryOptions, deps: Bench
     harnesses.push(raw.harness)
     if (raw.graded?.inputs !== gradeInputs(item, raw.output, [options.judge, options.checker]))
       errors.push(`- ${item.id}: not graded`)
-    else
+    else {
+      verdicts.push(gradeVerdict(item, raw.output.findings, raw.output.questions))
       scores.push(
         scoreVerifierCase(item, raw.input, raw.output, raw.graded, raw.answers, raw.followUp),
       )
+    }
   }
   const summary = summarizeVerifier(scores)
+  const verdict = summarizeVerdicts(verdicts)
   // The flag, else what the saved results record, so a `--score-only` still labels a Codex row.
   const ranOn = otherHarness(options.harness) ?? harnesses.map(otherHarness).find(Boolean)
   const arm = options.noRules === true ? 'control' : 'with skills'
@@ -66,7 +76,7 @@ export function scoreAll(cases: EvalCase[], options: SummaryOptions, deps: Bench
   ]
   deps.writeFile(
     join(options.out, 'summary.json'),
-    `${JSON.stringify({ summary, scores, errors, models }, null, 2)}\n`,
+    `${JSON.stringify({ summary, scores, errors, models, ...(verdict === undefined ? {} : { verdict }) }, null, 2)}\n`,
   )
   const markdown = [
     `Labels judged by ${options.judge}; other blocking and high findings checked by ${options.checker}.`,
@@ -75,7 +85,9 @@ export function scoreAll(cases: EvalCase[], options: SummaryOptions, deps: Bench
       : [
           `Harness: verifier on ${ranOn}; the judge and checker stay on Claude. Cost is not reported, so these rows are not comparable with Claude rows.`,
         ]),
-    renderVerifierTable(summary),
+    [renderVerifierTable(summary), ...renderVerdicts(verdict).map((line) => `\n${line}`)].join(
+      '\n',
+    ),
     'Tokens by model (each figure is total / per run; Runs is using the model of covered of expected; the judge calls are not counted):',
     renderModelReports(models),
     ...(errors.length > 0 ? ['Errors:', errors.join('\n')] : []),

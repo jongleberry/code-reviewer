@@ -29,6 +29,18 @@ judgment. `runFileLines` in `pillar-prompt.test.mts` and `previousLines` in `pre
   cases in `followups.json` (an ahead since-diff) and every pillar, verifier, selection, focus, replies and approval-check row are
   unaffected: their inputs and prompts do not change.
 
+## 2026-12-04 (grader and case change, no run): a case can state the verdict a review should reach
+
+Issue #264, approved by the owner on 2026-11-28: a case could score expected findings but not the verdict, so Approve where a person
+would block went unscored. A case may now declare `expectedVerdict` (a verdict name, or an array of acceptable ones). `bench` derives
+the verdict from the one pillar's findings and `bench-verifier` from the verifier output's findings and questions, both with
+`deriveVerdict`, the function `post` uses, and report "Verdict as expected: N of M" in `summary.md` and `summary.json`, apart from
+recall. `vouchington-6793-ded4ead` adopts `expectedVerdict: "Request Changes"`; its expected claim is unchanged.
+
+- **Not run.** No benchmark ran; the new line is not measured yet for any case.
+- **Rows still comparable.** Every earlier row: a case without the field is scored exactly as before, and the line and the
+  `verdict` key appear only when a scored case declares the field. Recall, severity agreement and false alarms are unchanged.
+
 ## 2026-12-04 (contract change, no run): `wait` runs the daily outcomes sweep and may report it in `problems`
 
 `code-reviewer wait` now runs `outcomes --owner` and `outcomes digest` once per UTC day per owner (docs/wait.md), and a failed
