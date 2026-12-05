@@ -99,6 +99,22 @@ describe('parseReset', () => {
     )
   })
 
+  it('reads a time-only reset as the earliest future reading of a repeated local time', () => {
+    // 2:30am in Berlin happens at 00:30Z and again at 01:30Z on Oct 25 2026.
+    expect(parseReset('2:30am (Europe/Berlin)', new Date('2026-10-25T00:00:00Z'))).toBe(
+      '2026-10-25T00:30:00.000Z',
+    )
+    expect(parseReset('2:30am (Europe/Berlin)', new Date('2026-10-25T00:40:00Z'))).toBe(
+      '2026-10-25T01:30:00.000Z',
+    )
+  })
+
+  it('reads a time the clocks skip over as the instant the earlier offset gives', () => {
+    expect(parseReset('2:30am (America/Los_Angeles)', new Date('2026-03-08T08:00:00Z'))).toBe(
+      '2026-03-08T10:30:00.000Z',
+    )
+  })
+
   it.each([
     'soon',
     'Dec 4, 11pm',

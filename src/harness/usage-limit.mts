@@ -4,7 +4,6 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const RESETS = /\bresets\s+(.+?)\s*$/iu
 const WHEN =
   /^(?:([a-z]{3})[a-z]*\s+(\d{1,2}),?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s+\(([^)]+)\)$/iu
-const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** The offset of `zone` from UTC at `ms`, in milliseconds. Throws a `RangeError` for an unknown zone. */
@@ -31,10 +30,18 @@ function offsetMs(ms: number, zone: string): number {
   return wall - Math.floor(ms / 1000) * 1000
 }
 
-/** The instant whose wall clock in `zone` reads `wall` (given as if it were UTC). */
-function instantIn(wall: number, zone: string): number {
-  const first = wall - offsetMs(wall, zone)
-  return wall - offsetMs(first, zone)
+/**
+ * The instants, earliest first, whose wall clock in `zone` reads `wall` (given as if it were UTC):
+ * two when the clocks fall back over it, one usually, and for a time the clocks skip over the one
+ * instant the offset before the change gives.
+ */
+function instantsIn(wall: number, zone: string): number[] {
+  const offsets = new Set([offsetMs(wall - DAY_MS, zone), offsetMs(wall + DAY_MS, zone)])
+  const found = [...offsets]
+    .map((offset) => wall - offset)
+    .filter((at) => at + offsetMs(at, zone) === wall)
+    .sort((left, right) => left - right)
+  return found.length > 0 ? found : [wall - offsetMs(wall - DAY_MS, zone)]
 }
 
 /**
@@ -55,7 +62,7 @@ export function parseReset(text: string, now: Date): string | undefined {
   try {
     const today = new Date(now.getTime() + offsetMs(now.getTime(), clock))
     const build = (year: number, mon: number, dom: number) =>
-      instantIn(Date.UTC(year, mon, dom, hour, Number(minute ?? 0)), clock)
+      instantsIn(Date.UTC(year, mon, dom, hour, Number(minute ?? 0)), clock)
     const year = today.getUTCFullYear()
     // A day the month does not have (Feb 31) would roll into the next month.
     if (
@@ -64,25 +71,20 @@ export function parseReset(text: string, now: Date): string | undefined {
     ) {
       return undefined
     }
+    // A time with no date is the earliest future reading of the local clock, which is today's or
+    // tomorrow's (not 24 elapsed hours later: a daylight-saving change moves the offset).
     let at =
       month === undefined
-        ? build(year, today.getUTCMonth(), today.getUTCDate())
-        : build(year, monthIndex, Number(day))
-    // The next local occurrence, not 24 elapsed hours: a daylight-saving change moves the offset.
-    if (month === undefined && at < now.getTime()) {
-      // When the clocks fall back, the same reading comes round again an hour later.
-      const again = at + HOUR_MS
-      const repeats = again + offsetMs(again, clock) === at + offsetMs(at, clock)
-      at =
-        repeats && again >= now.getTime()
-          ? again
-          : build(year, today.getUTCMonth(), today.getUTCDate() + 1)
-    }
-    if (month !== undefined && at < now.getTime() - DAY_MS) {
-      at = build(year + 1, monthIndex, Number(day))
+        ? [
+            ...build(year, today.getUTCMonth(), today.getUTCDate()),
+            ...build(year, today.getUTCMonth(), today.getUTCDate() + 1),
+          ].find((instant) => instant >= now.getTime())
+        : build(year, monthIndex, Number(day))[0]
+    if (month !== undefined && (at as number) < now.getTime() - DAY_MS) {
+      at = build(year + 1, monthIndex, Number(day))[0]
     }
     // An impossible date makes `toISOString` throw a `RangeError`.
-    return new Date(at).toISOString()
+    return new Date(at as number).toISOString()
   } catch {
     return undefined
   }

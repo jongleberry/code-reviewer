@@ -184,7 +184,7 @@ one win. It exits:
 - 13 `error`: the run failed and released its claim. Say so with `reason`; retry once at most. When
   `reason` says the review may or may not have posted, do not retry: tell the human to look at the
   pull request first. When `usageLimit` is not null (a harness's usage limit), do not retry now: tell
-  the human `reason`, wait until `usageLimit.resetsAt` (or `resetText` when it is null), then re-request the review.
+  the human `reason`, wait until `usageLimit.resetsAt` (or `resetText` when it is null), then re-request the review. When both are null the CLI printed no reset: retry only when the human says to.
 
 Anything in `attention` goes to the human even when the review was posted.
 
