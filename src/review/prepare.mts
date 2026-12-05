@@ -46,6 +46,8 @@ export type PrepareOptions = {
   values?: PlanValues
   /** Finds this machine's whole, unposted review of an earlier head; its findings are carried forward when the checkout can classify the push since. */
   earlier?: (headSha: string, after?: string) => EarlierReview | undefined
+  /** The base tip this machine's posted review of `headSha` used, from its run directory; a rewritten push is measured against it. */
+  reviewedBase?: (headSha: string) => string | undefined
   upgrades?: UpgradesConfig
   /** The ast-grep project (`sgconfig.yml`) of the SQL-in-code rules; absent means the check is not run. */
   sqlRules?: string

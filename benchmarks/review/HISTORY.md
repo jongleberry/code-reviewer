@@ -12,7 +12,9 @@ decided on 2026-12-04 to review such a push as a follow-up, and to raise the def
 onto the new fork point, diffed against the head), and the plan applies the follow-up thresholds to it: within them a light follow-up
 with `sinceSha` the reviewed head and `sinceRewritten` set, above them or when git cannot compute it a full review whose `reasons`
 and `problems` say which. A follow-up of that kind reads this machine's earlier review and applies the unchanged-code filter on the
-own-change lines. `followUpSourceLines` defaults to 100.
+own-change lines. `followUpSourceLines` defaults to 100. The comparison starts from the base tip the posted review used, which
+`prepare` reads from the `context.json` of the run this machine posted for that head; when it is not recorded the plan is full.
+Renames count by their edits. The earlier review read is the posted review's head, not a newer held one.
 
 **Prompt.** Two sentences are conditional and byte-identical for an ordinary follow-up: the pillars' `since/` bullet says the diff
 is how the own diff changed since the reviewed commit, with changes from the base left out, and the verifier's earlier-review block

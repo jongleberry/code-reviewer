@@ -1,13 +1,10 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { EFFORT } from '../../harness/types.mts'
 import { describeStepFailure, type StepRan } from '../../harness/runner.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { DEFAULT_STEP_MODELS, runModelStep, tierOfPlanned, type StepModels } from '../models.mts'
 import type { Model } from '../plan.mts'
 import { keepUnanswered } from './body-carry.mts'
-import { OWN_CHANGE_LINES_FILE } from '../own-change-prepare.mts'
+import { readOwnChangeLines } from '../own-change-prepare.mts'
 import { keepChangedCode } from './since-filter.mts'
 import { saveFailedSteps } from './failed-steps.mts'
 import { withExtraPillars } from './extra-pillar-schema.mts'
@@ -114,17 +111,8 @@ export async function runReviewVerifier(
     sinceSha: input.run.sinceSha,
     headSha: options.headSha,
     pillarCount,
-    ...(input.run.sinceRewritten === true ? { ownChange: readOwnChange(input.run.out) } : {}),
+    ...(input.run.sinceRewritten === true ? { ownChange: readOwnChangeLines(input.run.out) } : {}),
   })
-}
-
-/** The zero-context diff `prepare` wrote for a rewritten follow-up; empty when it is gone, and the review goes on unfiltered. */
-function readOwnChange(out: string): string {
-  try {
-    return readFileSync(join(out, OWN_CHANGE_LINES_FILE), 'utf8')
-  } catch {
-    return ''
-  }
 }
 
 /** The checked answers of a run that listed notes to answer; nothing for any other run. */

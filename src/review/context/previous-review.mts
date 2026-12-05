@@ -81,9 +81,12 @@ export async function previousReview(
   for (const row of rows.toReversed()) {
     const earlier = row.head !== input.headSha && row.runDir !== input.out && SHA_RE.test(row.head)
     if (!earlier) continue
-    if (row.head === input.rewrittenFrom || (await isAncestor(row.head, input, deps))) {
-      return readReview(row, deps)
-    }
+    // After a rewrite the earlier review is the reviewed head the patch starts at, not a newer held one.
+    const wanted =
+      input.rewrittenFrom === undefined
+        ? await isAncestor(row.head, input, deps)
+        : row.head === input.rewrittenFrom
+    if (wanted) return readReview(row, deps)
   }
   return {}
 }

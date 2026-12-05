@@ -108,3 +108,31 @@ export function heldReview(
 ): string | undefined {
   return heldReviewIn(foldRows(readRows(io).rows), io, at)
 }
+
+const BASE_SHA = /"baseSha"\s*:\s*"([0-9a-f]{40})"/u
+
+/**
+ * The base tip the posted review of `headSha` used, read from the `context.json` of the newest
+ * run this machine posted for that head. A review posted from another machine, a run directory
+ * that is gone and an unreadable file give undefined: the base is then unknown, not assumed.
+ */
+export function reviewedBase(
+  io: TrackerIo,
+  at: { repo: string; pr: number; headSha: string },
+): string | undefined {
+  const repo = at.repo.toLowerCase()
+  const posted = readRows(io).rows.filter(
+    (row) =>
+      row.state === 'posted' &&
+      row.repo.toLowerCase() === repo &&
+      row.pr === at.pr &&
+      row.head === at.headSha &&
+      row.runDir !== null,
+  )
+  for (const row of posted.toReversed()) {
+    const text = io.read(join(row.runDir as string, 'context.json'))
+    const base = text === undefined ? undefined : BASE_SHA.exec(text)?.[1]
+    if (base !== undefined) return base
+  }
+  return undefined
+}

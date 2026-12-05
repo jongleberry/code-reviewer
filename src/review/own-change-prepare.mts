@@ -1,14 +1,25 @@
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { PlanValues } from './plan-settings.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import type { SinceDiff } from './since-diff.mts'
+import type { OwnChange } from './own-change.mts'
 import { prepareSql } from './sql-prepare.mts'
 import { reviewableLines, sourceLines } from './triggers.mts'
 import { writeDiff, type Write } from './write-diff.mts'
 
 /** The change's zero-context patch, which `keepChangedCode` reads to find the changed lines. */
 export const OWN_CHANGE_LINES_FILE = 'since-lines.patch'
+
+/** The zero-context diff written for a rewritten follow-up; empty when it is gone, and the review goes on unfiltered. */
+export function readOwnChangeLines(out: string): string {
+  try {
+    return readFileSync(join(out, OWN_CHANGE_LINES_FILE), 'utf8')
+  } catch {
+    return ''
+  }
+}
 
 /**
  * After a rewrite (the reviewed SHA is not an ancestor of the head), measures how the pull
@@ -26,17 +37,44 @@ export async function prepareOwnChange(
     out: string
     values: PlanValues
     rules: string | undefined
-    shas: { reviewedSha: string; baseSha: string; headSha: string }
+    /** `reviewedBaseSha` is the base tip the posted review used, from this machine's record of it; undefined when none is known. */
+    shas: {
+      reviewedSha: string
+      reviewedBaseSha: string | undefined
+      baseSha: string
+      headSha: string
+    }
   },
 ): Promise<{ since: SinceDiff; written: string[]; problems: string[] }> {
-  const { since, tree, out, values } = args
+  const { since, tree } = args
   if (tree === undefined) return { since, written: [], problems: [] }
-  const result = await io.ownChange(tree, args.shas)
-  if ('problem' in result) {
-    const unavailable = { ...since, rewritten: true as const, unavailable: result.problem }
-    return { since: unavailable, written: [], problems: [result.problem] }
-  }
-  const { change } = result
+  const { reviewedBaseSha, ...rest } = args.shas
+  const result =
+    reviewedBaseSha === undefined
+      ? { problem: 'The base the earlier review used is not recorded on this machine.' }
+      : await io.ownChange(tree, { ...rest, reviewedBaseSha })
+  return 'change' in result
+    ? measured(io, write, { ...args, tree, change: result.change })
+    : {
+        since: { ...since, rewritten: true as const, unavailable: result.problem },
+        written: [],
+        problems: [result.problem],
+      }
+}
+
+async function measured(
+  io: PrepareIo,
+  write: Write,
+  args: {
+    since: SinceDiff
+    tree: string
+    out: string
+    values: PlanValues
+    rules: string | undefined
+    change: OwnChange
+  },
+): Promise<{ since: SinceDiff; written: string[]; problems: string[] }> {
+  const { since, tree, out, values, change } = args
   const sql = await prepareSql(io, {
     values,
     rules: args.rules,

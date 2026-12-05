@@ -63,7 +63,12 @@ export async function prepareSince(
       out: options.out,
       values,
       rules: options.sqlRules,
-      shas: { reviewedSha: context.reviewedSha, baseSha: context.baseSha, headSha },
+      shas: {
+        reviewedSha: context.reviewedSha,
+        reviewedBaseSha: options.reviewedBase?.(context.reviewedSha),
+        baseSha: context.baseSha,
+        headSha,
+      },
     })
     return { ...own, sql: {} }
   }

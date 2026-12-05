@@ -554,15 +554,19 @@ findings are saved as `unchangedSinceLastReview` in `verifier.json`. If git cann
 **After a rewrite.** When history was rewritten (the reviewed head is not an ancestor of the head) and
 the pull request's own change differs, `sinceSha..head` would also hold what the base changed, so
 `prepare` measures how the pull request's own diff changed instead: it three-way merges the
-reviewed head's change onto the new fork point (`git merge-tree --write-tree`, git 2.40 or newer) and
+reviewed head's change (taken from the fork point with the base tip the posted review used, read
+from `context.json` of the run that posted it in this machine's tracker) onto the new fork point (`git merge-tree --write-tree`, git 2.40 or newer) and
 diffs that tree against the head. The result is written as `since.patch` and `since/` (read as
 "what changed since the reviewed commit"), with a zero-context copy in `since-lines.patch` that the
 filter above reads in place of `git diff -U0 sinceSha head`. The plan applies the same thresholds as
 an ordinary follow-up (at most half the pull request, `followUpSourceLines`, no SQL in code); within
 them it is a light follow-up with `plan.sinceRewritten` set, and above them, or when git cannot
 compute it (a conflict because the rebase resolved one, git older than 2.40, a commit missing from the
-checkout), it is a full review whose `reasons` say which and whose `problems` carry the git failure.
-The follow-up does not review what came in from the base, which the `rebase-same-change` push does.
+checkout, or no record of the base the posted review used, as when another machine posted it), it is a full review whose `reasons` say which and whose `problems` carry the git failure.
+Code the branch kept from a former base (a retarget) is new against the recorded base, so it is in the
+follow-up and counts toward the thresholds. Renames count by their edits, as in an ordinary follow-up. The
+follow-up does not review what came in from the base, which the `rebase-same-change` push does. The
+earlier review it reads is the posted review's head, not a newer held one.
 
 Saved evidence is offered only for a source that declares `paths` (see
 [evidence](configuration.md#evidence)). `review` reads the earlier run's `evidence.json`, lists with

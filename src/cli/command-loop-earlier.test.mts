@@ -28,6 +28,23 @@ async function lookupFor(
   return options.earlier as NonNullable<PrepareOptions['earlier']>
 }
 
+describe('prepare and the base the posted review used', () => {
+  it('looks the base up in the run directory of the posted head', async () => {
+    const posted = 'c'.repeat(40)
+    const base = 'd'.repeat(40)
+    const { deps } = fakeDeps()
+    const tracker = memoryTracker(
+      [row({ repo: 'acme/widgets', pr: 4, head: posted, state: 'posted' })],
+      { '/state/runs/o/r/7-bbbbbbbbbbbb': { 'context.json': JSON.stringify({ baseSha: base }) } },
+    )
+    const target = () => ({ repo: 'acme/widgets', pr: 4 })
+    await runLoopCommand('prepare', { out: '/o' }, target, { ...deps, tracker: () => tracker })
+    const options = vi.mocked(prepareReview).mock.lastCall?.[1] as PrepareOptions
+    expect(options.reviewedBase?.(posted)).toBe(base)
+    expect(options.reviewedBase?.('a'.repeat(40))).toBeUndefined()
+  })
+})
+
 describe('prepare and an unposted review on this machine', () => {
   it('looks the pull request up in the tracker for the head prepare finds', async () => {
     const earlier = await lookupFor('/o')

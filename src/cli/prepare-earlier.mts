@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 
 import type { PullTarget } from '../review/index.mts'
-import { unpostedReview } from '../review/earlier-lookup.mts'
+import { reviewedBase, unpostedReview } from '../review/earlier-lookup.mts'
 import type { PrepareOptions } from '../review/prepare.mts'
 import type { ReviewDeps } from './deps.mts'
 
@@ -24,5 +24,16 @@ export function earlierFor(
       out: resolve(out),
       ...(after === undefined ? {} : { after }),
     })
+  }
+}
+
+/** The lookup of the base the posted review of a head used, which a rewritten push is measured against. */
+export function reviewedBaseFor(
+  deps: ReviewDeps,
+  target: () => PullTarget,
+): NonNullable<PrepareOptions['reviewedBase']> {
+  return (headSha) => {
+    const { repo, pr } = target()
+    return reviewedBase(deps.tracker(), { repo, pr, headSha })
   }
 }

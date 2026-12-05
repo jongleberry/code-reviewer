@@ -73,6 +73,12 @@ describe('previousReview', () => {
     expect(found.previous?.sha).toBe(MID)
   })
 
+  it('keeps the scope on the posted review after a rewrite, not a newer held one that is an ancestor', async () => {
+    const { deps } = fake([OLD, MID])
+    const found = await previousReview(await rows(), { ...input, rewrittenFrom: OLD }, deps)
+    expect(found.previous?.sha).toBe(OLD)
+  })
+
   it('walks back to an older ancestor and keeps each finding as it was saved', async () => {
     const { deps } = fake([OLD])
     const { previous } = await previousReview(await rows(), input, deps)

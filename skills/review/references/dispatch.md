@@ -50,7 +50,8 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
   or is too large (below), the diff since it is too large to list, or the new commits change more
   than half of the pull request's lines.
 - When history was rewritten and the pull request's own change differs, `prepare` computes with
-  local git (git 2.40 or newer) how that diff changed: it merges the reviewed head's change onto
+  local git (git 2.40 or newer) how that diff changed: it merges the reviewed head's change (against the base tip the posted review used, recorded in
+  this machine's tracker; unknown means full) onto
   the new fork point (`git merge-tree --write-tree`) and diffs the result against the head, so what
   the base changed drops out. A change that passes the thresholds of an ordinary follow-up (at most
   half the pull request, at most `plan.followUpSourceLines` lines of source, no SQL in code) is a

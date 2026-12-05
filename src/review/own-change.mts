@@ -1,7 +1,6 @@
 import type { RunTextCommand } from '../gh-cli/index.mts'
 import { parseNumstat } from './local-diff.mts'
 import { mergeBase, supportsMergeTreeBase, treeGit, type TreeGit } from './push-git.mts'
-import type { PushShas } from './push-inspect.mts'
 import type { ChangedFile } from './triggers.mts'
 
 /**
@@ -19,6 +18,14 @@ export type OwnChange = {
   files: ChangedFile[]
 }
 
+/** The commits of the comparison: `reviewedBaseSha` is the base tip the earlier review used. */
+export type OwnChangeShas = {
+  reviewedSha: string
+  reviewedBaseSha: string
+  baseSha: string
+  headSha: string
+}
+
 /** `change`, or the reason git could not compute it. */
 export type OwnChangeResult = { change: OwnChange } | { problem: string }
 
@@ -26,19 +33,19 @@ const OBJECT_ID = /^[0-9a-f]{40,64}$/u
 const firstLine = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).split('\n')[0] as string
 
-const diffArgs = ['diff', '--no-color', '--no-ext-diff', '--no-renames']
+const diffArgs = ['diff', '--no-color', '--no-ext-diff']
 
-async function compute(git: TreeGit, shas: PushShas): Promise<OwnChangeResult> {
-  const { reviewedSha, baseSha, headSha } = shas
+async function compute(git: TreeGit, shas: OwnChangeShas): Promise<OwnChangeResult> {
+  const { reviewedSha, reviewedBaseSha, baseSha, headSha } = shas
   if (!(await supportsMergeTreeBase(git))) {
     return { problem: 'git is older than 2.40 (no merge-tree --merge-base)' }
   }
   const [oldFork, newFork] = await Promise.all([
-    mergeBase(git, reviewedSha, baseSha),
+    mergeBase(git, reviewedSha, reviewedBaseSha),
     mergeBase(git, headSha, baseSha),
   ])
   if (oldFork === undefined || newFork === undefined) {
-    return { problem: 'The reviewed head and the head share no ancestor with the base.' }
+    return { problem: 'The reviewed head or the head shares no ancestor with its base.' }
   }
   let merged: string
   try {
@@ -54,12 +61,12 @@ async function compute(git: TreeGit, shas: PushShas): Promise<OwnChangeResult> {
       problem: `The reviewed change does not apply to the new fork point without conflicts: ${firstLine(error)}`,
     }
   }
-  const tree = (merged.split('\n')[0] ?? '').trim()
+  const tree = (merged.split('\n')[0] as string).trim()
   if (!OBJECT_ID.test(tree)) return { problem: 'git merge-tree printed no tree.' }
   const [patch, zeroContext, numstat] = await Promise.all([
     git(...diffArgs, tree, headSha),
-    git(...diffArgs, '-U0', tree, headSha),
-    git(...diffArgs, '--numstat', '-z', tree, headSha),
+    git(...diffArgs, '--no-renames', '-U0', tree, headSha),
+    git(...diffArgs, '--numstat', '-z', '-M', tree, headSha),
   ])
   return { change: { tree, patch, zeroContext, files: parseNumstat(numstat) } }
 }
@@ -73,14 +80,20 @@ async function compute(git: TreeGit, shas: PushShas): Promise<OwnChangeResult> {
 export async function ownChange(
   run: RunTextCommand,
   tree: string,
-  shas: PushShas,
+  shas: OwnChangeShas,
 ): Promise<OwnChangeResult> {
   const git = treeGit(run, tree)
   try {
     // The reviewed head may have been force-pushed away; a failed fetch shows up as a missing commit.
-    await git('fetch', '--quiet', 'origin', shas.reviewedSha, shas.baseSha, shas.headSha).catch(
-      () => '',
-    )
+    await git(
+      'fetch',
+      '--quiet',
+      'origin',
+      shas.reviewedSha,
+      shas.reviewedBaseSha,
+      shas.baseSha,
+      shas.headSha,
+    ).catch(() => '')
     return await compute(git, shas)
   } catch (error) {
     return {

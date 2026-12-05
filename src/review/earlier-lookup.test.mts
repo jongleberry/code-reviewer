@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { unpostedReview } from './earlier-lookup.mts'
+import { reviewedBase, unpostedReview } from './earlier-lookup.mts'
 import {
   EARLIER_HEAD,
   FINDING,
@@ -183,5 +183,46 @@ describe('unpostedReview beside a posted review', () => {
   it('never takes the posted review itself', () => {
     const rows = [posted('2026-11-22T09:00:00.000Z')]
     expect(unpostedReview(memoryTracker(rows), at)).toBeUndefined()
+  })
+})
+
+describe('reviewedBase', () => {
+  const BASE = 'd'.repeat(40)
+  const POSTED = row({ state: 'posted', head: EARLIER_HEAD })
+  const context = (baseSha: string) => JSON.stringify({ title: 't', baseSha, lines: 3 })
+  const at = { repo: 'O/R', pr: 7, headSha: EARLIER_HEAD }
+
+  it('reads the base from the context of the run that posted the head', () => {
+    const tracker = memoryTracker([POSTED], { [RUN_DIR]: { 'context.json': context(BASE) } })
+    expect(reviewedBase(tracker, at)).toBe(BASE)
+  })
+
+  it('takes the newest posted run that still has a context, and ignores unposted ones', () => {
+    const older = '/state/runs/older'
+    const newest = '/state/runs/newest'
+    const tracker = memoryTracker(
+      [
+        row({ state: 'posted', runDir: older }),
+        row({ state: 'posted', runDir: newest }),
+        row({ state: 'reviewed', runDir: '/state/runs/held' }),
+      ],
+      {
+        [older]: { 'context.json': context(BASE) },
+        [newest]: {},
+        '/state/runs/held': { 'context.json': context('e'.repeat(40)) },
+      },
+    )
+    expect(reviewedBase(tracker, at)).toBe(BASE)
+  })
+
+  it('is unknown without a posted run of this head, a run directory or a readable base', () => {
+    expect(reviewedBase(memoryTracker([row()]), at)).toBeUndefined()
+    expect(reviewedBase(memoryTracker([{ ...POSTED, runDir: null }]), at)).toBeUndefined()
+    const unreadable = memoryTracker([POSTED], {
+      [RUN_DIR]: { 'context.json': '{ "baseSha": 1 }' },
+    })
+    expect(reviewedBase(unreadable, at)).toBeUndefined()
+    expect(reviewedBase(memoryTracker([POSTED], { [RUN_DIR]: {} }), at)).toBeUndefined()
+    expect(reviewedBase(memoryTracker([POSTED]), { ...at, pr: 8 })).toBeUndefined()
   })
 })

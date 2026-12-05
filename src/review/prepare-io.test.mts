@@ -28,6 +28,25 @@ describe('createGhPrepareIo pullCommits', () => {
   })
 })
 
+describe('createGhPrepareIo ownChange', () => {
+  it('measures the own-change difference with git in the checkout, and never rejects', async () => {
+    const git = vi.fn(async (_args: readonly string[]) => {
+      throw new Error('no git')
+    })
+    const io = createGhPrepareIo(
+      target,
+      vi.fn(async () => ''),
+      git,
+      async () => undefined,
+      undefined,
+      '/nowhere',
+    )
+    const shas = { reviewedSha: 'r', reviewedBaseSha: 'b', baseSha: 'c', headSha: 'h' }
+    expect(await io.ownChange('/tree', shas)).toMatchObject({ problem: expect.any(String) })
+    expect(git.mock.calls[0]?.[0]).toContain('/tree')
+  })
+})
+
 describe('createGhPrepareIo', () => {
   it('delegates headSha, diff and paths to the gh io', async () => {
     const run = vi.fn(async (args: readonly string[]) => {

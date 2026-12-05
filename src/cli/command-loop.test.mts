@@ -277,6 +277,7 @@ describe('runLoopCommand', () => {
     expect(prepareReview).toHaveBeenLastCalledWith(prepareIo, {
       out: '/o',
       earlier: expect.any(Function),
+      reviewedBase: expect.any(Function),
       sqlRules: expect.stringMatching(/ast-rules\/sql\/sgconfig.yml$/),
       pillars: { disabled: [], extra: [] },
       values: DEFAULT_PLAN_VALUES,
@@ -298,6 +299,7 @@ describe('runLoopCommand', () => {
     expect(prepareReview).toHaveBeenLastCalledWith(prepareIo, {
       out: '/o',
       earlier: expect.any(Function),
+      reviewedBase: expect.any(Function),
       sqlRules: expect.stringMatching(/ast-rules\/sql\/sgconfig.yml$/),
       pillars: { disabled: ['history'], extra: [] },
       values: DEFAULT_PLAN_VALUES,
@@ -322,6 +324,7 @@ describe('runLoopCommand', () => {
     expect(prepareReview).toHaveBeenLastCalledWith(prepareIo, {
       out: '/o',
       earlier: expect.any(Function),
+      reviewedBase: expect.any(Function),
       sqlRules: expect.stringMatching(/ast-rules\/sql\/sgconfig.yml$/),
       requested: 'high',
       tree: '/t',

@@ -10,7 +10,7 @@ import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
 import { lookupLinked, type LinkedLookup } from './links-query.mts'
 import type { Ref } from './links-refs.mts'
 import { inspectPush, type PushShas } from './push-inspect.mts'
-import { ownChange, type OwnChangeResult } from './own-change.mts'
+import { ownChange, type OwnChangeResult, type OwnChangeShas } from './own-change.mts'
 import type { PushInspection } from './push-types.mts'
 import { fetchPullCommits, type PullCommits } from './pull-commits.mts'
 import { commitSubjects, docGrep } from './prepare-git.mts'
@@ -47,7 +47,7 @@ export type PrepareIo = {
   /** What was pushed since the last trusted review, classified by local git in `tree`. */
   push(tree: string, shas: PushShas): Promise<PushInspection>
   /** How the pull request's own diff changed since the reviewed head after a rewrite, by local git in `tree`; never rejects. */
-  ownChange(tree: string, shas: PushShas): Promise<OwnChangeResult>
+  ownChange(tree: string, shas: OwnChangeShas): Promise<OwnChangeResult>
   /** Which of the pull request's commits already exist elsewhere, by local git in `tree`; never rejects. */
   carried(tree: string, args: CarriedArgs): Promise<CarriedInspection>
   /** The pull request's commits as GitHub attributes them, bounded; rejects when GitHub fails. */
