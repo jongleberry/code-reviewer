@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util'
 
 import { ReviewError } from '../finding.mts'
 import { defaultBenchDeps, type BenchDeps } from './cli.mts'
+import { isCalendarDate } from './results-date.mts'
 import { parseResults } from './results-record.mts'
 import { renderResultsTable } from './results-table.mts'
 
@@ -21,7 +22,7 @@ export async function runResultsCli(
   const file = values.results
   if (file === undefined) throw new ReviewError('bench-results needs --results.')
   const olderThan = values['older-than']
-  if (olderThan !== undefined && !/^\d{4}-\d{2}-\d{2}$/u.test(olderThan))
+  if (olderThan !== undefined && !isCalendarDate(olderThan))
     throw new ReviewError('bench-results --older-than must be a UTC date, YYYY-MM-DD.')
   if (!deps.exists(file)) throw new ReviewError(`${file}: no such results file`)
   process.stdout.write(

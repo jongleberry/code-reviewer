@@ -84,6 +84,7 @@ export async function runAll(
       rules: digests.get(item.id) as string,
       plugins,
       model: options.model,
+      ...(options.loadsOnly === true ? { loadsOnly: true } : {}),
       ...(options.selectAllPillars === true ? { selectAll: true } : {}),
       ...(chosen === undefined ? {} : { selected: chosen }),
       ...(options.excerpts === undefined ? {} : { excerpts: options.excerpts }),

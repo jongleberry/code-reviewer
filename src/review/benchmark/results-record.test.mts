@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { isCalendarDate } from './results-date.mts'
 import {
   EMPTY_RECORD,
   mergeRuns,
@@ -156,6 +157,9 @@ describe('serializeResults and parseResults', () => {
     ['verdict passed', (e: Json) => (e.verdict = { passed: 'x', total: 1 }), 'with-skills.verdict'],
     ['verdict total', (e: Json) => (e.verdict = { passed: 1, total: -1 }), 'with-skills.verdict'],
     ['judge', (e: Json) => (e.judge = ''), 'with-skills.judge'],
+    ['date value', (e: Json) => (e.date = '2026-13-01'), 'with-skills.date'],
+    ['date day', (e: Json) => (e.date = '2026-02-30'), 'with-skills.date'],
+    ['verdict sum', (e: Json) => (e.verdict = { passed: 1, total: 1 }), 'differ from the sum'],
     ['run', (e: Json) => Object.assign(e, { runs: { a: 3 } }), 'runs.a must be an object'],
   ])('rejects a bad %s, naming the file and key', (_name, edit, message) => {
     const record = good()
@@ -172,5 +176,36 @@ describe('parseResults shapes', () => {
     ['entry', '{"version":1,"cases":{"a":{"s":{"x":1}}}}', 'cases.a.s.x must be an object'],
   ])('rejects a bad %s', (_name, text, message) => {
     expect(() => parseResults(text, 'r.json')).toThrow(`r.json: ${message}`)
+  })
+})
+
+describe('own-key handling', () => {
+  it('keeps case ids that name inherited properties through record and reload', () => {
+    const rows = ['__proto__', 'constructor', 'toString'].map((caseId) => ({
+      caseId,
+      attempts: 1,
+      passed: 1,
+      total: 1,
+    }))
+    const record = mergeRuns(EMPTY_RECORD, [run({ rows })])
+    const text = serializeResults(record)
+    const again = parseResults(text, 'r.json')
+    for (const id of ['__proto__', 'constructor', 'toString'])
+      expect(Object.hasOwn(again.cases, id)).toBe(true)
+    expect(serializeResults(again)).toBe(text)
+    expect(({} as Record<string, unknown>).design).toBeUndefined()
+    expect(Object.keys(mergeRuns(again, [run({ rows, out: 'out-2' })]).cases)).toHaveLength(3)
+  })
+})
+
+describe('isCalendarDate', () => {
+  it.each([
+    ['2028-02-29', true],
+    ['2026-02-29', false],
+    ['2026-13-01', false],
+    ['2026-02-30', false],
+    ['26-12-04', false],
+  ])('%s is %s', (value, expected) => {
+    expect(isCalendarDate(value)).toBe(expected)
   })
 })

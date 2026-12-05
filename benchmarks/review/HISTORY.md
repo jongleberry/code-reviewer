@@ -39,7 +39,7 @@ it as a table, and the format is in `docs/benchmarks.md`. The file starts empty.
 - **Not run.** No benchmark ran and nothing was backfilled; every README row stays as written until the case is re-measured and
   recorded.
 - **Rows still comparable.** All of them: no grader, case or prompt changed, and a command without `--record` behaves as before.
-- **Raw results.** `bench` raw results now also save `model` (and `selectAll` with `--select-all-pillars`), and `bench-verifier`
+- **Raw results.** `bench` raw results now also save `model` (and `selectAll` with `--select-all-pillars`, `loadsOnly` with `--loads-only`), and `bench-verifier`
   raw results save `model` and `noRules`, so `--record` reads the run's identity from the saved result. Results saved earlier lack
   them and are not recorded until re-run.
 

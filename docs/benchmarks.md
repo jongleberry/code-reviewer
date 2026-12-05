@@ -703,11 +703,11 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
   `--rounds`, `--excerpts`, `--loads-only`, or a model other than `sonnet`. The command logs which flag skipped it. Their numbers
   stay in `HISTORY.md`.
 - The model, arm, harness and experiment flags come from what each saved result records (`model`, `skillTool`, `selected`,
-  `selectAll`, `effort` and the rest for `bench`; `model`, `noRules` and `harness` for `bench-verifier`), never from the current
+  `selectAll`, `loadsOnly`, `effort` and the rest for `bench`; `model`, `noRules` and `harness` for `bench-verifier`), never from the current
   flags, so `--score-only --record` cannot file an Opus run or a control as the normal row. A saved result that does not record
   `model` (a result saved before it was recorded), or a directory that mixes models or arms, is not recorded; the log names the
-  missing field. A `bench-verifier` run that resumes such a saved output stamps it with the run's model and arm, since a resume
-  has the same inputs, and records it; a pillar result needs a new run.
+  missing field. A `bench-verifier` run that resumes such a saved output with `--record` stamps it with the run's model and arm, since a resume
+  has the same inputs (through a temporary file and a rename; a failed stamp leaves the saved output as it was), and records it; a pillar result needs a new run.
 - A live `bench-verifier --record` records only the cases it verified or resumed with the same run inputs; a case it skipped
   (no pillar results) keeps no row, even if an old graded output is still in `--out`. `bench-verifier --score-only --record`
   records what the directory holds, and logs how many saved results that is.

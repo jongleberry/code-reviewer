@@ -38,6 +38,7 @@ type Options = {
   judge: string
   checker: string
   noRules: boolean
+  record: boolean
   harness?: string
   readsOutsideCheckout?: boolean
 }
@@ -177,6 +178,7 @@ export async function runReviewVerifierBenchCli(
     judge: values.judge ?? 'opus',
     checker: values.checker ?? 'opus',
     noRules: values['no-rules'] === true,
+    record: values.record !== undefined,
     ...(otherHarness(values.harness) === undefined ? {} : { harness: values.harness }),
     ...(values['reads-outside-checkout'] === true ? { readsOutsideCheckout: true } : {}),
   }

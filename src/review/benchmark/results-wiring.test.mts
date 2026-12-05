@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
 import { parseResults } from './results-record.mts'
-import { recordVerifierRun, verifierCounts, type VerifierRow } from './results-verifier.mts'
+import {
+  recordVerifierRun,
+  stampResumed,
+  verifierCounts,
+  type VerifierRow,
+} from './results-verifier.mts'
 import { experimentReason, recordRuns, type PendingRun, type RecordDeps } from './results-write.mts'
 import type { VerifierCaseScore } from './verifier-score.mts'
 
@@ -151,9 +156,13 @@ describe('bench --record', () => {
     expect(logs.some((line) => line.includes('model opus'))).toBe(true)
   })
 
-  it('skips a loads-only run', async () => {
-    const { files, logs, deps } = setup(normal())
-    await runReviewBenchCli(args('--loads-only'), deps)
+  it('skips a saved loads-only run even when re-scored without the flag', async () => {
+    const loads = { ...SAVED, loadsOnly: true }
+    const { files, logs, deps } = setup({
+      p1: { findings: [HIT], ...loads },
+      n1: { findings: [], ...loads },
+    })
+    await runReviewBenchCli(args(), deps)
     expect(files.has('results.json')).toBe(false)
     expect(logs.some((line) => line.includes('skipped security, an experiment (loads-only'))).toBe(
       true,
@@ -331,6 +340,59 @@ describe('bench-verifier --record', () => {
     await recordVerifierRun('results.json', [row({ model: 'opus' })], options, deps)
     expect(files.has('results.json')).toBe(false)
     expect(logs.filter((line) => line.includes('skipped verifier, an experiment'))).toHaveLength(2)
+  })
+})
+
+describe('stampResumed', () => {
+  const saved = { output: {}, inputs: 'x' } as unknown as Parameters<typeof stampResumed>[1]
+  const options = { out: 'o', model: 'sonnet', noRules: false, record: true }
+  const calls = () => {
+    const written: Array<[string, string]> = []
+    const renamed: Array<[string, string]> = []
+    const logs: string[] = []
+    return {
+      written,
+      renamed,
+      logs,
+      deps: {
+        writeFile: (path: string, text: string) => void written.push([path, text]),
+        rename: (from: string, to: string) => void renamed.push([from, to]),
+        log: (line: string) => void logs.push(line),
+      },
+    }
+  }
+
+  it('leaves a saved output alone without --record, or when it already has a model', () => {
+    const one = calls()
+    stampResumed('p1', saved, { ...options, record: false }, one.deps)
+    stampResumed('p1', { ...saved, model: 'sonnet' } as typeof saved, options, one.deps)
+    expect(one.written).toEqual([])
+  })
+
+  it('writes through a temporary file and a rename', () => {
+    const one = calls()
+    stampResumed('p1', saved, options, one.deps)
+    expect(one.written.map(([path]) => path)).toEqual(['o/raw/p1.json.tmp'])
+    expect(one.renamed).toEqual([['o/raw/p1.json.tmp', 'o/raw/p1.json']])
+    expect(one.written[0]?.[1]).toContain('"model": "sonnet"')
+  })
+
+  it('keeps the saved output and logs when the update fails', () => {
+    const one = calls()
+    const failing = {
+      ...one.deps,
+      rename: () => {
+        throw new Error('disk full')
+      },
+    }
+    stampResumed('p1', saved, options, failing)
+    expect(one.logs).toEqual(['record: could not stamp p1, left as saved: disk full'])
+  })
+
+  it('writes directly when the deps cannot rename', () => {
+    const one = calls()
+    stampResumed('p1', saved, options, { writeFile: one.deps.writeFile, log: one.deps.log })
+    expect(one.written.map(([path]) => path)).toEqual(['o/raw/p1.json'])
   })
 })
 

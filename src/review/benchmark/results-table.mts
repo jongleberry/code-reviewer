@@ -11,7 +11,10 @@ function cell(entry: Entry | undefined): string {
 }
 
 const atTop = (entry: Entry | undefined): boolean =>
-  entry !== undefined && entry.total > 0 && entry.passed === entry.total
+  entry !== undefined &&
+  entry.total > 0 &&
+  entry.passed === entry.total &&
+  (entry.verdict === undefined || entry.verdict.passed === entry.verdict.total)
 
 /**
  * One row per case and step, the arms side by side. `ceiling` marks a row whose with-skills and

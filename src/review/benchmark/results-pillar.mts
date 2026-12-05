@@ -52,7 +52,7 @@ export async function recordPillarRuns(
   const runs: PendingRun[] = []
   for (const pillar of pillars) {
     const rows: RunRow[] = []
-    const saved: Record<string, boolean> = { 'loads-only': options.loadsOnly === true }
+    const saved: Record<string, boolean> = {}
     const models = new Set<string | undefined>()
     const arms = new Set<string | undefined>()
     for (const item of casesForPillar(cases, pillar)) {
@@ -64,6 +64,7 @@ export async function recordPillarRuns(
       saved.effort ||= result.effort !== null
       saved.rounds ||= result.rounds !== null
       saved.excerpts ||= result.excerpts !== null
+      saved['loads-only'] ||= result.provenance.loadsOnly === true
       models.add(result.provenance.model)
       arms.add(armOf(result))
       rows.push({ caseId: item.id, ...pillarCounts(result.score) })

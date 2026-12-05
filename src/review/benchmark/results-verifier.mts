@@ -89,16 +89,28 @@ export async function recordVerifierRun(
 const armOf = (noRules: boolean): string => (noRules ? 'no-rules' : 'with-skills')
 
 /**
- * A saved output that a run resumes has this run's inputs, so its model and arm are this run's.
- * One saved before they were recorded gets them now, so the case can be recorded without a new call.
+ * With `--record`, a saved output that a run resumes has this run's inputs, so its model and arm
+ * are this run's: one saved before they were recorded gets them now, so the case can be recorded
+ * without a new call. The update goes through a temporary file and a rename, and a failure leaves
+ * the saved output as it was, so the case is only not recorded.
  */
 export function stampResumed(
   id: string,
   saved: Extract<VerifierRaw, { output: unknown }>,
-  options: { out: string; model: string; noRules: boolean },
-  deps: Pick<RecordDeps, 'writeFile'>,
+  options: { out: string; model: string; noRules: boolean; record: boolean },
+  deps: Pick<RecordDeps, 'writeFile' | 'rename' | 'log'>,
 ): void {
-  if (saved.model !== undefined) return
+  if (!options.record || saved.model !== undefined) return
+  const path = join(options.out, 'raw', `${id}.json`)
   const stamped = { ...saved, model: options.model, noRules: options.noRules }
-  deps.writeFile(join(options.out, 'raw', `${id}.json`), `${JSON.stringify(stamped, null, 2)}\n`)
+  const text = `${JSON.stringify(stamped, null, 2)}\n`
+  try {
+    if (deps.rename === undefined) deps.writeFile(path, text)
+    else {
+      deps.writeFile(`${path}.tmp`, text)
+      deps.rename(`${path}.tmp`, path)
+    }
+  } catch (error) {
+    deps.log(`record: could not stamp ${id}, left as saved: ${(error as Error).message}`)
+  }
 }

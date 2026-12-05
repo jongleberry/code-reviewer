@@ -1,4 +1,6 @@
 import { ReviewError } from '../finding.mts'
+import { isCalendarDate } from './results-date.mts'
+import { child, put } from './results-keys.mts'
 
 /** A tally of graded attempts: `passed` of `total` units over `attempts` attempts. */
 export type Counts = {
@@ -70,7 +72,7 @@ function parseCounts(value: unknown, file: string, key: string): Counts {
 function parseEntry(value: unknown, file: string, key: string): Entry {
   const counts = parseCounts(value, file, key)
   const { date, commit, model, judge, runs } = value as Record<string, unknown>
-  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(date))
+  if (typeof date !== 'string' || !isCalendarDate(date))
     fail(file, `${key}.date`, 'must be a UTC date, YYYY-MM-DD')
   if (typeof commit !== 'string' || !/^[0-9a-f]{7,40}$/u.test(commit))
     fail(file, `${key}.commit`, 'must be an abbreviated or full commit hash')
@@ -86,7 +88,9 @@ function parseEntry(value: unknown, file: string, key: string): Entry {
   if (
     sum.attempts !== counts.attempts ||
     sum.passed !== counts.passed ||
-    sum.total !== counts.total
+    sum.total !== counts.total ||
+    sum.verdict?.passed !== counts.verdict?.passed ||
+    sum.verdict?.total !== counts.verdict?.total
   )
     fail(file, `${key}`, 'has counts that differ from the sum of its runs')
   return { ...counts, date, commit, model, ...(judge === undefined ? {} : { judge }), runs: parsed }
@@ -105,14 +109,14 @@ export function parseResults(text: string, file: string): ResultsRecord {
   const cases: ResultsRecord['cases'] = {}
   for (const [id, steps] of Object.entries(value.cases)) {
     if (!isObject(steps)) return fail(file, `cases.${id}`, 'must be an object keyed by step')
-    cases[id] = {}
+    const entriesOf = put(cases, id, {})
     for (const [step, arms] of Object.entries(steps)) {
       if (!isObject(arms))
         return fail(file, `cases.${id}.${step}`, 'must be an object keyed by arm')
       const entries: Record<string, Entry> = {}
       for (const [arm, entry] of Object.entries(arms))
-        entries[arm] = parseEntry(entry, file, `cases.${id}.${step}.${arm}`)
-      ;(cases[id] as Record<string, Record<string, Entry>>)[step] = entries
+        put(entries, arm, parseEntry(entry, file, `cases.${id}.${step}.${arm}`))
+      put(entriesOf, step, entries)
     }
   }
   return { version: 1, cases }
@@ -146,9 +150,8 @@ export function mergeRuns(record: ResultsRecord, runs: readonly RecordedRun[]): 
   const next = structuredClone(record)
   for (const run of runs) {
     for (const { caseId, ...counts } of run.rows) {
-      const steps = (next.cases[caseId] ??= {})
-      const arms = (steps[run.step] ??= {})
-      const old = arms[run.arm]
+      const arms = child(child(next.cases, caseId), run.step)
+      const old = Object.hasOwn(arms, run.arm) ? arms[run.arm] : undefined
       const same =
         old !== undefined &&
         old.date === run.date &&
@@ -156,14 +159,14 @@ export function mergeRuns(record: ResultsRecord, runs: readonly RecordedRun[]): 
         old.model === run.model &&
         old.judge === run.judge
       const parts = { ...(same ? old.runs : {}), [run.out]: counts }
-      arms[run.arm] = {
+      put(arms, run.arm, {
         ...totals(Object.values(parts)),
         date: run.date,
         commit: run.commit,
         model: run.model,
         ...(run.judge === undefined ? {} : { judge: run.judge }),
         runs: parts,
-      }
+      })
     }
   }
   return next

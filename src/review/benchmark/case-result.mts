@@ -31,7 +31,7 @@ export type CaseResult =
       readCase: ReadCase | null
       skillTool: boolean
       /** What the saved result records of its run, for `--record`; absent fields are older results. */
-      provenance: { model?: string; selected?: string[]; selectAll?: boolean }
+      provenance: { model?: string; selected?: string[]; selectAll?: boolean; loadsOnly?: boolean }
       usage: Usage | null
       /** The `--excerpts` arm of the run; null when the flag was not given. */
       excerpts: ExcerptsMode | null
@@ -107,6 +107,7 @@ export function readCaseResult(
       ...(raw.model === undefined ? {} : { model: raw.model }),
       ...(raw.selected === undefined ? {} : { selected: raw.selected }),
       ...(raw.selectAll === undefined ? {} : { selectAll: raw.selectAll }),
+      ...(raw.loadsOnly === undefined ? {} : { loadsOnly: raw.loadsOnly }),
     },
     usage,
     excerpts,

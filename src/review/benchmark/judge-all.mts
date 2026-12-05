@@ -47,6 +47,7 @@ export type RawResult =
       /** The model that ran the pillar agent, and whether `--select-all-pillars` was set; absent in older results. */
       model?: string
       selectAll?: boolean
+      loadsOnly?: boolean
       /** `bench --rounds`: rounds requested, run, and findings each added; absent for a normal run. */
       rounds?: number
       roundsRun?: number
@@ -66,6 +67,7 @@ export type RawResult =
       selected?: string[]
       model?: string
       selectAll?: boolean
+      loadsOnly?: boolean
       usage?: Usage
     }
 

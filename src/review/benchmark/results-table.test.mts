@@ -53,6 +53,21 @@ describe('renderResultsTable', () => {
     expect(header).toBe('| Case | Step | with-skills | no-rules | with-skills-select | Notes |')
   })
 
+  it('does not mark a ceiling when a verdict tally failed', () => {
+    const passes = (verdict: { passed: number; total: number }) => ({
+      caseId: 'v',
+      attempts: 1,
+      passed: 1,
+      total: 1,
+      verdict,
+    })
+    const mixed = mergeRuns(EMPTY_RECORD, [
+      run({ rows: [passes({ passed: 1, total: 1 })] }),
+      run({ arm: 'no-rules', rows: [passes({ passed: 0, total: 1 })] }),
+    ])
+    expect(renderResultsTable(mixed)).not.toContain('ceiling')
+  })
+
   it('shows the verdict passes and a single attempt', () => {
     const single = mergeRuns(EMPTY_RECORD, [
       run({
@@ -84,6 +99,10 @@ describe('runResultsCli', () => {
 
   it('stops on a missing flag, a bad date, a missing file or a malformed file', async () => {
     await expect(runResultsCli([], deps('{}'))).rejects.toThrow('needs --results')
+    for (const date of ['2026-13-01', '2026-02-30'])
+      await expect(
+        runResultsCli(['--results', 'r.json', '--older-than', date], deps('{}')),
+      ).rejects.toThrow('--older-than')
     await expect(
       runResultsCli(['--results', 'r.json', '--older-than', 'soon'], deps('{}')),
     ).rejects.toThrow('--older-than')
