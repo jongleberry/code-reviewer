@@ -11,6 +11,8 @@ import { assertVerifierHarness, otherHarness } from './harness-option.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { gradeAll, type VerifierRaw } from './verifier-grade.mts'
 import { readRaw, scoreAll } from './verifier-summary.mts'
+import { readRecord } from './results-write.mts'
+import { recordVerifierRun, type VerifierRow } from './results-verifier.mts'
 import {
   collectVerifierInput,
   verifierRunInputs,
@@ -144,6 +146,7 @@ export async function runReviewVerifierBenchCli(
       judge: { type: 'string' },
       checker: { type: 'string' },
       'no-rules': { type: 'boolean' },
+      record: { type: 'string' },
     },
   })
   const { cases: casesPath, out } = values
@@ -153,6 +156,8 @@ export async function runReviewVerifierBenchCli(
   const scoreOnly = values['score-only'] === true
   if (!scoreOnly && values.prompts === undefined) throw new Error('bench-verifier needs --prompts.')
   if (!scoreOnly) assertVerifierHarness(values, values['no-rules'] !== true)
+  // A malformed record stops the command before any model call.
+  if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
   const cases = parseEvalCases(
     JSON.parse(deps.readFile(casesPath)) as unknown,
@@ -181,6 +186,8 @@ export async function runReviewVerifierBenchCli(
     await runAll(cases, options, deps)
     await gradeAll(cases, options, deps)
   }
-  process.stdout.write(`${scoreAll(cases, options, deps)}\n`)
+  const rows: VerifierRow[] = []
+  process.stdout.write(`${scoreAll(cases, options, deps, (row) => rows.push(row))}\n`)
+  if (values.record !== undefined) await recordVerifierRun(values.record, rows, options, deps)
   return 0
 }

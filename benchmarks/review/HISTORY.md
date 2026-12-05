@@ -29,6 +29,17 @@ judgment. `runFileLines` in `pillar-prompt.test.mts` and `previousLines` in `pre
   cases in `followups.json` (an ahead since-diff) and every pillar, verifier, selection, focus, replies and approval-check row are
   unaffected: their inputs and prompts do not change.
 
+## 2026-12-04 (record added, no run): `results.json` holds each case's latest result
+
+Issue #334: the suite had no record of each case's latest result, so a stale row was found only by reading prose. The owner decided
+(2026-12-04) that the record is a separate `benchmarks/review/results.json` keyed by case id, written by the bench commands, not
+`cases.csv` and not fields in the case files. `bench` and `bench-verifier` write it with `--record FILE`, `bench-results` prints
+it as a table, and the format is in `docs/benchmarks.md`. The file starts empty.
+
+- **Not run.** No benchmark ran and nothing was backfilled; every README row stays as written until the case is re-measured and
+  recorded.
+- **Rows still comparable.** All of them: no grader, case or prompt changed, and a command without `--record` behaves as before.
+
 ## 2026-12-04 (grader and case change, no run): a case can state the verdict a review should reach
 
 Issue #264, approved by the owner on 2026-11-28: a case could score expected findings but not the verdict, so Approve where a person

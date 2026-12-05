@@ -11,6 +11,7 @@ import {
   summarizeVerdicts,
   type VerdictGrade,
 } from './expected-verdict.mts'
+import type { VerifierRow } from './results-verifier.mts'
 import { collectUsage, gradeInputs, type VerifierRaw } from './verifier-grade.mts'
 import {
   renderVerifierTable,
@@ -32,7 +33,13 @@ type SummaryOptions = {
 }
 
 /** Scores the saved results and writes `summary.json` and `summary.md` with the model usage. */
-export function scoreAll(cases: EvalCase[], options: SummaryOptions, deps: BenchDeps): string {
+export function scoreAll(
+  cases: EvalCase[],
+  options: SummaryOptions,
+  deps: BenchDeps,
+  /** Called with each graded case, for `--record`. */
+  collect?: (row: VerifierRow) => void,
+): string {
   const scores: VerifierCaseScore[] = []
   const errors: string[] = []
   const verifierUsage: Array<Usage | null> = []
@@ -56,10 +63,18 @@ export function scoreAll(cases: EvalCase[], options: SummaryOptions, deps: Bench
     if (raw.graded?.inputs !== gradeInputs(item, raw.output, [options.judge, options.checker]))
       errors.push(`- ${item.id}: not graded`)
     else {
-      verdicts.push(gradeVerdict(item, raw.output.findings, raw.output.questions))
-      scores.push(
-        scoreVerifierCase(item, raw.input, raw.output, raw.graded, raw.answers, raw.followUp),
+      const verdict = gradeVerdict(item, raw.output.findings, raw.output.questions)
+      const score = scoreVerifierCase(
+        item,
+        raw.input,
+        raw.output,
+        raw.graded,
+        raw.answers,
+        raw.followUp,
       )
+      verdicts.push(verdict)
+      scores.push(score)
+      collect?.({ score, verdict, harness: raw.harness })
     }
   }
   const summary = summarizeVerifier(scores)

@@ -1,0 +1,91 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { runResultsCli } from './results-cli.mts'
+import { EMPTY_RECORD, mergeRuns, serializeResults, type RecordedRun } from './results-record.mts'
+import { renderResultsTable } from './results-table.mts'
+
+const run = (over: Partial<RecordedRun>): RecordedRun => ({
+  step: 'design',
+  arm: 'with-skills',
+  out: 'o',
+  date: '2026-12-04',
+  commit: 'abc1234',
+  model: 'sonnet',
+  rows: [],
+  ...over,
+})
+
+const row = (caseId: string, passed: number, total: number) => ({
+  caseId,
+  attempts: 3,
+  passed,
+  total,
+})
+
+const record = mergeRuns(EMPTY_RECORD, [
+  run({ rows: [row('top', 3, 3), row('gap', 3, 3), row('old', 1, 3)] }),
+  run({ arm: 'no-rules', rows: [row('top', 3, 3), row('gap', 0, 3)] }),
+  run({ date: '2026-11-16', commit: '1111111', step: 'verifier', rows: [row('old', 2, 3)] }),
+])
+
+describe('renderResultsTable', () => {
+  it('shows both arms with date and commit, and marks ceiling and stale rows', () => {
+    expect(renderResultsTable(record, '2026-12-01')).toBe(
+      [
+        '| Case | Step | with-skills | no-rules | Notes |',
+        '| --- | --- | --- | --- | --- |',
+        '| gap | design | 3/3 in 3 attempts, 2026-12-04 abc1234 | 0/3 in 3 attempts, 2026-12-04 abc1234 |  |',
+        '| old | design | 1/3 in 3 attempts, 2026-12-04 abc1234 | - |  |',
+        '| old | verifier | 2/3 in 3 attempts, 2026-11-16 1111111 | - | stale |',
+        '| top | design | 3/3 in 3 attempts, 2026-12-04 abc1234 | 3/3 in 3 attempts, 2026-12-04 abc1234 | ceiling |',
+      ].join('\n'),
+    )
+  })
+
+  it('marks nothing stale without a date, and says when the record is empty', () => {
+    expect(renderResultsTable(record)).not.toContain('stale')
+    expect(renderResultsTable(EMPTY_RECORD)).toBe('No results recorded.')
+  })
+
+  it('shows the verdict passes and a single attempt', () => {
+    const single = mergeRuns(EMPTY_RECORD, [
+      run({
+        rows: [{ caseId: 'v', attempts: 1, passed: 1, total: 1, verdict: { passed: 0, total: 1 } }],
+      }),
+    ])
+    expect(renderResultsTable(single)).toContain(
+      '1/1 in 1 attempt, verdict 0/1, 2026-12-04 abc1234',
+    )
+  })
+})
+
+describe('runResultsCli', () => {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+  const deps = (text: string | undefined) => ({
+    exists: () => text !== undefined,
+    readFile: () => text ?? '',
+  })
+
+  it('prints the table', async () => {
+    await expect(
+      runResultsCli(
+        ['--results', 'r.json', '--older-than', '2026-12-01'],
+        deps(serializeResults(record)),
+      ),
+    ).resolves.toBe(0)
+    expect(write.mock.calls.at(-1)?.[0]).toContain('| top | design |')
+  })
+
+  it('stops on a missing flag, a bad date, a missing file or a malformed file', async () => {
+    await expect(runResultsCli([], deps('{}'))).rejects.toThrow('needs --results')
+    await expect(
+      runResultsCli(['--results', 'r.json', '--older-than', 'soon'], deps('{}')),
+    ).rejects.toThrow('--older-than')
+    await expect(runResultsCli(['--results', 'r.json'], deps(undefined))).rejects.toThrow(
+      'r.json: no such',
+    )
+    await expect(runResultsCli(['--results', 'r.json'], deps('{}'))).rejects.toThrow(
+      'r.json: version',
+    )
+  })
+})
