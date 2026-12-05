@@ -1,7 +1,6 @@
 import type { FailureClass, UsageLimitReset } from './types.mts'
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
-export const USAGE_LIMIT_WHY = 'usage limit'
 const RESETS = /\bresets\s+(.+?)\s*$/iu
 const WHEN =
   /^(?:([a-z]{3})[a-z]*\s+(\d{1,2}),?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s+\(([^)]+)\)$/iu
@@ -109,10 +108,11 @@ export function resetOf(failure: FailureClass): { usageLimit?: UsageLimitReset }
  */
 export function allUsageLimited(ran: {
   failure?: string
-  skipped?: readonly { why: string }[]
+  skipped?: readonly { usageLimit?: true }[]
 }): boolean {
   return (
-    ran.failure === 'usage_limit' && (ran.skipped ?? []).every(({ why }) => why === USAGE_LIMIT_WHY)
+    ran.failure === 'usage_limit' &&
+    (ran.skipped ?? []).every((skipped) => skipped.usageLimit === true)
   )
 }
 

@@ -192,7 +192,7 @@ describe('runStep', () => {
         harness: 'claude',
         model: 'b',
         waitedMs: 0,
-        skipped: [{ harness: 'claude', model: 'a', why: 'usage limit' }],
+        skipped: [{ harness: 'claude', model: 'a', why: 'usage limit', usageLimit: true }],
       })
     })
 

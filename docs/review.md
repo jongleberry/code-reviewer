@@ -78,7 +78,7 @@ posting, so you can read the result first. `--tree` is a checkout at the pull re
 newest review already covers is declined unless `--force`), runs `prepare`, asks Haiku to pick
 rule skills for the changed files (the review stops there, with nothing posted, when that call fails
 twice or no rule skill is installed), builds the [pillar context](context.md#in-a-review) when it can, runs the pillars the plan chose (`--jobs` at a time, default 3,
-each retried once), runs the verifier, and writes:
+each retried once, unless every candidate hit a usage limit), runs the verifier, and writes:
 
 - `review.json`: the input `post` accepts, with a `reviewId` made once for this review (a random
   UUID, never derived from content) that `post` writes into every part so it does not post the same
@@ -100,7 +100,7 @@ each retried once), runs the verifier, and writes:
 The run prints one JSON line with the mode, verdict, finding counts, total cost, and file paths.
 Labels stay at processing. A `skip` plan closes the pull request through `skip` (a short skip
 review on the head, then the labels) and writes a short report. If anything fails after the claim, the claim is dropped without a requeue and the
-command exits 1. A pillar that fails twice is posted as skipped with a short reason. If every
+command exits 1. A pillar that fails twice (or once, when every candidate hit a usage limit) is posted as skipped with a short reason. If every
 pillar fails, the review fails closed instead of approving unchecked code.
 
 ## Reviewing without a claim

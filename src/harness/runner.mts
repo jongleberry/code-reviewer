@@ -4,11 +4,11 @@ import { harness as claude } from './claude.mts'
 import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
 import { HarnessRefusal } from './refusal.mts'
 import { harnessNamed } from './registry.mts'
+import { skippedCandidate, type SkippedCandidate } from './skipped.mts'
 import type { Candidate, Harness, HarnessResult, HarnessRun, UsageLimitReset } from './types.mts'
-import { USAGE_LIMIT_WHY, resetOf } from './usage-limit.mts'
+import { resetOf } from './usage-limit.mts'
 
-/** A configured candidate the step moved past, and the short reason it never answered. */
-export type SkippedCandidate = { harness: string; model: string; why: string }
+export type { SkippedCandidate }
 
 /** Which harness and model ran a step, and how long it waited out rate limits first. */
 export type StepRan = {
@@ -168,17 +168,7 @@ export async function runStep(
             error,
           )
         }
-        const why =
-          error instanceof HarnessRefusal
-            ? `refused (${error.message})`
-            : failure.kind === 'auth'
-              ? 'auth'
-              : failure.kind === 'usage_limit'
-                ? USAGE_LIMIT_WHY
-                : waits
-                  ? `${failure.kind === 'rate_limited' ? 'rate limit' : 'overload'} wait budget spent`
-                  : (kind as HarnessFailureKind)
-        skipped.push({ harness: candidate.harness, model: candidate.model, why })
+        skipped.push(skippedCandidate(candidate, error, failure, waits, kind))
         break
       }
     }
