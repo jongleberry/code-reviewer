@@ -4,6 +4,12 @@ Newest first. Every measured run and every change to what is measured gets an en
 
 ## 2026-12-05 (run, approval-check recall cases): Sonnet 0 of 27, Opus experiment 2 of 9
 
+**Why it matters.** These numbers are the record of why the live approval check was turned off on 2026-12-05 (`approvalCheck: false` for every owner),
+not a target to improve. The step's job is to return as targeted checks and a coverage pass (design in #349). The 9 cases are kept as pillar
+recall cases (see the entry below) and their `approvalCheck` blocks as input for `bench-approval-check` and the combined judging step designed in #349.
+
+**User:** 2026-12-05: the live approval check is turned off; these cases are kept as pillar cases.
+
 The owner approved a comparison on the 9 cases added below. Commit: head of PR #348 (`d6e86a1`), `refute.md` as in `skills/review/references`,
 rules staged, `--no-rules` not run. Sonnet reviewer, Opus judge: 3 attempts per case (the pilot plus two runs, each in its own `--out`).
 Opus reviewer (experiment arm, labeled, not recorded): 1 attempt per case, judged by Sonnet, because `bench-approval-check` refuses a judge
@@ -52,6 +58,11 @@ parse as a live review's do), and a failed judge rerun clears the attempt's old 
 Issue #334. On 2026-12-05 the owner moved the verifier and approval check from Opus to Sonnet on every repository ("assume Sonnet,
 write evals based on Sonnet, judge with Opus"; for cases Sonnet fails we may later check whether Opus does better). The approval
 check's only case was `no-mistakes-5011-a83ae79`, a negative (`unwanted`): its recall on Sonnet had never been measured.
+
+**What the cases are.** Pillar recall cases: each top-level `expected` is a real defect the pillars missed in the live review, and `bench` runs
+it as a positive for the pillar that owns it (correctness, rules or security). They have not been measured under the pillars yet. Each also carries an
+`approvalCheck` block, the review as it stood before the second look, kept as input for `bench-approval-check` and the combined judging step designed
+in #349. The live approval check was turned off on 2026-12-05 (see the entry above); the `bench-approval-check` rows are the record of why.
 
 **Cases added (9, all `kind: positive`, mined).** Each snapshots a real pull request head (`repo`, `baseSha`, `headSha`, the description as
 reviewed in `body`) where every pillar and the verifier left a review that derives Approve (nothing above medium) and the Opus approval

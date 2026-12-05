@@ -326,23 +326,27 @@ turned into a false `high` rustfmt finding; Sonnet, 2026-11-29): the false findi
 with the pre-#284 `refute.md` and in 0 of 10 (no rules) and 0 of 5 (with rules) with the current one, and nothing else was added, so it does not reproduce on
 Sonnet and cannot yet show #284 helping ([history](HISTORY.md)).
 
-Approval check recall (`bench-approval-check`, 9 mined cases, each a head where the pillars and verifier left a review that would
-Approve and the Opus approval check added a real `high` finding the author then fixed; 2026-12-05, prompts and cases of PR #348, rules
-staged). Sonnet (the bench default), Opus judge, 3 attempts per case (one `--out` each); the Opus reviewer is an experiment arm, 1 attempt
-per case, judged by Sonnet because `--judge` must differ from `--model` (a Sonnet judge, read again by hand), and is not a normal row.
+Approval check recall (`bench-approval-check`, 2026-12-05, cases and prompts of PR #348, rules staged). The 9 cases below are pillar recall
+cases: each top-level `expected` is a real defect the pillars missed live (a head where the pillars and verifier left a review that would
+Approve and the Opus approval check then added a real `high` finding the author fixed), and `bench` runs it as a positive for the pillar that
+owns it; they are **not measured yet** under the pillars. Each also carries an `approvalCheck` block, the review as it stood before the second look,
+kept as input for `bench-approval-check` and for the combined judging step designed in #349. The numbers here are the record of why the live
+approval check was turned off on 2026-12-05 (`approvalCheck: false`), not a target to improve. Sonnet (the bench default), Opus judge, 3 attempts per
+case (one `--out` each); the Opus reviewer is an experiment arm, 1 attempt per case, judged by Sonnet because `--judge` must differ from `--model`
+(a Sonnet judge, read again by hand), and is not a normal row.
 
-| Case                            | Sonnet added the expected finding | Opus (experiment) |
-| ------------------------------- | --------------------------------- | ----------------- |
-| `machines-287-09f3acc`          | 0 of 3                            | 0 of 1            |
-| `no-mistakes-4676-0541683`      | 0 of 3                            | 0 of 1            |
-| `no-mistakes-4711-f9a9598`      | 0 of 3                            | 0 of 1            |
-| `no-mistakes-5041-9dda960`      | 0 of 3                            | 0 of 1            |
-| `no-mistakes-5096-48b6ad2`      | 0 of 3                            | 0 of 1            |
-| `supervisor-182-a941507`        | 0 of 3                            | 1 of 1            |
-| `supervisor-218-7eace4e`        | 0 of 3                            | 0 of 1            |
-| `vouchington-infra-679-85c1737` | 0 of 3                            | 1 of 1            |
-| `vouchington-7027-c2ea1a0`      | 0 of 3                            | 0 of 1            |
-| Total                           | 0 of 27                           | 2 of 9            |
+| Case                            | Sonnet added the expected finding | Opus (experiment) | Pillar recall    |
+| ------------------------------- | --------------------------------- | ----------------- | ---------------- |
+| `machines-287-09f3acc`          | 0 of 3                            | 0 of 1            | not measured yet |
+| `no-mistakes-4676-0541683`      | 0 of 3                            | 0 of 1            | not measured yet |
+| `no-mistakes-4711-f9a9598`      | 0 of 3                            | 0 of 1            | not measured yet |
+| `no-mistakes-5041-9dda960`      | 0 of 3                            | 0 of 1            | not measured yet |
+| `no-mistakes-5096-48b6ad2`      | 0 of 3                            | 0 of 1            | not measured yet |
+| `supervisor-182-a941507`        | 0 of 3                            | 1 of 1            | not measured yet |
+| `supervisor-218-7eace4e`        | 0 of 3                            | 0 of 1            | not measured yet |
+| `vouchington-infra-679-85c1737` | 0 of 3                            | 1 of 1            | not measured yet |
+| `vouchington-7027-c2ea1a0`      | 0 of 3                            | 0 of 1            | not measured yet |
+| Total                           | 0 of 27                           | 2 of 9            | -                |
 
 Sonnet added no finding in 26 of 27 runs (one medium on `vouchington-7027`, an image-cache defect, not the expected username one) and
 the verdict stayed Approve in all 27; the Opus arm added a finding in 6 of 9 runs, 2 of them the expected one (Comment). Cost: Sonnet

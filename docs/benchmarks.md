@@ -432,7 +432,9 @@ A case with an `approvalCheck` field supplies the review so far: `pullRequestSum
 built-in pillar when absent) and `skipped`. A case whose review would not Approve is recorded as an error. The case states what
 the check is judged on in two ways. `unwanted` lists claims the check must not add (a negative case). The case's own `expected`
 claims are the findings the check must add (a positive case mined from a head where the check caught a real defect); at least one of
-the two is required. The command stages the case's snapshot (`--cache` reuses a clone cache), then calls the real
+the two is required. The 9 mined positive cases of 2026-12-05 are pillar recall cases first (`bench` runs each `expected` for the
+pillar that owns it); their `approvalCheck` block is kept as input for this command and for the combined judging step designed in #349. The live
+approval check was turned off on 2026-12-05, so the numbers this command gave on them are a record, not a target. The command stages the case's snapshot (`--cache` reuses a clone cache), then calls the real
 `applyApprovalCheck` with `approvalCheckInput` on `--model` (default `sonnet`). It stages the same rule sources as
 `bench-verifier` into `.review/rules` and limits plugins as it does (`--no-rules` is the control). The run
 directory has no upgrade files, and the check gets no selected-skill list, as in `review`, where no step hands the
