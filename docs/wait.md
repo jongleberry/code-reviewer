@@ -84,18 +84,25 @@ checks it again), and a failed replies run goes to `attention`.
 
 Once per UTC day for each `--owner`, `wait` runs [`outcomes --owner`](outcomes.md) and then `outcomes
 digest` (no model; clones from `CODE_REVIEWER_CLONE_ROOT`, else the compare API answers). It needs no
-setting: it only reads GitHub and writes files in the state directory. It starts as the wait starts and
-runs beside the poll, so it delays nothing; when the poll ends first, `wait` holds its line for the sweep
-up to 5 minutes (`SWEEP_GRACE_MS`), then goes on without it.
+setting: it only reads GitHub and writes files in the state directory. It runs to its end before the
+poll starts, before any event is read or the cursor is written, so a few minutes' delay at the start of
+the first wait of a day loses nothing: hook-harness replays events from the cursor. `outcomes` runs as
+a child process, and a deadline of 10 minutes for the whole sweep (`SWEEP_TIMEOUT_MS`) kills it, so
+nothing is left running to keep `wait` alive after it prints.
 
-The record is `outcomes-sweep-<owner>.json` in the state directory: `{day, attemptAt}`, the UTC day of
-the last success and the time of the last attempt. A sweep is due when `day` is before today and no
-attempt was made in the last hour (`SWEEP_RETRY_MS`). The attempt is recorded before the sweep starts,
-so a second `wait` does not start one beside it, and a failed or unfinished sweep is tried again an hour
-later, not on every poll. The day is recorded only after the sweep and the digest both succeeded. A
-failure is one line in `problems` (`outcomes sweep for <owner> failed: ...`, `outcomes digest failed:
-...`, or `outcomes sweep still running after Ns`) and never changes `outcome`, the exit code or the
-requests. [`doctor`](doctor.md) warns when an owner's last sweep is older than a day.
+Two kinds of record sit in the state directory. `outcomes-sweep-<owner>.json` is `{day, attemptAt}`: the
+UTC day of the owner's last success and the time of its last attempt. A sweep is due for an owner when
+`day` is before today and no attempt was made in the last hour (`SWEEP_RETRY_MS`); the attempt is
+recorded before the sweep starts, so a failed or stopped sweep is tried again an hour later, not on
+every poll. `outcomes-sweep.running` is one file for the whole directory: when the running sweep began,
+null when none is. A `wait` that finds it set (and younger than twice the deadline) skips the sweep, so
+waits for different owners do not sweep at once and rewrite `outcomes.jsonl` and `misses.jsonl` from
+separate snapshots. The check and the write are two steps, so two waits started in the same instant can
+still both pass, and a manual `outcomes` run is not covered. The day is recorded only after the sweep
+and the digest both succeeded. A failure is one line in `problems` (`outcomes sweep for <owner> failed:
+...`, `stopped after Ns`, or `outcomes digest or sweep record failed: ...`) and never changes
+`outcome`, the exit code or the requests. [`doctor`](doctor.md) warns when an owner's last sweep is
+older than a day.
 
 Only one `wait` should run per cursor name and set of owners. A `--ignore-sender` replaces the
 default list; this reviewer's own login is always ignored for comments, and for request label events too except the one a requeue record lets through (see above).

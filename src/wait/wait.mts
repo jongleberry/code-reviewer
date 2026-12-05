@@ -7,7 +7,7 @@ import type { TrustedAuthors } from '../review/trust.mts'
 import { emptyBatch, handleRequests, isRequestEvent, type Batch, type WaitIo } from './handle.mts'
 import { handleComments } from './handle-comments.mts'
 import { CursorRejected, type Harness } from './harness.mts'
-import { SWEEP_GRACE_MS, settleSweep, startSweep, type Sweep } from './sweep.mts'
+import { runSweep, type Sweep } from './sweep.mts'
 
 export type WaitOptions = {
   owners: string[]
@@ -17,8 +17,8 @@ export type WaitOptions = {
   timeoutSeconds: number
   cursorName: string
   own: TrustedAuthors
-  /** How long to hold the line for an unfinished daily sweep; `SWEEP_GRACE_MS` when unset. */
-  sweepGraceMs?: number
+  /** The sweep's deadline in milliseconds; `SWEEP_TIMEOUT_MS` when unset. */
+  sweepTimeoutMs?: number
 }
 
 /** What `wait` injects beyond `ReviewDeps`: the hook-harness poll and the GitHub reads. */
@@ -69,7 +69,7 @@ function line(batch: Batch, patch: Partial<WaitLine>): WaitLine {
 }
 
 /**
- * Starts the daily outcomes sweep when one is due (docs/wait.md), then polls hook-harness until something needs the session: a request label to review, a held or
+ * Runs the daily outcomes sweep when one is due (docs/wait.md), then polls hook-harness until something needs the session: a request label to review, a held or
  * failed `replies` run, a gap in the event history, a hook-harness outage, or the timeout. Events
  * that need nothing are dropped and the wait goes on. The cursor is kept in the state directory and
  * moves only after a batch is handled, so a crash replays it.
@@ -92,8 +92,7 @@ export async function wait(
     pending: new Map(),
   }
   /** The line to return; replies still waiting on an in-progress pull request are listed, not lost. */
-  const finish = async (patch: Partial<WaitLine>) => {
-    await settleSweep(sweeping, options.sweepGraceMs ?? SWEEP_GRACE_MS, batch.problems)
+  const finish = (patch: Partial<WaitLine>) => {
     for (const waiting of context.pending.values()) {
       batch.problems.push(
         `${waiting.pull.repo}#${waiting.pull.pr}: ${waiting.events} reply event(s) were still waiting for its in-progress label to clear`,
@@ -101,10 +100,10 @@ export async function wait(
     }
     return line(batch, patch)
   }
-  const sweeping =
-    run.sweep === undefined
-      ? undefined
-      : startSweep(options.owners, deps, run.sweep, batch.problems)
+  // Before any event is read or cursor written: events replay from the cursor, so the delay loses nothing.
+  if (run.sweep !== undefined) {
+    await runSweep(options.owners, deps, run.sweep, batch.problems, options.sweepTimeoutMs)
+  }
   const signal = AbortSignal.timeout(options.timeoutSeconds * 1000)
   let cursor = store.read(path)?.trim() || undefined
   const errors = new Map<string, number>()
@@ -120,7 +119,7 @@ export async function wait(
         const count = (errors.get(polled.owner) ?? 0) + 1
         errors.set(polled.owner, count)
         if (count >= MAX_TRANSIENT_ERRORS) {
-          return await finish({
+          return finish({
             outcome: 'error',
             exitCode: RUN_EXIT.failed,
             cursor: cursor ?? null,
@@ -132,7 +131,7 @@ export async function wait(
       errors.delete(polled.owner)
       if (polled.gap) {
         store.write(path, `${polled.cursor}\n`)
-        return await finish({
+        return finish({
           outcome: 'gap',
           exitCode: RUN_EXIT.posted,
           gap: true,
@@ -157,7 +156,7 @@ export async function wait(
       cursor = polled.cursor
       store.write(path, `${cursor}\n`)
       if (batch.requests.length > 0 || batch.attention.length > 0) {
-        return await finish({ outcome: 'work', exitCode: RUN_EXIT.posted, cursor })
+        return finish({ outcome: 'work', exitCode: RUN_EXIT.posted, cursor })
       }
     }
   } catch (error) {
@@ -169,5 +168,5 @@ export async function wait(
     }
     throw error
   }
-  return await finish({ cursor: cursor ?? null, timedOut: true })
+  return finish({ cursor: cursor ?? null, timedOut: true })
 }

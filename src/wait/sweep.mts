@@ -3,23 +3,31 @@ import { join } from 'node:path'
 import type { ReviewDeps } from '../cli/deps.mts'
 import { asRecord } from '../tracker/json.mts'
 
-/** Once a failed or unfinished sweep has been tried, the next try waits this long. */
+/** After a sweep was tried for an owner, the next try waits this long (a failure is not retried on every poll). */
 export const SWEEP_RETRY_MS = 60 * 60 * 1000
 
-/** After the poll ends, `wait` holds its line this long for a sweep still running; then it goes on without it. */
-export const SWEEP_GRACE_MS = 5 * 60 * 1000
+/** The whole sweep, every owner, is aborted after this long: its child processes are killed, never left running. */
+export const SWEEP_TIMEOUT_MS = 10 * 60 * 1000
 
-/** What `wait` injects for the daily outcomes sweep: `outcomes --owner` for one owner, then `outcomes digest`. */
+/** What `wait` injects for the daily outcomes sweep. */
 export type Sweep = {
-  owner(owner: string): Promise<void>
+  /** `outcomes --owner` for one owner, as a child process that `signal` kills. */
+  owner(owner: string, signal: AbortSignal): Promise<void>
+  /** `outcomes digest`: local, no network. */
   digest(): void
 }
 
-/** The sweep record of one owner: the UTC day of the last success and the time of the last attempt. */
+/** `outcomes-sweep-<owner>.json`: the UTC day of the owner's last success and the time of its last attempt. */
 export type SweepRecord = { day: string | null; attemptAt: string | null }
 
-/** `outcomes-sweep-<owner>.json` in the state directory; one file per owner, so concurrent waits never share one. */
 export const sweepFile = (dir: string, owner: string) => join(dir, `outcomes-sweep-${owner}.json`)
+
+/**
+ * One file for the whole state directory: when the sweep that is running began, null when none is.
+ * Every owner's sweep writes the same two shared files (`outcomes.jsonl`, `misses.jsonl`), so waits
+ * for different owners must not sweep at the same time.
+ */
+export const runningFile = (dir: string) => join(dir, 'outcomes-sweep.running')
 
 export function readSweepRecord(text: string | undefined): SweepRecord {
   try {
@@ -33,78 +41,72 @@ export function readSweepRecord(text: string | undefined): SweepRecord {
   }
 }
 
+/** Whether a sweep started under `startedAt` can still be running: it is killed at `SWEEP_TIMEOUT_MS`. */
+function isRunning(text: string | undefined, now: number): boolean {
+  try {
+    const startedAt = asRecord(JSON.parse(text ?? '')).startedAt
+    return typeof startedAt === 'string' && now - Date.parse(startedAt) < SWEEP_TIMEOUT_MS * 2
+  } catch {
+    return false
+  }
+}
+
 /**
- * Starts the sweep for every owner whose last success is before the current UTC day and that has not
- * been tried within `SWEEP_RETRY_MS`. The attempt is recorded first, so a second `wait`, or the next
- * poll after a failure, finds it and skips: one sweep at a time per owner, one try an hour. Never
- * rejects: a failure is pushed to `problems`. Resolves when the sweep is over; undefined when none is due.
+ * Runs the sweep to its end, before the poll reads anything, for every owner whose last success is
+ * before the current UTC day and that has not been tried within `SWEEP_RETRY_MS`. It is bounded by
+ * `timeoutMs`, which kills the child processes. It records the owner's attempt first, so a failure is
+ * not retried until an hour has passed, and holds `runningFile` so only one sweep runs per machine.
+ * Never rejects: a failure is pushed to `problems`.
  */
-export function startSweep(
+export async function runSweep(
   owners: readonly string[],
   deps: ReviewDeps,
   sweep: Sweep,
   problems: string[],
-): Promise<void> | undefined {
+  timeoutMs: number = SWEEP_TIMEOUT_MS,
+): Promise<void> {
   const store = deps.tracker()
   const now = store.now()
   const today = now.toISOString().slice(0, 10)
-  const due = owners.filter((owner) => {
-    const record = readSweepRecord(store.read(sweepFile(store.dir, owner)))
-    if (record.day !== null && record.day >= today) return false
-    const attempt = record.attemptAt === null ? Number.NaN : Date.parse(record.attemptAt)
-    return !(now.getTime() - attempt < SWEEP_RETRY_MS)
-  })
-  if (due.length === 0) return undefined
-  const previous = new Map(
-    due.map((owner) => [owner, readSweepRecord(store.read(sweepFile(store.dir, owner))).day]),
+  const records = new Map(
+    owners.map((owner) => [owner, readSweepRecord(store.read(sweepFile(store.dir, owner)))]),
   )
+  const due = owners.filter((owner) => {
+    const { day, attemptAt } = records.get(owner) as SweepRecord
+    if (day !== null && day >= today) return false
+    return !(now.getTime() - Date.parse(attemptAt ?? '') < SWEEP_RETRY_MS)
+  })
+  if (due.length === 0 || isRunning(store.read(runningFile(store.dir)), now.getTime())) return
   const save = (owner: string, day: string | null) =>
     store.write(
       sweepFile(store.dir, owner),
       `${JSON.stringify({ day, attemptAt: now.toISOString() })}\n`,
     )
-  return (async () => {
-    const swept: string[] = []
+  const signal = AbortSignal.timeout(timeoutMs)
+  store.write(runningFile(store.dir), `${JSON.stringify({ startedAt: now.toISOString() })}\n`)
+  const swept: string[] = []
+  try {
     for (const owner of due) {
       try {
-        save(owner, previous.get(owner) ?? null)
-        await sweep.owner(owner)
+        save(owner, (records.get(owner) as SweepRecord).day)
+        await sweep.owner(owner, signal)
         swept.push(owner)
       } catch (error) {
-        problems.push(`outcomes sweep for ${owner} failed: ${(error as Error).message}`)
+        problems.push(
+          signal.aborted
+            ? `outcomes sweep for ${owner} stopped after ${Math.round(timeoutMs / 1000)}s; it is retried in an hour`
+            : `outcomes sweep for ${owner} failed: ${(error as Error).message}`,
+        )
+        if (signal.aborted) break
       }
     }
-    if (swept.length === 0) return
-    try {
+    if (swept.length > 0) {
       sweep.digest()
-    } catch (error) {
-      problems.push(`outcomes digest failed: ${(error as Error).message}`)
-      return
-    }
-    try {
       for (const owner of swept) save(owner, today)
-    } catch (error) {
-      problems.push(`outcomes sweep record not saved: ${(error as Error).message}`)
     }
-  })()
-}
-
-/** Waits for a started sweep up to `graceMs`; a sweep still running then is reported and left behind. */
-export async function settleSweep(
-  running: Promise<void> | undefined,
-  graceMs: number,
-  problems: string[],
-): Promise<void> {
-  if (running === undefined) return
-  let timer: NodeJS.Timeout | undefined
-  const late = new Promise<'late'>((resolve) => {
-    timer = setTimeout(() => resolve('late'), graceMs)
-  })
-  const state = await Promise.race([running.then(() => 'done' as const), late])
-  clearTimeout(timer)
-  if (state === 'late') {
-    problems.push(
-      `outcomes sweep still running after ${Math.round(graceMs / 1000)}s; it is retried in an hour`,
-    )
+  } catch (error) {
+    problems.push(`outcomes digest or sweep record failed: ${(error as Error).message}`)
+  } finally {
+    store.write(runningFile(store.dir), `${JSON.stringify({ startedAt: null })}\n`)
   }
 }

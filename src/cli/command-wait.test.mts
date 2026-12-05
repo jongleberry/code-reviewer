@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -57,6 +57,20 @@ describe('the real GitHub reads', () => {
       { repo: ['acme/widgets'], pr: '4', post: 'auto' },
       fake.deps,
     )
+  })
+
+  it('sweeps an owner by running `outcomes --owner` as a child the signal kills, and writes the digest locally', async () => {
+    const fake = setup({ calls: [], stateDir: dir })
+    const sweep = createWaitRun(fake.deps).sweep!
+    const signal = new AbortController().signal
+    await sweep.owner('acme', signal)
+    expect(fake.deps.exec).toHaveBeenCalledWith(
+      process.execPath,
+      [expect.stringMatching(/bin[/\\]code-reviewer\.mts$/u), 'outcomes', '--owner', 'acme'],
+      { signal },
+    )
+    sweep.digest()
+    expect(readdirSync(dir).some((name) => /^outcomes-.*\.md$/u.test(name))).toBe(true)
   })
 
   it('asks for the pull request state and the comment author as the owner', async () => {

@@ -1,5 +1,7 @@
-import { digestCommand, outcomesCommand } from '../outcomes/command.mts'
-import { classifyFailure, isAppConfigFailure, runGit, splitRepo } from '../gh-cli/index.mts'
+import { fileURLToPath } from 'node:url'
+
+import { digestCommand } from '../outcomes/command.mts'
+import { classifyFailure, isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
 import { assertOwner, reviewSettings } from '../review/index.mts'
 import { resolveTrustedAuthors } from '../review/trust.mts'
 import { RUN_EXIT, type RunExit } from '../run/output.mts'
@@ -21,6 +23,8 @@ export type WaitValues = {
 export const DEFAULT_IGNORE_SENDERS = ['coderabbitai[bot]']
 const DEFAULT_TIMEOUT_SECONDS = 2 * 60 * 60
 const DEFAULT_CURSOR_NAME = 'review-loop'
+/** The CLI itself, run as a child by the daily sweep. */
+const CLI_ENTRY = fileURLToPath(new URL('../../bin/code-reviewer.mts', import.meta.url))
 
 /** `2h`, `30m`, `90s` or a bare number of seconds. */
 export function parseTimeout(text: string | undefined): number {
@@ -60,14 +64,10 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
     replies: ({ repo, pr }) => repliesLine({ repo: [repo], pr: String(pr), post: 'auto' }, deps),
     // The sweep reads GitHub and writes only the state directory, so it needs no setting: clones come
     // from CODE_REVIEWER_CLONE_ROOT when set, else the compare API answers.
+    // `outcomes` runs as a child process, so the sweep's deadline kills it and its own children.
     sweep: {
-      owner: async (owner) => {
-        const io = {
-          run: (name: string, repo: string) => deps.runner(name, repo),
-          git: runGit,
-          findClone: deps.findClone(undefined),
-        }
-        await outcomesCommand({ owner }, deps.tracker(), io)
+      owner: async (owner, signal) => {
+        await deps.exec(process.execPath, [CLI_ENTRY, 'outcomes', '--owner', owner], { signal })
       },
       digest: () => void digestCommand({}, deps.tracker()),
     },
