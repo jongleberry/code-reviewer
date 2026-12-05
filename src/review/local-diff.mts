@@ -170,16 +170,19 @@ export function pullReads(target: PullTarget, run: RunTextCommand, git: RunTextC
   const both = (tree: string) => {
     const known = reads.get(tree)
     if (known !== undefined) return known
-    const read = localPullRange(target, run, git, tree).then(async ({ baseSha, headSha }) => {
-      // One after the other: both fetch the same commits, and two concurrent fetches in one
-      // clone (beside other reviews' fetches) contend for its locks.
-      const diff = await localDiffBetween(git, tree, baseSha, headSha)
-      const files = await localFilesBetween(git, tree, baseSha, headSha)
-      return { baseSha, diff, files }
-    })
+    const attempt = () =>
+      localPullRange(target, run, git, tree).then(async ({ baseSha, headSha }) => {
+        // One after the other: both fetch the same commits, and two concurrent fetches in one
+        // clone (beside other reviews' fetches) contend for its locks.
+        const diff = await localDiffBetween(git, tree, baseSha, headSha)
+        const files = await localFilesBetween(git, tree, baseSha, headSha)
+        return { baseSha, diff, files }
+      })
+    // The first failure is often transient, so the read tries twice. Its outcome is kept either
+    // way: the diff, the file list and the base all see the same attempt, and a failure sends all
+    // three to GitHub together instead of letting a later retry mix local and GitHub reads.
+    const read = attempt().catch(attempt)
     reads.set(tree, read)
-    // A failed read is dropped, so the next call tries again instead of reusing the failure.
-    read.catch(() => reads.delete(tree))
     return read
   }
   return {

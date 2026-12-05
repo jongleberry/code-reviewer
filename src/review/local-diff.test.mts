@@ -206,6 +206,27 @@ describe('createGhPrepareIo base', () => {
     expect(await io.base('/tree')).toBe('ttt')
   })
 
+  it('reads the diff, the file list and the base from one retried local read', async () => {
+    const base = gitFake()
+    let fetches = 0
+    const flaky = vi.fn(async (args: readonly string[]) => {
+      if (args[2] === 'fetch' && args.includes('ttt') && fetches++ === 0) {
+        throw new Error('cannot lock ref')
+      }
+      return base(args)
+    })
+    const io = createGhPrepareIo(target, run, flaky, async () => undefined, undefined, '/nowhere')
+    const [diff, files, local] = await Promise.all([
+      io.diff('/tree'),
+      io.files('/tree'),
+      io.base('/tree'),
+    ])
+    expect(diff).toBe('LOCAL')
+    expect(files.map((file) => file.path)).not.toContain('remote.ts')
+    expect(local).toBe('ttt')
+    expect(io.localProblems?.()).toEqual([])
+  })
+
   it('falls back to GitHub for the diff and the file list together, with no local base', async () => {
     const failingDiff = vi.fn(async (args: readonly string[]) =>
       args[2] === 'diff' && args[3] === '--no-color'
