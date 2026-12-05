@@ -238,7 +238,7 @@ findings; pilots are in [HISTORY.md](HISTORY.md). Two cases were added by hand, 
 
 Fixture case `rules-log-bearer-token` (rules, added 2026-12-05): a debug log line serializes request headers that hold a bearer token; expects a `high`
 finding citing `no-mistakes-rules:security-rules`. One attempt each before and after the `rules.md` "Not in scope" rewording, Sonnet, Opus judge, `--select`:
-recall 100% both, so no difference; not a rate and the no-rules control was not run (see `HISTORY.md`).
+recall 100% both, so no difference; the no-rules control (1 attempt) missed it; not a rate (see `HISTORY.md`).
 
 Fixture cases (`synthetic.json`, rules and correctness pillars):
 

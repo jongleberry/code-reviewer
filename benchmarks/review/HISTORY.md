@@ -21,9 +21,12 @@ in `expectedSkills`.
 **Measured** (one attempt each, `bench --pillar rules --case rules-log-bearer-token --model sonnet --judge opus --select`, installed rule plugins as on
 2026-12-05, $0.17 each for the pillar run, judge not reported): before (old `rules.md`) recall 100%, 2.0 findings; after recall 100%, 2.0 findings (an earlier
 after run, with the example skill name in the sentence, 1.0 finding; the name was dropped because a test bars plugin names from a prompt with no rule plugins).
-Both arms caught it, so one attempt shows no difference: the old wording did not stop Sonnet from reporting the break, and the case does not fail the earlier prompt.
-It is not a rate. The no-rules control was not run, so the keep rule in `AGENTS.md` (a fixture stays only if the control misses it) is unchecked for this case;
-the new case is kept as a guard that the reworded scope does not drop a security rule. Total spend about $0.51 plus three Opus judge calls.
+Both arms caught it, so one attempt shows no difference: the old wording did not stop Sonnet from reporting the break, and the case does not fail the earlier
+prompt. It is not a rate. The no-rules control (`--no-rules`, 1 attempt, $0.08) missed it (recall 0%, the security-rules skill unavailable), so the keep rule in
+`AGENTS.md` holds for this case on one attempt. **Why no case shows the rewording as a failure of the earlier prompt:** the old wording is ambiguous, not wrong,
+and Sonnet read it in favor of the stated rule in 1 of 1 attempts; a case that fails it would need a prompt run many times, which the $3 cap did not allow. No unit
+test covers the sentence (it only changes what a model decides). The case is kept as a guard that the reworded scope does not drop a security rule. Total spend about
+$0.59 plus four Opus judge calls.
 
 - **Rows made non-comparable.** Every live-review mode and cost figure measured with a full review's verifier on Opus or with the approval check on. The
   `bench-verifier` default model is unchanged (Sonnet), so its rows stand. Rules-pillar rows over the whole of `synthetic.json` gain a case, so a
