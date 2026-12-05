@@ -681,6 +681,18 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
               "passed": 2,
               "total": 2,
               "verdict": { "passed": 1, "total": 1 }
+            },
+            "<next --out as given>": {
+              "attempts": 1,
+              "passed": 2,
+              "total": 2,
+              "verdict": { "passed": 1, "total": 1 }
+            },
+            "<last --out as given>": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 2,
+              "verdict": { "passed": 1, "total": 1 }
             }
           }
         }
