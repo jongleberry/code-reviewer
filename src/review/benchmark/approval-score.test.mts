@@ -73,6 +73,13 @@ describe('tallyCase with an expected claim', () => {
     expect(tallyCase('c', [attempt({}, [], [true])], 2)).toMatchObject({ found: 0, ungraded: 1 })
   })
 
+  it('leaves a grade saved before expected claims were judged ungraded, not a crash', () => {
+    const old: Attempt = attempt({}, [false])
+    if ('error' in old || old.graded === undefined) throw new Error('fixture')
+    delete old.graded.found
+    expect(tallyCase('c', [old], 1)).toMatchObject({ found: 0, ungraded: 1 })
+  })
+
   it('counts nothing as found for a case that expects no claim', () => {
     expect(tallyCase('c', [attempt({}, [], [])], 0).found).toBe(0)
   })
