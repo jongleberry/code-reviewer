@@ -132,12 +132,12 @@ that overrides it. Start it again after each exit, with no cursor to pass.
 - `attention`: a `replies` run (an author's reply in a thread this reviewer started) that was held
   (10) or failed (12, 13), with its `reason`, `attention` and `applyCommand`. Flag it to the human,
   and do not apply a held result yourself. Applied and no-op runs are only counted in `handled`:
-  `wait` already ran `replies --post auto` for them, so do not run it again, and say nothing about them.
+  `wait` already ran `replies --post auto` for them, so do not run it again, and say nothing about them unless `attention` carries a failed write.
 - `gap: true`: run `queue` to sweep what was missed, skipping `held` entries, except a `held` entry whose head moved since the hold: run `run` directly (unforced) once, as in Step 1.
 - `outcome: "error"`: exit 12 is a configuration problem, such as no hook-harness login or a refused token (tell
   the human `error`); exit 13 is a hook-harness outage, five failed polls in a row for one owner: use a
   fallback below until it is healthy again.
-- `timedOut`: nothing to do and nothing to say; start it again.
+- `timedOut`: check `problems` for an outcomes sweep failure that keeps recurring (see Daily digest), say nothing for the timeout itself, and start it again.
 
 `problems` lists reads that failed; a request listed with one is still returned, and `run` checks it
 again. Your own label changes never reach you, except the one request label a `run` or `abort --requeue` recorded on purpose (a requeue record in the state directory, used once and valid for `REQUEUE_RECORD_MAX_AGE_MS`); a request `run` parked for a usage limit comes back in `requests` once its `parkedUntil` has passed; CodeRabbit replies never reach you.
@@ -198,7 +198,7 @@ one win. It exits:
 - 11 `noop`: nothing to do; `reason` says why. Take no action and say nothing.
 - 12 `error`: a precondition failed (a missing plugin, a settings problem, no auth, a bad flag).
   Stop dispatching and tell the human `reason`.
-- 13 `error`: the run failed and released its claim. Retry once at most, without comment; when the retry fails too, tell the human `reason`. When
+- 13 `error`: the run failed and released its claim. Retry once at most, without comment; when the retry does not post (it fails, or exits 11 `noop` because the finished review is still unposted), tell the human `reason` and the pull request link. When
   `reason` says the review may or may not have posted, do not retry: tell the human to look at the
   pull request first. When `usageLimit` is not null (a harness's usage limit), the request is already
   parked until `parkedUntil` (the reset plus a margin, or 60 minutes when the CLI printed no reset, which
