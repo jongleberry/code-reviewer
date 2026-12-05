@@ -135,7 +135,8 @@ describe('wait: the daily outcomes sweep', () => {
     expect(out.outcome).toBe('work')
     expect(out.requests).toHaveLength(1)
     expect(out.problems).toEqual(['outcomes sweep for acme failed: rate limited'])
-    expect(failing.digest).not.toHaveBeenCalled()
+    // The owner may have stored results before it failed, so the digest is still written.
+    expect(failing.digest).toHaveBeenCalledOnce()
     expect(record().day).toBeNull()
     expect(running().startedAt).toBeNull()
 

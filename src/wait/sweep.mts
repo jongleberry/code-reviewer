@@ -126,12 +126,11 @@ export async function runSweep(
         if (signal.aborted) break
       }
     }
-    if (swept.length > 0) {
-      sweep.digest()
-      // The day the sweep finished: one that ran across midnight is recorded on the new day.
-      const finished = store.now().toISOString().slice(0, 10)
-      for (const owner of swept) save(owner, finished)
-    }
+    // An owner that failed may have stored results first, and the digest is local: it is always written.
+    sweep.digest()
+    // The day the sweep finished: one that ran across midnight is recorded on the new day.
+    const finished = store.now().toISOString().slice(0, 10)
+    for (const owner of swept) save(owner, finished)
   } catch (error) {
     problems.push(`outcomes digest or sweep record failed: ${(error as Error).message}`)
   }
