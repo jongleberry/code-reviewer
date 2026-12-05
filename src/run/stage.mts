@@ -6,7 +6,7 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { HeadMovedError, throwIfMoved } from '../review/head-moved.mts'
 import { resolveRun } from '../review/index.mts'
 import { changeFacts, runFacts } from './facts.mts'
-import { holdAtCeiling } from './ceiling-hold.mts'
+import { holdAtCeiling, holdDiffTooLarge } from './ceiling-hold.mts'
 import { failedLine, reviewFields } from './stage-fields.mts'
 import { release, postText, worthALook, writeExplain } from './finish.mts'
 import { decide, recordHeld } from './decide.mts'
@@ -176,6 +176,7 @@ export async function reviewStage(stage: Stage): Promise<RunLine> {
     return runLine('noop', RUN_EXIT.noop, { ...base, reason: summary.reason as string })
   }
   if (!ok && summary.costCeilingReached === true) return holdAtCeiling(pull, deps, base, summary)
+  if (!ok && summary.diffTooLarge === true) return holdDiffTooLarge(pull, deps, base, summary)
   if (!ok) return failedLine(base, summary)
   if (summary.review === null) {
     // A skip plan already posted its skip review and closed the labels.

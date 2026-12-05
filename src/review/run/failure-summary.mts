@@ -1,3 +1,4 @@
+import { DiffUnavailableError } from '../diff-unavailable.mts'
 import { HeadMovedError } from '../head-moved.mts'
 import { CostCeilingReached } from '../step-watch.mts'
 import { message, type ReviewSteps } from './review-support.mts'
@@ -21,6 +22,7 @@ export async function failureSummary(
     summary.costCeilingReached = true
     summary.costUsd = error.spentUsd
   }
+  if (error instanceof DiffUnavailableError && error.tooLarge) summary.diffTooLarge = true
   try {
     await steps?.abort(message(error))
   } catch (abortError) {

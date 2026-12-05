@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { localDiffBetween, localPullRange, parseNumstat } from './local-diff.mts'
+import { DiffUnavailableError } from './diff-unavailable.mts'
 import { createGhPrepareIo } from './prepare-io.mts'
 
 const target = { repo: 'o/r', pr: 7 }
@@ -66,6 +67,111 @@ describe('createGhPrepareIo diff', () => {
     const git = vi.fn(async () => Promise.reject(new Error('no such commit')))
     const broken = createGhPrepareIo(target, run, git, async () => undefined, undefined, '/nowhere')
     expect(await broken.diff('/tree')).toBe('REMOTE')
+    expect(broken.localProblems?.()).toEqual([
+      "the local diff failed twice, so GitHub's was used: no such commit",
+    ])
+  })
+
+  it('retries a failed local diff once, then reads it without asking GitHub or noting a problem', async () => {
+    const base = gitFake()
+    let fetches = 0
+    const flaky = vi.fn(async (args: readonly string[]) => {
+      // The first fetch of the commits fails, as under a lock held by another review.
+      if (args[2] === 'fetch' && args.includes('ttt') && fetches++ === 0) {
+        throw new Error('cannot lock ref')
+      }
+      return base(args)
+    })
+    const run = vi.fn(async (args: readonly string[]) =>
+      args[1] === 'diff'
+        ? Promise.reject(new Error('HTTP 406: maximum number of files (300)'))
+        : '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}',
+    )
+    const io = createGhPrepareIo(target, run, flaky, async () => undefined, undefined, '/nowhere')
+    expect(await io.diff('/tree')).toBe('LOCAL')
+    expect(run).not.toHaveBeenCalledWith(expect.arrayContaining(['diff']))
+    expect(io.localProblems?.()).toEqual([])
+  })
+
+  it('notes a failed local file list when GitHub gives it instead', async () => {
+    const git = vi.fn(async () => Promise.reject(new Error('no such commit')))
+    const run = async (args: readonly string[]) =>
+      args[0] === 'api'
+        ? '[{"filename":"remote.ts","additions":1,"deletions":0}]'
+        : '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}'
+    const io = createGhPrepareIo(target, run, git, async () => undefined, undefined, '/nowhere')
+    expect(await io.files('/tree')).toEqual([{ path: 'remote.ts', lines: 1 }])
+    expect(io.localProblems?.()).toEqual([
+      "the local file list failed, so GitHub's was used: no such commit",
+    ])
+  })
+
+  it('reads a pull request above 300 files from the local diff when GitHub refuses it', async () => {
+    const tooLarge = new Error(
+      'could not find pull request diff: HTTP 406: maximum number of files (300)',
+    )
+    const refusing = vi.fn(async (args: readonly string[]) =>
+      args[1] === 'diff'
+        ? Promise.reject(tooLarge)
+        : '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}',
+    )
+    const io = createGhPrepareIo(
+      target,
+      refusing,
+      gitFake(),
+      async () => undefined,
+      undefined,
+      '/nowhere',
+    )
+    expect(await io.diff('/tree')).toBe('LOCAL')
+    expect(refusing).not.toHaveBeenCalledWith(expect.arrayContaining(['diff']))
+    expect(io.localProblems?.()).toEqual([])
+  })
+
+  it('says why both reads failed, and that a size refusal is not retryable', async () => {
+    const git = vi.fn(async () => Promise.reject(new Error('fatal: cannot lock ref')))
+    const refusing = async (args: readonly string[]) =>
+      args[1] === 'diff'
+        ? Promise.reject(
+            new Error('HTTP 406: Sorry, the diff exceeded the maximum number of files (300)'),
+          )
+        : '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}'
+    const io = createGhPrepareIo(
+      target,
+      refusing,
+      git,
+      async () => undefined,
+      undefined,
+      '/nowhere',
+    )
+    const error = await io.diff('/tree').catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(DiffUnavailableError)
+    expect(error).toMatchObject({ tooLarge: true })
+    expect((error as Error).message).toContain('fatal: cannot lock ref')
+    expect((error as Error).message).toContain('maximum number of files (300)')
+  })
+
+  it('names rejections that are not errors', async () => {
+    const git = vi.fn(async () => Promise.reject('plain git failure'))
+    const failing = async (args: readonly string[]) =>
+      args[1] === 'diff'
+        ? Promise.reject('plain api failure')
+        : '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}'
+    const io = createGhPrepareIo(target, failing, git, async () => undefined, undefined, '/nowhere')
+    const error = await io.diff('/tree').catch((caught: unknown) => caught)
+    expect(error).toMatchObject({ tooLarge: false })
+    expect((error as Error).message).toContain('plain git failure')
+    expect((error as Error).message).toContain('plain api failure')
+  })
+
+  it('does not call a failure of GitHub too large when it was something else', async () => {
+    const git = vi.fn(async () => Promise.reject(new Error('no such commit')))
+    const failing = async (args: readonly string[]) =>
+      args[1] === 'diff'
+        ? Promise.reject(new Error('HTTP 502'))
+        : '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}'
+    const io = createGhPrepareIo(target, failing, git, async () => undefined, undefined, '/nowhere')
+    await expect(io.diff('/tree')).rejects.toMatchObject({ tooLarge: false })
   })
 })
 
@@ -98,6 +204,27 @@ describe('createGhPrepareIo base', () => {
       '/nowhere',
     )
     expect(await io.base('/tree')).toBe('ttt')
+  })
+
+  it('reads the diff, the file list and the base from one retried local read', async () => {
+    const base = gitFake()
+    let fetches = 0
+    const flaky = vi.fn(async (args: readonly string[]) => {
+      if (args[2] === 'fetch' && args.includes('ttt') && fetches++ === 0) {
+        throw new Error('cannot lock ref')
+      }
+      return base(args)
+    })
+    const io = createGhPrepareIo(target, run, flaky, async () => undefined, undefined, '/nowhere')
+    const [diff, files, local] = await Promise.all([
+      io.diff('/tree'),
+      io.files('/tree'),
+      io.base('/tree'),
+    ])
+    expect(diff).toBe('LOCAL')
+    expect(files.map((file) => file.path)).not.toContain('remote.ts')
+    expect(local).toBe('ttt')
+    expect(io.localProblems?.()).toEqual([])
   })
 
   it('falls back to GitHub for the diff and the file list together, with no local base', async () => {
@@ -143,6 +270,53 @@ describe('createGhPrepareIo memberDiff', () => {
     expect(await io.memberDiff(member, 'bbb', '/tree')).toBe('API')
     expect(await io.memberDiff(member, 'bbb')).toBe('API')
     expect(run).toHaveBeenCalledWith(['pr', 'diff', '9', '-R', 'o/r', '--color', 'never'])
+  })
+
+  it('names the local and the GitHub failure of a member diff and of a compare diff', async () => {
+    const run = vi.fn(async () => Promise.reject(new Error('HTTP 406 PullRequest.diff too_large')))
+    const failing = vi.fn(async () => Promise.reject(new Error('no such commit')))
+    const io = createGhPrepareIo(target, run, failing, async () => undefined, undefined, '/nowhere')
+    for (const read of [
+      () => io.memberDiff(member, 'bbb', '/tree'),
+      () => io.compareDiff('bbb', 'hhh', '/tree'),
+    ]) {
+      const error = await read().catch((caught: unknown) => caught)
+      expect(error).toBeInstanceOf(DiffUnavailableError)
+      expect(error).toMatchObject({ tooLarge: true })
+      expect((error as Error).message).toContain('no such commit')
+    }
+  })
+
+  it('retries a compare diff once before asking GitHub', async () => {
+    const run = vi.fn(async (_args: readonly string[]) => 'API')
+    const base = gitFake()
+    let fetches = 0
+    const flaky = vi.fn(async (args: readonly string[]) => {
+      if (args[2] === 'fetch' && fetches++ === 0) throw new Error('cannot lock ref')
+      return base(args)
+    })
+    const io = createGhPrepareIo(target, run, flaky, async () => undefined, undefined, '/nowhere')
+    expect(await io.compareDiff('bbb', 'hhh', '/tree')).toBe('LOCAL')
+    expect(run).not.toHaveBeenCalled()
+    expect(io.localProblems?.()).toEqual([])
+  })
+
+  it('notes no GitHub fallback when GitHub failed too', async () => {
+    const run = vi.fn(async () => Promise.reject(new Error('HTTP 502')))
+    const failing = vi.fn(async () => Promise.reject(new Error('no such commit')))
+    const io = createGhPrepareIo(target, run, failing, async () => undefined, undefined, '/nowhere')
+    await expect(io.memberDiff(member, 'bbb', '/tree')).rejects.toBeInstanceOf(DiffUnavailableError)
+    expect(io.localProblems?.()).toEqual([])
+  })
+
+  it('notes the local failure of a compare diff that GitHub then gave', async () => {
+    const run = vi.fn(async (_args: readonly string[]) => 'API')
+    const failing = vi.fn(async () => Promise.reject(new Error('no such commit')))
+    const io = createGhPrepareIo(target, run, failing, async () => undefined, undefined, '/nowhere')
+    expect(await io.compareDiff('bbb', 'hhh', '/tree')).toBe('API')
+    expect(io.localProblems?.()).toEqual([
+      "the local diff failed twice, so GitHub's was used: no such commit",
+    ])
   })
 
   it('rejects when GitHub refuses a diff above 300 files and there is no local diff', async () => {

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { diffOr } from './diff-unavailable.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import { readStackFile } from './stack-file.mts'
 import { prepareStack } from './stack-prepare.mts'
@@ -28,6 +29,20 @@ function io(
     stackInput: vi.fn(async () => ({ pr, pulls, defaultBranch: 'main' })),
     memberDiff: vi.fn(memberDiff),
   } as unknown as PrepareIo & { memberDiff: ReturnType<typeof vi.fn> }
+}
+
+/** What `diffOr` throws when real `execFile` errors, `Command failed: <argv>` then stderr, fail both reads. */
+async function unavailable() {
+  const local = new Error('Command failed: git -C /tree diff mmm sha3\nfatal: bad object sha3\n')
+  const api = new Error(
+    'Command failed: gh pr diff 9 -R o/r --color never\ncould not find pull request diff: HTTP 406: Sorry, the diff exceeded the maximum number of files (300)\n',
+  )
+  const error = await diffOr(
+    () => Promise.reject(local),
+    () => Promise.reject(api),
+    new Set(),
+  ).catch((caught: unknown) => caught)
+  return error as Error
 }
 
 let out: string
@@ -95,6 +110,20 @@ describe('prepareStack', () => {
     expect(problem).toBeUndefined()
     expect(stack?.members[2]?.diffSkipped).toBe('the diff could not be read: boom')
     expect(stack?.members[3]?.diff).toBeDefined()
+  })
+
+  it('keeps both reasons of a member diff that neither git nor GitHub could read', async () => {
+    const { stack } = await prepareStack(
+      io(2, STACK, async () => {
+        throw await unavailable()
+      }),
+      out,
+      writeFileSync,
+    )
+    // The first line is all `diffSkipped` keeps, so it must name both failures.
+    expect(stack?.members[2]?.diffSkipped).toBe(
+      "the diff could not be read: The pull request is above the 300 files GitHub will diff, and the local diff failed (fatal: bad object sha3) and GitHub's diff failed (could not find pull request diff: HTTP 406: Sorry, the diff exceeded the maximum number of files (300)).",
+    )
   })
 
   it('returns a problem and no stack when the open pull requests cannot be listed', async () => {

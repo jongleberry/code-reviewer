@@ -1,4 +1,5 @@
 import type { RunTextCommand } from '../gh-cli/index.mts'
+import { diffOr, twice } from './diff-unavailable.mts'
 import type { PullTarget } from './target.mts'
 import type { ChangedFile } from './triggers.mts'
 
@@ -21,22 +22,18 @@ export async function localDiffBetween(
 
 /**
  * The diff of `headSha` against `baseSha` from local git in `tree` when there is one, else from
- * `api`, which also stands in when git cannot fetch or compare the commits.
+ * `api`, which stands in when git cannot fetch or compare the commits twice running; that failure
+ * is noted in `problems` and named in the error when `api` fails too.
  */
 export async function localOrApiDiff(
   git: RunTextCommand,
   tree: string | undefined,
   [baseSha, headSha]: [string, string],
   api: () => Promise<string>,
+  problems: Set<string>,
 ): Promise<string> {
-  if (tree !== undefined) {
-    try {
-      return await localDiffBetween(git, tree, baseSha, headSha)
-    } catch {
-      // The commits cannot be fetched or compared locally; the API is the fallback.
-    }
-  }
-  return api()
+  if (tree === undefined) return api()
+  return diffOr(() => twice(() => localDiffBetween(git, tree, baseSha, headSha)), api, problems)
 }
 
 /**
@@ -173,13 +170,18 @@ export function pullReads(target: PullTarget, run: RunTextCommand, git: RunTextC
   const both = (tree: string) => {
     const known = reads.get(tree)
     if (known !== undefined) return known
-    const read = localPullRange(target, run, git, tree).then(async ({ baseSha, headSha }) => {
-      const [diff, files] = await Promise.all([
-        localDiffBetween(git, tree, baseSha, headSha),
-        localFilesBetween(git, tree, baseSha, headSha),
-      ])
-      return { baseSha, diff, files }
-    })
+    const attempt = () =>
+      localPullRange(target, run, git, tree).then(async ({ baseSha, headSha }) => {
+        // One after the other: both fetch the same commits, and two concurrent fetches in one
+        // clone (beside other reviews' fetches) contend for its locks.
+        const diff = await localDiffBetween(git, tree, baseSha, headSha)
+        const files = await localFilesBetween(git, tree, baseSha, headSha)
+        return { baseSha, diff, files }
+      })
+    // The first failure is often transient, so the read tries twice. Its outcome is kept either
+    // way: the diff, the file list and the base all see the same attempt, and a failure sends all
+    // three to GitHub together instead of letting a later retry mix local and GitHub reads.
+    const read = twice(attempt)
     reads.set(tree, read)
     return read
   }

@@ -83,6 +83,16 @@ describe('runCommand when the cost ceiling stops the review', () => {
     expect(vi.mocked(reviewCommand)).toHaveBeenCalledTimes(2)
   })
 
+  it("holds a pull request whose diff is above GitHub's 300 files instead of failing it", async () => {
+    const error =
+      'The pull request is above the 300 files GitHub will diff, and the local diff failed (x).'
+    const fake = setup(root, {}, { ok: false, error, diffTooLarge: true })
+    const { code, line } = await run(fake)
+    expect(code).toBe(10)
+    expect(line).toMatchObject({ outcome: 'held', held: ['diff-too-large'], reason: error })
+    expect(fake.labels).toEqual(['final-review:held'])
+  })
+
   it('is still an ordinary failure for a review that failed for another reason', async () => {
     const fake = setup(root, {}, { ok: false, error: 'every pillar failed' })
     const { code, line } = await run(fake)
