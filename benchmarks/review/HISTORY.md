@@ -92,7 +92,7 @@ pillars in these runs (`--select` only loads them on `rules`).
   `untraced-name-passes` names local aliases as a shape that "do[es] not fail the claim", so it would not have caught this and is not the owner.
 - **#4711 no-mistakes (target, new).** A matcher whose accepted inputs, after the code's own filter, are inputs that cannot occur in running code (here:
   `static_path` keeps only relative literals while the new regexes match calls that need an absolute URL). No existing target fits (`undecided-input-passes`
-  is about inputs the analysis leaves undecided, not inputs it cannot receive). Draft in the issue comment.
+  is about inputs the analysis leaves undecided, not inputs it cannot receive). The draft is in the [#350 comment](https://github.com/jongleberry/code-reviewer/issues/350#issuecomment-7447281203).
 - **#5041 no-mistakes (target, new).** A new gate over a set of files fails on a missing data record: for each kind of file the include pattern admits, the
   data source can produce the record the gate needs (here, `cargo llvm-cov` writes none for a file with no functions). No existing target fits.
 - **#5096 no-mistakes (learning).** Specific to one analyzer: opaque appends vanish from the joined statement in `fragments/joined.rs`, so a whole-row use inside
