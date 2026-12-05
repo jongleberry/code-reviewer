@@ -474,6 +474,8 @@ changes 16 of the same files); piloted 3 of 3 (see `HISTORY.md`).
 
 Mined case `vouchington-6656-12fe22b` in `cases.json` (positive, correctness; the first commit of vouchington #6656, which fixed the optional cursor in `processTopicMergeAliasPage` and left `snapshotTopicMergeAliases` in the same flow unfixed) declares `target: "sibling-keeps-old-shape"` (expected `does_not_hold`; 1 of 1). Its `body` is the description as it read at that head (recovered from the pull request's edit history).
 
+Three more mined cases declare a target focus entry (2026-12-05, one attempt each, `bench-focus`, Sonnet, all `does_not_hold` as expected, 1 of 1 each; the pillar pilot above missed each, 0 of 1): `no-mistakes-4711-f9a9598` (`matcher-input-can-occur`), `no-mistakes-5041-9dda960` (`gate-scope-has-data`) and `supervisor-218-7eace4e` (`restriction-dropped-in-one-pass`). A quiet check on an existing clean fixture held for two of the three targets and not for `gate-scope-has-data` (see `HISTORY.md`); pilots, not rates, and each target was drafted from its own case.
+
 Mined case `vouchington-6282` in `cases.json` also declares a target focus entry
 (`target: "unneeded-concurrency-guard"`, expected `does_not_hold`); piloted only (2 of 3). `no-mistakes-3963` and
 `no-mistakes-3963-f282a5d` declare `target: "untraced-name-passes"` (expected `does_not_hold`; 3 of 3

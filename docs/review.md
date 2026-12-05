@@ -289,6 +289,12 @@ old, broken shape next to the fix (same directory, imports and importers). An in
 finding when the title or description says the fix covers that shape or class, and an FYI marked pre-existing
 otherwise.
 
+Three more targets apply to a change of one kind each: `matcher-input-can-occur` (a new detector or matcher: each pattern
+it accepts still matches an input that can occur in running code once its own filter has run), `gate-scope-has-data` (a
+new or widened check over a set of files: each kind of file the include pattern admits has the data the check needs, or is
+excluded or handled) and `restriction-dropped-in-one-pass` (a rule skipped or shadowed in one path: the pass that still
+enforces does not become more permissive without it).
+
 ## Findings: premise and prevention
 
 A reviewer may challenge whether a change should exist in this form (it solves the wrong problem,
