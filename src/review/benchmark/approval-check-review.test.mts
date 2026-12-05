@@ -22,6 +22,7 @@ describe('parseStartingReview', () => {
       line: 4,
       startLine: 2,
       side: 'LEFT',
+      preExisting: true,
       fix: 'f',
       suggestion: 's',
       prevent: 'p',
@@ -55,6 +56,11 @@ describe('parseStartingReview', () => {
     ['a finding without a title', { findings: [{ ...FINDING, title: '' }] }, 'title must be a non'],
     ['a text field that is not text', { findings: [{ ...FINDING, fix: 4 }] }, 'fix must be a non'],
     ['a line that is not positive', { findings: [{ ...FINDING, line: 0 }] }, 'line must be a pos'],
+    [
+      'a preExisting flag that is not true',
+      { findings: [{ ...FINDING, preExisting: false }] },
+      'preExisting must be true',
+    ],
     ['an unknown side', { findings: [{ ...FINDING, side: 'UP' }] }, 'side must be LEFT or RIGHT'],
     [
       'a dropped entry that is not an object',

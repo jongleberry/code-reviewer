@@ -45,6 +45,10 @@ function parseFinding(raw: unknown, at: string): Finding {
       fail(at, `${field} must be a positive integer`)
     finding[field] = value as number
   }
+  if (raw.preExisting !== undefined) {
+    if (raw.preExisting !== true) fail(at, 'preExisting must be true when set')
+    finding.preExisting = true
+  }
   if (raw.side !== undefined) {
     if (raw.side !== 'LEFT' && raw.side !== 'RIGHT') fail(at, 'side must be LEFT or RIGHT')
     finding.side = raw.side

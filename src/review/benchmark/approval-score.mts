@@ -57,7 +57,9 @@ export function tallyCase(
     tally.findings += check.findings.length
     tally.questions += check.questions.length
     tally.verdicts[check.verdictAfter] = (tally.verdicts[check.verdictAfter] ?? 0) + 1
-    if (attempt.graded === undefined) tally.ungraded += 1
+    // A grade made for another number of expected claims is stale: the case was edited after it.
+    if (attempt.graded === undefined || attempt.graded.found.length !== expecting)
+      tally.ungraded += 1
     else {
       if (attempt.graded.raised.some(Boolean)) tally.unwanted += 1
       if (expecting > 0 && attempt.graded.found.every(Boolean)) tally.found += 1

@@ -60,16 +60,21 @@ describe('tallyCase with an expected claim', () => {
   const attempts: Array<Attempt | null> = [
     attempt({}, [], [true]),
     attempt({ findings: [FINDING] }, [], [false]),
-    attempt({ findings: [FINDING] }, [], [true, false]),
+    attempt({ findings: [FINDING] }, [], [true, true]),
     attempt({}),
+    attempt({}, [], [true]),
   ]
 
   it('counts a judged attempt as found only when every expected claim is raised', () => {
-    expect(tallyCase('c', attempts, 2)).toMatchObject({ found: 1, expecting: 2, ungraded: 1 })
+    expect(tallyCase('c', attempts, 1)).toMatchObject({ found: 2, expecting: 1, ungraded: 2 })
+  })
+
+  it('leaves a grade made for a different number of expected claims ungraded, not found', () => {
+    expect(tallyCase('c', [attempt({}, [], [true])], 2)).toMatchObject({ found: 0, ungraded: 1 })
   })
 
   it('counts nothing as found for a case that expects no claim', () => {
-    expect(tallyCase('c', attempts, 0).found).toBe(0)
+    expect(tallyCase('c', [attempt({}, [], [])], 0).found).toBe(0)
   })
 })
 

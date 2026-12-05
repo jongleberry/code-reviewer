@@ -30,7 +30,8 @@ in the case. The raw dropped findings of the other heads are not saved in the ru
 `expected`) and `summary.json` tallies `found`. The judge matches the defect, not the severity. `unwanted` is now optional when the case
 expects a claim. The starting review is no longer always empty: `approvalCheck` takes `findings`, `dropped`, `ran` and `skipped`, and a case
 whose review would not Approve (a finding above medium) is recorded as an error. A saved attempt written before this change lacks
-`graded.found`; re-run it rather than `--score-only`.
+`graded.found`, and a grade made for another number of expected claims than the case now has; `--score-only` counts either as not graded
+(a changed claim text with the same count is only caught by a re-run).
 
 **Pilot.** Commit: this change, Sonnet approval check with rules, Opus judge, 1 attempt per case, no rules control. The check added the
 expected finding in 0 of 9 and added no finding in any of the 9 runs; every note says it read the files and found nothing to add. Cost
