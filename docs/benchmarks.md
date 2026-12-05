@@ -504,6 +504,15 @@ prose rather than its findings. Unlike the two fix-text checks, a model decides 
 `mustNot` is claimed. The grade is stored under `graded.summary`, and `summary.md` reports "Summary claims met: N of M cases",
 apart from recall.
 
+A case may declare `expectedVerdict`: one verdict name as `post` writes it (`Approve`, `Request Changes` or `Comment`), or a
+non-empty array of distinct names of which any one is accepted. A value outside those names is a parse error naming the case and
+the key. It states what a person would conclude from the review: `"Request Changes"` means it must block. The scorer calls
+`deriveVerdict`, the function `post` and `render` use, on the final findings and questions, so a pre-existing finding is ignored
+and a question or a high finding gives `Comment`; a hold is not derived from findings and is not modeled. `bench` derives it from
+the one pillar's findings (no questions), and `bench-verifier` from the verifier output's findings and questions, which is closer
+to the real verdict (the approval check is not run). Each reports "Verdict as expected: N of M" in `summary.md` and a `verdict`
+object in `summary.json`, apart from recall; a case without the field adds nothing.
+
 The verifier may add findings of its own, with an empty `sources` array. A correct addition is a
 win, so findings are graded on whether they are right rather than counted:
 

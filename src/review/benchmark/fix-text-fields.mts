@@ -1,4 +1,5 @@
 import type { Finding } from '../finding.mts'
+import { parseExpectedVerdict, type ExpectedVerdictField } from './expected-verdict.mts'
 import { parseExpectedSummary, type ExpectedSummary } from './expected-summary.mts'
 import {
   gradeForbiddenFix,
@@ -14,7 +15,7 @@ import {
 } from './required-fix-text.mts'
 
 /** A case's text checks on the verifier's output; the fix checks are graded by code, `expectedSummary` by the judge. */
-export type FixTextFields = {
+export type FixTextFields = ExpectedVerdictField & {
   /** Literal strings no final finding's `fix` or `suggestion` may contain. */
   forbiddenFixText?: string[]
   /** Literal strings of which at least one must appear in a final finding's `fix`, `suggestion` or `prevent`. */
@@ -30,6 +31,7 @@ export function parseFixTextFields(raw: Record<string, unknown>, where: string):
     ...(forbiddenFixText === undefined ? {} : { forbiddenFixText }),
     ...(requiredFixText === undefined ? {} : { requiredFixText }),
     ...parseExpectedSummary(raw.expectedSummary, where),
+    ...parseExpectedVerdict(raw.expectedVerdict, where),
   }
 }
 

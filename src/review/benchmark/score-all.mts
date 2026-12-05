@@ -20,6 +20,7 @@ import { grantedOnlyPath, onlyPathNote } from './only-path-option.mts'
 import { grantedShell, shellNote } from './shell-option.mts'
 import { grantedRounds, roundsNote } from './rounds.mts'
 import { renderCostTable } from './usage-summary.mts'
+import { verdictLines } from './expected-verdict.mts'
 
 export type Options = {
   /** Set by `--excerpts`; scoring reads the arm from each saved result. */
@@ -181,6 +182,7 @@ export function scoreAll(
     ...rounded.map(roundsNote),
     `Matching: ${matching}.${armed ? ` Excerpts: ${armLabel(report)}.` : ''}`,
     renderSummaryTable(report.map((entry) => entry.summary)),
+    ...verdictLines(report.map((entry) => entry.summary)),
     'Cost (runs with recorded usage):',
     renderCostTable(report.map((entry) => entry.summary)),
     ...renderArms(report.map((entry) => ({ pillar: entry.summary.pillar, arm: entry.arm }))),
