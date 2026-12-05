@@ -81,7 +81,9 @@ claude plugin install code-reviewer@ratchet-stack
 
 The plugin puts `code-reviewer` on the session's `PATH` and needs only
 Node 24, so the standing reviewer session runs from any directory; see
-[`skills/review-loop/SKILL.md`](skills/review-loop/SKILL.md).
+[`skills/review-loop/SKILL.md`](skills/review-loop/SKILL.md). The session is quiet: it writes to
+the person only for a held review, a flag or question, or a failure it could not recover from, and
+not for a review that posted cleanly.
 
 A checkout is for developing the reviewer and running benchmarks:
 
