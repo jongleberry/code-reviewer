@@ -2,6 +2,109 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (run, approval-check recall cases): Sonnet 0 of 27, Opus experiment 2 of 9
+
+**Why it matters.** These numbers are the record of why the live approval check was turned off on 2026-12-05 (`approvalCheck: false` for every owner),
+not a target to improve. The step's job is to return as targeted checks and a coverage pass (design in #349). The 9 cases are kept as pillar
+recall cases (see the entry below) and their `approvalCheck` blocks as input for `bench-approval-check` and the combined judging step designed in #349.
+
+**User:** 2026-12-05: the live approval check is turned off; these cases are kept as pillar cases.
+
+The owner approved a comparison on the 9 cases added below. Commit: head of PR #348 (`d6e86a1`), `refute.md` as in `skills/review/references`,
+rules staged, `--no-rules` not run. Sonnet reviewer, Opus judge: 3 attempts per case (the pilot plus two runs, each in its own `--out`).
+Opus reviewer (experiment arm, labeled, not recorded): 1 attempt per case, judged by Sonnet, because `bench-approval-check` refuses a judge
+equal to the model under test; the two hits and the seven misses were read by hand and agree with the judge.
+
+| Case                            | Sonnet n of 3 | Opus n of 1 | Opus added instead                                            |
+| ------------------------------- | ------------- | ----------- | ------------------------------------------------------------- |
+| `machines-287-09f3acc`          | 0             | 0           | low: duplicate check in a test can never fail                 |
+| `no-mistakes-4676-0541683`      | 0             | 0           | low: `unanalyzable` fires with no `interactiveComponents`     |
+| `no-mistakes-4711-f9a9598`      | 0             | 0           | nothing                                                       |
+| `no-mistakes-5041-9dda960`      | 0             | 0           | medium: the job uses the artifact action the repo moved off   |
+| `no-mistakes-5096-48b6ad2`      | 0             | 0           | nothing                                                       |
+| `supervisor-182-a941507`        | 0             | 1           | the expected high (Comment)                                   |
+| `supervisor-218-7eace4e`        | 0             | 0           | nothing                                                       |
+| `vouchington-infra-679-85c1737` | 0             | 1           | the expected high (Comment)                                   |
+| `vouchington-7027-c2ea1a0`      | 0             | 0           | medium: a new image can be cached as missing for up to 1 hour |
+
+**Cost.** Sonnet: $1.05 (pilot), $1.14, $1.13, about $0.12 a run (2 to 22 turns). Opus reviewer: $6.67 for 9 runs, about $0.74 each (13 to 55
+turns). The judge is not reported (no call when the check adds nothing; 1 Opus call on the one Sonnet run that added a finding, 9 Sonnet-judge
+calls on the Opus arm). One earlier launch of the second Sonnet run omitted `--case`, started the #5011 case and one more, and died when `/tmp` ran out of inodes
+(about $0.25 spent, output deleted; the runs above are from a clean relaunch with `--out` under the worktree). Total new spend about $9.2 plus judges.
+
+**What it showed.** Sonnet added the expected finding in 0 of 27 runs and added a finding at all in 1 (a medium on `vouchington-7027` for a different image-cache
+defect, not matched). The run notes say what each read; the check does not save its reads, so these come from the notes. On the misses Sonnet read
+the file that holds the defect more often than not: `safe-commands.json` (#287), `http_clients.rs` (#4711, noting that `static_path` rejects
+absolute URLs, the cause of the defect, without drawing the conclusion), `fragments/joined.rs` (#5096), `src/policy/shadow.ts` (#218, concluding a
+shadowed rule "cannot cause a merge"), `publish-static.yml` (#679, checking the guard's logic and not the job's Node setup). On the others it read next
+to the defect: `module-binding.js` (#4676, the defect is in `playwright-assertion-timeout-cap.js`), `check-coverage-patch.sh` and `ci.yml`
+(#5041, the defect is in the coverage scope of `.github/coverage-patch.yml`), `policy-classify-answer.ts` (#182, never `SKILL.md` where the
+shell command is), the cache read path and `UPDATE communities` writers (#7027, the defect is in the username-change and deletion path). Opus hit #182 by
+stating that the security pillar had not run and reading the new skill flow itself (`SKILL.md`, which no Sonnet note mentions), and hit #679 by
+checking every job that runs the new guard for a Node setup step, a sweep the Sonnet runs did not make; Sonnet read the same file. Opus used 13 to 55 turns; the four
+Opus misses with a finding report different defects than the expected ones (and #4711, #5096, #218 nothing).
+
+**Not shown.** A rate (3 attempts, one per Opus case). Selection bias: each case is a head where the Opus check caught the defect, so the live Opus arm is
+9 of 9 on them by construction, and this rerun (2 of 9) is also not independent of that selection. Any effect of `refute.md` wording: all rows use one prompt.
+A `--no-rules` control was not run.
+
+**Code after review, no score change.** The starting-review parser now reuses `parseFinding`, `parseSkipped` and `list` of `finding.mts` (a case's findings
+parse as a live review's do), and a failed judge rerun clears the attempt's old grade, so it counts as not graded.
+
+- **Rows made non-comparable.** None: no case, grader or prompt changed since the entry below. The Opus arm is an experiment and not recorded in `results.json`.
+
+## 2026-12-05 (cases and grader added, pilot): approval-check recall cases mined from real catches
+
+Issue #334. On 2026-12-05 the owner moved the verifier and approval check from Opus to Sonnet on every repository ("assume Sonnet,
+write evals based on Sonnet, judge with Opus"; for cases Sonnet fails we may later check whether Opus does better). The approval
+check's only case was `no-mistakes-5011-a83ae79`, a negative (`unwanted`): its recall on Sonnet had never been measured.
+
+**What the cases are.** Pillar recall cases: each top-level `expected` is a real defect the pillars missed in the live review, and `bench` runs
+it as a positive for the pillar that owns it (correctness, rules or security). They have not been measured under the pillars yet. Each also carries an
+`approvalCheck` block, the review as it stood before the second look, kept as input for `bench-approval-check` and the combined judging step designed
+in #349. The live approval check was turned off on 2026-12-05 (see the entry above); the `bench-approval-check` rows are the record of why.
+
+**Cases added (9, all `kind: positive`, mined).** Each snapshots a real pull request head (`repo`, `baseSha`, `headSha`, the description as
+reviewed in `body`) where every pillar and the verifier left a review that derives Approve (nothing above medium) and the Opus approval
+check (`approvalCheck.model` `opus`, `refute.md` before the Sonnet move) added a `high` finding. The case's `expected` is that finding's
+title and body verbatim, with its pillar, path and lines; `approvalCheck` holds the review as the verifier left it
+(`pullRequestSummary`, `summary`, the verified `findings`, the pillars that `ran`, `skipped`, and `dropped` findings with the verifier's reason
+where the raw finding is recoverable: `machines-287-09f3acc` and `supervisor-182-a941507`). Sources: jonathanong/machines#287,
+jongleberry/no-mistakes#4676, #4711, #5041, #5096, jongleberry/supervisor#182, #218, vouchington/vouchington-infra#679, vouchington/vouchington#7027.
+Each finding was checked as real: the bot's thread was resolved and the author replied it was fixed (a commit named in the reply), or a
+later commit changed the code. Private repositories are referenced by SHA only; findings quote the reviewer's own text, no fixture
+copies code.
+
+**Dropped.** `no-mistakes-4745-3ff11a1e0a4a` (the known false rustfmt finding, already the negative case). `no-mistakes-4850-74931afcce60`
+(subprocess tests filter on `napi_api::`): the pull request has no review thread, so nothing shows the finding was acted on. The
+approval check also added a question on #4711, and a second high on #4711 (`Net::HTTP.get(URI(...))`) came from another source: neither is
+in the case. The raw dropped findings of the other heads are not saved in the run directory (their indices point past the pillar files), so their
+`dropped` list is empty and the check sees slightly less than a live one did on #4711 and #7027.
+
+**Grader change.** `bench-approval-check` now also judges the case's own `expected` claims with the same `judgeFindings` call, per attempt, with
+`--judge`, and reports it apart from the unwanted-claim result: the summary gains "Added the expected finding" (`-` for a case with no
+`expected`) and `summary.json` tallies `found`. The judge matches the defect, not the severity. `unwanted` is now optional when the case
+expects a claim. The starting review is no longer always empty: `approvalCheck` takes `findings`, `dropped`, `ran` and `skipped`, and a case
+whose review would not Approve (a finding above medium) is recorded as an error. A saved attempt written before this change lacks
+`graded.found`, and a grade made for another number of expected claims than the case now has; `--score-only` counts either as not graded
+(a changed claim text with the same count is only caught by a re-run).
+
+**Pilot.** Commit: this change, Sonnet approval check with rules, Opus judge, 1 attempt per case, no rules control. The check added the
+expected finding in 0 of 9 and added no finding in any of the 9 runs; every note says it read the files and found nothing to add. Cost
+$1.05 for the 9 Sonnet runs ($0.09 to $0.14 each, 2 to 9 turns). The judge made no call on these runs (nothing to judge). To check the grader
+on a hit, the Opus finding from the original run was planted into the saved attempt for `machines-287-09f3acc` and `supervisor-218-7eace4e`:
+the judge matched both as found (2 Opus judge calls, cost not reported). No 3-attempt measurement and no Opus approval-check run were
+made; the Opus rows to compare are the original runs the cases come from (each added its finding once, selected because it did).
+
+**Not measured.** A rate: one attempt per case cannot separate a model that misses from one that finds it 1 in 3. Selection bias: each case
+is a head where the live Opus check caught the defect, so Opus recall on them is 1 of 1 by construction, and a fair comparison needs the same
+cases on Opus. The pillars' recall of these defects: a positive case also runs in `bench` on its expected pillar, where it measures a defect
+the pillars missed, so a pillar total taken over the whole of `cases.json` is not comparable with earlier totals.
+
+- **Rows made non-comparable.** Any `bench` or `bench-verifier` total over the whole of `cases.json` (9 cases added; no per-case row
+  changes). Every `bench-approval-check` row from before: the table has a new column, and `no-mistakes-5011-a83ae79` is unchanged (its
+  starting review is the same and `expected` is empty).
+
 ## 2026-12-05 (run line change, no run): a usage limit parks the request until the reset
 
 Issue #330: `run` gains `parkedUntil` (an ISO time or null) and, when a usage limit stops a review or is already known, parks the

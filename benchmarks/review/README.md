@@ -326,6 +326,36 @@ turned into a false `high` rustfmt finding; Sonnet, 2026-11-29): the false findi
 with the pre-#284 `refute.md` and in 0 of 10 (no rules) and 0 of 5 (with rules) with the current one, and nothing else was added, so it does not reproduce on
 Sonnet and cannot yet show #284 helping ([history](HISTORY.md)).
 
+Approval check recall (`bench-approval-check`, 2026-12-05, cases and prompts of PR #348, rules staged). The 9 cases below are pillar recall
+cases: each top-level `expected` is a real defect the pillars missed live (a head where the pillars and verifier left a review that would
+Approve and the Opus approval check then added a real `high` finding the author fixed), and `bench` runs it as a positive for the pillar that
+owns it; they are **not measured yet** under the pillars. Each also carries an `approvalCheck` block, the review as it stood before the second look,
+kept as input for `bench-approval-check` and for the combined judging step designed in #349. The numbers here are the record of why the live
+approval check was turned off on 2026-12-05 (`approvalCheck: false`), not a target to improve. Sonnet (the bench default), Opus judge, 3 attempts per
+case (one `--out` each); the Opus reviewer is an experiment arm, 1 attempt per case, judged by Sonnet because `--judge` must differ from `--model`
+(a Sonnet judge, read again by hand), and is not a normal row.
+
+| Case                            | Sonnet added the expected finding | Opus (experiment) | Pillar recall    |
+| ------------------------------- | --------------------------------- | ----------------- | ---------------- |
+| `machines-287-09f3acc`          | 0 of 3                            | 0 of 1            | not measured yet |
+| `no-mistakes-4676-0541683`      | 0 of 3                            | 0 of 1            | not measured yet |
+| `no-mistakes-4711-f9a9598`      | 0 of 3                            | 0 of 1            | not measured yet |
+| `no-mistakes-5041-9dda960`      | 0 of 3                            | 0 of 1            | not measured yet |
+| `no-mistakes-5096-48b6ad2`      | 0 of 3                            | 0 of 1            | not measured yet |
+| `supervisor-182-a941507`        | 0 of 3                            | 1 of 1            | not measured yet |
+| `supervisor-218-7eace4e`        | 0 of 3                            | 0 of 1            | not measured yet |
+| `vouchington-infra-679-85c1737` | 0 of 3                            | 1 of 1            | not measured yet |
+| `vouchington-7027-c2ea1a0`      | 0 of 3                            | 0 of 1            | not measured yet |
+| Total                           | 0 of 27                           | 2 of 9            | -                |
+
+Sonnet added no finding in 26 of 27 runs (one medium on `vouchington-7027`, an image-cache defect, not the expected username one) and
+the verdict stayed Approve in all 27; the Opus arm added a finding in 6 of 9 runs, 2 of them the expected one (Comment). Cost: Sonnet
+$1.05 + $1.14 + $1.13 for 27 runs (about $0.12 each); Opus $6.67 for 9 (about $0.74 each, 13 to 55 turns against 2 to 22 for Sonnet).
+Judge cost is not reported. Selection bias: every case is a head where the live Opus check caught the defect, so Opus is 9 of 9 on them by
+construction and a rerun is not independent of that choice; 2 of 9 at one attempt is not a rate. Three Sonnet attempts at 0 of 3 say
+Sonnet is not finding these often (a 1-in-3 chance per attempt would miss all three about 30% of the time), not that it never does.
+The original Opus runs used a different `refute.md` and an earlier model version; see [history](HISTORY.md).
+
 The fixture row is the 28 fixture cases that have pillar findings from the rules and correctness runs (labels
 judged by Opus, other high or blocking findings checked by Opus); the mined row is stale.
 

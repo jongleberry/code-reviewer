@@ -1,6 +1,5 @@
 import { join } from 'node:path'
 
-import { PILLARS } from '../pillar-name.mts'
 import { resolveModelPlan } from '../models.mts'
 import { applyApprovalCheck, type ApprovalCheck } from '../run/approval-check.mts'
 import { approvalCheckInput } from '../run/approval-check-prompt.mts'
@@ -33,15 +32,15 @@ const NO_USAGE = {
   byModel: {},
 }
 
-/** The verifier's output for a review with nothing in it: what the check is shown to refute. */
-function cleanReview(start: ApprovalCheckCase): ReviewVerifierOutput {
+/** The verifier's output for the review the case starts from: what the check is shown to refute. */
+function startingReview(start: ApprovalCheckCase): ReviewVerifierOutput {
   return {
     pullRequestSummary: start.pullRequestSummary,
     summary: start.summary,
-    findings: [],
+    findings: start.findings,
     questions: [],
     sources: [],
-    dropped: new Map(),
+    dropped: new Map(start.dropped.map(({ reason }, index) => [index, reason])),
     fixedThreadIds: [],
     dependencies: [],
     skills: [],
@@ -49,9 +48,9 @@ function cleanReview(start: ApprovalCheckCase): ReviewVerifierOutput {
   }
 }
 
-/** Every pillar ran and returned nothing. */
-const quietPillars = (): PillarResult[] =>
-  PILLARS.map((pillar) => ({
+/** The pillars the case says ran, each shown with no findings of its own (the review lists them). */
+const pillarResults = (start: ApprovalCheckCase): PillarResult[] =>
+  start.ran.map((pillar) => ({
     pillar,
     model: '',
     skills: [],
@@ -100,12 +99,15 @@ export async function runApprovalCheck(
     input: approvalCheckInput(
       run.references,
       { out, sinceSha: null, hasRules: run.hasRules },
-      cleanReview(start),
-      quietPillars(),
-      [],
-      [],
+      startingReview(start),
+      pillarResults(start),
+      start.dropped.map(({ finding }) => finding),
+      start.skipped,
     ),
   })
-  // A review with no findings, questions or skipped pillars always derives Approve, so the check ran.
-  return check as ApprovalCheck
+  if (check === undefined)
+    throw new Error(
+      'The case review would not Approve (a finding above medium), so the check did not run.',
+    )
+  return check
 }

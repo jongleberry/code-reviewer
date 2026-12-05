@@ -8,7 +8,7 @@ import { runApprovalCheck, stageRunFiles } from './approval-run.mts'
 import type { ApprovalCheckCase } from './approval-check-case.mts'
 import { rawPath, readAttempt, summarize } from './approval-files.mts'
 import type { Attempt } from './approval-score.mts'
-import { parseEvalCases, type EvalCase } from './cases.mts'
+import { parseEvalCases, type EvalCase, type ExpectedFinding } from './cases.mts'
 import { caseRevision } from './fixture.mts'
 import { judgeFindings } from './judge.mts'
 import { benchPlugins } from './plugin-settings.mts'
@@ -101,28 +101,26 @@ async function gradeCase(
     const path = rawPath(options, item, attempt)
     const saved = readAttempt(path, deps)
     if (saved === null || 'error' in saved || saved.check.outcome === 'failed') return
-    const key = hash({
-      unwanted: item.approvalCheck.unwanted,
-      findings: saved.check.findings,
-      judge: options.judge,
-    })
+    const { unwanted } = item.approvalCheck
+    const { findings } = saved.check
+    const key = hash({ unwanted, expected: item.expected, findings, judge: options.judge })
     if (saved.graded?.inputs === key) return
     deps.log(`judge ${item.id} ${attempt}/${options.attempts}`)
-    try {
-      const assignment = await judgeFindings(
-        item.approvalCheck.unwanted,
-        saved.check.findings,
-        options.judge,
-        deps.exec,
-        plugins.noPlugins,
+    const judge = async (claims: ExpectedFinding[]): Promise<boolean[]> =>
+      (await judgeFindings(claims, findings, options.judge, deps.exec, plugins.noPlugins)).map(
+        (match) => match !== null,
       )
+    try {
       const graded = {
         judge: options.judge,
         inputs: key,
-        raised: assignment.map((found) => found !== null),
+        raised: await judge(unwanted),
+        found: await judge(item.expected),
       }
       deps.writeFile(path, `${JSON.stringify({ ...saved, graded }, null, 2)}\n`)
     } catch (error) {
+      // The old grade was made for other claims or findings: leave the attempt ungraded, not stale.
+      deps.writeFile(path, `${JSON.stringify({ ...saved, graded: undefined }, null, 2)}\n`)
       deps.log(`judge ${item.id} ${attempt} failed: ${describeStepFailure(error).message}`)
     }
   })

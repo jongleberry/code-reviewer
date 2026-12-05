@@ -21,7 +21,7 @@ export function summarize(cases: readonly EvalCase[], options: Saved, deps: Benc
       readAttempt(rawPath(options, item, at + 1), deps),
     )
     all.push(...attempts)
-    return tallyCase(item.id, attempts)
+    return tallyCase(item.id, attempts, item.expected.length)
   })
   const text = renderApprovalSummary(tallies, options.model, all)
   deps.writeFile(join(options.out, 'summary.json'), `${JSON.stringify({ tallies }, null, 2)}\n`)

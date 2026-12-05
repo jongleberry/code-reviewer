@@ -42,7 +42,7 @@ type CaseBase = FocusFields &
     answerable?: AnswerableCase[]
     /** The earlier review a follow-up case judges; a fixture case only, with a `reviewed/` tree. */
     followUp?: FollowUpCase
-    /** The review `bench-approval-check` starts from and the findings the check must not add. */
+    /** The review `bench-approval-check` starts from; the check must add `expected` and none of `unwanted`. */
     approvalCheck?: ApprovalCheckCase
   }
 
@@ -167,7 +167,7 @@ function evalCase(
     ...parseSelectionTargets(raw.expectedTargets, raw.unwantedTargets, where, targetNames),
     ...parseAnswerable(raw.answerable, where),
     ...followUp,
-    ...parseApprovalCheckCase(raw.approvalCheck, where),
+    ...parseApprovalCheckCase(raw.approvalCheck, where, parsed.length),
     ...parseFocusFields(raw, where, targets),
     ...parseReviewedAt(raw.reviewedAt, where),
     title: str(raw, 'title', where),
