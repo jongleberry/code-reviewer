@@ -63,6 +63,16 @@ changed.
 
 - **Rows made non-comparable.** None: no benchmark reads `wait` output.
 
+## 2026-12-04 (contract change, no run): the `run` line gains `usageLimit`, and a usage limit is a harness failure kind
+
+A Claude result with `api_error: "usage_limit_reached"` is now its own failure kind, `usage_limit` (it was a `rate_limited` 429): a step
+moves to the next candidate at once instead of waiting out its budget, and the failure is one line (`claude usage limit reached; resets
+Dec 4, 11pm (America/Los_Angeles)`). The `run` line gains `usageLimit: {harness, resetText, resetsAt} | null` and `harness-failures.jsonl`
+gains the kind `usage_limit` (see `docs/run.md`, "When a usage limit stops the review"). No prompt, schema read by a model, case or
+grader changed, so no benchmark row is made non-comparable. A benchmark call on Claude that hits the limit now fails at once instead of
+after its wait budget. The unit tests in `src/harness/usage-limit.test.mts`, `src/harness/runner.test.mts`,
+`src/review/run/select-skills.test.mts` and `src/run/usage-limit.test.mts` cover it.
+
 ## 2026-12-03 (prompt change, cases added, not run): `irreversible` follows the data and its environment
 
 jonathanong/machines#309 held four times on an `irreversible` flag because `clean-machine --apply` drops local `nm_test_*` test

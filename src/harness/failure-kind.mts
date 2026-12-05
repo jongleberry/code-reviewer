@@ -5,7 +5,7 @@ import type { FailureClass } from './types.mts'
 
 /**
  * Why a step failed when the cause is the harness and not the review: the call timed out, a rate
- * limit or overload outlived the retry budget, the CLI rejected a flag, it exited without a
+ * limit or overload outlived the retry budget, a usage limit was reached, the CLI rejected a flag, it exited without a
  * result, or it printed no JSON. Failures that carry an answer from the model (a turn limit, a
  * refusal of capabilities) and credential problems have none.
  */
@@ -13,6 +13,7 @@ export const HARNESS_FAILURE_KINDS = [
   'timeout',
   'rate_limited',
   'overloaded',
+  'usage_limit',
   'unsupported_flag',
   'crash',
   'unparseable',
@@ -30,7 +31,13 @@ export function harnessFailureKind(
   error: unknown,
   failure: FailureClass,
 ): HarnessFailureKind | undefined {
-  if (failure.kind === 'rate_limited' || failure.kind === 'overloaded') return failure.kind
+  if (
+    failure.kind === 'rate_limited' ||
+    failure.kind === 'overloaded' ||
+    failure.kind === 'usage_limit'
+  ) {
+    return failure.kind
+  }
   if (failure.kind === 'auth' || error instanceof HarnessRefusal) return undefined
   if (!(error instanceof ExecError)) return 'unparseable'
   if ((error.cause as { killed?: unknown } | undefined)?.killed === true) return 'timeout'

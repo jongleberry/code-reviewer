@@ -5,6 +5,7 @@ import { vi } from 'vitest'
 
 import { reviewCommand } from '../cli/command-review.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
+import { FAILED_STEPS_FILE } from '../tracker/failures.mts'
 import { recordReview } from '../tracker/record.mts'
 import { runCommand, type RunEnv, type RunValues } from './command.mts'
 import { HEAD, fakeDeps, type FakeOptions } from './fake-deps.mts'
@@ -23,6 +24,8 @@ export type Review = {
   ceilingCostUsd?: number
   /** `review` could not read a diff above GitHub's 300-file limit; with `ok: false`. */
   diffTooLarge?: boolean
+  /** The failed steps `review` saved beside its files before it stopped; with `ok: false`. */
+  failedSteps?: unknown[]
   /** What `review` reports of its second check on an approval. */
   approvalCheck?: 'upheld' | 'changed' | 'failed'
 }
@@ -49,6 +52,9 @@ function fakeReview(deps: ReviewDeps, review: Review = {}) {
         error: review.error,
         ...ceiling,
         ...(review.diffTooLarge === true ? { diffTooLarge: true } : {}),
+      }
+      if (review.failedSteps !== undefined) {
+        writeFileSync(join(out, FAILED_STEPS_FILE), JSON.stringify(review.failedSteps))
       }
       if (review.ceilingCostUsd !== undefined) {
         // The real review has written `context.json` by the time a step is stopped.

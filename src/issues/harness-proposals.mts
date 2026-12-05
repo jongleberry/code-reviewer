@@ -7,7 +7,11 @@ import { markerOf, type IssueProposal } from './proposals.mts'
 /** A harness needs at least this many failed steps of one kind before it is proposed. */
 export const HARNESS_MIN_FAILURES = 3
 
-const MEANING: Record<HarnessFailureKind, string> = {
+/** A usage limit is the account's allowance, not something the adapter can fix, so it is never proposed. */
+type Proposed = Exclude<HarnessFailureKind, 'usage_limit'>
+const PROPOSED = HARNESS_FAILURE_KINDS.filter((kind): kind is Proposed => kind !== 'usage_limit')
+
+const MEANING: Record<Proposed, string> = {
   timeout: 'timed out',
   rate_limited: 'kept hitting a rate limit past the retry budget',
   overloaded: 'kept hitting overload past the retry budget',
@@ -16,7 +20,7 @@ const MEANING: Record<HarnessFailureKind, string> = {
   unparseable: 'printed output with no parseable JSON result',
 }
 
-const ADVICE: Record<HarnessFailureKind, string> = {
+const ADVICE: Record<Proposed, string> = {
   timeout: "check the adapter's timeout handling and whether the harness hangs.",
   rate_limited: 'check how the adapter classifies and waits out this harness rate limit.',
   overloaded: 'check how the adapter classifies and waits out this harness overload.',
@@ -43,7 +47,7 @@ const stepName = (step: string) =>
 export function harnessProposals(failures: readonly HarnessFailureRow[]): IssueProposal[] {
   const harnesses = [...new Set(failures.map((row) => row.harness))].sort()
   return harnesses.flatMap((harness) =>
-    HARNESS_FAILURE_KINDS.flatMap((kind) => {
+    PROPOSED.flatMap((kind) => {
       const rows = failures.filter((row) => row.harness === harness && row.kind === kind)
       if (rows.length < HARNESS_MIN_FAILURES) return []
       const key = `harness:${harness}:${kind}`

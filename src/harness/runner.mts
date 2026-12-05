@@ -4,10 +4,11 @@ import { harness as claude } from './claude.mts'
 import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
 import { HarnessRefusal } from './refusal.mts'
 import { harnessNamed } from './registry.mts'
-import type { Candidate, Harness, HarnessResult, HarnessRun } from './types.mts'
+import { skippedCandidate, type SkippedCandidate } from './skipped.mts'
+import type { Candidate, Harness, HarnessResult, HarnessRun, UsageLimitReset } from './types.mts'
+import { resetOf } from './usage-limit.mts'
 
-/** A configured candidate the step moved past, and the short reason it never answered. */
-export type SkippedCandidate = { harness: string; model: string; why: string }
+export type { SkippedCandidate }
 
 /** Which harness and model ran a step, and how long it waited out rate limits first. */
 export type StepRan = {
@@ -16,8 +17,9 @@ export type StepRan = {
   waitedMs: number
   /** Candidates tried before this one, in order; omitted when the first candidate ran. */
   skipped?: SkippedCandidate[]
-  /** Set only on a failed step whose failure is the harness's. */
+  /** Set only on a failed step whose failure is the harness's; `usageLimit` then says when it resets. */
   failure?: HarnessFailureKind
+  usageLimit?: UsageLimitReset
 }
 
 /** What a step does around its model calls; tests inject `sleep` and `now`. */
@@ -108,12 +110,12 @@ export type StepRun = HarnessResult & { ran: StepRan; failedUsage: Usage | null 
 /**
  * Runs a step on its first candidate. A rate limit or overload waits (the named retry-after, else
  * an exponential backoff with a cap) and retries the same candidate until the wait budget is
- * spent, then moves to the next candidate. An auth failure, an adapter refusing the step's
- * capabilities, or a failure of the harness itself (`harnessFailureKind`: timeout, crash, rejected
- * flag, unparseable output) moves on at once. A failure that carries a model answer is the step's
- * failure. When the candidates run out the last failure is thrown as
- * a `StepFailure`. The usage every failed attempt reported adds to the result's `usage` (and to
- * the `StepFailure`'s); `failedUsage` is that part alone, `reportedUsage` the last attempt's own.
+ * spent, then moves to the next candidate. An auth failure, a usage limit (waiting does not help),
+ * an adapter refusing the step's capabilities, or a failure of the harness itself
+ * (`harnessFailureKind`: timeout, crash, rejected flag, unparseable output) moves on at once. A
+ * failure that carries a model answer is the step's failure. When the candidates run out the last
+ * failure is thrown as a `StepFailure`. The usage every failed attempt reported adds to the
+ * result's `usage` (and the `StepFailure`'s); `failedUsage` is that part, `reportedUsage` the last's.
  */
 export async function runStep(
   request: StepRequest,
@@ -162,19 +164,11 @@ export async function runStep(
           throw new StepFailure(
             message,
             failedUsage,
-            kind === undefined ? ran : { ...ran, failure: kind },
+            kind === undefined ? ran : { ...ran, failure: kind, ...resetOf(failure) },
             error,
           )
         }
-        const why =
-          error instanceof HarnessRefusal
-            ? `refused (${error.message})`
-            : failure.kind === 'auth'
-              ? 'auth'
-              : waits
-                ? `${failure.kind === 'rate_limited' ? 'rate limit' : 'overload'} wait budget spent`
-                : (kind as HarnessFailureKind)
-        skipped.push({ harness: candidate.harness, model: candidate.model, why })
+        skipped.push(skippedCandidate(candidate, error, failure, waits, kind))
         break
       }
     }

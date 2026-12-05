@@ -1,6 +1,7 @@
 import { ExecError } from '../review/benchmark/exec.mts'
 import type { ModelUsage, Usage } from '../review/benchmark/usage.mts'
 import { isObject, jsonEvents } from './json.mts'
+import { usageLimitMessage, usageLimitOf } from './usage-limit.mts'
 
 function count(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
@@ -58,6 +59,11 @@ export function describeFailure(error: unknown): { message: string; usage: Usage
   }
   const event = resultEvent(error.stdout)
   if (event === undefined) return { message: error.message, usage: null }
+  // The exit text would carry the whole result event, and its subtype reads `success`.
+  const limit = usageLimitOf(event)
+  if (limit !== undefined) {
+    return { message: usageLimitMessage('claude', limit), usage: parseUsage(event) }
+  }
   const [first = '', ...rest] = error.message.split('\n')
   const subtype = typeof event.subtype === 'string' ? ` (${event.subtype})` : ''
   return { message: [`${first}${subtype}`, ...rest].join('\n'), usage: parseUsage(event) }

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { Exec } from '../benchmark/exec.mts'
+import { ExecError, type Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { resolveModelPlan } from '../models.mts'
 import { runPillars, type PillarsInput } from './pillars.mts'
@@ -236,6 +236,31 @@ describe('runPillars', () => {
     expect(forPillar(exec, 'rules')).toHaveLength(2)
     expect(results[0]?.error).toBeUndefined()
     expect(results[0]?.failedAttempts).toEqual([{ error: 'claude crashed', usage: null }])
+  })
+
+  it('does not retry a pillar whose candidates hit a usage limit', async () => {
+    const exec = vi.fn(async (_command: string, args: string[]) => {
+      if ((args[1] as string).includes('PILLAR history')) {
+        throw new ExecError(
+          'claude exited with 1',
+          1,
+          JSON.stringify({
+            type: 'result',
+            is_error: true,
+            api_error: 'usage_limit_reached',
+            result: "You've hit your weekly limit · resets Dec 4, 11pm (America/Los_Angeles)",
+          }),
+          null,
+        )
+      }
+      return answer([])
+    })
+    const results = await runPillars(setup(exec).input)
+    expect(forPillar(exec, 'history')).toHaveLength(1)
+    expect(results[2]).toMatchObject({
+      error: 'claude usage limit reached; resets Dec 4, 11pm (America/Los_Angeles)',
+    })
+    expect(results[2]?.failedAttempts).toHaveLength(1)
   })
 
   it('records the error after the retry fails too', async () => {

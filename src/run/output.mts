@@ -53,6 +53,11 @@ export type RunLine = {
   attention: string[]
   problems: string[]
   reason: string | null
+  /**
+   * Set when a harness's usage limit stopped the review: the harness, the reset as the CLI printed it
+   * and as an ISO time when that could be read. A retry before then fails the same way.
+   */
+  usageLimit: { harness: string; resetText: string | null; resetsAt: string | null } | null
 }
 
 const BLANK: Omit<RunLine, 'outcome' | 'exitCode'> = {
@@ -80,6 +85,7 @@ const BLANK: Omit<RunLine, 'outcome' | 'exitCode'> = {
   attention: [],
   problems: [],
   reason: null,
+  usageLimit: null,
 }
 
 /** A line with every field present, so a caller reads the same shape for every outcome. */
