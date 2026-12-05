@@ -104,8 +104,10 @@ recorded before the sweep starts, so a failed or stopped sweep is tried again an
 every poll. `outcomes-sweep.running` exists only while a sweep or a manual `outcomes` run writes the store: it holds
 when it began, the holder's process id and a token. It is taken by an exclusive create, which fails if the file exists, so of
 two waits started in the same instant exactly one sweeps and the other skips without a problem. A
-marker older than twice the deadline is abandoned; it is taken over under a second exclusive file
-(`outcomes-sweep.running.takeover`), so two waits that both see it abandoned cannot both hold it. The
+marker is abandoned when it is older than twice the deadline and its process is gone (a manual run has
+no deadline, so a live one keeps its marker for up to a day). It is taken over under an exclusive claim
+file named for that marker (`outcomes-sweep.running.takeover.*`), which contenders never delete, so two
+waits that both see it abandoned cannot both hold it. The
 holder removes the marker only when it still carries the holder's own token. The sweep's `outcomes`
 child gets the token in `CODE_REVIEWER_SWEEP_TOKEN` and does not take the marker again. Waits for different owners and manual runs
 therefore never rewrite `outcomes.jsonl` and `misses.jsonl` from separate snapshots. The day is recorded only after the sweep

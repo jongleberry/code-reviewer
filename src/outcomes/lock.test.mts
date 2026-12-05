@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -31,14 +32,26 @@ vi.mock('node:fs', async (importOriginal) => {
   }
 })
 
-import { LOCK_STALE_MS, acquireLock, readMarker, runningFile, withLock } from './lock.mts'
+import {
+  LOCK_MAX_HOLD_MS,
+  LOCK_STALE_MS,
+  acquireLock,
+  readMarker,
+  runningFile,
+  withLock,
+} from './lock.mts'
 
 let dir: string
 let path: string
 const NOW = new Date('2026-12-05T12:00:00.000Z')
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString()
-const marker = (startedAt: string | null, token = 'other') =>
-  JSON.stringify({ startedAt, pid: 1, token })
+/** A process id that no process has. */
+const DEAD_PID = 2_147_483_647
+const marker = (startedAt: string | null, token = 'other', pid = DEAD_PID) =>
+  JSON.stringify({ startedAt, pid, token })
+/** The name of generation `generation` of the claim to take over the abandoned marker `text`. */
+const claimFor = (text: string, generation: number) =>
+  `${path}.takeover.${createHash('sha256').update(text).digest('hex').slice(0, 16)}.${generation}`
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'outcomes-lock-'))
@@ -84,7 +97,7 @@ describe('acquireLock', () => {
     const lock = acquireLock(path, NOW)
     expect(lock.token).toEqual(expect.any(String))
     expect(readMarker(path)?.token).toBe(lock.token)
-    expect(() => readFileSync(`${path}.takeover`)).toThrow()
+    expect(readdirSync(dir).filter((name) => name.includes('takeover'))).toEqual([])
   })
 
   it('lets only one of two contenders that both saw the same abandoned marker take it over', () => {
@@ -133,15 +146,47 @@ describe('acquireLock', () => {
     expect(readMarker(path)?.token).toBe('rival')
   })
 
-  it('skips while another contender holds the takeover file, and clears one that was abandoned', () => {
-    writeFileSync(path, marker(ago(LOCK_STALE_MS + 1000), 'dead'))
-    writeFileSync(`${path}.takeover`, marker(ago(1000)))
+  it('skips while another contender holds the claim, whatever the order they tried in', () => {
+    const abandoned = marker(ago(LOCK_STALE_MS + 1000), 'dead')
+    writeFileSync(path, abandoned)
+    writeFileSync(claimFor(abandoned, 0), marker(ago(1000)))
     expect(acquireLock(path, NOW)).toEqual({ startedAt: ago(LOCK_STALE_MS + 1000) })
     expect(readMarker(path)?.token).toBe('dead')
+    expect(readMarker(claimFor(abandoned, 0))?.token).toBe('other')
+  })
 
-    writeFileSync(`${path}.takeover`, marker(ago(LOCK_STALE_MS + 1000)))
+  it('moves on to the next generation of the claim when the holder of one crashed, and deletes none a contender may hold', () => {
+    const abandoned = marker(ago(LOCK_STALE_MS + 1000), 'dead')
+    writeFileSync(path, abandoned)
+    writeFileSync(claimFor(abandoned, 0), marker(ago(LOCK_STALE_MS + 1000)))
+    // A second contender's claim, made live while the first one crashed: this one skips.
+    writeFileSync(claimFor(abandoned, 1), marker(ago(1000), 'live-contender'))
     expect(acquireLock(path, NOW).token).toBeUndefined()
-    expect(readMarker(`${path}.takeover`)).toBeUndefined()
+    expect(readMarker(claimFor(abandoned, 1))?.token).toBe('live-contender')
+    expect(readMarker(claimFor(abandoned, 0))).toBeDefined()
+
+    rmSync(claimFor(abandoned, 1))
+    const lock = acquireLock(path, NOW)
+    expect(readMarker(path)?.token).toBe(lock.token)
+    expect(readdirSync(dir).filter((name) => name.includes('takeover'))).toEqual([])
+  })
+
+  it('skips when the claim it tried vanished: the takeover it lost to is already done', () => {
+    const abandoned = marker(ago(LOCK_STALE_MS + 1000), 'dead')
+    writeFileSync(path, abandoned)
+    writeFileSync(claimFor(abandoned, 0), marker(ago(1000)))
+    hooks.step = (name, file) => {
+      if (name === 'read' && file === claimFor(abandoned, 0)) rmSync(file)
+    }
+    expect(acquireLock(path, NOW).token).toBeUndefined()
+  })
+
+  it('keeps the marker of a manual run that is still alive past twice the deadline, up to a day', () => {
+    writeFileSync(path, marker(ago(LOCK_STALE_MS + 1000), 'manual', process.pid))
+    expect(acquireLock(path, NOW)).toEqual({ startedAt: ago(LOCK_STALE_MS + 1000) })
+    expect(readMarker(path)?.token).toBe('manual')
+
+    writeFileSync(path, marker(ago(LOCK_MAX_HOLD_MS + 1000), 'manual', process.pid))
     expect(acquireLock(path, NOW).token).toEqual(expect.any(String))
   })
 
@@ -230,9 +275,10 @@ describe('withLock', () => {
   })
 
   it('names an unknown start time when the holder wrote none', async () => {
-    // A marker the takeover cannot claim: the takeover file is held by a live contender.
-    writeFileSync(path, JSON.stringify({ startedAt: null }))
-    writeFileSync(`${path}.takeover`, marker(ago(1000)))
+    // A marker the takeover cannot claim: its claim is held by a live contender.
+    const legacy = JSON.stringify({ startedAt: null })
+    writeFileSync(path, legacy)
+    writeFileSync(claimFor(legacy, 0), marker(ago(1000)))
     await expect(withLock(path, NOW, undefined, async () => 1)).rejects.toThrow(
       'started at an unknown time',
     )
