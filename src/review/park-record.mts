@@ -56,12 +56,30 @@ export function writeLimit(store: TrackerIo, record: UsageLimitRecord) {
   store.write(limitPath(store), JSON.stringify(record))
 }
 
-/** Parks `pull`: `wait` hands it back as a request once `until` has passed. */
-export function parkRequest(store: TrackerIo, pull: PullTarget, until: string) {
-  store.write(parkedPath(store, pull), JSON.stringify({ repo: pull.repo, pr: pull.pr, until }))
+/** The post mode a parked request keeps; the default (`auto`) is stored as nothing. */
+export type ParkedPost = { post?: 'hold' }
+
+/**
+ * Parks `pull`: `wait` hands it back as a request once `until` has passed. `post` is the mode the
+ * parking run was given; a `hold` already recorded for the pull request stays when this run gave none.
+ */
+export function parkRequest(
+  store: TrackerIo,
+  pull: PullTarget,
+  until: string,
+  post: 'auto' | 'hold' = 'auto',
+) {
+  const kept = parkedRequests(store).find(
+    (parked) => parked.repo.toLowerCase() === pull.repo.toLowerCase() && parked.pr === pull.pr,
+  )
+  const hold = post === 'hold' || kept?.post === 'hold'
+  store.write(
+    parkedPath(store, pull),
+    JSON.stringify({ repo: pull.repo, pr: pull.pr, until, ...(hold ? { post: 'hold' } : {}) }),
+  )
 }
 
-type Parked = PullTarget & { until: string }
+type Parked = PullTarget & ParkedPost & { until: string }
 
 /** Every parked request; an empty or unreadable file is none. */
 export function parkedRequests(store: TrackerIo): Parked[] {
@@ -87,7 +105,10 @@ export function parkedRequests(store: TrackerIo): Parked[] {
  * Takes the parked requests of `owners` whose time has passed, once: their records are deleted. A
  * request of any other owner stays for the `wait` of that owner.
  */
-export function takeDueParked(store: TrackerIo, owners: readonly string[]): PullTarget[] {
+export function takeDueParked(
+  store: TrackerIo,
+  owners: readonly string[],
+): Array<PullTarget & ParkedPost> {
   const now = store.now().getTime()
   const mine = new Set(owners.map((owner) => owner.toLowerCase()))
   const due = parkedRequests(store).filter(
@@ -96,5 +117,5 @@ export function takeDueParked(store: TrackerIo, owners: readonly string[]): Pull
       mine.has((parked.repo.split('/')[0] as string).toLowerCase()),
   )
   for (const { repo, pr } of due) store.write(parkedPath(store, { repo, pr }), '')
-  return due.map(({ repo, pr }) => ({ repo, pr }))
+  return due.map(({ repo, pr, post }) => ({ repo, pr, ...(post === 'hold' ? { post } : {}) }))
 }

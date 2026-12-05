@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 
 import { reviewCommand } from '../cli/command-review.mts'
-import { PARK_FALLBACK_MS, PARK_MARGIN_MS } from '../review/park-record.mts'
+import { PARK_FALLBACK_MS, PARK_MARGIN_MS, takeDueParked } from '../review/park-record.mts'
 import { PULL, runWith, setup, type Fake } from './harness.mts'
 import type { RunLine } from './output.mts'
 
@@ -23,6 +23,7 @@ const step = (usageLimit: object) => ({
 const KNOWN = step({ resetText: 'Dec 4, 11pm (America/Los_Angeles)', resetsAt: RESETS_AT })
 const UNKNOWN = step({})
 
+const PULLED = { repo: 'acme/widgets', pr: 4 }
 let root: string
 let stdout: string[]
 let clock: Date
@@ -160,6 +161,28 @@ describe('a request that arrives while the limit is in force', () => {
     const parked = await run(fake)
     expect(parked.line.parkedUntil).toBe(UNTIL)
     expect(parked.line.problems[0]).toContain('GitHub is down')
+  })
+
+  it('keeps --post hold in the parked record when the gate parks it', async () => {
+    const fake = fakeWith([KNOWN])
+    await run(fake)
+    await run(fake, { ...PULL, post: 'hold' })
+    clock = new Date(Date.parse(UNTIL))
+    expect(takeDueParked(fake.deps.tracker(), ['acme'])).toEqual([{ ...PULLED, post: 'hold' }])
+  })
+
+  it('keeps --post hold in the parked record when the failed run parks it', async () => {
+    const fake = fakeWith([KNOWN])
+    await run(fake, { ...PULL, post: 'hold' })
+    clock = new Date(Date.parse(UNTIL))
+    expect(takeDueParked(fake.deps.tracker(), ['acme'])).toEqual([{ ...PULLED, post: 'hold' }])
+  })
+
+  it('stores nothing extra for the default post mode', async () => {
+    const fake = fakeWith([KNOWN])
+    await run(fake)
+    clock = new Date(Date.parse(UNTIL))
+    expect(takeDueParked(fake.deps.tracker(), ['acme'])).toEqual([PULLED])
   })
 
   it('runs under --force', async () => {

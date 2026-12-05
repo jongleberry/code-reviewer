@@ -111,8 +111,8 @@ work for the session ([docs/wait.md](../../docs/wait.md)). It prints one JSON li
 It reads each owner's request label from the machine config; pass `--label NAME` for a repository
 that overrides it. Start it again after each exit, with no cursor to pass.
 
-- `requests: [{repo, pr, headSha}]`: one per pull request at its current head, already checked: open
-  (or merged: see Post-merge reviews), request label present, head not reviewed, held or in progress. Review each as in Step 3.
+- `requests: [{repo, pr, headSha, post?}]`: one per pull request at its current head, already checked: open
+  (or merged: see Post-merge reviews), request label present, head not reviewed, held or in progress. Review each as in Step 3; when `post` is `"hold"` (a request parked for a usage limit), run it with `--post hold`.
 - `attention`: a `replies` run (an author's reply in a thread this reviewer started) that was held
   (10) or failed (12, 13), with its `reason`, `attention` and `applyCommand`. Flag it to the human,
   and do not apply a held result yourself. Applied and no-op runs are only counted in `handled`:
@@ -187,7 +187,7 @@ one win. It exits:
   pull request first. When `usageLimit` is not null (a harness's usage limit), the request is already
   parked until `parkedUntil` (the reset plus a margin, or 60 minutes when the CLI printed no reset, which
   `problems` says): do not retry or re-request it; tell the human `reason` once. `wait` returns it in
-  `requests` after that time. Other requests that arrive meanwhile exit 11 `noop` with `parkedUntil`: take no action.
+  `requests` after that time, with `post: "hold"` when it was parked under `--post hold`: dispatch such a request with `run --post hold`. Other requests that arrive meanwhile exit 11 `noop` with `parkedUntil`: take no action.
 
 Anything in `attention` goes to the human even when the review was posted.
 

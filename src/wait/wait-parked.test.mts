@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { parkRequest, parkedRequests } from '../review/park-record.mts'
-import { REQUESTED, repo, result, setup, type Setup } from './wait-fake-io.mts'
+import { HEAD, REQUESTED, repo, result, setup, type Setup } from './wait-fake-io.mts'
 import { wait } from './wait.mts'
 
 let dir: string
@@ -64,5 +64,26 @@ describe('wait: requests parked for a usage limit', () => {
     const out = await fake.go()
     expect(out.requests).toEqual([])
     expect(out.dropped).toEqual({ 'no request label': 1 })
+  })
+
+  it('come back with the post mode they were parked with, when it is a hold', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+    const out = await fake.go()
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD, post: 'hold' }])
+  })
+
+  it('come back without a post mode when it was the default or a record has none', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    const out = await fake.go()
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
+  })
+
+  it('keep a hold when the request is parked again without one', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([])] })
+    parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    expect((await fake.go()).requests).toMatchObject([{ post: 'hold' }])
   })
 })

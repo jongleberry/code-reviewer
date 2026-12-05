@@ -17,7 +17,13 @@ export type WaitIo = {
   replies(pull: PullTarget): Promise<RepliesLine>
 }
 
-export type WaitRequest = { repo: string; pr: number; headSha: string | null }
+export type WaitRequest = {
+  repo: string
+  pr: number
+  headSha: string | null
+  /** Set for a request parked under `--post hold`: the loop dispatches it with that mode. */
+  post?: 'hold'
+}
 
 /** A reply run that needs a person or failed. */
 export type WaitAttention = PullTarget &
@@ -110,13 +116,17 @@ export async function handleRequests(
   await vetRequests(newest, ctx, batch)
 }
 
+/** A request to check: its pull request, the head the event named, and the post mode it was parked with. */
+export type Parcel = { pull: PullTarget; headSha: string | null; post?: 'hold' }
+
 /** Checks each request still stands (`handleRequests`) and adds it to the batch. */
 export async function vetRequests(
-  newest: ReadonlyMap<string, { pull: PullTarget; headSha: string | null }>,
+  newest: ReadonlyMap<string, Parcel>,
   ctx: HandleContext,
   batch: Batch,
 ): Promise<void> {
-  for (const { pull, headSha } of newest.values()) {
+  for (const { pull, headSha, post } of newest.values()) {
+    const kept = post === undefined ? {} : { post }
     try {
       if (!(await ctx.io.isReviewable(pull))) {
         drop(batch, 'closed')
@@ -127,10 +137,10 @@ export async function vetRequests(
       else if (found.noop !== undefined) drop(batch, 'head already handled')
       else if (!found.labels.some((name) => ctx.labels.has(name.toLowerCase()))) {
         drop(batch, 'no request label')
-      } else batch.requests.push({ ...pull, headSha: found.headSha })
+      } else batch.requests.push({ ...pull, headSha: found.headSha, ...kept })
     } catch (error) {
       batch.problems.push(`${pull.repo}#${pull.pr}: could not check the request: ${message(error)}`)
-      batch.requests.push({ ...pull, headSha })
+      batch.requests.push({ ...pull, headSha, ...kept })
     }
   }
 }

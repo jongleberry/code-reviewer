@@ -23,13 +23,14 @@ export async function parkFailed(
   pull: PullTarget,
   names: LabelNames,
   deps: ReviewDeps,
+  post: 'auto' | 'hold',
 ): Promise<RunLine> {
   const { usageLimit } = line
   if (usageLimit === null) return line
   const store = deps.tracker()
   const { until, fallback } = parkUntil(usageLimit.resetsAt, store.now())
   writeLimit(store, { ...usageLimit, until, fallback })
-  parkRequest(store, pull, until)
+  parkRequest(store, pull, until, post)
   const notes = fallback
     ? [
         `the reset time is unknown, so the request is parked for ${PARK_FALLBACK_MS / 60_000} minutes and tried again then`,
@@ -52,11 +53,12 @@ export async function parkedLine(
   deps: ReviewDeps,
   base: Partial<RunLine>,
   pre: { names: LabelNames; labels: readonly string[] },
+  post: 'auto' | 'hold',
 ): Promise<RunLine | undefined> {
   const store = deps.tracker()
   const limit = activeLimit(store)
   if (limit === undefined) return undefined
-  parkRequest(store, pull, limit.until)
+  parkRequest(store, pull, limit.until, post)
   const problems: string[] = []
   // A request made by running `run` by hand carries no label yet; `wait` hands back only a labeled request.
   if (!pre.labels.includes(pre.names.requested)) {
@@ -71,7 +73,7 @@ export async function parkedLine(
   return runLine('noop', RUN_EXIT.noop, {
     ...base,
     problems,
-    reason: `parked until ${until}: ${harness} usage limit reached${resetText === null ? '' : `; resets ${resetText}`}; it comes back as a request in the loop's post mode, so a hold needs the held label`,
+    reason: `parked until ${until}: ${harness} usage limit reached${resetText === null ? '' : `; resets ${resetText}`}`,
     usageLimit: { harness, resetText, resetsAt },
     parkedUntil: until,
   })
