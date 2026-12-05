@@ -74,7 +74,7 @@ export function scoreAll(
       )
       verdicts.push(verdict)
       scores.push(score)
-      collect?.({ score, verdict, harness: raw.harness })
+      collect?.({ score, verdict, harness: raw.harness, model: raw.model, noRules: raw.noRules })
     }
   }
   const summary = summarizeVerifier(scores)

@@ -47,6 +47,12 @@ describe('renderResultsTable', () => {
     expect(renderResultsTable(EMPTY_RECORD)).toBe('No results recorded.')
   })
 
+  it('adds a column for another arm after the two compared arms', () => {
+    const extra = mergeRuns(record, [run({ arm: 'with-skills-select', rows: [row('top', 2, 3)] })])
+    const [header] = renderResultsTable(extra).split('\n')
+    expect(header).toBe('| Case | Step | with-skills | no-rules | with-skills-select | Notes |')
+  })
+
   it('shows the verdict passes and a single attempt', () => {
     const single = mergeRuns(EMPTY_RECORD, [
       run({

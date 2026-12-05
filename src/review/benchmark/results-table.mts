@@ -19,12 +19,12 @@ const atTop = (entry: Entry | undefined): boolean =>
  * (a UTC date, YYYY-MM-DD). No model is called.
  */
 export function renderResultsTable(record: ResultsRecord, olderThan?: string): string {
-  const rows = Object.keys(record.cases)
-    .toSorted()
-    .flatMap((id) =>
-      Object.keys(record.cases[id] ?? {})
-        .toSorted()
-        .map((step) => ({ id, step, arms: record.cases[id]?.[step] ?? {} })),
+  const rows = Object.entries(record.cases)
+    .toSorted(([left], [right]) => left.localeCompare(right))
+    .flatMap(([id, steps]) =>
+      Object.entries(steps)
+        .toSorted(([left], [right]) => left.localeCompare(right))
+        .map(([step, arms]) => ({ id, step, arms })),
     )
   if (rows.length === 0) return 'No results recorded.'
   const present = new Set(rows.flatMap((row) => Object.keys(row.arms)))

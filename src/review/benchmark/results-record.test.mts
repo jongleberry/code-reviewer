@@ -147,14 +147,30 @@ describe('serializeResults and parseResults', () => {
     ['commit', (e: Json) => (e.commit = 'xyz'), 'cases.case-a.design.with-skills.commit'],
     ['model', (e: Json) => delete e.model, 'cases.case-a.design.with-skills.model'],
     ['passed above total', (e: Json) => (e.passed = 3), 'cases.case-a.design.with-skills.total'],
+    ['passed', (e: Json) => (e.passed = 'x'), 'cases.case-a.design.with-skills.passed'],
     ['attempts', (e: Json) => (e.attempts = 0), 'cases.case-a.design.with-skills.attempts'],
     ['runs', (e: Json) => (e.runs = {}), 'cases.case-a.design.with-skills.runs'],
     ['sum mismatch', (e: Json) => (e.passed = 2), 'differ from the sum of its runs'],
     ['verdict', (e: Json) => (e.verdict = { passed: 2, total: 1 }), 'with-skills.verdict'],
+    ['verdict shape', (e: Json) => (e.verdict = 'yes'), 'with-skills.verdict'],
+    ['verdict passed', (e: Json) => (e.verdict = { passed: 'x', total: 1 }), 'with-skills.verdict'],
+    ['verdict total', (e: Json) => (e.verdict = { passed: 1, total: -1 }), 'with-skills.verdict'],
+    ['judge', (e: Json) => (e.judge = ''), 'with-skills.judge'],
+    ['run', (e: Json) => Object.assign(e, { runs: { a: 3 } }), 'runs.a must be an object'],
   ])('rejects a bad %s, naming the file and key', (_name, edit, message) => {
     const record = good()
     edit(entry(record))
     expect(() => parseResults(JSON.stringify(record), 'results.json')).toThrow(/^results\.json: /u)
     expect(() => parseResults(JSON.stringify(record), 'results.json')).toThrow(message)
+  })
+})
+
+describe('parseResults shapes', () => {
+  it.each([
+    ['case', '{"version":1,"cases":{"a":1}}', 'cases.a must be an object keyed by step'],
+    ['step', '{"version":1,"cases":{"a":{"s":1}}}', 'cases.a.s must be an object keyed by arm'],
+    ['entry', '{"version":1,"cases":{"a":{"s":{"x":1}}}}', 'cases.a.s.x must be an object'],
+  ])('rejects a bad %s', (_name, text, message) => {
+    expect(() => parseResults(text, 'r.json')).toThrow(`r.json: ${message}`)
   })
 })

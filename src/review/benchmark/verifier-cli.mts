@@ -59,7 +59,8 @@ function verifierPrompt(prompts: string, deps: BenchDeps): string {
   ].join('\n\n')
 }
 
-async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDeps): Promise<void> {
+/** Verifies each case with pillar findings; returns the ids it verified or resumed. */
+async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDeps) {
   const { settings, installs } = await benchPlugins(
     deps.exec,
     process.cwd(),
@@ -109,6 +110,8 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
         inputs,
         output,
         usage,
+        model: options.model,
+        noRules: options.noRules,
         ...(options.harness === undefined ? {} : { harness: options.harness }),
         ...(answers === undefined ? {} : { answers }),
         ...(followUp === undefined ? {} : { followUp }),
@@ -118,6 +121,7 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
     }
     writeRaw(item, raw, options, deps)
   })
+  return tasks.map(({ item }) => item.id)
 }
 
 /**
@@ -156,7 +160,6 @@ export async function runReviewVerifierBenchCli(
   const scoreOnly = values['score-only'] === true
   if (!scoreOnly && values.prompts === undefined) throw new Error('bench-verifier needs --prompts.')
   if (!scoreOnly) assertVerifierHarness(values, values['no-rules'] !== true)
-  // A malformed record stops the command before any model call.
   if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
   const cases = parseEvalCases(
@@ -176,6 +179,7 @@ export async function runReviewVerifierBenchCli(
     ...(otherHarness(values.harness) === undefined ? {} : { harness: values.harness }),
     ...(values['reads-outside-checkout'] === true ? { readsOutsideCheckout: true } : {}),
   }
+  let ran: string[] | undefined
   if (!scoreOnly) {
     await judgeAll(
       cases,
@@ -183,11 +187,11 @@ export async function runReviewVerifierBenchCli(
       { out: findingsFrom, model: options.judge, jobs: options.jobs },
       deps,
     )
-    await runAll(cases, options, deps)
+    ran = await runAll(cases, options, deps)
     await gradeAll(cases, options, deps)
   }
   const rows: VerifierRow[] = []
   process.stdout.write(`${scoreAll(cases, options, deps, (row) => rows.push(row))}\n`)
-  if (values.record !== undefined) await recordVerifierRun(values.record, rows, options, deps)
+  if (values.record !== undefined) await recordVerifierRun(values.record, rows, options, deps, ran)
   return 0
 }

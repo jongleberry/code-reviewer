@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -25,6 +25,8 @@ export type BenchDeps = {
   readFile(path: string): string
   writeFile(path: string, text: string): void
   exists(path: string): boolean
+  /** Replaces `to` with `from` in one step; `--record` writes through it so a reader never sees half a file. */
+  rename?(from: string, to: string): void
   log(line: string): void
   prepare: typeof prepareSnapshot
 }
@@ -44,6 +46,7 @@ export const defaultBenchDeps: BenchDeps = {
     writeFileSync(path, text)
   },
   exists: existsSync,
+  rename: renameSync,
   log: (line) => process.stderr.write(`${line}\n`),
   prepare: prepareSnapshot,
 }

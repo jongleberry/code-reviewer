@@ -703,6 +703,17 @@ files). It starts empty (`{"version": 1, "cases": {}}`). Nothing writes it unles
 - An experiment is not recorded, so it cannot replace a normal row: another harness, `--shell`, `--only-path`, `--effort`,
   `--rounds`, `--excerpts`, `--loads-only`, or a model other than `sonnet`. The command logs which flag skipped it. Their numbers
   stay in `HISTORY.md`.
+- The model, arm, harness and experiment flags come from what each saved result records (`model`, `skillTool`, `selected`,
+  `selectAll`, `effort` and the rest for `bench`; `model`, `noRules` and `harness` for `bench-verifier`), never from the current
+  flags, so `--score-only --record` cannot file an Opus run or a control as the normal row. A saved result that does not record
+  `model` or the rules arm (one saved before this change), or a directory that mixes them, is not recorded; the log names the
+  missing field. Re-run the case to record it.
+- A live `bench-verifier --record` records only the cases it verified or resumed with the same run inputs; a case it skipped
+  (no pillar results) keeps no row, even if an old graded output is still in `--out`. `bench-verifier --score-only --record`
+  records what the directory holds, and logs how many saved results that is.
+- Writing resolves the commit first, then reads, merges and writes through a temporary file and a rename with nothing awaited
+  between the read and the write, so a reader never sees half a file. There is no lock: do not record into one file from two
+  commands at the same time, since a second recording that reads inside that short window can still drop the first one's update.
 - A malformed file stops the command before any model call, with a message naming the file and key. Keys are written sorted,
   with a trailing newline, so a diff shows only the entries that changed.
 

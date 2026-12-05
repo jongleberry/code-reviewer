@@ -170,7 +170,6 @@ export function mergeRuns(record: ResultsRecord, runs: readonly RecordedRun[]): 
 }
 
 function sorted(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sorted)
   if (!isObject(value)) return value
   return Object.fromEntries(
     Object.keys(value)

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
 import { parseResults } from './results-record.mts'
 import { recordVerifierRun, verifierCounts, type VerifierRow } from './results-verifier.mts'
-import { experimentReason } from './results-write.mts'
+import { experimentReason, recordRuns, type PendingRun, type RecordDeps } from './results-write.mts'
 import type { VerifierCaseScore } from './verifier-score.mts'
 
 const SHA_A = 'a'.repeat(40)
@@ -25,6 +25,7 @@ const caseJson = (id: string, kind: 'positive' | 'negative') => ({
   ...(kind === 'positive' ? { expectedVerdict: 'Comment' } : {}),
 })
 
+const SAVED = { model: 'sonnet', skillTool: true }
 const HIT = {
   pillar: 'security',
   severity: 'high',
@@ -46,6 +47,10 @@ function setup(raw: Record<string, unknown>, record?: string) {
   const logs: string[] = []
   const deps = {
     exec: vi.fn(async () => 'abc1234\n'),
+    rename: (from: string, to: string) => {
+      files.set(to, files.get(from) ?? '')
+      files.delete(from)
+    },
     readFile: (path: string) => files.get(path) ?? '',
     writeFile: (path: string, text: string) => void files.set(path, text),
     exists: (path: string) => files.has(path),
@@ -78,8 +83,13 @@ afterEach(() => {
 })
 
 describe('bench --record', () => {
+  const normal = () => ({
+    p1: { findings: [HIT], ...SAVED },
+    n1: { findings: [], ...SAVED },
+  })
+
   it('records each case with the date, commit, model and verdict passes', async () => {
-    const { files, deps } = setup({ p1: { findings: [HIT] }, n1: { findings: [] } })
+    const { files, deps } = setup(normal())
     await runReviewBenchCli(args(), deps)
     const record = parseResults(files.get('results.json') ?? '', 'results.json')
     expect(record.cases.p1?.security?.['with-skills']).toEqual({
@@ -93,27 +103,77 @@ describe('bench --record', () => {
       runs: { out: { attempts: 1, passed: 1, total: 1, verdict: { passed: 1, total: 1 } } },
     })
     expect(record.cases.n1?.security?.['with-skills']).toMatchObject({ passed: 1, total: 1 })
+    expect([...files.keys()].some((name) => name.endsWith('.tmp'))).toBe(false)
   })
 
-  it('records the control as its own arm and a false alarm as a miss', async () => {
-    const { files, deps } = setup({ p1: { findings: [] }, n1: { findings: [HIT] } })
-    await runReviewBenchCli(args('--no-rules'), deps)
+  it('takes the arm from the saved results, not from the flags', async () => {
+    const control = { model: 'sonnet', skillTool: false }
+    const { files, deps } = setup({
+      p1: { findings: [], ...control },
+      n1: { findings: [HIT], ...control },
+    })
+    await runReviewBenchCli(args(), deps)
     const record = parseResults(files.get('results.json') ?? '', 'results.json')
     expect(record.cases.p1?.security?.['no-rules']).toMatchObject({ passed: 0, total: 1 })
     expect(record.cases.n1?.security?.['no-rules']).toMatchObject({ passed: 0, total: 1 })
+    expect(record.cases.p1?.security?.['with-skills']).toBeUndefined()
   })
 
-  it('does not let an experiment row overwrite a normal one', async () => {
-    const { files, logs, deps } = setup({ p1: { findings: [HIT] }, n1: { findings: [] } })
+  it('names the selection arms', async () => {
+    const chosen = { ...SAVED, selected: ['x:y'] }
+    const one = setup({ p1: { findings: [HIT], ...chosen }, n1: { findings: [], ...chosen } })
+    await runReviewBenchCli(args(), one.deps)
+    expect(one.files.get('results.json')).toContain('"with-skills-select"')
+    const all = setup({
+      p1: { findings: [HIT], ...chosen, selectAll: true },
+      n1: { findings: [], ...chosen, selectAll: true },
+    })
+    await runReviewBenchCli(args(), all.deps)
+    expect(all.files.get('results.json')).toContain('"with-skills-select-all"')
+  })
+
+  it('does not let a saved experiment overwrite a normal row, even without its flags', async () => {
+    const { files, logs, deps } = setup(normal())
     await runReviewBenchCli(args(), deps)
-    const normal = files.get('results.json')
-    files.set('out/raw/security/p1.json', JSON.stringify({ findings: [], effort: 'high' }))
-    files.set('out/raw/security/n1.json', JSON.stringify({ findings: [], effort: 'high' }))
+    const before = files.get('results.json')
+    const experiment = (extra: Record<string, unknown>) => {
+      files.set('out/raw/security/p1.json', JSON.stringify({ findings: [], ...SAVED, ...extra }))
+      files.set('out/raw/security/n1.json', JSON.stringify({ findings: [], ...SAVED, ...extra }))
+    }
+    experiment({ effort: 'high' })
     await runReviewBenchCli(args(), deps)
-    expect(files.get('results.json')).toBe(normal)
-    expect(logs.some((line) => line.includes('skipped security, an experiment (effort'))).toBe(true)
-    await runReviewBenchCli(args('--model', 'haiku'), deps)
-    expect(files.get('results.json')).toBe(normal)
+    experiment({ model: 'opus' })
+    await runReviewBenchCli(args(), deps)
+    experiment({ harness: 'codex' })
+    await runReviewBenchCli(args(), deps)
+    expect(files.get('results.json')).toBe(before)
+    expect(logs.filter((line) => line.includes('an experiment'))).toHaveLength(3)
+    expect(logs.some((line) => line.includes('model opus'))).toBe(true)
+  })
+
+  it('skips a loads-only run', async () => {
+    const { files, logs, deps } = setup(normal())
+    await runReviewBenchCli(args('--loads-only'), deps)
+    expect(files.has('results.json')).toBe(false)
+    expect(logs.some((line) => line.includes('skipped security, an experiment (loads-only'))).toBe(
+      true,
+    )
+  })
+
+  it('refuses saved results that do not record their model or arm, or mix them', async () => {
+    const old = setup({ p1: { findings: [HIT] }, n1: { findings: [], skillTool: true } })
+    await runReviewBenchCli(args(), old.deps)
+    expect(old.logs).toContain(
+      'record: skipped security, the saved results do not record model and skillTool',
+    )
+    const mixed = setup({
+      p1: { findings: [HIT], ...SAVED },
+      n1: { findings: [], model: 'sonnet', skillTool: false },
+    })
+    await runReviewBenchCli(args(), mixed.deps)
+    expect(mixed.logs).toContain('record: skipped security, the saved results mix models or arms')
+    expect(old.files.has('results.json')).toBe(false)
+    expect(mixed.files.has('results.json')).toBe(false)
   })
 
   it('stops on a malformed record before reading any case', async () => {
@@ -135,41 +195,144 @@ describe('bench --record', () => {
   })
 })
 
-describe('bench-verifier --record', () => {
-  const score = (over: Partial<VerifierCaseScore>) =>
-    ({ id: 'p1', expected: 2, raisedOut: 1, after: 3, ...over }) as VerifierCaseScore
-  const row = (over: Partial<VerifierCaseScore>, harness?: string): VerifierRow => ({
-    score: score(over),
-    verdict: { expected: ['Comment'], computed: 'Comment', passed: true },
-    harness,
+describe('recordRuns', () => {
+  const pending = (caseId: string, out: string): PendingRun => ({
+    step: 'design',
+    arm: 'with-skills',
+    out,
+    model: 'sonnet',
+    rows: [{ caseId, attempts: 1, passed: 1, total: 1 }],
   })
 
+  it('keeps both results when two commands record into one file at once', async () => {
+    vi.useRealTimers()
+    const files = new Map<string, string>()
+    const deps: RecordDeps = {
+      // The commit lookup is slow, as a real `git` call is.
+      exec: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        return 'abc1234\n'
+      },
+      readFile: (path) => files.get(path) ?? '',
+      writeFile: (path, text) => void files.set(path, text),
+      exists: (path) => files.has(path),
+      rename: (from, to) => {
+        files.set(to, files.get(from) ?? '')
+        files.delete(from)
+      },
+      log: () => {},
+    }
+    await Promise.all([
+      recordRuns('r.json', [pending('a', 'o1')], deps),
+      recordRuns('r.json', [pending('b', 'o2')], deps),
+    ])
+    const record = parseResults(files.get('r.json') ?? '', 'r.json')
+    expect(Object.keys(record.cases).toSorted()).toEqual(['a', 'b'])
+    expect([...files.keys()]).toEqual(['r.json'])
+  })
+
+  it('writes the file directly when the deps cannot rename', async () => {
+    const files = new Map<string, string>()
+    await recordRuns('r.json', [pending('a', 'o1')], {
+      exec: async () => 'abc1234',
+      readFile: (path) => files.get(path) ?? '',
+      writeFile: (path, text) => void files.set(path, text),
+      exists: (path) => files.has(path),
+      log: () => {},
+    })
+    expect([...files.keys()]).toEqual(['r.json'])
+  })
+})
+
+describe('bench-verifier --record', () => {
+  const row = (
+    over: Partial<Omit<VerifierRow, 'score'>> & { score?: Partial<VerifierCaseScore> } = {},
+  ): VerifierRow => {
+    const { score, ...rest } = over
+    return {
+      score: { id: 'p1', expected: 2, raisedOut: 1, after: 3, ...score } as VerifierCaseScore,
+      verdict: { expected: ['Comment'], computed: 'Comment', passed: true },
+      harness: undefined,
+      model: 'sonnet',
+      noRules: false,
+      ...rest,
+    }
+  }
+  const options = { out: 'v-out', judge: 'opus' }
+
   it('counts raised problems, or no output finding for a negative case', () => {
-    expect(verifierCounts(row({}))).toEqual({
+    expect(verifierCounts(row())).toEqual({
       attempts: 1,
       passed: 1,
       total: 2,
       verdict: { passed: 1, total: 1 },
     })
-    expect(verifierCounts(row({ expected: 0, after: 0 })).passed).toBe(1)
-    expect(verifierCounts(row({ expected: 0, after: 1 })).passed).toBe(0)
+    expect(verifierCounts(row({ score: { expected: 0, after: 0 } })).passed).toBe(1)
+    expect(verifierCounts(row({ score: { expected: 0, after: 1 } })).passed).toBe(0)
+    expect(verifierCounts({ ...row(), verdict: undefined })).not.toHaveProperty('verdict')
+    const missed = { expected: ['Approve' as const], computed: 'Comment' as const, passed: false }
+    expect(verifierCounts({ ...row(), verdict: missed }).verdict).toEqual({ passed: 0, total: 1 })
   })
 
-  it('records the verifier arm, and skips another harness', async () => {
-    const { files, logs, deps } = setup({})
-    const options = { out: 'v-out', model: 'sonnet', judge: 'opus', noRules: true }
-    await recordVerifierRun('results.json', [row({})], options, deps)
+  it('records the model and arm the saved results name', async () => {
+    const { files, deps } = setup({})
+    await recordVerifierRun('results.json', [row({ noRules: true })], options, deps)
     const record = parseResults(files.get('results.json') ?? '', 'results.json')
     expect(record.cases.p1?.verifier?.['no-rules']).toMatchObject({
       judge: 'opus',
+      model: 'sonnet',
       passed: 1,
       total: 2,
     })
-    const before = files.get('results.json')
-    await recordVerifierRun('results.json', [row({}, 'codex')], options, deps)
-    await recordVerifierRun('results.json', [row({})], { ...options, harness: 'codex' }, deps)
-    expect(files.get('results.json')).toBe(before)
-    expect(logs.filter((line) => line.includes('skipped verifier'))).toHaveLength(2)
+    await recordVerifierRun('results.json', [row({ score: { id: 'p2' } })], options, deps)
+    expect(files.get('results.json')).toContain('"with-skills"')
+  })
+
+  it('records only the cases the run verified, and says what it left out', async () => {
+    const { files, logs, deps } = setup({})
+    const rows = [row(), row({ score: { id: 'old' } })]
+    await recordVerifierRun('results.json', rows, options, deps, ['p1'])
+    const record = parseResults(files.get('results.json') ?? '', 'results.json')
+    expect(Object.keys(record.cases)).toEqual(['p1'])
+    expect(logs).toContain('record: 1 saved result(s) this run did not verify skipped')
+    await recordVerifierRun('results.json', rows, options, deps, ['p1', 'old'])
+    await recordVerifierRun('results.json', rows, options, deps, [])
+    expect(logs).toContain('record: nothing measured, results.json unchanged')
+  })
+
+  it('says that --score-only records what the directory holds', async () => {
+    const { logs, deps } = setup({})
+    await recordVerifierRun('results.json', [row()], options, deps)
+    expect(logs).toContain('record: 1 saved result(s) in v-out')
+  })
+
+  it('refuses results without a model or arm, or with a mix', async () => {
+    const { files, logs, deps } = setup({})
+    await recordVerifierRun(
+      'results.json',
+      [row({ model: undefined, noRules: undefined })],
+      options,
+      deps,
+    )
+    expect(logs).toContain(
+      'record: skipped verifier, the saved results do not record model and noRules',
+    )
+    await recordVerifierRun(
+      'results.json',
+      [row(), row({ score: { id: 'p2' }, noRules: true })],
+      options,
+      deps,
+    )
+    expect(logs).toContain('record: skipped verifier, the saved results mix models or arms')
+    expect(files.has('results.json')).toBe(false)
+  })
+
+  it('skips another harness or model, whatever the current flags', async () => {
+    const { files, logs, deps } = setup({})
+    await recordVerifierRun('results.json', [row({ harness: 'codex' })], options, deps)
+    await recordVerifierRun('results.json', [row({ model: 'opus' })], options, deps)
+    expect(files.has('results.json')).toBe(false)
+    expect(logs.filter((line) => line.includes('skipped verifier, an experiment'))).toHaveLength(2)
   })
 })
 

@@ -9,7 +9,10 @@ import {
 } from './results-record.mts'
 
 /** What recording needs: `exec` for the commit, and the file calls the bench already has. */
-export type RecordDeps = Pick<BenchDeps, 'exec' | 'readFile' | 'writeFile' | 'exists' | 'log'> & {
+export type RecordDeps = Pick<
+  BenchDeps,
+  'exec' | 'readFile' | 'writeFile' | 'exists' | 'rename' | 'log'
+> & {
   /** The clock; tests set it. */
   now?: () => Date
 }
@@ -30,14 +33,15 @@ export type PendingRun = Omit<RecordedRun, 'date' | 'commit'>
 
 /**
  * Merges the runs into the record file, stamped with today's UTC date and `git rev-parse
- * --short HEAD`. A run that was an experiment is not passed here: the caller skips it.
+ * --short HEAD`. The commit is resolved first so nothing is awaited between reading the file and
+ * writing it, and the write goes through a temporary file and a rename. Two commands recording
+ * into one file at once can still lose an update in that short window; there is no lock.
  */
 export async function recordRuns(
   path: string,
   runs: readonly PendingRun[],
   deps: RecordDeps,
 ): Promise<void> {
-  const record = readRecord(path, deps)
   const measured = runs.filter((run) => run.rows.length > 0)
   if (measured.length === 0) {
     deps.log(`record: nothing measured, ${path} unchanged`)
@@ -46,7 +50,13 @@ export async function recordRuns(
   const date = (deps.now?.() ?? new Date()).toISOString().slice(0, 10)
   const commit = (await deps.exec('git', ['rev-parse', '--short', 'HEAD'])).trim()
   const stamped = measured.map((run) => ({ ...run, date, commit }))
-  deps.writeFile(path, serializeResults(mergeRuns(record, stamped)))
+  const text = serializeResults(mergeRuns(readRecord(path, deps), stamped))
+  if (deps.rename === undefined) deps.writeFile(path, text)
+  else {
+    const temporary = `${path}.${process.pid}.tmp`
+    deps.writeFile(temporary, text)
+    deps.rename(temporary, path)
+  }
   deps.log(`record: ${stamped.length} run(s) merged into ${path}`)
 }
 

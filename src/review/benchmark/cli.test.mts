@@ -239,12 +239,12 @@ describe('runReviewBenchCli runs', () => {
       },
     )
     await runReviewBenchCli([...BASE, '--jobs', '0'], h.deps)
-    expect(JSON.parse(h.files.get('out/raw/security/p1.json') as string)).toEqual({
+    expect(JSON.parse(h.files.get('out/raw/security/p1.json') as string)).toMatchObject({
       error: 'claude exploded',
       rules: 'digest-1',
       plugins: ['rules@m 1.2.3'],
     })
-    expect(JSON.parse(h.files.get('out/raw/security/n1.json') as string)).toEqual({
+    expect(JSON.parse(h.files.get('out/raw/security/n1.json') as string)).toMatchObject({
       error: 'plain string',
       rules: 'digest-1',
       plugins: ['rules@m 1.2.3'],
