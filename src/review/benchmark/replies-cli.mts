@@ -9,6 +9,8 @@ import type { ReplyCandidate } from '../replies/select.mts'
 import { defaultReferencesDir } from '../targets.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { defaultBenchDeps, type BenchDeps } from './cli.mts'
+import { recordRepliesRun } from './results-replies.mts'
+import { readRecord, RECORDED_MODEL } from './results-write.mts'
 
 /** One earlier finding with the author's replies, and what a correct judgment of it is. */
 export type RepliesCase = {
@@ -21,6 +23,8 @@ export type RepliesCase = {
 
 export type RepliesScore = {
   id: string
+  /** The case this attempt is of; `id` carries an attempt suffix when there are several. */
+  caseId: string
   expected: ReplyState
   got: ReplyState | 'error'
   severity: Severity | null
@@ -68,6 +72,7 @@ export function scoreReplies(
   if (judgment === undefined) {
     return {
       id: item.id,
+      caseId: item.id,
       expected: item.expected,
       got: 'error',
       severity: null,
@@ -79,6 +84,7 @@ export function scoreReplies(
   const severityOk = item.expected !== 'downgraded' || judgment.severity === item.expectedSeverity
   return {
     id: item.id,
+    caseId: item.id,
     expected: item.expected,
     got: judgment.outcome,
     severity: judgment.severity,
@@ -128,11 +134,14 @@ export async function runRepliesBenchCli(
       prompts: { type: 'string' },
       model: { type: 'string' },
       attempts: { type: 'string' },
+      record: { type: 'string' },
     },
   })
   if (values.cases === undefined || values.out === undefined) {
     throw new Error('bench-replies needs --cases and --out.')
   }
+  // A malformed record stops the command before any model call.
+  if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
   const cases = parseRepliesCases(JSON.parse(deps.readFile(values.cases)) as unknown).filter(
     (item) => ids.size === 0 || ids.has(item.id),
@@ -167,12 +176,15 @@ export async function runRepliesBenchCli(
     }
   }
   const summaryPath = join(values.out, 'summary.md')
-  deps.writeFile(join(values.out, 'summary.json'), `${JSON.stringify({ scores }, null, 2)}\n`)
+  // The step runs on Sonnet unless `--model` names another; the saved summary records which.
+  const saved = { model: values.model ?? RECORDED_MODEL, scores }
+  deps.writeFile(join(values.out, 'summary.json'), `${JSON.stringify(saved, null, 2)}\n`)
   deps.writeFile(summaryPath, `${renderReplies(scores)}\n`)
   const passed = scores.filter((score) => score.pass).length
   const cost = scores.reduce((sum, score) => sum + (score.costUsd ?? 0), 0)
   process.stdout.write(
     `${JSON.stringify({ summary: summaryPath, attempts: scores.length, passed, costUsd: cost })}\n`,
   )
+  if (values.record !== undefined) await recordRepliesRun(values.record, saved, values.out, deps)
   return 0
 }

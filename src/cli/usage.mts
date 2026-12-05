@@ -27,12 +27,12 @@ code-reviewer doctor [--repo owner/name | --owner LOGIN] [--clones DIR] [--offli
 code-reviewer models --harness opencode [--free] [--model ID]... [--probes N] [--jobs N] [--out DIR]
 code-reviewer bench --cases cases.json --prompts DIR --out DIR [--pillar NAME]... [--case ID]... [--model NAME] [--harness NAME [--reads-outside-checkout]] [--shell PREFIX]... [--effort LEVEL] [--rounds N] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--no-rules] [--select [--select-all-pillars]] [--baseline DIR] [--record FILE]
 code-reviewer bench-verifier --cases cases.json --findings-from DIR --prompts DIR --out DIR [--case ID]... [--model NAME] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--checker MODEL] [--no-rules] [--record FILE]
-code-reviewer bench-selection --cases cases.json... --out DIR [--case ID]... [--attempts N] [--jobs N] [--cache DIR] [--no-rules] [--score-only]
+code-reviewer bench-selection --cases cases.json... --out DIR [--case ID]... [--attempts N] [--jobs N] [--cache DIR] [--no-rules] [--score-only] [--record FILE]
 code-reviewer bench-context [--cases cases.json]... [--history history.json]... --out DIR [--case ID]...
-code-reviewer bench-replies --cases cases.json --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--attempts N]
-code-reviewer bench-approval-check --cases cases.json --prompts DIR --out DIR [--case ID]... [--model NAME] [--judge MODEL] [--attempts N] [--jobs N] [--cache DIR] [--no-rules] [--score-only]
+code-reviewer bench-replies --cases cases.json --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--attempts N] [--record FILE]
+code-reviewer bench-approval-check --cases cases.json --prompts DIR --out DIR [--case ID]... [--model NAME] [--judge MODEL] [--attempts N] [--jobs N] [--cache DIR] [--no-rules] [--score-only] [--record FILE]
 code-reviewer bench-results --results FILE [--older-than YYYY-MM-DD]
-code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--mode light|full] [--jobs N] [--cache DIR] [--no-rules] [--score-only]
+code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--mode light|full] [--jobs N] [--cache DIR] [--no-rules] [--score-only] [--record FILE]
   auth reports whether gh calls use the GitHub App (app.yaml, .yml, .json or .jsonc in the config home ~/.config/code-reviewer, or
   CODE_REVIEWER_APP_ID with CODE_REVIEWER_APP_PRIVATE_KEY or _PATH, which wins) or the local gh
   login. Under App auth it also prints source (env or the App config file path) and
@@ -135,7 +135,7 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   files build small git repositories and check the history sections find the commits. It exits 0.
   bench-replies runs the real replies step on each case's finding and author replies (no checkout, no tools), grades the outcome (settled, downgraded to expectedSeverity, or open) deterministically, repeats each case --attempts times, writes summary.json and summary.md, and prints one JSON line {summary, attempts, passed, costUsd}.
   bench-approval-check runs the real approval check (the refute.md in --prompts) on each case with an approvalCheck field, a review that would Approve, --attempts times, has --judge (default opus, never --model) match the findings it adds against the case's unwanted claims, writes raw/<case>/<n>.json, summary.json and summary.md, and prints the summary; --model defaults to sonnet.
-  bench-results prints a Markdown table from a results file (benchmarks/review/results.json), a row per case and step with both arms, their dates and commits, and ceiling and stale marks; it makes no model call. bench and bench-verifier --record FILE merge the run's per-case counts into that file (an experiment run is skipped; the same --out recorded again replaces its counts, another --out of the same date, commit, model and judge adds to them).
+  bench-results prints a Markdown table from a results file (benchmarks/review/results.json), a row per case and step with both arms, their dates and commits, and ceiling and stale marks; it makes no model call. bench, bench-verifier, bench-focus, bench-selection, bench-replies and bench-approval-check --record FILE merge the run's per-case counts into that file (an experiment run is skipped; the same --out recorded again replaces its counts, another --out of the same date, commit, model and judge adds to them).
   bench-focus runs the real focus step (with computed change facts) on each case declaring focus
   points (inline point or built-in target name), grades each point deterministically against expectedStatus (and checks zero findings when
   expectNoFindings is set; a case's focusRefs, pull request number to a full 40-character commit, pins the head of

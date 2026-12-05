@@ -709,23 +709,27 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
 }
 ```
 
-- `step` is a pillar name or `verifier` (the format also takes `focus`, `selection`, `replies` and `approval-check`).
-  `arm` is `with-skills`, `no-rules`, `with-skills-select` or `with-skills-select-all`.
+- `step` is a pillar name, `verifier`, `focus`, `replies`, `selection`, `selection-unwanted`, `selection-targets`, `approval-check`
+  or `approval-check-found`. `arm` is `with-skills`, `no-rules`, `with-skills-select` or `with-skills-select-all`; a command with no
+  rules control (`bench-selection`, `bench-replies`) records under `with-skills`.
 - `passed` of `total` is the score as counts, summed over `attempts`: for a pillar, expected findings found (the verifier:
   expected problems its output raises); a case with none counts 1 of 1 when it has no false alarm (the verifier: no output
   finding). `verdict` counts `expectedVerdict` passes and is absent when the case declares none. `date` is the UTC date of
-  recording and `commit` is `git rev-parse --short HEAD` then, so record right after the run.
+  recording and `commit` is `git rev-parse --short HEAD` then, so record right after the run. `judge` is the model that graded the
+  run and is absent for a step graded with no judge (`focus`, `replies`, `selection*`), so the format needs no change for them.
 - A run replaces only the case, step and arm entries it measured. One `--out` holds one attempt, so a run whose date, commit,
   model and judge equal the entry's adds its counts under its `--out` in `runs` (three directories make 3 attempts); any other
   run replaces the entry. Recording an `--out` again replaces its counts instead of adding them twice.
 - An experiment is not recorded, so it cannot replace a normal row: another harness, `--shell`, `--only-path`, `--effort`,
-  `--rounds`, `--excerpts`, `--loads-only`, or a model other than `sonnet`. The command logs which flag skipped it. Their numbers
+  `--rounds`, `--excerpts`, `--loads-only`, `bench-focus --mode light`, or a model other than `sonnet`. The command logs which flag skipped it. Their numbers
   stay in `HISTORY.md`.
 - The model, arm, harness and experiment flags come from what each saved result records (`model`, `skillTool`, `selected`,
   `selectAll`, `loadsOnly`, `effort` and the rest for `bench`; `model`, `noRules` and `harness` for `bench-verifier`), never from the current
   flags, so `--score-only --record` cannot file an Opus run or a control as the normal row. A saved result that does not record
   `model` (a result saved before it was recorded), or a directory that mixes models or arms, is not recorded; the log names the
-  missing field. A `bench-verifier` run that resumes such a saved output with `--record` stamps it with the run's model and arm, since a resume
+  missing field. The other commands save the same identity: `bench-focus` raw results save `model`, `noRules` and `mode`,
+  `bench-selection` raw results save `model`, `bench-replies` `summary.json` saves `model`, and `bench-approval-check` attempts save
+  `model` and `noRules` (its judge is the saved `graded.judge`). A `bench-verifier` run that resumes such a saved output with `--record` stamps it with the run's model and arm, since a resume
   has the same inputs (through a temporary file and a rename; a failed stamp leaves the saved output as it was), and records it; a pillar result needs a new run.
 - A live `bench-verifier --record` records only the cases it verified or resumed with the same run inputs; a case it skipped
   (no pillar results) keeps no row, even if an old graded output is still in `--out`. `bench-verifier --score-only --record`
@@ -736,8 +740,17 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
 - A malformed file stops the command before any model call, with a message naming the file and key. Keys are written sorted,
   with a trailing newline, so a diff shows only the entries that changed.
 
-`bench` and `bench-verifier` take `--record benchmarks/review/results.json`. The skill selection, focus, replies and approval-check
-commands do not write it yet. Print the table, with no model call:
+`bench`, `bench-verifier`, `bench-focus`, `bench-selection`, `bench-replies` and `bench-approval-check` take
+`--record benchmarks/review/results.json`; the rules above hold for each. What each stores, per case, over the attempts it ran:
+
+| Command                | Step (and arm)                                                                                                                                                                                                                        | `passed` of `total`                                                             | Experiment, not recorded                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------- |
+| `bench-focus`          | `focus`, `with-skills` or `no-rules` (`--no-rules`)                                                                                                                                                                                   | points graded correct of points, one attempt                                    | a model other than Sonnet, `--mode light` |
+| `bench-selection`      | `selection`: attempts that selected every expected skill; `selection-unwanted`: attempts that selected no `unwantedSkills` skill; `selection-targets`: attempts that hit every expected target and no unwanted one; arm `with-skills` | of the attempts that answered                                                   | a model other than Sonnet (`--model`)     |
+| `bench-replies`        | `replies`, arm `with-skills`                                                                                                                                                                                                          | attempts whose outcome (and severity) matched, a failed call counting as a miss | a model other than Sonnet                 |
+| `bench-approval-check` | `approval-check`: attempts that added no unwanted finding (a case that lists `unwanted`); `approval-check-found`: attempts that added every expected finding (a case that expects one); `with-skills` or `no-rules`                   | of the attempts that finished and were judged                                   | a model other than Sonnet                 |
+
+A case with no answered attempt (an error, a failed check, an attempt not judged, a case not run) has no entry, and the log says so. Print the table, with no model call:
 
 ```bash
 pnpm exec code-reviewer bench-results --results benchmarks/review/results.json --older-than 2026-11-27

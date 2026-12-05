@@ -2,6 +2,41 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (record wiring and context re-check, no model run): `--record` on every bench command; one rule tag shortened
+
+Issue #334. No paid benchmark ran: this entry wires `--record` into `bench-focus`, `bench-selection`, `bench-replies` and
+`bench-approval-check`, and re-reads the shared context against the plugins installed today. `results.json` was not written.
+
+- **Record wiring.** Each command takes `--record FILE` and merges per-case counts under the rules of the `bench` record: identity
+  (model, arm, judge, experiment flags) comes from the saved results, an experiment is logged and skipped, recording the same `--out`
+  again replaces its counts, and a malformed file stops the command before any model call. New saved fields (results saved earlier
+  lack them and are not recorded until re-run): `bench-focus` raw results save `model`, `noRules` and `mode`; `bench-selection` raw
+  results save `model`; `bench-replies` `summary.json` saves `model` and each score's `caseId`; `bench-approval-check` attempts save
+  `model` and `noRules`. Steps: `focus`, `selection`, `selection-unwanted`, `selection-targets`, `replies`, `approval-check` (attempts
+  that added no unwanted finding) and `approval-check-found` (attempts that added every expected finding). The first four have no judge;
+  the format already allowed that. `bench-selection` and `bench-replies` have no rules arm and record under `with-skills`.
+  Experiments (not recorded): a model other than Sonnet, and `bench-focus --mode light`. `bench-results` needed no change.
+- **Comparable.** Every row: no grader, case, prompt or score changed; the saved raw files only gain fields.
+- **Context re-check** (`bench-context` on `cases.json`, `synthetic.json`, `revisions.json` and `context-history.json`, no model).
+  Plugins installed now, as `claude plugin list --json` resolves them: `no-mistakes-rules` 0.109.130 and `ratchet-workflows`,
+  `ratchet-github`, `ratchet-backend`, `ratchet-code` from the `ratchet-stack` marketplace build `41c1aa59509d`. The 2026-11-27 run
+  read `no-mistakes-rules` 0.109.123 and build `960fb7a540e9` (`867832904876` after 08:00Z, identical skill files). Result: rules
+  9 present, 3 cut, 1 missing before and after the change below; history checks 5 of 5. No `expectedRules` text was reworded, moved or
+  removed by the plugin update. The one missing rule, `lock-scope-ancestor-locks` (`ratchet-backend:postgres-locking`), was the
+  known tag that ran past a line wrap ("... to serialize" / "writers"); it is now "never lock a read set or a parent row to
+  serialize", a substring of the installed line, and `bench-context` reports 9 present, 4 cut, 0 missing. The cut rules
+  (`lock-scope-ancestor-locks`, `lock-scope-race-response`, `rules-skills-sweep-until-empty` for `bounded-iteration`,
+  `rules-content-only-metrics-on-tx-client`) are in the installed skills and fall beyond the excerpt budget; they were cut on
+  2026-11-27 too. Case count changed since then (36 tagged cases here), so the skill status counts are not comparable with that entry.
+- **Labels.** Every `expectedSkills` and `unwantedSkills` name still exists. Descriptions that changed since the 2026-11-27 build:
+  `postgres-node-performance-tuning` (adds views and materialized views), `postgres-schema-design` (adds triggers, counters, leases,
+  cursors and history tables), `git-commit-checklist` (adds a failing `.lock` file), `testing-rules` (adds test runner config such as a
+  coverage threshold), `infra-rules`, `npm-publishing`, `pull-requests`, `evals`, and new skills `interface-feedback`,
+  `event-handlers`, `infrastructure-as-code`, `node-postgres-transactions`, `usage-aware-dispatch`. None of the ten `unwantedSkills`
+  cases changes a view, a trigger, a counter, a lease, a git lock or a test runner config, so no `unwantedSkills` label changed.
+- **Changed tag.** `lock-scope-ancestor-locks` `expectedRules`: "never lock a read set or a parent row to serialize writers" became
+  "never lock a read set or a parent row to serialize". The case, its fixture and its `reason` are unchanged, so no row is
+  non-comparable; only `bench-context` reads this tag.
 ## 2026-12-05 (default change, prompt change, case added): the verifier defaults to Sonnet, the approval check to off, and the rules pillar's scope names the rules it covers
 
 Part of #351, items 3 and 2. **User:** 2026-12-05: "Change both" (item 3: the built-in defaults follow this machine); "Reword, with a case" (item 2).
