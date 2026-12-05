@@ -46,6 +46,8 @@ export type HarnessCall = {
   /** Ends the poll when it aborts. */
   signal: AbortSignal
   after: string | undefined
+  /** Where to start with no `after`; hook-harness starts from now when absent. */
+  since?: Date
 }
 
 /** Polls until `call.signal` aborts. Throws `Precondition` for a configuration problem. */
@@ -149,6 +151,7 @@ export function createHarness(options: HarnessOptions = {}): Harness {
         ],
         signal: call.signal,
         ...(call.after === undefined ? {} : { after: call.after }),
+        ...(call.since === undefined ? {} : { since: call.since }),
         ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
         ...(options.intervalMs === undefined ? {} : { intervalMs: options.intervalMs }),
       })) {

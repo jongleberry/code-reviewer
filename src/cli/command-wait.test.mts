@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -56,6 +56,32 @@ describe('the real GitHub reads', () => {
     expect(repliesLine).toHaveBeenCalledWith(
       { repo: ['acme/widgets'], pr: '4', post: 'auto' },
       fake.deps,
+    )
+  })
+
+  it('sweeps an owner by running `outcomes --owner` as a child the signal kills, and writes the digest locally', async () => {
+    const fake = setup({ calls: [], stateDir: dir })
+    const sweep = createWaitRun(fake.deps).sweep!
+    const signal = new AbortController().signal
+    fake.deps.exec.mockResolvedValueOnce('{"unread": []}')
+    await sweep.owner('acme', signal)
+    expect(fake.deps.exec).toHaveBeenCalledWith(
+      process.execPath,
+      [expect.stringMatching(/bin[/\\]code-reviewer\.mts$/u), 'outcomes', '--owner', 'acme'],
+      { signal },
+    )
+    sweep.digest()
+    expect(readdirSync(dir).some((name) => /^outcomes-.*\.md$/u.test(name))).toBe(true)
+  })
+
+  it('fails an owner whose sweep could not read some pull requests, though outcomes exited 0', async () => {
+    const fake = setup({ calls: [], stateDir: dir })
+    const sweep = createWaitRun(fake.deps).sweep!
+    fake.deps.exec.mockResolvedValueOnce(
+      JSON.stringify({ unread: ['acme/a#1: HTTP 502', 'acme/b#2: nope'] }),
+    )
+    await expect(sweep.owner('acme', new AbortController().signal)).rejects.toThrow(
+      '2 pull request(s) could not be read: acme/a#1: HTTP 502; acme/b#2: nope',
     )
   })
 
@@ -141,6 +167,7 @@ describe('code-reviewer wait', () => {
       ignoreSenders: [APP.toLowerCase(), 'coderabbitai[bot]'],
       signal: expect.any(AbortSignal),
       after: undefined,
+      since: expect.any(Date),
     })
     expect(out).toHaveLength(1)
     expect(printed()).toMatchObject({ outcome: 'timeout', timedOut: true, cursor: 'z' })

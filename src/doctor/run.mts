@@ -3,6 +3,7 @@ import { cloneCheck, configCheck, dirChecks } from './dir-checks.mts'
 import { harnessChecks } from './harness-checks.mts'
 import { pluginChecks } from './plugin-checks.mts'
 import { mapBounded, reasonOf } from './pool.mts'
+import { sweepChecks } from './sweep-check.mts'
 import { authChecks, binaryCheck, nodeCheck } from './system-checks.mts'
 import type { Check, Context, DoctorResult } from './types.mts'
 
@@ -23,6 +24,7 @@ const GROUPS: Array<{ name: string; run: (ctx: Context) => Check[] | Promise<Che
   { name: 'dirs', run: dirChecks },
   { name: 'clone-root', run: async (ctx) => [await cloneCheck(ctx)] },
   { name: 'clone-owners', run: cloneOwnerChecks },
+  { name: 'outcomes-sweep', run: sweepChecks },
 ]
 
 /** Runs every check without changing anything; results keep a fixed order. */

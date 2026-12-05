@@ -29,6 +29,14 @@ judgment. `runFileLines` in `pillar-prompt.test.mts` and `previousLines` in `pre
   cases in `followups.json` (an ahead since-diff) and every pillar, verifier, selection, focus, replies and approval-check row are
   unaffected: their inputs and prompts do not change.
 
+## 2026-12-04 (contract change, no run): `wait` runs the daily outcomes sweep and may report it in `problems`
+
+`code-reviewer wait` now runs `outcomes --owner` and `outcomes digest` once per UTC day per owner (docs/wait.md), and a failed
+or unfinished sweep adds a line to the wait line's `problems`. The line's fields are unchanged. No prompt, schema or verdict
+changed.
+
+- **Rows made non-comparable.** None: no benchmark reads `wait` output.
+
 ## 2026-12-03 (prompt change, cases added, not run): `irreversible` follows the data and its environment
 
 jonathanong/machines#309 held four times on an `irreversible` flag because `clean-machine --apply` drops local `nm_test_*` test

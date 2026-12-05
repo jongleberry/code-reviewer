@@ -7,6 +7,7 @@ import type { TrustedAuthors } from '../review/trust.mts'
 import { emptyBatch, handleRequests, isRequestEvent, type Batch, type WaitIo } from './handle.mts'
 import { handleComments } from './handle-comments.mts'
 import { CursorRejected, type Harness } from './harness.mts'
+import { runSweep, type Sweep } from './sweep.mts'
 
 export type WaitOptions = {
   owners: string[]
@@ -16,11 +17,15 @@ export type WaitOptions = {
   timeoutSeconds: number
   cursorName: string
   own: TrustedAuthors
+  /** The sweep's deadline in milliseconds; `SWEEP_TIMEOUT_MS` when unset. */
+  sweepTimeoutMs?: number
 }
 
 /** What `wait` injects beyond `ReviewDeps`: the hook-harness poll and the GitHub reads. */
 export type WaitRun = WaitIo & {
   harness: Harness
+  /** The daily outcomes sweep; none when it is not configured, and `wait` skips it. */
+  sweep?: Sweep
 }
 
 /** What `wait` prints, as one JSON line. */
@@ -64,7 +69,7 @@ function line(batch: Batch, patch: Partial<WaitLine>): WaitLine {
 }
 
 /**
- * Polls hook-harness until something needs the session: a request label to review, a held or
+ * Runs the daily outcomes sweep when one is due (docs/wait.md), then polls hook-harness until something needs the session: a request label to review, a held or
  * failed `replies` run, a gap in the event history, a hook-harness outage, or the timeout. Events
  * that need nothing are dropped and the wait goes on. The cursor is kept in the state directory and
  * moves only after a batch is handled, so a crash replays it.
@@ -95,6 +100,12 @@ export async function wait(
     }
     return line(batch, patch)
   }
+  // Without a saved cursor the poll starts from the time it is asked to, so it is asked from now, before the sweep.
+  const startedAt = deps.tracker().now()
+  // Before any event is read or cursor written: events replay from the cursor, so the delay loses nothing.
+  if (run.sweep !== undefined) {
+    await runSweep(options.owners, deps, run.sweep, batch.problems, options.sweepTimeoutMs)
+  }
   const signal = AbortSignal.timeout(options.timeoutSeconds * 1000)
   let cursor = store.read(path)?.trim() || undefined
   const errors = new Map<string, number>()
@@ -105,6 +116,7 @@ export async function wait(
       ignoreSenders: options.ignoreSenders,
       signal,
       after: cursor,
+      ...(cursor === undefined ? { since: startedAt } : {}),
     })) {
       if ('error' in polled) {
         const count = (errors.get(polled.owner) ?? 0) + 1

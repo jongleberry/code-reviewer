@@ -1,3 +1,6 @@
+import { fileURLToPath } from 'node:url'
+
+import { digestCommand } from '../outcomes/command.mts'
 import { classifyFailure, isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
 import { assertOwner, reviewSettings } from '../review/index.mts'
 import { resolveTrustedAuthors } from '../review/trust.mts'
@@ -20,6 +23,8 @@ export type WaitValues = {
 export const DEFAULT_IGNORE_SENDERS = ['coderabbitai[bot]']
 const DEFAULT_TIMEOUT_SECONDS = 2 * 60 * 60
 const DEFAULT_CURSOR_NAME = 'review-loop'
+/** The CLI itself, run as a child by the daily sweep. */
+const CLI_ENTRY = fileURLToPath(new URL('../../bin/code-reviewer.mts', import.meta.url))
 
 /** `2h`, `30m`, `90s` or a bare number of seconds. */
 export function parseTimeout(text: string | undefined): number {
@@ -57,6 +62,26 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
       }
     },
     replies: ({ repo, pr }) => repliesLine({ repo: [repo], pr: String(pr), post: 'auto' }, deps),
+    // The sweep reads GitHub and writes only the state directory, so it needs no setting: clones come
+    // from CODE_REVIEWER_CLONE_ROOT when set, else the compare API answers.
+    // `outcomes` runs as a child process the sweep's deadline kills (a gh or git call in flight may finish
+    // by itself). It exits 0 when it skipped pull requests it could not read, so its summary says.
+    sweep: {
+      owner: async (owner, signal) => {
+        const summary = await deps.exec(
+          process.execPath,
+          [CLI_ENTRY, 'outcomes', '--owner', owner],
+          { signal },
+        )
+        const { unread = [] } = JSON.parse(summary) as { unread?: string[] }
+        if (unread.length > 0) {
+          throw new Error(
+            `${unread.length} pull request(s) could not be read: ${unread.slice(0, 3).join('; ')}`,
+          )
+        }
+      },
+      digest: () => void digestCommand({}, deps.tracker()),
+    },
   }
 }
 

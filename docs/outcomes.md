@@ -55,7 +55,7 @@ backticks, else null. `reactions` has `finding` (the comment) and `review` (the 
 machine-local and holds finding titles and paths: do not publish it.
 
 The command prints one JSON line on stdout (`pulls`, `findings`, `stored`, `candidateMisses`, `notChecked`,
-`byOutcome`);
+`unread` (the pull requests whose read failed, as `repo#pr: reason`), `byOutcome`);
 problems and the "N more pull requests not checked" line go to stderr.
 
 ## Candidate misses
@@ -97,6 +97,8 @@ rejected is listed as "working". The thresholds are `PROPOSAL_MIN_FINDINGS`, `PR
 each: reviewer, linked summary, pull request and `path:line`. It says they are candidates from a heuristic,
 not confirmed misses. The digest holds no code.
 
-The standing [review loop](../skills/review-loop/SKILL.md) runs `outcomes` and then `outcomes digest` once
-per UTC day. With a document connector it puts the digest in its session document; otherwise the local
-file is the record. Nothing in the digest is acted on without the owner.
+[`code-reviewer wait`](wait.md#daily-outcomes-sweep) runs `outcomes --owner` and then `outcomes digest`
+once per UTC day for each owner it polls, and [`doctor`](doctor.md) warns when the last sweep is older than a
+day. The standing [review loop](../skills/review-loop/SKILL.md) reads the digest and triages it. With a document
+connector it puts the digest in its session document; otherwise the local file is the record. Nothing in the
+digest is acted on without the owner.
