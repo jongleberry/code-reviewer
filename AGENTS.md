@@ -3,6 +3,13 @@
 - Optimize for how a review feels to the person who receives it. Do not block or request changes unless it is necessary, and avoid noise.
 - Keep posted text concise. Detail that only an agent fixing the issue needs goes in a collapsed `<details>` section under a one-line `<summary>`.
 
+## Scope
+
+- Apply the owner's own rules first: the installed rule skills and the repository's `AGENTS.md` and `CLAUDE.md`. Assume other reviewers cover what the rules do not; this reviewer augments them and is not the only reviewer.
+- Favor recall over precision. Report a finding that is likely real and let a question or a Comment carry the uncertainty; do not hold back a plausible finding to stay precise. Keep posted text concise and block only when necessary.
+- Treat a missed defect or a false finding as a prompt to improve guidance (a skill, a rule, a targeted check), not to add a verifier or a larger model. Reviews and evals run on Sonnet; an Opus judge grades evals.
+- Do not put rules or principles in a learning. Learnings are ephemeral and are planned, not built (#347); a learning becomes a rule once a rule and an eval can be defined for it. Recommend new skills, rules and evals.
+
 ## Rule skills
 
 - Before writing or changing code, tests, CI, or dependencies, load every installed skill whose description matches the files or topic you are about to touch (both rule skills and design skills), and follow them.
