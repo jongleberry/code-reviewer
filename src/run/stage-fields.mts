@@ -1,3 +1,6 @@
+import { readFailedSteps } from '../tracker/failures.mts'
+import { asRecord, asString } from '../tracker/json.mts'
+import type { TrackerIo } from '../tracker/types.mts'
 import type { RunFacts } from './facts.mts'
 import { RUN_EXIT, runLine, type Counts, type RunLine } from './output.mts'
 
@@ -19,12 +22,39 @@ export function reviewFields(
   }
 }
 
+/**
+ * The usage limit that stopped a review, from the failed steps it saved; null when no step hit one.
+ * The steps keep what the harness said, so the line carries it without parsing the reason.
+ */
+export function usageLimitOf(
+  runDir: string | null | undefined,
+  io: TrackerIo,
+): RunLine['usageLimit'] {
+  if (runDir == null) return null
+  for (const step of readFailedSteps((path) => io.read(path), runDir)) {
+    const row = asRecord(step)
+    if (row.failure !== 'usage_limit') continue
+    const reset = asRecord(row.usageLimit)
+    return {
+      harness: asString(row.harness) as string,
+      resetText: asString(reset.resetText),
+      resetsAt: asString(reset.resetsAt),
+    }
+  }
+  return null
+}
+
 /** The line for a review that stopped, with the claim already dropped by `review`. */
-export function failedLine(base: Partial<RunLine>, summary: Record<string, unknown>): RunLine {
+export function failedLine(
+  base: Partial<RunLine>,
+  summary: Record<string, unknown>,
+  io: TrackerIo,
+): RunLine {
   const reason = summary.error as string
   const leftover = summary.abortError === undefined ? [] : [summary.abortError as string]
   return runLine('error', RUN_EXIT.failed, {
     ...base,
+    usageLimit: usageLimitOf(base.runDir, io),
     reason,
     problems: leftover,
     attention: [reason, ...leftover],

@@ -166,6 +166,51 @@ describe('runStep', () => {
     ])
   })
 
+  describe('a usage limit', () => {
+    const RESET = 'Dec 4, 11pm (America/Los_Angeles)'
+    const limited = () =>
+      new ExecError(
+        'claude exited with 1',
+        1,
+        JSON.stringify({
+          type: 'result',
+          is_error: true,
+          api_error_status: 429,
+          api_error: 'usage_limit_reached',
+          result: `You've hit your weekly limit · resets ${RESET}`,
+        }),
+        undefined,
+      )
+
+    it('spends no wait and moves to the next candidate at once', async () => {
+      const { exec, seen } = fakeExec({ a: [limited()] })
+      const { runtime, sleeps } = fakeRuntime(600)
+      const run = await runStep(REQUEST, [A, B], exec, runtime)
+      expect(seen).toEqual(['a', 'b'])
+      expect(sleeps).toEqual([])
+      expect(run.ran).toEqual({
+        harness: 'claude',
+        model: 'b',
+        waitedMs: 0,
+        skipped: [{ harness: 'claude', model: 'a', why: 'usage limit' }],
+      })
+    })
+
+    it('fails with one plain line and the reset on the last candidate, without waiting', async () => {
+      const { exec, seen } = fakeExec({ a: [limited()] })
+      const { runtime, sleeps } = fakeRuntime(600)
+      const failure = await runStep(REQUEST, [A], exec, runtime).catch((error: unknown) => error)
+      expect(failure).toBeInstanceOf(StepFailure)
+      expect((failure as StepFailure).message).toBe(`claude usage limit reached; resets ${RESET}`)
+      expect((failure as StepFailure).ran).toMatchObject({
+        failure: 'usage_limit',
+        usageLimit: { resetText: RESET, resetsAt: expect.stringMatching(/T\d\d:00:00\.000Z$/u) },
+      })
+      expect(seen).toEqual(['a'])
+      expect(sleeps).toEqual([])
+    })
+  })
+
   it('fails an auth failure on the last candidate', async () => {
     const { exec } = fakeExec({ a: [apiError(401)] })
     await expect(runStep(REQUEST, [A], exec, fakeRuntime(600).runtime)).rejects.toBeInstanceOf(

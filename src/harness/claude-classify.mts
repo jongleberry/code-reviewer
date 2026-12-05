@@ -1,5 +1,6 @@
 import { ExecError } from '../review/benchmark/exec.mts'
 import { resultEvent } from './claude-usage.mts'
+import { usageLimitOf } from './usage-limit.mts'
 import type { FailureClass } from './types.mts'
 
 const OTHER: FailureClass = { kind: 'other' }
@@ -13,14 +14,17 @@ function statusOf(event: Record<string, unknown>): number | undefined {
 }
 
 /**
- * Reads the failed run's final `result` event. Only a result flagged `is_error` that names an API
- * status is classified: 429 is a rate limit, 529 is overload, 401 is auth. Everything else, and a
+ * Reads the failed run's final `result` event. Only a result flagged `is_error` is classified. Its
+ * `api_error` `usage_limit_reached` is a usage limit, checked before the status because it is also
+ * a 429. Otherwise one that names an API status is classified: 429 is a rate limit, 529 is overload, 401 is auth. Everything else, and a
  * failure that printed no result event, is `other`.
  */
 export function classifyFailure(error: unknown): FailureClass {
   if (!(error instanceof ExecError)) return OTHER
   const event = resultEvent(error.stdout)
   if (event === undefined || event.is_error !== true) return OTHER
+  const limit = usageLimitOf(event)
+  if (limit !== undefined) return { kind: 'usage_limit', ...limit }
   const status = statusOf(event)
   if (status === 429) return { kind: 'rate_limited' }
   if (status === 529) return { kind: 'overloaded' }

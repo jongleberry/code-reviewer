@@ -177,7 +177,7 @@ export async function reviewStage(stage: Stage): Promise<RunLine> {
   }
   if (!ok && summary.costCeilingReached === true) return holdAtCeiling(pull, deps, base, summary)
   if (!ok && summary.diffTooLarge === true) return holdDiffTooLarge(pull, deps, base, summary)
-  if (!ok) return failedLine(base, summary)
+  if (!ok) return failedLine(base, summary, deps.tracker())
   if (summary.review === null) {
     // A skip plan already posted its skip review and closed the labels.
     return runLine('posted', RUN_EXIT.posted, {

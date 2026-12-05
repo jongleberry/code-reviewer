@@ -135,6 +135,28 @@ describe('selectSkills', () => {
     expect(choice.usage?.costUsd).toBe(0.4)
   })
 
+  it('records a usage limit as one line, without the result event, and with its reset', async () => {
+    const event = {
+      type: 'result',
+      subtype: 'success',
+      is_error: true,
+      api_error_status: 429,
+      api_error: 'usage_limit_reached',
+      result: "You've hit your weekly limit · resets Dec 4, 11pm (America/Los_Angeles)",
+    }
+    const limited = vi.fn(async () => {
+      throw new ExecError('claude exited with 1', 1, JSON.stringify(event), undefined)
+    })
+    const choice = await selectSkills({ ...base, exec: limited })
+    expect(choice.error).toBe(
+      'claude usage limit reached; resets Dec 4, 11pm (America/Los_Angeles)',
+    )
+    expect(choice.ran).toMatchObject({
+      failure: 'usage_limit',
+      usageLimit: { resetText: 'Dec 4, 11pm (America/Los_Angeles)' },
+    })
+  })
+
   it('tries a failed call once more and uses the second answer', async () => {
     let calls = 0
     const flaky = async () => {

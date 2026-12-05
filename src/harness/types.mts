@@ -91,12 +91,14 @@ export type Candidate = { harness: string; model: string; readsOutsideCheckout?:
 
 /**
  * Why a run failed, as far as the harness can tell. `rate_limited` and `overloaded` are worth
- * waiting out; `auth` is worth a different harness; anything not recognized is `other` and is
+ * waiting out; `usage_limit` (a weekly or session allowance, and when it resets) and `auth` are
+ * worth a different harness at once; anything not recognized is `other` and is
  * never retried.
  */
 export type FailureClass =
   | { kind: 'rate_limited'; retryAfterSeconds?: number }
   | { kind: 'overloaded' }
+  | { kind: 'usage_limit'; resetText?: string; resetsAt?: string }
   | { kind: 'auth' }
   | { kind: 'other' }
 

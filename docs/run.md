@@ -83,7 +83,7 @@ the author's new request, and never removes a hold or a completion, even under `
 `held` (the rules that matched), `released` (the rules skipped because a person released them, see [Released holds](#released-holds)), `findings` (counts by severity), `questions`, `flags` (the kind of each flag the review raised), `reviewUrl`,
 `postMerge` (`true` when the pull request had already merged at review time; `false` otherwise), `reviewIds` (the reviews `post` read back, one per part), `approvalCheck` (`upheld`, `changed` or
 `failed`, when the review ran the second check on an approval), `costUsd`, `tokens`, `mode`, `tree` (`worktree` or `clone`), `runDir`, `explainPath`,
-`postCommand`, `attention`, `problems` and `reason`. Fields that do not apply are `null`, or `[]`
+`postCommand`, `attention`, `problems`, `reason` and `usageLimit` (see [When a usage limit stops the review](#when-a-usage-limit-stops-the-review)). Fields that do not apply are `null`, or `[]`
 for lists. `attention` is a list of short reasons a person should look; it is empty when a clean
 review was posted. A posted review's `attention` also carries the warnings `post` printed: a
 duplicate review, an earlier request for changes left undismissed, or a review it could not
@@ -185,6 +185,19 @@ twice but GitHub's works, the review goes on and the local failure is in the rev
 so is a failed local file list, and a failed local diff of a stack member or of the push since the
 last review. Those last two degrade as before (the member's diff is skipped, the plan reviews in
 full), with both reasons named; they do not hold the pull request.
+
+## When a usage limit stops the review
+
+When a harness reports that its weekly or session allowance is spent (for Claude, a result whose
+`api_error` is `usage_limit_reached`), a step does not wait or retry: it moves to the next
+candidate at once, and fails when none is left. `run` exits 13 with a one-line `reason` such as
+`Skill selection failed, so no review was run: claude usage limit reached; resets Dec 4, 11pm
+(America/Los_Angeles)`, and the same line is the tracker row's reason. The line's `usageLimit` is
+`{harness, resetText, resetsAt}`: the reset as the CLI printed it, and as an ISO time when it could
+be read (`null` otherwise); it is `null` for any other outcome. A retry before `resetsAt` fails the
+same way. The step's failure is recorded in `harness-failures.jsonl` as `usage_limit`, and is never
+proposed as an issue. The claim is released as for any failed run; `run` does not park the request
+until the reset.
 
 ## When the post is not certain
 
