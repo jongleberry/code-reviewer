@@ -32,6 +32,7 @@ the default rule plugins are checked. `--clones DIR` names the clones to check (
 | `clone-owner:<owner>`     |                                                           | no owner config file, or the App configured but not installed there |                                            |
 | `clone-remote:<path>`     |                                                           | the clone's `origin` could not be read (failed or timed out)        |                                            |
 | `clone-owners`            | every clone's owner is set up (or there is no clone root) |                                                                     |                                            |
+| `outcomes-sweep:<owner>`  | the last daily sweep (run by `wait`) was today (UTC)      | the last sweep is older than a day, or none has succeeded           |                                            |
 
 ## Clone owners
 

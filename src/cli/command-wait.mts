@@ -1,4 +1,5 @@
-import { classifyFailure, isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
+import { digestCommand, outcomesCommand } from '../outcomes/command.mts'
+import { classifyFailure, isAppConfigFailure, runGit, splitRepo } from '../gh-cli/index.mts'
 import { assertOwner, reviewSettings } from '../review/index.mts'
 import { resolveTrustedAuthors } from '../review/trust.mts'
 import { RUN_EXIT, type RunExit } from '../run/output.mts'
@@ -57,6 +58,19 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
       }
     },
     replies: ({ repo, pr }) => repliesLine({ repo: [repo], pr: String(pr), post: 'auto' }, deps),
+    // The sweep reads GitHub and writes only the state directory, so it needs no setting: clones come
+    // from CODE_REVIEWER_CLONE_ROOT when set, else the compare API answers.
+    sweep: {
+      owner: async (owner) => {
+        const io = {
+          run: (name: string, repo: string) => deps.runner(name, repo),
+          git: runGit,
+          findClone: deps.findClone(undefined),
+        }
+        await outcomesCommand({ owner }, deps.tracker(), io)
+      },
+      digest: () => void digestCommand({}, deps.tracker()),
+    },
   }
 }
 

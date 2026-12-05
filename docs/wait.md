@@ -80,5 +80,22 @@ relay URL that is not `https` (or `http` on localhost).
 A failed read of one pull request is listed in `problems`: its request is still returned (`run`
 checks it again), and a failed replies run goes to `attention`.
 
+## Daily outcomes sweep
+
+Once per UTC day for each `--owner`, `wait` runs [`outcomes --owner`](outcomes.md) and then `outcomes
+digest` (no model; clones from `CODE_REVIEWER_CLONE_ROOT`, else the compare API answers). It needs no
+setting: it only reads GitHub and writes files in the state directory. It starts as the wait starts and
+runs beside the poll, so it delays nothing; when the poll ends first, `wait` holds its line for the sweep
+up to 5 minutes (`SWEEP_GRACE_MS`), then goes on without it.
+
+The record is `outcomes-sweep-<owner>.json` in the state directory: `{day, attemptAt}`, the UTC day of
+the last success and the time of the last attempt. A sweep is due when `day` is before today and no
+attempt was made in the last hour (`SWEEP_RETRY_MS`). The attempt is recorded before the sweep starts,
+so a second `wait` does not start one beside it, and a failed or unfinished sweep is tried again an hour
+later, not on every poll. The day is recorded only after the sweep and the digest both succeeded. A
+failure is one line in `problems` (`outcomes sweep for <owner> failed: ...`, `outcomes digest failed:
+...`, or `outcomes sweep still running after Ns`) and never changes `outcome`, the exit code or the
+requests. [`doctor`](doctor.md) warns when an owner's last sweep is older than a day.
+
 Only one `wait` should run per cursor name and set of owners. A `--ignore-sender` replaces the
 default list; this reviewer's own login is always ignored for comments, and for request label events too except the one a requeue record lets through (see above).

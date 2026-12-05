@@ -239,13 +239,14 @@ Merge authority is separate: the human, or the triage loop within its grant, mer
 
 ## Daily digest
 
-Once per UTC day, at start and again the first time a pass finds the date changed, run
-`code-reviewer outcomes --owner <owner>` (with `--repo` for a repository list, `--clones` as in
-Step 1), then `code-reviewer outcomes digest`. It prints `{path}`, the day's `outcomes-DAY.md`; no
-model runs. Skip both when the digest for today was already written this session. A failure of
-either is noted and does not stop the loop.
+`code-reviewer wait` runs the sweep itself: once per UTC day for each owner it polls, it runs
+`code-reviewer outcomes --owner <owner>` and then `outcomes digest` (clones from
+`CODE_REVIEWER_CLONE_ROOT`) and records the day. Do not run them by hand. A failure appears in the
+wait line's `problems` (`outcomes sweep for <owner> failed: ...`); `wait` tries again an hour later and
+never stops the poll. `code-reviewer doctor` warns when an owner's last sweep is older than a day.
+The digest is the day's `outcomes-DAY.md` in the state directory; no model runs.
 
-Its "Caught by others, not by us (candidates)" section lists threads other reviewers raised that we did not.
+What the loop still does is read the digest. Its "Caught by others, not by us (candidates)" section lists threads other reviewers raised that we did not.
 Triage each into a mined benchmark case (per `benchmarks/review/AGENTS.md`: only if the no-rules control
 misses it), a rule or prompt change, or "not a real miss".
 

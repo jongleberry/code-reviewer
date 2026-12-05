@@ -7,6 +7,7 @@ import type { TrustedAuthors } from '../review/trust.mts'
 import { emptyBatch, handleRequests, isRequestEvent, type Batch, type WaitIo } from './handle.mts'
 import { handleComments } from './handle-comments.mts'
 import { CursorRejected, type Harness } from './harness.mts'
+import { SWEEP_GRACE_MS, settleSweep, startSweep, type Sweep } from './sweep.mts'
 
 export type WaitOptions = {
   owners: string[]
@@ -16,11 +17,15 @@ export type WaitOptions = {
   timeoutSeconds: number
   cursorName: string
   own: TrustedAuthors
+  /** How long to hold the line for an unfinished daily sweep; `SWEEP_GRACE_MS` when unset. */
+  sweepGraceMs?: number
 }
 
 /** What `wait` injects beyond `ReviewDeps`: the hook-harness poll and the GitHub reads. */
 export type WaitRun = WaitIo & {
   harness: Harness
+  /** The daily outcomes sweep; none when it is not configured, and `wait` skips it. */
+  sweep?: Sweep
 }
 
 /** What `wait` prints, as one JSON line. */
@@ -64,7 +69,7 @@ function line(batch: Batch, patch: Partial<WaitLine>): WaitLine {
 }
 
 /**
- * Polls hook-harness until something needs the session: a request label to review, a held or
+ * Starts the daily outcomes sweep when one is due (docs/wait.md), then polls hook-harness until something needs the session: a request label to review, a held or
  * failed `replies` run, a gap in the event history, a hook-harness outage, or the timeout. Events
  * that need nothing are dropped and the wait goes on. The cursor is kept in the state directory and
  * moves only after a batch is handled, so a crash replays it.
@@ -87,7 +92,8 @@ export async function wait(
     pending: new Map(),
   }
   /** The line to return; replies still waiting on an in-progress pull request are listed, not lost. */
-  const finish = (patch: Partial<WaitLine>) => {
+  const finish = async (patch: Partial<WaitLine>) => {
+    await settleSweep(sweeping, options.sweepGraceMs ?? SWEEP_GRACE_MS, batch.problems)
     for (const waiting of context.pending.values()) {
       batch.problems.push(
         `${waiting.pull.repo}#${waiting.pull.pr}: ${waiting.events} reply event(s) were still waiting for its in-progress label to clear`,
@@ -95,6 +101,10 @@ export async function wait(
     }
     return line(batch, patch)
   }
+  const sweeping =
+    run.sweep === undefined
+      ? undefined
+      : startSweep(options.owners, deps, run.sweep, batch.problems)
   const signal = AbortSignal.timeout(options.timeoutSeconds * 1000)
   let cursor = store.read(path)?.trim() || undefined
   const errors = new Map<string, number>()
@@ -110,7 +120,7 @@ export async function wait(
         const count = (errors.get(polled.owner) ?? 0) + 1
         errors.set(polled.owner, count)
         if (count >= MAX_TRANSIENT_ERRORS) {
-          return finish({
+          return await finish({
             outcome: 'error',
             exitCode: RUN_EXIT.failed,
             cursor: cursor ?? null,
@@ -122,7 +132,7 @@ export async function wait(
       errors.delete(polled.owner)
       if (polled.gap) {
         store.write(path, `${polled.cursor}\n`)
-        return finish({
+        return await finish({
           outcome: 'gap',
           exitCode: RUN_EXIT.posted,
           gap: true,
@@ -147,7 +157,7 @@ export async function wait(
       cursor = polled.cursor
       store.write(path, `${cursor}\n`)
       if (batch.requests.length > 0 || batch.attention.length > 0) {
-        return finish({ outcome: 'work', exitCode: RUN_EXIT.posted, cursor })
+        return await finish({ outcome: 'work', exitCode: RUN_EXIT.posted, cursor })
       }
     }
   } catch (error) {
@@ -159,5 +169,5 @@ export async function wait(
     }
     throw error
   }
-  return finish({ cursor: cursor ?? null, timedOut: true })
+  return await finish({ cursor: cursor ?? null, timedOut: true })
 }
