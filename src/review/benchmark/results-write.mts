@@ -75,3 +75,25 @@ export function experimentReason(
   if (model !== RECORDED_MODEL) used.push(`model ${model}`)
   return used.length === 0 ? undefined : used.join(', ')
 }
+
+/**
+ * The one model and arm a step's saved results share, or the log line saying why they cannot be
+ * recorded: a result does not record one (`armField` names the field that holds the arm), or the
+ * results mix models or arms.
+ */
+export function singleRun(
+  step: string,
+  armField: string,
+  models: ReadonlySet<string | undefined>,
+  arms: ReadonlySet<string | undefined>,
+): { model: string; arm: string } | string {
+  const missing = [
+    ...(models.has(undefined) ? ['model'] : []),
+    ...(arms.has(undefined) ? [armField] : []),
+  ]
+  if (missing.length > 0)
+    return `record: skipped ${step}, the saved results do not record ${missing.join(' and ')}`
+  if (models.size > 1 || arms.size > 1)
+    return `record: skipped ${step}, the saved results mix models or arms`
+  return { model: [...models][0] as string, arm: [...arms][0] as string }
+}

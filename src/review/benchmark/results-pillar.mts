@@ -1,12 +1,9 @@
-import { join } from 'node:path'
-
 import { casesForPillar, type EvalCase } from './cases.mts'
 import { readCaseResult } from './case-result.mts'
 import type { Pillar } from '../pillar-name.mts'
 import type { PillarBenchDeps } from './cli.mts'
-import type { RawResult } from './judge-all.mts'
 import type { Options } from './score-all.mts'
-import { experimentReason, recordRuns, type PendingRun } from './results-write.mts'
+import { experimentReason, recordRuns, singleRun, type PendingRun } from './results-write.mts'
 import type { RunRow } from './results-record.mts'
 import type { VerdictGrade } from './expected-verdict.mts'
 
@@ -28,10 +25,13 @@ export function pillarCounts(score: {
 }
 
 /** The arm a saved result ran in, from what it records. */
-function armOf(raw: { skillTool?: boolean; selected?: string[]; selectAll?: boolean }): string {
-  if (raw.skillTool === false) return 'no-rules'
-  if (raw.selected === undefined) return 'with-skills'
-  return raw.selectAll === true ? 'with-skills-select-all' : 'with-skills-select'
+function armOf(result: {
+  skillTool: boolean
+  provenance: { selected?: string[]; selectAll?: boolean }
+}) {
+  if (!result.skillTool) return 'no-rules'
+  if (result.provenance.selected === undefined) return 'with-skills'
+  return result.provenance.selectAll === true ? 'with-skills-select-all' : 'with-skills-select'
 }
 
 /**
@@ -64,27 +64,17 @@ export async function recordPillarRuns(
       saved.effort ||= result.effort !== null
       saved.rounds ||= result.rounds !== null
       saved.excerpts ||= result.excerpts !== null
-      const raw = JSON.parse(
-        deps.readFile(join(options.out, 'raw', pillar, `${item.id}.json`)),
-      ) as Extract<RawResult, { findings: unknown }>
-      models.add(raw.model)
-      arms.add(raw.skillTool === undefined ? undefined : armOf(raw))
+      models.add(result.provenance.model)
+      arms.add(armOf(result))
       rows.push({ caseId: item.id, ...pillarCounts(result.score) })
     }
     if (rows.length === 0) continue
-    const missing = [
-      ...(models.has(undefined) ? ['model'] : []),
-      ...(arms.has(undefined) ? ['skillTool'] : []),
-    ]
-    if (missing.length > 0 || models.size > 1 || arms.size > 1) {
-      deps.log(
-        missing.length > 0
-          ? `record: skipped ${pillar}, the saved results do not record ${missing.join(' and ')}`
-          : `record: skipped ${pillar}, the saved results mix models or arms`,
-      )
+    const run = singleRun(pillar, 'model', models, arms)
+    if (typeof run === 'string') {
+      deps.log(run)
       continue
     }
-    const model = [...models][0] as string
+    const { model, arm } = run
     const reason = experimentReason(saved, model)
     if (reason !== undefined) {
       deps.log(`record: skipped ${pillar}, an experiment (${reason}) that is not comparable`)
@@ -92,7 +82,7 @@ export async function recordPillarRuns(
     }
     runs.push({
       step: pillar,
-      arm: [...arms][0] as string,
+      arm,
       out: options.out,
       model,
       judge: options.judge,

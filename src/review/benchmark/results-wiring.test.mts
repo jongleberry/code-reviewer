@@ -163,9 +163,7 @@ describe('bench --record', () => {
   it('refuses saved results that do not record their model or arm, or mix them', async () => {
     const old = setup({ p1: { findings: [HIT] }, n1: { findings: [], skillTool: true } })
     await runReviewBenchCli(args(), old.deps)
-    expect(old.logs).toContain(
-      'record: skipped security, the saved results do not record model and skillTool',
-    )
+    expect(old.logs).toContain('record: skipped security, the saved results do not record model')
     const mixed = setup({
       p1: { findings: [HIT], ...SAVED },
       n1: { findings: [], model: 'sonnet', skillTool: false },

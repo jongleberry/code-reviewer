@@ -657,9 +657,8 @@ pnpm exec code-reviewer bench-focus \
 
 ## Results record
 
-`benchmarks/review/results.json` holds each case's latest result, apart from the hand-written cases (decision of the owner,
-2026-12-04: a separate file keyed by case id, written by the bench commands, not `cases.csv` and not fields in the case
-files). It starts empty (`{"version": 1, "cases": {}}`). Nothing writes it unless a command is given `--record FILE`.
+`benchmarks/review/results.json` holds each case's latest result, apart from the hand-written cases: a separate file keyed by case id,
+written by the bench commands, not `cases.csv` and not fields in the case files. It starts empty (`{"version": 1, "cases": {}}`). Nothing writes it unless a command is given `--record FILE`.
 
 ```json
 {
@@ -706,8 +705,9 @@ files). It starts empty (`{"version": 1, "cases": {}}`). Nothing writes it unles
 - The model, arm, harness and experiment flags come from what each saved result records (`model`, `skillTool`, `selected`,
   `selectAll`, `effort` and the rest for `bench`; `model`, `noRules` and `harness` for `bench-verifier`), never from the current
   flags, so `--score-only --record` cannot file an Opus run or a control as the normal row. A saved result that does not record
-  `model` or the rules arm (one saved before this change), or a directory that mixes them, is not recorded; the log names the
-  missing field. Re-run the case to record it.
+  `model` (a result saved before it was recorded), or a directory that mixes models or arms, is not recorded; the log names the
+  missing field. A `bench-verifier` run that resumes such a saved output stamps it with the run's model and arm, since a resume
+  has the same inputs, and records it; a pillar result needs a new run.
 - A live `bench-verifier --record` records only the cases it verified or resumed with the same run inputs; a case it skipped
   (no pillar results) keeps no row, even if an old graded output is still in `--out`. `bench-verifier --score-only --record`
   records what the directory holds, and logs how many saved results that is.

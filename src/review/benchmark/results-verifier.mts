@@ -1,6 +1,9 @@
 import type { VerdictGrade } from './expected-verdict.mts'
 import type { RunRow } from './results-record.mts'
-import { experimentReason, recordRuns, type RecordDeps } from './results-write.mts'
+import { join } from 'node:path'
+
+import type { VerifierRaw } from './verifier-grade.mts'
+import { experimentReason, recordRuns, singleRun, type RecordDeps } from './results-write.mts'
 import type { VerifierCaseScore } from './verifier-score.mts'
 
 /** One graded case, as `bench-verifier` scores it, kept for the record. */
@@ -48,21 +51,17 @@ export async function recordVerifierRun(
     deps.log(`record: nothing measured, ${path} unchanged`)
     return
   }
-  const models = new Set(rows.map((row) => row.model))
-  const arms = new Set(rows.map((row) => row.noRules))
-  const missing = [
-    ...(models.has(undefined) ? ['model'] : []),
-    ...(arms.has(undefined) ? ['noRules'] : []),
-  ]
-  if (missing.length > 0 || models.size > 1 || arms.size > 1) {
-    deps.log(
-      missing.length > 0
-        ? `record: skipped verifier, the saved results do not record ${missing.join(' and ')}`
-        : 'record: skipped verifier, the saved results mix models or arms',
-    )
+  const run = singleRun(
+    'verifier',
+    'noRules',
+    new Set(rows.map((row) => row.model)),
+    new Set(rows.map((row) => (row.noRules === undefined ? undefined : armOf(row.noRules)))),
+  )
+  if (typeof run === 'string') {
+    deps.log(run)
     return
   }
-  const model = [...models][0] as string
+  const { model, arm } = run
   const reason = experimentReason(
     { harness: rows.find((row) => row.harness !== undefined)?.harness },
     model,
@@ -76,7 +75,7 @@ export async function recordVerifierRun(
     [
       {
         step: 'verifier',
-        arm: [...arms][0] === true ? 'no-rules' : 'with-skills',
+        arm,
         out: options.out,
         model,
         judge: options.judge,
@@ -85,4 +84,21 @@ export async function recordVerifierRun(
     ],
     deps,
   )
+}
+
+const armOf = (noRules: boolean): string => (noRules ? 'no-rules' : 'with-skills')
+
+/**
+ * A saved output that a run resumes has this run's inputs, so its model and arm are this run's.
+ * One saved before they were recorded gets them now, so the case can be recorded without a new call.
+ */
+export function stampResumed(
+  id: string,
+  saved: Extract<VerifierRaw, { output: unknown }>,
+  options: { out: string; model: string; noRules: boolean },
+  deps: Pick<RecordDeps, 'writeFile'>,
+): void {
+  if (saved.model !== undefined) return
+  const stamped = { ...saved, model: options.model, noRules: options.noRules }
+  deps.writeFile(join(options.out, 'raw', `${id}.json`), `${JSON.stringify(stamped, null, 2)}\n`)
 }

@@ -170,6 +170,31 @@ describe('runReviewVerifierBenchCli', () => {
     expect(h.logs).toContain('record: 2 saved result(s) in o')
   })
 
+  it('stamps a resumed output saved before model and arm were recorded, and records it', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(async (command) =>
+      command === 'git'
+        ? 'abc1234\n'
+        : JSON.stringify({
+            structured_output: { summary: 's', findings: [{ ...FINDING, sources: [0, 1] }] },
+          }),
+    )
+    const args = [...BASE, '--prompts', 'refs', '--jobs', '1', '--case', 'p1', '--record', 'r.json']
+    await runReviewVerifierBenchCli(args, h.deps)
+    const old = JSON.parse(h.store.get('o/raw/p1.json') as string) as Record<string, unknown>
+    delete old.model
+    delete old.noRules
+    h.store.set('o/raw/p1.json', JSON.stringify(old))
+    h.store.delete('r.json')
+    await runReviewVerifierBenchCli(args, h.deps)
+    expect(h.logs.filter((line) => line === 'verify p1')).toHaveLength(1)
+    expect(JSON.parse(h.store.get('o/raw/p1.json') as string)).toMatchObject({
+      model: 'sonnet',
+      noRules: false,
+    })
+    expect(JSON.parse(h.store.get('r.json') as string).cases).toHaveProperty('p1')
+  })
+
   it('stops on a malformed record before any model call', async () => {
     const h = harness(async () => {
       throw new Error('no model call expected')

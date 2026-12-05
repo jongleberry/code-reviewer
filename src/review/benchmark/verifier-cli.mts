@@ -12,7 +12,7 @@ import { benchPlugins } from './plugin-settings.mts'
 import { gradeAll, type VerifierRaw } from './verifier-grade.mts'
 import { readRaw, scoreAll } from './verifier-summary.mts'
 import { readRecord } from './results-write.mts'
-import { recordVerifierRun, type VerifierRow } from './results-verifier.mts'
+import { recordVerifierRun, stampResumed, type VerifierRow } from './results-verifier.mts'
 import {
   collectVerifierInput,
   verifierRunInputs,
@@ -101,7 +101,8 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
       const inputs = verifierRunInputs(item, input, run, rules)
       // A saved output is reused only for the same run, so a resume never reports stale results.
       const saved = readRaw(join(options.out, 'raw', `${item.id}.json`), deps)
-      if (saved !== undefined && 'output' in saved && saved.inputs === inputs) return
+      if (saved !== undefined && 'output' in saved && saved.inputs === inputs)
+        return stampResumed(item.id, saved, options, deps)
       deps.log(`verify ${item.id}`)
       const done = await runVerifier(item, dir, input.findings, run, deps.exec, citable)
       const { output, usage, answers, followUp } = done
