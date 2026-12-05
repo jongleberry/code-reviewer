@@ -28,11 +28,10 @@ async function listRepos(deps: ReviewDeps, repos: readonly string[]): Promise<Qu
 }
 
 /**
- * The review queue for `--repo` entries, or for every repository of `owner`. An owner search uses
- * the owner's labels, so repositories whose own file changes `requested`, `processing` or `held` are
- * searched separately with their labels and left out of the owner-wide results. Only repositories
- * with a machine config are checked for overrides; a repository's own file is read when it is
- * named with `--repo`.
+ * The review queue for every repository of one `owner`. An owner search uses the owner's labels, so
+ * repositories whose own file changes `requested`, `processing` or `held` are searched separately
+ * with their labels and left out of the owner-wide results. Only repositories with a machine config
+ * are checked for overrides; a repository's own file is read when it is named with `--repo`.
  */
 async function ownerEntries(deps: ReviewDeps, owner: string): Promise<QueueEntry[]> {
   const base = await labelsFor(deps, owner)
@@ -63,6 +62,7 @@ async function ownerEntries(deps: ReviewDeps, owner: string): Promise<QueueEntry
   })
 }
 
+/** `--repo` wins over `--owner`; otherwise each owner's entries are concatenated in the order given. */
 async function queueEntries(
   deps: ReviewDeps,
   owners: readonly string[],
