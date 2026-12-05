@@ -64,7 +64,7 @@ describe('planReview full reviews', () => {
       mode: 'full',
       effort: 'high',
       sinceSha: null,
-      verifierModel: 'opus',
+      verifierModel: 'sonnet',
       reasons: [],
     })
     expect(names(result)).toEqual(['rules', 'correctness', 'design', 'blast-radius'])
@@ -388,7 +388,7 @@ describe('planReview light first reviews', () => {
 
   it('is never small when a security trigger path changed', () => {
     const result = plan({ paths: ['src/auth.ts'], context: context({ lines: 5 }) })
-    expect(result).toMatchObject({ mode: 'full', effort: 'high', verifierModel: 'opus' })
+    expect(result).toMatchObject({ mode: 'full', effort: 'high', verifierModel: 'sonnet' })
     expect(names(result)).toContain('security')
   })
 

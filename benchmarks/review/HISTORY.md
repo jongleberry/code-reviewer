@@ -2,6 +2,34 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (default change, prompt change, case added): the verifier defaults to Sonnet, the approval check to off, and the rules pillar's scope names the rules it covers
+
+Part of #351, items 3 and 2. **User:** 2026-12-05: "Change both" (item 3: the built-in defaults follow this machine); "Reword, with a case" (item 2).
+
+**Defaults.** (a) The verifier of a full review defaults to the `medium` tier (Sonnet) instead of `large` (Opus): `plan.verifierModel` is `sonnet`
+in every mode and `DEFAULT_STEPS.verifier` is `medium`; `models.steps.verifier` still sets it. (b) The approval check defaults to off;
+`approvalCheck: true` in a machine config turns it on, and then it runs on the `large` tier as before (`models.steps.approvalCheck` still sets it).
+The reason is the record of 2026-12-05 (run, approval-check recall cases): on the 9 mined cases of #348 Sonnet found the expected defect in 0 of 27
+attempts and Opus in 2 of 9; the replacement design is #349. No prompt changed for this, and no benchmark was run.
+
+**Prompt.** `pillars/rules.md`, "Not in scope": "vulnerabilities (security)" became "vulnerabilities no rule states (security)", and a sentence says a break
+of a security rule an installed rule skill or the repository's instructions state is in scope like any other rule. Case added to `synthetic.json`:
+`rules-log-bearer-token` (synthetic fixture; a debug log line serializes the request headers, so a bearer token is logged), expecting a `high` rules
+finding that cites `no-mistakes-rules:security-rules` ("MUST NOT log, print, return, or commit credentials or tokens."). No existing case tags that skill
+in `expectedSkills`.
+
+**Measured** (one attempt each, `bench --pillar rules --case rules-log-bearer-token --model sonnet --judge opus --select`, installed rule plugins as on
+2026-12-05, $0.17 each for the pillar run, judge not reported): before (old `rules.md`) recall 100%, 2.0 findings; after recall 100%, 2.0 findings (an earlier
+after run, with the example skill name in the sentence, 1.0 finding; the name was dropped because a test bars plugin names from a prompt with no rule plugins).
+Both arms caught it, so one attempt shows no difference: the old wording did not stop Sonnet from reporting the break, and the case does not fail the earlier prompt.
+It is not a rate. The no-rules control was not run, so the keep rule in `AGENTS.md` (a fixture stays only if the control misses it) is unchecked for this case;
+the new case is kept as a guard that the reworded scope does not drop a security rule. Total spend about $0.51 plus three Opus judge calls.
+
+- **Rows made non-comparable.** Every live-review mode and cost figure measured with a full review's verifier on Opus or with the approval check on. The
+  `bench-verifier` default model is unchanged (Sonnet), so its rows stand. Rules-pillar rows over the whole of `synthetic.json` gain a case, so a
+  total taken over the file is not comparable with an earlier one; the earlier rows of each case stand (the reworded sentence is in the rules prompt, so a
+  rules-pillar row measured before this change used the old wording).
+
 ## 2026-12-05 (plan change, no run): a security trigger path counts only while the security pillar is enabled
 
 Part of #351, item 1. A pull request touching a security trigger path was never small, even where the repository disabled the security

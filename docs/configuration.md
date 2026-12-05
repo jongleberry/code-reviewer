@@ -216,14 +216,14 @@ step only for a request that carries a list.
 
 ## `approvalCheck`
 
-A full review whose verdict would be Approve gets one more independent run first, on the verifier's
-model, whose only job is to refute the approval: it looks for an unreviewed changed file, a risky
+When a machine config turns it on, a full review whose verdict would be Approve gets one more
+independent run first, on the `large` tier (`models.steps.approvalCheck` changes it), whose only job is to refute the approval: it looks for an unreviewed changed file, a risky
 area no pillar covered, a claim in the description nothing checked, or a finding the verifier
 dropped that is real. What it confirms is added to the findings and questions, and the verdict is
 derived again in code. When it adds any, it also rewrites the review's summary so the summary is
 true with them, and that text is posted in place of the verifier's; a check that adds something
 but returns no rewritten summary leaves the verifier's. The verdict can turn from Approve into a Comment or Request Changes, never the
-reverse. It costs one more verifier-class run, only on reviews that would approve. It is skipped
+reverse. It costs one more large-tier run, only on reviews that would approve. It is skipped
 for light reviews and for any verdict other than Approve. If the run fails or returns something
 unreadable it is not retried: the review completes, `approval-check` is listed under `skipped`
 with the reason, and the verdict is Comment, because nothing double-checked the approval.
@@ -231,11 +231,13 @@ with the reason, and the verdict is Comment, because nothing double-checked the 
 verdict change) and its cost.
 
 ```yaml
-approvalCheck: false
+approvalCheck: true
 ```
 
-It is on by default and, like `evidence`, machine-only: a repository's own file cannot switch it
-off. `code-reviewer settings` prints the resolved value and its layer.
+It is off by default (since 2026-12-05: on the 9 mined approval-check cases of #348 Sonnet found the
+expected defect in 0 of 27 attempts and Opus in 2 of 9; the replacement design is #349) and, like
+`evidence`, machine-only: a repository's own file cannot switch it on. `code-reviewer settings`
+prints the resolved value and its layer.
 
 ## `upgrades`
 
@@ -438,7 +440,7 @@ ordered list of `{harness, model}` candidates (a Codex or agy candidate also nee
 `opus`. `steps` maps a step to a tier name or to its own ordered list. The steps are `select`,
 `pillars`, `focus` (the [requester focus](review.md#requester-focus) step), `pillar.<name>` (for a built-in or a configured pillar, and `pillar.guard` for the [regression guard step](review.md#regression-guard)), `verifier`, `verifier.light`, `evidence`, `approvalCheck` and `replies` (the [reply-only re-assessment](replies.md), default `medium`). A
 pillar uses `pillar.<name>`, else `pillars`, else the model the plan chose for it; `focus` uses itself, else `pillars`, else the `medium` tier; light reviews
-use only `verifier.light`. A step that is not set runs exactly as it would without this key, and
+use only `verifier.light`. Since 2026-12-05 `verifier` defaults to the `medium` tier (Sonnet), like `verifier.light`; `verifier: large` puts a full review's verifier back on Opus. A step that is not set runs exactly as it would without this key, and
 a set key replaces only that key. The pillars' `explorer` subagent runs on the `small` tier: the model of its first `claude` candidate, else Haiku. It has no step of its own. The harnesses
 are `claude`, `grok`, `opencode`, `codex` and `agy`; a name that is not registered is a problem. Selecting
 `grok`, `opencode`, `codex` or `agy` sends the pull request's diff and files to that provider. OpenCode at its free usage
