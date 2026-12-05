@@ -2,6 +2,21 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (plan change, no run): a security trigger path counts only while the security pillar is enabled
+
+Part of #351, item 1. A pull request touching a security trigger path was never small, even where the repository disabled the security
+pillar, so a repository that turned it off still got full reviews of small changes. **User:** 2026-12-05: "security trigger forcing a
+full review is fine as long as it's enabled for the repo".
+
+**Plan.** `securityPaths` returns no path and the small-change check ignores trigger paths when `pillars.disabled` contains `security`
+(any layer). A small first review that touches a trigger path is then light; the plan no longer records a "Security trigger" reason.
+With the pillar enabled nothing changes. The `upgrades` auth and security package list is its own setting and is unchanged. No prompt,
+schema read by a model, case or grader changes, and no benchmark was run.
+
+- **Rows made non-comparable.** Live-review mode and cost figures for a repository with `pillars.disabled` containing `security`, for small
+  pull requests that touch a trigger path (full before, light now). Every pillar, verifier, selection, focus, replies and approval-check
+  row is unaffected: no case enables or disables a pillar.
+
 ## 2026-12-05 (run, approval-check recall cases): Sonnet 0 of 27, Opus experiment 2 of 9
 
 **Why it matters.** These numbers are the record of why the live approval check was turned off on 2026-12-05 (`approvalCheck: false` for every owner),
