@@ -1,0 +1,18 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "Labeler will fail on Dependabot PRs: pull_request gives them a read-only token",
+      "body": "The description says `pull-requests: write` \"applies on `pull_request` runs, Dependabot's included\". It doesn't. GitHub forces a read-only `GITHUB_TOKEN` (and no secrets) on `pull_request` runs that Dependabot triggers, whatever the `permissions:` block says. `actions/labeler` then gets a 403 when it adds labels, and the job goes red. Fork PRs behave the same way, but the description accepts that case. This repo gets many Dependabot PRs (#139, #141 and #142 are all dependency bumps). The description says a red labeler check blocks merges, so this swaps one blocker for another on the PRs that trigger it most. The evidence also doesn't cover this case: the cited run predates the brownout and nothing shows a Dependabot PR passing.",
+      "path": ".github/workflows/labeler.yml",
+      "line": 4,
+      "fix": "Pick one of these:\n- Skip the job for Dependabot with `if: github.actor != 'dependabot[bot]'`.\n- Let Dependabot apply labels itself through `labels:` in `dependabot.yml`.\n- Confirm the labeler is not a required check on Dependabot PRs.\nCorrect the description either way."
+    }
+  ],
+  "judged": {
+    "model": "opus",
+    "inputs": "a6c553543e24dc6f000c2d4a508f5b09c9545d75ecc57f17ebffa88cca8e5bef",
+    "assignment": []
+  }
+}
