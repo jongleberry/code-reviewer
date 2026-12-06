@@ -13,7 +13,7 @@ import { referenceDomains } from './references-prompt.mts'
 import { withRaisedBy } from './restate-prompt.mts'
 import { checkedAnswers, withAnswers, type AnswerRules } from './answers-prompt.mts'
 import { checkedImpact, withImpact } from './impact-prompt.mts'
-import { checkedFollowUps, withFollowUps } from './follow-up-prompt.mts'
+import { checkedFollowUps, withFollowUps, type FollowUpAsked } from './follow-up-prompt.mts'
 import { withSplitProposal } from './split-prompt.mts'
 import { withRegressionPrevent } from './regression-prompt.mts'
 import { REVIEW_MAX_TURNS, RUN_TIMEOUT_MS } from './types.mts'
@@ -45,7 +45,7 @@ export async function runReviewVerifier(
     models?: StepModels
     exec: Exec
   },
-): Promise<ReviewVerifierOutput & { ran: StepRan }> {
+): Promise<ReviewVerifierOutput & FollowUpAsked & { ran: StepRan }> {
   const impact = options.mode === 'full'
   const open = input.followUps?.open === true
   const run = await runModelStep(

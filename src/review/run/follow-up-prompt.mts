@@ -4,6 +4,9 @@ import { runFileLines, type RunDir } from './pillar-prompt.mts'
 /** A question the verifier asked for a fresh subagent to settle, with the paths it names. */
 export type FollowUpQuestion = { question: string; paths: string[] }
 
+/** What a verifier output carries when its run could ask: the questions it sent for follow-up subagents. */
+export type FollowUpAsked = { followUps?: FollowUpQuestion[] }
+
 /** A question after its round: the subagent's answer, or why there is none. */
 export type FollowUpAnswer = FollowUpQuestion & {
   round: number

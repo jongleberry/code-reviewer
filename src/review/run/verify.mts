@@ -14,7 +14,7 @@ import { dependenciesLines } from './dependencies-prompt.mts'
 import { docsLines } from './docs-prompt.mts'
 import { focusVerifierLines } from './focus-kept.mts'
 import { issuesLines } from './issues-prompt.mts'
-import { followUpLines, type FollowUpQuestion, type FollowUpState } from './follow-up-prompt.mts'
+import { followUpLines, type FollowUpState } from './follow-up-prompt.mts'
 import { impliedDependencies, type Dependency } from '../dependency.mts'
 import { REVIEW_VERIFIER_SCHEMA } from './verify-schema.mts'
 import { mergeLines } from './merge-prompt.mts'
@@ -81,7 +81,6 @@ export type VerifierInput = {
   analysis?: StepAnalysis | undefined
   /** Outcomes of the requester-focus step; absent when no focus points were supplied. */
   focus?: readonly FocusAnswer[] | undefined
-  /** Follow-up rounds: whether another may follow this run, and the answers so far; none by default. */
   followUps?: FollowUpState | undefined
   /** The clock; the review date line is built from it. */
   now?: Date | undefined
@@ -150,8 +149,6 @@ export type ReviewVerifierOutput = VerifierOutput & {
   splitProposal?: string
   /** The change's kind, when the run asked for it. */
   impact?: Impact
-  /** Questions the verifier asked for follow-up subagents; only when the run could ask. */
-  followUps?: FollowUpQuestion[]
   /** Answers to other reviewers' threads that passed every guard, and why each other one did not. */
   answers?: Answer[]
   answerWarnings?: string[]
