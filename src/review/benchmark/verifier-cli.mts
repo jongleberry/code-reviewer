@@ -26,7 +26,7 @@ import {
 } from './verifier-snapshot.mts'
 import { readVerifierPrompt } from './verifier-prompt.mts'
 import { runVerifierCase } from './follow-up-rounds-run.mts'
-import { followUpRounds, followUpRun } from './follow-up-rounds-option.mts'
+import { followUpOptions, followUpRun } from './follow-up-rounds-option.mts'
 import { DEFAULT_RULE_PLUGINS } from '../plugins.mts'
 import { answerRules } from '../run/answers-rules.mts'
 
@@ -44,6 +44,7 @@ type Options = {
   harness?: string
   readsOutsideCheckout?: boolean
   followUpRounds: number
+  followUpPrompt: string | undefined
 }
 
 function writeRaw(item: EvalCase, raw: VerifierRaw, options: Options, deps: BenchDeps): void {
@@ -64,7 +65,7 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
     maxTurns: options.maxTurns,
     ...(options.harness === undefined ? {} : { harness: options.harness }),
     ...(options.readsOutsideCheckout === true ? { readsOutsideCheckout: true } : {}),
-    ...followUpRun(options.followUpRounds, () => deps.readFile(`${options.prompts}/follow-up.md`)),
+    ...followUpRun(options.followUpRounds, options.followUpPrompt),
     ...(settings === undefined ? {} : { settings }),
   }
   const citable = cases.some((item) => item.answerable !== undefined)
@@ -176,7 +177,7 @@ export async function runReviewVerifierBenchCli(
     judge: values.judge ?? 'opus',
     checker: values.checker ?? 'opus',
     noRules: values['no-rules'] === true,
-    followUpRounds: followUpRounds(values),
+    ...followUpOptions(values, (path) => deps.readFile(path)),
     record: values.record !== undefined,
     ...(otherHarness(values.harness) === undefined ? {} : { harness: values.harness }),
     ...(values['reads-outside-checkout'] === true ? { readsOutsideCheckout: true } : {}),

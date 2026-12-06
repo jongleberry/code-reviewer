@@ -42,7 +42,7 @@ Part of #334 and #234. No benchmark or model call ran for this entry, and `resul
   no-rules pooled under `follow-up-rounds:N`); `roundsGrade` is computed again from the saved questions and final output against
   the case's current `roundsCheck` at scoring (a saved grade no longer survives a check edit); the text of `follow-up.md` is part
   of the resume key when rounds are offered (the zero-round key is unchanged); and a directory mixing rounds limits reports each
-  limit's totals apart instead of labelling all with the first case's. The pilot entry above was recorded under the old arm key;
+  limit's totals apart instead of labelling all with the first case's. `follow-up.md` is also read before the judge step, so a missing file stops the command before any model call or file write (nothing recorded changes). The pilot entry above was recorded under the old arm key;
   its numbers are unchanged.
 - **New cases** (`rounds.json`, fixtures and `planted-findings/raw/correctness/<id>.json`): `followup-round-confirms`,
   `followup-round-refutes` (the same diff and planted finding; only the untouched `src/store.mts` differs) and

@@ -220,6 +220,17 @@ describe('bench-verifier --follow-up-rounds', () => {
     expect(saved.c1['follow-up-rounds']['no-rules-follow-up-rounds:0']).toMatchObject({ passed: 0 })
   })
 
+  it('stops before any model call or file write when follow-up.md is missing', async () => {
+    const h = harness([caseJson('c1', { asks: true })], [asking])
+    h.store.delete('refs/follow-up.md')
+    const before = new Set(h.store.keys())
+    await expect(
+      runReviewVerifierBenchCli([...h.args, '--follow-up-rounds', '1'], h.deps),
+    ).rejects.toThrow('refs/follow-up.md')
+    expect(h.calls).toEqual([])
+    expect(new Set(h.store.keys())).toEqual(before)
+  })
+
   it('runs a saved result again when the follow-up prompt changed', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const check = { asks: true, paths: ['src/invalidate.mts'], outcome: 'dropped' }
