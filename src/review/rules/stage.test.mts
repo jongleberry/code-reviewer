@@ -87,6 +87,21 @@ function input(overrides: Partial<StageInput> = {}): StageInput {
 const read = (path: string) => readFileSync(join(out, path), 'utf8')
 
 describe('stageRuleSources', () => {
+  it('drops instruction files a reused output directory staged from an earlier base', async () => {
+    await stageRuleSources(out, input())
+    expect(existsSync(join(out, 'rules/repo/AGENTS.md'))).toBe(true)
+    const result = await stageRuleSources(
+      out,
+      input({
+        repo: { reader: reader({ 'src/a.test.ts': 'code' }), refLabel: 'base def5678' },
+        related: [],
+      }),
+    )
+    expect(result.written).toEqual(['rules/INDEX.md'])
+    expect(existsSync(join(out, 'rules/repo'))).toBe(false)
+    expect(existsSync(join(out, 'rules/deps'))).toBe(false)
+  })
+
   it('stages repo and dependency rules and writes the index', async () => {
     const result = await stageRuleSources(out, input())
     expect(result.written).toEqual([

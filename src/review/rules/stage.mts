@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { instructionPaths, policyPaths, referencePaths, skillPaths } from './collect.mts'
@@ -158,6 +158,8 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
   const written = [...files.keys()].sort()
   const hash = createHash('sha256')
   for (const path of written) hash.update(`${path}\0${files.get(path)}\0`)
+  // A reused output directory must hold only this run's rules, not files an earlier base staged.
+  rmSync(join(out, 'rules'), { recursive: true, force: true })
   for (const [path, text] of files) {
     mkdirSync(dirname(join(out, path)), { recursive: true })
     writeFileSync(join(out, path), text)
