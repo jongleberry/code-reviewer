@@ -2,6 +2,63 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (pilot of the follow-up rounds cases): the verifier asked no question
+
+Part of #334 and #234. Head 45f7ade (PR #393), `bench-verifier --cases benchmarks/review/rounds.json --model sonnet --judge opus --no-rules`,
+one attempt per case per arm, so these are counts, not rates. Nothing was recorded in `results.json`.
+
+| Arm                    | Outcome as expected | Asked as expected | Expected paths asked | Rounds checks passed | Verifier cost                |
+| ---------------------- | ------------------- | ----------------- | -------------------- | -------------------- | ---------------------------- |
+| `--follow-up-rounds 0` | 3 of 3              | not graded        | not graded           | 3 of 3 (outcome)     | $0.41 total, $0.14 a case    |
+| `--follow-up-rounds 1` | 3 of 3              | 1 of 3            | 0 of 2               | 1 of 3               | $0.41 total; no subagent ran |
+
+- **What it showed.** `confirms` kept the planted finding and `refutes` dropped it in both arms; `fullevidence` kept it in both.
+  In arm 1 the verifier never returned `followUps` (`rounds.ran` 0, `questions` empty), so the checks for `confirms` and
+  `refutes` failed on `asks: true` and `paths`, and only `fullevidence`, where not asking is right, passed. On these fixtures
+  the verifier settles the three-file trace itself and reaches the right outcome with or without a round offered. This agrees
+  with live reviews, where no question was asked in the 24 full reviews that record the field as of 2026-12-06.
+- **How to read it.** All three cases are ceiling cases on outcome: offering a round changed nothing. It does not show that
+  follow-up rounds help or harm; it shows the verifier does not use them here. The grader and `asks: true` are unchanged and
+  the 1 of 3 stays as measured. One attempt cannot say how often it would ask; a case where the verifier cannot settle the claim
+  by reading (it can read the whole snapshot) is needed to test the step, and none is written.
+- **Changes since the 2026-12-05 entry.** None to a case, fixture, grader or prompt.
+
+## 2026-12-05 (bench support for the verifier's follow-up rounds, no model run): `--follow-up-rounds`, `roundsCheck`, `rounds.json`
+
+Part of #334 and #234. No benchmark or model call ran for this entry, and `results.json` was not written.
+
+- **What changed.** `bench-verifier --follow-up-rounds N` (0 to 3, default 0) runs the live follow-up loop: the verifier is
+  offered `followUps` as a live review offers them, each question is answered by the real `ask` (a fresh Sonnet subagent with
+  `follow-up.md`) in the case's snapshot, and the verifier is called again with the real `## Follow-ups` block. The loop is
+  `runFollowUpRounds` (`src/review/run/follow-up-rounds.mts`), extracted from `verifyWithFollowUps` so the live step and the
+  bench share it; the bench's verifier call is still `runVerifier` (the benchmark prompt and schema), not `runReviewVerifier`.
+  The flag is not `--rounds`, which re-runs the pillar agent in `bench`, and not `--harness`-compatible above 0 (the
+  subagents run on Claude). A case field `roundsCheck` (`{ asks, paths?, outcome? }`) is graded by code, with no judge, and
+  saved as `roundsGrade`: whether the first call asked, whether its questions named each expected path, and whether the
+  planted finding (the first planted finding) was kept or dropped. `bench-verifier` reports them apart from recall. With
+  `--record`, an arm that was offered rounds files under `no-rules-follow-up-rounds:N` (or `with-skills-...`) on the verifier
+  step, and the checks under the step `follow-up-rounds`, arm `<rules arm>-follow-up-rounds:N`.
+  Review fixes on #393 change what is recorded and resumed: the checks arm now carries the rules arm (before, with-skills and
+  no-rules pooled under `follow-up-rounds:N`); `roundsGrade` is computed again from the saved questions and final output against
+  the case's current `roundsCheck` at scoring (a saved grade no longer survives a check edit); the text of `follow-up.md` is part
+  of the resume key when rounds are offered (the zero-round key is unchanged); and a directory mixing rounds limits reports each
+  limit's totals apart instead of labelling all with the first case's. `follow-up.md` is also read before the judge step, so a missing file stops the command before any model call or file write; `--score-only` does not read it (it only keys a resume, which scoring never compares). Nothing recorded changes. The pilot entry above was recorded under the old arm key;
+  its numbers are unchanged.
+- **New cases** (`rounds.json`, fixtures and `planted-findings/raw/correctness/<id>.json`): `followup-round-confirms`,
+  `followup-round-refutes` (the same diff and planted finding; only the untouched `src/store.mts` differs) and
+  `followup-round-fullevidence`.
+- **Not comparable.** No existing row: the default is 0 rounds, and then the verifier prompt and schema are what they were
+  (a unit test compares the flag omitted, the flag at 0 and the unchanged schema). `VerifierRun` hashes the rounds only above 0,
+  so no saved output of an earlier run is invalidated. Live review behaviour is unchanged: `verifyWithFollowUps` runs the same
+  loop through the extracted function, and its tests pass unedited.
+- **What the verifier sees.** In a bench case the verifier runs in the snapshot with read-only tools, so it can open any file,
+  including the untouched ones. `asks: true` therefore measures whether it delegates a read it could do itself, not whether it
+  cannot. The fixtures make the read multi-file: the answer to "does `invalidate` evict `entries`" is three files away.
+- **Known differences from a live review.** The follow-up subagent's prompt lists the run files of a live review; in a
+  snapshot it points at `.review/` (`files.md`, `diff/`, `pr.md`), so two of the listed paths (`diff/INDEX.md`, `context.md`)
+  may not exist. The subagents run on the default `followUp` step model (Sonnet), whatever `--model` is.
+- **Not measured.** All three cases, both arms. The first pilot is one attempt per case, `--model sonnet --judge opus`.
+
 ## 2026-12-06 (how results are scored and recorded, no model run): other-harness skill telemetry, header model, approval start, replies record
 
 Part of #367, #370 and #371. No benchmark or model call ran for this entry, and `results.json` was not written.

@@ -1,3 +1,4 @@
+import { droppedReasons } from '../run/verify-dropped.mts'
 import type { FollowUpCase } from './followup-case.mts'
 
 /** The verdict on each earlier finding; decided by code, never by a model. */
@@ -38,5 +39,24 @@ export function gradeFollowUp(
       }),
       ...bodies,
     ],
+  }
+}
+
+/** The follow-up grade of a verifier's structured output; nothing for a case that is no follow-up. */
+export function gradeFollowUpOutput(
+  followUp: FollowUpCase | undefined,
+  structured: unknown,
+  first: number,
+  sources: readonly number[][],
+  inputCount: number,
+): { followUp?: FollowUpGrade } {
+  if (followUp === undefined) return {}
+  const { fixedThreadIds, dropped } = structured as { fixedThreadIds?: unknown; dropped?: unknown }
+  return {
+    followUp: gradeFollowUp(followUp, fixedThreadIds, {
+      first,
+      sources,
+      dropped: droppedReasons(dropped, inputCount),
+    }),
   }
 }

@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "Cached reads can return stale data after invalidate()",
+      "path": "src/cache.mts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "After `invalidate(key)` runs, the next `get(key)` can still return the cached value instead of reloading. `get` serves `entries` until `expires`, and this change adds no code that removes a key from `entries` when it is invalidated, although the description says readers see a change on their next `get`. A reader then keeps the old record for up to five minutes after a write.",
+      "fix": "Evict the key from `entries` when it is invalidated, or have `get` check a version that `invalidate` bumps."
+    }
+  ]
+}
