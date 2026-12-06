@@ -169,12 +169,47 @@ describe('a security trigger path with the security pillar disabled', () => {
     expect(disabled.skipped).toContainEqual({ pillar: 'security', reason: 'Disabled in config.' })
   })
 
-  it('plans nothing for a light review with every light pillar disabled, whether or not a trigger path changed', () => {
+  it.each([
+    ['with a security trigger path', small],
+    ['without one', { paths: ['src/a.ts'], context: context({ lines: 5 }), reviewableLines: 5 }],
+  ])('runs the full plan when every light pillar is disabled, %s', (_name, input) => {
     const off = settings({ disabled: ['rules', 'correctness', 'security'] })
-    expect(names(plan(off, small))).toEqual([])
-    const quiet = plan(off, { paths: ['src/a.ts'], context: context({ lines: 5 }) })
-    expect(quiet.mode).toBe('light')
-    expect(names(quiet)).toEqual([])
+    const planned = plan(off, input)
+    expect(planned).toMatchObject({ mode: 'full', effort: 'high', verifierModel: 'sonnet' })
+    expect(names(planned)).toEqual(['design', 'blast-radius'])
+    expect(planned.reasons).toContain(
+      'Small pull request, but no light pillar is enabled: full review.',
+    )
+  })
+
+  it('keeps a light review when an enabled light pillar or a light extra remains', () => {
+    const rules = plan(settings({ disabled: ['correctness', 'security'] }), small)
+    expect(rules).toMatchObject({ mode: 'light' })
+    expect(names(rules)).toEqual(['rules'])
+    const extra = plan(
+      settings({ disabled: ['rules', 'correctness', 'security'], extra: [a11y(['light'])] }),
+      small,
+    )
+    expect(extra.mode).toBe('light')
+    expect(names(extra)).toEqual(['a11y'])
+  })
+
+  it('leaves the plan as it was when the full plan has no enabled pillar either', () => {
+    const all = settings({
+      disabled: ['rules', 'correctness', 'design', 'blast-radius', 'security', 'history'],
+    })
+    const planned = plan(all, small)
+    expect(planned.mode).toBe('light')
+    expect(names(planned)).toEqual([])
+  })
+
+  it('does not change a follow-up review', () => {
+    const followUp = plan(settings({ disabled: ['rules', 'correctness', 'security'] }), {
+      context: context({ reviewedSha: OLD }),
+      since: { status: 'ahead', paths: ['src/a.ts'], lines: 5 },
+    })
+    expect(followUp.mode).toBe('light')
+    expect(followUp.reasons.join(' ')).not.toContain('no light pillar is enabled')
   })
 
   it('stays full when another pillar is disabled', () => {

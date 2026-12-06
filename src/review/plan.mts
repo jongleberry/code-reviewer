@@ -6,6 +6,7 @@ import type { PlanValues } from './plan-settings.mts'
 import { NO_PILLARS, type PillarSettings } from './pillars-settings.mts'
 import type { SinceDiff } from './since-diff.mts'
 import { chooseMode, securityPaths, type Mode, type ModeChoice } from './mode.mts'
+import { full } from './follow-up.mts'
 import type { LightPush } from './push-types.mts'
 import type { StackSummary } from './stack.mts'
 import { isDocsOnly, isTestOrDocsOnly } from './triggers.mts'
@@ -121,7 +122,20 @@ export function planReview(input: PlanInput): ReviewPlan {
   const reasons: string[] = []
   const { context } = input
   const upToDate = context.reviewedSha !== null && context.reviewedSha === context.headSha
-  const choice = chooseMode(input, reasons)
+  let choice = chooseMode(input, reasons)
+  if (choice.mode === 'light' && choice.sinceSha === null && choice.push === undefined) {
+    // A first light review whose pillars are all disabled has nothing to run: review it in full.
+    const none = (picked: ReturnType<typeof selectPillars>) =>
+      picked.run.size === 0 && picked.extra.length === 0
+    const fuller = full('high')
+    if (
+      none(selectPillars(input, choice, input.paths)) &&
+      !none(selectPillars(input, fuller, input.paths))
+    ) {
+      reasons.push('Small pull request, but no light pillar is enabled: full review.')
+      choice = fuller
+    }
+  }
   const sqlSkipped = input.sqlSkipped ?? input.since?.sqlSkipped
   if (choice.mode === 'light' && sqlSkipped !== undefined) {
     reasons.push(`SQL detection was skipped because ${sqlSkipped}.`)

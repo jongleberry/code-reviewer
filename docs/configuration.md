@@ -419,13 +419,11 @@ repository's file cannot extend a machine file's list. A bad shape, an unknown b
 duplicate or built-in extra name, a missing or doubled `prompt`/`run`, or an unknown mode is a
 problem naming the file and key, and the whole `pillars` key in that file is ignored.
 
-Disabling every built-in pillar is an error unless an extra runs in each of `light` and `full`.
-Disabling `rules`, `correctness` and `security`, the only pillars a small change runs, is an error
-unless an extra runs in `light`; the message names `pillars.disabled` and the layer that set it, and a
-security trigger path does not change that, since it counts only while `security` is enabled.
+Disabling every built-in pillar is an error unless an extra runs in each of `light` and `full`:
 `review` and `prepare` refuse to start, and `settings` lists the problem. A review whose change
-plans no pillar at all (for example `rules` disabled on a docs-only change) fails instead of
-approving. `code-reviewer settings` prints the extras, the layer of each list, and the pillars
+plans no pillar at all fails instead of approving. A first review that would be light, with
+`rules`, `correctness` and `security` disabled and no extra that runs in `light`, is a full review
+instead (the plan says "no light pillar is enabled"), unless the full plan has no enabled pillar either. `code-reviewer settings` prints the extras, the layer of each list, and the pillars
 that may run per mode.
 
 An extra's model is `pillar.<name>`, else `pillars`, else the `medium` tier, so `models.steps` and

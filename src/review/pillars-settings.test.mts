@@ -76,38 +76,6 @@ describe('resolvePillars', () => {
   })
 })
 
-describe('resolvePillars when every pillar a light review runs is disabled', () => {
-  const light = ['rules', 'correctness', 'security']
-  const expected = (layer: string) =>
-    `pillars.disabled (${layer}): rules, correctness and security are all disabled and no extra pillar runs in light reviews, so a small change has nothing to review; enable one of them or add an extra that runs in light reviews`
-
-  it('is a problem naming pillars.disabled and the layer it came from', () => {
-    const machine = resolvePillars(configs(file({ disabled: light })), 'acme/widgets')
-    expect(machine.problems).toEqual([expected('machine repo')])
-    const target = resolvePillars(configs(), 'acme/widgets', file({ disabled: light }, 'target'))
-    expect(target.problems).toEqual([expected('repository file')])
-  })
-
-  it('is no problem when one of the three runs, or an extra runs in light reviews', () => {
-    expect(
-      resolvePillars(configs(file({ disabled: ['rules', 'correctness'] })), 'acme/widgets')
-        .problems,
-    ).toEqual([])
-    expect(
-      resolvePillars(
-        configs(file({ disabled: light, extra: [extra('a11y', { modes: ['light'] })] })),
-        'acme/widgets',
-      ).problems,
-    ).toEqual([])
-  })
-
-  it('stops requirePillars before any work', () => {
-    expect(() => requirePillars(configs(file({ disabled: light })), 'acme/widgets')).toThrow(
-      /^pillars\.disabled \(machine repo\)/u,
-    )
-  })
-})
-
 describe('requirePillars', () => {
   it('returns the settings, and throws on a problem', () => {
     const ok = requirePillars(configs(file({ disabled: ['history'] })), 'acme/widgets')

@@ -9,9 +9,6 @@ export type PillarSettings = {
   extra: readonly ExtraPillarConfig[]
 }
 
-/** The built-in pillars that can run in a light review; a full review can run every one. */
-const LIGHT_BUILTINS: readonly DispatchedPillar[] = ['rules', 'correctness', 'security']
-
 export const NO_PILLARS: PillarSettings = { disabled: [], extra: [] }
 
 export type ResolvedPillars = PillarSettings & {
@@ -46,17 +43,9 @@ export function resolvePillars(
     (mode) =>
       `pillars: every built-in pillar is disabled and no extra pillar runs in ${mode} reviews`,
   )
-  const layer = disabled?.[0] ?? 'default'
-  const lightOff = LIGHT_BUILTINS.every((name) => settings.disabled.includes(name))
-  // A small change runs only these pillars, so with all of them off it has nothing to review.
-  if (lightOff && !allOff && !settings.extra.some((entry) => entry.modes.includes('light'))) {
-    problems.push(
-      `pillars.disabled (${layer}): ${LIGHT_BUILTINS.slice(0, -1).join(', ')} and ${LIGHT_BUILTINS.at(-1)} are all disabled and no extra pillar runs in light reviews, so a small change has nothing to review; enable one of them or add an extra that runs in light reviews`,
-    )
-  }
   return {
     ...settings,
-    from: { disabled: layer, extra: extra?.[0] ?? 'default' },
+    from: { disabled: disabled?.[0] ?? 'default', extra: extra?.[0] ?? 'default' },
     problems,
   }
 }
@@ -71,6 +60,9 @@ export function requirePillars(
   if (problems.length > 0) throw new Error(problems.join('; '))
   return { disabled, extra }
 }
+
+/** The built-in pillars that can run in a light review; a full review can run every one. */
+const LIGHT_BUILTINS: readonly DispatchedPillar[] = ['rules', 'correctness', 'security']
 
 /** What `settings` prints: each extra without its text, and the pillars that may run per mode. */
 export function describePillars(resolved: ResolvedPillars) {
