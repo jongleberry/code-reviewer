@@ -518,6 +518,25 @@ verifier asks the author one question to state it in the description instead of 
 the verdict is Comment. Whether that review posts is up to the hold rules: with `unclear-intent` on, it
 is held like any review with an open question.
 
+## Friction
+
+Each pillar-shaped step (the pillars, the coverage pass, the guard) and the verifier may return an
+optional `friction` list: what the reviewer itself met that made this review harder or worse, never
+something about the pull request's code. Each entry is `{ kind, what }`: `kind` is one of
+`rule-unreadable`, `rule-conflict`, `missing-context`, `tool-denied`, `unclear-instruction`,
+`too-large` and `other`; `what` is one sentence. The prompts (`pillars/_contract.md` and
+`verifier.md`, "Friction") tell the step to report only what happened in this run, never to
+speculate, and that an empty list is the normal answer. The selection, evidence, approval-check,
+reply and focus steps do not report it (the focus step accepts the field because it shares the
+pillar contract, and drops it).
+
+Code checks the text: control characters become spaces, an unknown kind becomes `other`, an entry is
+cut at 240 characters, a step keeps at most 3 entries and a review at most 12. The entries are saved
+in `report.json` as `friction`, rows of `{ step, kind, what }` with `step` `verifier` or
+`pillar:<name>`, and `run` prints them as `friction` in its JSON line. `explain` shows them under
+"Reviewer friction". They are never posted, and change no verdict, hold rule or review text; the
+review loop reads them to file improvement issues (`skills/improvement-issues`).
+
 ## Answering other reviewers
 
 With `answers` on ([configuration](configuration.md#answers)), the verifier can reply to another

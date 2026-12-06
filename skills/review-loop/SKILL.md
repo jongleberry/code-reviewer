@@ -210,6 +210,10 @@ Anything in `attention` goes to the human even when the review was posted. A pos
 human in one line with the pull request link, the kind and the concern. The flag is not in the
 posted review, so say that the review itself is out.
 
+A run's `friction` (empty is normal) is what its model steps said about the reviewer itself. It is never
+posted and never an `attention` item: read it, and follow `improvement-issues` for what, if anything,
+to file.
+
 ### Post-merge reviews
 
 `queue`, `wait` and `run` also take a merged pull request that carries the request label and has no
@@ -295,7 +299,6 @@ What happens next depends on what the human has set up:
 | Setup                                                     | After the digest                                                                                                                                                                                                                                                                                                                          |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Neither                                                   | Propose each triaged item; the human decides. Change no rule, prompt or config.                                                                                                                                                                                                                                                           |
-| `issues` configured (`docs/issues.md`)                    | Also run `code-reviewer issues` to record improvements as issues.                                                                                                                                                                                                                                                                         |
 | Plus a standing grant from the human to open obvious wins | Open a pull request at once for every action item, from this triage or from any investigation of the reviewer's own misses; never ask first. An obvious win (a mined case the control misses, a noise or skip-list entry, a doc fix, a reviewer bug seen in a run, a dependency) merges once our reviewer approves, as that grant allows. |
 
 A prompt, schema, verdict or plan-logic change is never an obvious win. Open it at once, without asking,
