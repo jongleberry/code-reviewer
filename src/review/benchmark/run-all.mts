@@ -7,10 +7,9 @@ import { caseSelector } from './case-selection.mts'
 import type { EvalCase } from './cases.mts'
 import { benchCases } from './loads-only.mts'
 import type { PillarBenchDeps } from './cli.mts'
-import { coveragePillarText } from '../run/coverage-step.mts'
 import type { ReviewedFile } from '../run/coverage-files.mts'
 import { pool } from '../run/pool.mts'
-import { coverageFilesFor, patchesOf } from './coverage-case.mts'
+import { coverageFilesFor, coverageGroups, patchesOf, runCoverageGroups } from './coverage-case.mts'
 import { excerptWriter } from './excerpts.mts'
 import type { RawResult } from './judge-all.mts'
 import { benchPlugins } from './plugin-settings.mts'
@@ -36,7 +35,7 @@ export async function runAll(
     (line) => deps.log(line),
   )
   const snapshots = new Map<string, Snapshot>()
-  const covering = new Map<string, ReviewedFile[]>()
+  const covering = new Map<string, ReviewedFile[][]>()
   const digests = new Map<string, string>()
   // `--select` adds review's skill-selection step, so a pillar is told which skills to load.
   const select =
@@ -61,8 +60,16 @@ export async function runAll(
       ),
     )
     // The coverage step is handed the files the case names; a path the diff lacks stops the run here.
-    if (pillars.includes(COVERAGE_PILLAR) && item.coverageFiles !== undefined)
-      covering.set(item.id, coverageFilesFor(item, (snapshots.get(item.id) as Snapshot).diff))
+    if (pillars.includes(COVERAGE_PILLAR) && item.coverageFiles !== undefined) {
+      const groups = coverageGroups(
+        coverageFilesFor(item, (snapshots.get(item.id) as Snapshot).diff),
+      )
+      if (options.rounds !== undefined && groups.length > 1)
+        throw new Error(
+          `${item.id}: coverageFiles split into ${groups.length} coverage runs, so --rounds does not apply to it.`,
+        )
+      covering.set(item.id, groups)
+    }
   }
   for (const item of items) {
     const snapshot = snapshots.get(item.id) as Snapshot
@@ -80,11 +87,7 @@ export async function runAll(
     const pillarPrompt = deps.readFile(join(options.prompts, `${pillar}.md`))
     return benchCases(cases, pillar, options.loadsOnly).map((item) => ({
       pillar,
-      // The coverage step's prompt is the file's text and the files the case hands it, as the live step builds it.
-      pillarPrompt:
-        pillar === COVERAGE_PILLAR
-          ? coveragePillarText(pillarPrompt, covering.get(item.id) as ReviewedFile[])
-          : pillarPrompt,
+      pillarPrompt,
       item,
     }))
   })
@@ -131,10 +134,19 @@ export async function runAll(
         ...(options.selectAllPillars === true ? { selectAllPillars: true } : {}),
         ...(settings === undefined ? {} : { settings }),
       }
-      const { findings, skills, reads, searches, usage, ...rounded } =
+      const runOne = (call: typeof run) =>
         options.rounds === undefined
-          ? await runPillar(item, dir, run, deps.exec)
-          : await runRounds(item, dir, run, options.rounds, deps.exec)
+          ? runPillar(item, dir, call, deps.exec)
+          : runRounds(item, dir, call, options.rounds, deps.exec)
+      const { findings, skills, reads, searches, usage, ...rounded } =
+        pillar === COVERAGE_PILLAR
+          ? // The coverage step's prompt is the file's text and the files of each group the case hands it, as the live step builds it.
+            await runCoverageGroups(
+              pillarPrompt,
+              covering.get(item.id) as ReviewedFile[][],
+              (text) => runOne({ ...run, pillarPrompt: text }),
+            )
+          : await runOne(run)
       result = {
         findings,
         skills,
@@ -142,7 +154,7 @@ export async function runAll(
         searches,
         skillTool: !options.noRules,
         ...(pillar === COVERAGE_PILLAR
-          ? { patches: patchesOf(covering.get(item.id) as ReviewedFile[]) }
+          ? { patches: patchesOf((covering.get(item.id) as ReviewedFile[][]).flat()) }
           : {}),
         usage,
         ...(rounded as Partial<RoundsRecord>),

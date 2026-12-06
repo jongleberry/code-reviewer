@@ -156,7 +156,7 @@ function evalCase(
     ...origin,
     ...(expectedSkills === undefined ? {} : { expectedSkills }),
     ...(expectedReads === undefined ? {} : { expectedReads }),
-    ...parseCoverageCase(raw, parsed, 'fixture' in origin, where),
+    ...parseCoverageCase(raw, parsed, where),
     ...(expectedRules === undefined ? {} : { expectedRules }),
     ...(unwantedSkills === undefined ? {} : { unwantedSkills }),
     ...parseFixTextFields(raw, where),

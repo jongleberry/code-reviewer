@@ -275,19 +275,27 @@ negative case, so a negative measures its noise. `bench-verifier` reads a plante
 
 ### The coverage pass
 
-`--pillar coverage` runs the [coverage pass](review.md#coverage-pass) on the files a case hands it. A fixture case declares
-`coverageFiles`, the changed paths the step is to cover (each must be in the case's diff), and the step runs on those cases
+`--pillar coverage` runs the [coverage pass](review.md#coverage-pass) on the files a case hands it. A fixture case or a mined case (a real pull request) declares
+`coverageFiles`, the changed paths the step is to cover (each must be in the case's diff; the snapshot's diff of a mined case is its base-to-head diff), and the step runs on those cases
 only: a case without the field is skipped with a log line, and a case set with none is a usage error. The pillar text is built
 by the same `coveragePillarText` the live step uses (the `coverage.md` text, then the `## Files to cover` block), with the
 step's own capabilities, output schema and turn cap (`COVERAGE_MAX_TURNS`), so `--max-turns` does not change it. A case
 expects `"pillar": "coverage"` and must declare `coverageFiles`, and a case that declares `coverageFiles` cannot expect a
 `correctness` finding (the comparison arm is graded on the coverage expectation); `expectedReads` names the file a good run opens, and
-`bench-verifier` reads a planted finding from `planted-findings/raw/coverage/<case id>.json`. A case lists at most 6 files,
-the live per-subagent limit. The step reads the patch its files block names, so a read of a file's patch counts as
+`bench-verifier` reads a planted finding from `planted-findings/raw/coverage/<case id>.json`. A case lists at most 36 files, the live
+ceiling of 6 subagents of 6 files each. A list of at most 6 is one call. A longer list is split by the live `splitForCoverage`
+(balanced by changed lines, as many groups as the files need), one coverage call per group, and the findings, reads,
+searches and skills are merged into the case's one result with cost and turns summed, so scoring, the judge and
+`expectedReads` treat it as one run; a longer list is a usage error naming the case, and `--rounds` does not apply to a case that
+splits. A mined case's `coverageFiles` are the files a live step was handed, in the order it got them; the finding may be anchored
+on a sibling file, which the judge accepts because it matches the defect and not the file. The step reads the patch its files block names, so a read of a file's patch counts as
 opening it for `expectedReads` (the run saves `patches`); other pillars are graded on the file itself.
 
 The pass switched off finds nothing, so the control is `--pillar correctness` on the same case: it reads the whole diff and
-is graded on the same expected finding. It is not recorded by `--record`, and `bench-verifier` leaves it out and reads only the
+is graded on the same expected finding. On a mined case that is the
+whole pull request, which is large (the `vouchington-infra-728-ab69600` diff is 511 KB); the turn cap bounds its cost, and by
+the live records (correctness pillar $0.41 against the coverage step's $0.81 on that pull request) it is not the more
+expensive arm. That is an estimate, not a measurement. It is not recorded by `--record`, and `bench-verifier` leaves it out and reads only the
 coverage run.
 
 ```sh
