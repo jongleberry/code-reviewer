@@ -4,10 +4,10 @@ import type { ReviewEvent, SanitizedReview } from '../review-payload/index.mts'
 import type { Downgrade } from './event.mts'
 import { ReviewError } from './finding.mts'
 import { ReviewRejectedError, type ListedReview, type ReviewIo } from './github.mts'
-import { marksPart } from './markers.mts'
+import { ID_MARKER_RE, marksPart } from './markers.mts'
 import { isTrustedAuthor, type TrustedAuthors } from './trust.mts'
 
-export type PostedReview = { id: number; url: string }
+export type PostedReview = { id: number; url: string; reviewId?: string }
 
 /** What was on the pull request before posting, so only reviews this run created are counted. */
 export type Baseline = { trusted: TrustedAuthors; known: ReadonlySet<number> }
@@ -33,6 +33,12 @@ async function snapshot(io: ReviewIo): Promise<Baseline | undefined> {
   }
 }
 
+/** The id in a review's hidden marker, when it has one. */
+const idOf = (body: string) => {
+  const reviewId = ID_MARKER_RE.exec(body)?.[1]
+  return reviewId === undefined ? {} : { reviewId }
+}
+
 /** The reviews this run created for part `part`, oldest first. */
 function created(
   reviews: readonly ListedReview[],
@@ -47,7 +53,7 @@ function created(
         isTrustedAuthor(review.author, base.trusted) &&
         marksPart(review.body, headSha, part),
     )
-    .map(({ id, url }) => ({ id, url }))
+    .map(({ id, url, body }) => ({ id, url, ...idOf(body) }))
 }
 
 /**

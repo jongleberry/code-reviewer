@@ -140,7 +140,7 @@ that overrides it. Start it again after each exit, with no cursor to pass.
 - `timedOut`: check `problems` for an outcomes sweep failure that keeps recurring (see Daily digest), say nothing for the timeout itself, and start it again.
 
 `problems` lists reads that failed; a request listed with one is still returned, and `run` checks it
-again. Your own label changes never reach you, except the one request label a `run` or `abort --requeue` recorded on purpose (a requeue record in the state directory, used once and valid for `REQUEUE_RECORD_MAX_AGE_MS`); a request `run` parked for a usage limit comes back in `requests` once its `parkedUntil` has passed; CodeRabbit replies never reach you.
+again. A `could not check the reply` entry means a read in the reply checks failed and no `replies` run started: say nothing, as the reply is counted under `dropped` as `reply check failed`. Your own label changes never reach you, except the one request label a `run` or `abort --requeue` recorded on purpose (a requeue record in the state directory, used once and valid for `REQUEUE_RECORD_MAX_AGE_MS`); a request `run` parked for a usage limit comes back in `requests` once its `parkedUntil` has passed; CodeRabbit replies never reach you.
 
 **Fallbacks**, when `wait` itself cannot run:
 

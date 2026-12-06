@@ -29,7 +29,8 @@ export const MAX_BUSY_POLLS = 60
  * reviewer started. The cheap checks go first: the root comment's author (one call per thread),
  * then an open pull request, a review by this reviewer, and no request, in-progress or held label.
  * A held or failed result, or any result that carries attention lines, is kept as attention; the
- * other applied or no-op results are counted. A reply on a pull request whose in-progress label is
+ * other applied or no-op results are counted. A read that fails in the checks is a `problems` entry
+ * and a counted drop, not attention: the run never started. A reply on a pull request whose in-progress label is
  * set waits in `ctx.pending` and is tried again on each poll, up to `MAX_BUSY_POLLS`.
  */
 export async function handleComments(
@@ -70,17 +71,25 @@ export async function handleComments(
   }
   for (const [id, group] of groups) {
     const { pull, events: count } = group
+    let why: string | undefined
     try {
-      const why = await skipReason(pull, group, ctx)
-      if (why === IN_PROGRESS) {
-        if (group.tries + 1 >= MAX_BUSY_POLLS) drop(batch, 'in progress too long', count)
-        else ctx.pending.set(id, { ...group, tries: group.tries + 1, vetted: true })
-        continue
-      }
-      if (why !== undefined) {
-        drop(batch, why, count)
-        continue
-      }
+      why = await skipReason(pull, group, ctx)
+    } catch (error) {
+      // A failed read in the checks is not a failed `replies` run: that run never started.
+      batch.problems.push(`${pull.repo}#${pull.pr}: could not check the reply: ${message(error)}`)
+      drop(batch, 'reply check failed', count)
+      continue
+    }
+    if (why === IN_PROGRESS) {
+      if (group.tries + 1 >= MAX_BUSY_POLLS) drop(batch, 'in progress too long', count)
+      else ctx.pending.set(id, { ...group, tries: group.tries + 1, vetted: true })
+      continue
+    }
+    if (why !== undefined) {
+      drop(batch, why, count)
+      continue
+    }
+    try {
       const line = await ctx.io.replies(pull)
       if (line.exitCode !== RUN_EXIT.posted && line.exitCode !== RUN_EXIT.noop) {
         batch.attention.push(attentionOf(pull, line))

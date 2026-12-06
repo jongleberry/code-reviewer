@@ -287,13 +287,16 @@ describe('wait: review comment events', () => {
     expect(fake.replies).toHaveBeenCalledTimes(1)
   })
 
-  it('returns an unreadable thread root as attention, never silently', async () => {
+  it('reports an unreadable thread root as a failed check, not as a failed replies run', async () => {
     const fake = start({ ...mine, calls: [result([commentEvent(4)])] })
     fake.run.commentAuthor = async () => {
-      throw new Error('404')
+      throw new Error('fetch failed')
     }
     const out = await fake.go()
-    expect(out.attention).toMatchObject([{ pr: 4, exitCode: 13, reason: '404' }])
+    expect(out.attention).toEqual([])
+    expect(out.problems).toEqual([`${repo}#4: could not check the reply: fetch failed`])
+    expect(out.dropped['reply check failed']).toBe(1)
+    expect(fake.replies).not.toHaveBeenCalled()
   })
 })
 

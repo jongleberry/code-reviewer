@@ -421,8 +421,10 @@ problem naming the file and key, and the whole `pillars` key in that file is ign
 
 Disabling every built-in pillar is an error unless an extra runs in each of `light` and `full`:
 `review` and `prepare` refuse to start, and `settings` lists the problem. A review whose change
-plans no pillar at all (for example `rules` disabled on a docs-only change) fails instead of
-approving. `code-reviewer settings` prints the extras, the layer of each list, and the pillars
+plans no pillar at all fails instead of approving. A first review that would be light, with
+`rules`, `correctness` and `security` disabled and no extra that runs in `light`, is a full review
+instead (the plan says "no light pillar is enabled"), unless the full plan has no enabled pillar either. A light follow-up or push re-review in that
+configuration keeps its scope and effort but runs the enabled full pillars (`design`, `blast-radius`). `code-reviewer settings` prints the extras, the layer of each list, and the pillars
 that may run per mode.
 
 An extra's model is `pillar.<name>`, else `pillars`, else the `medium` tier, so `models.steps` and
@@ -488,7 +490,7 @@ are `claude`, `grok`, `opencode`, `codex` and `agy`; a name that is not register
 `grok`, `opencode`, `codex` or `agy` sends the pull request's diff and files to that provider. OpenCode at its free usage
 limit hangs until the step timeout and is then treated as rate limited, so the step moves on.
 A free OpenCode model (an id ending `-free`, or a known free id) may not run `verifier`,
-`verifier.light`, `approvalCheck` or `replies`, in any candidate. `pillar.history` and `evidence` need shell,
+`verifier.light`, `approvalCheck` or `replies`, in any candidate. A tier carries its models into every step that defaults to it, so a free model first in `tiers.medium` reaches `verifier`, `verifier.light` and `replies`: that config must set `models.steps.verifier` (and `verifier.light` and `replies` under `models.steps`) to a tier name or a list of paid models. Without them the machine config is a problem that stops every command before any work, and the message names the step and the key to set. `pillar.history` and `evidence` need shell,
 which Grok, OpenCode, Codex and agy refuse, so a list with no Claude candidate for them is a problem (a
 `pillars` list reaches `pillar.history` unless that step is set). Web hosts come from [`references`](#references), which grant them to the correctness pillar,
 the security pillar and the verifier; `grok`, `opencode` and `codex` refuse them. They are not known
