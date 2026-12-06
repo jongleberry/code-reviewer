@@ -6,6 +6,8 @@ import { renderModelReports, summarizeByModel } from './model-usage.mts'
 export type Attempt =
   | {
       inputs: string
+      /** Hash of the starting review the attempt ran from; `--score-only` scores only a match. */
+      start?: string
       check: ApprovalCheck
       /** The model and arm the check ran on; absent in an attempt saved before `--record`, which is then not recorded. */
       model?: string

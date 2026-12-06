@@ -8,6 +8,7 @@ import type { EvalCase } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
 import { currentAssignment, type RawResult } from './judge-all.mts'
 import { gradeVerdict, type VerdictGrade } from './expected-verdict.mts'
+import { otherHarness } from './harness-option.mts'
 import { scoreCase, type CaseScore } from './score.mts'
 import type { Usage } from './usage.mts'
 import { expectedReadsFor, scoreReads, type ReadCase } from './reads-score.mts'
@@ -95,8 +96,12 @@ export function readCaseResult(
   const score = scoreCase(item, pillar, raw.findings, assignment)
   const wanted = expectedSkillsFor(item, pillar)
   const caught = score.expected > 0 && score.matched === score.expected
-  // Results saved before skills were recorded count as nothing loaded.
-  const skillCase = wanted.length > 0 ? scoreSkills(item, wanted, raw.skills ?? [], caught) : null
+  // Results saved before skills were recorded count as nothing loaded. Another harness reports no
+  // loaded skills at all: its skill telemetry is unknown, not zero, so no skill case is scored.
+  const skillCase =
+    wanted.length > 0 && otherHarness(harness ?? undefined) === undefined
+      ? scoreSkills(item, wanted, raw.skills ?? [], caught)
+      : null
   const readList = expectedReadsFor(item, pillar)
   return {
     score: { ...score, ...verdictField(item, raw.findings) },

@@ -83,6 +83,31 @@ describe('bench-replies --record', () => {
     )
   })
 
+  it('records a finished run from its saved summary with --record-only and no model call', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const h = harness('open')
+    await runRepliesBenchCli(
+      ARGS.filter((arg) => arg !== '--record' && arg !== 'results.json'),
+      h.bench,
+    )
+    const models = () => h.exec.mock.calls.filter(([command]) => command !== 'git').length
+    const calls = models()
+    await runRepliesBenchCli(['--out', 'o', '--record', 'results.json', '--record-only'], h.bench)
+    expect(models()).toBe(calls)
+    const entry = recorded(h.store).cases[CASE]?.replies?.['with-skills']
+    expect(entry).toMatchObject({ attempts: 1, passed: 1, total: 1, model: 'sonnet' })
+  })
+
+  it('needs --record and a saved summary for --record-only', async () => {
+    const h = harness('open')
+    await expect(runRepliesBenchCli(['--out', 'o', '--record-only'], h.bench)).rejects.toThrow(
+      '--record-only needs --record and --out',
+    )
+    await expect(
+      runRepliesBenchCli(['--out', 'o', '--record', 'results.json', '--record-only'], h.bench),
+    ).rejects.toThrow('no saved summary')
+  })
+
   it('stops on a malformed results file before any model call', async () => {
     const h = harness('open')
     h.store.set('results.json', '{"version": 2}')

@@ -21,6 +21,7 @@ import { grantedShell, shellNote } from './shell-option.mts'
 import { grantedRounds, roundsNote } from './rounds.mts'
 import { renderCostTable } from './usage-summary.mts'
 import { verdictLines } from './expected-verdict.mts'
+import { harnessLines } from './harness-models.mts'
 
 export type Options = {
   /** Set by `--excerpts`; scoring reads the arm from each saved result. */
@@ -69,6 +70,7 @@ export function scoreAll(
   const { out, judge, baseline: control } = options
   if (options.loadsOnly === true) return scoreLoads(cases, pillars, out, deps)
   if (control !== undefined) assertBaseline(cases, pillars, control, deps)
+  const savedModels: Array<string | null> = []
   const report = pillars.map((pillar) => {
     const scores: CaseScore[] = []
     const skillCases: SkillCase[] = []
@@ -104,6 +106,7 @@ export function scoreAll(
       if (result.roundError !== null)
         errors.push(`${item.id}: a later round failed, earlier findings kept: ${result.roundError}`)
       scores.push(result.score)
+      savedModels.push(result.provenance.model ?? null)
       loads.push(result.skillLoads)
       tools.push(result.skillTool)
       if (result.skillCase !== null) skillCases.push(result.skillCase)
@@ -167,11 +170,7 @@ export function scoreAll(
   const rounded = [...new Set(report.flatMap((entry) => entry.summary.rounds ?? []))]
   const matching = judge === undefined ? 'file and line' : `claims judged by ${judge}`
   const markdown = [
-    ...(ranOn.length === 0
-      ? []
-      : [
-          `Harness: pillar agent on ${ranOn.join(', ')}, model ${options.model}; the judge, selection and verifier stay on Claude. Cost and loaded skills are not reported, so these rows are not comparable with Claude rows.`,
-        ]),
+    ...harnessLines(ranOn, savedModels),
     ...(shelled === undefined ? [] : [shellNote(shelled)]),
     ...(onlyShown === undefined ? [] : [onlyPathNote(onlyShown)]),
     ...(levels.length === 0

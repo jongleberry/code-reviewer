@@ -4,6 +4,7 @@ import { renderApprovalSummary, tallyCase, type Attempt } from './approval-score
 import type { ApprovalCheckCase } from './approval-check-case.mts'
 import type { EvalCase } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
+import { hash } from './approval-key.mts'
 import { approvalMeasured } from './results-approval.mts'
 import type { StepRow } from './results-write.mts'
 
@@ -47,13 +48,18 @@ export function summarize(
   deps: BenchDeps,
   /** With `--record`: also work out the counts, logging a case it cannot record. */
   recording = false,
+  /** With `--score-only`: an attempt that did not run from the case's current starting review counts as missing. */
+  scoreOnly = false,
 ): { text: string; rows: StepRow[] } {
   const rows: StepRow[] = []
   const all: Array<Attempt | null> = []
   const tallies = cases.map((item) => {
-    const attempts = Array.from({ length: options.attempts }, (_, at) =>
-      readAttempt(rawPath(options, item, at + 1), deps),
-    )
+    const attempts = Array.from({ length: options.attempts }, (_, at) => {
+      const saved = readAttempt(rawPath(options, item, at + 1), deps)
+      const ranFromCurrent =
+        saved === null || !('check' in saved) || saved.start === hash(item.approvalCheck)
+      return !scoreOnly || ranFromCurrent ? saved : null
+    })
     all.push(...attempts)
     if (recording) {
       const claims = { unwanted: item.approvalCheck.unwanted, expected: item.expected }
