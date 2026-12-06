@@ -7,11 +7,11 @@ const TEST_RE =
   /(?:\.(?:test|spec)\.[cm]?[jt]sx?$)|(?:(?:^|\/)(?:__tests__|tests?|fixtures|__snapshots__)\/)|(?:_test\.(?:go|rs|py)$)|(?:Tests?\.(?:swift|cs|kt)$)/u
 
 /**
- * Files that direct agents are code: a skill, an agent definition, and `AGENTS.md`, `CLAUDE.md`, `REVIEW.md` or `REVIEWS.md`
+ * Files that direct agents are code: a skill, an agent definition, and `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`
  * change what an agent does, so a pull request that touches only them is not a docs-only change.
  */
 const INSTRUCTION_RE =
-  /(?:(?:^|\/)(?:SKILL|AGENTS|CLAUDE|REVIEWS?)\.md$)|(?:(?:^|\/)(?:skills|agents|plugins|\.claude)\/(?:.*\/)?[^/]+\.md$)/u
+  /(?:(?:^|\/)(?:SKILL|AGENTS|CLAUDE|REVIEW)\.md$)|(?:(?:^|\/)(?:skills|agents|plugins|\.claude)\/(?:.*\/)?[^/]+\.md$)/u
 
 /** SQL files and migrations; the plan's `sqlPaths` add to these. */
 const SQL_RE = /\.sql$|(?:^|\/)migrations?\//iu
@@ -146,7 +146,10 @@ export function isTestOrDocsOnly(paths: readonly string[]): boolean {
 
 /** Hand-written source: not generated, a test, or a doc (an instruction file is source). */
 export function isSourcePath(path: string, generatedPaths: readonly string[] = []): boolean {
-  return !isGenerated(path, generatedPaths) && !isTestPath(path) && !isDocPath(path)
+  return (
+    !isGenerated(path, generatedPaths) &&
+    (isInstructionFile(path) || (!isTestPath(path) && !isDocPath(path)))
+  )
 }
 
 /** Changed lines of hand-written source only (see `isSourcePath`). */

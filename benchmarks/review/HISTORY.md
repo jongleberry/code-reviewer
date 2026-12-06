@@ -2,16 +2,16 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
-## 2026-12-05 (prompt change, two cases added, no model run): `REVIEW.md` and `REVIEWS.md` are staged and quoted like `AGENTS.md`
+## 2026-12-05 (prompt change, two cases added, no model run): `REVIEW.md` is staged and quoted like `AGENTS.md`
 
 Issue #355. No paid benchmark ran and `results.json` was not written; both new cases are **not measured**.
 
-- **Change.** The reviewer stages `REVIEW.md` and `REVIEWS.md` from the base ref (root and each ancestor of a changed path), lists
-  them in `rules/INDEX.md`, and quotes them verbatim under Repository instructions to the pillars and the verifier, as it does
-  `AGENTS.md`. They narrow what is reported and how severe it is; they never change the plan. A change to one is reviewed as
-  code, not docs-only. Prompt text changed: the context paragraph of the pillar prompt and the verifier's instructions paragraph
-  name the two files, the verifier's paragraph says they may narrow what is reported or set severity, `rules.md` and `_contract.md`
-  name them, and `dispatch.md` lists them as instruction files.
+- **Change.** The reviewer stages `REVIEW.md` from the base ref (root and each ancestor of a changed path), lists it under
+  Instructions in `rules/INDEX.md`, and quotes it verbatim under Repository instructions to the pillars and the verifier, as it does
+  `AGENTS.md`. It may narrow what is reported or change a finding's severity (raise or lower); it never changes the plan, which
+  pillars run or which checks a pillar performs, and the verdict is still derived in code. A change to it is reviewed as code,
+  not docs-only. Prompt text changed: the context paragraph of the pillar prompt and the verifier's instructions paragraph name
+  the file and carry that limit, `rules.md` and `_contract.md` name it, and `dispatch.md` lists it as an instruction file.
 - **Cases added** (`synthetic.json`, fixtures under `fixtures/review-md-*`). `review-md-retry-ledger` (positive, correctness): a
   base `REVIEW.md` says retrying `ledger.append` is a high finding; the change adds a three-attempt retry; no installed skill states
   the rule, so the no-rules control should miss it. `review-md-local-only-drop` (negative, verifier, flag-only with one planted `low`
@@ -19,10 +19,9 @@ Issue #355. No paid benchmark ran and `results.json` was not written; both new c
   and in CI; no production, rollout or `irreversible` flag is wanted. Neither has `expectedSkills`: no shared skill states these
   rules.
 - **Comparable.** No other case, grader or score changed, but every row that reads the pillar prompt context, the verifier
-  instructions paragraph, `rules.md`, `_contract.md` or `dispatch.md` (every `bench` and `bench-verifier` row on a case whose
-  repository has a `REVIEW.md` or `REVIEWS.md`; none of the existing fixtures or mined snapshots has one at the base) ran on the
-  earlier text. Rows on a repository with neither file get only the changed wording and are not comparable with earlier rows
-  until re-measured.
+  instructions paragraph, `rules.md`, `_contract.md` or `dispatch.md` ran on the earlier text, so every `bench` and
+  `bench-verifier` row is not comparable with a re-run until re-measured. None of the existing fixtures or mined snapshots has a
+  `REVIEW.md` at the base, so only the changed wording differs for them.
 
 ## 2026-12-05 (record wiring and context re-check, no model run): `--record` on every bench command; one rule tag shortened
 

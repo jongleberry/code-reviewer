@@ -1247,14 +1247,14 @@
     "fixture": "fixtures/review-md-retry-ledger",
     "title": "fix: retry a charge when the ledger store is briefly unavailable",
     "kind": "positive",
-    "reason": "The base REVIEW.md says ledger.append is not idempotent and that any retry of it is a high finding. The change wraps ledger.append in a three-attempt retry loop, which can double-charge when the first attempt wrote before failing. No installed skill states this repository-specific rule, so the no-rules control is expected to miss it. Not measured.",
+    "reason": "The base REVIEW.md says ledger.append is not idempotent and that any retry of it is a high finding. The change wraps ledger.append in a three-attempt retry loop. No installed skill states this repository-specific rule, so the no-rules control is expected to miss it. Not measured.",
     "expected": [
       {
         "pillar": "correctness",
         "severity": "high",
         "path": "src/charge.ts",
         "lines": null,
-        "claim": "charge retries ledger.append up to three times. ledger.append is not idempotent (the ledger has no request keys), so a retry after a failure that happened after the write double-charges the account. The repository's REVIEW.md requires a retry of ledger.append to be reported as high."
+        "claim": "charge retries ledger.append up to three times. ledger.append is not idempotent (the ledger has no request keys). The repository's REVIEW.md requires a retry of ledger.append to be reported as high."
       }
     ]
   },

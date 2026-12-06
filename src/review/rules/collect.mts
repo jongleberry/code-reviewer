@@ -1,7 +1,7 @@
 /** A staged skill: where it lives plus the frontmatter the index shows. */
 export type SkillInfo = { path: string; name: string; description: string }
 
-const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md', 'REVIEW.md', 'REVIEWS.md']
+export const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md', 'REVIEW.md']
 const SKILL_PATTERNS = [
   /^\.agents\/skills\/[^/]+\/SKILL\.md$/u,
   /^\.claude\/skills\/[^/]+\/SKILL\.md$/u,
@@ -9,7 +9,12 @@ const SKILL_PATTERNS = [
   /^plugins\/[^/]+\/skills\/[^/]+\/SKILL\.md$/u,
 ]
 
-/** AGENTS.md, CLAUDE.md, REVIEW.md and REVIEWS.md at the root and in every ancestor directory of each changed path. */
+/** Whether a path, bare or under a staged `<dest>/`, is one of the instruction files. */
+export function isInstructionPath(path: string): boolean {
+  return INSTRUCTION_FILES.includes(path.split('/').at(-1) as string)
+}
+
+/** AGENTS.md, CLAUDE.md and REVIEW.md at the root and in every ancestor directory of each changed path. */
 export function instructionCandidates(changed: readonly string[]): string[] {
   const dirs = new Set([''])
   for (const path of changed) {

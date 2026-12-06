@@ -27,7 +27,7 @@ const BY_KIND: Record<Kind, Scope> = {
 const MAX_SCOPES = 4
 
 const AGENT_RE =
-  /(?:^|\/)(?:AGENTS|CLAUDE|REVIEWS?|SKILL)\.md$|(?:^|\/)skills\/(?:[^/]+\/)*references\/|(?:^|\/)evals\//u
+  /(?:^|\/)(?:AGENTS|CLAUDE|REVIEW|SKILL)\.md$|(?:^|\/)skills\/(?:[^/]+\/)*references\/|(?:^|\/)evals\//u
 const CI_RE = /^\.github\/(?:workflows|actions)\//u
 
 function scopeOf(path: string): Scope {

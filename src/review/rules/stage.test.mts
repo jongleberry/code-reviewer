@@ -138,7 +138,7 @@ describe('stageRuleSources', () => {
     )
     expect(result.written).toContain('rules/repo/REVIEW.md')
     expect(read('rules/repo/REVIEW.md')).toBe('base review rules')
-    expect(read('rules/INDEX.md')).toContain('- repo/REVIEW.md')
+    expect(read('rules/INDEX.md')).toContain('Instructions:\n- repo/REVIEW.md')
     const headOnly = reader({ 'src/a.test.ts': 'code' })
     const none = await stageRuleSources(
       out,
