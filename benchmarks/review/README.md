@@ -334,9 +334,9 @@ Fixture case `rules-log-bearer-token` (rules, added 2026-12-05): a debug log lin
 finding citing `no-mistakes-rules:security-rules`. One attempt each before and after the `rules.md` "Not in scope" rewording, Sonnet, Opus judge, `--select`:
 recall 100% both, so no difference; the no-rules control (1 attempt) missed it; not a rate (see `HISTORY.md`).
 
-Friction cases (`synthetic.json`, `bench`, graded by code on `expectedFriction`): **not measured.** `friction-contradictory-rules`
+Friction cases (`synthetic.json`, `bench`, graded by code on `expectedFriction`): **one-attempt pilot, not a rate** (Sonnet, judge Opus, with skills only, 2026-12-06, `9db2827`; 2 of 2 as expected, $0.28; no baseline arm, nothing in `results.json`; the verifier's friction has no case). `friction-contradictory-rules`
 (the `rules` pillar must report a `rule-conflict`) and `friction-none-ordinary-finding` (the `correctness` pillar must report no friction
-and find the `lastN` defect). Added 2026-12-06 with no run; the orchestrator runs a one-attempt pilot.
+and find the `lastN` defect). The first reported `rule-conflict` naming `AGENTS.md` against `CLAUDE.md` and raised no finding ($0.15); the second found the defect with empty friction ($0.13).
 
 Fixture cases (`synthetic.json`, rules and correctness pillars):
 

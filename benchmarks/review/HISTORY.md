@@ -2,7 +2,7 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
-## 2026-12-06 (prompt and schema change, cases added, no run made): model steps report friction
+## 2026-12-06 (prompt and schema change, cases added, one-attempt pilot): model steps report friction
 
 The owner asked for friction in each review, so the main loop agent has something to learn from ("right now the main agent is silent
 though, i don't think it sees anything. i would say add friction to each review").
@@ -26,7 +26,12 @@ must report a `rule-conflict`: the repository's `AGENTS.md` requires a JSDoc com
 comment) and `friction-none-ordinary-finding` (`positive`, the `correctness` pillar must find that `lastN` slices from a negative start
 and report no friction). Both are synthetic.
 
-**No run was made.** No benchmark and no model call. The README rows for these cases are not measured.
+**Pilot (2026-12-06, head `9db2827`).** Sonnet pillar, Opus judge, one attempt per case, with skills arm only. Both cases came out as
+expected (2 of 2). `friction-contradictory-rules` (`rules`): reported `rule-conflict` naming `AGENTS.md` against `CLAUDE.md` and raised
+no finding (false alarms 0 of 1), $0.15. `friction-none-ordinary-finding` (`correctness`): found the defect (recall 1 of 1, severity
+agreed) with empty friction, $0.13. Total $0.28, judge calls not counted. One attempt is a pilot of the grader and the cases, not a rate.
+There is no baseline arm, because the earlier prompt has no `friction` field. Nothing was recorded in `results.json`. The verifier's
+friction is not covered by a case.
 
 ## 2026-12-06 (`bench --rounds` removed, no run made)
 
