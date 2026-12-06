@@ -79,6 +79,37 @@ Part of #367, #370 and #371. No benchmark or model call ran for this entry, and 
 - **Not covered.** #367's `bench-approval-check --score-only` item: #357's grade key binds a saved grade to the claims, the
   findings and the judge, but not to the starting review; item (3) closes that.
 
+## 2026-12-05 (coverage pass: bench support and three cases added, no model run): `coverageFiles`, `bench --pillar coverage`
+
+Part of #334 and #234. No benchmark or model call ran for this entry, and `results.json` was not written; all three cases are
+**not measured**.
+
+- **What changed.** A case field `coverageFiles` (fixture cases only): the unopened changed paths handed to the coverage step.
+  `bench --pillar coverage` runs the step on the cases that declare it, building the step's pillar text with the live
+  `coveragePillarText` (the `coverage.md` text, then the `## Files to cover` block), its capabilities (`pillarCapabilities`),
+  `PILLAR_OUTPUT_SCHEMA` and `COVERAGE_MAX_TURNS`; `--max-turns` is ignored for it. A case without `coverageFiles` is skipped
+  with a log line, and a case set with none is a usage error. `coverage` is accepted as an expected-finding pillar (case
+  parsing, scoring, the judge, `bench-verifier`'s planted findings in `planted-findings/raw/coverage/`), and a case that expects
+  one must declare `coverageFiles`. The bench wraps the pillar text in its own snapshot prompt, as for every pillar, so the
+  patch paths in the files block are `.review/diff/NNNN.patch` inside the snapshot and not the run directory's absolute paths;
+  no prompt text changed.
+- **Cases.** `coverage-unopened-off-by-one` (positive, `medium`: `rows.slice(offset, offset + pageSize - 1)` in a 110-line
+  `src/paginate.mts`, among seven other small changed files and a test), `coverage-unopened-leaked-handle` (positive,
+  `medium`: `exportCsv` never closes its write stream when `toCsvLine` throws) and `coverage-unopened-clean` (negative: two
+  correct changed files with tests). Each lists only the file with the defect (both files, for the clean case) in
+  `coverageFiles` and in `expectedReads`.
+- **Control.** The pass switched off finds nothing by construction, so the comparison arm is `bench --pillar correctness` on
+  the same case: a coverage case runs on the `correctness` pillar too, graded on the same expected finding. That arm reads the
+  whole diff, so it is not guaranteed to miss; its `expectedReads` line is what shows whether it opened the file. It is left
+  out of `--record`. A `bench --pillar correctness` run over the whole of `synthetic.json` now also runs these three cases.
+- **No `expectedSkills`.** No installed rule skill states these rules (an off-by-one slice, a stream left open on the error
+  path); like the correctness cases whose reason says "reviewer policy, not a shared rule skill", they test a pipeline step.
+  The rule "do not write a case for a rule no skill states" is about rule-skill recall; here the thing measured is the
+  coverage step finding a defect in a file it was handed, which the coverage prompt states ("any defect in them is yours").
+- **Not comparable.** No existing row: no existing case, prompt, grader behavior or recorded row changed. The earlier note that
+  the benchmark cannot reproduce the coverage pass holds for which files code lists as unopened (covered by unit tests); what
+  these cases measure is what the step finds in the files it is given.
+
 ## 2026-12-05 (where targeted-check text comes from, no model run): rule skills can declare checks
 
 Part of #374. No benchmark or model call ran for this entry, and `results.json` was not written.

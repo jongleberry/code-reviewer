@@ -2,6 +2,7 @@ import type { BenchEffort } from '../../harness/types.mts'
 import type { Finding, Severity } from '../finding.mts'
 import type { Pillar } from '../pillar-name.mts'
 import type { EvalCase, ExpectedFinding } from './cases.mts'
+import { expectedFor } from './pillar-applies.mts'
 import type { BaselineSummary } from './baseline.mts'
 import type { Usage } from './usage.mts'
 import { summarizeUsage, type UsageSummary } from './usage-summary.mts'
@@ -87,7 +88,7 @@ export function scoreCase(
   findings: readonly Finding[],
   assignment?: ReadonlyArray<number | null>,
 ): CaseScore {
-  const targets = item.expected.filter((entry) => entry.pillar === pillar)
+  const targets = expectedFor(item, pillar)
   const used = new Set<number>()
   let matched = 0
   let severityAgreed = 0

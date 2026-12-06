@@ -7,6 +7,7 @@ import type { Pillar } from '../pillar-name.mts'
 import type { EvalCase } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
 import { currentAssignment, type RawResult } from './judge-all.mts'
+import { expectedFor } from './pillar-applies.mts'
 import { gradeVerdict, type VerdictGrade } from './expected-verdict.mts'
 import { otherHarness } from './harness-option.mts'
 import { scoreCase, type CaseScore } from './score.mts'
@@ -87,7 +88,7 @@ export function readCaseResult(
     return { error: raw.error, usage, excerpts, harness, shell, onlyPath, effort, rounds }
   let assignment: ReturnType<typeof currentAssignment>
   if (judge !== undefined) {
-    const expected = item.expected.filter((entry) => entry.pillar === pillar)
+    const expected = expectedFor(item, pillar)
     assignment = currentAssignment(raw, expected, judge)
     // Unjudged cases stay out of judged metrics rather than falling back to locations.
     if (assignment === undefined)

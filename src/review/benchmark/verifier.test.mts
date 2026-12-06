@@ -216,4 +216,23 @@ describe('verifier run', () => {
     expect(schemas[0]).not.toContain('"guard"')
     expect(schemas[1]).toContain('"guard"')
   })
+
+  it('lets the verifier name the coverage pillar only when a coverage finding is planted', async () => {
+    const schemas: string[] = []
+    const run = (findings: Finding[]) =>
+      runVerifier(
+        ITEM,
+        '/snap',
+        findings,
+        { verifierPrompt: 'V', model: 'opus', maxTurns: 5 },
+        async (_command, args) => {
+          schemas.push(args[args.indexOf('--json-schema') + 1] as string)
+          return out({ summary: 's', findings: [] })
+        },
+      )
+    await run([finding()])
+    await run([finding({ pillar: 'coverage' as Finding['pillar'] })])
+    expect(schemas[0]).not.toContain('"coverage"')
+    expect(schemas[1]).toContain('"coverage"')
+  })
 })

@@ -10,6 +10,12 @@
 - `bench ... --only-path src/a.ts` (repeatable) shows the pillar agent only the part of the diff that touches those paths, as an experiment; rows are labeled and not comparable with normal rows.
 - Test whether recall is an effort problem with `bench ... --effort high` (low, medium, high or xhigh; never `max`); its rows are not comparable with normal rows.
 - `bench ... --rounds 2` (1 to 3) runs the pillar agent again with its earlier findings as extra prompt text, as an experiment; rows are labeled and not comparable with normal rows.
+- Run the coverage pass on a case's `coverageFiles` (the unopened changed paths handed to the step; fixture cases only) with `pnpm exec code-reviewer bench --cases benchmarks/review/synthetic.json --prompts skills/review/references/pillars --pillar coverage --case <id> --out <dir> --model sonnet --judge opus`.
+  It builds the step's prompt, files block, capabilities, schema and turn cap from the live code (`coveragePillarText`,
+  `COVERAGE_MAX_TURNS`), so `--max-turns` is ignored; a case without `coverageFiles` is skipped with a note, and none at
+  all is a usage error. The pass switched off finds nothing by construction, so the control is `--pillar correctness` on the
+  same case: it reads the whole diff and is graded on the same expected finding, and `expectedReads` shows whether it opened
+  the file. It is not recorded (`--record` skips it); a correctness run over the whole of `synthetic.json` also runs these cases.
 - Record which skills any pillar loads on a case with `bench ... --pillar <p> --case <id> --loads-only` (add `--select`
   for the forced arm); it skips the judge and reports no recall.
 - Run the skill-selection eval with `pnpm exec code-reviewer bench-selection --cases <file>... --out <dir>`; it costs one Sonnet call per attempt (about $0.01 to $0.07), the model live reviews select on; `--model <name>` runs another, as a labeled experiment, and a case tagged `expectedSkills` is in it.

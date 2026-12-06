@@ -1,5 +1,6 @@
 import { casesForPillar, type EvalCase } from './cases.mts'
 import { readCaseResult } from './case-result.mts'
+import { COVERAGE_PILLAR } from '../coverage.mts'
 import type { Pillar } from '../pillar-name.mts'
 import type { PillarBenchDeps } from './cli.mts'
 import type { Options } from './score-all.mts'
@@ -56,6 +57,8 @@ export async function recordPillarRuns(
     const models = new Set<string | undefined>()
     const arms = new Set<string | undefined>()
     for (const item of casesForPillar(cases, pillar)) {
+      // A coverage case on another pillar is the comparison arm: a control, not that pillar's measurement.
+      if (item.coverageFiles !== undefined && pillar !== COVERAGE_PILLAR) continue
       const result = readCaseResult(item, pillar, options.out, options.judge, deps)
       if ('error' in result) continue
       saved.harness ||= result.harness !== null

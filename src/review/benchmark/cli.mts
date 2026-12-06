@@ -2,10 +2,12 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 
+import { COVERAGE_PILLAR } from '../coverage.mts'
 import { BENCH_PILLARS } from '../guard.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { defaultSelectStep, type SelectStep } from './case-selection.mts'
 import { parseEvalCases, type EvalCase } from './cases.mts'
+import { noteCoverageCases } from './coverage-case.mts'
 import { parseExcerpts } from './excerpts.mts'
 import { otherEffort, parseBenchEffort } from './effort-option.mts'
 import { assertPillarHarness, otherHarness } from './harness-option.mts'
@@ -138,6 +140,8 @@ export async function runReviewBenchCli(
   ).filter((item) => ids.size === 0 || ids.has(item.id))
   const effort = otherEffort(parseBenchEffort(values.effort, values['loads-only']))
   const pillars = pickPillars(values.pillar ?? [], cases)
+  if (pillars.includes(COVERAGE_PILLAR))
+    noteCoverageCases(cases, values['loads-only'] === true, deps)
   assertPillarHarness(values, pillars, values['no-rules'] !== true)
   const excerpts =
     values.excerpts === undefined

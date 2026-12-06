@@ -9,6 +9,7 @@ import type { Pillar } from '../pillar-name.mts'
 import { pool } from '../run/pool.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { casesForPillar, type EvalCase, type ExpectedFinding } from './cases.mts'
+import { expectedFor } from './pillar-applies.mts'
 import { judgeFindings, type Assignment, type Judged } from './judge.mts'
 import type { Exec } from './snapshot.mts'
 import type { Usage } from './usage.mts'
@@ -116,7 +117,7 @@ export async function judgeAll(
     const path = join(options.out, 'raw', pillar, `${item.id}.json`)
     if (!deps.exists(path)) return
     const raw = JSON.parse(deps.readFile(path)) as RawResult
-    const expected = item.expected.filter((entry) => entry.pillar === pillar)
+    const expected = expectedFor(item, pillar)
     if ('error' in raw || currentAssignment(raw, expected, options.model) !== undefined) return
     deps.log(`judge ${pillar} ${item.id}`)
     try {

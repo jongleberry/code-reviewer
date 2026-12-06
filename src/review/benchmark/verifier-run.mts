@@ -1,7 +1,7 @@
 import { runFixedModel } from '../../harness/runner.mts'
 import { READ_ONLY, type HarnessRun } from '../../harness/types.mts'
 import { ReviewError, SEVERITIES, parseReviewInput, type Finding } from '../finding.mts'
-import { GUARD_PILLAR } from '../guard.mts'
+import { plantedPillars } from '../guard.mts'
 import { PILLARS } from '../pillar-name.mts'
 import { FLAGS_SCHEMA, type Flag } from '../flag.mts'
 import { QUESTIONS_SCHEMA, type Question } from '../question.mts'
@@ -170,7 +170,7 @@ export async function runVerifier(
     run.settings,
     notes,
     item.followUp,
-    findings.some((finding) => finding.pillar === GUARD_PILLAR) ? [GUARD_PILLAR] : [],
+    plantedPillars(findings),
     rounds?.open === true,
   )
   const { structured, usage, skills } = await runFixedModel(

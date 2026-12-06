@@ -5,6 +5,8 @@ import { BENCH_PILLARS } from '../guard.mts'
 import type { Pillar } from '../pillar-name.mts'
 import type { ReviewTarget } from '../targets.mts'
 import { parseExpectedRules, type ExpectedRule } from './expected-rules.mts'
+import { parseLines } from './expected-lines.mts'
+import { parseCoverageCase, type CoverageFields } from './coverage-case.mts'
 import { parseExpectedReads } from './reads-score.mts'
 import { parseFixTextFields, type FixTextFields } from './fix-text-fields.mts'
 import { parseUnwantedSkills } from './unwanted-skills.mts'
@@ -27,7 +29,8 @@ export type ExpectedFinding = {
 }
 
 type CaseBase = FocusFields &
-  FixTextFields & {
+  FixTextFields &
+  CoverageFields & {
     id: string
     title: string
     kind: 'positive' | 'negative'
@@ -79,27 +82,19 @@ function str(record: Json, field: string, where: string): string {
   return value
 }
 
-function lines(value: unknown, where: string): [number, number] | null {
-  if (value === null || value === undefined) return null
-  if (!Array.isArray(value) || value.length !== 2) fail(where, 'lines must be [start, end] or null')
-  const [start, end] = value as unknown[]
-  if (
-    !Number.isInteger(start) ||
-    !Number.isInteger(end) ||
-    (start as number) < 1 ||
-    (end as number) < (start as number)
-  )
-    fail(where, 'lines must be ascending positive integers')
-  return [start as number, end as number]
-}
-
 function expected(raw: unknown, where: string): ExpectedFinding {
   if (!isRecord(raw)) fail(where, 'must be an object')
   const pillar = BENCH_PILLARS.find((name) => name === raw.pillar) ?? fail(where, 'unknown pillar')
   const severity =
     SEVERITIES.find((name) => name === raw.severity) ?? fail(where, 'unknown severity')
   const path = typeof raw.path === 'string' && raw.path.length > 0 ? raw.path : null
-  return { pillar, severity, path, lines: lines(raw.lines, where), claim: str(raw, 'claim', where) }
+  return {
+    pillar,
+    severity,
+    path,
+    lines: parseLines(raw.lines, where),
+    claim: str(raw, 'claim', where),
+  }
 }
 
 function source(
@@ -161,6 +156,7 @@ function evalCase(
     ...origin,
     ...(expectedSkills === undefined ? {} : { expectedSkills }),
     ...(expectedReads === undefined ? {} : { expectedReads }),
+    ...parseCoverageCase(raw, parsed, 'fixture' in origin, where),
     ...(expectedRules === undefined ? {} : { expectedRules }),
     ...(unwantedSkills === undefined ? {} : { unwantedSkills }),
     ...parseFixTextFields(raw, where),
