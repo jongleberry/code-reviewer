@@ -286,7 +286,8 @@ the live per-subagent limit. The step reads the patch its files block names, so 
 opening it for `expectedReads` (the run saves `patches`); other pillars are graded on the file itself.
 
 The pass switched off finds nothing, so the control is `--pillar correctness` on the same case: it reads the whole diff and
-is graded on the same expected finding. It is not recorded by `--record`.
+is graded on the same expected finding. It is not recorded by `--record`, and `bench-verifier` leaves it out and reads only the
+coverage run.
 
 ```sh
 pnpm exec code-reviewer bench --cases benchmarks/review/synthetic.json \

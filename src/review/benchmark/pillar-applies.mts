@@ -3,7 +3,7 @@ import type { Pillar } from '../pillar-name.mts'
 import type { EvalCase, ExpectedFinding } from './cases.mts'
 
 /** The pillar that is the comparison arm of a coverage case: the one that would normally have opened its file. */
-const COMPARISON_PILLAR: Pillar = 'correctness'
+export const COMPARISON_PILLAR: Pillar = 'correctness'
 
 /**
  * Whether a case exercises one pillar: never a focus-only case. The coverage pass runs only the

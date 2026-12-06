@@ -148,6 +148,10 @@ arm, not a rate.
   whole diff, so it is not guaranteed to miss (the pilot shows it did not); its `expectedReads` line is what shows whether it
   opened the file. It is left out of `--record`. A `bench --pillar correctness` run over the whole of `synthetic.json` now
   also runs these four cases.
+- **Verifier input (review thread on #392).** `bench-verifier` reads only the coverage run of a coverage case and leaves the
+  `correctness` comparison arm out. Before, it read both: the comparison arm's judge matches (against the coverage
+  expectation) were not labeled, so the verifier got no credit for keeping that finding, and its findings were counted a
+  second time. No recorded row is affected: no `bench-verifier` run of these cases was made or quoted.
 - **No `expectedSkills`.** No installed rule skill states these rules (an off-by-one slice, a stream left open on the error
   path); like the correctness cases whose reason says "reviewer policy, not a shared rule skill", they test a pipeline step.
   The rule "do not write a case for a rule no skill states" is about rule-skill recall; here the thing measured is the
