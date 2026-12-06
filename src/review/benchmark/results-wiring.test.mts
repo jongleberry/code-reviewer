@@ -398,11 +398,11 @@ describe('stampResumed', () => {
 
 describe('experimentReason', () => {
   it('names every set flag and a model other than the default', () => {
-    expect(experimentReason({ shell: undefined, effort: null, rounds: false }, 'sonnet')).toBe(
+    expect(experimentReason({ shell: undefined, effort: null, excerpts: false }, 'sonnet')).toBe(
       undefined,
     )
-    expect(experimentReason({ shell: ['git grep'], rounds: 2 }, 'opus')).toBe(
-      'shell, rounds, model opus',
+    expect(experimentReason({ shell: ['git grep'], effort: 'high' }, 'opus')).toBe(
+      'shell, effort, model opus',
     )
   })
 })

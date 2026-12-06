@@ -252,7 +252,7 @@ that fails is recorded in the report only and is never listed as skipped, so it 
 Its finding carries the pillar name `guard`, which is reserved for [`pillars.extra`](configuration.md#pillars), and goes
 to the verifier like any pillar's: the verifier keeps it, without a defect, only when it confirms the change fixes an
 earlier regression, the class can recur and no such check exists yet. It runs on the model of `pillar.guard`, else
-`pillars`, else the `medium` tier. A configuration that disables `design` leaves the step out. Light, carry and reply-only
+`pillars`, else the `medium` tier. A configuration that disables `design` leaves the step out. Light and reply-only
 reviews never run it. `bench --pillar guard` measures it on the cases that expect a `guard` finding and on every negative
 case; `bench-verifier` reads a planted finding from `planted-findings/raw/guard/`.
 
@@ -291,7 +291,7 @@ everything but what the subagents find: no model chooses where to look.
 - **Failure degrades.** A run that fails is not retried: its files are reported as not covered, and one `coverage` entry
   per failed run is listed under `skipped` with the reason. A skipped coverage run does not change the verdict.
 - **Report.** `report.json` has `coverage` (`ran`, `reason` when it did not, `covered`, `leftOut`, `failed`, `subagents`,
-  `costUsd`) and `report.md` a "Coverage pass" section. The cost is also in the pillars' total. Light, carry and
+  `costUsd`) and `report.md` a "Coverage pass" section. The cost is also in the pillars' total. Light and
   reply-only reviews never run it. It stays inside `limits.maxCostUsd`: a ceiling stop during it stops the review whole.
 
 ## Follow-up rounds from the verifier
@@ -316,7 +316,7 @@ a round of questions the verifier sends to fresh subagents inside one full revie
 - **Failure degrades.** A subagent that fails, or returns no answer, is not retried: the verifier is told that entry has no
   answer, and one `follow-up` entry per failure is listed under `skipped` (it does not change the verdict). The verifier's own
   second call is the verifier step: if it fails, the review fails as a verifier failure does.
-- **Scope.** Full reviews only; light, carry and reply-only reviews make the one verifier call they always did. The subagents
+- **Scope.** Full reviews only; light and reply-only reviews make the one verifier call they always did. The subagents
   and the extra verifier calls count toward `limits.maxCostUsd`: a ceiling stop during a round stops the review whole.
 - **Benchmark.** `bench-verifier --follow-up-rounds N` runs this loop (the code in `follow-up-rounds.mts`, shared with
   `verifyWithFollowUps`) on a benchmark case; see [Follow-up rounds](benchmarks.md#follow-up-rounds).

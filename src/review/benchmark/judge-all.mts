@@ -51,11 +51,6 @@ export type RawResult =
       model?: string
       selectAll?: boolean
       loadsOnly?: boolean
-      /** `bench --rounds`: rounds requested, run, and findings each added; absent for a normal run. */
-      rounds?: number
-      roundsRun?: number
-      roundFindings?: number[]
-      roundError?: string
     }
   | {
       error: string

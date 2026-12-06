@@ -18,7 +18,6 @@ import type { BenchEffort } from '../../harness/types.mts'
 import { otherHarness } from './harness-option.mts'
 import { grantedOnlyPath, onlyPathNote } from './only-path-option.mts'
 import { grantedShell, shellNote } from './shell-option.mts'
-import { grantedRounds, roundsNote } from './rounds.mts'
 import { renderCostTable } from './usage-summary.mts'
 import { verdictLines } from './expected-verdict.mts'
 import { harnessLines } from './harness-models.mts'
@@ -52,8 +51,6 @@ export type Options = {
   onlyPath?: string[]
   /** Set by `--effort` when not the default `medium`. */
   effort?: BenchEffort
-  /** Set by `--rounds` above 1: how many times the pillar agent ran per case. */
-  rounds?: number
 }
 
 const armLabel = (report: ReadonlyArray<{ arm: ArmSummary }>) =>
@@ -85,7 +82,6 @@ export function scoreAll(
     const shells: Array<string[] | null> = []
     const onlyPaths: Array<string[] | null> = []
     const efforts: Array<BenchEffort | null> = []
-    const roundCounts: Array<number | null> = []
     for (const item of casesForPillar(cases, pillar)) {
       const result = readCaseResult(item, pillar, out, judge, deps)
       runUsages.push(result.usage)
@@ -96,15 +92,12 @@ export function scoreAll(
         shells.push(result.shell)
         onlyPaths.push(result.onlyPath)
         efforts.push(result.effort)
-        roundCounts.push(result.rounds)
       }
       if (result.usage !== null) usages.push(result.usage)
       if ('error' in result) {
         errors.push(`${item.id}: ${result.error}`)
         continue
       }
-      if (result.roundError !== null)
-        errors.push(`${item.id}: a later round failed, earlier findings kept: ${result.roundError}`)
       scores.push(result.score)
       savedModels.push(result.provenance.model ?? null)
       loads.push(result.skillLoads)
@@ -125,8 +118,6 @@ export function scoreAll(
     if (shown !== undefined) summary.onlyPath = shown
     const level = savedEffort(options.effort, efforts)
     if (level !== undefined) summary.effort = level
-    const rounded = grantedRounds(options.rounds, roundCounts)
-    if (rounded !== undefined) summary.rounds = rounded
     if (control !== undefined)
       summary.baseline = compareBaseline(
         skillCases,
@@ -167,7 +158,6 @@ export function scoreAll(
   const shelled = report.find((entry) => entry.summary.shell !== undefined)?.summary.shell
   const onlyShown = report.find((entry) => entry.summary.onlyPath !== undefined)?.summary.onlyPath
   const levels = [...new Set(report.map((entry) => entry.summary.effort).filter(Boolean))]
-  const rounded = [...new Set(report.flatMap((entry) => entry.summary.rounds ?? []))]
   const matching = judge === undefined ? 'file and line' : `claims judged by ${judge}`
   const markdown = [
     ...harnessLines(ranOn, savedModels),
@@ -178,7 +168,6 @@ export function scoreAll(
       : [
           `Effort: pillar agent at ${levels.join(', ')}; not what a review uses, so these rows are not comparable with normal rows.`,
         ]),
-    ...rounded.map(roundsNote),
     `Matching: ${matching}.${armed ? ` Excerpts: ${armLabel(report)}.` : ''}`,
     renderSummaryTable(report.map((entry) => entry.summary)),
     ...verdictLines(report.map((entry) => entry.summary)),

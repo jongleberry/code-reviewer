@@ -2,6 +2,15 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (`bench --rounds` removed, no run made)
+
+The owner decided the `bench --rounds` experiment flag is not wanted ("bench --rounds - we can delete"), so the flag, its code
+(`rounds.mts`), its raw-result fields (`rounds`, `roundsRun`, `roundFindings`, `roundError`) and the "Rounds:" line of `summary.md` are
+gone. `bench` now fails on `--rounds` as on any unknown flag. No benchmark run and no model call were made; no prompt, schema, case or
+grader changed. The follow-up rounds benchmark (`bench-verifier --follow-up-rounds`, `rounds.json`, `roundsCheck`) is a different
+feature and is unchanged. Rows made with `--rounds` above 1 (the 2026-11-21 entry "`correctness` on the mined cases with two rounds"
+and the entry that added the flag) were never recorded as normal rows; they stay below as history, and no existing row changes.
+
 ## 2026-12-06 (prompt and schema change, cases added, one-attempt pilot): a flag chooses `hold` or `notify`, and an unstated trade-off is a question
 
 The owner asked that the reviewer can flag a review without holding it (an architectural change, or a stated trade-off, for a person to

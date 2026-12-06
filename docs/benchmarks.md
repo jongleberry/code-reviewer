@@ -286,8 +286,7 @@ expects `"pillar": "coverage"` and must declare `coverageFiles`, and a case that
 (`COVERAGE_SUBAGENTS.max` subagents of `FILES_PER_SUBAGENT` files each). A list of at most `FILES_PER_SUBAGENT` is one call. A longer list is split by the live `splitForCoverage`
 (balanced by changed lines, as many groups as the files need), one coverage call per group (one after another, so `--jobs` still counts a case as one run; a split case takes about as long as its groups added up, where the live step runs them at once), and the findings, reads,
 searches and skills are merged into the case's one result with cost and turns summed, so scoring, the judge and
-`expectedReads` treat it as one run; a longer list is a usage error naming the case, and `--rounds` does not apply to a case that
-splits (more than `FILES_PER_SUBAGENT` files; it is refused before any snapshot is fetched). A mined case's `coverageFiles` are the files a live step was handed, in the order it got them; the finding may be anchored
+`expectedReads` treat it as one run; a longer list is a usage error naming the case. A mined case's `coverageFiles` are the files a live step was handed, in the order it got them; the finding may be anchored
 on a sibling file, which the judge accepts because it matches the defect and not the file. The step reads the patch its files block names, so a read of a file's patch counts as
 opening it for `expectedReads` (the run saves `patches`); other pillars are graded on the file itself.
 
@@ -366,30 +365,6 @@ A run at another level records `effort` in each raw result and in each pillar of
 and `summary.md` opens with an `Effort:` line saying its rows are not comparable with normal rows.
 `--score-only` reads the effort from the saved results. Only the pillar agent changes; the judge,
 selection and verifier keep their own effort.
-
-### Rounds for the pillar agent
-
-`--rounds N` (1 to 3) is an experiment flag: it runs the pillar agent up to N times per case, to
-test whether low recall comes from the agent stopping early. Each later round runs the same
-pillar step with one extra block appended to the prompt by the benchmark only: the findings so far
-(path, line, title, body, as data) and an instruction to look for problems not in that list, to
-return only new findings, and to return none if there are none. A round after the first that adds no finding ends
-the run, and a later finding at a file and line already reported is dropped. `review` and `run`
-never do this. Anything but 1 to 3 fails before any work, naming the flag, as does `--loads-only`.
-The default, 1, writes exactly the normal output.
-
-```bash
-pnpm exec code-reviewer bench --cases benchmarks/review/cases.json \
-  --prompts skills/review/references/pillars --out "$TMPDIR/review-bench-rounds" \
-  --pillar correctness --rounds 2
-```
-
-The raw result holds the merged findings, `rounds` (requested), `roundsRun`, and `roundFindings`
-(what each round added); usage is the sum across rounds. A later round that fails keeps the earlier
-findings and records `roundError`. `summary.json` records `rounds`, and `summary.md` opens with
-"Rounds: pillar agent run up to N times per case; ...". Such rows are not comparable with normal
-rows. `--score-only` reads the rounds from the saved results and refuses a directory whose results
-differ.
 
 ### Diff narrowed to paths for the pillar agent
 
@@ -504,7 +479,7 @@ case without a pillar result is skipped.
 
 ### Follow-up rounds
 
-`--follow-up-rounds N` (0 to 3, default 0; not `--rounds`, which re-runs the pillar agent in `bench`, and not with a non-Claude
+`--follow-up-rounds N` (0 to 3, default 0; not with a non-Claude
 `--harness`) offers the verifier the [follow-up rounds](review.md#follow-up-rounds-from-the-verifier) of a live review. Above 0,
 `bench-verifier` runs `runFollowUpRounds`, the loop `verifyWithFollowUps` runs: the schema also allows `followUps`, the real `ask`
 answers each question in a fresh Sonnet subagent that reads the case's snapshot (`follow-up.md` from `--prompts`), and the verifier
@@ -775,7 +750,7 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
   model and judge equal the entry's adds its counts under its `--out` in `runs` (three directories make 3 attempts); any other
   run replaces the entry. Recording an `--out` again replaces its counts instead of adding them twice.
 - An experiment is not recorded, so it cannot replace a normal row: another harness, `--shell`, `--only-path`, `--effort`,
-  `--rounds`, `--excerpts`, `--loads-only`, `bench-focus --mode light`, or a model other than `sonnet`. The command logs which flag skipped it. Their numbers
+  `--excerpts`, `--loads-only`, `bench-focus --mode light`, or a model other than `sonnet`. The command logs which flag skipped it. Their numbers
   stay in `HISTORY.md`.
 - The model, arm, harness and experiment flags come from what each saved result records (`model`, `skillTool`, `selected`,
   `selectAll`, `loadsOnly`, `effort` and the rest for `bench`; `model`, `noRules` and `harness` for `bench-verifier`), never from the current

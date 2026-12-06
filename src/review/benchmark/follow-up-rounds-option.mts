@@ -3,8 +3,7 @@ import { otherHarness } from './harness-option.mts'
 
 /**
  * Checks `bench-verifier --follow-up-rounds` before any work and returns the rounds to offer (0, the
- * default, makes the one call a run has always made). The flag is not `--rounds`, which re-runs the
- * pillar agent in `bench`. A configuration problem names the flag.
+ * default, makes the one call a run has always made). A configuration problem names the flag.
  */
 export function followUpRounds(values: { 'follow-up-rounds'?: string; harness?: string }): number {
   const given = values['follow-up-rounds']
