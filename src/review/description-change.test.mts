@@ -265,6 +265,15 @@ describe('prepareReview after a description change', () => {
     expect(readFileSync(join(out, 'since.patch'), 'utf8')).toBe('')
   })
 
+  it('plans a --force review as it always did, whatever the description', async () => {
+    const summary = await prepareReview(reviewedUnder(THEN), {
+      out,
+      reviewedBase: () => BASE,
+      force: true,
+    })
+    expect(summary.plan).toMatchObject({ mode: 'full', sinceSha: null })
+  })
+
   it.each([
     ['the earlier base is not the base now', () => 'e'.repeat(40)],
     ['the earlier base is unknown', () => undefined],

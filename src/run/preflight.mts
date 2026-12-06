@@ -155,7 +155,7 @@ export async function preflight(
   ])
   const { headSha } = status
   const changed = status.descriptionChanged ? { description: status.description } : {}
-  if (force) return { headSha, names, labels, ...changed }
+  if (force) return { headSha, names, labels }
   // A head already reviewed whose description changed since is requested again: it is reviewed.
   if (status.current && !status.descriptionChanged) {
     // A re-request on a head already reviewed is answered by restoring what the review left:

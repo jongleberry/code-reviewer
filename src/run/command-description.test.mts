@@ -69,5 +69,7 @@ describe('runCommand on a reviewed head whose description may have changed', () 
     const fake = setup([markerWithDescription('Approve', DESCRIPTION)])
     expect((await run(fake, { ...PULL, force: true })).code).toBe(0)
     expect(vi.mocked(reviewCommand)).toHaveBeenCalled()
+    // The usual run directory: --force plans as it always did.
+    expect(vi.mocked(reviewCommand).mock.calls[0]?.[0].out).toMatch(/-aaaaaaaaaaaa$/u)
   })
 })

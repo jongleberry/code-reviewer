@@ -42,6 +42,8 @@ export type PrepareOptions = {
   earlier?: (headSha: string, after?: string) => EarlierReview | undefined
   /** The base tip this machine's posted review of `headSha` used, from its run directory; a rewritten push is measured against it. */
   reviewedBase?: (headSha: string) => string | undefined
+  /** `--force`: plan as if the description had not changed. */
+  force?: boolean
   upgrades?: UpgradesConfig
   /** The ast-grep project (`sgconfig.yml`) of the SQL-in-code rules; absent means the check is not run. */
   sqlRules?: string
@@ -70,7 +72,8 @@ export async function prepareReview(
   if (options.tree !== undefined) await checkTreeHead(io, options.tree, headSha)
   const context = withReviewedBase(
     withEffectiveBase(buildFollowUpContext(conversation, trusted), base, files),
-    options.reviewedBase,
+    // `--force` reviews the head as before: a changed description does not make it a light follow-up.
+    options.force === true ? undefined : options.reviewedBase,
   )
   const values = options.values ?? DEFAULT_PLAN_VALUES
   const written = writeDiff(options.out, 'diff', patch, write)

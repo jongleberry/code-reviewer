@@ -141,6 +141,7 @@ export async function prepareCommand(
     out: values.out,
     earlier: earlierFor(deps, target, values.out),
     reviewedBase: reviewedBaseFor(deps, target),
+    ...(values.force === true ? { force: true } : {}),
     sqlRules: join(pluginRoot(), 'ast-rules', 'sql', 'sgconfig.yml'),
     ...(await prepareSettingsFor(deps, target().repo)),
     ...(requested === undefined ? {} : { requested }),

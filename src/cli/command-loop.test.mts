@@ -316,6 +316,15 @@ describe('runLoopCommand', () => {
     })
   })
 
+  it('tells prepare about --force', async () => {
+    const { deps, prepareIo } = fakeDeps()
+    await runLoopCommand('prepare', { out: '/o', force: true }, target, deps)
+    expect(prepareReview).toHaveBeenLastCalledWith(
+      prepareIo,
+      expect.objectContaining({ out: '/o', force: true }),
+    )
+  })
+
   it('plans with the pillars the config sets, and refuses when it leaves none to run', async () => {
     const { deps, prepareIo, configs } = fakeDeps()
     const set = (pillars: unknown) =>
