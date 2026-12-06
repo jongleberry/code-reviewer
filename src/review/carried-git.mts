@@ -72,19 +72,12 @@ export async function contentOnDefault(
 ): Promise<boolean> {
   const files = nul(await git('diff', '-z', '--name-only', '--no-renames', from, tip))
   if (files.length === 0 || files.length > MAX_CONTENT_FILES) return false
-  // `-z` gives raw names (git quotes a name with a non-ASCII byte otherwise), and `:(literal)` keeps
-  // a name with glob characters from being read as a pattern.
-  const differing = await git(
-    'diff',
-    '-z',
-    '--name-only',
-    '--no-renames',
-    defaultRef,
-    tip,
-    '--',
-    ...files.map((file) => `:(literal)${file}`),
-  )
-  return nul(differing).length === 0
+  // `-z` gives raw names (git quotes a name with a non-ASCII byte otherwise). The comparison takes
+  // no pathspec: every GIT_*_PATHSPECS variable and `:(literal)` magic changes how one is read, so
+  // the names the two diffs share are matched here as plain strings.
+  const changed = new Set(files)
+  const differing = nul(await git('diff', '-z', '--name-only', '--no-renames', defaultRef, tip))
+  return !differing.some((file) => changed.has(file))
 }
 
 /** The files each commit of `from..to` changes, by commit, as raw paths (not git's quoted spelling). */

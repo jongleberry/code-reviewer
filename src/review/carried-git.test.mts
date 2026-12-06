@@ -1,17 +1,15 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { runGit } from '../gh-cli/index.mts'
 import { contentOnDefault, filesByCommit } from './carried-git.mts'
 
-/** A double that answers a file listing, or the comparison against the default branch. */
+/** A double that answers a file listing, then the comparison against the default branch. */
 function fakeGit(listed: string[], differing: string[]) {
-  return async (...args: string[]) => {
-    const dashes = args.indexOf('--')
-    return (dashes === -1 ? listed : differing).join('\0')
-  }
+  let calls = 0
+  return async () => (calls++ === 0 ? listed : differing).join('\0')
 }
 
 describe('contentOnDefault', () => {
@@ -60,21 +58,45 @@ describe('with a real repository and names git quotes', () => {
     return base
   }
 
-  it('compares a non-ASCII file with the default branch instead of reading no difference', async () => {
-    const base = await setup()
-    const tip = await sha('feature')
-    await git('checkout', '-q', '-b', 'differs', base)
-    await commit({ 'café.py': 'other', 'a*.py': 'g' }, 'default changed the file')
-    expect(await contentOnDefault(git, 'differs', base, tip)).toBe(false)
-  })
+  // A caller's environment must not change how names are read.
+  describe.each([
+    ['unset', undefined],
+    ['GIT_LITERAL_PATHSPECS=1', { GIT_LITERAL_PATHSPECS: '1' }],
+    ['GIT_LITERAL_PATHSPECS=0', { GIT_LITERAL_PATHSPECS: '0' }],
+    ['GIT_NOGLOB_PATHSPECS=1', { GIT_NOGLOB_PATHSPECS: '1' }],
+    ['GIT_GLOB_PATHSPECS=1', { GIT_GLOB_PATHSPECS: '1' }],
+    ['GIT_ICASE_PATHSPECS=1', { GIT_ICASE_PATHSPECS: '1' }],
+  ])('with %s', (_name, env) => {
+    const keys = Object.keys(env ?? {})
+    beforeEach(() => {
+      for (const key of keys) vi.stubEnv(key, (env as Record<string, string>)[key] as string)
+    })
+    afterEach(() => vi.unstubAllEnvs())
 
-  it('is true when the default branch has the same contents, and reads a glob name literally', async () => {
-    const base = await setup()
-    const tip = await sha('feature')
-    await git('checkout', '-q', '-b', 'landed', base)
-    // `ab.py` differs from the tip but is not among the changed files: `a*.py` must not match it.
-    await commit({ 'café.py': 'v1', 'a*.py': 'g', 'ab.py': '2' }, 'default has the change')
-    expect(await contentOnDefault(git, 'landed', base, tip)).toBe(true)
+    it('compares a non-ASCII file with the default branch instead of reading no difference', async () => {
+      const base = await setup()
+      const tip = await sha('feature')
+      await git('checkout', '-q', '-b', 'differs', base)
+      await commit({ 'café.py': 'other', 'a*.py': 'g' }, 'default changed the file')
+      expect(await contentOnDefault(git, 'differs', base, tip)).toBe(false)
+    })
+
+    it('is true when the default branch has the same contents, and reads a glob name literally', async () => {
+      const base = await setup()
+      const tip = await sha('feature')
+      await git('checkout', '-q', '-b', 'landed', base)
+      // `ab.py` differs from the tip but is not among the changed files: `a*.py` must not match it.
+      await commit({ 'café.py': 'v1', 'a*.py': 'g', 'ab.py': '2' }, 'default has the change')
+      expect(await contentOnDefault(git, 'landed', base, tip)).toBe(true)
+    })
+
+    it('is false when only the glob-named file differs on the default branch', async () => {
+      const base = await setup()
+      const tip = await sha('feature')
+      await git('checkout', '-q', '-b', 'glob', base)
+      await commit({ 'café.py': 'v1', 'a*.py': 'other', 'ab.py': '1' }, 'default differs')
+      expect(await contentOnDefault(git, 'glob', base, tip)).toBe(false)
+    })
   })
 
   it('lists raw paths by commit, with an empty list for a commit that changes no file', async () => {
