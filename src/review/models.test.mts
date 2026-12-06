@@ -80,6 +80,7 @@ describe('modelTable', () => {
       'select',
       'pillars',
       'focus',
+      'coverage',
       'pillar.history',
       'verifier',
       'verifier.light',

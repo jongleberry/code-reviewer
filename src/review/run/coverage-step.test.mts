@@ -1,0 +1,183 @@
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import type { Exec } from '../benchmark/exec.mts'
+import { COVERAGE_PILLAR } from '../coverage.mts'
+import { runCoverage, type CoverageInput } from './coverage-step.mts'
+import type { PillarResult } from './types.mts'
+
+const fixture = fileURLToPath(new URL('./fixtures/coverage-pass', import.meta.url))
+const dirs: string[] = []
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+const pillar = (reads: string[], harness = 'claude'): PillarResult => ({
+  pillar: 'rules',
+  model: 'sonnet',
+  skills: [],
+  reads,
+  findings: [],
+  usage: null,
+  failedAttempts: [],
+  ran: { harness, model: 'sonnet', waitedMs: 0 },
+})
+
+const answer = (title: string) =>
+  JSON.stringify({
+    type: 'result',
+    total_cost_usd: 0.2,
+    num_turns: 1,
+    structured_output: {
+      findings: [{ severity: 'medium', title, body: 'b', path: 'src/s8.py', line: 1 }],
+    },
+  })
+
+type Seen = { prompt: string }
+
+function setup(over: Partial<CoverageInput> = {}, exec?: Exec) {
+  const out = mkdtempSync(join(tmpdir(), 'coverage-step-'))
+  dirs.push(out)
+  cpSync(fixture, out, { recursive: true })
+  const seen: Seen[] = []
+  const run: Exec = async (_command, args) => {
+    const prompt = args[1] as string
+    seen.push({ prompt })
+    return exec === undefined ? answer(`found in run ${seen.length}`) : exec(_command, args, {})
+  }
+  const input: CoverageInput = {
+    settings: { enabled: true, maxSubagents: 3, generatedPaths: [] },
+    mode: 'full',
+    run: { out, sinceSha: null, hasRules: false },
+    tree: join(out, 'tree'),
+    results: [pillar(['src/s2.py'])],
+    contract: 'CONTRACT',
+    readPrompt: () => 'COVERAGE prompt text',
+    contextFile: undefined,
+    models: undefined,
+    exec: run,
+    ...over,
+  }
+  return { out, input, seen }
+}
+
+describe('runCoverage', () => {
+  it('sends the files no pillar opened to fresh subagents and records what each pillar read', async () => {
+    const { out, input, seen } = setup()
+    const covered = await runCoverage(input)
+    expect(seen).toHaveLength(2)
+    const prompts = seen.map((entry) => entry.prompt)
+    expect(prompts.every((prompt) => prompt.includes('COVERAGE prompt text'))).toBe(true)
+    expect(prompts.some((prompt) => prompt.includes('"src/s2.py"'))).toBe(false)
+    expect(covered.report).toMatchObject({ ran: true, subagents: 2, leftOut: [], failed: [] })
+    expect(covered.report.covered.toSorted()).toEqual([
+      'src/s1.py',
+      'src/s3.py',
+      'src/s4.py',
+      'src/s5.py',
+      'src/s6.py',
+      'src/s7.py',
+      'src/s8.py',
+    ])
+    expect(covered.result?.findings.map((finding) => finding.pillar)).toEqual([
+      COVERAGE_PILLAR,
+      COVERAGE_PILLAR,
+    ])
+    expect(covered.report.costUsd).toBeCloseTo(0.4)
+    expect(covered.skipped).toEqual([])
+    const reads = JSON.parse(readFileSync(join(out, 'reads.json'), 'utf8')) as {
+      pillars: { opened: string[] }[]
+      unopened: string[]
+    }
+    expect(reads.pillars[0]?.opened).toEqual(['src/s2.py'])
+    expect(reads.unopened).toHaveLength(7)
+  })
+
+  it('names the files the cap left out', async () => {
+    const { input, seen } = setup({
+      settings: { enabled: true, maxSubagents: 1, generatedPaths: [] },
+    })
+    const covered = await runCoverage(input)
+    expect(seen).toHaveLength(1)
+    expect(covered.report).toMatchObject({ subagents: 1, leftOut: ['src/s1.py'] })
+    expect(covered.report.covered).toHaveLength(6)
+  })
+
+  it('lists a failed subagent under skipped with its files and goes on with the rest', async () => {
+    const { input } = setup({}, async (_command, args) =>
+      (args[1] as string).includes('"src/s8.py"') ? 'not json' : answer('kept'),
+    )
+    const covered = await runCoverage(input)
+    expect(covered.report.ran).toBe(true)
+    expect(covered.report.failed).toContain('src/s8.py')
+    expect(covered.report.covered).toHaveLength(7 - covered.report.failed.length)
+    expect(covered.result?.findings.map((finding) => finding.title)).toEqual(['kept'])
+    expect(covered.result?.error).toBeUndefined()
+    expect(covered.skipped).toEqual([
+      {
+        pillar: COVERAGE_PILLAR,
+        reason: expect.stringMatching(
+          /^Coverage run \d of 2 failed, so \d files were not covered: /u,
+        ),
+      },
+    ])
+  })
+
+  it('reports every file as not covered when all subagents fail', async () => {
+    const { input } = setup({}, async () => 'not json')
+    const covered = await runCoverage(input)
+    expect(covered.report).toMatchObject({ ran: true, covered: [], costUsd: null })
+    expect(covered.report.failed).toHaveLength(7)
+    expect(covered.result?.error).toBeDefined()
+    expect(covered.result?.findings).toEqual([])
+    expect(covered.skipped).toHaveLength(2)
+  })
+
+  it('names an unknown harness when a pillar has no record of one', async () => {
+    const bare: PillarResult = { ...pillar([]) }
+    delete bare.ran
+    const covered = await runCoverage(setup({ results: [bare] }).input)
+    expect(covered.report.reason).toContain('an unknown harness')
+  })
+
+  it('does not run when every changed source file was opened', async () => {
+    const everything = Array.from({ length: 8 }, (_, at) => `src/s${at + 1}.py`)
+    const { input, seen } = setup({
+      results: [pillar(everything.slice(0, 5)), pillar(everything.slice(5))],
+    })
+    const covered = await runCoverage(input)
+    expect(seen).toEqual([])
+    expect(covered.report).toMatchObject({
+      ran: false,
+      reason: 'no changed source file was left unopened',
+    })
+    expect(covered.result).toBeUndefined()
+  })
+
+  it('does not run in a light review, and does not write reads there', async () => {
+    const { out, input, seen } = setup({ mode: 'light' })
+    expect((await runCoverage(input)).report).toMatchObject({ ran: false, reason: 'light review' })
+    expect(seen).toEqual([])
+    expect(existsSync(join(out, 'reads.json'))).toBe(false)
+  })
+
+  it.each([
+    ['switched off', { enabled: false, maxSubagents: 3, generatedPaths: [] }],
+    ['switched off', undefined],
+  ])('does not run when it is %s, but still records the reads', async (reason, settings) => {
+    const { out, input, seen } = setup({ settings })
+    expect((await runCoverage(input)).report).toMatchObject({ ran: false, reason })
+    expect(seen).toEqual([])
+    expect(existsSync(join(out, 'reads.json'))).toBe(true)
+  })
+
+  it('does not run when a pillar ran on a harness that records no reads', async () => {
+    const { input, seen } = setup({ results: [pillar([], 'codex')] })
+    const covered = await runCoverage(input)
+    expect(seen).toEqual([])
+    expect(covered.report.reason).toContain('rules pillar ran on codex')
+  })
+})

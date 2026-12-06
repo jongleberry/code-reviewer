@@ -1,7 +1,7 @@
 # Configuration
 
 No repository needs a config; every key has a default. Settings come from three layers, and for
-each top-level key (`labels`, `checkRun`, `consumes`, `evidence`, `analysis`, `references`, `approvalCheck`, `rulePlugins`, `upgrades`, `trustRepoConfig`, `pillars`, `targets`, `plan`, `models`, `limits`, `issues`, `answers`, and `run`) the highest layer that sets it wins. `labels`
+each top-level key (`labels`, `checkRun`, `consumes`, `evidence`, `analysis`, `references`, `approvalCheck`, `rulePlugins`, `upgrades`, `trustRepoConfig`, `pillars`, `targets`, `plan`, `models`, `limits`, `issues`, `answers`, `coverage`, and `run`) the highest layer that sets it wins. `labels`
 merge by label name.
 
 1. Machine config: files in `$CODE_REVIEWER_CONFIG_DIR`, else
@@ -199,6 +199,23 @@ It is off until configured and machine-only: a repository's own file cannot turn
 is not an object with a boolean `enabled` is a configuration problem and stops the command, naming
 the file and key. `code-reviewer settings` prints the resolved value and its layer.
 
+## `coverage`
+
+The [coverage pass](review.md#coverage-pass) of a full review: when no pillar opened a changed source file, fresh
+subagents read those files. It is on by default; a machine config can switch it off or lower the cap.
+
+```yaml
+coverage:
+  enabled: true # default; false switches the pass off
+  maxSubagents: 3 # default; an integer from 1 to 6
+```
+
+Both keys are optional, each resolves from the highest machine layer that sets it, and the key is machine-only: a
+repository's own file cannot switch it off or raise the cap (it is ignored with a problem). A value that is not an
+object, a non-boolean `enabled`, a `maxSubagents` outside 1 to 6, or an unknown key is a configuration problem and stops
+the command, naming the file and key. `code-reviewer settings` prints the resolved values and their layer. The pass runs
+on the `coverage` step of [`models`](#models) (default `medium`), and its cost counts toward `limits.maxCostUsd`.
+
 ## `requestFocus`
 
 Lets `run` read the requester's explicit check list from the review request and check it as
@@ -273,7 +290,7 @@ With it off, nothing changes: a repository's own file setting `evidence`, `refer
 `rulePlugins` is ignored with a problem. With it on for a repository, its own file may set those
 three keys, validated exactly as in a machine file. It also unlocks `plan.generatedPaths` and
 `plan.smallChangeLines` (see [`plan`](#plan)). Nothing else: `run`,
-`models`, `limits`, `issues`, `answers` and `approvalCheck` stay machine-only.
+`models`, `limits`, `issues`, `answers`, `coverage` and `approvalCheck` stay machine-only.
 
 **Turning it on means anyone who can push to that repository's default branch chooses the
 commands the evidence step runs on this machine, with the credentials in the source's `env`, and
@@ -438,7 +455,7 @@ models:
 Which harness and model each step runs on. `tiers` name `small`, `medium` and `large`, each an
 ordered list of `{harness, model}` candidates (a Codex or agy candidate also needs `readsOutsideCheckout: true`, accepting that it may read files outside the checkout, or it refuses every step); unset, they are Claude's `haiku`, `sonnet` and
 `opus`. `steps` maps a step to a tier name or to its own ordered list. The steps are `select`,
-`pillars`, `focus` (the [requester focus](review.md#requester-focus) step), `pillar.<name>` (for a built-in or a configured pillar, and `pillar.guard` for the [regression guard step](review.md#regression-guard)), `verifier`, `verifier.light`, `evidence`, `approvalCheck` and `replies` (the [reply-only re-assessment](replies.md), default `medium`). A
+`pillars`, `focus` (the [requester focus](review.md#requester-focus) step), `coverage` (the [coverage pass](review.md#coverage-pass), default `medium`), `pillar.<name>` (for a built-in or a configured pillar, and `pillar.guard` for the [regression guard step](review.md#regression-guard)), `verifier`, `verifier.light`, `evidence`, `approvalCheck` and `replies` (the [reply-only re-assessment](replies.md), default `medium`). A
 pillar uses `pillar.<name>`, else `pillars`, else the model the plan chose for it; `focus` uses itself, else `pillars`, else the `medium` tier; light reviews
 use only `verifier.light`. Since 2026-12-05 `verifier` defaults to the `medium` tier (Sonnet), like `verifier.light`; `verifier: large` puts a full review's verifier back on Opus. A step that is not set runs exactly as it would without this key, and
 a set key replaces only that key. The pillars' `explorer` subagent runs on the `small` tier: the model of its first `claude` candidate, else Haiku. It has no step of its own. The harnesses

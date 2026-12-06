@@ -13,9 +13,11 @@ import { renderReplies } from '../replies/report.mts'
 import { renderRan } from './report-models.mts'
 import { renderStack } from './stack-report.mts'
 import { renderApprovalCheck } from './approval-check-render.mts'
+import { renderCoverage } from './coverage-render.mts'
 import { renderEvidence } from './evidence-render.mts'
 import { renderFocusReport } from './focus-report.mts'
-import { costBreakdown, type ReportData, type ReportFinding, type ReportPillar } from './report.mts'
+import { costBreakdown, type ReportData } from './report.mts'
+import type { ReportFinding, ReportPillar } from './report-pillars.mts'
 
 function money(value: number | null): string {
   return value === null ? 'n/a' : `$${value.toFixed(4)}`
@@ -124,6 +126,7 @@ export function renderReport(data: ReportData): string {
     ...renderQuestions(data.questions ?? []),
     ...renderFocusReport(data.focus, data.droppedTargets),
     ...renderApprovalCheck(data.approvalCheck),
+    ...renderCoverage(data.coverage),
     ...renderPostWarnings(data.postWarnings ?? []),
     ...(data.fixedThreadIds.length === 0
       ? []

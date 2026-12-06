@@ -1,5 +1,6 @@
 import { parseIssues } from '../../issues/config-parse.mts'
 import { parseAnswers } from './answers-parse.mts'
+import { parseCoverage } from './coverage-parse.mts'
 import { parseRequestFocus } from './request-focus-parse.mts'
 import { parseAnalysis } from './analysis-parse.mts'
 import { parseEvidence } from './evidence-parse.mts'
@@ -28,6 +29,7 @@ type MachineKeys = Pick<
   | 'limits'
   | 'issues'
   | 'answers'
+  | 'coverage'
   | 'upgrades'
   | 'requestFocus'
 >
@@ -97,6 +99,10 @@ export function parseMachineKeys(
     what: 'answers is',
     parse: parseAnswers,
   })
+  const coverage = machineOnly(scope, raw.coverage, file, 'coverage', problems, {
+    what: 'coverage is',
+    parse: parseCoverage,
+  })
   const upgrades = machineOnly(scope, raw.upgrades, file, 'upgrades', problems, {
     what: 'upgrades is',
     parse: parseUpgrades,
@@ -117,6 +123,7 @@ export function parseMachineKeys(
     ...(limits === undefined ? {} : { limits }),
     ...(issues === undefined ? {} : { issues }),
     ...(answers === undefined ? {} : { answers }),
+    ...(coverage === undefined ? {} : { coverage }),
     ...(upgrades === undefined ? {} : { upgrades }),
     ...(requestFocus === undefined ? {} : { requestFocus }),
   }

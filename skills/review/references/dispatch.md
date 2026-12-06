@@ -100,6 +100,11 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
 The guard step (`pillars/guard.md`) is not a planned pillar: `review` runs it beside the pillars on a full review whose
 plan includes `design`, once, with no retry, and a failed run is never listed as skipped. It never runs in a light review.
 
+The coverage pass (`pillars/coverage.md`) is not a planned pillar either: after the pillars answer, a full review runs up to
+`coverage.maxSubagents` (default 3) fresh runs on the changed hand-written source files no pillar opened, from the files each
+pillar's transcript shows it read. It does not run when the pillars opened them all, and a failed run is listed as skipped
+without changing the verdict.
+
 A security trigger path adds the security pillar in every mode except skip, while the pillar is
 enabled; a follow-up looks at the files changed since the last review. While the pillar is enabled, a
 pull request with a security trigger path is never small. Where `pillars.disabled` contains
@@ -133,6 +138,7 @@ The verifier also performs congruence.
 | Pillars (default)                      | sonnet |
 | Pillars on a docs-only change; history | haiku  |
 | Guard step                             | sonnet |
+| Coverage pass (each subagent)          | sonnet |
 | Verifier, full mode                    | sonnet |
 | Verifier, light mode                   | sonnet |
 
