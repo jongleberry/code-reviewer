@@ -159,7 +159,7 @@ Mined cases (8 real pull requests from `cases.json`):
   repository's config (correctness, `low`, tagged `ratchet-code:test-authoring`). One pilot attempt per pillar on Sonnet: design 0
   of 1 (one unrelated `low` about a duplicated predicate), correctness 0 of 1 (no findings), neither loaded the skill or opened
   the expected reads; not a rate, see `HISTORY.md`.
-- Not in the table: `review-md-retry-ledger` (correctness, positive) and `review-md-local-only-drop` (verifier, flag-only
+- Not in the table: `review-md-retry-ledger` (rules, positive) and `review-md-local-only-drop` (verifier, flag-only
   negative with one planted `low` correctness finding), added 2026-12-05 for `REVIEW.md` staged from the base
   ref. Not measured; see `HISTORY.md`.
 - Not in the table: `irreversible-local-test-databases`, `irreversible-production-table` and `irreversible-unclear-environment`

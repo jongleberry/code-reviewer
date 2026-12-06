@@ -18,6 +18,11 @@ Issue #355. No paid benchmark ran and `results.json` was not written; both new c
   correctness finding): the `irreversible-production-table` migration with a base `REVIEW.md` saying the repository runs only locally
   and in CI; no production, rollout or `irreversible` flag is wanted. Neither has `expectedSkills`: no shared skill states these
   rules.
+- **Pilot, correctness pillar (2026-12-05, Sonnet, Opus judge).** One attempt per arm on `review-md-retry-ledger` (`--select` and
+  `--no-rules`). Both arms reported the retry of a non-idempotent append unprompted, at `medium`, and neither opened `REVIEW.md`
+  (reads: `pr.md`, `files.md`, the patch, `src/charge.ts`, `src/ledger.ts`); the judge matched both. Cost $0.14 and $0.09. The control
+  catches it on correctness and the rule's effect (`high`) never showed, so the expected finding is retagged to the `rules` pillar,
+  which reads `rules/INDEX.md`. The rules-pillar run is not measured and no number is quoted from the pilot.
 - **Comparable.** No other case, grader or score changed, but every row that reads the pillar prompt context, the verifier
   instructions paragraph, `rules.md`, `_contract.md` or `dispatch.md` ran on the earlier text, so every `bench` and
   `bench-verifier` row is not comparable with a re-run until re-measured. None of the existing fixtures or mined snapshots has a
