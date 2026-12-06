@@ -9,7 +9,8 @@ Planned work that is not yet an issue or a PR.
 - Next: iterate until the search measurably finds the bugs. Ideas:
   - Benchmark cases whose bug lives in a caller or callee outside the diff.
   - Prompt wording that makes the agent follow the consumers of each changed symbol.
-  - Coverage on large diffs, where most changed files are never read.
+  - Coverage on large diffs, where most changed files are never read. The coverage pass (#375) now sends
+    subagents to changed source files no pillar opened; how often it fires and what it finds is not measured yet.
 - Fixes must work on Sonnet at normal effort. Do not use Opus or high effort to get there.
 - The agent finds that code itself; the pipeline does not inject a dump of related code.
 
