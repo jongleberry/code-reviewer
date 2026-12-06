@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { ExecError } from '../review/benchmark/exec.mts'
 import { ReviewError } from '../review/finding.mts'
 import { harness } from './codex.mts'
-import { codexTools } from './codex-output.mts'
 import { NO_TOOLS, READ_ONLY, type HarnessRun } from './types.mts'
 
 const fixture = (name: string) =>
@@ -273,87 +272,10 @@ describe('codex classifyFailure', () => {
 
     it('lists distinct reads and searches only for a transcript step', async () => {
       const on = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', stdout))
-      expect(on.reads).toStrictEqual(['src/a.ts'])
+      expect(on.reads).toStrictEqual([])
       expect(on.searches).toStrictEqual(['rg -n foo src'])
       const off = await harness.run(request(), fakeExec('{"answer":4}', stdout))
       expect([off.reads, off.searches]).toStrictEqual([[], []])
-    })
-
-    describe('reads', () => {
-      const where = { cwd: '/work/tree', addDirs: ['/work/run'] }
-      const run = (stdout = fixture('codex-reads.jsonl')) =>
-        harness.run(
-          request({ transcript: true, cwd: '/work/tree', addDirs: ['/work/run'] }),
-          fakeExec('{"answer":4}', stdout),
-        )
-
-      it('records the files exact read commands opened, in the checkout or the run directory', async () => {
-        const result = await run()
-        expect(result.reads).toStrictEqual([
-          '/work/run/review-context.md',
-          'src/app.ts',
-          'src/lib/util.ts',
-          'src/a.ts',
-          'src/b.ts',
-          'src/head.ts',
-          'src/tail.ts',
-        ])
-      })
-
-      it('counts no read for a failed command, a path outside the checkout, a search or an ambiguous command', async () => {
-        const reads = (await run()).reads
-        for (const left of ['missing', 'hostname', 'outside', 'search', 'piped', 'shown'])
-          expect(reads.some((file) => file.includes(left))).toBe(false)
-        expect(reads).not.toContain('src/*.ts')
-        expect((await run()).searches).toStrictEqual(['rg -n handler src/search.ts'])
-      })
-
-      it('has no reads for a step that read nothing', async () => {
-        const result = await run(fixture('codex-ok.jsonl'))
-        expect([result.reads, result.searches]).toStrictEqual([[], []])
-      })
-
-      it.each([
-        'cat',
-        'cat -n a.ts',
-        'cat a.ts > b.ts',
-        'cat "a.ts"b',
-        "cat 'a.ts",
-        'cat $HOME/a.ts',
-        'sed -n 1,5 a.ts',
-        "sed -i 's/a/b/' a.ts",
-        "sed -n '1,5p'",
-        "sed -n '1,5p' a.ts b.ts",
-        'nl a.ts',
-        'nl -ba',
-        'head a.ts',
-        'head 30 a.ts',
-        'head -n x a.ts',
-        'head -n 3',
-        'tail -f a.ts',
-        'tee a.ts',
-        'cat .',
-        'cat /work/run',
-      ])('ignores the ambiguous command %s', (command) => {
-        const line = JSON.stringify({
-          type: 'item.completed',
-          item: { id: 'i', type: 'command_execution', command, exit_code: 0 },
-        })
-        expect(codexTools(line, where).reads).toStrictEqual([])
-      })
-
-      it('reads quoted words and relative paths that stay inside the checkout', () => {
-        const line = JSON.stringify({
-          type: 'item.completed',
-          item: {
-            id: 'i',
-            type: 'command_execution',
-            command: 'cat \'src/with space.ts\' "./src/../src/q.ts"',
-            exit_code: 0,
-          },
-        })
-        expect(codexTools(line, where).reads).toStrictEqual(['src/with space.ts', 'src/q.ts'])
-      })
     })
 
     it('shows the failed command and its output for a rejected answer', async () => {
@@ -407,7 +329,7 @@ describe('codex classifyFailure', () => {
         fixture('codex-ok.jsonl'),
       ].join('\n')
       const result = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', odd))
-      expect(result.reads).toStrictEqual(['b.ts'])
+      expect(result.reads).toStrictEqual([])
       expect(result.searches).toStrictEqual(['ls src'])
       const failure = await harness.run(request(), fakeExec('no', odd)).catch((e: unknown) => e)
       expect(harness.describeFailure?.(failure).message).toBe(

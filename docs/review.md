@@ -266,10 +266,13 @@ everything but what the subagents find: no model chooses where to look.
   any other. A `Grep`, `Glob` or shell read (`git show`) is not a file read. The distinct files go in the pillar's
   `reads` in `pillars/<pillar>.json`, as the model named them. Codex has no read tool, only a shell, so its reads come
   from the commands it ran: a command that exited 0 and is exactly `cat FILE...`, `sed -n 'A,Bp' FILE`, `nl -ba FILE`,
-  `head -N FILE` or `tail -N FILE` (also `-n N`) counts its files, as plain or quoted words. A file in the checkout is
+  `head -N FILE` or `tail -N FILE` (also `-n N`), as plain or quoted words with no glob or expansion character. Codex's
+  events carry no working directory, so a path is resolved from the checkout root and the read counts only when the
+  command's output matches the file there (the whole file, the selected lines, `nl`'s numbering stripped, or, for a
+  long output that was cut, its start); a file that is missing or differs counts nothing. A file in the checkout is
   recorded relative to it and a file in the run directory by its absolute path (the patches are there); a file anywhere
-  else is not. A pipe, chain, redirect, glob, variable, search (`rg`, `grep`), `git show` or any other command counts
-  nothing, so a file Codex read in another way is only counted as unread and the pass runs more. A harness records reads
+  else is not. A pipe, chain, redirect, search (`rg`, `grep`), `git show` or any other command counts nothing, so a file
+  Codex read in another way is only counted as unread and the pass runs more. A harness records reads
   when its adapter says so (`recordsReads`): Claude and Codex do; agy, Grok and OpenCode record nothing, so their lists
   say nothing about what was opened and a full review with a pillar on one of them skips the pass, with that reason.
 - **Opened.** A changed file counts as opened when a planned pillar read it in the checkout, or read the patch `prepare`

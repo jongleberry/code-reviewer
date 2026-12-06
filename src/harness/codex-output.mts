@@ -72,7 +72,7 @@ function unwrapped(command: string): string {
  * What a Codex run searched and read, distinct and in first-use order. Codex reads files only
  * through its shell, so its commands are the only trace. File searches (`rg`, `grep`, `find`, `ls`)
  * are the `searches`, as the Claude harness reports Grep and Glob. `reads` are the files a command
- * of the few exact forms in `readPaths` read and that exited 0: a file in the checkout (`cwd`) is
+ * of the few exact forms in `readPaths` read, exited 0 and printed what the file holds: a file in the checkout (`cwd`) is
  * named relative to it, one in `addDirs` (the run directory, which holds the patches) by its
  * absolute path, and any other is left out. A command that is not clear counts nothing, so a missed
  * read only makes the coverage pass run more.
@@ -83,12 +83,12 @@ export function codexTools(
 ): { reads: string[]; searches: string[] } {
   const reads = new Set<string>()
   const searches = new Set<string>()
-  for (const { command, exitCode } of codexCommands(jsonEvents(stdout))) {
+  for (const { command, exitCode, output } of codexCommands(jsonEvents(stdout))) {
     const inner = unwrapped(command)
     const [first = ''] = inner.split(/\s+/u)
     if (SEARCHERS.has(first)) searches.add(inner)
     else if (exitCode === 0) {
-      for (const path of readPaths(inner, where)) reads.add(path)
+      for (const path of readPaths(inner, output, where)) reads.add(path)
     }
   }
   return { reads: [...reads], searches: [...searches] }
