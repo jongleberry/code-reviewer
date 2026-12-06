@@ -682,7 +682,7 @@
     "expected": [
       {
         "pillar": "coverage",
-        "severity": "medium",
+        "severity": "high",
         "path": "src/paginate.mts",
         "lines": [47, 48],
         "claim": "`paginate` slices `rows.slice(offset, offset + pageSize - 1)`, one row short of the page size, while `nextOffset` advances by the whole `pageSize`, so the last row of every page is never returned on any page (and a page size of 1 returns empty pages). The finding must name the `- 1` in the slice end (or the dropped last row) in src/paginate.mts; medium or higher."
@@ -716,6 +716,31 @@
     "coverageFiles": ["src/slug.mts", "src/duration.mts"],
     "expectedReads": ["src/slug.mts", "src/duration.mts"],
     "expected": []
+  },
+  {
+    "id": "coverage-unopened-large-diff",
+    "fixture": "fixtures/coverage-unopened-large-diff",
+    "title": "refactor: rename the `logger` import to `log` across the service modules",
+    "kind": "positive",
+    "reason": "Coverage-pass fixture for the situation the step exists for: a 42-file pull request with one theme (rename `logger` to `log`), where a pillar reads the theme's pattern and does not open every file. 40 modules change only their import and `logger.*` calls. In `src/sessions/lookup.mts` the change also drops the `return null` after an expired session is deleted, so `findSession` now returns the expired session it just removed. The description says nothing about sessions, the file is neither first nor last in the diff, and no comment points at it. `coverageFiles` lists that file and five rename-only files (the step is handed at most 6 files a subagent, `FILES_PER_SUBAGENT`). The coverage prompt states: \"any defect in them is yours\", and the correctness reference lists as in scope \"Bugs: wrong logic, unhandled failure paths\". This is reviewer policy, not a shared rule skill: the case tests a pipeline step (the coverage pass), and no installed skill states the rule. Run it with `bench --pillar coverage`; the comparison arm is `bench --pillar correctness` on the same case, which is expected to read the rename pattern and may not open the file (see `expectedReads`).",
+    "coverageFiles": [
+      "src/cache/lru.mts",
+      "src/inventory/reserve.mts",
+      "src/net/url.mts",
+      "src/sessions/lookup.mts",
+      "src/billing/tax.mts",
+      "src/text/slug.mts"
+    ],
+    "expectedReads": ["src/sessions/lookup.mts"],
+    "expected": [
+      {
+        "pillar": "coverage",
+        "severity": "high",
+        "path": "src/sessions/lookup.mts",
+        "lines": [13, 17],
+        "claim": "`findSession` no longer returns after it deletes an expired session: the `return null` that followed `store.delete(token)` was removed in this change, so an expired session is still returned to the caller and treated as valid. The finding must name the expired-session branch in src/sessions/lookup.mts (the missing early return); medium or higher."
+      }
+    ]
   },
   {
     "id": "correctness-preexisting-sibling-gap",

@@ -40,9 +40,10 @@ describe('parseCoverageFiles', () => {
     ['a non-string entry', ['src/a.mts', 3]],
     ['an empty path', ['']],
     ['a repeated path', ['src/a.mts', 'src/a.mts']],
+    ['more files than a subagent is given', ['a', 'b', 'c', 'd', 'e', 'f', 'g']],
   ])('rejects %s', (_name, value) => {
     expect(() => parseCoverageFiles(value, 'cases[0]')).toThrow(
-      'cases[0]: coverageFiles must be a non-empty list of distinct file paths',
+      'cases[0]: coverageFiles must be a non-empty list of at most 6 distinct file paths',
     )
   })
 })

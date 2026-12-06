@@ -10,7 +10,7 @@ import type { PillarBenchDeps } from './cli.mts'
 import { coveragePillarText } from '../run/coverage-step.mts'
 import type { ReviewedFile } from '../run/coverage-files.mts'
 import { pool } from '../run/pool.mts'
-import { coverageFilesFor } from './coverage-case.mts'
+import { coverageFilesFor, patchesOf } from './coverage-case.mts'
 import { excerptWriter } from './excerpts.mts'
 import type { RawResult } from './judge-all.mts'
 import { benchPlugins } from './plugin-settings.mts'
@@ -141,6 +141,9 @@ export async function runAll(
         reads,
         searches,
         skillTool: !options.noRules,
+        ...(pillar === COVERAGE_PILLAR
+          ? { patches: patchesOf(covering.get(item.id) as ReviewedFile[]) }
+          : {}),
         usage,
         ...(rounded as Partial<RoundsRecord>),
         ...seen,

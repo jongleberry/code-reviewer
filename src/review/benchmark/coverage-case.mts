@@ -4,7 +4,7 @@ import { diffFileName, splitDiff } from '../diff-files.mts'
 import { ReviewError } from '../finding.mts'
 import type { ReviewedFile } from '../run/coverage-files.mts'
 import { unquoteGitPath } from '../sql-scan.mts'
-import { COVERAGE_PILLAR } from '../coverage.mts'
+import { COVERAGE_PILLAR, FILES_PER_SUBAGENT } from '../coverage.mts'
 import type { EvalCase, ExpectedFinding } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
@@ -19,9 +19,12 @@ export function parseCoverageFiles(value: unknown, where: string): string[] | un
     !Array.isArray(value) ||
     value.length === 0 ||
     value.some((path) => typeof path !== 'string' || path.length === 0) ||
+    value.length > FILES_PER_SUBAGENT ||
     new Set(value).size !== value.length
   )
-    throw new ReviewError(`${where}: coverageFiles must be a non-empty list of distinct file paths`)
+    throw new ReviewError(
+      `${where}: coverageFiles must be a non-empty list of at most ${FILES_PER_SUBAGENT} distinct file paths`,
+    )
   return value as string[]
 }
 
@@ -64,6 +67,10 @@ export function parseCoverageCase(
     )
   return coverageFiles === undefined ? {} : { coverageFiles }
 }
+
+/** The patch the step was told to read for each file it was handed, so a patch read can count as opening the file. */
+export const patchesOf = (files: readonly ReviewedFile[]): Record<string, string> =>
+  Object.fromEntries(files.map((file) => [file.path, file.patch]))
 
 /** The coverage step runs on the cases that declare `coverageFiles`: none is a usage error, the rest are named. */
 export function noteCoverageCases(

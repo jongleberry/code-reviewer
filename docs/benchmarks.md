@@ -281,7 +281,9 @@ only: a case without the field is skipped with a log line, and a case set with n
 by the same `coveragePillarText` the live step uses (the `coverage.md` text, then the `## Files to cover` block), with the
 step's own capabilities, output schema and turn cap (`COVERAGE_MAX_TURNS`), so `--max-turns` does not change it. A case
 expects `"pillar": "coverage"` and must declare `coverageFiles`; `expectedReads` names the file a good run opens, and
-`bench-verifier` reads a planted finding from `planted-findings/raw/coverage/<case id>.json`.
+`bench-verifier` reads a planted finding from `planted-findings/raw/coverage/<case id>.json`. A case lists at most 6 files,
+the live per-subagent limit. The step reads the patch its files block names, so a read of a file's patch counts as
+opening it for `expectedReads` (the run saves `patches`); other pillars are graded on the file itself.
 
 The pass switched off finds nothing, so the control is `--pillar correctness` on the same case: it reads the whole diff and
 is graded on the same expected finding. It is not recorded by `--record`.

@@ -79,10 +79,39 @@ Part of #367, #370 and #371. No benchmark or model call ran for this entry, and 
 - **Not covered.** #367's `bench-approval-check --score-only` item: #357's grade key binds a saved grade to the claims, the
   findings and the judge, but not to the starting review; item (3) closes that.
 
-## 2026-12-05 (coverage pass: bench support and three cases added, no model run): `coverageFiles`, `bench --pillar coverage`
+## 2026-12-05 (coverage pass: bench support and four cases added; pilot of three on 2026-12-06): `coverageFiles`, `bench --pillar coverage`
 
-Part of #334 and #234. No benchmark or model call ran for this entry, and `results.json` was not written; all three cases are
-**not measured**.
+Part of #334 and #234. `results.json` was not written; the cases are **not measured**: the pilot below is one attempt per
+arm, not a rate.
+
+- **Pilot, 2026-12-06 (commit b5753b8).** One attempt per case and arm, `bench --pillar coverage` and `--pillar correctness`,
+  Sonnet reviewer, Opus judge, $0.64 in all (coverage arm $0.13, $0.12, $0.11; correctness arm $0.15, $0.13).
+
+  | Case                              | Arm         | Found                               | Findings        | Cost  |
+  | --------------------------------- | ----------- | ----------------------------------- | --------------- | ----- |
+  | `coverage-unopened-off-by-one`    | coverage    | yes (`high`, `src/paginate.mts:47`) | 1               | $0.13 |
+  | `coverage-unopened-leaked-handle` | coverage    | yes (`high`, `src/export.mts:16`)   | 2 (one a `low`) | $0.12 |
+  | `coverage-unopened-clean`         | coverage    | no finding (correct)                | 0               | $0.11 |
+  | `coverage-unopened-off-by-one`    | correctness | yes (`high`, `:47`)                 | 1               | $0.15 |
+  | `coverage-unopened-leaked-handle` | correctness | yes (`high`, `src/export.mts:12`)   | 1               | $0.13 |
+
+  What it shows: the step finds both planted defects when handed the file and raises nothing on the clean case. The
+  correctness arm also finds both, so at this diff size (9 and 7 changed files) these are ceiling cases: they check that the
+  step works when handed a file, not that it adds anything a pillar misses. `coverage-unopened-large-diff` (below) is the
+  case meant to show that, and is not run.
+
+- **Severity agreement.** Both arms rated `high` against an expected `medium`, and the summary still printed 100%: a finding
+  agrees when its severity is within one level of the expected one (`scoreCase`), and `high` is one level from `medium`. For
+  `coverage-unopened-off-by-one` the expected severity is now `high` (every page silently loses a row for every caller);
+  `coverage-unopened-leaked-handle` stays `medium` (a leaked descriptor on an error path only).
+- **Extra `low` on `leaked-handle`.** The coverage run also reported that an empty export now writes a 0-byte file where the
+  base wrote one newline. That is true: the base wrote the lines joined by a newline plus a final newline, which is one
+  newline for no rows, and the stream version writes nothing for no rows. It is a real, minor behavior change the
+  description does not mention, not a false alarm, so it is an unmatched finding on a positive case and not against the
+  step. The case is unchanged.
+- **Reads check.** Under `--pillar coverage` the step reads `.review/diff/NNNN.patch` (what its files block names), so
+  `expectedReads` reported 0 of 1 and 0 of 2 on runs that reviewed the files. A coverage run now saves `patches` (each
+  `coverageFiles` path and its patch), and a read of the patch counts as opening the file; other pillars are graded as before.
 
 - **What changed.** A case field `coverageFiles` (fixture cases only): the unopened changed paths handed to the coverage step.
   `bench --pillar coverage` runs the step on the cases that declare it, building the step's pillar text with the live
@@ -93,15 +122,22 @@ Part of #334 and #234. No benchmark or model call ran for this entry, and `resul
   one must declare `coverageFiles`. The bench wraps the pillar text in its own snapshot prompt, as for every pillar, so the
   patch paths in the files block are `.review/diff/NNNN.patch` inside the snapshot and not the run directory's absolute paths;
   no prompt text changed.
-- **Cases.** `coverage-unopened-off-by-one` (positive, `medium`: `rows.slice(offset, offset + pageSize - 1)` in a 110-line
+- **Cases.** `coverage-unopened-off-by-one` (positive, `high`: `rows.slice(offset, offset + pageSize - 1)` in a 110-line
   `src/paginate.mts`, among seven other small changed files and a test), `coverage-unopened-leaked-handle` (positive,
-  `medium`: `exportCsv` never closes its write stream when `toCsvLine` throws) and `coverage-unopened-clean` (negative: two
-  correct changed files with tests). Each lists only the file with the defect (both files, for the clean case) in
-  `coverageFiles` and in `expectedReads`.
+  `medium`: `exportCsv` never closes its write stream when `toCsvLine` throws), `coverage-unopened-clean` (negative: two
+  correct changed files with tests) and `coverage-unopened-large-diff` (positive, `high`: a rename of `logger` to `log` in
+  40 modules, 41 changed files; in `src/sessions/lookup.mts` the change also drops the `return null` after an expired
+  session is deleted, so the expired session is returned). The first three list only the file with the defect (both files,
+  for the clean case) in `coverageFiles` and `expectedReads`. The large-diff case hands the step that file and five
+  rename-only files (the live limit is 6 a subagent, `FILES_PER_SUBAGENT`, and the field now rejects more), and is where the
+  correctness arm is expected to read the rename pattern and not open the file. It is not run. Its files are 25 to 45 lines
+  each, below the 60 to 150 of a realistic module, because two trees of 40 files must stay near 2,700 lines; the diff
+  touches 3 to 6 lines in each.
 - **Control.** The pass switched off finds nothing by construction, so the comparison arm is `bench --pillar correctness` on
   the same case: a coverage case runs on the `correctness` pillar too, graded on the same expected finding. That arm reads the
-  whole diff, so it is not guaranteed to miss; its `expectedReads` line is what shows whether it opened the file. It is left
-  out of `--record`. A `bench --pillar correctness` run over the whole of `synthetic.json` now also runs these three cases.
+  whole diff, so it is not guaranteed to miss (the pilot shows it did not); its `expectedReads` line is what shows whether it
+  opened the file. It is left out of `--record`. A `bench --pillar correctness` run over the whole of `synthetic.json` now
+  also runs these four cases.
 - **No `expectedSkills`.** No installed rule skill states these rules (an off-by-one slice, a stream left open on the error
   path); like the correctness cases whose reason says "reviewer policy, not a shared rule skill", they test a pipeline step.
   The rule "do not write a case for a rule no skill states" is about rule-skill recall; here the thing measured is the

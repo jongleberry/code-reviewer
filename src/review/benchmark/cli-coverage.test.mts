@@ -110,6 +110,8 @@ describe('bench --pillar coverage', () => {
     expect(prompt).not.toContain('"src/a.mts"')
     for (const args of calls) expect(after(args, '--max-turns')).toBe(String(COVERAGE_MAX_TURNS))
     expect(JSON.parse(files.get('out/summary.json') as string)[0].summary.recall).toBe(1)
+    const raw = JSON.parse(files.get('out/raw/coverage/c1.json') as string)
+    expect(raw.patches).toEqual({ 'src/paginate.mts': '.review/diff/0002.patch' })
   })
 
   it('says "cases" when it skips more than one', async () => {
