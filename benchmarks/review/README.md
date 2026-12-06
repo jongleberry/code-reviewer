@@ -105,8 +105,8 @@ correctness pillar never opened the file and found nothing (0 of 1), the first c
 step opened both files and found neither `low` expectation (0 of 2, and the bench's groups differ from the live run's), and the
 correctness arm found neither; the 219 negative was quiet. Counts, not rates; see [HISTORY.md](HISTORY.md). They are the cases that
 can show whether the step adds a finding a pillar misses, since live no pillar opened these files; the four synthetic
-cases cannot (their correctness arm finds the defect too). A case may list up to 36 files, run as one coverage call per
-group of 6 as the live step splits them; see [HISTORY.md](HISTORY.md).
+cases cannot (their correctness arm finds the defect too). A case may list more files than one subagent takes, run as one coverage call per
+group as the live step splits them (limits: [docs/benchmarks.md](../../docs/benchmarks.md), "The coverage pass"); see [HISTORY.md](HISTORY.md).
 
 Mined cases (8 real pull requests from `cases.json`):
 
@@ -235,7 +235,7 @@ Mined cases (8 real pull requests from `cases.json`):
   ref. Not measured; see `HISTORY.md`.
 - Not in the table: `coverage-unopened-off-by-one`, `coverage-unopened-leaked-handle`, `coverage-unopened-clean` and
   `coverage-unopened-large-diff` (coverage pass, added 2026-12-05). Each declares `coverageFiles`, the changed files handed
-  to the step (at most 6 for these four, one call; up to 36 now, split as the live step does), and `expectedReads` for them; a read of the file's patch counts. The
+  to the step (these four are one call each; a longer list is split as the live step does), and `expectedReads` for them; a read of the file's patch counts. The
   first two expect one `coverage` finding in that file (an off-by-one `slice`, `high`, in a 110-line `src/paginate.mts`
   among eight small changed files; a `createWriteStream` never closed when `toCsvLine` throws in `src/export.mts`,
   `medium`); the third is a negative with two plain, correct changed files, where any finding is a false positive; the
