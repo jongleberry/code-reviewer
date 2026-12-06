@@ -228,6 +228,23 @@ describe('runLoopCommand', () => {
     })
   })
 
+  it('claims a reviewed head again when its description changed since the review', async () => {
+    const { deps, labelIo } = fakeDeps()
+    vi.mocked(reviewStatus).mockResolvedValueOnce({
+      current: true,
+      descriptionChanged: true,
+      headSha: 'h',
+    } as never)
+    await runLoopCommand('claim', {}, target, deps)
+    // No `reviewedSince`: the head was reviewed before the claim began, so that check would back off.
+    expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
+      force: false,
+      headReviewed: false,
+      headSha: 'h',
+      liveHeadSha: 'h',
+    })
+  })
+
   it('aborts with and without requeue', async () => {
     const { deps, labelIo } = fakeDeps()
     await runLoopCommand('abort', {}, target, deps)

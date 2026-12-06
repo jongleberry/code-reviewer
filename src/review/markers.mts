@@ -1,5 +1,30 @@
+import { createHash } from 'node:crypto'
+
 export const MARKER_RE =
   /<!-- final-review sha=([0-9a-f]{40}) verdict=([A-Za-z-]+) effort=([a-z]+) -->/u
+
+/**
+ * Hidden marker beside the verdict marker: a hash of the title and description the review read.
+ * It is a separate comment so every reader of `MARKER_RE` keeps matching; a review without it
+ * counts as having seen the current description.
+ */
+export const DESCRIPTION_MARKER_RE = /<!-- final-review-description ([0-9a-f]{64}) -->/u
+
+export function descriptionMarker(hash: string): string {
+  return `<!-- final-review-description ${hash} -->`
+}
+
+/** Hash of what the reviewer reads as the pull request description: its title and body. */
+export function descriptionHash(title: string, body: string): string {
+  const text = `${title.trim()}\n${body.replace(/\r\n/gu, '\n').trim()}`
+  return createHash('sha256').update(text).digest('hex')
+}
+
+/** Whether the description changed since the review `reviewBody`: only a review that recorded a hash can say so. */
+export function descriptionChangedSince(reviewBody: string | undefined, current: string): boolean {
+  const reviewed = DESCRIPTION_MARKER_RE.exec(reviewBody ?? '')?.[1]
+  return reviewed !== undefined && reviewed !== current
+}
 
 /** Marker on the continuation parts of a review split over several posts. */
 export const PART_MARKER_RE = /<!-- final-review-part sha=([0-9a-f]{40}) part=(\d+) -->/u

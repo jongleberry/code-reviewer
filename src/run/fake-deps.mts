@@ -16,6 +16,7 @@ type Mocked<T> = {
 
 export const HEAD = 'a'.repeat(40)
 export const APP = 'reviewer[bot]'
+export const DESCRIPTION = 'd'.repeat(64)
 
 export type FakeOptions = {
   stateDir: string
@@ -39,6 +40,8 @@ export type FakeOptions = {
   labeledBy?: string | undefined
   /** The pull request has merged. */
   merged?: boolean
+  /** The hash of the pull request's title and description now; `DESCRIPTION` when absent. */
+  description?: string
   /** The pull request conversation, for a request that carries a check list. */
   conversation?: PrConversation
 }
@@ -69,6 +72,7 @@ export function fakeDeps(options: FakeOptions) {
   }))
   const io: Mocked<ReviewIo> = {
     headSha: vi.fn(async () => HEAD),
+    descriptionHash: vi.fn(async () => options.description ?? DESCRIPTION),
     diff: vi.fn(),
     listFiles: vi.fn(async () => []),
     listReviews: vi.fn(async () => listed),
@@ -161,3 +165,7 @@ export function fakeDeps(options: FakeOptions) {
 
 export const marker = (verdict: string, sha = HEAD) =>
   `<!-- final-review sha=${sha} verdict=${verdict} effort=high -->`
+
+/** A marker followed by the description marker, as a review that recorded the description it read. */
+export const markerWithDescription = (verdict: string, description: string, sha = HEAD) =>
+  `${marker(verdict, sha)}\n<!-- final-review-description ${description} -->`

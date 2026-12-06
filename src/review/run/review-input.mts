@@ -17,13 +17,17 @@ export function buildReviewInput(parts: {
   questions: Question[]
   run: RunDir
   dependencies: Dependency[]
+  /** Hash of the title and description `prepare` read. */
+  descriptionHash?: string | undefined
   /** Informational parts: the focus step's answers, and the repository's static checks by tool name from `prepare`. Each is absent or empty when there is none. */
   extras?: { focus?: FocusAnswer[] | undefined; checks?: readonly string[] | undefined }
 }): ReviewInput {
   const { effort, output, skipped, findings, questions, run, dependencies, extras } = parts
+  const { descriptionHash } = parts
   const { focus, checks } = extras ?? {}
   return {
     reviewId: randomUUID(),
+    descriptionHash,
     effort,
     summary: output.summary,
     skipped,

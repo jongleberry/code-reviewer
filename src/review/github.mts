@@ -11,6 +11,7 @@ import {
 import { createGhLabelIo } from './labels.mts'
 import { DEFAULT_LABELS } from './settings.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
+import { descriptionHash } from './markers.mts'
 import { createPullView } from './pull-view.mts'
 import { remembered, type SharedReads } from './shared-reads.mts'
 import { resolveTrustedAuthors, type TrustedAuthors } from './trust.mts'
@@ -38,6 +39,8 @@ export type ListedReview = { id: number; url: string; body: string; author: stri
 /** The GitHub reads and writes a review needs, injectable for tests. */
 export type ReviewIo = {
   headSha(): Promise<string>
+  /** Hash of the pull request's title and description, from the read that gives the head. */
+  descriptionHash(): Promise<string>
   /** The pull request's unified diff against its base. */
   diff(): Promise<string>
   /** The changed files; given the head just verified, one read serves every `ReviewIo` that shares the memory. */
@@ -82,6 +85,10 @@ export function createGhReviewIo(
   return {
     async headSha() {
       return (await view()).headRefOid.trim()
+    },
+    async descriptionHash() {
+      const { title, body } = await view()
+      return descriptionHash(title ?? '', body ?? '')
     },
     async diff() {
       return run(['pr', 'diff', String(pr), '-R', repo, '--color', 'never'])

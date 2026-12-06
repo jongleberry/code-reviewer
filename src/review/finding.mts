@@ -1,6 +1,6 @@
 import type { ReviewSide } from '../review-payload/index.mts'
 import type { Flag } from './flag.mts'
-import { ASK_OF, type Question } from './question.mts'
+import type { Question } from './question.mts'
 import { deriveVerdict, VERDICTS } from './render.mts'
 import { APPROVAL_CHECK } from './skipped.mts'
 import type { Dependency } from './dependency.mts'
@@ -10,7 +10,8 @@ import { parseFocus, type FocusAnswer } from './focus.mts'
 import {
   parseAdvice,
   parseFlag,
-  parseReviewId,
+  parseIds,
+  parseQuestion,
   parseDependency,
   parseFix,
   parseSuggestion,
@@ -59,6 +60,8 @@ export type Finding = {
 export type ReviewInput = {
   /** Names this one produced review, never derived from content; each posted part carries it as a hidden marker so `post` skips a review already on the pull request. Absent in older files. */
   reviewId?: string
+  /** Hash of the title and description the review read; the header records it so a later request can tell the description changed. Absent in older files. */
+  descriptionHash?: string | undefined
   effort: Effort
   summary: string
   skipped: SkippedPillar[]
@@ -150,16 +153,6 @@ export function parseSkipped(raw: unknown, index: number): SkippedPillar {
   }
 }
 
-function parseQuestion(raw: unknown, index: number): Question {
-  const where = `questions[${index}]`
-  if (!isRecord(raw)) throw new ReviewError(`${where} must be an object.`)
-  return {
-    question: text(raw, 'question', where).trim(),
-    askOf: oneOf(ASK_OF, raw.askOf, `${where}.askOf`),
-    why: text(raw, 'why', where).trim(),
-  }
-}
-
 export function list(record: Json, field: string): unknown[] {
   const value = record[field] ?? []
   if (!Array.isArray(value)) throw new ReviewError(`${field} must be an array.`)
@@ -185,7 +178,7 @@ export function parseReviewInput(raw: unknown): ReviewInput {
     ...(notes.length === 0 ? {} : { notes }),
     ...(dependencies.length === 0 ? {} : { dependencies }),
     ...parseChecks(raw.checks),
-    ...parseReviewId(raw.reviewId),
+    ...parseIds(raw),
     ...parseAdvice(raw),
     ...parseAnswers(raw.answers),
     ...parseFocus(raw.focus),

@@ -4,6 +4,7 @@ import { dependsOnSection } from './dependency-render.mts'
 import { notesSection } from './notes.mts'
 import type { Effort, ReviewInput, Finding, Severity, SkippedPillar } from './finding.mts'
 import { renderQuestions, type Question } from './question.mts'
+import { descriptionMarker } from './markers.mts'
 import { raisedByLine } from './raised-by.mts'
 import { APPROVAL_CHECK } from './skipped.mts'
 
@@ -133,6 +134,10 @@ export function reviewMarker(
   return `<!-- final-review sha=${headSha} verdict=${verdict.replace(' ', '-')} effort=${effort} -->`
 }
 
+function descriptionLines(input: ReviewInput): string[] {
+  return input.descriptionHash === undefined ? [] : [descriptionMarker(input.descriptionHash)]
+}
+
 /** The rule or test that would have caught the regression this change fixes; collapsed. */
 export function regressionSection(prevent: string | undefined): string[] {
   return prevent === undefined ? [] : [detail('Preventing this regression', prevent)]
@@ -173,7 +178,7 @@ export function renderHeader(
     return `- **${severityTag(finding.severity)}** ${finding.title}${where ? ` — ${where}` : ''}`
   })
   return [
-    reviewMarker(headSha, verdict, input.effort),
+    [reviewMarker(headSha, verdict, input.effort), ...descriptionLines(input)].join('\n'),
     `## [${verdict}] Code review`,
     `Reviewed \`${headSha.slice(0, 12)}\` at ${input.effort} effort · ${counts(found)}`,
     ...classLine(paths, input.impact),

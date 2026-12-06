@@ -12,6 +12,7 @@ export function fakeIo(overrides: Partial<MockIo> = {}): MockIo {
   const posted: ListedReview[] = []
   return {
     headSha: vi.fn(async () => SHA),
+    descriptionHash: vi.fn(async () => 'd'.repeat(64)),
     diff: vi.fn(async () => ''),
     listFiles: vi.fn(async () => [{ filename: 'a.ts', patch: '@@ -1 +1 @@\n+x\n' }]),
     listReviews: vi.fn(async () => [...posted]),

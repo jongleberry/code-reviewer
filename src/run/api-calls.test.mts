@@ -133,7 +133,7 @@ describe('GitHub calls in one run of a new pull request (the model steps left ou
     expect(replayed.calls.filter((call) => call.credential === 'user token')).toEqual([])
     expect(count(replayed, 'graphql viewer')).toBe(0)
     // The head and the approval label are one read; the head and labels are read together 3 times.
-    expect(count(replayed, 'pr view --json headRefOid,labels')).toBe(7)
+    expect(count(replayed, 'pr view --json headRefOid,labels,title,body')).toBe(7)
     expect(count(replayed, 'GET pulls/N')).toBe(2)
     // The file list is read once for the head, and the post reuses the review list it checked.
     expect(count(replayed, 'GET pulls/N/files')).toBe(1)

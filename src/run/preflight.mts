@@ -148,7 +148,8 @@ export async function preflight(
   ])
   const { headSha } = status
   if (force) return { headSha, names, labels }
-  if (status.current) {
+  // A head already reviewed whose description changed since is requested again: it is reviewed.
+  if (status.current && !status.descriptionChanged) {
     // A re-request on a head already reviewed is answered by restoring what the review left:
     // the completed label and, for an approval, the approval label. A hold or a run in progress
     // is left alone.

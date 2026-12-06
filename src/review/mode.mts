@@ -96,6 +96,16 @@ export function chooseMode(input: PlanInput, reasons: string[]): ModeChoice {
     )
   }
   if (requested !== undefined && requested !== 'low') return full(requested)
+  if (context.reviewedSha !== null && context.reviewedSha === context.headSha) {
+    // Only a description that changed since the last review gets here without `--effort`/`--force`
+    // (a request on an unchanged, reviewed head is answered before the plan): the code is the same.
+    if (context.descriptionChanged === true) {
+      reasons.push(
+        'The title or description changed since the last review and the code did not: light review to settle its open questions against the new description.',
+      )
+      return light(context.reviewedSha)
+    }
+  }
   if (context.reviewedSha !== null) return followUp(input, context.reviewedSha, reasons)
   // No posted review, but `prepare` measured the push against this machine's unposted one.
   if (input.push !== undefined) return pushLight(input.push.kind, reasons)

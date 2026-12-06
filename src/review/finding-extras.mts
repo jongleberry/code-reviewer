@@ -3,6 +3,7 @@ import { DEPENDENCY_KINDS, DEPENDENCY_STATES, type Dependency } from './dependen
 import { readImpact, type Impact } from './impact.mts'
 import { FLAG_ACTIONS, FLAG_KINDS, type Flag } from './flag.mts'
 import { REVIEW_ID_RE } from './markers.mts'
+import { ASK_OF, type Question } from './question.mts'
 import { parseRaisedBy } from './raised-by.mts'
 import { isRecord, oneOf, ReviewError, text, type Finding } from './finding.mts'
 
@@ -11,13 +12,32 @@ type Json = Record<string, unknown>
 const MAX_NOTES = 10
 const MAX_NOTE_CHARS = 600
 
-/** The optional per-review id the post step marks its review with, validated. */
-export function parseReviewId(raw: unknown): { reviewId?: string } {
-  if (raw === undefined) return {}
-  if (typeof raw !== 'string' || !REVIEW_ID_RE.test(raw)) {
+/** The optional per-review id the post step marks its review with, and the hash of the description it read, validated. */
+export function parseIds(raw: Json): { reviewId?: string; descriptionHash?: string } {
+  const { reviewId, descriptionHash } = raw
+  if (reviewId !== undefined && (typeof reviewId !== 'string' || !REVIEW_ID_RE.test(reviewId))) {
     throw new ReviewError('reviewId must be 8 to 64 letters, digits, "-" or "_".')
   }
-  return { reviewId: raw }
+  if (
+    descriptionHash !== undefined &&
+    (typeof descriptionHash !== 'string' || !/^[0-9a-f]{64}$/u.test(descriptionHash))
+  ) {
+    throw new ReviewError('descriptionHash must be 64 lowercase hex digits.')
+  }
+  return {
+    ...(reviewId === undefined ? {} : { reviewId }),
+    ...(descriptionHash === undefined ? {} : { descriptionHash }),
+  }
+}
+
+export function parseQuestion(raw: unknown, index: number): Question {
+  const where = `questions[${index}]`
+  if (!isRecord(raw)) throw new ReviewError(`${where} must be an object.`)
+  return {
+    question: text(raw, 'question', where).trim(),
+    askOf: oneOf(ASK_OF, raw.askOf, `${where}.askOf`),
+    why: text(raw, 'why', where).trim(),
+  }
 }
 
 /** The optional credit to another reviewer's open thread, validated. */

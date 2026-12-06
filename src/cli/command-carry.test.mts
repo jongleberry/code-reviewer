@@ -87,6 +87,7 @@ function fakeIo(headSha: string, initialReviews: ListedReview[]): MockIo {
   const posted: ListedReview[] = [...initialReviews]
   return {
     headSha: vi.fn(async () => headSha),
+    descriptionHash: vi.fn(async () => 'd'.repeat(64)),
     diff: vi.fn(async () => ''),
     listFiles: vi.fn(async () => []),
     listReviews: vi.fn(async () => [...posted]),

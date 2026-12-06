@@ -324,6 +324,7 @@ describe('reviewStatus', () => {
       verdict: null,
       effort: null,
       current: false,
+      descriptionChanged: false,
       labeled: false,
       approved: false,
       skipped: false,

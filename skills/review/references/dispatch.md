@@ -16,6 +16,7 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
 | 3     | An earlier review exists and none of the escalations below applies                                                                                | light follow-up | low          |
 | 3a    | An earlier review exists and the push since it is `base-merges-only` or `rebase-same-change`                                                      | light push      | low          |
 | 3b    | No posted review, but this machine finished one it never posted, and the push since it is `base-merges-only` or `rebase-same-change`              | light push      | low          |
+| 3c    | The head is the reviewed one and only its title or description changed since the review                                                           | light follow-up | low          |
 | 4     | An earlier review exists and an escalation applies, or `--effort low` is given with no earlier review                                             | full            | high         |
 | 5     | First review by Dependabot (any files)                                                                                                            | light           | low          |
 | 6     | First review that changes only docs and/or tests                                                                                                  | light           | low          |

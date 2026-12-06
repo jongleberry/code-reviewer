@@ -175,7 +175,7 @@ requests changes; otherwise a high finding or any open question comments; otherw
 - Findings are tagged `[severity · pillar]` with severity `blocking`, `high`, `medium`, or `low`, as in
   `[medium · design]`: inline where the diff allows,
   collapsible body sections otherwise. Large reviews are split into numbered parts.
-- A hidden marker records the reviewed SHA, the verdict, and the effort.
+- A hidden marker records the reviewed SHA, the verdict, and the effort; a second records a hash of the title and description it read.
 - On Approve the `final-review:approved` label is added; otherwise it is removed. Then the completed
   label replaces the processing one. Completed means posted, not approved.
 - It refuses when the head moved since the review ran. Check out the new head in the worktree

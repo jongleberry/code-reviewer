@@ -11,7 +11,9 @@ a session that dispatches it without watching. It:
    the machine config and the repository's own file have no problems (the same check `review` makes), and auth resolves.
 2. Reads the pull request and declines it (a no-op) when the newest trusted review already covers
    the head, another session holds it, or an unposted review of this head waits in a run
-   directory. `--force` skips these checks.
+   directory. `--force` skips these checks. A head whose newest review recorded a title and
+   description hash that no longer matches (see [posting](posting.md#read-back)) is not covered:
+   the request is reviewed, as a light follow-up with an empty diff since the reviewed head.
 3. Checks the head out in a temporary git worktree under the OS temp directory, from the local
    clone in `--clones` or `CODE_REVIEWER_CLONE_ROOT` after fetching the head. Without a local
    clone it makes a blobless clone there instead. The tree is removed on success, on failure and

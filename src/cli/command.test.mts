@@ -23,7 +23,6 @@ import { runReviewBenchCli } from '../review/benchmark/cli.mts'
 import { runReviewSelectionBenchCli } from '../review/benchmark/selection-cli.mts'
 import { runReviewVerifierBenchCli } from '../review/benchmark/verifier-cli.mts'
 import { runReviewCommand, type ReviewDeps } from './command.mts'
-
 vi.mock('../gh-cli/account-home.mts', () => ({ accountConfigHome: () => undefined }))
 const SHA = 'e'.repeat(40)
 
@@ -33,6 +32,7 @@ function fakeIo(overrides: Partial<MockIo> = {}): MockIo {
   const posted: ListedReview[] = []
   return {
     headSha: vi.fn(async () => SHA),
+    descriptionHash: vi.fn(async () => 'd'.repeat(64)),
     diff: vi.fn(async () => ''),
     listFiles: vi.fn(async () => []),
     listReviews: vi.fn(async () => [...posted]),

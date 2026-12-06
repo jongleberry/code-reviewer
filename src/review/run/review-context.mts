@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import type { PluginInstall } from '../plugins.mts'
 import type { Exec } from '../benchmark/exec.mts'
-import type { PrepareSummary } from '../prepare.mts'
+import type { PrepareSummary } from '../prepare-summary.mts'
 import type { ReviewOptions, ReviewSteps } from './review-support.mts'
 import { buildContext, sectionsNamed } from '../context/build.mts'
 import type { SplitSummary } from '../context/change-shape/split.mts'

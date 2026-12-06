@@ -47,6 +47,7 @@ describe('retry after a partial post', () => {
     let failSecond = true
     const io: ReviewIo = {
       headSha: async () => SHA,
+      descriptionHash: async () => 'd'.repeat(64),
       diff: async () => '',
       listFiles: async () => [{ filename: 'a.ts', patch: '@@ -0,0 +1,2 @@\n+x\n+y\n' }],
       listReviews: async () =>

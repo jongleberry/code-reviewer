@@ -56,13 +56,15 @@ export async function claimCommand(values: LoopValues, target: () => PullTarget,
   const force = values.force === true
   const ownClaim = values.ownClaim === true
   const status = force || ownClaim ? undefined : await reviewStatus(deps.createIo(target()))
+  // A head reviewed under an older description is claimed again, as the request says.
+  const headReviewed = status?.current === true && !status.descriptionChanged
   const outcome = await claimReview(
     deps.createLabelIo(target()),
     await labelsFor(deps, target().repo),
     {
       force,
       ...(ownClaim ? { ownClaim } : {}),
-      headReviewed: status?.current === true,
+      headReviewed,
       headSha: values.headSha ?? status?.headSha,
       liveHeadSha: status?.headSha,
       // A first claim of a head nothing covered yet backs off when a review of it appeared since.
