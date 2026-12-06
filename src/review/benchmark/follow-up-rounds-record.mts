@@ -22,12 +22,13 @@ export function verifierArm(arm: string, rows: readonly RoundsRow[]): string | u
 
 /**
  * The follow-up rounds checks of the cases that declare one, as a run of their own under the arm
- * `follow-up-rounds:N`: one attempt per case, passed when every check it declares held.
+ * `<rules arm>-follow-up-rounds:N`: one attempt per case, passed when every check it declares held.
  */
 export function roundsChecksRun(
   rows: readonly RoundsRow[],
-  shared: Pick<PendingRun, 'out' | 'model' | 'judge'>,
+  shared: Pick<PendingRun, 'out' | 'model' | 'judge'> & { rulesArm: string },
 ): PendingRun[] {
+  const { rulesArm, ...rest } = shared
   const graded = rows.flatMap((row) =>
     row.roundsGrade === undefined ? [] : [{ id: row.score.id, grade: row.roundsGrade }],
   )
@@ -35,8 +36,8 @@ export function roundsChecksRun(
   return [
     {
       step: 'follow-up-rounds',
-      arm: `follow-up-rounds:${(graded[0] as { grade: RoundsGrade }).grade.rounds}`,
-      ...shared,
+      arm: `${rulesArm}-follow-up-rounds:${(graded[0] as { grade: RoundsGrade }).grade.rounds}`,
+      ...rest,
       rows: graded.map(({ id, grade }) => ({
         caseId: id,
         attempts: 1,

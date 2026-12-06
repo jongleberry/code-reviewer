@@ -43,14 +43,13 @@ async function runWithRounds(
   limit: number,
   exec: Exec,
   citable: AnswerRules | undefined,
-  readPrompt: () => string,
 ): Promise<{ done: Omit<Ran, 'followUps'>; rounds: RoundsRecord }> {
   const ran = await runFollowUpRounds(
     limit,
     (state) => runVerifier(item, dir, findings, run, exec, citable, state),
     (question, at) =>
       ask(question, at, {
-        step: { rounds: limit, readPrompt },
+        step: { rounds: limit, readPrompt: () => run.followUpPrompt as string },
         run: { out: join(dir, CONTEXT_DIR), sinceSha: null, hasRules: hasRulesIndex(dir) },
         tree: dir,
         settings: run.settings,
@@ -80,12 +79,11 @@ export async function runVerifierCase(
   limit: number,
   exec: Exec,
   citable: AnswerRules | undefined,
-  readPrompt: () => string,
 ): Promise<Ran & { rounds?: RoundsRecord; roundsGrade?: RoundsGrade }> {
   const withRounds =
     limit === 0
       ? undefined
-      : await runWithRounds(item, dir, input.findings, run, limit, exec, citable, readPrompt)
+      : await runWithRounds(item, dir, input.findings, run, limit, exec, citable)
   const done =
     withRounds?.done ?? (await runVerifier(item, dir, input.findings, run, exec, citable))
   const rounds = withRounds?.rounds

@@ -37,7 +37,13 @@ Part of #334 and #234. No benchmark or model call ran for this entry, and `resul
   saved as `roundsGrade`: whether the first call asked, whether its questions named each expected path, and whether the
   planted finding (the first planted finding) was kept or dropped. `bench-verifier` reports them apart from recall. With
   `--record`, an arm that was offered rounds files under `no-rules-follow-up-rounds:N` (or `with-skills-...`) on the verifier
-  step, and the checks under the step `follow-up-rounds`, arm `follow-up-rounds:N`.
+  step, and the checks under the step `follow-up-rounds`, arm `<rules arm>-follow-up-rounds:N`.
+  Review fixes on #393 change what is recorded and resumed: the checks arm now carries the rules arm (before, with-skills and
+  no-rules pooled under `follow-up-rounds:N`); `roundsGrade` is computed again from the saved questions and final output against
+  the case's current `roundsCheck` at scoring (a saved grade no longer survives a check edit); the text of `follow-up.md` is part
+  of the resume key when rounds are offered (the zero-round key is unchanged); and a directory mixing rounds limits reports each
+  limit's totals apart instead of labelling all with the first case's. The pilot entry above was recorded under the old arm key;
+  its numbers are unchanged.
 - **New cases** (`rounds.json`, fixtures and `planted-findings/raw/correctness/<id>.json`): `followup-round-confirms`,
   `followup-round-refutes` (the same diff and planted finding; only the untouched `src/store.mts` differs) and
   `followup-round-fullevidence`.

@@ -82,39 +82,62 @@ const graded = (
   pick: (grade: RoundsGrade) => boolean | undefined,
 ) => grades.filter((grade) => pick(grade) !== undefined).length
 
-/** Totals of the graded cases; undefined when no case declares a `roundsCheck`. */
-export function summarizeRounds(
-  grades: ReadonlyArray<RoundsGrade | undefined>,
-): RoundsSummary | undefined {
+/** Totals of the graded cases, one per rounds limit; empty when no case declares a `roundsCheck`. */
+export function summarizeRounds(grades: ReadonlyArray<RoundsGrade | undefined>): RoundsSummary[] {
   const some = grades.filter((grade) => grade !== undefined)
-  if (some.length === 0) return undefined
-  return {
-    rounds: (some[0] as RoundsGrade).rounds,
-    cases: some.length,
-    asksOk: count(some, (grade) => grade.asksOk),
-    pathsOk: count(some, (grade) => grade.pathsOk),
-    pathsTotal: graded(some, (grade) => grade.pathsOk),
-    outcomeOk: count(some, (grade) => grade.outcomeOk),
-    outcomeTotal: graded(some, (grade) => grade.outcomeOk),
-    passed: count(some, (grade) => grade.passed),
-  }
+  const limits = [...new Set(some.map((grade) => grade.rounds))].toSorted((a, b) => a - b)
+  return limits.map((rounds) => {
+    const same = some.filter((grade) => grade.rounds === rounds)
+    return {
+      rounds,
+      cases: same.length,
+      asksOk: count(same, (grade) => grade.asksOk),
+      pathsOk: count(same, (grade) => grade.pathsOk),
+      pathsTotal: graded(same, (grade) => grade.pathsOk),
+      outcomeOk: count(same, (grade) => grade.outcomeOk),
+      outcomeTotal: graded(same, (grade) => grade.outcomeOk),
+      passed: count(same, (grade) => grade.passed),
+    }
+  })
 }
 
-/** The report lines of the follow-up rounds checks, apart from recall. */
-export function renderRounds(summary: RoundsSummary | undefined): string[] {
-  if (summary === undefined) return []
-  const offered = summary.rounds > 0
-  return [
-    offered
-      ? `Follow-up rounds offered: ${summary.rounds}.`
-      : 'Follow-up rounds offered: 0 (control; asking is not graded).',
-    ...(offered ? [`Asked as expected: ${summary.asksOk} of ${summary.cases}.`] : []),
-    ...(summary.pathsTotal > 0
-      ? [`Expected paths asked: ${summary.pathsOk} of ${summary.pathsTotal}.`]
-      : []),
-    ...(summary.outcomeTotal > 0
-      ? [`Planted finding outcome as expected: ${summary.outcomeOk} of ${summary.outcomeTotal}.`]
-      : []),
-    `Rounds checks passed: ${summary.passed} of ${summary.cases}.`,
-  ]
+/** The saved verifier result, as far as the rounds check needs it. */
+type SavedRounds = {
+  input: VerifierInput
+  output: VerifierOutput
+  rounds?: { limit: number; answers: readonly FollowUpAnswer[] }
+}
+
+/**
+ * Grades a saved result against the case's `roundsCheck` as it reads now, so an edited check is
+ * never scored from the grade saved beside the old one. The saved questions and the final output
+ * are what the model produced; the expectation is applied here.
+ */
+export function regradeRounds(
+  item: { roundsCheck?: RoundsCheck },
+  raw: SavedRounds,
+): RoundsGrade | undefined {
+  if (item.roundsCheck === undefined) return undefined
+  const { limit = 0, answers = [] } = raw.rounds ?? {}
+  return gradeRounds(item.roundsCheck, limit, answers, plantedKept(raw.input, raw.output))
+}
+
+/** The report lines of the follow-up rounds checks, apart from recall, for each rounds limit. */
+export function renderRounds(summaries: readonly RoundsSummary[]): string[] {
+  return summaries.flatMap((summary) => {
+    const offered = summary.rounds > 0
+    return [
+      offered
+        ? `Follow-up rounds offered: ${summary.rounds}.`
+        : 'Follow-up rounds offered: 0 (control; asking is not graded).',
+      ...(offered ? [`Asked as expected: ${summary.asksOk} of ${summary.cases}.`] : []),
+      ...(summary.pathsTotal > 0
+        ? [`Expected paths asked: ${summary.pathsOk} of ${summary.pathsTotal}.`]
+        : []),
+      ...(summary.outcomeTotal > 0
+        ? [`Planted finding outcome as expected: ${summary.outcomeOk} of ${summary.outcomeTotal}.`]
+        : []),
+      `Rounds checks passed: ${summary.passed} of ${summary.cases}.`,
+    ]
+  })
 }

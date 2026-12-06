@@ -168,7 +168,7 @@ describe('bench-verifier --follow-up-rounds', () => {
     const saved = JSON.parse(h.store.get('r.json') as string).cases
     expect(Object.keys(saved.c1)).toEqual(['follow-up-rounds', 'verifier'])
     expect(Object.keys(saved.c1.verifier)).toEqual(['no-rules-follow-up-rounds:1'])
-    expect(saved.c1['follow-up-rounds']['follow-up-rounds:1']).toMatchObject({
+    expect(saved.c1['follow-up-rounds']['no-rules-follow-up-rounds:1']).toMatchObject({
       passed: 1,
       total: 1,
     })
@@ -184,7 +184,7 @@ describe('bench-verifier --follow-up-rounds', () => {
     const saved = JSON.parse(h.store.get('r.json') as string).cases
     expect(Object.keys(saved.c1.verifier)).toEqual(['no-rules'])
     expect(saved.c1['follow-up-rounds']).toMatchObject({
-      'follow-up-rounds:0': { passed: 0, total: 1 },
+      'no-rules-follow-up-rounds:0': { passed: 0, total: 1 },
     })
   })
 
@@ -207,5 +207,70 @@ describe('bench-verifier --follow-up-rounds', () => {
       runReviewVerifierBenchCli([...h.args, '--follow-up-rounds', '4'], h.deps),
     ).rejects.toThrow('--follow-up-rounds needs an integer from 0 to 3, got "4"')
     expect(h.calls).toEqual([])
+  })
+  it('grades a saved result against the case as it reads now, in the summary and the record', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness([caseJson('c1', { asks: true, outcome: 'kept' })], [kept])
+    await runReviewVerifierBenchCli(h.args, h.deps)
+    expect(h.store.get('o/summary.md')).toContain('Planted finding outcome as expected: 1 of 1.')
+    h.store.set('cases.json', JSON.stringify([caseJson('c1', { asks: true, outcome: 'dropped' })]))
+    await runReviewVerifierBenchCli([...h.args, '--score-only', '--record', 'r.json'], h.deps)
+    expect(h.store.get('o/summary.md')).toContain('Planted finding outcome as expected: 0 of 1.')
+    const saved = JSON.parse(h.store.get('r.json') as string).cases
+    expect(saved.c1['follow-up-rounds']['no-rules-follow-up-rounds:0']).toMatchObject({ passed: 0 })
+  })
+
+  it('runs a saved result again when the follow-up prompt changed', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const check = { asks: true, paths: ['src/invalidate.mts'], outcome: 'dropped' }
+    const h = harness([caseJson('c1', check)], [asking, dropped, asking, dropped])
+    const args = [...h.args, '--follow-up-rounds', '1']
+    await runReviewVerifierBenchCli(args, h.deps)
+    await runReviewVerifierBenchCli(args, h.deps)
+    expect(h.calls).toHaveLength(3)
+    h.store.set('refs/follow-up.md', 'FOLLOW-UP text v2')
+    await runReviewVerifierBenchCli(args, h.deps)
+    expect(h.calls).toHaveLength(6)
+    expect(h.calls[4]?.prompt).toContain('FOLLOW-UP text v2')
+  })
+
+  it('keeps the rules arm in the arm of the recorded checks', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const check = { asks: true, outcome: 'dropped' }
+    const h = harness([caseJson('c1', check)], [asking, dropped])
+    const base = [
+      '--cases',
+      'cases.json',
+      '--findings-from',
+      'f',
+      '--prompts',
+      'refs',
+      '--jobs',
+      '1',
+    ]
+    const rounds = ['--follow-up-rounds', '1', '--record', 'r.json']
+    await runReviewVerifierBenchCli([...base, '--out', 'o1', '--no-rules', ...rounds], h.deps)
+    await runReviewVerifierBenchCli([...base, '--out', 'o2', ...rounds], h.deps)
+    const saved = JSON.parse(h.store.get('r.json') as string).cases.c1['follow-up-rounds']
+    expect(Object.keys(saved)).toEqual([
+      'no-rules-follow-up-rounds:1',
+      'with-skills-follow-up-rounds:1',
+    ])
+  })
+
+  it('reports each rounds limit apart when one directory mixes them', async () => {
+    const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(
+      [caseJson('a', { asks: true }), caseJson('b', { asks: false, outcome: 'kept' })],
+      [asking, dropped],
+    )
+    await runReviewVerifierBenchCli([...h.args, '--case', 'a', '--follow-up-rounds', '1'], h.deps)
+    await runReviewVerifierBenchCli([...h.args, '--case', 'b'], h.deps)
+    out.mockClear()
+    await runReviewVerifierBenchCli([...h.args, '--score-only'], h.deps)
+    const markdown = h.store.get('o/summary.md') as string
+    expect(markdown).toContain('Follow-up rounds offered: 0 (control; asking is not graded).')
+    expect(markdown).toContain('Follow-up rounds offered: 1.')
+    expect(markdown).toContain('Asked as expected: 1 of 1.')
   })
 })

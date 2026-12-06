@@ -490,7 +490,7 @@ asked", "Planted finding outcome as expected" and "Rounds checks passed". The co
 outcome. `rounds.json` holds three synthetic cases (a confirming, a refuting and a no-question case); the verifier can read the
 whole snapshot, so a case measures whether it delegates a multi-file read. `--record` files an arm that was offered rounds under
 `<arm>-follow-up-rounds:N` on the verifier step, so it never replaces the ordinary row, and the checks under the step
-`follow-up-rounds`, arm `follow-up-rounds:N`.
+`follow-up-rounds`, arm `<rules arm>-follow-up-rounds:N`.
 
 Every snapshot is searched for [documentation that mentions what
 changed](pull-request-context.md#documentation-the-change-may-leave-stale), as a review run is.

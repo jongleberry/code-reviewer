@@ -26,7 +26,7 @@ import {
 } from './verifier-snapshot.mts'
 import { readVerifierPrompt } from './verifier-prompt.mts'
 import { runVerifierCase } from './follow-up-rounds-run.mts'
-import { followUpRounds } from './follow-up-rounds-option.mts'
+import { followUpRounds, followUpRun } from './follow-up-rounds-option.mts'
 import { DEFAULT_RULE_PLUGINS } from '../plugins.mts'
 import { answerRules } from '../run/answers-rules.mts'
 
@@ -64,7 +64,7 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
     maxTurns: options.maxTurns,
     ...(options.harness === undefined ? {} : { harness: options.harness }),
     ...(options.readsOutsideCheckout === true ? { readsOutsideCheckout: true } : {}),
-    ...(options.followUpRounds > 0 ? { followUpRounds: options.followUpRounds } : {}),
+    ...followUpRun(options.followUpRounds, () => deps.readFile(`${options.prompts}/follow-up.md`)),
     ...(settings === undefined ? {} : { settings }),
   }
   const citable = cases.some((item) => item.answerable !== undefined)
@@ -104,7 +104,6 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
         options.followUpRounds,
         deps.exec,
         citable,
-        () => deps.readFile(join(options.prompts, 'follow-up.md')),
       )
       raw = {
         input,

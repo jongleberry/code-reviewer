@@ -12,7 +12,12 @@ import {
   type VerdictGrade,
 } from './expected-verdict.mts'
 import type { VerifierRow } from './results-verifier.mts'
-import { renderRounds, summarizeRounds, type RoundsGrade } from './follow-up-rounds-grade.mts'
+import {
+  regradeRounds,
+  renderRounds,
+  summarizeRounds,
+  type RoundsGrade,
+} from './follow-up-rounds-grade.mts'
 import { collectUsage, gradeInputs, type VerifierRaw } from './verifier-grade.mts'
 import {
   renderVerifierTable,
@@ -75,7 +80,8 @@ export function scoreAll(
         raw.followUp,
       )
       verdicts.push(verdict)
-      roundsGrades.push(raw.roundsGrade)
+      const roundsGrade = regradeRounds(item, raw)
+      roundsGrades.push(roundsGrade)
       scores.push(score)
       collect?.({
         score,
@@ -83,7 +89,7 @@ export function scoreAll(
         harness: raw.harness,
         model: raw.model,
         noRules: raw.noRules,
-        roundsGrade: raw.roundsGrade,
+        roundsGrade,
         followUpRounds: raw.rounds?.limit,
       })
     }
@@ -103,7 +109,7 @@ export function scoreAll(
   ]
   deps.writeFile(
     join(options.out, 'summary.json'),
-    `${JSON.stringify({ summary, scores, errors, models, ...(verdict === undefined ? {} : { verdict }), ...(rounds === undefined ? {} : { rounds }) }, null, 2)}\n`,
+    `${JSON.stringify({ summary, scores, errors, models, ...(verdict === undefined ? {} : { verdict }), ...(rounds.length === 0 ? {} : { rounds }) }, null, 2)}\n`,
   )
   const markdown = [
     `Labels judged by ${options.judge}; other blocking and high findings checked by ${options.checker}.`,

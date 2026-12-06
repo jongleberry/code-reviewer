@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   gradeRounds,
+  regradeRounds,
   plantedKept,
   renderRounds,
   summarizeRounds,
@@ -92,17 +93,19 @@ describe('summarizeRounds and renderRounds', () => {
   const wrong = gradeRounds({ asks: false, outcome: 'kept' }, 1, [answer(1, ['a'])], false)
 
   it('counts each check apart', () => {
-    expect(summarizeRounds([kept, wrong, undefined])).toEqual({
-      rounds: 1,
-      cases: 2,
-      asksOk: 1,
-      pathsOk: 1,
-      pathsTotal: 1,
-      outcomeOk: 1,
-      outcomeTotal: 2,
-      passed: 1,
-    })
-    expect(summarizeRounds([undefined])).toBeUndefined()
+    expect(summarizeRounds([kept, wrong, undefined])).toEqual([
+      {
+        rounds: 1,
+        cases: 2,
+        asksOk: 1,
+        pathsOk: 1,
+        pathsTotal: 1,
+        outcomeOk: 1,
+        outcomeTotal: 2,
+        passed: 1,
+      },
+    ])
+    expect(summarizeRounds([undefined])).toEqual([])
   })
 
   it('renders the counts, and says a control arm was offered no round', () => {
@@ -120,12 +123,52 @@ describe('summarizeRounds and renderRounds', () => {
     expect(renderRounds(summarizeRounds([control])).join('\n')).toContain(
       'Follow-up rounds offered: 0 (control; asking is not graded).',
     )
-    expect(renderRounds(undefined)).toEqual([])
+    expect(renderRounds([])).toEqual([])
+    const mixed = renderRounds(summarizeRounds([control, kept, wrong])).join('\n')
+    expect(mixed).toBe(
+      [
+        'Follow-up rounds offered: 0 (control; asking is not graded).',
+        'Planted finding outcome as expected: 1 of 1.',
+        'Rounds checks passed: 1 of 1.',
+        'Follow-up rounds offered: 1.',
+        'Asked as expected: 1 of 2.',
+        'Expected paths asked: 1 of 1.',
+        'Planted finding outcome as expected: 1 of 2.',
+        'Rounds checks passed: 1 of 2.',
+      ].join('\n'),
+    )
     const bare = gradeRounds({ asks: true }, 1, [answer(1, ['x'])], true)
     expect(renderRounds(summarizeRounds([bare]))).toEqual([
       'Follow-up rounds offered: 1.',
       'Asked as expected: 1 of 1.',
       'Rounds checks passed: 1 of 1.',
     ])
+  })
+})
+
+describe('regradeRounds', () => {
+  const saved = (limit: number | undefined, answers: ReturnType<typeof answer>[] = []) => ({
+    input: input(),
+    output: output([[0]]),
+    ...(limit === undefined ? {} : { rounds: { limit, answers } }),
+  })
+
+  it('grades a saved result against the case as it reads now', () => {
+    expect(
+      regradeRounds({ roundsCheck: { asks: true, outcome: 'kept' } }, saved(undefined)),
+    ).toMatchObject({
+      rounds: 0,
+      outcomeOk: true,
+    })
+    expect(
+      regradeRounds({ roundsCheck: { asks: true, outcome: 'dropped' } }, saved(undefined)),
+    ).toMatchObject({
+      outcomeOk: false,
+      passed: false,
+    })
+    expect(
+      regradeRounds({ roundsCheck: { asks: true } }, saved(1, [answer(1, ['x'])])),
+    ).toMatchObject({ rounds: 1, asked: true, asksOk: true })
+    expect(regradeRounds({}, saved(undefined))).toBeUndefined()
   })
 })

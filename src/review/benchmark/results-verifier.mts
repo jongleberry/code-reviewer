@@ -92,7 +92,12 @@ export async function recordVerifierRun(
         judge: options.judge,
         rows: rows.map((row) => ({ caseId: row.score.id, ...verifierCounts(row) })),
       },
-      ...roundsChecksRun(rows, { out: options.out, model, judge: options.judge }),
+      ...roundsChecksRun(rows, {
+        out: options.out,
+        model,
+        judge: options.judge,
+        rulesArm: run.arm,
+      }),
     ],
     deps,
   )

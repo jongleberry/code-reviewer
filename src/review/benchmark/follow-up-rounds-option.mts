@@ -19,3 +19,15 @@ export function followUpRounds(values: { 'follow-up-rounds'?: string; harness?: 
     )
   return Number(given)
 }
+
+/**
+ * The part of the verifier run that offers follow-up rounds: the limit and the text of
+ * `follow-up.md`, read once before any model call so a missing file stops the command and an edit
+ * to the prompt changes the resume key. Empty at 0, which keeps the key of a run without rounds.
+ */
+export function followUpRun(
+  rounds: number,
+  readPrompt: () => string,
+): { followUpRounds?: number; followUpPrompt?: string } {
+  return rounds === 0 ? {} : { followUpRounds: rounds, followUpPrompt: readPrompt() }
+}
