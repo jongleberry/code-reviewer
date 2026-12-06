@@ -44,7 +44,7 @@ const PLAIN = fixture('n1', 'negative', {})
 const ARGS = ['--cases', 'cases.json', '--out', 'out', '--prompts', 'prompts']
 const after = (args: string[], flag: string) => args[args.indexOf(flag) + 1] ?? ''
 
-function setup(cases: unknown[]) {
+function setup(cases: unknown[], diff = DIFF) {
   const files = new Map([
     ['cases.json', JSON.stringify(cases)],
     ['prompts/coverage.md', 'COVERAGE PROMPT'],
@@ -77,7 +77,7 @@ function setup(cases: unknown[]) {
     log: (line) => void logs.push(line),
     prepare: async (entry) => {
       prepared.push(entry.id)
-      return { dir: `/snap/${entry.id}`, diff: DIFF, body: '' }
+      return { dir: `/snap/${entry.id}`, diff, body: '' }
     },
     cwd: () => '/work',
     selection: {
@@ -157,6 +157,71 @@ describe('bench --pillar coverage', () => {
       deps,
     ).catch((e) => e)
     expect(error.message).toBe('bench --loads-only cannot run the coverage pillar.')
+    expect(calls).toEqual([])
+  })
+})
+
+const MANY = Array.from({ length: 8 }, (_, at) => `src/m${at}.mts`)
+const MANY_DIFF = MANY.map((path) =>
+  [
+    `diff --git a/${path} b/${path}`,
+    `--- a/${path}`,
+    `+++ b/${path}`,
+    '@@ -1 +1,2 @@',
+    ' keep',
+    '+added',
+  ].join('\n'),
+).join('\n')
+const MINED = {
+  ...fixture('mined', 'positive', { coverageFiles: MANY }),
+  fixture: undefined,
+  repo: 'acme/widgets',
+  pr: 7,
+  baseSha: 'a'.repeat(40),
+  headSha: 'b'.repeat(40),
+}
+
+describe('bench --pillar coverage on a case of more than 6 files', () => {
+  it('runs one call per group the live step would split, and merges them into one result', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const { deps, files, calls } = setup([MINED], MANY_DIFF)
+    await runReviewBenchCli([...ARGS, '--pillar', 'coverage'], deps)
+    expect(calls).toHaveLength(2)
+    const prompts = calls.map((args) => args[1] as string)
+    for (const prompt of prompts) expect(prompt).toContain('## Files to cover')
+    const handed = prompts.map((prompt) => MANY.filter((path) => prompt.includes(`"${path}"`)))
+    expect(handed.map((group) => group.length)).toEqual([4, 4])
+    expect(handed.flat().toSorted()).toEqual(MANY)
+    const raw = JSON.parse(files.get('out/raw/coverage/mined.json') as string)
+    expect(raw.findings).toHaveLength(2)
+    expect(Object.keys(raw.patches).toSorted()).toEqual(MANY)
+  })
+
+  it('keeps a case of at most 6 files as one call with the whole list in its prompt', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const { deps, calls } = setup([{ ...MINED, coverageFiles: MANY.slice(0, 6) }], MANY_DIFF)
+    await runReviewBenchCli([...ARGS, '--pillar', 'coverage'], deps)
+    expect(calls).toHaveLength(1)
+    for (const path of MANY.slice(0, 6)) expect(calls[0]?.[1]).toContain(`"${path}"`)
+  })
+
+  it('lets --rounds run on a case of at most 6 files and skips a case without coverageFiles', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const { deps, files } = setup([COVERED, PLAIN])
+    await runReviewBenchCli([...ARGS, '--pillar', 'coverage', '--rounds', '2'], deps)
+    expect(files.has('out/raw/coverage/c1.json')).toBe(true)
+  })
+
+  it('stops before any model call when --rounds meets a case that splits', async () => {
+    const { deps, calls, prepared } = setup([MINED], MANY_DIFF)
+    const error = await runReviewBenchCli(
+      [...ARGS, '--pillar', 'coverage', '--rounds', '2'],
+      deps,
+    ).catch((e) => e)
+    expect(error.message).toBe(
+      'mined: coverageFiles lists 8 files, which split into 2 coverage runs, so --rounds does not apply to it.',
+    )
+    expect(prepared).toEqual([])
     expect(calls).toEqual([])
   })
 })

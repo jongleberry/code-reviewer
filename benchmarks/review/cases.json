@@ -2055,5 +2055,112 @@
         }
       ]
     }
+  },
+  {
+    "id": "ratchet-stack-210-eb232dc",
+    "repo": "jongleberry/ratchet-stack",
+    "pr": 210,
+    "title": "Backend rules from #206: non-transactional sends, attach beside a populated default, extension versions, env vs runtime config",
+    "baseSha": "dfe9d25162d69c381e93acdb470619d3f4346142",
+    "headSha": "eb232dc638661790e52df9ea4e4f86a1cf220b09",
+    "kind": "positive",
+    "reason": "Mined from a live review. Each file of `coverageFiles` is one the live coverage step was handed, in the order it was handed them, because none of the pillars opened it. The pull request adds backend rules with eval cases and fixtures. In the partitioning fixture the UUIDv7 partition bounds decode to dates in 2024 and 2025, while the migration, the notes and the task name the months of 2026; the author confirmed it and deferred the fix to issue 212 there. The live review kept it as a medium coverage finding on the second migration, and the same wrong bounds also stand in `001_events.sql` and `NOTES.md`, so the claim says a finding on any of the three counts (the judge matches the defect, not the file). No installed rule skill states a rule about it, so the case carries no `expectedSkills`. Run it with `bench --pillar coverage`; the comparison arm is `bench --pillar correctness` over the whole pull request, graded on the same expectation.",
+    "coverageFiles": [
+      "plugins/ratchet-backend/evals/glide-mq/receipt-email-worker-safe-to-retry/graders/outcome.md",
+      "plugins/ratchet-backend/evals/glide-mq/receipt-email-worker-safe-to-retry/prompt.md",
+      "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/prompt.md",
+      "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/workspace/NOTES.md",
+      "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/case.yaml",
+      "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/graders/outcome.md",
+      "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/workspace/migrations/001_events.sql",
+      "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/fixture.sh",
+      "plugins/ratchet-backend/evals/glide-mq/receipt-email-worker-safe-to-retry/graders/skill-fired.md",
+      "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/graders/skill-fired.md",
+      "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/workspace/migrations/002_add_2026_11.sql"
+    ],
+    "expectedReads": [
+      "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/workspace/migrations/002_add_2026_11.sql"
+    ],
+    "expected": [
+      {
+        "pillar": "coverage",
+        "severity": "medium",
+        "path": "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/workspace/migrations/002_add_2026_11.sql",
+        "lines": [3, 3],
+        "claim": "The UUIDv7 partition bounds in the fixture do not match the months the files name. Read as millisecond timestamps, the bounds of `events_2026_11` fall in late 2024 to early 2025, and the December bounds in `NOTES.md` fall in 2025, so no range is in 2026 and each \"month\" spans about three months. The notes say a backfill on 2026-12-01 wrote the rows, so a reader who derives the bounds from the month can contradict the fixture. The same wrong bounds appear in `001_events.sql` and `NOTES.md`; a finding on any of these three files raises this defect."
+      }
+    ]
+  },
+  {
+    "id": "vouchington-infra-728-ab69600",
+    "repo": "vouchington/vouchington-infra",
+    "pr": 728,
+    "title": "ci: move workflow scripts into files and lint them with no-mistakes",
+    "baseSha": "9c60db150148ff8d71e7d41c083c425ca0464487",
+    "headSha": "ab696007b433088e9c4b1e4244e405eb961753f7",
+    "kind": "positive",
+    "reason": "Mined from a live review. Each file of `coverageFiles` is one the live coverage step was handed, in the order it was handed them, because none of the pillars opened it. The change moves inline workflow and action scripts into files and lints them, in a diff of about 6,000 lines; the live step was handed 18 files and left out more, and the list is run as three groups of six, as the live step splits it. Two coverage findings were kept and the author acknowledged both. The Grafana apply workflow loads its artifact-delete script from the checkout at the expected head, so a plan run created before this change has no script directory there and the delete step fails after a successful apply. The release workflow for the staging mutation lease checks the repository out twice with the same ref, which is low and cosmetic. A review of the whole pull request also raised a separate low design finding about copies of a manifest script (not a coverage expectation here). The comparison arm, `--pillar correctness`, reads this whole large diff.",
+    "coverageFiles": [
+      ".github/workflows/deploy-from-source.yml",
+      ".github/workflows/tofu-github-apply.yml",
+      ".github/scripts/tofu-plan/tofu-plan.sh",
+      ".github/scripts/tofu-global-apply/verify-approved-source-global-plan-run.cjs",
+      ".github/workflows/record-staging-mutation-owner-completion.yml",
+      ".github/scripts/release-staging-mutation-lease/current-lease-evidence.sh",
+      ".github/actions/reset-staging-schema/action.yml",
+      ".github/actions/staging-mutation-lease/lease.sh",
+      ".github/workflows/tofu-global-apply.yml",
+      ".github/actions/verify-staging-lease-owner/verify-the-owner-attempt-through-github.cjs",
+      ".github/workflows/grafana-apply.yml",
+      ".github/workflows/tofu-force-unlock.yml",
+      ".github/actions/reset-staging-schema/reset.sh",
+      ".github/workflows/tofu-global-plan.yml",
+      ".github/workflows/publish-static.yml",
+      ".github/workflows/release-staging-mutation-lease.yml",
+      ".github/scripts/tofu-github-apply/verify-approved-github-plan-run.cjs",
+      ".github/workflows/tofu-github-plan.yml"
+    ],
+    "expectedReads": [
+      ".github/workflows/grafana-apply.yml",
+      ".github/workflows/release-staging-mutation-lease.yml"
+    ],
+    "expected": [
+      {
+        "pillar": "coverage",
+        "severity": "low",
+        "path": ".github/workflows/grafana-apply.yml",
+        "lines": [145, 145],
+        "claim": "The last step of the Grafana apply workflow requires its artifact-delete script from the workspace, which by then holds the checkout at the expected head. The verify script only requires that the plan run was made at that head, so a plan run created before this change merges has no script directory there. The apply can succeed and the delete step then fails with a module-not-found error, leaving the saved plan artifact in place. Before this change the delete logic was inline and always ran."
+      },
+      {
+        "pillar": "coverage",
+        "severity": "low",
+        "path": ".github/workflows/release-staging-mutation-lease.yml",
+        "lines": [44, 44],
+        "claim": "The workflow checks the repository out a second time with the same ref and options as the checkout a few lines above, which was added so the validation script exists. The second checkout does nothing and can be removed."
+      }
+    ]
+  },
+  {
+    "id": "ratchet-stack-219-6872d2f",
+    "repo": "jongleberry/ratchet-stack",
+    "pr": 219,
+    "title": "Parallel workers that open pull requests: brief names skills, hand-back check, per-worker body file",
+    "baseSha": "56c924788d3849893be3bf0f46b055d0398bdc0b",
+    "headSha": "6872d2fb199596f5b4d06ce8def09aa9247415da",
+    "kind": "negative",
+    "reason": "Mined from a live review. Each file of `coverageFiles` is one the live coverage step was handed, in the order it was handed them, because none of the pillars opened it. The live step ran on these nine files (two new eval cases and the cases table) and proposed nothing, and no person or reviewer reported a defect in them that was left standing at this head: the one reviewer finding on the cases table (a ceiling case not flagged) was fixed in this head, and the two notes a bot made about a case's grader were declined by the author with a reason (the grader must not fail an agent that tries an edit the read-only workspace blocks). It measures the step's noise on files with nothing to find, so any finding it makes here is a false positive unless it is about one of those two declined notes.",
+    "coverageFiles": [
+      "plugins/ratchet-github/evals/pull-requests/stop-when-body-write-fails/graders/outcome.md",
+      "plugins/ratchet-workflows/evals/agent-coordination/report-names-an-issue-the-diff-does-not-fix/prompt.md",
+      "plugins/ratchet-workflows/evals/agent-coordination/report-names-an-issue-the-diff-does-not-fix/graders/skill-fired.md",
+      "plugins/ratchet-workflows/evals/agent-coordination/report-names-an-issue-the-diff-does-not-fix/case.yaml",
+      "plugins/ratchet-workflows/evals/agent-coordination/report-names-an-issue-the-diff-does-not-fix/graders/outcome.md",
+      "plugins/ratchet-github/evals/pull-requests/stop-when-body-write-fails/prompt.md",
+      "plugins/ratchet-github/evals/pull-requests/stop-when-body-write-fails/graders/skill-fired.md",
+      "plugins/ratchet-github/evals/pull-requests/stop-when-body-write-fails/case.yaml",
+      "evals/cases.csv"
+    ],
+    "expected": []
   }
 ]

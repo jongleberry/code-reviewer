@@ -93,13 +93,32 @@ describe('parseEvalCases', () => {
     )
   })
 
-  it('needs coverageFiles for a coverage finding, and a fixture case for coverageFiles', () => {
+  it('accepts coverageFiles on a mined case, which snapshots a real pull request', () => {
+    const [item] = parseEvalCases([
+      positive({
+        coverageFiles: ['a.ts', 'b.ts'],
+        expected: [{ pillar: 'coverage', severity: 'low', claim: 'c' }],
+      }),
+    ])
+    expect(item?.coverageFiles).toEqual(['a.ts', 'b.ts'])
+    expect(item).toMatchObject({ repo: 'acme/widgets', pr: 3 })
+  })
+
+  it('refuses a correctness expectation next to coverageFiles on a mined case too', () => {
+    expect(
+      message([
+        positive({
+          coverageFiles: ['a.ts'],
+          expected: [{ pillar: 'correctness', severity: 'low', claim: 'k' }],
+        }),
+      ]),
+    ).toContain('cannot expect a correctness finding')
+  })
+
+  it('needs coverageFiles for a coverage finding', () => {
     const expected = [{ pillar: 'coverage', severity: 'low', claim: 'c' }]
     expect(message([positive({ expected })])).toContain(
       'a case expecting a coverage finding must declare coverageFiles',
-    )
-    expect(message([positive({ coverageFiles: ['a.ts'] })])).toContain(
-      'coverageFiles needs a fixture case',
     )
     expect(message([positive({ coverageFiles: [] })])).toContain('coverageFiles must be')
   })

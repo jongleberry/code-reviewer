@@ -2,6 +2,71 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (pilot of the mined coverage cases): the step found what the correctness pillar never opened, and missed on the large diff
+
+Part of the mined coverage cases entry below. Head e859317 (PR #398), `bench --pillar coverage` and `--pillar correctness` with
+`--model sonnet --judge opus`, one attempt per arm, so these are counts, not rates. The correctness arm on
+`ratchet-stack-219-6872d2f` was not run. Nothing was recorded in `results.json`. Total cost $1.96.
+
+| Case                            | Arm         | Result                                                                                  | Findings | Expected reads | Cost  | Turns |
+| ------------------------------- | ----------- | --------------------------------------------------------------------------------------- | -------- | -------------- | ----- | ----- |
+| `ratchet-stack-210-eb232dc`     | coverage    | found (`high`, at `001_events.sql:20`, judged the same defect; severity agreement 100%) | 1        | 1 of 1         | $0.31 | 20    |
+| `ratchet-stack-210-eb232dc`     | correctness | missed, no finding                                                                      | 0        | 0 of 1         | $0.18 | 8     |
+| `vouchington-infra-728-ab69600` | coverage    | missed both expected `low` findings, no finding at all                                  | 0        | 2 of 2         | $0.83 | 34    |
+| `vouchington-infra-728-ab69600` | correctness | missed, no finding                                                                      | 0        | 0 of 2         | $0.32 | 16    |
+| `ratchet-stack-219-6872d2f`     | coverage    | no finding (as expected, a negative)                                                    | 0        | n/a            | $0.32 | 23    |
+
+- **What it showed.** `ratchet-stack-210-eb232dc` is the first coverage case where the arms differ: the correctness pillar never
+  opened the fixture and found nothing, and the coverage step found the wrong partition bounds (anchored on a sibling file,
+  which the judge accepted as the same defect). This reproduces the live review, where no pillar opened the file and the step
+  found it. One attempt each, so it is a pilot and not a rate. The negative was quiet. The judge made no call on the negative:
+  with no expected claim and no finding `judgeFindings` returns without a model call.
+- **728 missed.** The coverage step opened both workflows and reported nothing, where the live step reported both `low`
+  findings. Both expectations are `low`, and one attempt cannot tell attempt-to-attempt variance on low findings from a
+  difference in the file groups. The groups do differ: the live run's three subagents, read off its `covered` list in order
+  (the live step lists groups one after another), held `grafana-apply.yml` with `reset-staging-schema/action.yml`,
+  `lease.sh`, `tofu-global-apply.yml`, `verify-the-owner-attempt-through-github.cjs` and `tofu-force-unlock.yml`, and
+  `release-staging-mutation-lease.yml` with `reset.sh`, `tofu-global-plan.yml`, `publish-static.yml`,
+  `verify-approved-github-plan-run.cjs` and `tofu-github-plan.yml`. The bench re-splits the recorded list with the same
+  function, but the live function saw the whole unopened list (48 or more files, largest change first) and the bench sees only
+  the 18 in group order, so it balances them differently: `grafana-apply.yml` ends up with `tofu-plan.sh`,
+  `verify-approved-source-global-plan-run.cjs`, `action.yml`, `tofu-global-plan.yml` and `verify-approved-github-plan-run.cjs`,
+  and the release workflow with `deploy-from-source.yml`, `lease.sh`, `tofu-force-unlock.yml`, `publish-static.yml` and
+  `tofu-github-plan.yml`. The two expected files sat with different neighbours than live; whether that matters is not shown.
+- **How to read it.** The 210 result is the case's one use so far: a case that separates the arms. The 728 result neither
+  confirms nor refutes the step's recall on low findings: one miss on two `low` expectations, with a different grouping from live.
+  No expectation, fixture or prompt was changed to move it.
+- **Changes since the entry below.** None to a case, fixture, grader or prompt.
+
+## 2026-12-06 (coverage pass: mined cases and a split for more than 6 files, no run made): `coverageFiles` on a mined case
+
+No benchmark or model call ran for this entry, and `results.json` was not written. The pilot is the owner's.
+
+- **What changed.** A mined case (a real pull request, with `baseSha` and `headSha`) may now declare `coverageFiles`; the
+  rule that refused them on a non-fixture case is gone, and every other check stays (a case expecting a coverage finding must
+  declare them, and a case that declares them cannot expect a `correctness` finding). A list may hold more than 6 files, up to
+  36 (the live ceiling: 6 subagents of 6 files). The bench splits it with the live `splitForCoverage`, runs one coverage call
+  per group, and merges the findings, reads, searches and skills into the case's one result, with cost and turns summed, so
+  scoring, the judge and `expectedReads` read it as one run. A case of at most 6 files is one call with the same prompt as
+  before (a test pins the prompt and the call count). A longer list is a usage error naming the case; `--rounds` on a case that
+  splits is a usage error too. `splitForCoverage` was already exported; nothing under `skills/` or in a live review changed.
+- **Cases added to `cases.json`** (mined from live reviews; the file lists are the ones the live step was handed, in order):
+  `ratchet-stack-210-eb232dc` (positive, `medium`, 11 files in 2 groups: UUIDv7 partition bounds in an eval fixture decode to
+  2024 and 2025, not the 2026 months its files name), `vouchington-infra-728-ab69600` (positive, two `low` findings, 18 files
+  in 3 groups: the Grafana apply delete step loads its script from the expected-head checkout, and a workflow that checks the
+  repository out twice) and `ratchet-stack-219-6872d2f` (negative, 9 files in 2 groups). In each, no pillar opened the file
+  live, so these are the cases that can show whether the step adds a finding a pillar misses; the four synthetic cases cannot,
+  because the correctness arm finds their defect too.
+- **Candidates dropped.** `pr-shepherd` 908 (a bot reported a possible defect in `src/commands/check.mts`, a handed file, that
+  the author did not change) and `ratchet-stack` 208 (a bot raised grader and prompt notes on three handed files that the author
+  left as non-blocking). Neither is a clean negative.
+- **Comparable.** Every existing row is comparable: no prompt, grader or fixture changed, and a case of at most 6 files runs as
+  before. The three cases have no row.
+- **Cost, estimated from the live records and not measured.** Live, the coverage step cost $0.30, $0.81 and $0.25 on these
+  pull requests (2, 3 and 2 subagents), against $0.14, $0.41 and $0.13 for the correctness pillar. The comparison arm
+  (`--pillar correctness`) reads the whole pull request (the 728 diff is 511 KB) with a 40-turn cap, so it is bounded by the
+  cap, not by the diff; expect it near the live pillar cost, not above the coverage arm.
+
 ## 2026-12-06 (pilot of the harder follow-up rounds cases): one finding with headroom, and the verifier never asked
 
 Part of #334 and #234. Head 1064081 (PR #397), `bench-verifier --cases benchmarks/review/rounds.json --model sonnet --judge opus --no-rules`
