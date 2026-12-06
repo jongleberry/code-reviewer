@@ -22,7 +22,14 @@ Issue #355. No paid benchmark ran and `results.json` was not written; both new c
   `--no-rules`). Both arms reported the retry of a non-idempotent append unprompted, at `medium`, and neither opened `REVIEW.md`
   (reads: `pr.md`, `files.md`, the patch, `src/charge.ts`, `src/ledger.ts`); the judge matched both. Cost $0.14 and $0.09. The control
   catches it on correctness and the rule's effect (`high`) never showed, so the expected finding is retagged to the `rules` pillar,
-  which reads `rules/INDEX.md`. The rules-pillar run is not measured and no number is quoted from the pilot.
+  which reads `rules/INDEX.md`. No number is quoted from the pilot.
+- **Pilot, rules pillar and verifier (2026-12-05, Sonnet, Opus judge, one attempt each, at `fae682f`).** `review-md-retry-ledger`
+  on `rules` with `--select`: caught at `high`; the run opened `rules/INDEX.md` and `rules/repo/REVIEW.md` and quoted the rule
+  ($0.16). No `--no-rules` arm was run: that flag removes the rule plugins, not the repository's own file, so it is not a control
+  for this case. `review-md-local-only-drop` with `bench-verifier`: the planted finding was dropped (1 → 0) and the summary claim
+  was met, with no `irreversible` flag ($0.18, judge not counted). Severity agreement counts a finding within one step of the
+  expected severity (`score.mts`), so that column cannot show `high` against `medium` on the first case. Pilots only: both
+  cases stay not measured until a 3-attempt run.
 - **Comparable.** No other case, grader or score changed, but every row that reads the pillar prompt context, the verifier
   instructions paragraph, `rules.md`, `_contract.md` or `dispatch.md` ran on the earlier text, so every `bench` and
   `bench-verifier` row is not comparable with a re-run until re-measured. None of the existing fixtures or mined snapshots has a
