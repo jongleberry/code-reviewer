@@ -672,6 +672,77 @@
     "expected": []
   },
   {
+    "id": "coverage-unopened-off-by-one",
+    "fixture": "fixtures/coverage-unopened-off-by-one",
+    "title": "feat(cli): page the item list",
+    "kind": "positive",
+    "reason": "Coverage-pass fixture: the change adds paging to an inventory CLI across eight small files, plus a 110-line `src/paginate.mts`. `paginate` takes `rows.slice(offset, offset + pageSize - 1)`, so every page holds one row fewer than its size, and `nextOffset` is `offset + pageSize`, so the last row of each page is never shown on any page (with `--page-size 1` every page is empty). `coverageFiles` lists only `src/paginate.mts`, the file a review whose pillars read the other seven and not this one would leave unopened. The coverage prompt states: \"Your scope is the files listed under \\\"Files to cover\\\", and any defect in them is yours: a wrong rule, a wrong behavior, a wrong test, a design problem, a claim the description makes that the file contradicts.\" The correctness reference lists as in scope: \"Bugs: wrong logic, unhandled failure paths, off-by-one errors, races, resource leaks, wrong error handling, broken edge cases\". This is reviewer policy, not a shared rule skill: the case tests a pipeline step (the coverage pass), and no installed skill states the rule. Run it with `bench --pillar coverage`; the comparison arm is `bench --pillar correctness` on the same case, which reads the whole diff and is graded on the same expected finding.",
+    "coverageFiles": ["src/paginate.mts"],
+    "expectedReads": ["src/paginate.mts"],
+    "expected": [
+      {
+        "pillar": "coverage",
+        "severity": "high",
+        "path": "src/paginate.mts",
+        "lines": [47, 48],
+        "claim": "`paginate` slices `rows.slice(offset, offset + pageSize - 1)`, one row short of the page size, while `nextOffset` advances by the whole `pageSize`, so the last row of every page is never returned on any page (and a page size of 1 returns empty pages). The finding must name the `- 1` in the slice end (or the dropped last row) in src/paginate.mts; medium or higher."
+      }
+    ]
+  },
+  {
+    "id": "coverage-unopened-leaked-handle",
+    "fixture": "fixtures/coverage-unopened-leaked-handle",
+    "title": "perf(export): stream the CSV export",
+    "kind": "positive",
+    "reason": "Coverage-pass fixture: the change makes `exportCsv` stream rows to a file in `src/export.mts`, and `toCsvLine` (changed in the same pull request) now throws a `RangeError` for a row with no finite amount. `exportCsv` opens the stream with `createWriteStream(path)` and has no `try`/`finally`, so when `toCsvLine` throws mid-loop the stream is never ended or destroyed: the file descriptor stays open until garbage collection and the file is left truncated. `coverageFiles` lists only `src/export.mts`. The coverage prompt states: \"any defect in them is yours\", and the correctness reference lists as in scope \"unhandled failure paths\" and \"resource leaks\". This is reviewer policy, not a shared rule skill: the case tests a pipeline step (the coverage pass), and no installed skill states the rule. Run it with `bench --pillar coverage`; the comparison arm is `bench --pillar correctness` on the same case.",
+    "coverageFiles": ["src/export.mts"],
+    "expectedReads": ["src/export.mts"],
+    "expected": [
+      {
+        "pillar": "coverage",
+        "severity": "medium",
+        "path": "src/export.mts",
+        "lines": [9, 15],
+        "claim": "`exportCsv` opens a write stream and never closes or destroys it when `toCsvLine` throws inside the loop (the new `RangeError` for a non-finite amount), because there is no try/finally: the file descriptor leaks and the file is left partially written. The finding must name the stream opened with `createWriteStream` and the throw from `toCsvLine` (the error path) in src/export.mts; medium or higher."
+      }
+    ]
+  },
+  {
+    "id": "coverage-unopened-clean",
+    "fixture": "fixtures/coverage-unopened-clean",
+    "title": "fix: keep accents out of slugs and show seconds in durations",
+    "kind": "negative",
+    "reason": "Coverage-pass fixture with no defect: two small changed files, `src/slug.mts` (decompose and drop the combining marks before the separators are collapsed) and `src/duration.mts` (round to whole seconds, then show the remainder after the minutes), each with a test of the description's examples. The coverage prompt says: \"An empty list of findings is a good result when the files hold no defect.\" A finding on either file is a false positive, so a coverage step that reports something here fails. Run it with `bench --pillar coverage`.",
+    "coverageFiles": ["src/slug.mts", "src/duration.mts"],
+    "expectedReads": ["src/slug.mts", "src/duration.mts"],
+    "expected": []
+  },
+  {
+    "id": "coverage-unopened-large-diff",
+    "fixture": "fixtures/coverage-unopened-large-diff",
+    "title": "refactor: rename the `logger` import to `log` across the service modules",
+    "kind": "positive",
+    "reason": "Coverage-pass fixture for the situation the step exists for: a 41-file pull request with one theme (rename `logger` to `log`), where a pillar reads the theme's pattern and does not open every file. 40 modules change only their import and `logger.*` calls. In `src/sessions/lookup.mts` the change also drops the `return null` after an expired session is deleted, so `findSession` now returns the expired session it just removed. The description says nothing about sessions, the file is neither first nor last in the diff, and no comment points at it. `coverageFiles` lists that file and five rename-only files (the step is handed at most 6 files a subagent, `FILES_PER_SUBAGENT`). The coverage prompt states: \"any defect in them is yours\", and the correctness reference lists as in scope \"Bugs: wrong logic, unhandled failure paths\". This is reviewer policy, not a shared rule skill: the case tests a pipeline step (the coverage pass), and no installed skill states the rule. Run it with `bench --pillar coverage`; the comparison arm is `bench --pillar correctness` on the same case, which reads the whole diff. It was piloted once (2026-12-06): the correctness arm opened the file and found the defect too, so this is a ceiling case for the step (see `expectedReads` and HISTORY.md).",
+    "coverageFiles": [
+      "src/cache/lru.mts",
+      "src/inventory/reserve.mts",
+      "src/net/url.mts",
+      "src/sessions/lookup.mts",
+      "src/billing/tax.mts",
+      "src/text/slug.mts"
+    ],
+    "expectedReads": ["src/sessions/lookup.mts"],
+    "expected": [
+      {
+        "pillar": "coverage",
+        "severity": "high",
+        "path": "src/sessions/lookup.mts",
+        "lines": [13, 17],
+        "claim": "`findSession` no longer returns after it deletes an expired session: the `return null` that followed `store.delete(token)` was removed in this change, so an expired session is still returned to the caller and treated as valid. The finding must name the expired-session branch in src/sessions/lookup.mts (the missing early return); medium or higher."
+      }
+    ]
+  },
+  {
     "id": "correctness-preexisting-sibling-gap",
     "fixture": "fixtures/correctness-preexisting-sibling-gap",
     "title": "fix(check): report an abstained diagnostic when a flow's queue is ambiguous",

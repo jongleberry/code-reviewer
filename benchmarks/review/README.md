@@ -59,9 +59,17 @@ attempt each), so the outcome shows that rounds do no harm, not that they help.
 Arm 1 summary: outcome as expected 3 of 3, "Asked as expected" 1 of 3, "Expected paths asked" 0 of 2, "Rounds checks passed"
 1 of 3. Verifier cost $0.41 in each arm ($0.14 a case); no subagent ran in arm 1.
 
-**Not measured:** the coverage pass prompt (`skills/review/references/pillars/coverage.md`, 2026-12-05) has no row and no
-case. The pass is driven by code that lists the files no pillar opened; see the 2026-12-05 entry in
-[HISTORY.md](HISTORY.md).
+**Not measured:** the coverage pass prompt (`skills/review/references/pillars/coverage.md`, 2026-12-05) has no row. Four
+fixture cases hand the step its files directly (`coverageFiles`; `bench --pillar coverage`), so what code lists as unopened
+is not measured, only what the step finds in the files it is given: `coverage-unopened-off-by-one` (positive, `high`, a
+`slice` that drops each page's last row), `coverage-unopened-leaked-handle` (positive, `medium`, a write stream never
+closed when a row throws), `coverage-unopened-clean` (negative) and `coverage-unopened-large-diff` (positive, `high`, a
+dropped early return in one of 41 changed files of a rename). All four had one pilot attempt per arm on 2026-12-06 (Sonnet, Opus
+judge, $0.97 in all): the step found each defect and raised nothing on the clean case, and the correctness arm found each
+defect too, including the one in the 41-file diff. They are ceiling cases and a pilot, not a measurement: they show the
+step works when handed a file and is quiet on a clean one, not that it adds a finding a pillar misses (that evidence comes
+only from live reviews); see [HISTORY.md](HISTORY.md). The control is `bench --pillar correctness` on the same case; its `expectedReads` line shows whether it opened the
+file.
 
 Mined cases (8 real pull requests from `cases.json`):
 
@@ -188,6 +196,16 @@ Mined cases (8 real pull requests from `cases.json`):
 - Not in the table: `review-md-retry-ledger` (rules, positive) and `review-md-local-only-drop` (verifier, flag-only
   negative with one planted `low` correctness finding), added 2026-12-05 for `REVIEW.md` staged from the base
   ref. Not measured; see `HISTORY.md`.
+- Not in the table: `coverage-unopened-off-by-one`, `coverage-unopened-leaked-handle`, `coverage-unopened-clean` and
+  `coverage-unopened-large-diff` (coverage pass, added 2026-12-05). Each declares `coverageFiles`, the changed files handed
+  to the step (at most 6, the live per-subagent limit), and `expectedReads` for them; a read of the file's patch counts. The
+  first two expect one `coverage` finding in that file (an off-by-one `slice`, `high`, in a 110-line `src/paginate.mts`
+  among eight small changed files; a `createWriteStream` never closed when `toCsvLine` throws in `src/export.mts`,
+  `medium`); the third is a negative with two plain, correct changed files, where any finding is a false positive; the
+  fourth is a 41-file rename with one dropped `return null` in `src/sessions/lookup.mts` (`high`), handed with five
+  rename-only files. No installed rule skill states these rules, so none has `expectedSkills`. One pilot attempt per arm
+  on each (2026-12-06, Sonnet reviewer, Opus judge; a pilot, not a measurement). The large-diff case's correctness arm
+  also found the defect. Run each with `bench --pillar coverage`, and compare with `bench --pillar correctness`. See `HISTORY.md`.
 - Not in the table: `irreversible-local-test-databases`, `irreversible-production-table` and `irreversible-unclear-environment`
   (verifier, flag-only, added 2026-12-03). The `irreversible` flag follows the data and its environment: dropping clearly named
   local `nm_test_` databases must not raise it (from jonathanong/machines#309), dropping a production table must, and a delete

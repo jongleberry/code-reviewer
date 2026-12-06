@@ -44,6 +44,17 @@ describe('scoreReads', () => {
     expect(scoreReads(positive, ['a.ts'], { reads: [] }).opened).toBe(0)
   })
 
+  it('counts the patch a coverage run was told to read as opening the file', () => {
+    const patches = { 'a.ts': '.review/diff/0002.patch', 'b.ts': '.review/diff/0003.patch' }
+    expect(
+      scoreReads(positive, ['a.ts', 'b.ts'], { reads: ['.review/diff/0002.patch'], patches }),
+    ).toMatchObject({ opened: 1, missing: ['b.ts'] })
+    expect(scoreReads(positive, ['a.ts'], { reads: ['b.ts'], patches })).toMatchObject({
+      opened: 0,
+    })
+    expect(scoreReads(positive, ['a.ts'], { reads: ['.review/diff/0002.patch'] }).opened).toBe(0)
+  })
+
   it('has no count without recorded reads or from another harness', () => {
     expect(scoreReads(positive, ['a.ts'], {}).opened).toBeNull()
     expect(scoreReads(positive, ['a.ts'], { reads: [], harness: 'codex' }).opened).toBeNull()

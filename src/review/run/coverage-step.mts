@@ -94,13 +94,18 @@ const costOf = (result: PillarResult): number | null =>
     null,
   )
 
+/** What every coverage subagent is given as its pillar text: the prompt, then the files it covers. */
+export function coveragePillarText(prompt: string, files: readonly ReviewedFile[]): string {
+  return [prompt, coverageFilesBlock(files)].join('\n\n')
+}
+
 function request(input: CoverageInput, files: readonly ReviewedFile[]): StepRequest {
   return {
     prompt: buildPillarRunPrompt({
       run: input.run,
       contextFile: input.contextFile,
       skills: [],
-      pillarText: [input.readPrompt(), coverageFilesBlock(files)].join('\n\n'),
+      pillarText: coveragePillarText(input.readPrompt(), files),
     }),
     system: pillarSystem(input.contract),
     label: 'Coverage run',

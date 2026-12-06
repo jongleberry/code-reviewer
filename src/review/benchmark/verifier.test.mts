@@ -94,6 +94,37 @@ describe('collectVerifierInput', () => {
     ])
   })
 
+  it('leaves the correctness comparison arm of a coverage case out of the verifier input', () => {
+    const coverageExpected = expected({
+      pillar: 'coverage' as ExpectedFinding['pillar'],
+      claim: 'k',
+    })
+    const item: EvalCase = { ...ITEM, expected: [coverageExpected], coverageFiles: ['a.ts'] }
+    const coverage = [finding({ pillar: 'coverage' as Finding['pillar'], title: 'k0' })]
+    const deps = files({
+      'f/raw/coverage/p1.json': {
+        findings: coverage,
+        judged: {
+          model: 'sonnet',
+          inputs: judgeInputs([coverageExpected], coverage),
+          assignment: [0],
+        },
+      },
+      'f/raw/correctness/p1.json': { findings: [finding({ pillar: 'correctness', title: 'c0' })] },
+    })
+    const input = collectVerifierInput(item, 'f', 'sonnet', deps)
+    expect(input?.real).toEqual([[0, 0]])
+    expect(input?.findings.map((entry) => entry.title)).toEqual(['k0', 'k0'])
+    expect(
+      collectVerifierInput(
+        item,
+        'f',
+        'sonnet',
+        files({ 'f/raw/correctness/p1.json': { findings: [finding()] } }),
+      ),
+    ).toBeNull()
+  })
+
   it('refuses a labeled pillar whose findings are not judged', () => {
     const deps = files({ 'f/raw/design/p1.json': { findings: [finding()] } })
     expect(() => collectVerifierInput(ITEM, 'f', 'sonnet', deps)).toThrow(
@@ -215,5 +246,24 @@ describe('verifier run', () => {
     await run([finding({ pillar: 'guard' as Finding['pillar'] })])
     expect(schemas[0]).not.toContain('"guard"')
     expect(schemas[1]).toContain('"guard"')
+  })
+
+  it('lets the verifier name the coverage pillar only when a coverage finding is planted', async () => {
+    const schemas: string[] = []
+    const run = (findings: Finding[]) =>
+      runVerifier(
+        ITEM,
+        '/snap',
+        findings,
+        { verifierPrompt: 'V', model: 'opus', maxTurns: 5 },
+        async (_command, args) => {
+          schemas.push(args[args.indexOf('--json-schema') + 1] as string)
+          return out({ summary: 's', findings: [] })
+        },
+      )
+    await run([finding()])
+    await run([finding({ pillar: 'coverage' as Finding['pillar'] })])
+    expect(schemas[0]).not.toContain('"coverage"')
+    expect(schemas[1]).toContain('"coverage"')
   })
 })

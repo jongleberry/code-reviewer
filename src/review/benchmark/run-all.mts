@@ -1,12 +1,16 @@
 import { join } from 'node:path'
 
 import { describeStepFailure } from '../../harness/runner.mts'
+import { COVERAGE_MAX_TURNS, COVERAGE_PILLAR } from '../coverage.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { caseSelector } from './case-selection.mts'
 import type { EvalCase } from './cases.mts'
 import { benchCases } from './loads-only.mts'
 import type { PillarBenchDeps } from './cli.mts'
+import { coveragePillarText } from '../run/coverage-step.mts'
+import type { ReviewedFile } from '../run/coverage-files.mts'
 import { pool } from '../run/pool.mts'
+import { coverageFilesFor, patchesOf } from './coverage-case.mts'
 import { excerptWriter } from './excerpts.mts'
 import type { RawResult } from './judge-all.mts'
 import { benchPlugins } from './plugin-settings.mts'
@@ -32,6 +36,7 @@ export async function runAll(
     (line) => deps.log(line),
   )
   const snapshots = new Map<string, Snapshot>()
+  const covering = new Map<string, ReviewedFile[]>()
   const digests = new Map<string, string>()
   // `--select` adds review's skill-selection step, so a pillar is told which skills to load.
   const select =
@@ -55,6 +60,9 @@ export async function runAll(
         options.onlyPath,
       ),
     )
+    // The coverage step is handed the files the case names; a path the diff lacks stops the run here.
+    if (pillars.includes(COVERAGE_PILLAR) && item.coverageFiles !== undefined)
+      covering.set(item.id, coverageFilesFor(item, (snapshots.get(item.id) as Snapshot).diff))
   }
   for (const item of items) {
     const snapshot = snapshots.get(item.id) as Snapshot
@@ -72,7 +80,11 @@ export async function runAll(
     const pillarPrompt = deps.readFile(join(options.prompts, `${pillar}.md`))
     return benchCases(cases, pillar, options.loadsOnly).map((item) => ({
       pillar,
-      pillarPrompt,
+      // The coverage step's prompt is the file's text and the files the case hands it, as the live step builds it.
+      pillarPrompt:
+        pillar === COVERAGE_PILLAR
+          ? coveragePillarText(pillarPrompt, covering.get(item.id) as ReviewedFile[])
+          : pillarPrompt,
       item,
     }))
   })
@@ -100,7 +112,9 @@ export async function runAll(
     }
     let result: RawResult
     try {
-      const { model, maxTurns } = options
+      // The coverage step has its own turn cap, which `--max-turns` does not change.
+      const { model } = options
+      const maxTurns = pillar === COVERAGE_PILLAR ? COVERAGE_MAX_TURNS : options.maxTurns
       const run = {
         pillar,
         pillarPrompt,
@@ -127,6 +141,9 @@ export async function runAll(
         reads,
         searches,
         skillTool: !options.noRules,
+        ...(pillar === COVERAGE_PILLAR
+          ? { patches: patchesOf(covering.get(item.id) as ReviewedFile[]) }
+          : {}),
         usage,
         ...(rounded as Partial<RoundsRecord>),
         ...seen,

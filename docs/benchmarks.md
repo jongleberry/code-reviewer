@@ -273,6 +273,29 @@ revert. Each pillar run gets the shared `_contract.md` as its system prompt, as 
 negative case, so a negative measures its noise. `bench-verifier` reads a planted guard finding from
 `planted-findings/raw/guard/<case id>.json` and its schema accepts the `guard` pillar.
 
+### The coverage pass
+
+`--pillar coverage` runs the [coverage pass](review.md#coverage-pass) on the files a case hands it. A fixture case declares
+`coverageFiles`, the changed paths the step is to cover (each must be in the case's diff), and the step runs on those cases
+only: a case without the field is skipped with a log line, and a case set with none is a usage error. The pillar text is built
+by the same `coveragePillarText` the live step uses (the `coverage.md` text, then the `## Files to cover` block), with the
+step's own capabilities, output schema and turn cap (`COVERAGE_MAX_TURNS`), so `--max-turns` does not change it. A case
+expects `"pillar": "coverage"` and must declare `coverageFiles`, and a case that declares `coverageFiles` cannot expect a
+`correctness` finding (the comparison arm is graded on the coverage expectation); `expectedReads` names the file a good run opens, and
+`bench-verifier` reads a planted finding from `planted-findings/raw/coverage/<case id>.json`. A case lists at most 6 files,
+the live per-subagent limit. The step reads the patch its files block names, so a read of a file's patch counts as
+opening it for `expectedReads` (the run saves `patches`); other pillars are graded on the file itself.
+
+The pass switched off finds nothing, so the control is `--pillar correctness` on the same case: it reads the whole diff and
+is graded on the same expected finding. It is not recorded by `--record`, and `bench-verifier` leaves it out and reads only the
+coverage run.
+
+```sh
+pnpm exec code-reviewer bench --cases benchmarks/review/synthetic.json \
+  --prompts skills/review/references/pillars --pillar coverage --case coverage-unopened-off-by-one \
+  --out /tmp/bench-coverage --model sonnet --judge opus
+```
+
 ### Another harness for the pillar agent
 
 `--harness NAME` runs the pillar agent on another registered harness, such as `codex`, so a pillar

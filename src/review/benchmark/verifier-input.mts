@@ -6,6 +6,7 @@ import { BENCH_PILLARS } from '../guard.mts'
 import type { Pillar } from '../pillar-name.mts'
 import type { EvalCase } from './cases.mts'
 import { caseRevision } from './fixture.mts'
+import { COMPARISON_PILLAR } from './pillar-applies.mts'
 import { currentAssignment, type RawResult } from './judge-all.mts'
 
 /** Pillar findings handed to the verifier, plus the labels derived from the pillar judge. */
@@ -42,6 +43,9 @@ export function collectVerifierInput(
   const real: Array<[number, number]> = []
   let found = false
   for (const pillar of BENCH_PILLARS) {
+    // The correctness run of a coverage case is a comparison arm graded on the coverage expectation;
+    // its findings would duplicate the coverage run's, so the verifier reads only the coverage run.
+    if (item.coverageFiles !== undefined && pillar === COMPARISON_PILLAR) continue
     const path = join(findingsFrom, 'raw', pillar, `${item.id}.json`)
     if (!deps.exists(path)) continue
     const raw = JSON.parse(deps.readFile(path)) as RawResult

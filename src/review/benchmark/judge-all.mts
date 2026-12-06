@@ -9,6 +9,7 @@ import type { Pillar } from '../pillar-name.mts'
 import { pool } from '../run/pool.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { casesForPillar, type EvalCase, type ExpectedFinding } from './cases.mts'
+import { expectedFor } from './pillar-applies.mts'
 import { judgeFindings, type Assignment, type Judged } from './judge.mts'
 import type { Exec } from './snapshot.mts'
 import type { Usage } from './usage.mts'
@@ -28,6 +29,8 @@ export type RawResult =
       /** Distinct files the run read, relative to the snapshot when inside it, and its Grep and Glob searches; absent in older results and from a harness that reports none. */
       reads?: string[]
       searches?: string[]
+      /** The coverage step's files and the snapshot patch it was told to read for each; a patch read counts as opening the file. */
+      patches?: Record<string, string>
       /** False for a control run with no Skill tool; absent in older results. */
       skillTool?: boolean
       /** Skills `--select` told the run to load; absent without it. */
@@ -116,7 +119,7 @@ export async function judgeAll(
     const path = join(options.out, 'raw', pillar, `${item.id}.json`)
     if (!deps.exists(path)) return
     const raw = JSON.parse(deps.readFile(path)) as RawResult
-    const expected = item.expected.filter((entry) => entry.pillar === pillar)
+    const expected = expectedFor(item, pillar)
     if ('error' in raw || currentAssignment(raw, expected, options.model) !== undefined) return
     deps.log(`judge ${pillar} ${item.id}`)
     try {

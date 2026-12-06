@@ -61,6 +61,49 @@ describe('parseEvalCases', () => {
     expect(item?.expected[0]?.pillar).toBe('guard')
   })
 
+  it('accepts the coverage pass as an expected pillar on a case that declares coverageFiles', () => {
+    const fixture: Record<string, unknown> = {
+      ...positive({
+        coverageFiles: ['a.ts'],
+        expected: [{ pillar: 'coverage', severity: 'low', claim: 'c' }],
+      }),
+      fixture: 'fixtures/a',
+    }
+    for (const field of ['repo', 'pr', 'baseSha', 'headSha']) delete fixture[field]
+    const [item] = parseEvalCases([fixture], '/cases')
+    expect(item?.expected[0]?.pillar).toBe('coverage')
+    expect(item?.coverageFiles).toEqual(['a.ts'])
+  })
+
+  it('refuses a correctness expectation on a case that declares coverageFiles', () => {
+    const fixture: Record<string, unknown> = {
+      ...positive({
+        id: 'cov-mixed',
+        coverageFiles: ['a.ts'],
+        expected: [
+          { pillar: 'coverage', severity: 'low', claim: 'c' },
+          { pillar: 'correctness', severity: 'low', claim: 'k' },
+        ],
+      }),
+      fixture: 'fixtures/a',
+    }
+    for (const field of ['repo', 'pr', 'baseSha', 'headSha']) delete fixture[field]
+    expect(() => parseEvalCases([fixture], '/cases')).toThrow(
+      /case cov-mixed declares coverageFiles, so it cannot expect a correctness finding/,
+    )
+  })
+
+  it('needs coverageFiles for a coverage finding, and a fixture case for coverageFiles', () => {
+    const expected = [{ pillar: 'coverage', severity: 'low', claim: 'c' }]
+    expect(message([positive({ expected })])).toContain(
+      'a case expecting a coverage finding must declare coverageFiles',
+    )
+    expect(message([positive({ coverageFiles: ['a.ts'] })])).toContain(
+      'coverageFiles needs a fixture case',
+    )
+    expect(message([positive({ coverageFiles: [] })])).toContain('coverageFiles must be')
+  })
+
   it('normalizes empty paths and missing lines to null', () => {
     const [item] = parseEvalCases([
       positive({

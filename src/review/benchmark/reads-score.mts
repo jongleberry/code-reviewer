@@ -36,11 +36,15 @@ export function expectedReadsFor(item: EvalCase, pillar: Pillar): string[] {
 export function scoreReads(
   item: EvalCase,
   expectedReads: string[],
-  saved: { reads?: string[]; harness?: string },
+  saved: { reads?: string[]; harness?: string; patches?: Record<string, string> },
 ): ReadCase {
   if (saved.reads === undefined || saved.harness !== undefined)
     return { id: item.id, expectedReads, opened: null, missing: [] }
-  const missing = expectedReads.filter((path) => !saved.reads?.includes(path))
+  const read = (path: string) =>
+    saved.reads?.includes(path) === true ||
+    (Object.hasOwn(saved.patches ?? {}, path) &&
+      saved.reads?.includes((saved.patches as Record<string, string>)[path] as string) === true)
+  const missing = expectedReads.filter((path) => !read(path))
   return { id: item.id, expectedReads, opened: expectedReads.length - missing.length, missing }
 }
 

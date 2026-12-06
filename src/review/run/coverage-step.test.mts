@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Exec } from '../benchmark/exec.mts'
 import { COVERAGE_PILLAR } from '../coverage.mts'
-import { runCoverage, type CoverageInput } from './coverage-step.mts'
+import { coveragePillarText, runCoverage, type CoverageInput } from './coverage-step.mts'
+import { coverageFilesBlock } from './coverage-prompt.mts'
 import type { PillarResult } from './types.mts'
 
 const fixture = fileURLToPath(new URL('./fixtures/coverage-pass', import.meta.url))
@@ -190,5 +191,12 @@ describe('runCoverage', () => {
     const covered = await runCoverage(input)
     expect(seen).toEqual([])
     expect(covered.report.reason).toContain('rules pillar ran on grok')
+  })
+})
+
+describe('coveragePillarText', () => {
+  it('is the prompt then the files block, the text every subagent is given', () => {
+    const files = [{ path: 'src/a.mts', lines: 2, patch: '/run/diff/0001.patch' }]
+    expect(coveragePillarText('PROMPT', files)).toBe(`PROMPT\n\n${coverageFilesBlock(files)}`)
   })
 })
