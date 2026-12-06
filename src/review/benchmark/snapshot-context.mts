@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { ExecError, type Exec } from './exec.mts'
@@ -20,6 +20,11 @@ export const CONTEXT_DIR = '.review'
 /** Writes the diff, per-file patches, index, and description the reviewer reads. */
 export function writeContext(dir: string, title: string, diff: string, body: string): void {
   const context = join(dir, CONTEXT_DIR)
+  // The first writer of the context directory: a checkout can commit it as a symlink or a file,
+  // and every later writer and rule clearing would follow the link out of the snapshot.
+  if (lstatSync(context, { throwIfNoEntry: false })?.isDirectory() === false) {
+    rmSync(context, { force: true })
+  }
   mkdirSync(context, { recursive: true })
   const numbered = numberDiff(diff)
   writeFileSync(join(context, 'diff.patch'), numbered)

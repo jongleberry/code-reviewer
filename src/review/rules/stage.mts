@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { instructionPaths, policyPaths, referencePaths, skillPaths } from './collect.mts'
@@ -55,6 +55,9 @@ export const ruleSummary = ({ related, consumers, checks, missing }: StageResult
   checks,
   missing,
 })
+
+/** Every top-level name under `rules/` that `stageRuleSources` writes. */
+const STAGED_NAMES = ['INDEX.md', 'repo', 'deps', 'consumers']
 
 type Dep = { name: string; heading: string; label: string; code: string; staged: Staged }
 type Item = StageInput['related'][number]
@@ -158,6 +161,12 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
   const written = [...files.keys()].sort()
   const hash = createHash('sha256')
   for (const path of written) hash.update(`${path}\0${files.get(path)}\0`)
+  // A reused output directory must hold only this run's rules, not files an earlier base staged.
+  // Remove only what the stager owns, as `clearPrepared` does; other files under `rules/` stay.
+  // A checkout can hold a symlink at these paths: unlink the link itself, never its target.
+  const rules = join(out, 'rules')
+  if (lstatSync(rules, { throwIfNoEntry: false })?.isSymbolicLink()) unlinkSync(rules)
+  for (const name of STAGED_NAMES) rmSync(join(rules, name), { recursive: true, force: true })
   for (const [path, text] of files) {
     mkdirSync(dirname(join(out, path)), { recursive: true })
     writeFileSync(join(out, path), text)
