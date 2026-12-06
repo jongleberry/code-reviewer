@@ -2,6 +2,27 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (pilot of the follow-up rounds cases): the verifier asked no question
+
+Part of #334 and #234. Head 45f7ade (PR #393), `bench-verifier --cases benchmarks/review/rounds.json --model sonnet --judge opus --no-rules`,
+one attempt per case per arm, so these are counts, not rates. Nothing was recorded in `results.json`.
+
+| Arm                    | Outcome as expected | Asked as expected | Expected paths asked | Rounds checks passed | Verifier cost                |
+| ---------------------- | ------------------- | ----------------- | -------------------- | -------------------- | ---------------------------- |
+| `--follow-up-rounds 0` | 3 of 3              | not graded        | not graded           | 3 of 3 (outcome)     | $0.41 total, $0.14 a case    |
+| `--follow-up-rounds 1` | 3 of 3              | 1 of 3            | 0 of 2               | 1 of 3               | $0.41 total; no subagent ran |
+
+- **What it showed.** `confirms` kept the planted finding and `refutes` dropped it in both arms; `fullevidence` kept it in both.
+  In arm 1 the verifier never returned `followUps` (`rounds.ran` 0, `questions` empty), so the checks for `confirms` and
+  `refutes` failed on `asks: true` and `paths`, and only `fullevidence`, where not asking is right, passed. On these fixtures
+  the verifier settles the three-file trace itself and reaches the right outcome with or without a round offered. This agrees
+  with live reviews, where no question was asked in the 24 full reviews that record the field as of 2026-12-06.
+- **How to read it.** All three cases are ceiling cases on outcome: offering a round changed nothing. It does not show that
+  follow-up rounds help or harm; it shows the verifier does not use them here. The grader and `asks: true` are unchanged and
+  the 1 of 3 stays as measured. One attempt cannot say how often it would ask; a case where the verifier cannot settle the claim
+  by reading (it can read the whole snapshot) is needed to test the step, and none is written.
+- **Changes since the 2026-12-05 entry.** None to a case, fixture, grader or prompt.
+
 ## 2026-12-05 (bench support for the verifier's follow-up rounds, no model run): `--follow-up-rounds`, `roundsCheck`, `rounds.json`
 
 Part of #334 and #234. No benchmark or model call ran for this entry, and `results.json` was not written.
