@@ -505,15 +505,21 @@ answers each question in a fresh Sonnet subagent that reads the case's snapshot 
 is called again with the real `## Follow-ups` block. The verifier call itself is the benchmark's (the benchmark prompt and schema),
 not the live review's. At 0 nothing differs from a run without the flag. The raw result keeps the questions and answers as `rounds`.
 
-A case's `roundsCheck` (`{ "asks": true, "paths": ["src/a.mts"], "outcome": "kept" }`; `paths` only with `asks: true`) is graded by
-code, with no judge: `asks` against whether the first call asked any question, `paths` against the paths those questions named,
-and `outcome` against whether an output finding cites the planted finding (the first planted finding) in `sources` (`kept`) or
-none does (`dropped`). The result is saved as `roundsGrade` and reported apart from recall: "Asked as expected", "Expected paths
-asked", "Planted finding outcome as expected" and "Rounds checks passed". The control arm (`--follow-up-rounds 0`) grades only the
-outcome. `rounds.json` holds three synthetic cases (a confirming, a refuting and a no-question case); the verifier can read the
-whole snapshot, so a case measures whether it delegates a multi-file read. `--record` files an arm that was offered rounds under
-`<arm>-follow-up-rounds:N` on the verifier step, so it never replaces the ordinary row, and the checks under the step
-`follow-up-rounds`, arm `<rules arm>-follow-up-rounds:N`.
+A case's `roundsCheck` is graded by code, with no judge. The outcome is the grade: `outcome` (`kept` or `dropped`) states what
+becomes of the first planted finding, and `outcomes` (`[{ "finding": 0, "outcome": "kept" }, ...]`, exclusive with `outcome`)
+states one per planted finding, by its index in the case's planted findings. A finding is `kept` when an output finding cites it
+(or its copy under another pillar) in `sources`, and `dropped` when none does. A case passes only when every stated outcome
+holds. Asking is an observation unless the check writes `asks`: `{ "asks": true, "paths": ["src/a.mts"] }` grades whether the
+first call asked any question and whether it named those paths (`paths` only with `asks: true`); without `asks` the first
+call's questions are reported ("Asked: n of m cases (observed, not graded)", with the paths named) and never fail a case. The
+result is saved as `roundsGrade` and reported apart from recall: "Asked as expected", "Expected paths asked", "Planted finding
+outcome as expected" (one `outcome`), "Planted findings handled as expected: 5 of 6" (`outcomes`, counted per finding) and
+"Rounds checks passed". The control arm (`--follow-up-rounds 0`) grades only the outcomes. `rounds.json` holds eight synthetic
+cases: a confirming, a refuting and a no-question case, and five harder ones for finding where the verifier gets the outcome wrong
+without a round (six findings each needing its own trace, 25 call sites with one violator and its clean twin, an eight-hop chain
+and its twin). The verifier can read the whole snapshot, as can a subagent, so a round can help only with breadth and budget, never
+with access. `--record` files an arm that was offered rounds under `<arm>-follow-up-rounds:N` on the verifier step, so it never
+replaces the ordinary row, and the checks under the step `follow-up-rounds`, arm `<rules arm>-follow-up-rounds:N`.
 
 Every snapshot is searched for [documentation that mentions what
 changed](pull-request-context.md#documentation-the-change-may-leave-stale), as a review run is.

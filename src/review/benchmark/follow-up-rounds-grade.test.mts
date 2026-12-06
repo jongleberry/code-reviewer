@@ -7,6 +7,7 @@ import {
   renderRounds,
   summarizeRounds,
 } from './follow-up-rounds-grade.mts'
+import type { RoundsCheck } from './follow-up-rounds-check.mts'
 import type { VerifierInput } from './verifier-input.mts'
 import type { VerifierOutput } from './verifier-run.mts'
 
@@ -22,6 +23,8 @@ const output = (sources: number[][]): VerifierOutput => ({
   questions: [],
   sources,
 })
+const keptAll = () => true
+const keptNone = () => false
 const answer = (round: number, paths: string[]) => ({ round, question: 'q?', paths })
 
 describe('plantedKept', () => {
@@ -31,6 +34,14 @@ describe('plantedKept', () => {
     expect(plantedKept(input([[0, 1]]), output([[], [2]]))).toBe(false)
     expect(plantedKept(input(), output([]))).toBe(false)
   })
+
+  it('answers for the planted finding it is asked about', () => {
+    const planted = input([[1, 2]])
+    expect(plantedKept(planted, output([[1]]), 1)).toBe(true)
+    expect(plantedKept(planted, output([[2]]), 1)).toBe(true)
+    expect(plantedKept(planted, output([[1]]), 0)).toBe(false)
+    expect(plantedKept(planted, output([[0]]), 0)).toBe(true)
+  })
 })
 
 describe('gradeRounds', () => {
@@ -39,7 +50,7 @@ describe('gradeRounds', () => {
       { asks: true, paths: ['src/a.mts', 'src/b.mts'], outcome: 'kept' },
       1,
       [answer(1, ['./src/a.mts', 'src/b.mts']), answer(2, ['src/c.mts'])],
-      true,
+      keptAll,
     )
     expect(grade).toEqual({
       rounds: 1,
@@ -58,19 +69,24 @@ describe('gradeRounds', () => {
   })
 
   it('fails on a missing path, a wrong outcome, or a question nobody expected', () => {
-    const missing = gradeRounds({ asks: true, paths: ['src/a.mts'] }, 1, [answer(1, ['x'])], true)
+    const missing = gradeRounds(
+      { asks: true, paths: ['src/a.mts'] },
+      1,
+      [answer(1, ['x'])],
+      keptAll,
+    )
     expect(missing).toMatchObject({ asksOk: true, pathsOk: false, passed: false })
     expect(missing.outcomeOk).toBeUndefined()
-    const dropped = gradeRounds({ asks: true, outcome: 'dropped' }, 1, [answer(1, ['x'])], true)
+    const dropped = gradeRounds({ asks: true, outcome: 'dropped' }, 1, [answer(1, ['x'])], keptAll)
     expect(dropped).toMatchObject({ outcome: 'kept', outcomeOk: false, passed: false })
-    const unwanted = gradeRounds({ asks: false, outcome: 'kept' }, 1, [answer(1, ['x'])], true)
+    const unwanted = gradeRounds({ asks: false, outcome: 'kept' }, 1, [answer(1, ['x'])], keptAll)
     expect(unwanted).toMatchObject({ asked: true, asksOk: false, passed: false })
-    const silent = gradeRounds({ asks: true }, 1, [], true)
+    const silent = gradeRounds({ asks: true }, 1, [], keptAll)
     expect(silent).toMatchObject({ asked: false, asksOk: false, passed: false })
   })
 
   it('grades only the outcome when no round was offered (the control arm)', () => {
-    const grade = gradeRounds({ asks: true, paths: ['a'], outcome: 'dropped' }, 0, [], false)
+    const grade = gradeRounds({ asks: true, paths: ['a'], outcome: 'dropped' }, 0, [], keptNone)
     expect(grade).toEqual({
       rounds: 0,
       asked: false,
@@ -79,7 +95,7 @@ describe('gradeRounds', () => {
       outcomeOk: true,
       passed: true,
     })
-    expect(gradeRounds({ asks: true }, 0, [], true)).toMatchObject({ passed: true })
+    expect(gradeRounds({ asks: true }, 0, [], keptAll)).toMatchObject({ passed: true })
   })
 })
 
@@ -88,9 +104,9 @@ describe('summarizeRounds and renderRounds', () => {
     { asks: true, paths: ['a'], outcome: 'kept' },
     1,
     [answer(1, ['a'])],
-    true,
+    keptAll,
   )
-  const wrong = gradeRounds({ asks: false, outcome: 'kept' }, 1, [answer(1, ['a'])], false)
+  const wrong = gradeRounds({ asks: false, outcome: 'kept' }, 1, [answer(1, ['a'])], keptNone)
 
   it('counts each check apart', () => {
     expect(summarizeRounds([kept, wrong, undefined])).toEqual([
@@ -102,6 +118,11 @@ describe('summarizeRounds and renderRounds', () => {
         pathsTotal: 1,
         outcomeOk: 1,
         outcomeTotal: 2,
+        findingsOk: 0,
+        findingsTotal: 0,
+        probeCases: 0,
+        probeAsked: 0,
+        probePaths: [],
         passed: 1,
       },
     ])
@@ -119,7 +140,7 @@ describe('summarizeRounds and renderRounds', () => {
         'Rounds checks passed: 1 of 2.',
       ].join('\n'),
     )
-    const control = gradeRounds({ asks: true, outcome: 'kept' }, 0, [], true)
+    const control = gradeRounds({ asks: true, outcome: 'kept' }, 0, [], keptAll)
     expect(renderRounds(summarizeRounds([control])).join('\n')).toContain(
       'Follow-up rounds offered: 0 (control; asking is not graded).',
     )
@@ -137,7 +158,7 @@ describe('summarizeRounds and renderRounds', () => {
         'Rounds checks passed: 1 of 2.',
       ].join('\n'),
     )
-    const bare = gradeRounds({ asks: true }, 1, [answer(1, ['x'])], true)
+    const bare = gradeRounds({ asks: true }, 1, [answer(1, ['x'])], keptAll)
     expect(renderRounds(summarizeRounds([bare]))).toEqual([
       'Follow-up rounds offered: 1.',
       'Asked as expected: 1 of 1.',
@@ -170,5 +191,100 @@ describe('regradeRounds', () => {
       regradeRounds({ roundsCheck: { asks: true } }, saved(1, [answer(1, ['x'])])),
     ).toMatchObject({ rounds: 1, asked: true, asksOk: true })
     expect(regradeRounds({}, saved(undefined))).toBeUndefined()
+  })
+})
+
+describe('an outcome per planted finding', () => {
+  const check: RoundsCheck = {
+    outcomes: [
+      { finding: 0, outcome: 'kept' },
+      { finding: 1, outcome: 'dropped' },
+      { finding: 2, outcome: 'kept' },
+    ],
+  }
+  const keeping =
+    (...kept: number[]) =>
+    (finding: number) =>
+      kept.includes(finding)
+
+  it('passes only when every finding is handled as expected', () => {
+    const grade = gradeRounds(check, 0, [], keeping(0, 2))
+    expect(grade).toEqual({
+      rounds: 0,
+      asked: false,
+      questions: [],
+      outcome: 'kept',
+      outcomes: [
+        { finding: 0, expected: 'kept', outcome: 'kept', ok: true },
+        { finding: 1, expected: 'dropped', outcome: 'dropped', ok: true },
+        { finding: 2, expected: 'kept', outcome: 'kept', ok: true },
+      ],
+      outcomesOk: true,
+      passed: true,
+    })
+    const wrong = gradeRounds(check, 0, [], keeping(0, 1))
+    expect(wrong.outcomes?.map((one) => one.ok)).toEqual([true, false, false])
+    expect(wrong).toMatchObject({ outcomesOk: false, passed: false })
+  })
+
+  it('does not grade asking when the check leaves asks out, and still records it', () => {
+    const asked = gradeRounds(check, 1, [answer(1, ['src/a.mts'])], keeping(0, 2))
+    expect(asked).toMatchObject({ asked: true, passed: true })
+    expect(asked.asksOk).toBeUndefined()
+    const silent = gradeRounds(check, 1, [], keeping(0, 2))
+    expect(silent).toMatchObject({ asked: false, passed: true })
+    expect(silent.asksOk).toBeUndefined()
+  })
+
+  it('counts the findings handled as expected and reports asking as an observation', () => {
+    const one = gradeRounds(check, 1, [answer(1, ['./src/b.mts', 'src/a.mts'])], keeping(0, 2))
+    const two = gradeRounds(check, 1, [], keeping(0, 1))
+    const three = gradeRounds(check, 1, [answer(1, ['src/a.mts'])], keeping(0, 2))
+    const [summary] = summarizeRounds([one, two, three])
+    expect(summary).toMatchObject({
+      cases: 3,
+      findingsOk: 7,
+      findingsTotal: 9,
+      probeCases: 3,
+      probeAsked: 2,
+      probePaths: ['src/a.mts', 'src/b.mts'],
+      passed: 2,
+    })
+    expect(renderRounds(summarizeRounds([one, two, three])).join('\n')).toBe(
+      [
+        'Follow-up rounds offered: 1.',
+        'Asked: 2 of 3 cases (observed, not graded): src/a.mts, src/b.mts.',
+        'Planted findings handled as expected: 7 of 9.',
+        'Rounds checks passed: 2 of 3.',
+      ].join('\n'),
+    )
+    const none = gradeRounds(check, 1, [], keeping(0, 2))
+    expect(renderRounds(summarizeRounds([none])).join('\n')).toContain(
+      'Asked: 0 of 1 cases (observed, not graded).',
+    )
+  })
+
+  it('does not report asking for the control arm', () => {
+    const lines = renderRounds(summarizeRounds([gradeRounds(check, 0, [], keeping(0, 2))]))
+    expect(lines).toEqual([
+      'Follow-up rounds offered: 0 (control; asking is not graded).',
+      'Planted findings handled as expected: 3 of 3.',
+      'Rounds checks passed: 1 of 1.',
+    ])
+  })
+
+  it('grades a saved result per finding as the case reads now', () => {
+    const saved = {
+      input: input([[2, 3]]),
+      output: output([[0]]),
+    }
+    expect(regradeRounds({ roundsCheck: check }, saved)).toMatchObject({
+      outcomesOk: false,
+      outcomes: [
+        { finding: 0, ok: true },
+        { finding: 1, ok: true },
+        { finding: 2, ok: false },
+      ],
+    })
   })
 })
