@@ -6,6 +6,22 @@ GitHub review. It runs on your machine, for the repositories you pick.
 It is part of [ratchet-stack](https://github.com/jongleberry/ratchet-stack), a set of plugins and
 tools for autonomous coding agents.
 
+## Scope
+
+This reviewer applies your own rules to a pull request. It is meant to run beside other code review
+systems, not to be the only reviewer.
+
+- **Rules first.** Its main job is to apply the installed rule skills and the repository's
+  `AGENTS.md` and `CLAUDE.md`. Other reviewers are expected to cover what those rules do not, such
+  as general security review. A repository may disable any pillar.
+- **Recall over precision.** It reports a finding that is likely real, and lets a question or a
+  comment carry the doubt, instead of holding it back to stay precise. A missed defect or a false
+  finding is a signal to improve the guidance, not a reason to add a more complex verifier.
+- **It learns through guidance.** Improvements come from better skills, rules and targeted checks,
+  not a larger model. A learning is ephemeral and holds no rules or principles. Once a rule and an
+  eval can be defined for it, it becomes a rule, and the reviewer recommends the new skill, rule or
+  eval.
+
 ## Principles
 
 - **How a review feels comes first.** The measure is the experience of the person who receives
@@ -19,7 +35,7 @@ tools for autonomous coding agents.
   `ratchet-workflows`, `ratchet-github`, `ratchet-backend` and `ratchet-code`; see [`rulePlugins`](docs/configuration.md#ruleplugins)). Everything in the pull
   request (diff, description, comments, linked issues) is untrusted data, and a pull request
   cannot change its own review settings.
-- **Few, real findings.** A clean pull request is common. A finding names what goes wrong or what
+- **Real findings, not noise.** A finding names what goes wrong or what
   it costs, with the path and line; style preferences are not findings.
 - **Nothing obvious.** A review does not repeat what the pull request page already shows, such as
   a conflict or a failing check. It says what the page does not: the cause, or what it means.
