@@ -272,8 +272,10 @@ failure of either is noted in the document, does not stop the loop, and is raise
 wait line's `problems` (`outcomes sweep for <owner> failed: ...`); `wait` tries again an hour later and
 never stops the poll; tell the human only when a failure outlasts that retry on the next day too. `code-reviewer doctor` warns when an owner's last sweep is older than a day.
 The durable record is `outcomes-sweep-<owner>.json` in the state directory: `day` is the last UTC day a sweep
-succeeded and `attemptAt` the last attempt. A failure "outlasts the retry on the next day" when `day` is older than
-yesterday (UTC) and `attemptAt` is after the end of `day`; `doctor`'s `outcomes-sweep:<owner>` detail says so (`last attempt ... failed`).
+succeeded, `attemptAt` the last attempt, and `failedSince` the UTC day of the first failed attempt since the
+last success (absent after a success, and for an owner that has never succeeded until its first failure). A sweep failed on
+consecutive days when `failedSince` is before today (UTC) and `attemptAt` is today, so the latest attempt failed too;
+`doctor`'s `outcomes-sweep:<owner>` detail says `failing since <day>`.
 The digest is the day's `outcomes-DAY.md` in the state directory; no model runs.
 
 What the loop still does is read the digest. Its "Caught by others, not by us (candidates)" section lists threads other reviewers raised that we did not.

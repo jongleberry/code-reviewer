@@ -30,13 +30,15 @@ export function sweepChecks({ io }: Context): Check[] {
     .map((file) => {
       const owner = file.slice('outcomes-sweep-'.length, -'.json'.length)
       const name = `outcomes-sweep:${owner}`
-      const { day, attemptAt } = readSweepRecord(io.fs.readText(join(io.stateDir, file)))
+      const { day, attemptAt, failedSince } = readSweepRecord(
+        io.fs.readText(join(io.stateDir, file)),
+      )
       if (day !== null && day >= today) return { name, status: 'ok', detail: `last sweep ${day}` }
       const lead = day === null ? 'no sweep has succeeded' : `last sweep ${day}, before today (UTC)`
       return {
         name,
         status: 'warn',
-        detail: `${lead}; ${attemptNote(day, attemptAt)}`,
+        detail: `${lead}; ${attemptNote(day, attemptAt)}${failedSince === null ? '' : `, failing since ${failedSince}`}`,
         fix: `run code-reviewer wait --owner ${owner} (it retries hourly); see its problems`,
       }
     })

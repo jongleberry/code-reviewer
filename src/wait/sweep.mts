@@ -15,8 +15,15 @@ export type Sweep = {
   digest(): void
 }
 
-/** `outcomes-sweep-<owner>.json`: the UTC day of the owner's last success and the time of its last attempt. */
-export type SweepRecord = { day: string | null; attemptAt: string | null }
+/**
+ * `outcomes-sweep-<owner>.json`: the UTC day of the owner's last success, the time of its last attempt, and
+ * `failedSince`, the UTC day of the first attempt since the last success (absent after a success).
+ */
+export type SweepRecord = {
+  day: string | null
+  attemptAt: string | null
+  failedSince: string | null
+}
 
 export const sweepFile = (dir: string, owner: string) => join(dir, `outcomes-sweep-${owner}.json`)
 
@@ -26,9 +33,10 @@ export function readSweepRecord(text: string | undefined): SweepRecord {
     return {
       day: typeof record.day === 'string' ? record.day : null,
       attemptAt: typeof record.attemptAt === 'string' ? record.attemptAt : null,
+      failedSince: typeof record.failedSince === 'string' ? record.failedSince : null,
     }
   } catch {
-    return { day: null, attemptAt: null }
+    return { day: null, attemptAt: null, failedSince: null }
   }
 }
 
@@ -75,10 +83,10 @@ export async function runSweep(
   if (due.length === 0) return
   /** The time of each owner's own attempt, taken just before it: a late owner is not stamped with the start. */
   const attemptedAt = new Map<string, string>()
-  const save = (owner: string, day: string | null) =>
+  const save = (owner: string, day: string | null, failedSince?: string) =>
     store.write(
       sweepFile(store.dir, owner),
-      `${JSON.stringify({ day, attemptAt: attemptedAt.get(owner) })}\n`,
+      `${JSON.stringify({ day, attemptAt: attemptedAt.get(owner), failedSince })}\n`,
     )
   const signal = AbortSignal.timeout(timeoutMs)
   let lock: ReturnType<typeof acquireLock>
@@ -97,8 +105,10 @@ export async function runSweep(
   try {
     for (const owner of due) {
       try {
-        attemptedAt.set(owner, store.now().toISOString())
-        save(owner, (records.get(owner) as SweepRecord).day)
+        const attemptTime = store.now().toISOString()
+        attemptedAt.set(owner, attemptTime)
+        const { day, failedSince } = records.get(owner) as SweepRecord
+        save(owner, day, failedSince ?? attemptTime.slice(0, 10))
         await sweep.owner(owner, signal, token)
         swept.push(owner)
       } catch (error) {

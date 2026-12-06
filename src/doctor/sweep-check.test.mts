@@ -65,4 +65,18 @@ describe('sweepChecks', () => {
       { status: 'warn', detail: 'no sweep has succeeded; never attempted' },
     ])
   })
+
+  it('says since which day attempts have failed when the record has it', () => {
+    expect(
+      checks({
+        [FILE]: '{"day":null,"attemptAt":"2026-03-01T00:00:00Z","failedSince":"2026-02-27"}',
+      }),
+    ).toMatchObject([
+      {
+        status: 'warn',
+        detail:
+          'no sweep has succeeded; last attempt 2026-03-01T00:00:00Z failed, failing since 2026-02-27',
+      },
+    ])
+  })
 })
