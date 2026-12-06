@@ -47,7 +47,8 @@
   versions the labels were read against. Re-read the descriptions when those plugins update.
 - A fixture case quotes the rule sentence from the installed skill in its `reason`. A mined case
   keeps its original claim and only names the skill: its tag is a judgment about which skill covers
-  a real finding, so say in `HISTORY.md` when a tag is a loose fit.
+  a real finding, so say in `HISTORY.md` when a tag is a loose fit. A mined positive case that no
+  installed rule backs stays in the suite with that note; do not drop it for lacking a rule.
 - Keep a fixture case only if the no-rules control misses it. Replace a case the control catches.
 - Fixtures are synthetic. Never copy code from a private repository into a fixture.
 - A mined case snapshots a real pull request. Do not rewrite its expected claim to fit a skill.
