@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
+import { harnessNamed } from '../../harness/registry.mts'
 import { diffFileName, splitDiff } from '../diff-files.mts'
 import { unquoteGitPath } from '../sql-scan.mts'
 import { FILES_PER_SUBAGENT } from '../coverage.mts'
@@ -25,9 +26,6 @@ export function reviewedFiles(out: string, sinceSha: string | null): ReviewedFil
     patch: join(out, dir, diffFileName(index)),
   }))
 }
-
-/** The harness whose transcript lists each file a step read: a successful `Read` call, a subagent's included. */
-export const READ_RECORDING_HARNESS = 'claude'
 
 export type PillarReads = {
   pillar: string
@@ -60,7 +58,7 @@ export function pillarReads(
       return {
         pillar: result.pillar,
         harness,
-        recorded: harness === READ_RECORDING_HARNESS,
+        recorded: harness !== null && harnessNamed(harness)?.recordsReads === true,
         opened: files.filter((file) => opened.has(file.path)).map((file) => file.path),
       }
     })

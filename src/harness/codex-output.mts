@@ -1,6 +1,7 @@
 import { ExecError } from '../review/benchmark/exec.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
+import { readPaths } from './codex-reads.mts'
 import { isObject, jsonEvents } from './json.mts'
 
 type Events = Record<string, unknown>[]
@@ -68,17 +69,27 @@ function unwrapped(command: string): string {
 }
 
 /**
- * The commands a Codex run executed, distinct and in first-use order, as the Claude harness reports
- * Read and Grep: file searches (`rg`, `grep`, `find`, `ls`) in `searches`, every other command in
- * `reads`. Codex reads files only through its shell, so a command is the only trace of a read.
+ * What a Codex run searched and read, distinct and in first-use order. Codex reads files only
+ * through its shell, so its commands are the only trace. File searches (`rg`, `grep`, `find`, `ls`)
+ * are the `searches`, as the Claude harness reports Grep and Glob. `reads` are the files a command
+ * of the few exact forms in `readPaths` read and that exited 0: a file in the checkout (`cwd`) is
+ * named relative to it, one in `addDirs` (the run directory, which holds the patches) by its
+ * absolute path, and any other is left out. A command that is not clear counts nothing, so a missed
+ * read only makes the coverage pass run more.
  */
-export function codexTools(stdout: string): { reads: string[]; searches: string[] } {
+export function codexTools(
+  stdout: string,
+  where: { cwd: string; addDirs: readonly string[] },
+): { reads: string[]; searches: string[] } {
   const reads = new Set<string>()
   const searches = new Set<string>()
-  for (const { command } of codexCommands(jsonEvents(stdout))) {
+  for (const { command, exitCode } of codexCommands(jsonEvents(stdout))) {
     const inner = unwrapped(command)
     const [first = ''] = inner.split(/\s+/u)
-    ;(SEARCHERS.has(first) ? searches : reads).add(inner)
+    if (SEARCHERS.has(first)) searches.add(inner)
+    else if (exitCode === 0) {
+      for (const path of readPaths(inner, where)) reads.add(path)
+    }
   }
   return { reads: [...reads], searches: [...searches] }
 }

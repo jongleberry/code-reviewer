@@ -22,6 +22,7 @@ const AUTH = /\b(not logged in|unauthorized|401|invalid api key)\b/iu
  */
 export const harness: Harness = {
   name: 'codex',
+  recordsReads: true,
   assertCan: assertCodexCan,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
     assertCodexCan(request)
@@ -40,7 +41,13 @@ export const harness: Harness = {
       const usage = codexUsage(stdout, request.model)
       const answer = readCodexAnswer(stdout, last, request.label, usage)
       const structured = dropOptionalNulls(answer, request.schema)
-      const tools = request.transcript === true ? codexTools(stdout) : { reads: [], searches: [] }
+      const tools =
+        request.transcript === true
+          ? codexTools(stdout, {
+              cwd: request.cwd ?? process.cwd(),
+              addDirs: request.addDirs ?? [],
+            })
+          : { reads: [], searches: [] }
       return { structured, skills: [], ...tools, usage, reportedUsage: usage }
     } finally {
       rmSync(dir, { recursive: true, force: true })

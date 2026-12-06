@@ -9,6 +9,7 @@ const BINARY = 'claude'
 /** Claude Code, run headless with `claude -p`. */
 export const harness: Harness = {
   name: 'claude',
+  recordsReads: true,
   takesSystem: true,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
     const options = {

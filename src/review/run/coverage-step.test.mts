@@ -174,10 +174,21 @@ describe('runCoverage', () => {
     expect(existsSync(join(out, 'reads.json'))).toBe(true)
   })
 
+  it('runs for Codex pillars, whose reads are recorded, and sends only the unopened files', async () => {
+    const { input, seen } = setup({
+      results: [pillar(['src/s2.py'], 'codex'), pillar(['src/s3.py'], 'claude')],
+    })
+    const covered = await runCoverage(input)
+    expect(covered.report).toMatchObject({ ran: true, failed: [] })
+    expect(covered.report.covered).not.toContain('src/s2.py')
+    expect(covered.report.covered).not.toContain('src/s3.py')
+    expect(seen.length).toBeGreaterThan(0)
+  })
+
   it('does not run when a pillar ran on a harness that records no reads', async () => {
-    const { input, seen } = setup({ results: [pillar([], 'codex')] })
+    const { input, seen } = setup({ results: [pillar([], 'grok')] })
     const covered = await runCoverage(input)
     expect(seen).toEqual([])
-    expect(covered.report.reason).toContain('rules pillar ran on codex')
+    expect(covered.report.reason).toContain('rules pillar ran on grok')
   })
 })

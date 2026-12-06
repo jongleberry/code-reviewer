@@ -98,10 +98,17 @@ describe('pillarReads', () => {
     ])
   })
 
+  it('marks Codex as recording reads, like Claude', () => {
+    const entries = pillarReads([pillar('rules', ['src/s1.py'], 'codex')], files, tree)
+    expect(entries).toEqual([
+      { pillar: 'rules', harness: 'codex', recorded: true, opened: ['src/s1.py'] },
+    ])
+  })
+
   it('marks a harness that records no reads, and leaves out a pillar that never answered', () => {
     const failed = { ...pillar('design', undefined), error: 'boom' }
-    const entries = pillarReads([pillar('rules', [], 'codex'), failed], files, tree)
-    expect(entries).toEqual([{ pillar: 'rules', harness: 'codex', recorded: false, opened: [] }])
+    const entries = pillarReads([pillar('rules', [], 'grok'), failed], files, tree)
+    expect(entries).toEqual([{ pillar: 'rules', harness: 'grok', recorded: false, opened: [] }])
   })
 })
 

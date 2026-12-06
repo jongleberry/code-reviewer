@@ -1,0 +1,18 @@
+{"type":"thread.started","thread_id":"00000000-0000-0000-0000-000000000000"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc \"cat /work/run/review-context.md\"","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc \"cat /work/run/review-context.md\"","aggregated_output":"context","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc \"sed -n '1,40p' src/app.ts\"","aggregated_output":"line","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"/bin/bash -lc \"nl -ba src/lib/util.ts\"","aggregated_output":"     1\tline","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_3","type":"command_execution","command":"/bin/bash -lc \"cat src/a.ts src/b.ts\"","aggregated_output":"lines","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_4","type":"command_execution","command":"/bin/bash -lc \"head -20 /work/tree/src/head.ts\"","aggregated_output":"line","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_5","type":"command_execution","command":"/bin/bash -lc \"tail -n 5 src/tail.ts\"","aggregated_output":"line","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_6","type":"command_execution","command":"/bin/bash -lc \"cat src/missing.ts\"","aggregated_output":"cat: src/missing.ts: No such file or directory","exit_code":1,"status":"failed"}}
+{"type":"item.completed","item":{"id":"item_7","type":"command_execution","command":"/bin/bash -lc \"cat /etc/hostname\"","aggregated_output":"host","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_8","type":"command_execution","command":"/bin/bash -lc \"cat ../outside.ts\"","aggregated_output":"line","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_9","type":"command_execution","command":"/bin/bash -lc \"rg -n handler src/search.ts\"","aggregated_output":"src/search.ts:3:handler","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_10","type":"command_execution","command":"/bin/bash -lc \"cat src/piped.ts | head -5\"","aggregated_output":"line","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_11","type":"command_execution","command":"/bin/bash -lc \"cat src/*.ts\"","aggregated_output":"lines","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_12","type":"command_execution","command":"/bin/bash -lc \"git show HEAD:src/shown.ts\"","aggregated_output":"line","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_13","type":"agent_message","text":"{\"answer\":4}"}}
+{"type":"turn.completed","usage":{"input_tokens":1200,"cached_input_tokens":800,"cache_write_input_tokens":50,"output_tokens":30,"reasoning_output_tokens":20}}
