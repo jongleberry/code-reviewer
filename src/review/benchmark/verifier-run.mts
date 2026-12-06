@@ -14,9 +14,14 @@ import type { VerifierRun } from './verifier-input.mts'
 import { withExtraPillars } from '../run/extra-pillar-schema.mts'
 import { withAnswers, type AnswerRules } from '../run/answers-prompt.mts'
 import type { Answerable } from '../context/answerable.mts'
-import { gradeAnswers, notesOf, type AnswerGrade } from './verifier-answers.mts'
-import { gradeFollowUp, type FollowUpGrade } from './followup-grade.mts'
-import { droppedReasons } from '../run/verify-dropped.mts'
+import { notesOf, type AnswerGrade } from './verifier-answers.mts'
+import type { FollowUpGrade } from './followup-grade.mts'
+import { gradeCall } from './verifier-call-grade.mts'
+import {
+  withFollowUps,
+  type FollowUpQuestion,
+  type FollowUpState,
+} from '../run/follow-up-prompt.mts'
 import { withFixedThreads, type FollowUpCase } from './followup-case.mts'
 import { followUpBodyInputs } from './followup-prompt.mts'
 
@@ -74,6 +79,7 @@ export function verifierRequest(
   followUp?: FollowUpCase,
   /** Pillar names beyond the built-in ones that the findings carry; the guard step's, when planted. */
   extraPillars: readonly string[] = [],
+  offerRound = false,
 ): HarnessRun {
   return {
     prompt,
@@ -81,7 +87,10 @@ export function verifierRequest(
     model,
     maxTurns,
     schema: withFixedThreads(
-      withAnswers(withExtraPillars(VERIFIER_OUTPUT_SCHEMA, extraPillars), answerable),
+      withFollowUps(
+        withAnswers(withExtraPillars(VERIFIER_OUTPUT_SCHEMA, extraPillars), answerable),
+        offerRound,
+      ),
       followUp,
     ),
     can: skills ? SKILL_READER : READ_ONLY,
@@ -132,11 +141,13 @@ export async function runVerifier(
   exec: Exec,
   /** The installed rule skills an answer may cite; read only for a case that lists notes. */
   answerRules?: AnswerRules,
+  rounds?: FollowUpState,
 ): Promise<{
   output: VerifierOutput
   usage: Usage
   answers?: AnswerGrade
   followUp?: FollowUpGrade
+  followUps?: FollowUpQuestion[]
 }> {
   const rules = hasRulesIndex(dir)
   const notes = notesOf(item)
@@ -149,21 +160,21 @@ export async function runVerifier(
     docs,
     notes,
     item.followUp,
+    rounds,
+  )
+  const request = verifierRequest(
+    prompt,
+    run.model,
+    run.maxTurns,
+    rules,
+    run.settings,
+    notes,
+    item.followUp,
+    findings.some((finding) => finding.pillar === GUARD_PILLAR) ? [GUARD_PILLAR] : [],
+    rounds?.open === true,
   )
   const { structured, usage, skills } = await runFixedModel(
-    {
-      ...verifierRequest(
-        prompt,
-        run.model,
-        run.maxTurns,
-        rules,
-        run.settings,
-        notes,
-        item.followUp,
-        findings.some((finding) => finding.pillar === GUARD_PILLAR) ? [GUARD_PILLAR] : [],
-      ),
-      cwd: dir,
-    },
+    { ...request, cwd: dir },
     exec,
     ...(run.harness === undefined
       ? []
@@ -176,23 +187,13 @@ export async function runVerifier(
   )
   const input = [...findings, ...followUpBodyInputs(item.followUp)]
   const output = validateVerifierOutput(structured, input.length)
-  const followed =
-    item.followUp === undefined
-      ? {}
-      : {
-          followUp: gradeFollowUp(
-            item.followUp,
-            (structured as { fixedThreadIds?: unknown }).fixedThreadIds,
-            {
-              first: findings.length,
-              sources: output.sources,
-              dropped: droppedReasons((structured as { dropped?: unknown }).dropped, input.length),
-            },
-          ),
-        }
-  if (item.answerable === undefined) return { output, usage, ...followed }
-  const none = { texts: new Map<string, string>(), selected: [] }
-  const raw = (structured as { answers?: unknown }).answers
-  const graded = gradeAnswers(item.answerable, raw, answerRules ?? none, skills)
-  return { output, usage, answers: graded, ...followed }
+  return {
+    output,
+    usage,
+    ...gradeCall(item, structured, { first: findings.length, input: input.length }, output, {
+      skills,
+      answerRules,
+      rounds,
+    }),
+  }
 }

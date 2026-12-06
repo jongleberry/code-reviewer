@@ -1,3 +1,5 @@
+import type { RoundsGrade } from './follow-up-rounds-grade.mts'
+import { roundsChecksRun, verifierArm } from './follow-up-rounds-record.mts'
 import type { VerdictGrade } from './expected-verdict.mts'
 import type { RunRow } from './results-record.mts'
 import { join } from 'node:path'
@@ -14,6 +16,10 @@ export type VerifierRow = {
   /** What the saved result records of its run; absent in a result saved before they were recorded. */
   model: string | undefined
   noRules: boolean | undefined
+  /** The follow-up rounds check of a case that declares one. */
+  roundsGrade?: RoundsGrade | undefined
+  /** The follow-up rounds the saved result was offered; absent when it had none. */
+  followUpRounds?: number | undefined
 }
 
 /** Expected problems the output raises, or 1 of 1 for a case with none and no output finding. */
@@ -61,7 +67,12 @@ export async function recordVerifierRun(
     deps.log(run)
     return
   }
-  const { model, arm } = run
+  const { model } = run
+  const arm = verifierArm(run.arm, rows)
+  if (arm === undefined) {
+    deps.log('record: skipped verifier, the saved results mix follow-up rounds')
+    return
+  }
   const reason = experimentReason(
     { harness: rows.find((row) => row.harness !== undefined)?.harness },
     model,
@@ -81,6 +92,7 @@ export async function recordVerifierRun(
         judge: options.judge,
         rows: rows.map((row) => ({ caseId: row.score.id, ...verifierCounts(row) })),
       },
+      ...roundsChecksRun(rows, { out: options.out, model, judge: options.judge }),
     ],
     deps,
   )

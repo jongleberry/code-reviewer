@@ -318,6 +318,8 @@ a round of questions the verifier sends to fresh subagents inside one full revie
   second call is the verifier step: if it fails, the review fails as a verifier failure does.
 - **Scope.** Full reviews only; light, carry and reply-only reviews make the one verifier call they always did. The subagents
   and the extra verifier calls count toward `limits.maxCostUsd`: a ceiling stop during a round stops the review whole.
+- **Benchmark.** `bench-verifier --follow-up-rounds N` runs this loop (the code in `follow-up-rounds.mts`, shared with
+  `verifyWithFollowUps`) on a benchmark case; see [Follow-up rounds](benchmarks.md#follow-up-rounds).
 - **Report.** `report.json` has `followUps` (`limit`, `rounds` run, each question with its round, paths, whether it was answered
   and its cost, and the subagents' `costUsd` and `usage`) and `report.md` a "Follow-up rounds" section. The subagents' cost is
   in the total and in a `follow-ups` row of the tokens table; the extra verifier calls are in the verifier's cost.

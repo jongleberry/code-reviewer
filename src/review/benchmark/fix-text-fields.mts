@@ -1,4 +1,5 @@
 import type { Finding } from '../finding.mts'
+import { parseRoundsCheck, type RoundsCheck } from './follow-up-rounds-check.mts'
 import { parseExpectedVerdict, type ExpectedVerdictField } from './expected-verdict.mts'
 import { parseExpectedSummary, type ExpectedSummary } from './expected-summary.mts'
 import {
@@ -22,6 +23,8 @@ export type FixTextFields = ExpectedVerdictField & {
   requiredFixText?: string[]
   /** What the summary, flags and questions must and must not claim. */
   expectedSummary?: ExpectedSummary
+  /** What `bench-verifier --follow-up-rounds` grades: whether the verifier asks, about which paths, and the planted finding's fate. */
+  roundsCheck?: RoundsCheck
 }
 
 export function parseFixTextFields(raw: Record<string, unknown>, where: string): FixTextFields {
@@ -31,6 +34,7 @@ export function parseFixTextFields(raw: Record<string, unknown>, where: string):
     ...(forbiddenFixText === undefined ? {} : { forbiddenFixText }),
     ...(requiredFixText === undefined ? {} : { requiredFixText }),
     ...parseExpectedSummary(raw.expectedSummary, where),
+    ...parseRoundsCheck(raw.roundsCheck, where),
     ...parseExpectedVerdict(raw.expectedVerdict, where),
   }
 }

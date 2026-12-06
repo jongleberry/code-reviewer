@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "get() throws a TypeError on every cache miss",
+      "path": "src/cache.mts",
+      "line": 8,
+      "side": "RIGHT",
+      "body": "`entries.get(key)` returns `undefined` for a key that is not cached, and the next line reads `hit.expires` without checking `hit`. The first `get` of any key throws `TypeError: Cannot read properties of undefined`, so nothing is ever loaded or cached.",
+      "fix": "Check `hit !== undefined &&` before reading `hit.expires`."
+    }
+  ]
+}

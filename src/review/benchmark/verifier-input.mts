@@ -89,6 +89,8 @@ export type VerifierRun = {
   harness?: string
   /** Lets a non-Claude harness read outside the checkout, as its adapter requires. */
   readsOutsideCheckout?: boolean
+  /** The follow-up rounds offered to the verifier; set only above 0, so an arm without them keeps its resume key. */
+  followUpRounds?: number
 }
 
 /** Identifies everything a verifier output depends on, including the staged rules' digest. */

@@ -2,6 +2,36 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (bench support for the verifier's follow-up rounds, no model run): `--follow-up-rounds`, `roundsCheck`, `rounds.json`
+
+Part of #334 and #234. No benchmark or model call ran for this entry, and `results.json` was not written.
+
+- **What changed.** `bench-verifier --follow-up-rounds N` (0 to 3, default 0) runs the live follow-up loop: the verifier is
+  offered `followUps` as a live review offers them, each question is answered by the real `ask` (a fresh Sonnet subagent with
+  `follow-up.md`) in the case's snapshot, and the verifier is called again with the real `## Follow-ups` block. The loop is
+  `runFollowUpRounds` (`src/review/run/follow-up-rounds.mts`), extracted from `verifyWithFollowUps` so the live step and the
+  bench share it; the bench's verifier call is still `runVerifier` (the benchmark prompt and schema), not `runReviewVerifier`.
+  The flag is not `--rounds`, which re-runs the pillar agent in `bench`, and not `--harness`-compatible above 0 (the
+  subagents run on Claude). A case field `roundsCheck` (`{ asks, paths?, outcome? }`) is graded by code, with no judge, and
+  saved as `roundsGrade`: whether the first call asked, whether its questions named each expected path, and whether the
+  planted finding (the first planted finding) was kept or dropped. `bench-verifier` reports them apart from recall. With
+  `--record`, an arm that was offered rounds files under `no-rules-follow-up-rounds:N` (or `with-skills-...`) on the verifier
+  step, and the checks under the step `follow-up-rounds`, arm `follow-up-rounds:N`.
+- **New cases** (`rounds.json`, fixtures and `planted-findings/raw/correctness/<id>.json`): `followup-round-confirms`,
+  `followup-round-refutes` (the same diff and planted finding; only the untouched `src/store.mts` differs) and
+  `followup-round-fullevidence`.
+- **Not comparable.** No existing row: the default is 0 rounds, and then the verifier prompt and schema are what they were
+  (a unit test compares the flag omitted, the flag at 0 and the unchanged schema). `VerifierRun` hashes the rounds only above 0,
+  so no saved output of an earlier run is invalidated. Live review behaviour is unchanged: `verifyWithFollowUps` runs the same
+  loop through the extracted function, and its tests pass unedited.
+- **What the verifier sees.** In a bench case the verifier runs in the snapshot with read-only tools, so it can open any file,
+  including the untouched ones. `asks: true` therefore measures whether it delegates a read it could do itself, not whether it
+  cannot. The fixtures make the read multi-file: the answer to "does `invalidate` evict `entries`" is three files away.
+- **Known differences from a live review.** The follow-up subagent's prompt lists the run files of a live review; in a
+  snapshot it points at `.review/` (`files.md`, `diff/`, `pr.md`), so two of the listed paths (`diff/INDEX.md`, `context.md`)
+  may not exist. The subagents run on the default `followUp` step model (Sonnet), whatever `--model` is.
+- **Not measured.** All three cases, both arms. The first pilot is one attempt per case, `--model sonnet --judge opus`.
+
 ## 2026-12-06 (how results are scored and recorded, no model run): other-harness skill telemetry, header model, approval start, replies record
 
 Part of #367, #370 and #371. No benchmark or model call ran for this entry, and `results.json` was not written.

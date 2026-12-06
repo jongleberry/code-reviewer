@@ -473,6 +473,25 @@ A case with a `congruence` expectation needs no pillar result: no pillar raises 
 the verifier gets an empty list of findings and is graded on what it raises itself. Any other
 case without a pillar result is skipped.
 
+### Follow-up rounds
+
+`--follow-up-rounds N` (0 to 3, default 0; not `--rounds`, which re-runs the pillar agent in `bench`, and not with a non-Claude
+`--harness`) offers the verifier the [follow-up rounds](review.md#follow-up-rounds-from-the-verifier) of a live review. Above 0,
+`bench-verifier` runs `runFollowUpRounds`, the loop `verifyWithFollowUps` runs: the schema also allows `followUps`, the real `ask`
+answers each question in a fresh Sonnet subagent that reads the case's snapshot (`follow-up.md` from `--prompts`), and the verifier
+is called again with the real `## Follow-ups` block. The verifier call itself is the benchmark's (the benchmark prompt and schema),
+not the live review's. At 0 nothing differs from a run without the flag. The raw result keeps the questions and answers as `rounds`.
+
+A case's `roundsCheck` (`{ "asks": true, "paths": ["src/a.mts"], "outcome": "kept" }`; `paths` only with `asks: true`) is graded by
+code, with no judge: `asks` against whether the first call asked any question, `paths` against the paths those questions named,
+and `outcome` against whether an output finding cites the planted finding (the first planted finding) in `sources` (`kept`) or
+none does (`dropped`). The result is saved as `roundsGrade` and reported apart from recall: "Asked as expected", "Expected paths
+asked", "Planted finding outcome as expected" and "Rounds checks passed". The control arm (`--follow-up-rounds 0`) grades only the
+outcome. `rounds.json` holds three synthetic cases (a confirming, a refuting and a no-question case); the verifier can read the
+whole snapshot, so a case measures whether it delegates a multi-file read. `--record` files an arm that was offered rounds under
+`<arm>-follow-up-rounds:N` on the verifier step, so it never replaces the ordinary row, and the checks under the step
+`follow-up-rounds`, arm `follow-up-rounds:N`.
+
 Every snapshot is searched for [documentation that mentions what
 changed](pull-request-context.md#documentation-the-change-may-leave-stale), as a review run is.
 Matching lines are written to `.review/docs.md` and added to the verifier prompt.

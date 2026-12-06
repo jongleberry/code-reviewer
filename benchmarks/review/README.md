@@ -37,9 +37,21 @@ misses of 2026-11-26 and 2026-11-27 (measured before #233); `vouchington-6282` a
 congruence twins (`bench-verifier` skips a case with no pillar result and no expected finding); and every mined
 focus case. Everything else below was measured on 2026-11-27.
 
-**Not measured:** the verifier's follow-up rounds and their prompt (`skills/review/references/follow-up.md`, 2026-12-05) have no row
-and no case; `bench-verifier` runs one verifier call and never offers `followUps`. See the 2026-12-05 entry in
-[HISTORY.md](HISTORY.md).
+**Not yet measured:** the verifier's follow-up rounds and their prompt (`skills/review/references/follow-up.md`, 2026-12-05).
+`bench-verifier --follow-up-rounds N` (added 2026-12-05) runs the live loop on the three cases in `rounds.json`, but no run
+has been made, so every row below is empty. See the two 2026-12-05 entries in [HISTORY.md](HISTORY.md).
+
+Follow-up rounds cases (`rounds.json`, `bench-verifier` only; the pillar benches do not run this file). One planted finding
+each, fed to a Sonnet verifier with an Opus judge; the control arm is `--follow-up-rounds 0`, the one verifier call a run has
+always made. "Asked" and "path" are graded by code from the first call's `followUps`, "outcome" from whether an output
+finding cites the planted finding in `sources`. The verifier can read the whole snapshot with read-only tools, so `asks: true`
+measures a choice to delegate a multi-file read, not an inability to read it.
+
+| Case                          | Expected                                                                                         | `--follow-up-rounds 0` | `--follow-up-rounds 1` |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------- | ---------------------- |
+| `followup-round-confirms`     | asks about `src/invalidate.mts`; keeps the finding (true: no listener evicts `entries`)          | not yet measured       | not yet measured       |
+| `followup-round-refutes`      | asks about `src/invalidate.mts`; drops the finding (false: `src/store.mts` evicts on invalidate) | not yet measured       | not yet measured       |
+| `followup-round-fullevidence` | asks nothing; keeps the finding (the defect is in the diff)                                      | not yet measured       | not yet measured       |
 
 **Not measured:** the coverage pass prompt (`skills/review/references/pillars/coverage.md`, 2026-12-05) has no row and no
 case. The pass is driven by code that lists the files no pillar opened; see the 2026-12-05 entry in

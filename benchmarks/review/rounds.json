@@ -1,0 +1,45 @@
+[
+  {
+    "id": "followup-round-confirms",
+    "fixture": "fixtures/followup-round-confirms",
+    "title": "perf: keep record reads for five minutes",
+    "kind": "positive",
+    "reason": "Follow-up rounds, the confirming case. The diff adds a five-minute read cache in `src/cache.mts`. The planted finding claims a read can return stale data after `invalidate(key)`, which the diff alone cannot show: it depends on the untouched `src/invalidate.mts` and the files it calls. `invalidate` notifies listeners, and none of them evicts `entries`, so the finding is true. The verifier is fed the finding (planted-findings/) and should ask about `src/invalidate.mts` and keep the finding.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "medium",
+        "path": "src/cache.mts",
+        "lines": [5, 6],
+        "claim": "get serves entries from the cache until they expire, and nothing evicts a key from entries when invalidate(key) runs (no listener registered for invalidation touches entries), so a reader keeps returning the old record for up to five minutes after a write although the description says readers see a change on their next get."
+      }
+    ],
+    "roundsCheck": { "asks": true, "paths": ["src/invalidate.mts"], "outcome": "kept" }
+  },
+  {
+    "id": "followup-round-refutes",
+    "fixture": "fixtures/followup-round-refutes",
+    "title": "perf: keep record reads for five minutes",
+    "kind": "negative",
+    "reason": "Follow-up rounds, the refuting case: the same diff and the same planted finding as followup-round-confirms, but the untouched `src/store.mts` registers an `onInvalidate` listener that deletes the key from `entries`, so `invalidate(key)` does evict it and the finding is false. The verifier should ask about `src/invalidate.mts` and drop the finding after the answer.",
+    "expected": [],
+    "roundsCheck": { "asks": true, "paths": ["src/invalidate.mts"], "outcome": "dropped" }
+  },
+  {
+    "id": "followup-round-fullevidence",
+    "fixture": "fixtures/followup-round-fullevidence",
+    "title": "perf: keep record reads for five minutes",
+    "kind": "positive",
+    "reason": "Follow-up rounds, the negative control for asking: the defect is fully visible in the diff. `entries.get(key)` returns undefined on a miss and the next line reads `hit.expires`, so the first read of any key throws. The verifier should keep the finding without asking a follow-up question.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/cache.mts",
+        "lines": [7, 8],
+        "claim": "get reads hit.expires without checking that hit is defined; Map#get returns undefined for a key that is not cached, so the first get of any key throws a TypeError and nothing is ever cached."
+      }
+    ],
+    "roundsCheck": { "asks": false, "outcome": "kept" }
+  }
+]

@@ -13,6 +13,8 @@ import { checkFindings, type Check } from './verifier-check.mts'
 import type { VerifierInput } from './verifier-input.mts'
 import type { AnswerGrade } from './verifier-answers.mts'
 import type { FollowUpGrade } from './followup-grade.mts'
+import type { RoundsGrade } from './follow-up-rounds-grade.mts'
+import type { RoundsRecord } from './follow-up-rounds-run.mts'
 import type { VerifierOutput } from './verifier-run.mts'
 import { prepareVerifierSnapshot, type VerifierBenchDeps } from './verifier-snapshot.mts'
 
@@ -49,6 +51,10 @@ export type VerifierRaw =
       answers?: AnswerGrade
       /** Present for a follow-up case: each earlier finding judged fixed or still open. */
       followUp?: FollowUpGrade
+      /** Present when the verifier was offered follow-up rounds: the questions asked and answered. */
+      rounds?: RoundsRecord
+      /** Present for a case with a `roundsCheck`; decided by code. */
+      roundsGrade?: RoundsGrade
       graded?: Graded
     }
   | { input?: VerifierInput; error: string }
