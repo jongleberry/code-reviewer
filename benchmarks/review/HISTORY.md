@@ -21,13 +21,15 @@ Issue #334. No paid benchmark ran: this entry wires `--record` into `bench-focus
   Plugins installed now, as `claude plugin list --json` resolves them: `no-mistakes-rules` 0.109.130 and `ratchet-workflows`,
   `ratchet-github`, `ratchet-backend`, `ratchet-code` from the `ratchet-stack` marketplace build `41c1aa59509d`. The 2026-11-27 run
   read `no-mistakes-rules` 0.109.123 and build `960fb7a540e9` (`867832904876` after 08:00Z, identical skill files). Result: rules
-  9 present, 3 cut, 1 missing before and after the change below; history checks 5 of 5. No `expectedRules` text was reworded, moved or
-  removed by the plugin update. The one missing rule, `lock-scope-ancestor-locks` (`ratchet-backend:postgres-locking`), was the
+  before the tag change below 9 present, 3 cut, 1 missing (`lock-scope-ancestor-locks` missing), after it 9 present, 4 cut, 0 missing
+  (that rule is now found but cut by the excerpt budget); history checks 5 of 5. No `expectedRules` text was reworded, moved or
+  removed by the plugin update. The missing rule, `lock-scope-ancestor-locks` (`ratchet-backend:postgres-locking`), was the
   known tag that ran past a line wrap ("... to serialize" / "writers"); it is now "never lock a read set or a parent row to
-  serialize", a substring of the installed line, and `bench-context` reports 9 present, 4 cut, 0 missing. The cut rules
-  (`lock-scope-ancestor-locks`, `lock-scope-race-response`, `rules-skills-sweep-until-empty` for `bounded-iteration`,
-  `rules-content-only-metrics-on-tx-client`) are in the installed skills and fall beyond the excerpt budget; they were cut on
-  2026-11-27 too. Case count changed since then (36 tagged cases here), so the skill status counts are not comparable with that entry.
+  serialize", a substring of the installed line. The four cut rules (`lock-scope-ancestor-locks`, `lock-scope-race-response`,
+  `rules-skills-sweep-until-empty` for `bounded-iteration`, `rules-content-only-metrics-on-tx-client`) are in the installed
+  skills and fall beyond the excerpt budget. The 2026-11-27 entry names only `lock-scope-race-response` as cut (and
+  `lock-scope-ancestor-locks` as missing); which rules the other cuts were then was not checked.
+  Case count changed since then (36 tagged cases here), so the skill status counts are not comparable with that entry.
 - **Labels.** Every `expectedSkills` and `unwantedSkills` name still exists. Descriptions that changed since the 2026-11-27 build:
   `postgres-node-performance-tuning` (adds views and materialized views), `postgres-schema-design` (adds triggers, counters, leases,
   cursors and history tables), `git-commit-checklist` (adds a failing `.lock` file), `testing-rules` (adds test runner config such as a
