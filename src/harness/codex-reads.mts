@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { isAbsolute, relative, resolve } from 'node:path'
+import { lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 const SHELL_SYNTAX = /[|&;<>$`(){}[\]*?\\!~#\n\r]/u
 const WORD = /\s*(?:'([^']*)'|"([^"]*)"|([^\s'"]+))(?=\s|$)/uy
@@ -8,6 +8,8 @@ const COUNT = /^\d+$/u
 const NUMBERED = /^\s*\d+\t/u
 /** Output at least this long may be a truncated start of the expected text; a shorter one must equal it. */
 const PREFIX_MIN = 256
+/** A file larger than this is not read (1 MiB, far above any output Codex keeps), so a huge file cannot stall the reviewer. */
+const MAX_BYTES = 1024 * 1024
 
 /** The words of a command made only of plain and quoted words; undefined when it uses any other shell syntax. */
 function words(command: string): string[] | undefined {
@@ -79,20 +81,30 @@ function placed(
   file: string,
   cwd: string,
   addDirs: readonly string[],
-): { absolute: string; name: string } | undefined {
+): { absolute: string; name: string; root: string } | undefined {
   const absolute = resolve(cwd, file)
   const inside = (dir: string) => {
     const path = relative(dir, absolute)
     return path !== '' && !path.startsWith('..') && !isAbsolute(path)
   }
-  if (inside(cwd)) return { absolute, name: relative(cwd, absolute) }
-  return addDirs.some(inside) ? { absolute, name: absolute } : undefined
+  if (inside(cwd)) return { absolute, name: relative(cwd, absolute), root: cwd }
+  const root = addDirs.find(inside)
+  return root === undefined ? undefined : { absolute, name: absolute, root }
 }
 
 const linesOf = (text: string): string[] => text.replace(/\n$/u, '').split('\n')
 
-function content(path: string): string[] | undefined {
+/**
+ * The lines of a regular file under `root`, undefined for anything else. The checkout is untrusted,
+ * so a symlink (the file, or a directory on its way, that leads elsewhere), a FIFO or device, and a
+ * file over `MAX_BYTES` are refused before any byte is read.
+ */
+function content(path: string, root: string): string[] | undefined {
   try {
+    const info = lstatSync(path)
+    if (!info.isFile() || info.size > MAX_BYTES) return undefined
+    const real = join(realpathSync(root), relative(root, dirname(path)))
+    if (realpathSync(dirname(path)) !== real) return undefined
     return linesOf(readFileSync(path, 'utf8'))
   } catch {
     return undefined
@@ -122,7 +134,9 @@ export function readPaths(
   const read = parse(command)
   if (read === undefined) return []
   const paths = read.files.map((file) => placed(file, where.cwd, where.addDirs))
-  const texts = paths.map((path) => (path === undefined ? undefined : content(path.absolute)))
+  const texts = paths.map((path) =>
+    path === undefined ? undefined : content(path.absolute, path.root),
+  )
   if (texts.some((text) => text === undefined)) return []
   const expected = read.view(texts.flatMap((text) => text as string[])).join('\n')
   const printed = linesOf(output)

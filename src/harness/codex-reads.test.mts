@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -28,6 +29,13 @@ beforeAll(() => {
   writeFileSync(join(tree, 'src', 'blank.ts'), 'one\n\nthree\n')
   writeFileSync(join(run, 'context.md'), text('context', 3))
   writeFileSync(join(root, 'outside.ts'), text('outside', 3))
+  mkdirSync(join(root, 'elsewhere'))
+  writeFileSync(join(root, 'elsewhere', 'a.ts'), text('elsewhere', 3))
+  symlinkSync(join(root, 'outside.ts'), join(tree, 'src', 'link-out.ts'))
+  symlinkSync(join(tree, 'src', 'a.ts'), join(tree, 'src', 'link-in.ts'))
+  symlinkSync(join(root, 'elsewhere'), join(tree, 'linkdir'))
+  writeFileSync(join(tree, 'src', 'huge.ts'), 'x'.repeat(2 * 1024 * 1024))
+  execFileSync('mkfifo', [join(tree, 'src', 'pipe.ts')])
   where = { cwd: tree, addDirs: [run] }
 })
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -121,6 +129,14 @@ describe('codex reads from command output', () => {
   it('counts nothing for a bracket glob even when the output matches one file', () => {
     expect(reads('cat src/[a].ts', text('a', 8))).toStrictEqual([])
     expect(reads('cat src/[ab].ts', 'x\n')).toStrictEqual([])
+  })
+
+  it('counts nothing for a symlink, a file behind a symlinked directory, a huge file or a FIFO', () => {
+    expect(reads('cat src/link-out.ts', text('outside', 3))).toStrictEqual([])
+    expect(reads('cat src/link-in.ts', text('a', 8))).toStrictEqual([])
+    expect(reads('cat linkdir/a.ts', text('elsewhere', 3))).toStrictEqual([])
+    expect(reads('cat src/huge.ts', 'x'.repeat(1000))).toStrictEqual([])
+    expect(reads('cat src/pipe.ts', 'x')).toStrictEqual([])
   })
 
   it('counts a search as a search and no read', () => {
