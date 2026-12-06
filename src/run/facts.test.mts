@@ -27,11 +27,22 @@ describe('runFacts', () => {
       questions: 0,
       reviewId: expect.any(String),
       flags: [],
+      friction: [],
       partial: [],
       truncated: [],
       author: 'octocat',
       tokens: { input: 150, output: 30 },
     })
+  })
+
+  it('reads the friction the report kept and drops a bad row', () => {
+    const friction = [
+      { step: 'verifier', kind: 'tool-denied', what: 'Read of rules/INDEX.md was denied.' },
+      { step: '', kind: 'other', what: 'no step' },
+    ]
+    expect(facts({ report: { friction } }).friction).toEqual([
+      { step: 'verifier', kind: 'tool-denied', what: 'Read of rules/INDEX.md was denied.' },
+    ])
   })
 
   it('has no review id for a review that kept none', () => {

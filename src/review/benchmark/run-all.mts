@@ -128,7 +128,7 @@ export async function runAll(
         ...(settings === undefined ? {} : { settings }),
       }
       const runOne = (call: typeof run) => runPillar(item, dir, call, deps.exec)
-      const { findings, skills, reads, searches, usage } =
+      const { findings, friction, skills, reads, searches, usage } =
         pillar === COVERAGE_PILLAR
           ? // The coverage step's prompt is the file's text and the files of each group the case hands it, as the live step builds it.
             await runCoverageGroups(
@@ -142,6 +142,7 @@ export async function runAll(
         skills,
         reads,
         searches,
+        ...(friction === undefined || friction.length === 0 ? {} : { friction }),
         skillTool: !options.noRules,
         ...(pillar === COVERAGE_PILLAR
           ? { patches: patchesOf((covering.get(item.id) as ReviewedFile[][]).flat()) }

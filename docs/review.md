@@ -447,8 +447,7 @@ line under "FYI — pre-existing, not part of this review", after the findings, 
 body collapsed under a "Why" summary (cut at 600 characters) so the author can see the reason, and
 shows at most five (the renderer drops the rest and prints "and N more"). One line after the items
 asks the author to decide on each: fix it here, or track it in an issue; none blocks the merge. The
-reviewer files no issue for it: the [`issues`](issues.md) setting files issues about the reviewer's
-own rules and harnesses, never about a gap in the reviewed repository, so the author tracks it. It is a flag on the finding, not a
+reviewer files no issue for it, so the author tracks it. It is a flag on the finding, not a
 second list, so it passes through the pillar, verifier and approval-check schemas unchanged.
 
 An approval that lists at least one non-pre-existing finding (not only FYI items) adds one line

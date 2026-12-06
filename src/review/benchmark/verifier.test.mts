@@ -7,7 +7,8 @@ import type { EvalCase, ExpectedFinding } from './cases.mts'
 import { judgeInputs } from './judge-all.mts'
 import { collectVerifierInput } from './verifier-input.mts'
 import { buildVerifierPrompt } from './verifier-prompt.mts'
-import { runVerifier, validateVerifierOutput, verifierRequest } from './verifier-run.mts'
+import { runVerifier, verifierRequest } from './verifier-run.mts'
+import { validateVerifierOutput } from './verifier-validate.mts'
 
 const expected = (overrides: Partial<ExpectedFinding>): ExpectedFinding => ({
   pillar: 'design',
@@ -191,6 +192,19 @@ describe('verifier run', () => {
       questions: [],
       sources: [[0, 1]],
     })
+  })
+
+  it('carries the friction the verifier reported, checked, and omits it when none', () => {
+    const friction = [
+      { kind: 'tool-denied', what: 'Read of rules/INDEX.md was denied.' },
+      { kind: 'bogus', what: ' ' },
+    ]
+    expect(parse(out({ summary: 's', findings: [], friction }), 0).friction).toEqual([
+      { kind: 'tool-denied', what: 'Read of rules/INDEX.md was denied.' },
+    ])
+    expect(parse(out({ summary: 's', findings: [], friction: [] }), 0)).not.toHaveProperty(
+      'friction',
+    )
   })
 
   it('carries questions and fails on a malformed one rather than dropping it', () => {

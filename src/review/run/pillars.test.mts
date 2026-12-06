@@ -85,6 +85,28 @@ describe('runPillars', () => {
     expect(args[args.indexOf('--allowedTools') + 1]).toBe('Read,Grep,Glob,Agent,Skill')
   })
 
+  it('keeps the friction a pillar reported, checked, and nothing for one that reported none', async () => {
+    const exec = vi.fn(async (_command: string, args: string[]) =>
+      JSON.stringify({
+        type: 'result',
+        structured_output: {
+          findings: [],
+          ...(args[1]?.includes('PILLAR rules')
+            ? { friction: [{ kind: 'rule-conflict', what: 'AGENTS.md and CLAUDE.md disagree.' }] }
+            : {}),
+        },
+      }),
+    )
+    const { out, input } = setup(exec)
+    const results = await runPillars(input)
+    expect(results[0]?.friction).toEqual([
+      { kind: 'rule-conflict', what: 'AGENTS.md and CLAUDE.md disagree.' },
+    ])
+    expect(results[1]).not.toHaveProperty('friction')
+    const saved = JSON.parse(readFileSync(join(out, 'pillars', 'rules.json'), 'utf8'))
+    expect(saved.friction).toHaveLength(1)
+  })
+
   it('saves the files each pillar opened and the searches it ran', async () => {
     const use = (id: string, name: string, input: object) =>
       JSON.stringify({

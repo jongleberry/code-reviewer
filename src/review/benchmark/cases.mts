@@ -8,6 +8,7 @@ import { parseExpectedRules, type ExpectedRule } from './expected-rules.mts'
 import { parseLines } from './expected-lines.mts'
 import { parseCoverageCase, type CoverageFields } from './coverage-case.mts'
 import { parseExpectedReads } from './reads-score.mts'
+import { parseExpectedFriction, type ExpectedFrictionField } from './expected-friction.mts'
 import { parseFixTextFields, type FixTextFields } from './fix-text-fields.mts'
 import { parseUnwantedSkills } from './unwanted-skills.mts'
 import type { ExpectedSkill } from './skills-score.mts'
@@ -30,6 +31,7 @@ export type ExpectedFinding = {
 
 type CaseBase = FocusFields &
   FixTextFields &
+  ExpectedFrictionField &
   CoverageFields & {
     id: string
     title: string
@@ -160,6 +162,7 @@ function evalCase(
     ...(expectedRules === undefined ? {} : { expectedRules }),
     ...(unwantedSkills === undefined ? {} : { unwantedSkills }),
     ...parseFixTextFields(raw, where),
+    ...parseExpectedFriction(raw.expectedFriction, where),
     ...parseSelectionTargets(raw.expectedTargets, raw.unwantedTargets, where, targetNames),
     ...parseAnswerable(raw.answerable, where),
     ...followUp,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { VERIFIER_OUTPUT_SCHEMA, validateVerifierOutput } from './benchmark/verifier-run.mts'
+import { VERIFIER_OUTPUT_SCHEMA } from './benchmark/verifier-run.mts'
+import { validateVerifierOutput } from './benchmark/verifier-validate.mts'
 import { ReviewError, parseReviewInput } from './finding.mts'
 import { actionOf, FLAG_ACTIONS, FLAG_DEFINITIONS, FLAG_KINDS, FLAGS_SCHEMA } from './flag.mts'
 import { REVIEW_VERIFIER_SCHEMA } from './run/verify-schema.mts'

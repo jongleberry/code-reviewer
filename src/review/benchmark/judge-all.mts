@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
 import type { Finding } from '../finding.mts'
+import type { Friction } from '../friction.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { pool } from '../run/pool.mts'
 import { benchPlugins } from './plugin-settings.mts'
@@ -29,6 +30,8 @@ export type RawResult =
       /** Distinct files the run read, relative to the snapshot when inside it, and its Grep and Glob searches; absent in older results and from a harness that reports none. */
       reads?: string[]
       searches?: string[]
+      /** What the run reported about the reviewer itself; absent when nothing, and in older results. */
+      friction?: Friction[]
       /** The coverage step's files and the snapshot patch it was told to read for each; a patch read counts as opening the file. */
       patches?: Record<string, string>
       /** False for a control run with no Skill tool; absent in older results. */

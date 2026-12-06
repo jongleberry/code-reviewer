@@ -118,6 +118,20 @@ describe('buildReport', () => {
     expect(flattenFindings(PILLARS)).toEqual([kept, noisy, unexplained])
   })
 
+  it('names the friction each step reported by step, and leaves it out when none did', () => {
+    const entry = { kind: 'tool-denied' as const, what: 'Read was denied.' }
+    const reported = buildReport({
+      ...INPUT,
+      pillars: [{ ...(PILLARS[0] as PillarResult), friction: [entry] }, ...PILLARS.slice(1)],
+      verifier: { model: 'opus', output: { ...OUTPUT, friction: [entry] } },
+    })
+    expect(reported.friction).toEqual([
+      { step: 'pillar:correctness', ...entry },
+      { step: 'verifier', ...entry },
+    ])
+    expect(data).not.toHaveProperty('friction')
+  })
+
   it('carries the verified findings, summaries, and the pull request link', () => {
     expect(data).toMatchObject({
       version: 1,

@@ -83,6 +83,7 @@ function merge(runs: readonly PillarResult[]): PillarResult {
     reads: union('reads'),
     searches: union('searches'),
     findings: answered.flatMap((run) => run.findings),
+    friction: answered.flatMap((run) => run.friction ?? []),
     usage: answered.reduce<Usage | null>((total, run) => addUsage(total, run.usage), null),
     failedAttempts: runs.flatMap((run) => run.failedAttempts),
   }

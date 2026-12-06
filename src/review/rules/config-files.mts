@@ -106,7 +106,6 @@ export const CONFIG_KEYS = new Set([
   'run',
   'models',
   'limits',
-  'issues',
   'answers',
   'coverage',
   'followUps',

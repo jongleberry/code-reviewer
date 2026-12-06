@@ -6,6 +6,7 @@ import { APPROVAL_CHECK } from '../review/skipped.mts'
 import { findingId } from '../review/run/evidence-run.mts'
 import { reportStack, type ReportStack } from '../review/run/stack-report.mts'
 import type { StackFile } from '../review/stack-file.mts'
+import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
 import { cost } from './cost.mts'
 import { dependenciesOf, flagOf, notesOf, stackView, type ExplainFlag } from './notes.mts'
 import { asNumber, asRecord, asString, readJson, type Json } from '../tracker/json.mts'
@@ -47,6 +48,8 @@ export type Explained = {
   questions: ExplainQuestion[]
   /** The flags that hold the review for a person; empty when none or not recorded. */
   flags: ExplainFlag[]
+  /** What the model steps reported about the reviewer itself; empty when none did. */
+  friction: FrictionRow[]
   /** The GitHub review event it was posted as, from the tracker; null when not known. */
   event: string | null
   /** Why that event is a COMMENT instead of the verdict's own event. */
@@ -170,6 +173,7 @@ export function loadRun(
     }),
     questions,
     flags: (Array.isArray(review.flags) ? review.flags : []).flatMap(flagOf),
+    friction: readFrictionRows(report.friction),
     event: null,
     downgraded: null,
     dependencies: dependenciesOf(review.dependencies),

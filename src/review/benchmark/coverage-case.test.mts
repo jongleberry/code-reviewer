@@ -129,6 +129,7 @@ describe('coverageGroups', () => {
 describe('runCoverageGroups', () => {
   const output = (name: string, cost: number): PillarOutput => ({
     findings: [{ severity: 'low', title: name, body: 'b', pillar: COVERAGE_PILLAR }],
+    friction: [],
     skills: ['s', name],
     reads: [name],
     searches: ['q'],

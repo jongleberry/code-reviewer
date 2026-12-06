@@ -21,7 +21,6 @@ code-reviewer tracker [--repo owner/name]... [--since ISO_DATE] [--state reviewe
 code-reviewer explain (--run DIR | --repo owner/name --pr N)
 code-reviewer outcomes (--repo owner/name... | --owner LOGIN) [--pr N] [--since DAYS] [--clones DIR]
 code-reviewer outcomes digest [--day YYYY-MM-DD] [--out DIR]
-code-reviewer issues [--dry-run] [--since DAYS]
 code-reviewer doctor [--repo owner/name | --owner LOGIN] [--clones DIR] [--offline]
 code-reviewer models --harness opencode [--free] [--model ID]... [--probes N] [--jobs N] [--out DIR]
 code-reviewer bench --cases cases.json --prompts DIR --out DIR [--pillar NAME]... [--case ID]... [--model NAME] [--harness NAME [--reads-outside-checkout]] [--shell PREFIX]... [--effort LEVEL] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--no-rules] [--select [--select-all-pillars]] [--baseline DIR] [--record FILE]
@@ -83,7 +82,6 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   outcomes reads GitHub (never writes) for each review the tracker shows as posted in the last --since days
   (default 30), and records what became of each finding in outcomes.jsonl beside the tracker. outcomes digest
   writes outcomes-DAY.md from those rows. See docs/outcomes.md.
-  issues files an issue for each outcomes proposal (a rule or pillar whose findings are mostly rejected or disputed) in the repository the machine config's issues key names for it. Off unless that key is set; nothing else runs it. --dry-run does everything but create. It prints one JSON line {filed, skipped, dryRun}. See docs/issues.md.
   Markers in earlier reviews count only from the reviewer's own identity: the gh viewer, or under
   App auth the App's <app-slug>[bot] from GET /app. If that lookup fails nothing is trusted, and
   reviews from every other author are read as ordinary notes, never as a prior review.

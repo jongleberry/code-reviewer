@@ -16,7 +16,6 @@ import type { CoverageConfig } from './coverage-parse.mts'
 import type { FollowUpsConfig } from './follow-ups-parse.mts'
 import type { UpgradesKey } from './upgrades-parse.mts'
 import type { RequestFocusConfig } from './request-focus-parse.mts'
-import type { IssuesConfig } from '../../issues/config-parse.mts'
 import type { ModelConfig } from '../models.mts'
 import { defaultReferencesDir, targetNamesIn } from '../targets.mts'
 import { consumesList } from './consumes-parse.mts'
@@ -83,8 +82,6 @@ export type RepoConfig = {
   models?: ModelConfig
   /** Machine config only: the cost ceiling spends the operator's money, so a reviewed repository cannot raise it. */
   limits?: LimitsConfig
-  /** Machine config only: it files issues in other repositories, so a reviewed repository cannot turn it on. */
-  issues?: IssuesConfig
   /** Machine config only: it replies in other reviewers' threads, so a reviewed repository cannot. */
   answers?: AnswersConfig
   /** Machine config only: the coverage pass spends the operator's money, so a reviewed repository cannot switch it or raise its cap. */

@@ -1,14 +1,16 @@
 import { runFixedModel } from '../../harness/runner.mts'
 import { READ_ONLY, type HarnessRun } from '../../harness/types.mts'
-import { ReviewError, SEVERITIES, parseReviewInput, type Finding } from '../finding.mts'
+import { SEVERITIES, type Finding } from '../finding.mts'
 import { plantedPillars } from '../guard.mts'
 import { PILLARS } from '../pillar-name.mts'
 import { FLAGS_SCHEMA, type Flag } from '../flag.mts'
+import { FRICTION_SCHEMA, type Friction } from '../friction.mts'
 import { QUESTIONS_SCHEMA, type Question } from '../question.mts'
 import type { EvalCase } from './cases.mts'
 import type { Usage } from './usage.mts'
 import { SKILL_READER } from '../run/pillar-capabilities.mts'
 import { hasRulesIndex, relatedDocs, type Exec } from './snapshot.mts'
+import { validateVerifierOutput } from './verifier-validate.mts'
 import { buildVerifierPrompt } from './verifier-prompt.mts'
 import type { VerifierRun } from './verifier-input.mts'
 import { withExtraPillars } from '../run/extra-pillar-schema.mts'
@@ -33,6 +35,7 @@ export const VERIFIER_OUTPUT_SCHEMA = {
     summary: { type: 'string' },
     questions: QUESTIONS_SCHEMA,
     flags: FLAGS_SCHEMA,
+    friction: FRICTION_SCHEMA,
     findings: {
       type: 'array',
       items: {
@@ -65,6 +68,7 @@ export type VerifierOutput = {
   questions: Question[]
   /** Concerns only a person can settle; absent when there are none. */
   flags?: Flag[]
+  friction?: Friction[] // what the run reported about the reviewer; absent when nothing
   sources: number[][]
 }
 
@@ -96,39 +100,6 @@ export function verifierRequest(
     can: skills ? SKILL_READER : READ_ONLY,
     ...(answerable === undefined ? {} : { transcript: true }),
     ...(settings === undefined ? {} : { settings }),
-  }
-}
-
-/** Validates a verifier's structured output object; shared by the benchmark and `review`. */
-export function validateVerifierOutput(value: unknown, inputCount: number): VerifierOutput {
-  const structured = value as
-    | { summary?: unknown; findings?: unknown; questions?: unknown; flags?: unknown }
-    | undefined
-    | null
-  if (structured === undefined || structured === null || !Array.isArray(structured.findings)) {
-    throw new ReviewError('Verifier run returned no structured findings.')
-  }
-  const raw = structured.findings as Array<{ sources?: unknown } | null>
-  const sources = raw.map((entry, index) => {
-    const list = entry?.sources
-    const valid =
-      Array.isArray(list) &&
-      list.every((value) => Number.isInteger(value) && value >= 0 && value < inputCount)
-    if (!valid) throw new ReviewError(`findings[${index}].sources must list input indexes.`)
-    return list as number[]
-  })
-  const review = parseReviewInput({
-    summary: structured.summary,
-    findings: raw,
-    questions: structured.questions,
-    flags: structured.flags,
-  })
-  return {
-    summary: review.summary,
-    findings: review.findings,
-    questions: review.questions,
-    ...(review.flags === undefined ? {} : { flags: review.flags }),
-    sources,
   }
 }
 

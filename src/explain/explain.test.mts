@@ -284,6 +284,33 @@ describe('explainRun', () => {
     expect(text).toContain('- Could not check against unnamed\n')
   })
 
+  it('shows what the reviewer met as its own section, and nothing when none was reported', () => {
+    const render = (report: object) =>
+      explainRun(
+        {
+          ...io,
+          read: (path) =>
+            path === '/run/review.json'
+              ? JSON.stringify({ findings: [] })
+              : path === '/run/report.json'
+                ? JSON.stringify(report)
+                : undefined,
+        },
+        '/run',
+      )
+    const text = render({
+      friction: [
+        { step: 'verifier', kind: 'tool-denied', what: 'Read of rules/INDEX.md was denied.' },
+        { step: '', kind: 'other', what: 'dropped' },
+      ],
+    })
+    expect(text).toContain(
+      '## Reviewer friction\n\nWhat the reviewer itself met while making this review. It is for whoever improves the reviewer; it was not posted and changed nothing above.\n\n- `tool-denied` (verifier): Read of rules/INDEX.md was denied.\n\n',
+    )
+    expect(text).not.toContain('dropped')
+    expect(render({})).not.toContain('Reviewer friction')
+  })
+
   it('refuses a directory that holds no review', () => {
     expect(() => explain('nothing-here')).toThrow(/holds no review\.json or report\.json/u)
   })

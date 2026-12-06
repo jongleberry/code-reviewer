@@ -1,4 +1,5 @@
 import { SEVERITIES } from '../finding.mts'
+import { FRICTION_SCHEMA } from '../friction.mts'
 
 /** Output schema every pillar run must satisfy; the pillar name is filled in by the runner. */
 export const PILLAR_OUTPUT_SCHEMA = {
@@ -27,5 +28,6 @@ export const PILLAR_OUTPUT_SCHEMA = {
         },
       },
     },
+    friction: FRICTION_SCHEMA,
   },
 } as const
