@@ -9,8 +9,8 @@ import type { ReplyCandidate } from '../replies/select.mts'
 import { defaultReferencesDir } from '../targets.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { defaultBenchDeps, type BenchDeps } from './cli.mts'
-import { recordRepliesRun } from './results-replies.mts'
-import { readRecord, RECORDED_MODEL } from './results-write.mts'
+import { recordRepliesRun, recordSavedReplies } from './results-replies.mts'
+import { RECORDED_MODEL, readRecord } from './results-write.mts'
 
 /** One earlier finding with the author's replies, and what a correct judgment of it is. */
 export type RepliesCase = {
@@ -135,8 +135,18 @@ export async function runRepliesBenchCli(
       model: { type: 'string' },
       attempts: { type: 'string' },
       record: { type: 'string' },
+      'record-only': { type: 'boolean' },
     },
   })
+  if (values['record-only'] === true) {
+    if (values.record === undefined || values.out === undefined)
+      throw new Error('bench-replies --record-only needs --record and --out.')
+    for (const flag of ['cases', 'prompts', 'model', 'attempts'] as const)
+      if (values[flag] !== undefined)
+        throw new Error(`bench-replies --${flag} does not apply to --record-only.`)
+    await recordSavedReplies(values.record, values.out, values.case ?? [], deps)
+    return 0
+  }
   if (values.cases === undefined || values.out === undefined) {
     throw new Error('bench-replies needs --cases and --out.')
   }

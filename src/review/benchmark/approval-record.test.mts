@@ -129,6 +129,21 @@ describe('bench-approval-check --record', () => {
     expect(recorded(h.store).cases.exp).toBeUndefined()
   })
 
+  it('does not score an attempt that ran from another starting review under --score-only', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(BOTH)
+    await runApprovalBenchCli(RECORD, h.deps)
+    const cases = JSON.parse(h.store.get('cases.json') as string)
+    const exp = cases.find((item: { id: string }) => item.id === 'exp')
+    exp.approvalCheck.summary = 'A different review to start from.'
+    h.store.set('cases.json', JSON.stringify(cases))
+    h.store.delete('r.json')
+    await runApprovalBenchCli([...RECORD, '--score-only'], h.deps)
+    expect(recorded(h.store).cases.exp).toBeUndefined()
+    expect(recorded(h.store).cases.ac).toBeDefined()
+    expect(h.store.get('o/summary.md')).toMatch(/\| exp \|[^\n]*\| 2 \|/u)
+  })
+
   it('does not count an attempt judged for another claim of the same count', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness(BOTH)

@@ -2,6 +2,26 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (how results are scored and recorded, no model run): other-harness skill telemetry, header model, approval start, replies record
+
+Part of #367, #370 and #371. No benchmark or model call ran for this entry, and `results.json` was not written.
+
+- **What changed.** (1) A result saved by another harness (`harness` set, not Claude) reports no loaded skills, so `bench`
+  scoring leaves its skill cases out: Skills loaded, Grounded recall and, with `--baseline`, Lift are `null` in `summary.json`
+  and `n/a` in the table, where they were 0 and a negative lift. (2) The `Harness:` header line of `summary.md` names the
+  model the saved results record, not the command's default `sonnet`; several models read `models a and b`, none reads
+  `model not recorded`. (3) `bench-approval-check` stamps each attempt with a hash of the starting review it ran from, and
+  `--score-only` (summary and `--record`) counts an attempt only when the stamp equals the case's current starting review; an
+  attempt saved before the stamp shows as a missing attempt under `--score-only` and is run again by a live run as before.
+  (4) `bench-replies --record-only --out DIR --record FILE` records a finished run's saved `summary.json` with no model call.
+- **Not comparable.** No quoted row. Item (1) changes only rows from another harness (`--harness`), and none is recorded in
+  `results.json` or quoted as a number here. Items (2) and (4) change a label and add a command. Item (3) changes only a
+  `--score-only` re-score of `bench-approval-check` attempts saved before this entry or from a changed `approvalCheck`: those
+  attempts no longer count, and a live run (which already re-ran on changed inputs) is unchanged. Every Claude `bench` row, and
+  every row quoted from a live `bench-approval-check` run, keeps its meaning.
+- **Not covered.** #367's `bench-approval-check --score-only` item: #357's grade key binds a saved grade to the claims, the
+  findings and the judge, but not to the starting review; item (3) closes that.
+
 ## 2026-12-05 (where targeted-check text comes from, no model run): rule skills can declare checks
 
 Part of #374. No benchmark or model call ran for this entry, and `results.json` was not written.

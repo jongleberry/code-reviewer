@@ -76,7 +76,7 @@ async function runCase(
         { ...run, ...(plugins.settings === undefined ? {} : { settings: plugins.settings }) },
         deps.exec,
       )
-      result = { inputs, check, model: options.model, noRules: options.noRules }
+      result = { inputs, start: hash(start), check, model: options.model, noRules: options.noRules }
     } catch (error) {
       result = { error: describeStepFailure(error).message }
     }
@@ -185,7 +185,7 @@ export async function runApprovalBenchCli(
     for (const item of cases) await runCase(item, options, refute, plugins, deps)
     for (const item of cases) await gradeCase(item, options, plugins, deps)
   }
-  const { text, rows } = summarize(cases, options, deps, values.record !== undefined)
+  const { text, rows } = summarize(cases, options, deps, values.record !== undefined, scoreOnly)
   process.stdout.write(`${text}\n`)
   if (values.record !== undefined)
     await recordStepRows(values.record, rows, 'noRules', options.out, deps)

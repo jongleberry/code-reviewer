@@ -296,7 +296,7 @@ Codex reports no cost and no loaded skills. Such a run records `harness` in each
 in each pillar of `summary.json`, and `summary.md` opens with a `Harness:` line. Its cost cells
 show `-`, never `$0`, and its Skills loaded and Grounded recall cells read "not reported". Rows
 from another harness are not comparable with Claude rows: the model, tools and cost accounting
-differ. `--score-only` reads the harness from the saved results.
+differ. `--score-only` reads the harness and the model from the saved results; results that name more than one model give `models a and b` in the `Harness:` line, and none gives `model not recorded`. A result from another harness reports no loaded skills, so its skill cases are left out of scoring: Skills loaded, Grounded recall and, with `--baseline`, Lift are `null` (`n/a` in the table), not zero.
 
 ### Shell for the pillar agent
 
@@ -729,7 +729,7 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
   `model` (a result saved before it was recorded), or a directory that mixes models or arms, is not recorded; the log names the
   missing field. The other commands save the same identity: `bench-focus` raw results save `model`, `noRules` and `mode`,
   `bench-selection` raw results save `model`, `bench-replies` `summary.json` saves `model`, and `bench-approval-check` attempts save
-  `model` and `noRules` (its judge is the saved `graded.judge`). A `bench-approval-check --record` run runs again an attempt saved without them (its inputs do not prove it saw this run's context); an attempt is counted only when its saved `graded.inputs` equals the grade key for the case's current claims, the findings it added and its judge, the same key the grading step uses. `bench-focus` records a result only when it saved `model`, `noRules` and `mode`. A `bench-verifier` run that resumes such a saved output with `--record` stamps it with the run's model and arm, since a resume
+  `model` and `noRules` (its judge is the saved `graded.judge`). A `bench-approval-check --record` run runs again an attempt saved without them (its inputs do not prove it saw this run's context); an attempt is counted only when its saved `graded.inputs` equals the grade key for the case's current claims, the findings it added and its judge, the same key the grading step uses; `--score-only` also counts an attempt only when it saved the hash of the case's current starting review (`start`), so an attempt from before that field, or from another starting review, is left out. `bench-replies --record-only --out DIR --record FILE` records the saved `summary.json` of `DIR` with no model call, to recover a run whose final write failed (`--case` limits it to those cases, as in a live run, and a case the summary lacks is an error; `--cases`, `--prompts`, `--model` and `--attempts` are refused). `bench-focus` records a result only when it saved `model`, `noRules` and `mode`. A `bench-verifier` run that resumes such a saved output with `--record` stamps it with the run's model and arm, since a resume
   has the same inputs (through a temporary file and a rename; a failed stamp leaves the saved output as it was), and records it; a pillar result needs a new run.
 - A live `bench-verifier --record` records only the cases it verified or resumed with the same run inputs; a case it skipped
   (no pillar results) keeps no row, even if an old graded output is still in `--out`. `bench-verifier --score-only --record`
