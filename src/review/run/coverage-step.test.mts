@@ -32,7 +32,7 @@ const answer = (title: string) =>
     total_cost_usd: 0.2,
     num_turns: 1,
     structured_output: {
-      findings: [{ severity: 'medium', title, body: 'b', path: 'src/s8.ts', line: 1 }],
+      findings: [{ severity: 'medium', title, body: 'b', path: 'src/s8.py', line: 1 }],
     },
   })
 
@@ -53,7 +53,7 @@ function setup(over: Partial<CoverageInput> = {}, exec?: Exec) {
     mode: 'full',
     run: { out, sinceSha: null, hasRules: false },
     tree: join(out, 'tree'),
-    results: [pillar(['src/s2.ts'])],
+    results: [pillar(['src/s2.py'])],
     contract: 'CONTRACT',
     readPrompt: () => 'COVERAGE prompt text',
     contextFile: undefined,
@@ -71,16 +71,16 @@ describe('runCoverage', () => {
     expect(seen).toHaveLength(2)
     const prompts = seen.map((entry) => entry.prompt)
     expect(prompts.every((prompt) => prompt.includes('COVERAGE prompt text'))).toBe(true)
-    expect(prompts.some((prompt) => prompt.includes('"src/s2.ts"'))).toBe(false)
+    expect(prompts.some((prompt) => prompt.includes('"src/s2.py"'))).toBe(false)
     expect(covered.report).toMatchObject({ ran: true, subagents: 2, leftOut: [], failed: [] })
     expect(covered.report.covered.toSorted()).toEqual([
-      'src/s1.ts',
-      'src/s3.ts',
-      'src/s4.ts',
-      'src/s5.ts',
-      'src/s6.ts',
-      'src/s7.ts',
-      'src/s8.ts',
+      'src/s1.py',
+      'src/s3.py',
+      'src/s4.py',
+      'src/s5.py',
+      'src/s6.py',
+      'src/s7.py',
+      'src/s8.py',
     ])
     expect(covered.result?.findings.map((finding) => finding.pillar)).toEqual([
       COVERAGE_PILLAR,
@@ -92,7 +92,7 @@ describe('runCoverage', () => {
       pillars: { opened: string[] }[]
       unopened: string[]
     }
-    expect(reads.pillars[0]?.opened).toEqual(['src/s2.ts'])
+    expect(reads.pillars[0]?.opened).toEqual(['src/s2.py'])
     expect(reads.unopened).toHaveLength(7)
   })
 
@@ -102,17 +102,17 @@ describe('runCoverage', () => {
     })
     const covered = await runCoverage(input)
     expect(seen).toHaveLength(1)
-    expect(covered.report).toMatchObject({ subagents: 1, leftOut: ['src/s1.ts'] })
+    expect(covered.report).toMatchObject({ subagents: 1, leftOut: ['src/s1.py'] })
     expect(covered.report.covered).toHaveLength(6)
   })
 
   it('lists a failed subagent under skipped with its files and goes on with the rest', async () => {
     const { input } = setup({}, async (_command, args) =>
-      (args[1] as string).includes('"src/s8.ts"') ? 'not json' : answer('kept'),
+      (args[1] as string).includes('"src/s8.py"') ? 'not json' : answer('kept'),
     )
     const covered = await runCoverage(input)
     expect(covered.report.ran).toBe(true)
-    expect(covered.report.failed).toContain('src/s8.ts')
+    expect(covered.report.failed).toContain('src/s8.py')
     expect(covered.report.covered).toHaveLength(7 - covered.report.failed.length)
     expect(covered.result?.findings.map((finding) => finding.title)).toEqual(['kept'])
     expect(covered.result?.error).toBeUndefined()
@@ -127,7 +127,7 @@ describe('runCoverage', () => {
   })
 
   it('does not run when every changed source file was opened', async () => {
-    const everything = Array.from({ length: 8 }, (_, at) => `src/s${at + 1}.ts`)
+    const everything = Array.from({ length: 8 }, (_, at) => `src/s${at + 1}.py`)
     const { input, seen } = setup({
       results: [pillar(everything.slice(0, 5)), pillar(everything.slice(5))],
     })

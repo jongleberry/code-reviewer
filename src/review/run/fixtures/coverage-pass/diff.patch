@@ -1,41 +1,41 @@
-diff --git a/src/s1.ts b/src/s1.ts
+diff --git a/src/s1.py b/src/s1.py
 index 1111111..2222222 100644
---- a/src/s1.ts
-+++ b/src/s1.ts
+--- a/src/s1.py
++++ b/src/s1.py
 @@ -1 +1,2 @@
  x
 +line 0
-diff --git a/src/s2.ts b/src/s2.ts
+diff --git a/src/s2.py b/src/s2.py
 index 1111111..2222222 100644
---- a/src/s2.ts
-+++ b/src/s2.ts
+--- a/src/s2.py
++++ b/src/s2.py
 @@ -1 +1,3 @@
  x
 +line 0
 +line 1
-diff --git a/src/s3.ts b/src/s3.ts
+diff --git a/src/s3.py b/src/s3.py
 index 1111111..2222222 100644
---- a/src/s3.ts
-+++ b/src/s3.ts
+--- a/src/s3.py
++++ b/src/s3.py
 @@ -1 +1,4 @@
  x
 +line 0
 +line 1
 +line 2
-diff --git a/src/s4.ts b/src/s4.ts
+diff --git a/src/s4.py b/src/s4.py
 index 1111111..2222222 100644
---- a/src/s4.ts
-+++ b/src/s4.ts
+--- a/src/s4.py
++++ b/src/s4.py
 @@ -1 +1,5 @@
  x
 +line 0
 +line 1
 +line 2
 +line 3
-diff --git a/src/s5.ts b/src/s5.ts
+diff --git a/src/s5.py b/src/s5.py
 index 1111111..2222222 100644
---- a/src/s5.ts
-+++ b/src/s5.ts
+--- a/src/s5.py
++++ b/src/s5.py
 @@ -1 +1,6 @@
  x
 +line 0
@@ -43,10 +43,10 @@ index 1111111..2222222 100644
 +line 2
 +line 3
 +line 4
-diff --git a/src/s6.ts b/src/s6.ts
+diff --git a/src/s6.py b/src/s6.py
 index 1111111..2222222 100644
---- a/src/s6.ts
-+++ b/src/s6.ts
+--- a/src/s6.py
++++ b/src/s6.py
 @@ -1 +1,7 @@
  x
 +line 0
@@ -55,10 +55,10 @@ index 1111111..2222222 100644
 +line 3
 +line 4
 +line 5
-diff --git a/src/s7.ts b/src/s7.ts
+diff --git a/src/s7.py b/src/s7.py
 index 1111111..2222222 100644
---- a/src/s7.ts
-+++ b/src/s7.ts
+--- a/src/s7.py
++++ b/src/s7.py
 @@ -1 +1,8 @@
  x
 +line 0
@@ -68,10 +68,10 @@ index 1111111..2222222 100644
 +line 4
 +line 5
 +line 6
-diff --git a/src/s8.ts b/src/s8.ts
+diff --git a/src/s8.py b/src/s8.py
 index 1111111..2222222 100644
---- a/src/s8.ts
-+++ b/src/s8.ts
+--- a/src/s8.py
++++ b/src/s8.py
 @@ -1 +1,9 @@
  x
 +line 0
@@ -82,10 +82,10 @@ index 1111111..2222222 100644
 +line 5
 +line 6
 +line 7
-diff --git a/tests/s1.ts b/tests/s1.ts
+diff --git a/tests/s1.py b/tests/s1.py
 index 1111111..2222222 100644
---- a/tests/s1.ts
-+++ b/tests/s1.ts
+--- a/tests/s1.py
++++ b/tests/s1.py
 @@ -1 +1,3 @@
  x
 +line 0

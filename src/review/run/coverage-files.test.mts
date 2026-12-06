@@ -32,12 +32,12 @@ describe('reviewedFiles', () => {
   it('lists the files of the diff with their changed lines and the patch each was written to', () => {
     const files = reviewedFiles(out, null)
     expect(files.map((file) => file.path)).toEqual([
-      ...Array.from({ length: 8 }, (_, at) => `src/s${at + 1}.ts`),
-      'tests/s1.ts',
+      ...Array.from({ length: 8 }, (_, at) => `src/s${at + 1}.py`),
+      'tests/s1.py',
       'docs/guide.md',
     ])
     expect(files[2]).toEqual({
-      path: 'src/s3.ts',
+      path: 'src/s3.py',
       lines: 3,
       patch: join(out, 'diff', '0003.patch'),
     })
@@ -55,11 +55,11 @@ describe('pillarReads', () => {
     const [entry] = pillarReads(
       [
         pillar('rules', [
-          join(tree, 'src/s1.ts'),
-          'src/s2.ts',
+          join(tree, 'src/s1.py'),
+          'src/s2.py',
           join(out, 'diff', '0003.patch'),
           join(out, 'diff', 'INDEX.md'),
-          '/elsewhere/src/s4.ts',
+          '/elsewhere/src/s4.py',
         ]),
       ],
       files,
@@ -69,7 +69,7 @@ describe('pillarReads', () => {
       pillar: 'rules',
       harness: 'claude',
       recorded: true,
-      opened: ['src/s1.ts', 'src/s2.ts', 'src/s3.ts'],
+      opened: ['src/s1.py', 'src/s2.py', 'src/s3.py'],
     })
   })
 
@@ -82,28 +82,28 @@ describe('pillarReads', () => {
 
 describe('unopenedSource', () => {
   const files = reviewedFiles(out, null)
-  const reads = [{ pillar: 'rules', harness: 'claude', recorded: true, opened: ['src/s2.ts'] }]
+  const reads = [{ pillar: 'rules', harness: 'claude', recorded: true, opened: ['src/s2.py'] }]
 
   it('lists changed source files nothing opened, largest change first, without tests or docs', () => {
     const paths = unopenedSource(files, reads, options).map((file) => file.path)
     expect(paths).toEqual([
-      'src/s8.ts',
-      'src/s7.ts',
-      'src/s6.ts',
-      'src/s5.ts',
-      'src/s4.ts',
-      'src/s3.ts',
-      'src/s1.ts',
+      'src/s8.py',
+      'src/s7.py',
+      'src/s6.py',
+      'src/s5.py',
+      'src/s4.py',
+      'src/s3.py',
+      'src/s1.py',
     ])
   })
 
   it('leaves out carried files, deleted files and generated files', () => {
     const paths = unopenedSource(files, reads, {
-      carried: ['src/s8.ts'],
-      generatedPaths: ['src/s7.ts'],
-      exists: (path) => path !== 'src/s6.ts',
+      carried: ['src/s8.py'],
+      generatedPaths: ['src/s7.py'],
+      exists: (path) => path !== 'src/s6.py',
     }).map((file) => file.path)
-    expect(paths).toEqual(['src/s5.ts', 'src/s4.ts', 'src/s3.ts', 'src/s1.ts'])
+    expect(paths).toEqual(['src/s5.py', 'src/s4.py', 'src/s3.py', 'src/s1.py'])
   })
 
   it('lists nothing when the pillars opened every source file', () => {
