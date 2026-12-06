@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Finding } from '../finding.mts'
 import { FOCUS_PILLAR, type FocusAnswer } from '../focus.mts'
-import { focusVerifierLines, keptFocus } from './focus-kept.mts'
+import { focusVerifierLines, keptFocus, type FocusCall } from './focus-kept.mts'
 
 const finding = (pillar: Finding['pillar'], path?: string, line?: number): Finding => ({
   pillar,
@@ -134,6 +134,92 @@ describe('keptFocus', () => {
           'Raised, but the verifier kept no finding: It does not. Reason dropped: Token is masked by logger.',
       },
     ])
+  })
+
+  describe('with the calls that produced the findings', () => {
+    const check = fails('check', 'a.ts', 3)
+    const requester = fails('requester', 'a.ts', 3)
+    const first = { ...finding(FOCUS_PILLAR, 'a.ts', 3), title: 'From the check' }
+    const second = { ...finding(FOCUS_PILLAR, 'a.ts', 3), title: 'From the requester point' }
+    const calls: FocusCall[] = [
+      { answers: [0], findings: [first] },
+      { answers: [1], findings: [second] },
+    ]
+    const dropFirst = new Map([[0, 'Not a defect.']])
+    const notChecked = (answer: FocusAnswer, reason?: string) => ({
+      ...answer,
+      status: 'not_checked',
+      basis: `Raised, but the verifier kept no finding: It does not.${reason === undefined ? '' : ` Reason dropped: ${reason}`}`,
+    })
+
+    it('makes only the answer whose finding was dropped not checked', () => {
+      expect(keptFocus([check, requester], [second], [first, second], dropFirst, calls)).toEqual([
+        notChecked(check, 'Not a defect.'),
+        requester,
+      ])
+    })
+
+    it('makes only the second answer not checked when the second finding was dropped', () => {
+      const dropSecond = new Map([[1, 'Handled upstream.']])
+      expect(keptFocus([check, requester], [first], [first, second], dropSecond, calls)).toEqual([
+        check,
+        notChecked(requester, 'Handled upstream.'),
+      ])
+    })
+
+    it('makes both not checked when both findings were dropped, each with its own reason', () => {
+      const both = new Map([
+        [0, 'One.'],
+        [1, 'Two.'],
+      ])
+      expect(keptFocus([check, requester], [], [first, second], both, calls)).toEqual([
+        notChecked(check, 'One.'),
+        notChecked(requester, 'Two.'),
+      ])
+    })
+
+    it('keeps both when neither finding was dropped', () => {
+      expect(
+        keptFocus([check, requester], [first, second], [first, second], new Map(), calls),
+      ).toEqual([check, requester])
+    })
+
+    it('without calls keeps the first-match behaviour', () => {
+      expect(keptFocus([check, requester], [second], [first, second], dropFirst)).toEqual([
+        notChecked(check, 'Not a defect.'),
+        notChecked(requester, 'Not a defect.'),
+      ])
+    })
+
+    it('does not guess when a call has an answer and no finding, or a finding and no answer', () => {
+      const noFinding: FocusCall[] = [
+        { answers: [0], findings: [] },
+        { answers: [1], findings: [second] },
+      ]
+      // The first answer's call raised nothing: it is not tied to the dropped first finding.
+      expect(
+        keptFocus([check, requester], [second], [first, second], dropFirst, noFinding),
+      ).toEqual([check, requester])
+      const strayFinding: FocusCall[] = [{ answers: [1], findings: [second] }]
+      // The first answer belongs to no call, so every input finding is a candidate for it.
+      expect(
+        keptFocus([check, requester], [second], [first, second], dropFirst, strayFinding)?.[0]
+          ?.status,
+      ).toBe('not_checked')
+    })
+
+    it('ties an answer to no input finding when its call finding is not among the inputs', () => {
+      const lost: FocusCall[] = [{ answers: [0], findings: [first] }]
+      expect(keptFocus([check], [second], [second], new Map([[0, 'Dropped.']]), lost)).toEqual([
+        check,
+      ])
+    })
+
+    it('names each answer its own finding to the verifier', () => {
+      const lines = focusVerifierLines([check, requester], [first, second], calls).join('\n')
+      expect(lines).toContain('"findingIndex": 0')
+      expect(lines).toContain('"findingIndex": 1')
+    })
   })
 })
 

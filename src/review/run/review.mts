@@ -126,7 +126,7 @@ async function review(
   })
   const posted = second.summary === undefined ? output : { ...output, summary: second.summary }
   const dependencies = reviewDependencies(run, output.dependencies)
-  const reviewFocus = keptFocus(focus?.answers, verified, findings, output.dropped)
+  const reviewFocus = keptFocus(focus?.answers, verified, findings, output.dropped, focus?.calls)
   const input = buildReviewInput({
     effort: plan.effort,
     output: posted,

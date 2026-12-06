@@ -12,8 +12,23 @@ function matchesFocusFinding(answer: FocusAnswer, finding: Finding): boolean {
   )
 }
 
-function findingIndexFor(answer: FocusAnswer, findings: readonly Finding[]): number | undefined {
-  const index = findings.findIndex((finding) => matchesFocusFinding(answer, finding))
+/** What one focus call produced: the indexes of its answers in the step's answers, and its findings. */
+export type FocusCall = { answers: readonly number[]; findings: readonly Finding[] }
+
+/**
+ * The input finding an answer points at: the first `focus` finding at its path and line among the
+ * findings its own call produced, found in the verifier's input by identity. Without `calls`, or
+ * for an answer no call lists, every input finding is a candidate.
+ */
+function findingIndexFor(
+  answer: FocusAnswer,
+  answerAt: number,
+  findings: readonly Finding[],
+  calls: readonly FocusCall[] | undefined,
+): number | undefined {
+  const own = calls?.find((call) => call.answers.includes(answerAt))
+  const found = (own?.findings ?? findings).find((finding) => matchesFocusFinding(answer, finding))
+  const index = found === undefined ? -1 : findings.indexOf(found)
   return index === -1 ? undefined : index
 }
 
@@ -40,13 +55,15 @@ function isKept(
  * unless its input finding is in `dropped`: a kept finding of any pillar on the same path and line
  * (the verifier keeps one copy of a defect two steps raised), or an unclaimed kept `focus` finding
  * on the same path when the verifier corrected the line. Otherwise it becomes `not_checked` with
- * the verifier's drop reason when one was given.
+ * the verifier's drop reason when one was given. With `calls`, an answer's input finding is the one
+ * its own call produced, so two checks that raised a finding on one line do not share an outcome.
  */
 export function keptFocus(
   answers: readonly FocusAnswer[] | undefined,
   kept: readonly Finding[],
   inputFindings: readonly Finding[] = [],
   dropped: ReadonlyMap<number, string> = new Map(),
+  calls?: readonly FocusCall[],
 ): FocusAnswer[] | undefined {
   if (answers === undefined) return undefined
   const keptFocusFindings = kept.filter(
@@ -57,9 +74,9 @@ export function keptFocus(
       .filter((answer) => answer.status === 'does_not_hold' && answer.path !== undefined)
       .map((answer) => locationKey(answer.path as string, answer.line)),
   )
-  return answers.map((answer) => {
+  return answers.map((answer, answerAt) => {
     if (answer.status !== 'does_not_hold') return answer
-    const inputIndex = findingIndexFor(answer, inputFindings)
+    const inputIndex = findingIndexFor(answer, answerAt, inputFindings, calls)
     if (isKept(answer, kept, keptFocusFindings, answerKeys, inputIndex, dropped)) return answer
     const reason = inputIndex === undefined ? undefined : dropped.get(inputIndex)
     const detail = reason === undefined ? '' : ` Reason dropped: ${reason}`
@@ -71,14 +88,15 @@ export function keptFocus(
 export function focusVerifierLines(
   focus: readonly FocusAnswer[] | undefined,
   findings: readonly Finding[],
+  calls?: readonly FocusCall[],
 ): string[] {
   if (focus === undefined || focus.length === 0) return []
   const hasTargets = focus.some((entry) => !isRequesterFocus(entry))
   const focusIndexes = findings
     .map((finding, index) => (finding.pillar === FOCUS_PILLAR ? index : -1))
     .filter((index) => index !== -1)
-  const items = focus.map((entry) => {
-    const findingIndex = findingIndexFor(entry, findings)
+  const items = focus.map((entry, at) => {
+    const findingIndex = findingIndexFor(entry, at, findings, calls)
     return {
       point: entry.point,
       ...(hasTargets ? { origin: entry.origin ?? 'requester' } : {}),
