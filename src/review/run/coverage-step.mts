@@ -22,7 +22,7 @@ import {
   type ReviewedFile,
 } from './coverage-files.mts'
 import { message } from './review-support.mts'
-import { RUN_TIMEOUT_MS, type FailedAttempt, type PillarResult } from './types.mts'
+import { RUN_TIMEOUT_MS, type PillarResult } from './types.mts'
 
 /** What `report.json` says of the coverage pass. */
 export type CoverageReport = {
