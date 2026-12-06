@@ -20,6 +20,27 @@ describe('parseTargets', () => {
     expect(problems).toEqual([])
   })
 
+  it('accepts a plugin check identifier without knowing the plugin, and rejects a malformed one', () => {
+    const problems: string[] = []
+    expect(
+      parseTargets(
+        { disabled: ['alpha', 'ratchet-code:lint-rule-authoring:untraced-name-passes'] },
+        'f targets',
+        problems,
+        KNOWN,
+      ),
+    ).toEqual({ disabled: ['alpha', 'ratchet-code:lint-rule-authoring:untraced-name-passes'] })
+    expect(problems).toEqual([])
+    for (const entry of ['a:b', 'a:b:C', 7, 'a:b:c:d']) {
+      const bad: string[] = []
+      parseTargets({ disabled: [entry] }, 'f targets', bad, KNOWN)
+      expect(bad[0]).toContain('unknown target')
+    }
+    const repeated: string[] = []
+    parseTargets({ disabled: ['a:b:c', 'a:b:c'] }, 'f targets', repeated, KNOWN)
+    expect(repeated[0]).toContain('listed more than once')
+  })
+
   it('rejects non-object, unknown keys, bad disabled values, unknown targets, and repeats', () => {
     const run = (raw: unknown, known: readonly string[] = KNOWN) => {
       const problems: string[] = []

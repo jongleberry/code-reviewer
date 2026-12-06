@@ -27,22 +27,28 @@ export type FocusRange = {
   pr?: number | undefined
 }
 
-/** Enabled built-in targets from `<references>/targets/`, after repository config disables any. */
+/**
+ * Enabled targets after repository config disables any: the built-in ones from
+ * `<references>/targets/`, then those the rule plugins declare (`plugin`), so the prompt prefix of
+ * a run with no plugin check is unchanged.
+ */
 export function enabledReviewTargets(
   references: string,
   settings?: TargetSettings,
+  plugin: readonly ReviewTarget[] = [],
 ): ReviewTarget[] {
-  return filterTargets(loadTargets(references), settings)
+  return filterTargets([...loadTargets(references), ...plugin], settings)
 }
 
-/** Resolves selected target names against the enabled targets in `<references>/targets/` (full reviews only). */
+/** Resolves selected target names against the enabled targets (full reviews only). */
 export function selectedReviewTargets(
   source: { references: string; targets?: TargetSettings },
   mode: Mode,
   selected: readonly string[] | undefined,
+  plugin: readonly ReviewTarget[] = [],
 ): ReviewTarget[] {
   if (mode !== 'full' || selected === undefined || selected.length === 0) return []
-  return pickTargets(enabledReviewTargets(source.references, source.targets), selected)
+  return pickTargets(enabledReviewTargets(source.references, source.targets, plugin), selected)
 }
 
 /** Resolves the target names chosen by selection against the offered targets, in selection order. */
@@ -75,6 +81,7 @@ export function combineFocusPoints(
       ...kept.map((target): FocusPoint => ({
         point: target.point,
         origin: `target:${target.name}`,
+        ...(target.source === undefined ? {} : { source: target.source }),
       })),
     ],
     droppedTargets,

@@ -12,9 +12,10 @@ export type FocusStatus = (typeof FOCUS_STATUSES)[number]
 export type FocusOrigin = 'requester' | `target:${string}`
 
 /** One point submitted to the focus step, carrying its origin. */
-export type FocusPoint = { point: string; origin: FocusOrigin }
+export type FocusPoint = { point: string; origin: FocusOrigin; source?: string }
 
-const TARGET_ORIGIN_RE = /^target:[a-z][a-z0-9-]*$/u
+const TARGET_ORIGIN_RE =
+  /^target:(?:[a-z][a-z0-9-]*|[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*:[a-z][a-z0-9-]*)$/u
 
 export const isFocusOrigin = (value: unknown): value is FocusOrigin =>
   value === 'requester' || (typeof value === 'string' && TARGET_ORIGIN_RE.test(value))
@@ -55,7 +56,9 @@ export function parseFocus(raw: unknown): { focus?: FocusAnswer[] } {
     if (!isRecord(entry)) throw new ReviewError(`${where} must be an object.`)
     const { path, line, origin } = entry
     if (origin !== undefined && !isFocusOrigin(origin)) {
-      throw new ReviewError(`${where}.origin must be "requester" or "target:<name>".`)
+      throw new ReviewError(
+        `${where}.origin must be "requester" or "target:<name>" or "target:<plugin>:<skill>:<name>".`,
+      )
     }
     if (path !== undefined && (typeof path !== 'string' || !isSafePath(path))) {
       throw new ReviewError(`${where}.path must be a short plain file path.`)

@@ -10,13 +10,22 @@ import { parseYamlConfig } from './rules/yaml-config.mts'
 /** Valid target name: lowercase kebab-case. */
 export const TARGET_NAME = /^[a-z][a-z0-9-]*$/u
 
-/** A built-in targeted check loaded from `skills/review/references/targets/<name>.md`. */
+/** A plugin check's identifier: `<plugin>:<skill>:<name>`. */
+export const PLUGIN_TARGET = /^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*:[a-z][a-z0-9-]*$/u
+
+/**
+ * A targeted check: built in from `skills/review/references/targets/<name>.md`, or declared by a
+ * rule skill in `review-checks/<name>.md` beside its `SKILL.md`.
+ */
 export type ReviewTarget = {
+  /** The bare name for a built-in check; `<plugin>:<skill>:<name>` for a plugin check. */
   name: string
   /** One sentence naming the kind of change this target applies to; shown to selection. */
   when: string
   /** Verbatim focus point text from the file body; shown only to the focus step. */
   point: string
+  /** Where a plugin check is declared: the skill and the file; absent for a built-in check. */
+  source?: string
 }
 
 /** What the selection step sees of each target; it never sees target bodies. */

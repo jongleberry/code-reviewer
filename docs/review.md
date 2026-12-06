@@ -317,7 +317,8 @@ a round of questions the verifier sends to fresh subagents inside one full revie
 
 Built-in targeted checks live in `skills/review/references/targets/`, one Markdown file per target
 with YAML frontmatter (`name` in kebab-case and `when`, one sentence naming the kind of change it
-applies to) and a single-paragraph body of at most 500 characters.
+applies to) and a single-paragraph body of at most 500 characters. A rule skill in an installed rule plugin can
+declare checks of its own in the same shape; see [Declaring a check in a skill](#declaring-a-check-in-a-skill).
 
 Targeted checks run only in `full` reviews: `light` and `skip` reviews never offer or run them
 (requester `--focus` points still run in `light` reviews, and at the full plan's effort: at low effort the step can return the points of a large change unexamined). When any built-in target is enabled for
@@ -334,12 +335,44 @@ own, because a target asked beside several other points comes back unexamined (r
 first, then targets, up to the cap of 20; any target omitted by the cap is recorded in `report.json` as `droppedTargets` and listed in
 `report.md`). In the focus prompt and verifier prompt, target points carry their own framing as the
 reviewer's own standing checks — separate from untrusted requester text — with unambiguous indexes
-and `origin` (`requester` or `target:<name>`). With no target points, both prompts are unchanged. A
+and `origin` (`requester`, `target:<name>`, or `target:<plugin>:<skill>:<name>`). With no target points, both prompts are unchanged. A
 target answered `does_not_hold` produces a `focus` finding verified like any other finding. In the
 posted review, the "Requested checks" block lists requester points only: a target that `holds` or is
 `not_checked` leaves no trace in the posted review. Every outcome, with its `origin`, is saved in
 `review.json` and in `report.json` / `report.md` (`Focus checks` and `Targets selected`) after all
 model steps finish.
+
+### Declaring a check in a skill
+
+A skill in a plugin that `rulePlugins` lists declares a check as a file beside its `SKILL.md`:
+`skills/<skill>/review-checks/<name>.md`. The file has the shape of a built-in one: frontmatter with `name` (kebab-case) and `when` (one sentence naming the kind of change it applies to), then one
+paragraph of at most 500 characters that ends in a claim to test.
+
+```markdown
+---
+name: untraced-name-passes
+when: The change adds or edits a lint rule or analyzer that decides by the name of a call or identifier.
+---
+
+The change decides by a name. Find a case where the name is bound to something else (an alias, a re-export, a local
+shadow) and the rule treats it as the real thing. Claim to test: the rule reports a name it cannot trace.
+```
+
+- The reviewer reads the files from the plugin's install, as it reads rule text, and only for the plugins `rulePlugins`
+  lists. It reads nothing from a clone or from the pull request's head, so a pull request cannot add a check to its own
+  review. A plugin that `rulePlugins` omits contributes no check.
+- The check is named `<plugin>:<skill>:<name>`, where `<skill>` is the skill's `name` in `SKILL.md`. A built-in check keeps
+  its bare name, and a plugin check never replaces one: a plugin check whose `name` equals a built-in's exists beside it
+  under its own identifier. Use the identifier in `targets.disabled` and in `target:` origins.
+- The selection step is shown the built-in checks first, then the plugin checks, each as a name and its `when`, never the
+  body. A selected plugin check gets a focus call of its own like any other target. Its body is shown to that call word for
+  word, with a `source` naming the skill and the file it came from, and the finding and the `Focus checks` entry carry the
+  identifier as `origin`.
+- A declaration that does not parse (no frontmatter, a bad `name`, a missing `when`, a body over the limit or in more than
+  one paragraph, a repeated name in one skill, or an identifier that is not valid) is skipped and never stops the review. Each
+  skipped file is listed with its reason in `skills.json` (`ignoredTargets`) and in `report.md`.
+- Checks are not rules: a skill's `SKILL.md` still tells an author what to do, and a check tells the reviewer how to test
+  one claim. Changing what a check asks changes a prompt, so record it in `benchmarks/review/HISTORY.md`.
 
 The `sibling-keeps-old-shape` target applies to a change that fixes a defect: it looks for other instances of the
 old, broken shape next to the fix (same directory, imports and importers). An instance the fix left is a normal

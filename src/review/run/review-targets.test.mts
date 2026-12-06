@@ -9,6 +9,7 @@ import { focusSection } from '../focus.mts'
 import type { ReviewPlan } from '../plan.mts'
 import { renderHeader } from '../render.mts'
 import type { TargetSettings } from '../targets-settings.mts'
+import { checkFile, installOf } from './plugin-install-fake-io.mts'
 import { combineFocusPoints, pickTargets } from './review-focus.mts'
 import { runReview, type ReviewSteps } from './review.mts'
 
@@ -62,6 +63,7 @@ type Scenario = {
   targetSettings?: TargetSettings
   rulePlugins?: string[]
   plan?: ReviewPlan
+  installs?: Array<{ name: string; installPath: string }>
 }
 
 const isFocusCall = (call: Call) => call.prompt.includes('Check every point against the code')
@@ -156,7 +158,9 @@ async function runScenario(scenario: Scenario) {
     preview: async () => ({ verdict: 'Approve', reviews: [] }),
     plugins: async () => ({
       enabled: [],
-      installs: [{ name: 'ratchet-workflows', installPath: fixture('plugins/skills') }],
+      installs: scenario.installs ?? [
+        { name: 'ratchet-workflows', installPath: fixture('plugins/skills') },
+      ],
     }),
     evidence: async () => ({ sources: [], readGuide: async () => '' }),
     approvalCheck: false,
@@ -358,5 +362,105 @@ describe('targeted checks raised by the reviewer', () => {
     const omitted = await runScenario({ selectedTargets: undefined })
     expect(omitted.outcome.ok).toBe(true)
     expect(omitted.calls.some(isFocusCall)).toBe(false)
+  })
+
+  describe('declared by a rule skill', () => {
+    const DECLARED = 'ratchet-workflows:lint:alpha'
+    const BODY = 'Claim to test: the rule reports every shape it claims to.'
+    const install = () =>
+      installOf('ratchet-workflows', {
+        lint: {
+          checks: {
+            'alpha.md': checkFile('alpha', 'A change to a lint rule.', BODY),
+            'clash.md': checkFile(
+              'unneeded-concurrency-guard',
+              'Plugin clash.',
+              'Plugin clash body.',
+            ),
+            'broken.md': 'no frontmatter\n',
+          },
+        },
+      })
+
+    it('offers the check after the built-in ones, runs it in its own call and attributes the finding to it', async () => {
+      const run = await runScenario({
+        installs: [install()],
+        selectedTargets: [DECLARED, 'unneeded-concurrency-guard'],
+        focusStatus: 'does_not_hold',
+      })
+      expect(run.outcome.ok).toBe(true)
+      const selectCall = run.calls.find((c) => c.tools === '')!
+      const lines = selectCall.prompt.split('\n').filter((line) => line.startsWith('- '))
+      expect(lines.slice(-3)).toEqual([
+        `- unneeded-concurrency-guard: ${TARGET_WHEN}`,
+        `- ${DECLARED}: A change to a lint rule.`,
+        '- ratchet-workflows:lint:unneeded-concurrency-guard: Plugin clash.',
+      ])
+      expect(selectCall.prompt).not.toContain(BODY)
+
+      const focusCalls = run.calls.filter(isFocusCall)
+      expect(focusCalls).toHaveLength(2)
+      const declared = focusCalls.find((call) => call.prompt.includes(BODY))!
+      expect(declared.prompt).toContain('"source": "ratchet-workflows:lint (')
+      expect(declared.prompt).toContain('review-checks/alpha.md)"')
+      expect(declared.prompt).not.toContain(TARGET_POINT)
+      const builtIn = focusCalls.find((call) => call.prompt.includes(TARGET_POINT))!
+      expect(builtIn.prompt).not.toContain('"source"')
+
+      expect(run.review.focus).toEqual([
+        expect.objectContaining({ origin: `target:${DECLARED}`, point: BODY }),
+        expect.objectContaining({ origin: 'target:unneeded-concurrency-guard' }),
+      ])
+      expect(run.reportMd).toContain(`[target:${DECLARED}] **does_not_hold**`)
+      expect(run.reportMd).toContain(`Targets selected: ${DECLARED}, unneeded-concurrency-guard`)
+      const verifier = run.calls.find((c) => c.prompt.includes('VERIFIER prompt text'))!
+      expect(verifier.prompt).toContain(`"origin": "target:${DECLARED}"`)
+    })
+
+    it('records an ignored declaration in skills.json and the report, and the review goes on', async () => {
+      const run = await runScenario({ installs: [install()], selectedTargets: [DECLARED] })
+      expect(run.outcome.ok).toBe(true)
+      const line = expect.stringContaining(
+        'broken.md: target file must begin with YAML frontmatter; ignored',
+      )
+      const saved = JSON.parse(readFileSync(join(run.out, 'skills.json'), 'utf8'))
+      expect(saved.ignoredTargets).toEqual([line])
+      expect(run.report.skillSelection.ignoredTargets).toEqual([line])
+      expect(run.reportMd).toMatch(
+        /Targeted check declaration: .*broken\.md: target file must begin/u,
+      )
+    })
+
+    it('switches a check off by its identifier or by its bare name, each leaving the other', async () => {
+      const byId = await runScenario({
+        installs: [install()],
+        targetSettings: { disabled: [DECLARED] },
+        selectedTargets: [DECLARED],
+      })
+      const idPrompt = byId.calls.find((c) => c.tools === '')!.prompt
+      expect(idPrompt).not.toContain(`- ${DECLARED}:`)
+      expect(idPrompt).toContain('- unneeded-concurrency-guard:')
+      expect(idPrompt).toContain('- ratchet-workflows:lint:unneeded-concurrency-guard:')
+      expect(byId.calls.some(isFocusCall)).toBe(false)
+
+      const byName = await runScenario({
+        installs: [install()],
+        targetSettings: { disabled: ['unneeded-concurrency-guard'] },
+      })
+      const namePrompt = byName.calls.find((c) => c.tools === '')!.prompt
+      expect(namePrompt).not.toContain(`- unneeded-concurrency-guard: ${TARGET_WHEN}`)
+      expect(namePrompt).toContain('- ratchet-workflows:lint:unneeded-concurrency-guard:')
+    })
+
+    it('reads nothing from a plugin that rulePlugins does not list, and leaves the prompt as it was', async () => {
+      const unlisted = installOf('unlisted', { lint: { checks: { 'a.md': checkFile('a') } } })
+      const withExtra = await runScenario({
+        installs: [{ name: 'ratchet-workflows', installPath: fixture('plugins/skills') }, unlisted],
+      })
+      const plain = await runScenario({})
+      const selectOf = (calls: Call[]) => norm(calls.find((c) => c.tools === '')!.prompt)
+      expect(selectOf(withExtra.calls)).toBe(selectOf(plain.calls))
+      expect(withExtra.report.skillSelection.ignoredTargets).toBeUndefined()
+    })
   })
 })
