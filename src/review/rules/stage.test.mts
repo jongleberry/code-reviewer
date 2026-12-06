@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -87,6 +96,46 @@ function input(overrides: Partial<StageInput> = {}): StageInput {
 const read = (path: string) => readFileSync(join(out, path), 'utf8')
 
 describe('stageRuleSources', () => {
+  function outside(): string {
+    const dir = mkdtempSync(join(tmpdir(), 'outside-'))
+    mkdirSync(join(dir, 'repo'))
+    writeFileSync(join(dir, 'repo/keep.md'), 'keep')
+    writeFileSync(join(dir, 'INDEX.md'), 'keep')
+    return dir
+  }
+
+  it('unlinks a symlinked rules directory instead of clearing or writing through it', async () => {
+    const target = outside()
+    try {
+      symlinkSync(target, join(out, 'rules'))
+      await stageRuleSources(out, input())
+      expect(read('rules/repo/AGENTS.md')).toBe('root rules')
+      expect(lstatSync(join(out, 'rules')).isSymbolicLink()).toBe(false)
+      expect(readFileSync(join(target, 'repo/keep.md'), 'utf8')).toBe('keep')
+      expect(readFileSync(join(target, 'INDEX.md'), 'utf8')).toBe('keep')
+      expect(existsSync(join(target, 'repo/AGENTS.md'))).toBe(false)
+    } finally {
+      rmSync(target, { recursive: true, force: true })
+    }
+  })
+
+  it('unlinks a symlink at a staged name instead of clearing its target', async () => {
+    const target = outside()
+    try {
+      mkdirSync(join(out, 'rules'))
+      symlinkSync(join(target, 'repo'), join(out, 'rules/repo'))
+      symlinkSync(join(target, 'INDEX.md'), join(out, 'rules/INDEX.md'))
+      await stageRuleSources(out, input())
+      expect(read('rules/repo/AGENTS.md')).toBe('root rules')
+      expect(lstatSync(join(out, 'rules/repo')).isSymbolicLink()).toBe(false)
+      expect(readFileSync(join(target, 'repo/keep.md'), 'utf8')).toBe('keep')
+      expect(readFileSync(join(target, 'INDEX.md'), 'utf8')).toBe('keep')
+      expect(existsSync(join(target, 'repo/AGENTS.md'))).toBe(false)
+    } finally {
+      rmSync(target, { recursive: true, force: true })
+    }
+  })
+
   it('drops instruction files a reused output directory staged from an earlier base', async () => {
     await stageRuleSources(out, input())
     expect(existsSync(join(out, 'rules/repo/AGENTS.md'))).toBe(true)
