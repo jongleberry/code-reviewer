@@ -423,7 +423,8 @@ Disabling every built-in pillar is an error unless an extra runs in each of `lig
 `review` and `prepare` refuse to start, and `settings` lists the problem. A review whose change
 plans no pillar at all fails instead of approving. A first review that would be light, with
 `rules`, `correctness` and `security` disabled and no extra that runs in `light`, is a full review
-instead (the plan says "no light pillar is enabled"), unless the full plan has no enabled pillar either. `code-reviewer settings` prints the extras, the layer of each list, and the pillars
+instead (the plan says "no light pillar is enabled"), unless the full plan has no enabled pillar either. A light follow-up or push re-review in that
+configuration keeps its scope and effort but runs the enabled full pillars (`design`, `blast-radius`). `code-reviewer settings` prints the extras, the layer of each list, and the pillars
 that may run per mode.
 
 An extra's model is `pillar.<name>`, else `pillars`, else the `medium` tier, so `models.steps` and

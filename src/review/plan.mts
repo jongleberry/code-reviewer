@@ -1,15 +1,15 @@
 import type { FollowUpContext } from './context.mts'
 import type { Effort, SkippedPillar } from './finding.mts'
 import { DISPATCHED_PILLARS, type Pillar } from './pillar-name.mts'
-import { applyPillarSettings } from './plan-pillars.mts'
+import { selectPillars } from './plan-select.mts'
 import type { PlanValues } from './plan-settings.mts'
-import { NO_PILLARS, type PillarSettings } from './pillars-settings.mts'
+import type { PillarSettings } from './pillars-settings.mts'
 import type { SinceDiff } from './since-diff.mts'
-import { chooseMode, securityPaths, type Mode, type ModeChoice } from './mode.mts'
+import { chooseMode, type Mode } from './mode.mts'
 import { full } from './follow-up.mts'
 import type { LightPush } from './push-types.mts'
 import type { StackSummary } from './stack.mts'
-import { isDocsOnly, isTestOrDocsOnly } from './triggers.mts'
+import { isDocsOnly } from './triggers.mts'
 
 export type Model = 'haiku' | 'sonnet' | 'opus'
 
@@ -73,50 +73,6 @@ export type ReviewPlan = {
   stack?: StackSummary
 }
 
-function selectPillars(input: PlanInput, choice: ModeChoice, paths: string[]) {
-  const why = new Map<Pillar, string>()
-  const run = new Set<Pillar>()
-  const security = securityPaths(input, paths)
-  const reasonFor = (text: string) => DISPATCHED_PILLARS.forEach((name) => why.set(name, text))
-  if (choice.push !== undefined) {
-    run.add('correctness')
-    reasonFor('Light re-review of a push that only merges the base or rewrites history.')
-  } else if (choice.sinceSha !== null) {
-    run.add('correctness')
-    for (const finding of input.context.unresolved) {
-      const pillar = DISPATCHED_PILLARS.find((name) => name === finding.pillar)
-      if (pillar !== undefined) run.add(pillar)
-    }
-    reasonFor('Low-effort follow-up without an open finding.')
-  } else if (isDocsOnly(paths)) {
-    run.add('rules')
-    reasonFor('Docs-only change.')
-  } else if (choice.mode === 'light') {
-    run.add('rules').add('correctness')
-    reasonFor('Light review.')
-  } else {
-    for (const name of ['rules', 'correctness', 'design', 'blast-radius'] as const) run.add(name)
-    if (isTestOrDocsOnly(paths)) {
-      run.delete('blast-radius')
-      why.set('blast-radius', 'Test- or docs-only change.')
-    }
-  }
-  if (security.length > 0) run.add('security')
-  else why.set('security', why.get('security') ?? 'No security trigger paths changed.')
-  if (choice.mode === 'full' && (input.history?.length ?? 0) > 0) run.add('history')
-  else if (!why.has('history')) {
-    why.set('history', input.history === undefined ? 'History not checked.' : 'No reverts found.')
-  }
-  const settings = input.pillars ?? NO_PILLARS
-  const open = input.context.unresolved.map((finding) => finding.pillar)
-  const extra = applyPillarSettings(run, why, settings, {
-    mode: choice.mode === 'light' ? 'light' : 'full',
-    merge: choice.push !== undefined,
-    open,
-  })
-  return { run, why, security, extra }
-}
-
 /** Picks mode, effort, pillars, and model tiers mechanically, so the session spends no tokens on it. */
 export function planReview(input: PlanInput): ReviewPlan {
   const reasons: string[] = []
@@ -163,7 +119,10 @@ export function planReview(input: PlanInput): ReviewPlan {
       : sinceSha === null
         ? input.paths
         : (input.since as SinceDiff).paths
-  const { run, why, security, extra } = selectPillars(input, choice, paths)
+  const { run, why, security, extra, fellBack } = selectPillars(input, choice, paths)
+  if (fellBack && run.size + extra.length > 0) {
+    reasons.push('No light pillar is enabled: the enabled full pillars review the change.')
+  }
   if (security.length > 0) reasons.push(`Security trigger: ${security.slice(0, 5).join(', ')}.`)
   const docsOnly = choice.push === undefined && isDocsOnly(paths)
   const pillars: ReviewPlan['pillars'] = [

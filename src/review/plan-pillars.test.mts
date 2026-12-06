@@ -203,13 +203,32 @@ describe('a security trigger path with the security pillar disabled', () => {
     expect(names(planned)).toEqual([])
   })
 
-  it('does not change a follow-up review', () => {
-    const followUp = plan(settings({ disabled: ['rules', 'correctness', 'security'] }), {
+  it('plans the enabled full pillars for a follow-up or push whose light pillars are all disabled, at the follow-up scope', () => {
+    const off = settings({ disabled: ['rules', 'correctness', 'security'] })
+    const followUp = plan(off, {
       context: context({ reviewedSha: OLD }),
       since: { status: 'ahead', paths: ['src/a.ts'], lines: 5 },
     })
-    expect(followUp.mode).toBe('light')
-    expect(followUp.reasons.join(' ')).not.toContain('no light pillar is enabled')
+    expect(followUp).toMatchObject({ mode: 'light', effort: 'low', sinceSha: OLD })
+    expect(names(followUp)).toEqual(['design', 'blast-radius'])
+    expect(followUp.reasons).toContain(
+      'No light pillar is enabled: the enabled full pillars review the change.',
+    )
+    const push = plan(off, {
+      context: context({ reviewedSha: OLD }),
+      push: { kind: 'base-merges-only', resolvedPaths: ['src/a.ts'] },
+    })
+    expect(push).toMatchObject({ mode: 'light', push: 'base-merges-only', sinceSha: null })
+    expect(names(push)).toEqual(['design', 'blast-radius'])
+  })
+
+  it('leaves a follow-up with an enabled light pillar as it was', () => {
+    const followUp = plan(settings({ disabled: ['rules'] }), {
+      context: context({ reviewedSha: OLD }),
+      since: { status: 'ahead', paths: ['src/a.ts'], lines: 5 },
+    })
+    expect(names(followUp)).toEqual(['correctness'])
+    expect(followUp.reasons.join(' ')).not.toContain('No light pillar is enabled')
   })
 
   it('stays full when another pillar is disabled', () => {
