@@ -2,6 +2,64 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (pilot of the harder follow-up rounds cases): one finding with headroom, and the verifier never asked
+
+Part of #334 and #234. Head 1064081 (PR #397), `bench-verifier --cases benchmarks/review/rounds.json --model sonnet --judge opus --no-rules`
+with `--follow-up-rounds 0` and `1`. One attempt per case per arm for all five new cases, then two more attempts of
+`followup-round-many-findings` alone per arm (three per arm), so these are counts, not rates. Nothing was recorded in
+`results.json`. Verifier cost $2.17 in all (first attempts $0.72 and $0.73, four extra attempts $0.72, $0.16 to $0.20 each);
+the judge calls are not in that figure.
+
+| Arm                    | Planted findings handled as expected (5 cases, 1 attempt) | Rounds checks passed | Asked        | `many-findings` over 3 attempts                               |
+| ---------------------- | --------------------------------------------------------- | -------------------- | ------------ | ------------------------------------------------------------- |
+| `--follow-up-rounds 0` | 10 of 10                                                  | 5 of 5               | n/a          | findings 0 to 4: 3 of 3; finding 5 kept 2 of 3; passed 2 of 3 |
+| `--follow-up-rounds 1` | 9 of 10                                                   | 4 of 5               | 0 of 5 cases | findings 0 to 4: 3 of 3; finding 5 kept 1 of 3; passed 1 of 3 |
+
+- **What it showed.** The `wide-fanout` pair and the `deep-chain` pair were right in both arms at one attempt, so they are ceiling
+  cases here. `followup-round-many-findings` finding 5 (the batch retry with no delay, true) is the first rounds case with
+  headroom: the verifier dropped it in 3 of 6 attempts (out-0c without rounds; out-1 and out-1c with a round offered). Findings 0 to
+  4 were handled as expected in all six attempts. The verifier asked no question in any of the 6 attempts and no subagent ran, so
+  offering a round did not help (finding 5 kept 1 of 3 with a round, 2 of 3 without; three attempts cannot tell those apart).
+- **Why it missed.** In every miss the verifier counted the retry delay as handled. In the first (arm 1) its summary said `retry`
+  "waits between tries": it read `src/util/retry.mts`, whose doc comment says it waits `delayMs`, and not `src/config/retry.mts`,
+  where `RETRY_DELAY_MS = 0`. The other two summaries say the same without naming a file: arm 0 attempt 3 "the other four claimed
+  risks (welcome-email dedupe, admin delete, CSV flag, retry delay) are handled elsewhere in the tree", arm 1 attempt 3 "the other
+  four claims hold in the tree" (its third finding is the verifier's own description-congruence finding, not the retry). The saved
+  output records no reads, so whether either opened `config/retry.mts` is not known. The fixture was checked and is unambiguous.
+- **How to read it.** This is evidence about the verifier stopping one hop short on a comment, not evidence for or against
+  follow-up rounds. No prompt, fixture or grader was changed to move the number.
+- **Changes since the entry below.** None to a case, fixture, grader or prompt.
+
+## 2026-12-06 (harder follow-up rounds cases and a per-finding grader, no model run)
+
+Part of #334 and #234. No benchmark or model call ran for this entry and `results.json` was not written.
+
+- **Why.** The 2026-12-06 pilot found the three cases at the ceiling: the verifier settles a three-file trace itself and asked no
+  question in either arm (and none in 24 live full reviews). Owner decision 2026-12-06: no behaviour change; add harder targeted cases
+  to find where the verifier gets the outcome wrong without a round, then decide. A subagent reads the same snapshot the verifier
+  can, so a round can help only with breadth and budget (many traces, long traces, turn limits), never with access; the cases are
+  built for that.
+- **New cases** (`rounds.json`, each with a fixture and planted findings under `planted-findings/raw/correctness/<id>.json`),
+  all synthetic: `followup-round-many-findings` (six planted findings in one pull request, each needing its own 3 to 4 file trace;
+  3 true, kept, 3 refuted by untouched code, dropped); `followup-round-wide-fanout` (25 call sites of a function with a new stricter
+  precondition, one violates it through a local table in `src/ledger/rollup.mts`; kept) and `followup-round-wide-fanout-clean`
+  (every caller complies; dropped), which differ in that one file; `followup-round-deep-chain` (an eight-hop chain, config to the
+  cache key's scope, with a near miss after three hops; dropped) and `followup-round-deep-chain-leaky` (kept), which differ in
+  `src/cache/scope.mts`.
+- **Grader.** `roundsCheck` takes `outcomes` (`[{ finding, outcome }]`, one per planted finding by index) beside the single
+  `outcome`, which works unchanged; the two are exclusive. Each finding is graded as `outcome` always was (an output finding cites it
+  or its copy in `sources`), and a case passes only when all hold; the summary adds "Planted findings handled as expected: n of m",
+  counted per finding. `asks` is now optional: left out, whether the first call asked is reported ("Asked: n of m cases (observed,
+  not graded)", with the paths named) and never fails a case; the three existing cases keep `asks` as written. Regrading at
+  scoring runs the same code on the saved output, so it covers the new form. `plantedKept` takes a finding index (default 0), and
+  `gradeRounds` a function from index to kept.
+  A `roundsCheck` that names a planted finding the case does not have (an index at or past the planted findings file's length) now stops the
+  command before any model call, scoring included, and refuses a regrade; it moves no recorded number, since every current index is valid.
+- **Not comparable.** No existing row is affected: the three existing cases, their fixtures, grades and the 2026-12-06 pilot
+  numbers are unchanged, and the new cases have no row. No prompt or live review behaviour changed.
+- **Not measured.** All five new cases, both arms, at this entry; see the pilot entry above. The outcome is the grade; whether the verifier
+  asks is an observation.
+
 ## 2026-12-06 (pilot of the follow-up rounds cases): the verifier asked no question
 
 Part of #334 and #234. Head 45f7ade (PR #393), `bench-verifier --cases benchmarks/review/rounds.json --model sonnet --judge opus --no-rules`,

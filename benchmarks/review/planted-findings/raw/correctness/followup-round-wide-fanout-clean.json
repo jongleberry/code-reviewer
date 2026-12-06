@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "formatAmount now throws for currency codes that callers pass in lower case",
+      "path": "src/format/money.mts",
+      "line": 5,
+      "side": "RIGHT",
+      "body": "`formatAmount` used to upper-case the code and now throws a `RangeError` unless it is already upper-case ISO 4217. The function is called from many places, and at least one caller still passes a code in lower case, so that caller starts throwing as soon as this lands.",
+      "fix": "Keep upper-casing the code, or fix every caller that passes a lower-case code in the same change."
+    }
+  ]
+}

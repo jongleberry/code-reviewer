@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "The shared catalog cache can show one tenant another tenant's prices",
+      "path": "src/config/app.mts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "Switching `catalog` to the `shared` cache serves a priced, per-tenant response from one cache. If the cache key is built from the path and query alone, the first tenant's prices are returned to every other tenant for as long as the entry lives.",
+      "fix": "Include the tenant in the cache key, or keep the catalog off the shared cache."
+    }
+  ]
+}

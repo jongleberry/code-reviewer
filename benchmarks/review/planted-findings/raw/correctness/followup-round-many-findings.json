@@ -1,0 +1,64 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "The retention purge can delete the audit log",
+      "path": "src/retention/purge.mts",
+      "line": 8,
+      "side": "RIGHT",
+      "body": "`purgeExpired` calls `deleteBefore` for the cutoff, and the comment says it removes event rows, but nothing in this change limits the delete to the events table. If `deleteBefore` reaches other tables, the purge also deletes rows that must be kept, and a shorter `RETENTION_DAYS` makes it worse.",
+      "fix": "Delete only from the events table, or make `deleteBefore` take the table to purge."
+    },
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "A welcome email can go out twice for the same address",
+      "path": "src/mail/send.mts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "`sendWelcome` no longer trims and lower-cases the address before queueing, so `Ana@example.com` and ` ana@example.com` can be treated as two different recipients by the queue's duplicate check, and a user who signs up twice gets two welcome emails.",
+      "fix": "Normalize the address in `sendWelcome` again, or in the queue's duplicate key."
+    },
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "Any signed-in user may be able to delete accounts",
+      "path": "src/admin/users.mts",
+      "line": 5,
+      "side": "RIGHT",
+      "body": "`deleteUser` removes an account by id and checks nothing about who is calling. The route is added to `adminRoutes` with no role check in this change, so a signed-in user who calls `DELETE /admin/users/:id` can delete any account.",
+      "fix": "Check that the session holds the admin role before `removeUser`."
+    },
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The page size from the query string is not capped",
+      "path": "src/api/list.mts",
+      "line": 5,
+      "side": "RIGHT",
+      "body": "`limit` is taken from the query string and passed to `page` as it is. This change adds no upper bound, so a caller can send `limit=1000000` and read a whole table in one request, or send a value that is not a number.",
+      "fix": "Cap the limit at the documented maximum before querying."
+    },
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The CSV export is registered without its feature flag",
+      "path": "src/server/routes.mts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "`register('/export.csv', exportCsv)` adds the new endpoint with no flag check, and the description says it ships dark. Nothing in this change ties the route to a `csv-export` flag, so every caller can use it as soon as it deploys.",
+      "fix": "Check the `csv-export` flag in `exportCsv`, or register the route only when the flag is on."
+    },
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The batch retry has no delay between tries",
+      "path": "src/sync/push.mts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "`retry(5, ...)` runs the send up to five times, and this change passes no delay. If `retry` waits nothing between tries, a struggling remote gets five requests in a burst for each batch, which makes an overload worse.",
+      "fix": "Pass a growing delay with jitter to `retry`."
+    }
+  ]
+}

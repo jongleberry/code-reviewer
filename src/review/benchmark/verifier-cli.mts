@@ -1,9 +1,9 @@
 import { describeStepFailure } from '../../harness/runner.mts'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { BENCH_PILLARS } from '../guard.mts'
-import { parseEvalCases, type EvalCase } from './cases.mts'
+import type { EvalCase } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
 import { pool } from '../run/pool.mts'
 import { judgeAll } from './judge-all.mts'
@@ -25,6 +25,7 @@ import {
   type VerifierBenchDeps,
 } from './verifier-snapshot.mts'
 import { readVerifierPrompt } from './verifier-prompt.mts'
+import { loadCheckedCases } from './follow-up-rounds-findings.mts'
 import { runVerifierCase } from './follow-up-rounds-run.mts'
 import { followUpOptions, followUpRun } from './follow-up-rounds-option.mts'
 import { DEFAULT_RULE_PLUGINS } from '../plugins.mts'
@@ -163,10 +164,7 @@ export async function runReviewVerifierBenchCli(
   if (!scoreOnly) assertVerifierHarness(values, values['no-rules'] !== true)
   if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
-  const cases = parseEvalCases(
-    JSON.parse(deps.readFile(casesPath)) as unknown,
-    dirname(casesPath),
-  ).filter((item) => ids.size === 0 || ids.has(item.id))
+  const cases = loadCheckedCases(casesPath, ids, scoreOnly ? undefined : findingsFrom, deps)
   const options: Options = {
     findingsFrom,
     out,

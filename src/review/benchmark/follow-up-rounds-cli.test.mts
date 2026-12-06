@@ -201,6 +201,47 @@ describe('bench-verifier --follow-up-rounds', () => {
     expect(h.store.has('r.json')).toBe(false)
   })
 
+  it('stops before any call on a roundsCheck naming a planted finding that is not there', async () => {
+    const check = { outcomes: [{ finding: 1, outcome: 'dropped' }] }
+    const h = harness([caseJson('c1', check)], [kept])
+    const message = 'c1: roundsCheck names planted finding 1, but the planted findings file has 1.'
+    await expect(runReviewVerifierBenchCli(h.args, h.deps)).rejects.toThrow(message)
+    expect(h.calls).toEqual([])
+    expect(h.store.has('o/raw/c1.json')).toBe(false)
+  })
+
+  it('scores a saved run from the findings it was given, not from the findings file as it is now', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const check = { outcomes: [{ finding: 1, outcome: 'dropped' }] }
+    const h = harness([caseJson('c1', check)], [kept])
+    h.store.set('f/raw/correctness/c1.json', JSON.stringify({ findings: [FINDING, FINDING] }))
+    await runReviewVerifierBenchCli(h.args, h.deps)
+    h.store.set('f/raw/correctness/c1.json', JSON.stringify({ findings: [FINDING] }))
+    await runReviewVerifierBenchCli([...h.args, '--score-only'], h.deps)
+    expect(h.store.get('o/summary.md')).toContain('Planted findings handled as expected: 1 of 1.')
+  })
+
+  it('refuses to score a saved run whose own input lacks the planted finding the case names', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness([caseJson('c1', { outcome: 'kept' })], [kept])
+    await runReviewVerifierBenchCli(h.args, h.deps)
+    const edited = caseJson('c1', { outcomes: [{ finding: 1, outcome: 'dropped' }] })
+    h.store.set('cases.json', JSON.stringify([edited]))
+    await expect(runReviewVerifierBenchCli([...h.args, '--score-only'], h.deps)).rejects.toThrow(
+      'c1: roundsCheck names planted finding 1, but the planted findings file has 1.',
+    )
+  })
+
+  it('does not check a case with no saved pillar findings, which the run skips', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness([caseJson('c1', { outcomes: [{ finding: 3, outcome: 'dropped' }] })], [kept])
+    h.store.delete('f/raw/correctness/c1.json')
+    await runReviewVerifierBenchCli(h.args, h.deps)
+    h.store.set('f/raw/correctness/c1.json', JSON.stringify({ error: 'the pillar run failed' }))
+    await runReviewVerifierBenchCli(h.args, h.deps)
+    expect(h.calls).toEqual([])
+  })
+
   it('stops before any call on a bad value, or with another harness', async () => {
     const h = harness([caseJson('c1')], [kept])
     await expect(

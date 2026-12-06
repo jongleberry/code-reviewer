@@ -59,6 +59,30 @@ attempt each), so the outcome shows that rounds do no harm, not that they help.
 Arm 1 summary: outcome as expected 3 of 3, "Asked as expected" 1 of 3, "Expected paths asked" 0 of 2, "Rounds checks passed"
 1 of 3. Verifier cost $0.41 in each arm ($0.14 a case); no subagent ran in arm 1.
 
+Harder follow-up rounds cases (added 2026-12-06; pilot of 2026-12-06 on head 1064081, Sonnet verifier, Opus judge, `--no-rules`,
+nothing in `results.json`). The outcome is the grade; asking is observed, not graded. A subagent reads the same snapshot as the
+verifier, so a round can only help with breadth and budget. One attempt per case per arm, and three attempts per arm on
+`followup-round-many-findings`, so these are counts, not rates.
+
+| Case                               | Expected outcome                                                                                              | `--follow-up-rounds 0`                                  | `--follow-up-rounds 1`                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------- |
+| `followup-round-many-findings`     | six planted findings, each needing its own trace: keeps the 3 true (0, 3, 5), drops the 3 refuted (1, 2, 4)   | findings 0 to 4: 3 of 3 attempts; finding 5 kept 2 of 3 | findings 0 to 4: 3 of 3 attempts; finding 5 kept 1 of 3 |
+| `followup-round-wide-fanout`       | keeps the finding: 1 of 25 call sites passes a lower-case currency code                                       | kept (1 of 1)                                           | kept (1 of 1)                                           |
+| `followup-round-wide-fanout-clean` | drops the same finding: all 25 call sites comply (differs from the case above in `src/ledger/rollup.mts`)     | dropped (1 of 1)                                        | dropped (1 of 1)                                        |
+| `followup-round-deep-chain`        | drops the finding: the cache key is scoped by tenant, eight hops from the config (near miss after three hops) | dropped (1 of 1)                                        | dropped (1 of 1)                                        |
+| `followup-round-deep-chain-leaky`  | keeps the finding: the key is scoped by region (differs from the case above in `src/cache/scope.mts`)         | kept (1 of 1)                                           | kept (1 of 1)                                           |
+
+First attempt per case: `--follow-up-rounds 0` handled 10 of 10 planted findings as expected and passed 5 of 5 checks
+($0.72 verifier cost); `--follow-up-rounds 1` handled 9 of 10 and passed 4 of 5, asked in 0 of 5 cases ($0.73). The miss was
+`followup-round-many-findings` finding 5 (the batch retry with no delay) dropped. Over three attempts of that case per arm the case
+passed 2 of 3 without rounds and 1 of 3 with a round offered, all through finding 5; findings 0 to 4 were handled as expected in
+all six attempts. The verifier asked nothing in any of the 6 attempts and no subagent ran, so three attempts per arm cannot tell
+2 of 3 from 1 of 3. The `wide-fanout` and `deep-chain` pairs are ceiling cases at one attempt (right in both arms).
+`followup-round-many-findings` finding 5 is the first rounds case with headroom: in 3 of 6 attempts the verifier dropped a real
+finding by stopping one hop short (it read `src/util/retry.mts`, whose comment says it waits `delayMs`, and not
+`src/config/retry.mts`, where the default is 0). This is evidence about the verifier stopping short on a comment, not for or against
+rounds. See the 2026-12-06 entry in [HISTORY.md](HISTORY.md).
+
 **Not measured:** the coverage pass prompt (`skills/review/references/pillars/coverage.md`, 2026-12-05) has no row. Four
 fixture cases hand the step its files directly (`coverageFiles`; `bench --pillar coverage`), so what code lists as unopened
 is not measured, only what the step finds in the files it is given: `coverage-unopened-off-by-one` (positive, `high`, a

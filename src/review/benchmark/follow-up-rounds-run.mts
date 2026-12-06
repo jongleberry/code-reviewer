@@ -90,7 +90,9 @@ export async function runVerifierCase(
   const roundsGrade =
     item.roundsCheck === undefined
       ? undefined
-      : gradeRounds(item.roundsCheck, limit, rounds?.answers ?? [], plantedKept(input, done.output))
+      : gradeRounds(item.roundsCheck, limit, rounds?.answers ?? [], (finding) =>
+          plantedKept(input, done.output, finding),
+        )
   const { output, usage, answers, followUp } = done
   return {
     output,

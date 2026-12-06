@@ -83,6 +83,25 @@ export function collectVerifierInput(
   return { findings, real, planted }
 }
 
+/**
+ * How many findings the saved pillar results of a case hold, or undefined when it has none (the
+ * case is skipped). These are the planted findings a `roundsCheck` indexes, before any copies.
+ */
+export function countSavedFindings(
+  item: EvalCase,
+  findingsFrom: string,
+  deps: InputDeps,
+): number | undefined {
+  let count: number | undefined
+  for (const pillar of BENCH_PILLARS) {
+    const path = join(findingsFrom, 'raw', pillar, `${item.id}.json`)
+    if (!deps.exists(path)) continue
+    const raw = JSON.parse(deps.readFile(path)) as RawResult
+    if (!('error' in raw)) count = (count ?? 0) + raw.findings.length
+  }
+  return count
+}
+
 export type VerifierRun = {
   verifierPrompt: string
   model: string

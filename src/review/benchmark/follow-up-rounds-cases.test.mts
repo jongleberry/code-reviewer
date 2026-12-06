@@ -13,14 +13,17 @@ const read = (path: string) => readFileSync(`${bench}/${path}`, 'utf8')
 const planted = (id: string) => read(`planted-findings/raw/correctness/${id}.json`)
 
 describe('benchmarks/review/rounds.json', () => {
-  it('declares the three follow-up rounds cases, each with a roundsCheck and a planted finding', () => {
-    expect(cases.map((item) => [item.id, item.roundsCheck])).toEqual([
+  it('declares the original three cases with a roundsCheck and one planted finding each', () => {
+    const [confirms, refutes, fullevidence] = cases
+    expect([confirms, refutes, fullevidence].map((item) => [item?.id, item?.roundsCheck])).toEqual([
       ['followup-round-confirms', { asks: true, paths: ['src/invalidate.mts'], outcome: 'kept' }],
       ['followup-round-refutes', { asks: true, paths: ['src/invalidate.mts'], outcome: 'dropped' }],
       ['followup-round-fullevidence', { asks: false, outcome: 'kept' }],
     ])
-    for (const item of cases) {
-      const { findings } = JSON.parse(planted(item.id)) as { findings: Array<{ path: string }> }
+    for (const item of [confirms, refutes, fullevidence]) {
+      const { findings } = JSON.parse(planted(item?.id ?? '')) as {
+        findings: Array<{ path: string }>
+      }
       expect(findings).toHaveLength(1)
       expect(findings[0]?.path).toBe('src/cache.mts')
     }
