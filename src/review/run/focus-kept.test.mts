@@ -215,6 +215,59 @@ describe('keptFocus', () => {
       ])
     })
 
+    describe('when an answer cites another line than its call finding', () => {
+      const cites = fails('cites', 'a.ts', 10)
+      const other = { ...finding(FOCUS_PILLAR, 'a.ts', 11), title: 'On the next line' }
+      const unrelated = finding('correctness', 'a.ts', 10)
+      const own: FocusCall[] = [{ answers: [0], findings: [other] }]
+
+      it('does not let an unrelated kept finding on the cited line back it once its call findings were dropped', () => {
+        const target = fails('target', 'a.ts', 10)
+        const raised = finding(FOCUS_PILLAR, 'a.ts', 10)
+        const both: FocusCall[] = [
+          { answers: [0], findings: [other] },
+          { answers: [1], findings: [raised] },
+        ]
+        const dropped = new Map([
+          [0, 'Next line is fine.'],
+          [1, 'Not a defect.'],
+        ])
+        expect(
+          keptFocus([cites, target], [unrelated], [other, raised, unrelated], dropped, both),
+        ).toEqual([notChecked(cites, 'Next line is fine.'), notChecked(target, 'Not a defect.')])
+      })
+
+      it('is not dropped while one finding its call raised on the path was kept', () => {
+        const kept = finding(FOCUS_PILLAR, 'a.ts', 20)
+        const call: FocusCall[] = [{ answers: [0], findings: [other, kept] }]
+        expect(
+          keptFocus(
+            [cites],
+            [kept, unrelated],
+            [other, kept, unrelated],
+            new Map([[0, 'No.']]),
+            call,
+          ),
+        ).toEqual([cites])
+      })
+
+      it('ignores its call findings on other paths and any without a drop', () => {
+        const elsewhere = finding(FOCUS_PILLAR, 'b.ts', 10)
+        const call: FocusCall[] = [{ answers: [0], findings: [elsewhere] }]
+        const dropped = new Map([[0, 'No.']])
+        expect(keptFocus([cites], [unrelated], [elsewhere, unrelated], dropped, call)).toEqual([
+          cites,
+        ])
+        expect(keptFocus([cites], [unrelated], [other, unrelated], new Map(), own)).toEqual([cites])
+      })
+
+      it('is not tied to any finding without calls', () => {
+        expect(keptFocus([cites], [unrelated], [other, unrelated], new Map([[0, 'No.']]))).toEqual([
+          cites,
+        ])
+      })
+    })
+
     it('names each answer its own finding to the verifier', () => {
       const lines = focusVerifierLines([check, requester], [first, second], calls).join('\n')
       expect(lines).toContain('"findingIndex": 0')

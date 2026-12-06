@@ -32,6 +32,29 @@ function findingIndexFor(
   return index === -1 ? undefined : index
 }
 
+/**
+ * The input finding of an answer that the verifier dropped, if any. An exact path-and-line match
+ * decides alone. Without one, the answer belongs to the findings its own call produced on its path
+ * (a check may cite another line than its finding): it is dropped when the call raised some and the
+ * verifier dropped every one. Without `calls`, no input finding is tied to it.
+ */
+function droppedIndexFor(
+  answer: FocusAnswer,
+  answerAt: number,
+  findings: readonly Finding[],
+  dropped: ReadonlyMap<number, string>,
+  calls: readonly FocusCall[] | undefined,
+): number | undefined {
+  const exact = findingIndexFor(answer, answerAt, findings, calls)
+  if (exact !== undefined) return dropped.has(exact) ? exact : undefined
+  const own = calls?.find((call) => call.answers.includes(answerAt))
+  const indexes = (own?.findings ?? [])
+    .filter((finding) => finding.path === answer.path)
+    .map((finding) => findings.indexOf(finding))
+    .filter((index) => index !== -1)
+  return indexes.length > 0 && indexes.every((index) => dropped.has(index)) ? indexes[0] : undefined
+}
+
 const locationKey = (path: string, line: number | undefined): string => `${path}\0${line ?? ''}`
 
 function isKept(
@@ -39,11 +62,10 @@ function isKept(
   kept: readonly Finding[],
   keptFocusFindings: readonly Finding[],
   answerKeys: ReadonlySet<string>,
-  inputIndex: number | undefined,
-  dropped: ReadonlyMap<number, string>,
+  vetoed: boolean,
 ): boolean {
   if (answer.path === undefined) return false
-  if (inputIndex !== undefined && dropped.has(inputIndex)) return false
+  if (vetoed) return false
   if (kept.some((f) => f.path === answer.path && f.line === answer.line)) return true
   return keptFocusFindings.some(
     (f) => f.path === answer.path && !answerKeys.has(locationKey(f.path as string, f.line)),
@@ -56,7 +78,9 @@ function isKept(
  * (the verifier keeps one copy of a defect two steps raised), or an unclaimed kept `focus` finding
  * on the same path when the verifier corrected the line. Otherwise it becomes `not_checked` with
  * the verifier's drop reason when one was given. With `calls`, an answer's input finding is the one
- * its own call produced, so two checks that raised a finding on one line do not share an outcome.
+ * its own call produced, so two checks that raised a finding on one line do not share an outcome;
+ * an answer citing another line than its call's findings is dropped when the call's findings on its
+ * path were all dropped, whatever kept finding sits on the cited line.
  */
 export function keptFocus(
   answers: readonly FocusAnswer[] | undefined,
@@ -76,9 +100,11 @@ export function keptFocus(
   )
   return answers.map((answer, answerAt) => {
     if (answer.status !== 'does_not_hold') return answer
-    const inputIndex = findingIndexFor(answer, answerAt, inputFindings, calls)
-    if (isKept(answer, kept, keptFocusFindings, answerKeys, inputIndex, dropped)) return answer
-    const reason = inputIndex === undefined ? undefined : dropped.get(inputIndex)
+    const droppedIndex = droppedIndexFor(answer, answerAt, inputFindings, dropped, calls)
+    if (isKept(answer, kept, keptFocusFindings, answerKeys, droppedIndex !== undefined)) {
+      return answer
+    }
+    const reason = droppedIndex === undefined ? undefined : dropped.get(droppedIndex)
     const detail = reason === undefined ? '' : ` Reason dropped: ${reason}`
     return { ...answer, status: 'not_checked', basis: `${NOT_KEPT} ${answer.basis}${detail}` }
   })
