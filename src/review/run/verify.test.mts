@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ExecError } from '../benchmark/exec.mts'
 
 import { readTranscript } from '../../harness/claude-stream.mts'
+import { describeStepFailure } from '../../harness/runner.mts'
 import { ReviewError, type Finding } from '../finding.mts'
 import { FOCUS_PILLAR } from '../focus.mts'
 import {
@@ -212,6 +213,24 @@ describe('runReviewVerifier', () => {
     expect(JSON.parse(readFileSync(join(out, 'failed-steps.json'), 'utf8'))).toEqual([
       expect.objectContaining({ step: 'verifier', harness: 'claude', failure: 'timeout' }),
     ])
+  })
+
+  it('keeps the billed usage of an answer that fails validation on the error it throws', async () => {
+    const exec = vi.fn(async () =>
+      stream({
+        summary: 's',
+        pullRequestSummary: 'p',
+        findings: [{ ...verified, sources: [9] }],
+      }),
+    )
+    const failed = await runReviewVerifier(INPUT, { model: 'opus', mode: 'full', tree: '/t', exec })
+      .then(() => undefined)
+      .catch((error: unknown) => error)
+    expect(failed).toBeInstanceOf(Error)
+    expect((failed as Error).message).toContain('sources must list input indexes')
+    const described = describeStepFailure(failed)
+    expect(described.usage?.costUsd).toBe(0.7)
+    expect(described.ran?.model).toBeDefined()
   })
 
   it('filters a rewritten follow-up to the lines the own diff changed, read from the run directory', async () => {

@@ -169,6 +169,14 @@ describe('a security trigger path with the security pillar disabled', () => {
     expect(disabled.skipped).toContainEqual({ pillar: 'security', reason: 'Disabled in config.' })
   })
 
+  it('plans nothing for a light review with every light pillar disabled, whether or not a trigger path changed', () => {
+    const off = settings({ disabled: ['rules', 'correctness', 'security'] })
+    expect(names(plan(off, small))).toEqual([])
+    const quiet = plan(off, { paths: ['src/a.ts'], context: context({ lines: 5 }) })
+    expect(quiet.mode).toBe('light')
+    expect(names(quiet)).toEqual([])
+  })
+
   it('stays full when another pillar is disabled', () => {
     expect(plan(settings({ disabled: ['design'] }), small).mode).toBe('full')
   })

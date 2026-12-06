@@ -37,13 +37,18 @@ function refusal(candidate: Candidate, step: string, shell: readonly string[]): 
 /**
  * Why a step's candidate list can never run it: a free model on a step that bars them, or a shell
  * step whose every candidate's adapter refuses shell. A refusing candidate ahead of one that can
- * run is fine; the runner moves on.
+ * run is fine; the runner moves on. `fix` ends a free-model problem.
  */
-export function stepProblems(step: string, list: readonly Candidate[]): string[] {
+export function stepProblems(
+  step: string,
+  list: readonly Candidate[],
+  /** Appended to a free-model problem: what to change to fix it. */
+  fix = '',
+): string[] {
   const problems = NO_FREE_STEPS.includes(step)
     ? list
         .filter(({ model }) => isFreeModel(model))
-        .map(({ model }) => `step "${step}" cannot use the free model "${model}"`)
+        .map(({ model }) => `step "${step}" cannot use the free model "${model}"${fix}`)
     : []
   const shell = SHELL_STEPS[step]
   if (shell !== undefined && list.length > 0) {

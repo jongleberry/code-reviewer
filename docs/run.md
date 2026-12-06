@@ -151,9 +151,11 @@ is never released.
   text, labels and other machines' records cannot create a release. The newest release of each rule
   wins. A held run from before this file existed releases nothing.
 - **Only the held review releases.** `held.json` also keeps the `reviewId` of the review the hold
-  was decided on. `post` takes the `reviewId` from the file it posts (read once, so a rewrite while
-  the post is in flight does not count) and records a release only when it equals the one in
-  `held.json`. A replacement review that a `--force` re-run wrote beside an old `held.json`, another
+  was decided on. `post` takes the `reviewId` from the hidden marker of the review it read back from
+  the pull request and records a release only when it equals the one in `held.json`. When a failed
+  submission is recovered by finding another draft of the same head and part, that draft's marker
+  decides, so the held review's rules are not released for a review that never landed; a post that
+  could not be read back releases nothing. A replacement review that a `--force` re-run wrote beside an old `held.json`, another
   draft of the head, or a `held.json` from before this check releases nothing. A `jq` edit keeps the
   `reviewId`, so an edited copy of the held review still releases.
 - **The ledger is private.** `released.jsonl` is written with mode 0600, and an existing file is

@@ -1,5 +1,5 @@
 import { EFFORT } from '../../harness/types.mts'
-import { describeStepFailure, type StepRan } from '../../harness/runner.mts'
+import { describeStepFailure, StepFailure, type StepRan } from '../../harness/runner.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { DEFAULT_STEP_MODELS, runModelStep, tierOfPlanned, type StepModels } from '../models.mts'
 import type { Model } from '../plan.mts'
@@ -89,15 +89,23 @@ export async function runReviewVerifier(
     saveFailedSteps(input.run.out, [{ step: 'verifier', ran: describeStepFailure(error).ran }])
     throw error
   })
+  const parsed = (() => {
+    try {
+      return parseReviewVerifier(
+        run,
+        input.findings.length,
+        input.threads,
+        input.restate,
+        input.regression,
+        input.split,
+      )
+    } catch (error) {
+      // The answer was billed: the failure keeps what it cost, so the failed review's row does too.
+      throw new StepFailure(describeStepFailure(error).message, run.usage, run.ran, error)
+    }
+  })()
   const output = {
-    ...parseReviewVerifier(
-      run,
-      input.findings.length,
-      input.threads,
-      input.restate,
-      input.regression,
-      input.split,
-    ),
+    ...parsed,
     ...checkedImpact((run.structured as { impact?: unknown }).impact, impact),
     ...answersOf(run, input, options.answerRules),
     ...(open

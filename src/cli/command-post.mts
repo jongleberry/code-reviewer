@@ -26,7 +26,7 @@ export type PostCommandValues = PostValues & {
 }
 
 export type PostResult = {
-  /** The `reviewId` of the review as posted, from the input `postCommand` parsed. */
+  /** The `reviewId` of the review that landed, from its hidden marker; absent when it could not be read back. */
   reviewId?: string | undefined
   outcome: PostOutcome
   /** What `post` prints; a dry run prints the outcome alone. */
@@ -132,8 +132,12 @@ export async function postCommand(
     inputPath: values.input,
     ...postOptions(values, (path) => deps.readFile(path), values.input, headSha),
   })
-  // From the input that was posted: the file may be rewritten while the post is in flight.
-  return { ...posted, reviewId: input.reviewId }
+  // From the review read back, not the input: recovery from a failed submission can accept another
+  // draft of the head, and the file may be rewritten while the post is in flight. A review that
+  // was already posted keeps the input's id, as the post found it by that id.
+  const landed =
+    posted.outcome.alreadyPosted === true ? input.reviewId : posted.outcome.landedReviewId
+  return { ...posted, reviewId: landed }
 }
 
 /**

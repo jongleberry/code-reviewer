@@ -20,6 +20,7 @@ import { runLoopCommand } from './command-loop.mts'
 import { postCommand } from './command-post.mts'
 import { fakeDeps } from './command-loop-fake-io.mts'
 import type { ReviewDeps } from './deps.mts'
+import { parseModels } from '../review/rules/models-parse.mts'
 
 const pull = { repo: 'acme/widgets', pr: 4 }
 const MACHINE = ['acme.json labels.requested: must be a string; ignored']
@@ -42,6 +43,21 @@ describe('a configuration problem stops a command before it works', () => {
     expect(work).not.toHaveBeenCalled()
     expect(labelIo.add).not.toHaveBeenCalled()
     expect(labelIo.remove).not.toHaveBeenCalled()
+  })
+
+  it('claim, for a free model first in tiers.medium with no models.steps.verifier', async () => {
+    const machine: string[] = []
+    parseModels(
+      { tiers: { medium: [{ harness: 'opencode', model: 'opencode/big-pickle' }] } },
+      'acme.json models',
+      machine,
+    )
+    const { deps, labelIo } = fakeDeps('app', machine)
+    await expect(runLoopCommand('claim', {}, () => pull, deps)).rejects.toThrow(
+      /^settings invalid: acme\.json models: step "verifier" cannot use the free model "opencode\/big-pickle"; set models\.steps\.verifier to a paid model/u,
+    )
+    expect(claimReview).not.toHaveBeenCalled()
+    expect(labelIo.add).not.toHaveBeenCalled()
   })
 
   it('post, for a problem in the repository file', async () => {

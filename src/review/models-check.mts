@@ -12,6 +12,8 @@ export function modelConfigProblems(config: ModelConfig): string[] {
     stepProblems(
       step,
       candidatesFor(plan, stepKeys(step), (DEFAULT_STEPS[step] ?? DEFAULT_STEPS.pillars) as Tier),
+      // A tier can carry a free model into a step that bars it, so the problem names the key to set.
+      `; set models.steps.${step} to a paid model`,
     ),
   )
   return [...new Set(found)]

@@ -91,6 +91,28 @@ describe('a person posting a held run', () => {
     expect(files.has('/state/released.jsonl')).toBe(false)
   })
 
+  it("releases nothing when the review that landed is another invocation's draft of the head", async () => {
+    const { files, deps } = setup(HELD)
+    const io = fakeIo()
+    const listed: Array<{ id: number; url: string; body: string; author: string }> = []
+    io.listReviews = async () => [...listed]
+    let first = true
+    io.postReview = async (review) => {
+      // Another `post` of a different draft lands first; this one's own submission fails transiently.
+      if (first) {
+        first = false
+        const body = review.body.replaceAll('review-1', 'review-2')
+        listed.push({ id: 8, url: 'https://example.test/other', body, author: 'bot' })
+        throw new Error('HTTP 502: Bad Gateway')
+      }
+      throw new Error('the retry must not run once a review of this part is found')
+    }
+    deps.createIo = () => io
+    const printed = await postAndRelease(values, PULL, deps)
+    expect(printed).toMatchObject({ urls: ['https://example.test/other'] })
+    expect(files.has('/state/released.jsonl')).toBe(false)
+  })
+
   it('uses the review id of the file that was posted, not of a later read of it', async () => {
     const { files, deps } = setup(HELD)
     let reads = 0

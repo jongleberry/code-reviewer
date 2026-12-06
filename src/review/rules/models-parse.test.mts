@@ -58,11 +58,26 @@ describe('parseModels', () => {
     const free = parse({ steps: { approvalCheck: [{ harness: 'opencode', model: 'x/y-free' }] } })
     expect(free.config).toBeUndefined()
     expect(free.problems).toEqual([
-      `${WHERE}: step "approvalCheck" cannot use the free model "x/y-free"; models ignored`,
+      `${WHERE}: step "approvalCheck" cannot use the free model "x/y-free"; set models.steps.approvalCheck to a paid model; models ignored`,
     ])
     const history = parse({ steps: { 'pillar.history': [{ harness: 'grok', model: 'g' }] } })
     expect(history.config).toBeUndefined()
     expect(history.problems[0]).toContain(`${WHERE}: step "pillar.history" has no candidate`)
+  })
+
+  it('names models.steps.verifier when a free model first in tiers.medium reaches the verifier', () => {
+    const free = { harness: 'opencode', model: 'x/y-free' }
+    const bad = parse({ tiers: { medium: [free, claude('sonnet')] } })
+    expect(bad.config).toBeUndefined()
+    expect(bad.problems).toContain(
+      `${WHERE}: step "verifier" cannot use the free model "x/y-free"; set models.steps.verifier to a paid model; models ignored`,
+    )
+    const fixed = parse({
+      tiers: { medium: [free, claude('sonnet')] },
+      steps: { verifier: 'large', 'verifier.light': 'large', replies: 'large' },
+    })
+    expect(fixed.problems).toEqual([])
+    expect(fixed.config).toBeDefined()
   })
 
   it('treats an absent key as unset and an empty object as no change', () => {

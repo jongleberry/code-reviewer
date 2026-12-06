@@ -26,6 +26,8 @@ export type PostOutcome = {
   placements: Placement[]
   /** The ids of the reviews read back from the pull request, one per part; empty when none were. */
   reviewIds: number[]
+  /** The `reviewId` marker of the first review read back; it differs from the input's after a recovery finds another draft. */
+  landedReviewId?: string
   /** False when the review was submitted but the read-back could not confirm it (see `warnings`). */
   confirmed: boolean
   label: 'added' | 'removed' | 'unchanged'
@@ -186,6 +188,7 @@ export async function postFinalReview(
     textWarnings: warnings,
     dismissed: cleared.dismissed,
     reviewIds: confirmed.map(({ id }) => id),
+    ...(confirmed[0]?.reviewId === undefined ? {} : { landedReviewId: confirmed[0].reviewId }),
     confirmed: landed,
   }
   if (verdict === 'Approve') {

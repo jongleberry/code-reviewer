@@ -53,7 +53,7 @@ A `pull_request_review_comment` `created` event is dropped, in this order, when:
 2. the comment starts a thread (the payload has no `in_reply_to_id`), or the thread's first comment
    is not this reviewer's (one read per thread: `GET pulls/comments/<in_reply_to_id>`); a root
    that was deleted (HTTP 404) is dropped as `gone` when every root on the pull request is gone,
-   and a live root of this reviewer's still counts. Any other failed read is `attention`;
+   and a live root of this reviewer's still counts. Any other failed read is listed in `problems` (`could not check the reply`) and counted as dropped (`reply check failed`), since no replies run started;
 3. the pull request is closed;
 4. this reviewer has no review of it;
 5. it carries a request or held label (a review reads the replies itself, and a held one is for a person).
@@ -87,7 +87,7 @@ relay refuses (401) or whose scope lacks an owner (403), a request the relay rej
 relay URL that is not `https` (or `http` on localhost).
 
 A failed read of one pull request is listed in `problems`: its request is still returned (`run`
-checks it again), and a failed replies run goes to `attention`.
+checks it again), a failed read in the reply checks is a `problems` entry and a counted drop, and a failed replies run goes to `attention`.
 
 ## Daily outcomes sweep
 
