@@ -106,8 +106,9 @@ itself. A sweep that skipped pull requests it could not read (`unread` in the `o
 failure for that owner: its day is not recorded and it is retried in an hour. The digest is written
 whenever a sweep ran, even if an owner failed, since it may have stored results before it did.
 
-Two kinds of record sit in the state directory. `outcomes-sweep-<owner>.json` is `{day, attemptAt}`: the
-UTC day of the owner's last success and the time of its last attempt. A sweep is due for an owner when
+Two kinds of record sit in the state directory. `outcomes-sweep-<owner>.json` is `{day, attemptAt, failedSince}`: the
+UTC day of the owner's last success, the time of its last attempt, and the UTC day of the first failed attempt since the
+last success (set when absent at each attempt, left out after a success). A sweep is due for an owner when
 `day` is before today and no attempt was made in the last hour (`SWEEP_RETRY_MS`); the attempt is
 recorded before the sweep starts, so a failed or stopped sweep is tried again an hour later, not on
 every poll. `outcomes-sweep.running` exists only while a sweep or a manual `outcomes` run writes the store: it holds

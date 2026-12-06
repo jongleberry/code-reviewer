@@ -317,4 +317,50 @@ describe('wait: the daily outcomes sweep', () => {
     await run.go()
     expect(record().day).toBe('2026-12-06')
   })
+
+  it('keeps the first failed day of a run of failures, so a new owner failing on two days has failedSince on the first', async () => {
+    const failing: Partial<Sweep> = {
+      owner: async () => {
+        throw new Error('boom')
+      },
+    }
+    await start(failing, { from: '2026-12-05T10:00:00Z' }).go()
+    expect(record()).toMatchObject({ day: null, failedSince: '2026-12-05' })
+    await start(failing, { from: '2026-12-06T10:00:00Z' }).go()
+    expect(record()).toMatchObject({ day: null, failedSince: '2026-12-05' })
+  })
+
+  it('sets failedSince to today when an established owner fails for the first time', async () => {
+    writeFileSync(file(), JSON.stringify({ day: '2026-12-03', attemptAt: '2026-12-03T10:00:00Z' }))
+    const run = start(
+      {
+        owner: async () => {
+          throw new Error('boom')
+        },
+      },
+      { from: '2026-12-05T10:00:00Z' },
+    )
+    await run.go()
+    expect(record()).toMatchObject({ day: '2026-12-03', failedSince: '2026-12-05' })
+  })
+
+  it('clears failedSince when a sweep succeeds', async () => {
+    writeFileSync(
+      file(),
+      JSON.stringify({
+        day: null,
+        attemptAt: ago(SWEEP_RETRY_MS + 1000),
+        failedSince: '2026-12-01',
+      }),
+    )
+    await start({}).go()
+    expect(record()).toEqual({ day: today(), attemptAt: expect.any(String), failedSince: null })
+    expect(readFileSync(file(), 'utf8')).not.toContain('failedSince')
+  })
+
+  it('reads a record without failedSince as having none', () => {
+    expect(readSweepRecord('{"day":"2026-12-01","attemptAt":null}').failedSince).toBeNull()
+    expect(readSweepRecord('{"failedSince":3}').failedSince).toBeNull()
+    expect(readSweepRecord('nope').failedSince).toBeNull()
+  })
 })
