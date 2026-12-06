@@ -3,6 +3,7 @@ import { EFFORT } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { addUsage, type Usage } from '../benchmark/usage.mts'
 import { FOCUS_PILLAR, type FocusAnswer, type FocusPoint } from '../focus.mts'
+import type { FocusCall } from './focus-kept.mts'
 import type { StepModels } from '../models.mts'
 import { attemptPillar } from './pillar-attempts.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
@@ -35,8 +36,13 @@ export type FocusInput = {
   exec: Exec
 }
 
-/** The step's result as a pillar named `focus`, and one answer for each point. */
-export type FocusRun = { result: PillarResult; answers: FocusAnswer[] }
+/**
+ * The step's result as a pillar named `focus`, and one answer for each point. `calls` says which
+ * answers and which findings each call produced, so an answer is matched to its own call's finding.
+ */
+export type FocusRun = { result: PillarResult; answers: FocusAnswer[]; calls: FocusCall[] }
+
+type CallRun = Pick<FocusRun, 'result' | 'answers'>
 
 /**
  * Checks one group of points in one run, with the same context and tools as a pillar and one
@@ -44,7 +50,7 @@ export type FocusRun = { result: PillarResult; answers: FocusAnswer[] }
  * `not_checked`. The points go only into this prompt: they are never written under the run
  * directory the pillars read.
  */
-async function runFocusCall(input: FocusInput, points: readonly FocusPoint[]): Promise<FocusRun> {
+async function runFocusCall(input: FocusInput, points: readonly FocusPoint[]): Promise<CallRun> {
   const changeFacts = renderFocusFacts(
     await buildFocusFacts({
       tree: input.tree,
@@ -106,7 +112,13 @@ export async function runFocus(input: FocusInput): Promise<FocusRun> {
   const requester = points.flatMap((point, at) => (point.origin === 'requester' ? [at] : []))
   const targets = points.flatMap((point, at) => (point.origin === 'requester' ? [] : [[at]]))
   const groups = requester.length === 0 ? targets : [requester, ...targets]
-  if (groups.length <= 1) return runFocusCall(input, points)
+  if (groups.length <= 1) {
+    const only = await runFocusCall(input, points)
+    return {
+      ...only,
+      calls: [{ answers: points.map((_, at) => at), findings: only.result.findings }],
+    }
+  }
   const runs = await Promise.all(
     groups.map((group) =>
       runFocusCall(
@@ -118,11 +130,15 @@ export async function runFocus(input: FocusInput): Promise<FocusRun> {
   const answers: FocusAnswer[] = []
   groups.forEach((group, run) =>
     group.forEach((at, nth) => {
-      answers[at] = (runs[run] as FocusRun).answers[nth] as FocusAnswer
+      answers[at] = (runs[run] as CallRun).answers[nth] as FocusAnswer
     }),
   )
   const results = runs.map((run) => run.result)
   const first = results.find((result) => result.error === undefined) ?? (results[0] as PillarResult)
+  const calls = groups.map((group, run) => ({
+    answers: group,
+    findings: (results[run] as PillarResult).findings,
+  }))
   // `first` is a call that worked when one did, so it carries an error only when every call failed.
   const result: PillarResult = {
     ...first,
@@ -131,5 +147,5 @@ export async function runFocus(input: FocusInput): Promise<FocusRun> {
     usage: results.reduce<Usage | null>((sum, entry) => addUsage(sum, entry.usage), null),
     failedAttempts: results.flatMap((entry) => entry.failedAttempts),
   }
-  return { result, answers }
+  return { result, answers, calls }
 }

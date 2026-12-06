@@ -123,6 +123,7 @@ const okRun = (status: 'holds' | 'not_checked', basis = 'Verified.'): FocusRun =
     usage: USAGE,
   },
   answers: [{ point: 'p', status, basis, path: 'a.ts' }],
+  calls: [],
 })
 
 afterEach(() => {
@@ -216,6 +217,7 @@ describe('runReviewFocusBenchCli', () => {
             error: 'step failed twice',
           },
           answers: [],
+          calls: [],
         }
       }
       if (points[0]?.point === HOSTILE.point) throw new Error('prepare broke')
@@ -300,6 +302,7 @@ describe('runReviewFocusBenchCli', () => {
           basis: 'Checked.',
           path: 'a.ts',
         })),
+        calls: [],
       }))
       h.store.set(join(dir, 'pillars', '_contract.md'), '# Contract')
       h.store.set(

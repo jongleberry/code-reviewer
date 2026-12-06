@@ -75,7 +75,7 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
       ...verifierContext(out, steps.answers === true),
       ...verifierContextFields(input.context),
       ...blocks,
-      ...(input.focus === undefined ? {} : { focus: input.focus.answers }),
+      ...(input.focus === undefined ? {} : { focus: input.focus }),
       analysis: input.analysis,
       ...(input.web === undefined ? {} : { web: input.web }),
     },

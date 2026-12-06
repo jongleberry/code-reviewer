@@ -55,8 +55,9 @@ describe('runFocus', () => {
   it('runs one step for all points with the read-only tools of a pillar and the settings', async () => {
     const exec = vi.fn(async () => answer(HOLDS))
     const input = setup({ exec, settings: { enabledPlugins: {} }, mode: 'light' })
-    const { result, answers } = await runFocus({ ...input, points: POINTS })
+    const { result, answers, calls } = await runFocus({ ...input, points: POINTS })
     expect(exec).toHaveBeenCalledOnce()
+    expect(calls).toEqual([{ answers: [0], findings: [] }])
     expect(result).toMatchObject({ pillar: 'focus', model: 'sonnet', findings: [] })
     expect(answers).toEqual([
       {
@@ -116,7 +117,7 @@ describe('runFocus', () => {
         findings: [],
       })
     })
-    const { result, answers } = await runFocus({
+    const { result, answers, calls } = await runFocus({
       ...setup({ exec }),
       points: [
         { point: 'TARGET ONE', origin: 'target:one' },
@@ -136,6 +137,10 @@ describe('runFocus', () => {
     expect(result.error).toBeUndefined()
     expect(result.findings).toHaveLength(1)
     expect(result.usage?.costUsd).toBeCloseTo(1.5)
+    // The finding belongs to the call of the first target point and to no other call.
+    expect(calls.map((call) => call.answers)).toEqual([[1, 3], [0], [2]])
+    expect(calls.map((call) => call.findings.length)).toEqual([0, 1, 0])
+    expect(calls[1]?.findings[0]).toBe(result.findings[0])
   })
 
   it('reports the first failure when every call of a split step throws', async () => {

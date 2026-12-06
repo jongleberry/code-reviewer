@@ -88,15 +88,18 @@ describe('buildVerifierRunPrompt', () => {
         ...FINDINGS,
         { pillar: FOCUS_PILLAR, severity: 'high', title: 'F', body: 'f', path: 'a.ts', line: 2 },
       ],
-      focus: [
-        {
-          point: 'retry is bounded',
-          status: 'does_not_hold',
-          basis: 'Unbounded.',
-          path: 'a.ts',
-          line: 2,
-        },
-      ],
+      focus: {
+        answers: [
+          {
+            point: 'retry is bounded',
+            status: 'does_not_hold',
+            basis: 'Unbounded.',
+            path: 'a.ts',
+            line: 2,
+          },
+        ],
+        calls: [],
+      },
     })
     expect(withFocus).toContain('## Requested focus checks')
     expect(withFocus).toContain('retry is bounded')

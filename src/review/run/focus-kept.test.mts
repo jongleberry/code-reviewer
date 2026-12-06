@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Finding } from '../finding.mts'
 import { FOCUS_PILLAR, type FocusAnswer } from '../focus.mts'
-import { focusVerifierLines, keptFocus } from './focus-kept.mts'
+import { focusVerifierLines, keptFocus, type FocusCall } from './focus-kept.mts'
 
 const finding = (pillar: Finding['pillar'], path?: string, line?: number): Finding => ({
   pillar,
@@ -134,6 +134,170 @@ describe('keptFocus', () => {
           'Raised, but the verifier kept no finding: It does not. Reason dropped: Token is masked by logger.',
       },
     ])
+  })
+
+  describe('with the calls that produced the findings', () => {
+    const check = fails('check', 'a.ts', 3)
+    const requester = fails('requester', 'a.ts', 3)
+    const first = { ...finding(FOCUS_PILLAR, 'a.ts', 3), title: 'From the check' }
+    const second = { ...finding(FOCUS_PILLAR, 'a.ts', 3), title: 'From the requester point' }
+    const calls: FocusCall[] = [
+      { answers: [0], findings: [first] },
+      { answers: [1], findings: [second] },
+    ]
+    const dropFirst = new Map([[0, 'Not a defect.']])
+    const notChecked = (answer: FocusAnswer, reason?: string) => ({
+      ...answer,
+      status: 'not_checked',
+      basis: `Raised, but the verifier kept no finding: It does not.${reason === undefined ? '' : ` Reason dropped: ${reason}`}`,
+    })
+
+    it('makes only the answer whose finding was dropped not checked', () => {
+      expect(keptFocus([check, requester], [second], [first, second], dropFirst, calls)).toEqual([
+        notChecked(check, 'Not a defect.'),
+        requester,
+      ])
+    })
+
+    it('makes only the second answer not checked when the second finding was dropped', () => {
+      const dropSecond = new Map([[1, 'Handled upstream.']])
+      expect(keptFocus([check, requester], [first], [first, second], dropSecond, calls)).toEqual([
+        check,
+        notChecked(requester, 'Handled upstream.'),
+      ])
+    })
+
+    it('makes both not checked when both findings were dropped, each with its own reason', () => {
+      const both = new Map([
+        [0, 'One.'],
+        [1, 'Two.'],
+      ])
+      expect(keptFocus([check, requester], [], [first, second], both, calls)).toEqual([
+        notChecked(check, 'One.'),
+        notChecked(requester, 'Two.'),
+      ])
+    })
+
+    it('keeps both when neither finding was dropped', () => {
+      expect(
+        keptFocus([check, requester], [first, second], [first, second], new Map(), calls),
+      ).toEqual([check, requester])
+    })
+
+    it('without calls keeps the first-match behaviour', () => {
+      expect(keptFocus([check, requester], [second], [first, second], dropFirst)).toEqual([
+        notChecked(check, 'Not a defect.'),
+        notChecked(requester, 'Not a defect.'),
+      ])
+    })
+
+    it('does not guess when a call has an answer and no finding, or a finding and no answer', () => {
+      const noFinding: FocusCall[] = [
+        { answers: [0], findings: [] },
+        { answers: [1], findings: [second] },
+      ]
+      // The first answer's call raised nothing: it is not tied to the dropped first finding.
+      expect(
+        keptFocus([check, requester], [second], [first, second], dropFirst, noFinding),
+      ).toEqual([check, requester])
+      const strayFinding: FocusCall[] = [{ answers: [1], findings: [second] }]
+      // The first answer belongs to no call, so every input finding is a candidate for it.
+      expect(
+        keptFocus([check, requester], [second], [first, second], dropFirst, strayFinding)?.[0]
+          ?.status,
+      ).toBe('not_checked')
+    })
+
+    it('ties an answer to no input finding when its call finding is not among the inputs', () => {
+      const lost: FocusCall[] = [{ answers: [0], findings: [first] }]
+      expect(keptFocus([check], [second], [second], new Map([[0, 'Dropped.']]), lost)).toEqual([
+        check,
+      ])
+    })
+
+    describe('when an answer cites another line than its call finding', () => {
+      const cites = fails('cites', 'a.ts', 10)
+      const other = { ...finding(FOCUS_PILLAR, 'a.ts', 11), title: 'On the next line' }
+      const unrelated = finding('correctness', 'a.ts', 10)
+      const own: FocusCall[] = [{ answers: [0], findings: [other] }]
+
+      it('does not let an unrelated kept finding on the cited line back it once its call findings were dropped', () => {
+        const target = fails('target', 'a.ts', 10)
+        const raised = finding(FOCUS_PILLAR, 'a.ts', 10)
+        const both: FocusCall[] = [
+          { answers: [0], findings: [other] },
+          { answers: [1], findings: [raised] },
+        ]
+        const dropped = new Map([
+          [0, 'Next line is fine.'],
+          [1, 'Not a defect.'],
+        ])
+        expect(
+          keptFocus([cites, target], [unrelated], [other, raised, unrelated], dropped, both),
+        ).toEqual([notChecked(cites, 'Next line is fine.'), notChecked(target, 'Not a defect.')])
+      })
+
+      it('names no drop reason when a shared call dropped several findings on the path', () => {
+        const second = finding(FOCUS_PILLAR, 'a.ts', 12)
+        const shared: FocusCall[] = [{ answers: [0, 1], findings: [other, second] }]
+        const dropped = new Map([
+          [0, 'About the next line.'],
+          [1, 'About line twelve.'],
+        ])
+        const answers = [cites, fails('another point', 'a.ts', 30)]
+        const out = keptFocus(answers, [unrelated], [other, second, unrelated], dropped, shared)
+        expect(out?.[0]).toEqual(notChecked(cites))
+      })
+
+      it('borrows the drop reason when the shared call dropped exactly one finding on the path', () => {
+        const shared: FocusCall[] = [{ answers: [0, 1], findings: [other] }]
+        const answers = [cites, fails('another point', 'b.ts', 30)]
+        const out = keptFocus(
+          answers,
+          [unrelated],
+          [other, unrelated],
+          new Map([[0, 'Why.']]),
+          shared,
+        )
+        expect(out?.[0]).toEqual(notChecked(cites, 'Why.'))
+      })
+
+      it('is not dropped while one finding its call raised on the path was kept', () => {
+        const kept = finding(FOCUS_PILLAR, 'a.ts', 20)
+        const call: FocusCall[] = [{ answers: [0], findings: [other, kept] }]
+        expect(
+          keptFocus(
+            [cites],
+            [kept, unrelated],
+            [other, kept, unrelated],
+            new Map([[0, 'No.']]),
+            call,
+          ),
+        ).toEqual([cites])
+      })
+
+      it('ignores its call findings on other paths and any without a drop', () => {
+        const elsewhere = finding(FOCUS_PILLAR, 'b.ts', 10)
+        const call: FocusCall[] = [{ answers: [0], findings: [elsewhere] }]
+        const dropped = new Map([[0, 'No.']])
+        expect(keptFocus([cites], [unrelated], [elsewhere, unrelated], dropped, call)).toEqual([
+          cites,
+        ])
+        expect(keptFocus([cites], [unrelated], [other, unrelated], new Map(), own)).toEqual([cites])
+      })
+
+      it('is not tied to any finding without calls', () => {
+        expect(keptFocus([cites], [unrelated], [other, unrelated], new Map([[0, 'No.']]))).toEqual([
+          cites,
+        ])
+      })
+    })
+
+    it('names each answer its own finding to the verifier', () => {
+      const lines = focusVerifierLines([check, requester], [first, second], calls).join('\n')
+      expect(lines).toContain('"findingIndex": 0')
+      expect(lines).toContain('"findingIndex": 1')
+    })
   })
 })
 
