@@ -135,6 +135,7 @@ async function review(
     questions: second.questions,
     run,
     dependencies,
+    descriptionHash: prepared.descriptionHash,
     extras: { focus: reviewFocus, checks: prepared.rules?.checks },
   })
   writeJson(join(out, 'review.json'), input)

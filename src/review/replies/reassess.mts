@@ -160,6 +160,7 @@ export function replyReviewInput(
   const effort = EFFORTS.find((candidate) => candidate === plan.effort) ?? DEFAULT_EFFORT
   return {
     reviewId: reviewIdFor(plan, judgments),
+    descriptionHash: plan.descriptionHash,
     effort,
     summary: summaryLine(judgments, plan),
     skipped: result.skipped,

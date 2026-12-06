@@ -241,6 +241,14 @@ describe('planReplies', () => {
     expect(text.endsWith('[cut]')).toBe(true)
   })
 
+  it('carries the description hash the reviewed review recorded, and none when it recorded none', () => {
+    const hash = 'a'.repeat(64)
+    const body = `${reviewMarker(HEAD, 'Comment', 'high')}\n<!-- final-review-description ${hash} -->`
+    expect(planned(pull({ reviews: { nodes: [review(body)] } })).descriptionHash).toBe(hash)
+    const old = reviewMarker(HEAD, 'Comment', 'high')
+    expect(planned(pull({ reviews: { nodes: [review(old)] } })).descriptionHash).toBeUndefined()
+  })
+
   it('records a skipped approval check and carries the questions', () => {
     const body = `${reviewMarker(HEAD, 'Comment', 'high')}\n\n- **approval-check**: skipped`
     const plan = planned(pull({ reviews: { nodes: [review(body)] } }))

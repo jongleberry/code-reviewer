@@ -5,7 +5,7 @@ import { answerableThreads, type Answerable } from './context/answerable.mts'
 import { restatableThreads, type Restatable } from './context/restatable.mts'
 import { othersFrom, type OtherNote } from './context/others.mts'
 import { latestInstance } from './last-review.mts'
-import { MARKER_RE, PART_MARKER_RE } from './markers.mts'
+import { descriptionChangedSince, descriptionHash, MARKER_RE, PART_MARKER_RE } from './markers.mts'
 import { parseQuestions, type Question } from './question.mts'
 import { isTrustedAuthor } from './trust.mts'
 
@@ -42,6 +42,10 @@ export type FollowUpContext = {
   baseSha: string
   lines: number
   reviewedSha: string | null
+  /** Hash of the title and description this review reads; the posted review records it. Absent in older files. */
+  descriptionHash?: string
+  /** The last review recorded a description hash that is no longer this one: the description changed since. Absent when it did not or the review recorded none. */
+  descriptionChanged?: true
   verdict: string | null
   effort: string | null
   /** Headlines of commits after the reviewed SHA; null when it is not in the recent history. */
@@ -127,11 +131,13 @@ export function buildFollowUpContext(
     (review) => MARKER_RE.test(review.body) || PART_MARKER_RE.test(review.body),
   )
   // A skip notice reviewed nothing, so it is not a prior review: the next review is a first one.
-  const latest = own
-    .map((review) => MARKER_RE.exec(review.body))
-    .filter((match) => match !== null && match[2] !== 'Skipped')
+  const latestReview = own
+    .map((review) => ({ match: MARKER_RE.exec(review.body), body: review.body }))
+    .filter(({ match }) => match !== null && match[2] !== 'Skipped')
     .at(-1)
+  const latest = latestReview?.match
   const reviewedSha = latest?.[1] ?? null
+  const description = descriptionHash(pull.title, pull.body)
   const oids = pull.commits.nodes.map((node) => node.commit.oid)
   const index = reviewedSha === null ? -1 : oids.indexOf(reviewedSha)
   const markedIds = new Set(markedReviews.map((review) => review.id))
@@ -159,6 +165,10 @@ export function buildFollowUpContext(
     baseSha: pull.baseRefOid,
     lines: pull.additions + pull.deletions,
     reviewedSha,
+    descriptionHash: description,
+    ...(descriptionChangedSince(latestReview?.body, description)
+      ? { descriptionChanged: true }
+      : {}),
     verdict: latest?.[2] ?? null,
     effort: latest?.[3] ?? null,
     commitsSince:

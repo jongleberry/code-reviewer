@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createGhReviewIo, ReviewRejectedError } from './github.mts'
+import { descriptionHash } from './markers.mts'
 import { assertPullTarget } from './target.mts'
 
 const target = { repo: 'acme/widgets', pr: 7 }
@@ -52,8 +53,18 @@ describe('createGhReviewIo', () => {
       '-R',
       'acme/widgets',
       '--json',
-      'headRefOid,labels',
+      'headRefOid,labels,title,body',
     ])
+  })
+
+  it('hashes the title and description from the same read as the head', async () => {
+    const { io, calls } = setup([
+      JSON.stringify({ headRefOid: 'abc123', labels: [], title: 'T', body: 'B' }),
+      JSON.stringify({ headRefOid: 'abc123', labels: [] }),
+    ])
+    await expect(io.descriptionHash()).resolves.toBe(descriptionHash('T', 'B'))
+    expect(calls).toHaveLength(1)
+    await expect(io.descriptionHash()).resolves.toBe(descriptionHash('', ''))
   })
 
   it('reads the head and the labels once when both are asked together, and again later', async () => {

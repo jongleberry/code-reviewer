@@ -25,6 +25,7 @@ function statusDeps(reviews: ListedReview[], approval: boolean, completed: boole
     }),
     createIo: () => ({
       headSha: async () => SHA,
+      descriptionHash: async () => 'd'.repeat(64),
       listReviews: async () => reviews,
       hasApprovalLabel: async () => approval,
       trustedAuthors: async () => new Set(['bot']),

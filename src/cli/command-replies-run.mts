@@ -6,7 +6,7 @@ import type { RepliesRecord } from '../review/replies/report.mts'
 import { newestOwnReview, type ReplyPlan } from '../review/replies/select.mts'
 import { RUN_EXIT } from '../run/output.mts'
 import type { RunEnv } from '../run/command.mts'
-import { runDirFor } from '../run/stage.mts'
+import { postedRunDirFor } from '../run/run-dir.mts'
 import { approveReplies, type ApprovalRun } from './command-replies-approve.mts'
 import { line, type RepliesLine } from './command-replies-line.mts'
 import { applyWrites, recordCost } from './command-replies-write.mts'
@@ -66,7 +66,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     })
   }
   // The report belongs to the head that was reviewed, which is where the cost is added.
-  const runDir = runDirFor(deps, pull.repo, pull.pr, plan.reviewedSha)
+  const runDir = postedRunDirFor(deps, pull.repo, pull.pr, plan.reviewedSha)
   let result = reassess(plan, judged.judgments)
   let approval: ApprovalRun | undefined
   if (result.needsApproval && held.length === 0) {

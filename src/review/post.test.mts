@@ -324,6 +324,8 @@ describe('reviewStatus', () => {
       verdict: null,
       effort: null,
       current: false,
+      description: 'd'.repeat(64),
+      descriptionChanged: false,
       labeled: false,
       approved: false,
       skipped: false,

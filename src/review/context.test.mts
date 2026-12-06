@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { PrConversation, PrReview, ReviewThread, ThreadComment } from './context-query.mts'
 import { buildFollowUpContext } from './context.mts'
+import { descriptionHash } from './markers.mts'
 import { squash } from './squash.mts'
 import { renderQuestions } from './question.mts'
 import { renderBodyFinding, reviewMarker } from './render.mts'
@@ -97,6 +98,7 @@ describe('buildFollowUpContext', () => {
       baseSha: B,
       lines: 7,
       reviewedSha: null,
+      descriptionHash: descriptionHash('Title', 'Does a thing.'),
       verdict: null,
       effort: null,
       commitsSince: null,

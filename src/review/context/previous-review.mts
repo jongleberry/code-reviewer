@@ -79,13 +79,17 @@ export async function previousReview(
   deps: ContextDeps,
 ): Promise<Found> {
   for (const row of rows.toReversed()) {
-    const earlier = row.head !== input.headSha && row.runDir !== input.out && SHA_RE.test(row.head)
+    // A same-head follow-up builds on the posted review of that head, kept in its own run directory.
+    const sameHead = input.sameHead === true && row.head === input.headSha && row.state === 'posted'
+    const earlier =
+      (row.head !== input.headSha || sameHead) && row.runDir !== input.out && SHA_RE.test(row.head)
     if (!earlier) continue
     // After a rewrite the earlier review is the reviewed head the patch starts at, not a newer held one.
     const wanted =
-      input.rewrittenFrom === undefined
+      sameHead ||
+      (input.rewrittenFrom === undefined
         ? await isAncestor(row.head, input, deps)
-        : row.head === input.rewrittenFrom
+        : row.head === input.rewrittenFrom)
     if (wanted) return readReview(row, deps)
   }
   return {}

@@ -111,6 +111,21 @@ describe('previousReview', () => {
     expect(calls).toEqual([])
   })
 
+  it('builds a same-head follow-up on the posted review of that head, from its own run directory', async () => {
+    const { deps } = fake([])
+    const same = { ...input, headSha: OLD, sameHead: true as const }
+    const found = await previousReview(await rows(), same, deps)
+    expect(found.previous).toMatchObject({ sha: OLD, posted: true })
+    expect(found.previousRunDir).toBe('/fixture-state/run-1')
+    // Without the flag, a review of the current head is not an earlier one.
+    expect(await previousReview(await rows(), { ...input, headSha: OLD }, deps)).toEqual({})
+    // The run being built is never its own earlier review, and an unposted review does not count.
+    expect(
+      await previousReview(await rows(), { ...same, out: '/fixture-state/run-1' }, deps),
+    ).toEqual({})
+    expect(await previousReview(await rows(), { ...same, headSha: MID }, deps)).toEqual({})
+  })
+
   it('ignores a recorded head that is not a commit id', async () => {
     const { deps, calls } = fake([OLD])
     const odd = (await rows()).map((row) => ({ ...row, head: 'not-a-sha' }))

@@ -23,7 +23,7 @@ async function mergeBaseOf(
 }
 
 /**
- * Compares the head with the last reviewed SHA, when there is one that is not the head. An ahead
+ * Compares the head with the last reviewed SHA, when there is one that is not the head (the same head with a changed description has an empty since-diff). An ahead
  * since-diff is written under `since/`, and the SQL check runs on it (see `prepareSql`), so a small
  * follow-up that edits a query is not light. A first review has no since-diff: the check runs on
  * the whole pull request `patch` instead and is returned as `sql`.
@@ -53,7 +53,16 @@ export async function prepareSince(
     }
   }
   if (context.reviewedSha === headSha) {
-    return { since: undefined, written: [], sql: {}, problems: [] }
+    if (context.descriptionChanged !== true) {
+      return { since: undefined, written: [], sql: {}, problems: [] }
+    }
+    // Only the description changed: the follow-up has an empty diff since the reviewed head.
+    return {
+      since: { status: 'identical', paths: [], lines: 0 },
+      written: writeDiff(options.out, 'since', '', write),
+      sql: {},
+      problems: [],
+    }
   }
   const since = await io.compare(context.reviewedSha, headSha, values.generatedPaths)
   if (since.status !== 'ahead') {

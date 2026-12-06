@@ -29,6 +29,7 @@ function fakeDeps(head: string) {
     createLabelIo: () => labelIo,
     createIo: () => ({
       headSha: async () => head,
+      descriptionHash: async () => 'd'.repeat(64),
       listReviews: async () => [{ body: skipNotice(SHA, 'lockfile only').body, author: 'bot' }],
       hasApprovalLabel: async () => false,
       trustedAuthors: async () => new Set(['bot']),

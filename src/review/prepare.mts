@@ -1,16 +1,16 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { withEffectiveBase } from './context-base.mts'
+import { withEffectiveBase, withReviewedBase } from './context-base.mts'
 import { renderFollowUpContext } from './context-render.mts'
 import { buildFollowUpContext } from './context.mts'
 import { planAuthor } from './author-commits.mts'
 import type { Effort } from './finding.mts'
 import type { PillarSettings } from './pillars-settings.mts'
 import { DEFAULT_PLAN_VALUES, type PlanValues } from './plan-settings.mts'
-import { planReview, type ReviewPlan } from './plan.mts'
+import { planReview } from './plan.mts'
 import type { PrepareIo } from './prepare-io.mts'
-import { ruleSummary, stageRuleSources, type RuleSummary } from './rules/stage.mts'
+import { ruleSummary, stageRuleSources } from './rules/stage.mts'
 import { summarizeStack } from './stack.mts'
 import { prepareIssues } from './links-issues.mts'
 import { prepareUpgrades, type UpgradesConfig } from './upgrades/prepare.mts'
@@ -18,13 +18,7 @@ import { prepareDocs } from './docs-prepare.mts'
 import { checkTreeHead, rethrowAfterHeadCheck } from './prepare-tree.mts'
 import { prepareLinks } from './links-prepare.mts'
 import { prepareCarried } from './carried-prepare.mts'
-import {
-  carriedSummary,
-  pushFiles,
-  pushSummary,
-  type CarriedSummary,
-  type PushSummary,
-} from './prepare-summary.mts'
+import { carriedSummary, pushFiles, pushSummary, type PrepareSummary } from './prepare-summary.mts'
 import { prepareEarlier } from './earlier-prepare.mts'
 import type { EarlierReview } from './earlier-file.mts'
 import { clearPrepared } from './prepare-clear.mts'
@@ -48,27 +42,11 @@ export type PrepareOptions = {
   earlier?: (headSha: string, after?: string) => EarlierReview | undefined
   /** The base tip this machine's posted review of `headSha` used, from its run directory; a rewritten push is measured against it. */
   reviewedBase?: (headSha: string) => string | undefined
+  /** `--force`: plan as if the description had not changed. */
+  force?: boolean
   upgrades?: UpgradesConfig
   /** The ast-grep project (`sgconfig.yml`) of the SQL-in-code rules; absent means the check is not run. */
   sqlRules?: string
-}
-
-export type PrepareSummary = {
-  headSha: string
-  baseSha: string
-  files: number
-  lines: number
-  mode: ReviewPlan['mode']
-  plan: ReviewPlan
-  /** Files written under `out`, for the pillars and the verifier. */
-  written: string[]
-  /** Non-fatal problems, such as open pull requests that could not be listed. */
-  problems?: string[]
-  /** The push since the last trusted review, when it was classified. */
-  push?: PushSummary
-  /** Commits already in the default branch or another pull request, and a dead base branch. */
-  carried?: CarriedSummary
-  rules: RuleSummary
 }
 
 /**
@@ -92,7 +70,11 @@ export async function prepareReview(
   ]).catch((error: unknown) => rethrowAfterHeadCheck(io, options.tree, error))
   const paths = files.map((file) => file.path)
   if (options.tree !== undefined) await checkTreeHead(io, options.tree, headSha)
-  const context = withEffectiveBase(buildFollowUpContext(conversation, trusted), base, files)
+  const context = withReviewedBase(
+    withEffectiveBase(buildFollowUpContext(conversation, trusted), base, files),
+    // `--force` reviews the head as before: a changed description does not make it a light follow-up.
+    options.force === true ? undefined : options.reviewedBase,
+  )
   const values = options.values ?? DEFAULT_PLAN_VALUES
   const written = writeDiff(options.out, 'diff', patch, write)
   const linkedIssues = await prepareIssues(io, options.out, write, conversation)
@@ -186,6 +168,7 @@ export async function prepareReview(
   written.push('plan.json', 'rules/INDEX.md')
   return {
     headSha,
+    descriptionHash: context.descriptionHash,
     baseSha: context.baseSha,
     files: paths.length,
     lines: context.lines,

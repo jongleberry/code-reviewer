@@ -35,6 +35,7 @@ function fake() {
   }
   const reviewIo = {
     headSha: vi.fn(async () => 'a'.repeat(40)),
+    descriptionHash: vi.fn(async () => 'd'.repeat(64)),
     listReviews: vi.fn(async () => []),
     hasApprovalLabel: vi.fn(async () => false),
     trustedAuthors: vi.fn(async () => new Set<string>()),
