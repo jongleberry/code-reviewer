@@ -272,7 +272,7 @@ describe('codex classifyFailure', () => {
 
     it('lists distinct reads and searches only for a transcript step', async () => {
       const on = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', stdout))
-      expect(on.reads).toStrictEqual(['sed -n 1,9p src/a.ts', 'git show main:src/a.ts'])
+      expect(on.reads).toStrictEqual([])
       expect(on.searches).toStrictEqual(['rg -n foo src'])
       const off = await harness.run(request(), fakeExec('{"answer":4}', stdout))
       expect([off.reads, off.searches]).toStrictEqual([[], []])
@@ -329,7 +329,7 @@ describe('codex classifyFailure', () => {
         fixture('codex-ok.jsonl'),
       ].join('\n')
       const result = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', odd))
-      expect(result.reads).toStrictEqual(['cat a.ts', 'cat b.ts', 'false', 'cat big'])
+      expect(result.reads).toStrictEqual([])
       expect(result.searches).toStrictEqual(['ls src'])
       const failure = await harness.run(request(), fakeExec('no', odd)).catch((e: unknown) => e)
       expect(harness.describeFailure?.(failure).message).toBe(

@@ -42,7 +42,7 @@ limits that to the checkout and run directory, so a diff could steer a step to r
 them and send it to the provider. Unlike Claude, Grok and OpenCode, which bound reads to the
 checkout and `addDirs`, Codex refuses every step unless its candidate in `models` sets
 `readsOutsideCheckout: true`, which only machine config may do. It ignores `explorer`, `skills`,
-`settings`, `transcript` and `maxTurns`, and reports no cost. A usage-limit message is classified as
+`settings` and `maxTurns`, and reports no cost. A usage-limit message is classified as
 a rate limit too long to wait out. On `codex-cli 0.171.0` a small read-only step ran through the adapter: the arguments and the
 rewritten schema (`enum`, `minimum`, optional properties) were accepted, usage was read from
 `turn.completed`, and a planted `AGENTS.md` was followed only without `project_doc_max_bytes=0`.
@@ -264,8 +264,17 @@ everything but what the subagents find: no model chooses where to look.
 - **Reads are recorded from the harness output, never reported by the model.** A pillar runs with its transcript read:
   for Claude Code, each `Read` tool call that came back without an error names a file, and a subagent's calls count like
   any other. A `Grep`, `Glob` or shell read (`git show`) is not a file read. The distinct files go in the pillar's
-  `reads` in `pillars/<pillar>.json`, as the model named them. Codex records its shell commands, and agy, Grok and
-  OpenCode record nothing, so their lists say nothing about what was opened.
+  `reads` in `pillars/<pillar>.json`, as the model named them. Codex has no read tool, only a shell, so its reads come
+  from the commands it ran: a command that exited 0 and is exactly `cat FILE...`, `sed -n 'A,Bp' FILE`, `nl -ba FILE`,
+  `head -N FILE` or `tail -N FILE` (also `-n N`), as plain or quoted words with no glob or expansion character. Codex's
+  events carry no working directory, so a path is resolved from the checkout root and the read counts only when the
+  command's output matches the file there (the whole file, the selected lines, `nl`'s numbering stripped, or, for a
+  long output that was cut, its start); a file that is missing or differs counts nothing. A file in the checkout is
+  recorded relative to it and a file in the run directory by its absolute path (the patches are there); a file anywhere
+  else is not. A pipe, chain, redirect, search (`rg`, `grep`), `git show` or any other command counts nothing, so a file
+  Codex read in another way is only counted as unread and the pass runs more. A harness records reads
+  when its adapter says so (`recordsReads`): Claude and Codex do; agy, Grok and OpenCode record nothing, so their lists
+  say nothing about what was opened and a full review with a pillar on one of them skips the pass, with that reason.
 - **Opened.** A changed file counts as opened when a planned pillar read it in the checkout, or read the patch `prepare`
   wrote for it (`diff/NNNN.patch`, or `since/NNNN.patch` in a follow-up, which is what the pillars review). Paths are
   resolved against the checkout and the run directory before they are compared. Every full review writes the result to

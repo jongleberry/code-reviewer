@@ -77,7 +77,7 @@ export type HarnessResult = {
   structured: unknown
   /** Distinct skills the step loaded; always empty without `transcript`. */
   skills: string[]
-  /** Distinct files the step read, as the model named them; always empty without `transcript`. */
+  /** Distinct files the step read, as the model named them (Codex: checkout-relative, from its shell commands); always empty without `transcript`. */
   reads: string[]
   /** Distinct Grep and Glob patterns the step ran; always empty without `transcript`. */
   searches: string[]
@@ -107,6 +107,8 @@ export type FailureClass =
 
 export type Harness = {
   name: string
+  /** A transcript step's `HarnessResult.reads` lists the files it read; absent when the adapter records none. */
+  recordsReads?: true
   /** The adapter passes `HarnessRun.system` as a system prompt; absent when it takes it ahead of the prompt. */
   takesSystem?: true
   /** Rejects with whatever `exec` rejects with, and when the output holds no JSON. */
