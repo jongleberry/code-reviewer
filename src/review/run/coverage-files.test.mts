@@ -48,6 +48,23 @@ describe('reviewedFiles', () => {
   })
 })
 
+describe('reviewedFiles with a name Git quotes', () => {
+  const quoted = fileURLToPath(new URL('./fixtures/coverage-quoted', import.meta.url))
+
+  it('lists the real file name, and still numbers the patches in diff order', () => {
+    expect(reviewedFiles(quoted, null)).toEqual([
+      { path: 'src/café.py', lines: 1, patch: join(quoted, 'diff', '0001.patch') },
+      { path: 'src/plain.py', lines: 1, patch: join(quoted, 'diff', '0002.patch') },
+    ])
+  })
+
+  it('matches a read of the real file to it', () => {
+    const files = reviewedFiles(quoted, null)
+    const [entry] = pillarReads([pillar('rules', [join(tree, 'src/café.py')])], files, tree)
+    expect(entry?.opened).toEqual(['src/café.py'])
+  })
+})
+
 describe('pillarReads', () => {
   const files = reviewedFiles(out, null)
 
@@ -73,6 +90,14 @@ describe('pillarReads', () => {
     })
   })
 
+  it('has nothing opened for an answered pillar with no recorded reads or harness', () => {
+    const bare: PillarResult = { ...pillar('rules', undefined) }
+    delete bare.ran
+    expect(pillarReads([bare], files, tree)).toEqual([
+      { pillar: 'rules', harness: null, recorded: false, opened: [] },
+    ])
+  })
+
   it('marks a harness that records no reads, and leaves out a pillar that never answered', () => {
     const failed = { ...pillar('design', undefined), error: 'boom' }
     const entries = pillarReads([pillar('rules', [], 'codex'), failed], files, tree)
@@ -94,6 +119,14 @@ describe('unopenedSource', () => {
       'src/s4.py',
       'src/s3.py',
       'src/s1.py',
+    ])
+  })
+
+  it('orders files of equal size by path', () => {
+    const same = ['src/b.py', 'src/a.py'].map((path) => ({ path, lines: 2, patch: `/p/${path}` }))
+    expect(unopenedSource(same, [], options).map((file) => file.path)).toEqual([
+      'src/a.py',
+      'src/b.py',
     ])
   })
 

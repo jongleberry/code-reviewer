@@ -7,8 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { Exec } from '../benchmark/exec.mts'
 import { DEFAULT_STEP_MODELS } from '../models.mts'
 import { COVERAGE_PILLAR } from '../coverage.mts'
-import { addCoverage } from './review-coverage.mts'
+import type { Finding } from '../finding.mts'
+import { withExtraPillars } from './extra-pillar-schema.mts'
+import { addCoverage, withCarriedCoverage } from './review-coverage.mts'
 import type { PillarResult } from './types.mts'
+import { REVIEW_VERIFIER_SCHEMA } from './verify.mts'
 
 const fixture = fileURLToPath(new URL('./fixtures/coverage-pass', import.meta.url))
 const dirs: string[] = []
@@ -66,5 +69,23 @@ describe('addCoverage', () => {
     expect(covered.judged.map((result) => result.pillar)).toEqual(['rules'])
     expect(covered.extraPillars).toEqual(['guard'])
     expect(covered.coverage).toMatchObject({ ran: false, reason: 'switched off' })
+  })
+})
+
+describe('withCarriedCoverage', () => {
+  const finding = (pillar: string) => ({ pillar }) as Finding
+
+  it('adds coverage when a carried finding has it and the pass did not run', () => {
+    const names = withCarriedCoverage(['guard'], [finding('rules'), finding(COVERAGE_PILLAR)])
+    expect(names).toEqual(['guard', COVERAGE_PILLAR])
+    const schema = JSON.stringify(withExtraPillars(REVIEW_VERIFIER_SCHEMA, names))
+    expect(schema).toContain(`"${COVERAGE_PILLAR}"`)
+  })
+
+  it('leaves the names alone when no finding has it, or the name is already there', () => {
+    expect(withCarriedCoverage(['guard'], [finding('rules')])).toEqual(['guard'])
+    expect(withCarriedCoverage([COVERAGE_PILLAR], [finding(COVERAGE_PILLAR)])).toEqual([
+      COVERAGE_PILLAR,
+    ])
   })
 })

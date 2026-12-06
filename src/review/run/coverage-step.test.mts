@@ -126,6 +126,23 @@ describe('runCoverage', () => {
     ])
   })
 
+  it('reports every file as not covered when all subagents fail', async () => {
+    const { input } = setup({}, async () => 'not json')
+    const covered = await runCoverage(input)
+    expect(covered.report).toMatchObject({ ran: true, covered: [], costUsd: null })
+    expect(covered.report.failed).toHaveLength(7)
+    expect(covered.result?.error).toBeDefined()
+    expect(covered.result?.findings).toEqual([])
+    expect(covered.skipped).toHaveLength(2)
+  })
+
+  it('names an unknown harness when a pillar has no record of one', async () => {
+    const bare: PillarResult = { ...pillar([]) }
+    delete bare.ran
+    const covered = await runCoverage(setup({ results: [bare] }).input)
+    expect(covered.report.reason).toContain('an unknown harness')
+  })
+
   it('does not run when every changed source file was opened', async () => {
     const everything = Array.from({ length: 8 }, (_, at) => `src/s${at + 1}.py`)
     const { input, seen } = setup({

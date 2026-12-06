@@ -14,6 +14,7 @@ import { withEarlier } from './earlier-run.mts'
 import { applyEvidence } from './evidence-step.mts'
 import type { FocusRun } from './focus-run.mts'
 import type { WebReferences } from './references-prompt.mts'
+import { withCarriedCoverage } from './review-coverage.mts'
 import { flattenFindings } from './report.mts'
 import { verifierContextFields, type buildReviewContext } from './review-context.mts'
 import { read, writeJson, type ReviewSteps } from './review-support.mts'
@@ -50,7 +51,7 @@ export type JudgeInput = {
 
 /** The verifier, the approval check and the evidence step, in that order. */
 export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
-  const { out, tree, headSha, mode, run, judged, extraPillars, models } = input
+  const { out, tree, headSha, mode, run, judged, models } = input
   const harness = { tree, settings: input.settings, models, exec: input.exec, headSha }
   const { findings, blocks } = await withEarlier({
     out,
@@ -59,6 +60,7 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
     exec: input.exec,
     findings: flattenFindings(judged),
   })
+  const extraPillars = withCarriedCoverage(input.extraPillars, findings)
   const output = await runReviewVerifier(
     {
       verifierPrompt: read(join(steps.references, 'verifier.md')),

@@ -72,23 +72,19 @@ const none = (reason: string): CoverageRun => ({
 
 function merge(runs: readonly PillarResult[]): PillarResult {
   const answered = runs.filter((run) => run.error === undefined)
-  const first = runs[0] as PillarResult
-  const failedAttempts: FailedAttempt[] = runs.flatMap((run) => run.failedAttempts)
-  const usage = answered.reduce<Usage | null>((total, run) => addUsage(total, run.usage), null)
-  const union = (pick: (run: PillarResult) => string[] | undefined) => [
-    ...new Set(answered.flatMap((run) => pick(run) ?? [])),
+  // The first answered run's model and harness, or the first run's failure when none answered.
+  const lead = answered[0] ?? (runs[0] as PillarResult)
+  const union = (key: 'skills' | 'reads' | 'searches') => [
+    ...new Set(answered.flatMap((run) => run[key] as string[])),
   ]
   return {
-    pillar: COVERAGE_PILLAR,
-    model: (answered[0] ?? first).model,
-    skills: union((run) => run.skills),
-    reads: union((run) => run.reads),
-    searches: union((run) => run.searches),
+    ...lead,
+    skills: union('skills'),
+    reads: union('reads'),
+    searches: union('searches'),
     findings: answered.flatMap((run) => run.findings),
-    usage,
-    ...(answered.length === 0 ? { error: first.error as string } : {}),
-    failedAttempts,
-    ...((answered[0] ?? first).ran === undefined ? {} : { ran: (answered[0] ?? first).ran }),
+    usage: answered.reduce<Usage | null>((total, run) => addUsage(total, run.usage), null),
+    failedAttempts: runs.flatMap((run) => run.failedAttempts),
   }
 }
 
@@ -168,14 +164,13 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
   mkdirSync(join(out, 'pillars'), { recursive: true })
   writeFileSync(join(out, 'pillars', 'coverage.json'), `${JSON.stringify(merged, null, 2)}\n`)
   const failedAt = runs.flatMap((run, at) => (run.error === undefined ? [] : [at]))
-  const paths = (group: readonly ReviewedFile[] | undefined) =>
-    (group ?? []).map((file) => file.path)
+  const paths = (group: readonly ReviewedFile[]) => group.map((file) => file.path)
   return {
     report: {
       ran: true,
       covered: groups.flatMap((group, at) => (failedAt.includes(at) ? [] : paths(group))),
       leftOut: paths(leftOut),
-      failed: failedAt.flatMap((at) => paths(groups[at])),
+      failed: failedAt.flatMap((at) => paths(groups[at] as ReviewedFile[])),
       subagents: groups.length,
       costUsd: runs.reduce<number | null>((sum, run) => {
         const cost = costOf(run)
@@ -185,7 +180,7 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
     result: merged,
     skipped: failedAt.map((at) => ({
       pillar: COVERAGE_PILLAR,
-      reason: `Coverage run ${at + 1} of ${groups.length} failed, so ${paths(groups[at]).length} files were not covered: ${message(
+      reason: `Coverage run ${at + 1} of ${groups.length} failed, so ${paths(groups[at] as ReviewedFile[]).length} files were not covered: ${message(
         (runs[at] as PillarResult).error,
       )
         .split('\n')[0]

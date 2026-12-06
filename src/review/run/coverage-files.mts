@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
 import { diffFileName, splitDiff } from '../diff-files.mts'
+import { unquoteGitPath } from '../sql-scan.mts'
 import { FILES_PER_SUBAGENT } from '../coverage.mts'
 import { isSourcePath } from '../triggers.mts'
 import type { PillarResult } from './types.mts'
@@ -19,7 +20,7 @@ export function reviewedFiles(out: string, sinceSha: string | null): ReviewedFil
   const path = join(out, `${dir}.patch`)
   if (!existsSync(path)) return []
   return splitDiff(readFileSync(path, 'utf8')).map((file, index) => ({
-    path: file.path,
+    path: unquoteGitPath(file.path),
     lines: file.added + file.removed,
     patch: join(out, dir, diffFileName(index)),
   }))

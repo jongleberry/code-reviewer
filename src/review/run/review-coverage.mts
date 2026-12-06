@@ -1,4 +1,4 @@
-import type { SkippedPillar } from '../finding.mts'
+import type { Finding, SkippedPillar } from '../finding.mts'
 import { COVERAGE_PILLAR } from '../coverage.mts'
 import type { StepModels } from '../models.mts'
 import type { Pillar } from '../pillar-name.mts'
@@ -59,4 +59,19 @@ export async function addCoverage(
     skipped,
     coverage: report,
   }
+}
+
+/**
+ * The pillar names the verifier's output may carry: `names`, plus `coverage` when an input finding
+ * has it. A follow-up that did not run the pass can still carry a finding of an earlier review's
+ * pass, and the verifier must be able to keep it under its own pillar.
+ */
+export function withCarriedCoverage(
+  names: readonly string[],
+  findings: readonly Finding[],
+): string[] {
+  const carried =
+    !names.includes(COVERAGE_PILLAR) &&
+    findings.some((finding) => finding.pillar === COVERAGE_PILLAR)
+  return carried ? [...names, COVERAGE_PILLAR] : [...names]
 }
