@@ -5,7 +5,6 @@ import { parseOwners } from './owners.mts'
 /** Subcommands that call GitHub for a repository or owner; `run` checks the App in its own preflight. */
 export const NEEDS_IDENTITY = new Set([
   'post',
-  'carry',
   'status',
   'claim',
   'skip',

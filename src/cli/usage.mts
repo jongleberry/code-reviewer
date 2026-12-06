@@ -13,7 +13,6 @@ code-reviewer context --repo owner/name --pr N --tree DIR [--out DIR] [--skill p
 code-reviewer report --out DIR
 code-reviewer resolve --repo owner/name --pr N --thread ID [--thread ID]...
 code-reviewer post --repo owner/name --pr N --head-sha SHA --input findings.json [--dry-run] [--allow-long] [--body-target N] [--inline-target N]
-code-reviewer carry --repo owner/name --pr N --from-sha OLD [--allow-delta] [--dry-run] [--clones DIR]
 code-reviewer diff --repo owner/name --pr N
 code-reviewer revoke --repo owner/name --pr N
 code-reviewer status --repo owner/name --pr N
@@ -25,7 +24,7 @@ code-reviewer outcomes digest [--day YYYY-MM-DD] [--out DIR]
 code-reviewer issues [--dry-run] [--since DAYS]
 code-reviewer doctor [--repo owner/name | --owner LOGIN] [--clones DIR] [--offline]
 code-reviewer models --harness opencode [--free] [--model ID]... [--probes N] [--jobs N] [--out DIR]
-code-reviewer bench --cases cases.json --prompts DIR --out DIR [--pillar NAME]... [--case ID]... [--model NAME] [--harness NAME [--reads-outside-checkout]] [--shell PREFIX]... [--effort LEVEL] [--rounds N] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--no-rules] [--select [--select-all-pillars]] [--baseline DIR] [--record FILE]
+code-reviewer bench --cases cases.json --prompts DIR --out DIR [--pillar NAME]... [--case ID]... [--model NAME] [--harness NAME [--reads-outside-checkout]] [--shell PREFIX]... [--effort LEVEL] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--no-rules] [--select [--select-all-pillars]] [--baseline DIR] [--record FILE]
 code-reviewer bench-verifier --cases cases.json --findings-from DIR --prompts DIR --out DIR [--case ID]... [--model NAME] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--checker MODEL] [--no-rules] [--record FILE]
 code-reviewer bench-selection --cases cases.json... --out DIR [--case ID]... [--attempts N] [--jobs N] [--cache DIR] [--no-rules] [--score-only] [--record FILE]
 code-reviewer bench-context [--cases cases.json]... [--history history.json]... --out DIR [--case ID]...
@@ -96,7 +95,8 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   hidden marker and collapsed details not counted in a body) and text that narrates the review
   (the verifier, a pillar, tools, praise) are reported in warnings; over three times a target is
   refused unless --allow-long (tooLong lists those). It adds the "final
-  approval" label on Approve or removes it otherwise, then marks final-review:complete. It refuses when the head moved. carry compares the pull request's diff at --from-sha (which must have a posted Approve review from this reviewer) against the current head's diff in local git (from --clones or CODE_REVIEWER_CLONE_ROOT, else a temporary blobless clone), without any model call. When the changes against the base are identical per file it posts a carried Approve review through post's path; when they differ it prints the delta (differing files, line counts and patch) and exits 1 without posting unless --allow-delta is given. It exits 11 when the head already equals --from-sha, and --dry-run prints what would be posted without posting. diff prints the pull request
+  approval" label on Approve or removes it otherwise, then marks final-review:complete. It refuses when the head moved.
+  diff prints the pull request
   diff with base and head line numbers on every line, for reviewers to cite. revoke removes
   the label before a re-review. status exits 0 only when the newest review approved the current
   head and the label is present, or skipped the current head. bench runs each pillar prompt against labeled cases from a git checkout of the pre-merge head
@@ -115,7 +115,6 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   and the rows are not comparable with Claude rows. --loads-only needs Claude.
   bench --shell PREFIX (repeatable, Claude only, an experiment) adds read-only shell command prefixes such as "git log" to the pillar agent on top of what the pillar already has; real reviews do not grant them. A prefix is a command name and subcommand: empty or with shell syntax (; | & < > backtick $() is refused, as is --shell with another --harness. summary.json and summary.md record the prefixes, and the rows are not comparable with normal rows.
   bench --effort LEVEL (low, medium, high, xhigh; never max) runs the pillar agent at that reasoning effort on Claude or --harness; a review uses only low or medium, so a run at another level is labelled and its rows are not comparable with normal rows. medium is the default and records nothing.
-  bench --rounds N (1 to 3, an experiment) runs the pillar agent up to N times per case; each later round is told the findings so far and asked for others, and stops when a round after the first adds none. A finding at a file and line already reported is dropped. The raw result records rounds, roundsRun and the findings each round added; usage is summed. A later round that fails keeps the earlier findings and records roundError. Anything but 1 to 3 fails before any work, as does --loads-only. For N above 1, summary.json and summary.md record the rounds and the rows are not comparable with normal rows; --rounds 1 is the normal output.
   bench-verifier records and prints the same by model for its verifier and checker runs. review
   shows cost and tokens by model for the whole review in report.json and report.md.
   bench-verifier runs only the verifier, one call per case

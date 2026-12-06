@@ -24,7 +24,6 @@ export type CaseResult =
       shell: string[] | null
       onlyPath: string[] | null
       effort: BenchEffort | null
-      rounds: number | null
     }
   | {
       score: CaseScore
@@ -47,9 +46,6 @@ export type CaseResult =
       onlyPath: string[] | null
       /** The `--effort` recorded on the result; null for the default and for older results. */
       effort: BenchEffort | null
-      rounds: number | null
-      /** A later round's failure; the earlier rounds' findings are still scored. */
-      roundError: string | null
     }
 
 /**
@@ -73,7 +69,6 @@ export function readCaseResult(
       shell: null,
       onlyPath: null,
       effort: null,
-      rounds: null,
     }
   const raw = JSON.parse(deps.readFile(path)) as RawResult
   // Results saved before usage was recorded have none: missing, not zero.
@@ -83,16 +78,14 @@ export function readCaseResult(
   const shell = raw.shell ?? null
   const onlyPath = raw.onlyPath ?? null
   const effort = raw.effort ?? null
-  const rounds = raw.rounds ?? null
-  if ('error' in raw)
-    return { error: raw.error, usage, excerpts, harness, shell, onlyPath, effort, rounds }
+  if ('error' in raw) return { error: raw.error, usage, excerpts, harness, shell, onlyPath, effort }
   let assignment: ReturnType<typeof currentAssignment>
   if (judge !== undefined) {
     const expected = expectedFor(item, pillar)
     assignment = currentAssignment(raw, expected, judge)
     // Unjudged cases stay out of judged metrics rather than falling back to locations.
     if (assignment === undefined)
-      return { error: 'not judged', usage, excerpts, harness, shell, onlyPath, effort, rounds }
+      return { error: 'not judged', usage, excerpts, harness, shell, onlyPath, effort }
   }
   const score = scoreCase(item, pillar, raw.findings, assignment)
   const wanted = expectedSkillsFor(item, pillar)
@@ -122,8 +115,6 @@ export function readCaseResult(
     shell,
     onlyPath,
     effort,
-    rounds,
-    roundError: raw.roundError ?? null,
   }
 }
 

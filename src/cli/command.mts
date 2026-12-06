@@ -5,7 +5,6 @@ import { reportCommand, reviewCommand } from './command-review.mts'
 import { contextCommand } from './command-context.mts'
 import { doctorCommand } from './command-doctor.mts'
 import { NEEDS_APP, NEEDS_IDENTITY, requireApp } from './command-auth.mts'
-import { carryCommand } from './command-carry.mts'
 import { runRepliesCommand } from './command-replies.mts'
 import { runWaitCommand, waitUsageFailure } from './command-wait.mts'
 import { runLazyBench } from './command-lazy-bench.mts'
@@ -26,7 +25,7 @@ import { REVIEW_USAGE } from './usage.mts'
 export type { ReviewDeps } from './deps.mts'
 
 const SUBCOMMANDS =
-  'post, carry, diff, revoke, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, issues, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, bench-approval-check, replies, or wait'
+  'post, diff, revoke, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, issues, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, bench-approval-check, replies, or wait'
 
 function target(values: { repo?: string[] | undefined; pr?: string | undefined }): PullTarget {
   const repo = values.repo?.[0]
@@ -129,11 +128,6 @@ async function run(
     case 'post':
       process.stdout.write(`${JSON.stringify(await postAndRelease(values, pull, deps))}\n`)
       return 0
-    case 'carry': {
-      const result = await carryCommand(values, pull, deps)
-      process.stdout.write(result.text)
-      return result.exitCode
-    }
     case 'diff':
       process.stdout.write(numberDiff(await io.diff()))
       return 0

@@ -204,26 +204,6 @@ describe('bench --pillar coverage on a case of more than 6 files', () => {
     expect(calls).toHaveLength(1)
     for (const path of MANY.slice(0, 6)) expect(calls[0]?.[1]).toContain(`"${path}"`)
   })
-
-  it('lets --rounds run on a case of at most 6 files and skips a case without coverageFiles', async () => {
-    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
-    const { deps, files } = setup([COVERED, PLAIN])
-    await runReviewBenchCli([...ARGS, '--pillar', 'coverage', '--rounds', '2'], deps)
-    expect(files.has('out/raw/coverage/c1.json')).toBe(true)
-  })
-
-  it('stops before any model call when --rounds meets a case that splits', async () => {
-    const { deps, calls, prepared } = setup([MINED], MANY_DIFF)
-    const error = await runReviewBenchCli(
-      [...ARGS, '--pillar', 'coverage', '--rounds', '2'],
-      deps,
-    ).catch((e) => e)
-    expect(error.message).toBe(
-      'mined: coverageFiles lists 8 files, which split into 2 coverage runs, so --rounds does not apply to it.',
-    )
-    expect(prepared).toEqual([])
-    expect(calls).toEqual([])
-  })
 })
 
 describe('bench --pillar correctness on a coverage case', () => {

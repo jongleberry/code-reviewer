@@ -42,7 +42,7 @@ export type PreparedPost = {
   headSha: string
   input: ReviewInput
   dryRun: boolean
-  /** Path to the review input JSON when posting from a run directory; absent for carried reviews. */
+  /** Path to the review input JSON when posting from a run directory. */
   inputPath?: string
   allowLong?: boolean
   textLimits?: TextLimits
@@ -50,7 +50,7 @@ export type PreparedPost = {
 }
 
 /**
- * Shared posting path for `post` and `carry`: posts the review (or previews on dry run), moves
+ * Shared posting path for `post`: posts the review (or previews on dry run), moves
  * labels, completes the check run, records the tracker row, saves per-finding placements when a
  * run directory exists, and posts any thread answers.
  */

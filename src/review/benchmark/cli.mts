@@ -15,7 +15,6 @@ import { judgeAll } from './judge-all.mts'
 import { onlyPaths } from './only-path-option.mts'
 import { readRecord } from './results-write.mts'
 import { recordPillarRuns } from './results-pillar.mts'
-import { roundsCount } from './rounds.mts'
 import { shellPrefixes } from './shell-option.mts'
 import { runAll } from './run-all.mts'
 import { scoreAll, type Options } from './score-all.mts'
@@ -107,7 +106,6 @@ export async function runReviewBenchCli(
       'reads-outside-checkout': { type: 'boolean' },
       shell: { type: 'string', multiple: true },
       'only-path': { type: 'string', multiple: true },
-      rounds: { type: 'string' },
       'max-turns': { type: 'string' },
       jobs: { type: 'string' },
       'score-only': { type: 'boolean' },
@@ -124,7 +122,6 @@ export async function runReviewBenchCli(
   if (values['loads-only'] === true) assertLoadsOnly(values)
   const shell = shellPrefixes(values)
   const onlyPath = onlyPaths(values)
-  const rounds = roundsCount(values)
   if (values['select-all-pillars'] === true && values.select !== true)
     throw new Error('bench --select-all-pillars needs --select.')
   if (values.cases === undefined || values.out === undefined)
@@ -170,7 +167,6 @@ export async function runReviewBenchCli(
     ...(shell.length === 0 ? {} : { shell }),
     ...(onlyPath === undefined ? {} : { onlyPath }),
     ...(effort === undefined ? {} : { effort }),
-    ...(rounds > 1 ? { rounds } : {}),
     ...excerpts,
     ...(values.baseline === undefined ? {} : { baseline: values.baseline }),
   }

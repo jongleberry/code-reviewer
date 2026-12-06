@@ -9,7 +9,6 @@
 - `bench ... --shell "git grep"` (repeatable, Claude only) grants the pillar agent extra shell prefixes as an experiment; rows are labeled and not comparable with normal rows.
 - `bench ... --only-path src/a.ts` (repeatable) shows the pillar agent only the part of the diff that touches those paths, as an experiment; rows are labeled and not comparable with normal rows.
 - Test whether recall is an effort problem with `bench ... --effort high` (low, medium, high or xhigh; never `max`); its rows are not comparable with normal rows.
-- `bench ... --rounds 2` (1 to 3) runs the pillar agent again with its earlier findings as extra prompt text, as an experiment; rows are labeled and not comparable with normal rows.
 - Run the coverage pass on a case's `coverageFiles` (the unopened changed paths handed to the step; a fixture or a mined case; more than `FILES_PER_SUBAGENT` files are split as the live step does, up to the limit in `docs/benchmarks.md`, "The coverage pass") with `pnpm exec code-reviewer bench --cases benchmarks/review/synthetic.json --prompts skills/review/references/pillars --pillar coverage --case <id> --out <dir> --model sonnet --judge opus`.
   It builds the step's prompt, files block, capabilities, schema and turn cap from the live code (`coveragePillarText`,
   `COVERAGE_MAX_TURNS`), so `--max-turns` is ignored; a case without `coverageFiles` is skipped with a note, and none at

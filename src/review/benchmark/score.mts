@@ -44,8 +44,6 @@ export type PillarSummary = {
   onlyPath?: string[]
   /** The `--effort` the pillar agent ran at when it was not the default: a review does not use it. */
   effort?: BenchEffort
-  /** Requested `bench --rounds` limit for the pillar agent per case; such rows are an experiment. */
-  rounds?: number
   /** Cases stating `expectedVerdict` and how many the pillar's findings met; absent when none do. */
   verdict?: VerdictSummary
   /** Paired control comparison; present only with `--baseline`. */

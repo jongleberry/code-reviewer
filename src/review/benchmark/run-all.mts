@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 
 import { describeStepFailure } from '../../harness/runner.mts'
-import { COVERAGE_MAX_TURNS, COVERAGE_PILLAR, FILES_PER_SUBAGENT } from '../coverage.mts'
+import { COVERAGE_MAX_TURNS, COVERAGE_PILLAR } from '../coverage.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { caseSelector } from './case-selection.mts'
 import type { EvalCase } from './cases.mts'
@@ -13,7 +13,6 @@ import { coverageFilesFor, coverageGroups, patchesOf, runCoverageGroups } from '
 import { excerptWriter } from './excerpts.mts'
 import type { RawResult } from './judge-all.mts'
 import { benchPlugins } from './plugin-settings.mts'
-import { runRounds, type RoundsRecord } from './rounds.mts'
 import { runPillar } from './runner.mts'
 import type { Options } from './score-all.mts'
 import { NO_RULES } from './rules.mts'
@@ -28,15 +27,6 @@ export async function runAll(
 ): Promise<void> {
   const rawPath = (pillar: Pillar, id: string) => join(options.out, 'raw', pillar, `${id}.json`)
   if (options.scoreOnly) return
-  // A configuration problem stops the run before any snapshot is fetched.
-  if (options.rounds !== undefined && pillars.includes(COVERAGE_PILLAR))
-    for (const item of cases) {
-      const count = item.coverageFiles?.length ?? 0
-      if (count > FILES_PER_SUBAGENT)
-        throw new Error(
-          `${item.id}: coverageFiles lists ${count} files, which split into ${Math.ceil(count / FILES_PER_SUBAGENT)} coverage runs, so --rounds does not apply to it.`,
-        )
-    }
   const { labels: plugins, settings } = await benchPlugins(
     deps.exec,
     deps.cwd(),
@@ -107,7 +97,6 @@ export async function runAll(
       ...(options.selectAllPillars === true ? { selectAll: true } : {}),
       ...(chosen === undefined ? {} : { selected: chosen }),
       ...(options.excerpts === undefined ? {} : { excerpts: options.excerpts }),
-      ...(options.rounds === undefined ? {} : { rounds: options.rounds }),
     }
     const ranOn = {
       ...(options.harness === undefined ? {} : { harness: options.harness }),
@@ -138,11 +127,8 @@ export async function runAll(
         ...(options.selectAllPillars === true ? { selectAllPillars: true } : {}),
         ...(settings === undefined ? {} : { settings }),
       }
-      const runOne = (call: typeof run) =>
-        options.rounds === undefined
-          ? runPillar(item, dir, call, deps.exec)
-          : runRounds(item, dir, call, options.rounds, deps.exec)
-      const { findings, skills, reads, searches, usage, ...rounded } =
+      const runOne = (call: typeof run) => runPillar(item, dir, call, deps.exec)
+      const { findings, skills, reads, searches, usage } =
         pillar === COVERAGE_PILLAR
           ? // The coverage step's prompt is the file's text and the files of each group the case hands it, as the live step builds it.
             await runCoverageGroups(
@@ -161,7 +147,6 @@ export async function runAll(
           ? { patches: patchesOf((covering.get(item.id) as ReviewedFile[][]).flat()) }
           : {}),
         usage,
-        ...(rounded as Partial<RoundsRecord>),
         ...seen,
         ...ranOn,
         ...shelled,
