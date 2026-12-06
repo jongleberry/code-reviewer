@@ -2,6 +2,42 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (pilot of the mined coverage cases): the step found what the correctness pillar never opened, and missed on the large diff
+
+Part of the mined coverage cases entry below. Head e859317 (PR #398), `bench --pillar coverage` and `--pillar correctness` with
+`--model sonnet --judge opus`, one attempt per arm, so these are counts, not rates. The correctness arm on
+`ratchet-stack-219-6872d2f` was not run. Nothing was recorded in `results.json`. Total cost $1.96.
+
+| Case                            | Arm         | Result                                                                                  | Findings | Expected reads | Cost  | Turns |
+| ------------------------------- | ----------- | --------------------------------------------------------------------------------------- | -------- | -------------- | ----- | ----- |
+| `ratchet-stack-210-eb232dc`     | coverage    | found (`high`, at `001_events.sql:20`, judged the same defect; severity agreement 100%) | 1        | 1 of 1         | $0.31 | 20    |
+| `ratchet-stack-210-eb232dc`     | correctness | missed, no finding                                                                      | 0        | 0 of 1         | $0.18 | 8     |
+| `vouchington-infra-728-ab69600` | coverage    | missed both expected `low` findings, no finding at all                                  | 0        | 2 of 2         | $0.83 | 34    |
+| `vouchington-infra-728-ab69600` | correctness | missed, no finding                                                                      | 0        | 0 of 2         | $0.32 | 16    |
+| `ratchet-stack-219-6872d2f`     | coverage    | no finding (as expected, a negative)                                                    | 0        | n/a            | $0.32 | 23    |
+
+- **What it showed.** `ratchet-stack-210-eb232dc` is the first coverage case where the arms differ: the correctness pillar never
+  opened the fixture and found nothing, and the coverage step found the wrong partition bounds (anchored on a sibling file,
+  which the judge accepted as the same defect). This reproduces the live review, where no pillar opened the file and the step
+  found it. One attempt each, so it is a pilot and not a rate. The negative was quiet. The judge made no call on the negative:
+  with no expected claim and no finding `judgeFindings` returns without a model call.
+- **728 missed.** The coverage step opened both workflows and reported nothing, where the live step reported both `low`
+  findings. Both expectations are `low`, and one attempt cannot tell attempt-to-attempt variance on low findings from a
+  difference in the file groups. The groups do differ: the live run's three subagents, read off its `covered` list in order
+  (the live step lists groups one after another), held `grafana-apply.yml` with `reset-staging-schema/action.yml`,
+  `lease.sh`, `tofu-global-apply.yml`, `verify-the-owner-attempt-through-github.cjs` and `tofu-force-unlock.yml`, and
+  `release-staging-mutation-lease.yml` with `reset.sh`, `tofu-global-plan.yml`, `publish-static.yml`,
+  `verify-approved-github-plan-run.cjs` and `tofu-github-plan.yml`. The bench re-splits the recorded list with the same
+  function, but the live function saw the whole unopened list (48 or more files, largest change first) and the bench sees only
+  the 18 in group order, so it balances them differently: `grafana-apply.yml` ends up with `tofu-plan.sh`,
+  `verify-approved-source-global-plan-run.cjs`, `action.yml`, `tofu-global-plan.yml` and `verify-approved-github-plan-run.cjs`,
+  and the release workflow with `deploy-from-source.yml`, `lease.sh`, `tofu-force-unlock.yml`, `publish-static.yml` and
+  `tofu-github-plan.yml`. The two expected files sat with different neighbours than live; whether that matters is not shown.
+- **How to read it.** The 210 result is the case's one use so far: a case that separates the arms. The 728 result neither
+  confirms nor refutes the step's recall on low findings: one miss on two `low` expectations, with a different grouping from live.
+  No expectation, fixture or prompt was changed to move it.
+- **Changes since the entry below.** None to a case, fixture, grader or prompt.
+
 ## 2026-12-06 (coverage pass: mined cases and a split for more than 6 files, no run made): `coverageFiles` on a mined case
 
 No benchmark or model call ran for this entry, and `results.json` was not written. The pilot is the owner's.

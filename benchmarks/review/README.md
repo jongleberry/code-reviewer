@@ -99,7 +99,11 @@ file.
 file was opened by no pillar: `ratchet-stack-210-eb232dc` (positive, `medium`, UUIDv7 partition bounds in an eval fixture
 that decode to 2024 and 2025 instead of the 2026 months named), `vouchington-infra-728-ab69600` (positive, two `low`:
 a Grafana apply delete step that loads its script from the expected-head checkout, and a workflow that checks the
-repository out twice) and `ratchet-stack-219-6872d2f` (negative). They have no row yet and no run. They are the cases that
+repository out twice) and `ratchet-stack-219-6872d2f` (negative). They have no row. One pilot attempt per arm on
+2026-12-06 (Sonnet, Opus judge, $1.96, the 219 correctness arm not run): on 210 the coverage step found the defect (1 of 1) and the
+correctness pillar never opened the file and found nothing (0 of 1), the first case where the arms differ; on 728 the coverage
+step opened both files and found neither `low` expectation (0 of 2, and the bench's groups differ from the live run's), and the
+correctness arm found neither; the 219 negative was quiet. Counts, not rates; see [HISTORY.md](HISTORY.md). They are the cases that
 can show whether the step adds a finding a pillar misses, since live no pillar opened these files; the four synthetic
 cases cannot (their correctness arm finds the defect too). A case may list up to 36 files, run as one coverage call per
 group of 6 as the live step splits them; see [HISTORY.md](HISTORY.md).
