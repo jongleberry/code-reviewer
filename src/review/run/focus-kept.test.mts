@@ -237,6 +237,31 @@ describe('keptFocus', () => {
         ).toEqual([notChecked(cites, 'Next line is fine.'), notChecked(target, 'Not a defect.')])
       })
 
+      it('names no drop reason when a shared call dropped several findings on the path', () => {
+        const second = finding(FOCUS_PILLAR, 'a.ts', 12)
+        const shared: FocusCall[] = [{ answers: [0, 1], findings: [other, second] }]
+        const dropped = new Map([
+          [0, 'About the next line.'],
+          [1, 'About line twelve.'],
+        ])
+        const answers = [cites, fails('another point', 'a.ts', 30)]
+        const out = keptFocus(answers, [unrelated], [other, second, unrelated], dropped, shared)
+        expect(out?.[0]).toEqual(notChecked(cites))
+      })
+
+      it('borrows the drop reason when the shared call dropped exactly one finding on the path', () => {
+        const shared: FocusCall[] = [{ answers: [0, 1], findings: [other] }]
+        const answers = [cites, fails('another point', 'b.ts', 30)]
+        const out = keptFocus(
+          answers,
+          [unrelated],
+          [other, unrelated],
+          new Map([[0, 'Why.']]),
+          shared,
+        )
+        expect(out?.[0]).toEqual(notChecked(cites, 'Why.'))
+      })
+
       it('is not dropped while one finding its call raised on the path was kept', () => {
         const kept = finding(FOCUS_PILLAR, 'a.ts', 20)
         const call: FocusCall[] = [{ answers: [0], findings: [other, kept] }]

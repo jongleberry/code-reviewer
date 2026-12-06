@@ -32,27 +32,33 @@ function findingIndexFor(
   return index === -1 ? undefined : index
 }
 
+/** An answer the verifier dropped, and the input finding whose reason it may show, if one is certain. */
+type Dropped = { reasonAt: number | undefined }
+
 /**
- * The input finding of an answer that the verifier dropped, if any. An exact path-and-line match
- * decides alone. Without one, the answer belongs to the findings its own call produced on its path
- * (a check may cite another line than its finding): it is dropped when the call raised some and the
- * verifier dropped every one. Without `calls`, no input finding is tied to it.
+ * Whether an answer's finding was dropped. An exact path-and-line match decides alone. Without one,
+ * the answer belongs to the findings its own call produced on its path (a check may cite another
+ * line than its finding): it is dropped when the call raised some and the verifier dropped every
+ * one. That drop's reason is shown only when it is certain whose it is: the call serves this one
+ * answer, or dropped exactly one finding on the path. Without `calls`, no input finding is tied to it.
  */
-function droppedIndexFor(
+function droppedFor(
   answer: FocusAnswer,
   answerAt: number,
   findings: readonly Finding[],
   dropped: ReadonlyMap<number, string>,
   calls: readonly FocusCall[] | undefined,
-): number | undefined {
+): Dropped | undefined {
   const exact = findingIndexFor(answer, answerAt, findings, calls)
-  if (exact !== undefined) return dropped.has(exact) ? exact : undefined
+  if (exact !== undefined) return dropped.has(exact) ? { reasonAt: exact } : undefined
   const own = calls?.find((call) => call.answers.includes(answerAt))
   const indexes = (own?.findings ?? [])
     .filter((finding) => finding.path === answer.path)
     .map((finding) => findings.indexOf(finding))
     .filter((index) => index !== -1)
-  return indexes.length > 0 && indexes.every((index) => dropped.has(index)) ? indexes[0] : undefined
+  if (indexes.length === 0 || !indexes.every((index) => dropped.has(index))) return undefined
+  const certain = own?.answers.length === 1 || indexes.length === 1
+  return { reasonAt: certain ? indexes[0] : undefined }
 }
 
 const locationKey = (path: string, line: number | undefined): string => `${path}\0${line ?? ''}`
@@ -100,11 +106,9 @@ export function keptFocus(
   )
   return answers.map((answer, answerAt) => {
     if (answer.status !== 'does_not_hold') return answer
-    const droppedIndex = droppedIndexFor(answer, answerAt, inputFindings, dropped, calls)
-    if (isKept(answer, kept, keptFocusFindings, answerKeys, droppedIndex !== undefined)) {
-      return answer
-    }
-    const reason = droppedIndex === undefined ? undefined : dropped.get(droppedIndex)
+    const gone = droppedFor(answer, answerAt, inputFindings, dropped, calls)
+    if (isKept(answer, kept, keptFocusFindings, answerKeys, gone !== undefined)) return answer
+    const reason = gone?.reasonAt === undefined ? undefined : dropped.get(gone.reasonAt)
     const detail = reason === undefined ? '' : ` Reason dropped: ${reason}`
     return { ...answer, status: 'not_checked', basis: `${NOT_KEPT} ${answer.basis}${detail}` }
   })
