@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "low",
+      "title": "Duplicate codes now resolve to the last entry",
+      "path": "src/discounts.mts",
+      "line": 5,
+      "side": "RIGHT",
+      "body": "The scan returned the first discount for a duplicated code; `new Map` keeps the last one, so duplicates resolve differently."
+    }
+  ]
+}

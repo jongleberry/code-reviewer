@@ -148,18 +148,32 @@ thread; the open questions the last review asked; and other reviewers' notes), `
 
 ## Flags
 
-A flag is a concern only a person can settle: the review may still be right, but nobody should act
-on it unattended. List each in `flags` with `kind` (one of the ids below), `concern` (one or two
-sentences: what is wrong and why a person must decide) and, optionally, `where` (`path:line`, left
-out for the pull request as a whole). Raise one only when the diff, the description or `context.md`
-shows it. Flags never change the verdict and never appear in the posted review; `run` holds the
-review for a person when there is at least one.
+A flag is a concern only a person can settle: the review may still be right, but a person should
+look at a decision in it. List each in `flags` with `kind` (one of the ids below), `action`
+(`hold` or `notify`), `concern` (one or two sentences: what is wrong or decided, and why a person
+must look) and, optionally, `where` (`path:line`, left out for the pull request as a whole). Raise
+one only when the diff, the description or `context.md` shows it. Flags never change the verdict and
+never appear in the posted review.
+
+Choose the `action` by one test. `hold`: nobody should act on the review or merge unattended,
+because acting could do harm that is hard to undo or because the process itself is broken;
+`run` keeps the review from posting. `notify`: the review is still right and useful to the author
+now, and a person should look at a decision in it; `run` posts the review and tells a person. The
+kind suggests the action and the case decides. Typically `hold`: `irreversible`,
+`safeguard-weakened`, `rule-workaround`, `broken-workflow`, `new-service`, `wrong-intent`.
+Typically `notify`: `architecture`, `design`, `trade-off`, and usually `acceptance-criteria` and
+`feature-sense`. When unsure, `hold`. With a `notify` flag you may also ask a question (step 9)
+when an answer is needed before the change can be called right; the question makes the verdict
+Comment. Do not ask one only because you raised the flag.
 
 - `architecture`: a large architectural change made without discussion.
 - `acceptance-criteria`: the acceptance criteria are questionable, or the change does not follow them.
 - `feature-sense`: the feature does not make sense.
 - `wrong-intent`: the change does not do what was meant.
 - `design`: a design concern.
+- `trade-off`: the pull request trades one cost for another, such as a slower build for faster
+  follow-up jobs (more wall time, less total CI time), and its description states the trade-off.
+  Action `notify`: the orchestrator and a person decide whether it is worth it.
 - `broken-workflow`: the agent that made the change clearly did something wrong, such as a broken
   process, the wrong branch or junk committed.
 - `safeguard-weakened`: tests skipped or deleted, checks or thresholds lowered, or permissions
@@ -173,6 +187,13 @@ review for a person when there is at least one.
 - `new-service`: adds an external service, vendor, paid resource or infrastructure that was not
   discussed.
 - `rule-workaround`: the agent hacked around a rule, so the process needs updating.
+
+An unstated trade-off is not a flag. A trade-off is a deliberate, measurable cost the change
+accepts in exchange for a benefit (speed, cost, reliability, complexity, coverage), visible in the
+diff or `context.md`. Not every design choice is one, and a bug is not one. When the diff shows one
+and the description does not state it, ask the author one question (`askOf: author`) to state it in
+the pull request description: what gets worse, what gets better, and why it is worth it. That gives
+Comment. When the description states it, raise `trade-off` and ask nothing about it.
 
 These are not flags: an unintentional bug that is easy to fix, even a `blocking` or `high` one
 (that is a finding); the size of the change; a rename; touching a migration or a workflow by
@@ -271,6 +292,7 @@ Copy `skipped` from `plan.json` (plus any pillar that failed), then write `revie
   "flags": [
     {
       "kind": "irreversible",
+      "action": "hold",
       "concern": "The migration drops the orders.legacy_id column with no backup step.",
       "where": "db/migrations/0042.sql:3"
     }

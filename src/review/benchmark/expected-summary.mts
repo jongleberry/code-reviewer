@@ -1,6 +1,7 @@
 import { runFixedModel } from '../../harness/runner.mts'
 import { NO_TOOLS, type HarnessRun } from '../../harness/types.mts'
 import { ReviewError } from '../finding.mts'
+import { actionOf } from '../flag.mts'
 import type { VerifierOutput } from './verifier-run.mts'
 import type { Exec } from './snapshot.mts'
 
@@ -66,7 +67,7 @@ const numbered = (label: string, list: readonly string[]): string =>
 export function renderSummaryText(output: VerifierOutput): string {
   const flags = (output.flags ?? []).map(
     (flag) =>
-      `- (${flag.kind}${flag.where === undefined ? '' : ` at ${flag.where}`}) ${flag.concern}`,
+      `- (${flag.kind}, action ${actionOf(flag)}${flag.where === undefined ? '' : `, at ${flag.where}`}) ${flag.concern}`,
   )
   const questions = output.questions.map(
     (entry) => `- (asked of ${entry.askOf}) ${entry.question} ${entry.why}`,

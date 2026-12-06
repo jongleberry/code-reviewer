@@ -43,12 +43,15 @@ describe('runFacts', () => {
     expect(facts({ review: { questions } }).questions).toBe(1)
   })
 
-  it('lists the kind of each flag of the review', () => {
+  it('lists each flag of the review, an action that is absent being hold', () => {
     const flags = [
       { kind: 'irreversible', concern: 'Drops a column.' },
-      { kind: 'design', concern: 'Odd.', where: 'a.ts:1' },
+      { kind: 'design', action: 'notify', concern: 'Odd.', where: 'a.ts:1' },
     ]
-    expect(facts({ review: { flags } }).flags).toEqual(['irreversible', 'design'])
+    expect(facts({ review: { flags } }).flags).toEqual([
+      { kind: 'irreversible', action: 'hold', concern: 'Drops a column.' },
+      { kind: 'design', action: 'notify', concern: 'Odd.', where: 'a.ts:1' },
+    ])
   })
 
   it('names a failed pillar, a failed or blocked evidence source and a verifier that did not run', () => {

@@ -495,19 +495,29 @@ so a restated blocking item gives Request Changes. With no items the prompt and 
 
 ## Flags
 
-The verifier may return `flags`: concerns only a person can settle, each `{ kind, concern, where? }`.
+The verifier may return `flags`: concerns only a person can settle, each `{ kind, action, concern, where? }`.
 `kind` is one of `architecture`, `acceptance-criteria`, `feature-sense`, `wrong-intent`, `design`,
-`broken-workflow`, `safeguard-weakened`, `irreversible`, `new-service` and
+`trade-off`, `broken-workflow`, `safeguard-weakened`, `irreversible`, `new-service` and
 `rule-workaround`; their definitions are in `skills/review/references/verifier.md`. `irreversible`
 follows the data and its environment, not the operation: a destructive change to production data, or
 to data whose environment is unclear, is flagged; clearly named test databases or fixtures, local-only
 data and staging or other non-production data are not. An unintentional
 bug that is easy to fix, a large or renamed change, touching a migration or workflow by itself, a bug
 check phrased as a question, and an investigation or experiment whose goal is not yet shown to be met
-are not flags. A flag never changes the verdict and is not in the posted review body. It is in
-`review.json` and `report.json` (`flags`), in `explain.md` under "Flags", and in the `run` JSON line,
-and the `flagged` [hold rule](run.md#hold-rules) holds the review for it. Flags are not carried into a
-follow-up review.
+are not flags. `action` is `hold` or `notify`, chosen by the verifier, and a flag with none is
+`hold`. `hold` is for what nobody should act on unattended (harm that is hard to undo, or a broken
+process); the `flagged` [hold rule](run.md#hold-rules) holds the review for it. `notify` is for a
+review that is still right and useful to the author while a person looks at a decision in it
+(typically `architecture`, `design` and `trade-off`); the review posts and `run` puts one line per
+flag in `attention`. A flag never changes the verdict and is not in the posted review body. It is in
+`review.json` and `report.json` (`flags`), in `explain.md` under "Flags", and in the `run` JSON line.
+Flags are not carried into a follow-up review.
+
+`trade-off` is a pull request that accepts a deliberate, measurable cost for a benefit and says so
+in its description. When the diff shows such a trade-off and the description does not state it, the
+verifier asks the author one question to state it in the description instead of raising a flag, so
+the verdict is Comment. Whether that review posts is up to the hold rules: with `unclear-intent` on, it
+is held like any review with an open question.
 
 ## Answering other reviewers
 

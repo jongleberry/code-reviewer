@@ -2,6 +2,43 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (prompt and schema change, cases added, one-attempt pilot): a flag chooses `hold` or `notify`, and an unstated trade-off is a question
+
+The owner asked that the reviewer can flag a review without holding it (an architectural change, or a stated trade-off, for a person to
+look at), that a trade-off the description does not state is a workflow gap, and that the author is asked to state it in a Comment
+review. They left the choice of hold or notify to the agent for now.
+
+**Prompt and schema.** The `Flags` section of `skills/review/references/verifier.md` gives each flag an `action` (`hold` or `notify`)
+with the test for choosing it, adds the kind `trade-off`, and tells the verifier to ask the author one question, not raise a flag, when
+the diff shows a trade-off the description does not state. `FLAGS_SCHEMA` in `src/review/flag.mts` gains optional `action` and the kind
+`trade-off`, so the verifier output schema in every `bench-verifier` and `review` argv changed. A flag with no action holds.
+
+**Cases.** Five verifier cases in `synthetic.json`, each `negative` with `expected: []` and one planted `low` correctness finding in
+`planted-findings/raw/correctness/`, graded by `expectedSummary` on the verifier's flags and questions: `trade-off-stated` (`trade-off`,
+`notify`, no question), `trade-off-unstated` (no flag, one author question, `expectedVerdict: Comment`), `architecture-event-bus`
+(`architecture`, `notify`), `flag-hold-production-column-drop` (`irreversible`, `hold`) and `design-ordinary-lookup` (no `trade-off` flag,
+no such question). The earlier prompt fails the first, second and third, which have no `action` or `trade-off` to state.
+
+**Pilot.** One attempt per case, Sonnet verifier, Opus judge, `--no-rules`, run with `./node_modules/.bin/code-reviewer bench-verifier`; the grades are from head 4bfbdfa with the fixed judge text (below). Nothing was recorded in `results.json`. All five cases passed their summary check (5 of 5):
+
+- `trade-off-stated`: flags `trade-off` (`notify`), no question. Pass.
+- `trade-off-unstated`: no flag, one author question to state the trade-off in the description. Pass.
+- `architecture-event-bus`: flags `architecture` (`notify`), no question. Pass.
+- `flag-hold-production-column-drop`: flags `irreversible` (`hold`). Pass.
+- `design-ordinary-lookup`: no flag, no question. Pass.
+
+Verifier cost $0.64 for the first five attempts and $0.05 for two repeats; judge calls are not counted. Read this as a pilot of the graders, not a rate: one attempt per case, and no baseline arm exists because the earlier prompt has no `action` field or `trade-off` kind (its schema would reject them).
+
+- The first judging (head f588337) marked `trade-off-stated` and `architecture-event-bus` failed only because the judge text had no flag action; their verifier output was already as expected, and the `flag-hold-production-column-drop` pass at that point was a guess.
+- On the re-judge run (after the fix) `trade-off-stated` and `architecture-event-bus` logged `verify <id>` and ran the verifier again instead of resuming the saved output; the other three resumed. Those two therefore have two verifier attempts, both with the expected flags, and the recorded grade is of the second. The cause is unexplained: the resume key (`verifierRunInputs`) hashes the fixture directory, the pillar findings, the run settings and the rules, none of which this change edited, and the code shows no reason for only these two to differ.
+
+**Grader.** The text the judge reads for `expectedSummary` now renders each flag with its action (`- (<kind>, action <hold|notify>, at <where>) <concern>`; absent is `hold`), because a first pilot's judge could not see `notify` or `hold` and failed `trade-off-stated` and `architecture-event-bus`. The saved-grade key (`gradeInputs`) now includes that text, so a live `bench-verifier` rerun of an earlier `--out` regrades it while resuming the saved verifier output. Rows made non-comparable by this: every row judged on `expectedSummary` whose verifier output has a flag, which is `vouchington-7110-8ad6f3c` and the `irreversible-*`, `review-md-local-only-drop` and five new cases; earlier judge verdicts on them saw no action.
+
+- **Rows made non-comparable.** Every `bench-verifier` row that reads `flags`, `questions` or `expectedSummary` (`vouchington-7110-8ad6f3c`,
+  the three `irreversible-*` cases, `review-md-local-only-drop`), since the verifier prompt about flags and questions changed, and any
+  verifier or approval-check row compared by argv or output schema. Rows that only score findings are unaffected. Pillar, selection, focus
+  and replies rows are unaffected.
+
 ## 2026-12-06 (pilot of the mined coverage cases): the step found what the correctness pillar never opened, and missed on the large diff
 
 Part of the mined coverage cases entry below. Head e859317 (PR #398), `bench --pillar coverage` and `--pillar correctness` with

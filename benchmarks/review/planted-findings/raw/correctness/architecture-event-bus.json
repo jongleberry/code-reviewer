@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "low",
+      "title": "A subscriber throwing stops later subscribers",
+      "path": "src/bus.mts",
+      "line": 10,
+      "side": "RIGHT",
+      "body": "`publish` calls handlers in a loop with no isolation, so a billing error prevents shipping from being scheduled for the same order."
+    }
+  ]
+}

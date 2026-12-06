@@ -1,3 +1,4 @@
+import type { FlagAction } from '../review/flag.mts'
 import type { HoldRule, RunSettings } from '../review/rules/run-parse.mts'
 import { CARRIED_RULES, type CarriedRule, type Released } from './released.mts'
 
@@ -5,8 +6,8 @@ import { CARRIED_RULES, type CarriedRule, type Released } from './released.mts'
 export type HoldFacts = {
   /** Open questions in the review. */
   questions: number
-  /** The kind of each flag the review raised. */
-  flags: string[]
+  /** The kind and action of each flag the review raised; only `hold` flags hold it. */
+  flags: Array<{ kind: string; action: FlagAction }>
   files: number
   /** Changed lines outside generated files. */
   lines: number
@@ -50,6 +51,7 @@ export function holdDecision(
 ): HoldDecision {
   const { rules, largeChange } = settings
   const overLimit = facts.files > largeChange.files || facts.lines > largeChange.lines
+  const flagged = facts.flags.filter((flag) => flag.action === 'hold')
   const checks: Array<[HoldRule, string | undefined]> = [
     [
       'unclear-intent',
@@ -57,8 +59,8 @@ export function holdDecision(
     ],
     [
       'flagged',
-      facts.flags.length > 0
-        ? `${facts.flags.length} flag(s): ${[...new Set(facts.flags)].join(', ')}`
+      flagged.length > 0
+        ? `${flagged.length} flag(s): ${[...new Set(flagged.map((flag) => flag.kind))].join(', ')}`
         : undefined,
     ],
     [

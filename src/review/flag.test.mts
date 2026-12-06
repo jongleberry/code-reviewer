@@ -2,17 +2,18 @@ import { describe, expect, it } from 'vitest'
 
 import { VERIFIER_OUTPUT_SCHEMA, validateVerifierOutput } from './benchmark/verifier-run.mts'
 import { ReviewError, parseReviewInput } from './finding.mts'
-import { FLAG_DEFINITIONS, FLAG_KINDS, FLAGS_SCHEMA } from './flag.mts'
+import { actionOf, FLAG_ACTIONS, FLAG_DEFINITIONS, FLAG_KINDS, FLAGS_SCHEMA } from './flag.mts'
 import { REVIEW_VERIFIER_SCHEMA } from './run/verify-schema.mts'
 
 describe('flags', () => {
-  it('fixes the ten kinds the owner decided, each defined', () => {
+  it('fixes the eleven kinds, each defined', () => {
     expect(FLAG_KINDS).toEqual([
       'architecture',
       'acceptance-criteria',
       'feature-sense',
       'wrong-intent',
       'design',
+      'trade-off',
       'broken-workflow',
       'safeguard-weakened',
       'irreversible',
@@ -50,6 +51,21 @@ describe('flags', () => {
     )
     expect(() => parseReviewInput({ flags: [{ kind: 'design' }] })).toThrow(ReviewError)
     expect(() => parseReviewInput({ flags: ['design'] })).toThrow('flags[0] must be an object.')
+  })
+
+  it('takes an action of hold or notify, which is hold when absent, and rejects any other', () => {
+    expect(FLAGS_SCHEMA.items.properties.action.enum).toEqual(FLAG_ACTIONS)
+    const review = parseReviewInput({
+      flags: [
+        { kind: 'trade-off', action: 'notify', concern: 'Slower build.' },
+        { kind: 'design', action: 'hold', concern: 'Odd.' },
+      ],
+    })
+    expect(review.flags?.map(actionOf)).toEqual(['notify', 'hold'])
+    expect(actionOf({})).toBe('hold')
+    expect(() =>
+      parseReviewInput({ flags: [{ kind: 'design', action: 'ignore', concern: 'Odd.' }] }),
+    ).toThrow('flags[0].action')
   })
 
   it('reaches the verifier output', () => {

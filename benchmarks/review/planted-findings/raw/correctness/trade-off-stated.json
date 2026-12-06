@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "low",
+      "title": "Artifact name is repeated in two steps",
+      "path": ".github/workflows/ci.yml",
+      "line": 12,
+      "side": "RIGHT",
+      "body": "The name `dist` appears in the upload and the download steps; a rename in one leaves the shards without the build output."
+    }
+  ]
+}

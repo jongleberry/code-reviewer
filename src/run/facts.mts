@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { ReviewInput } from '../review/finding.mts'
+import { actionOf, type FlagAction } from '../review/flag.mts'
 import { isDependabot } from '../review/author-rules.mts'
 import { APPROVAL_CHECK } from '../review/skipped.mts'
 import { readStackFile } from '../review/stack-file.mts'
@@ -12,8 +13,8 @@ import type { ReportData } from '../review/run/report.mts'
 /** What the finished run's files say about how far to trust the review. */
 export type RunFacts = {
   questions: number
-  /** The kind of each flag the review raised. */
-  flags: string[]
+  /** Each flag the review raised, its action defaulted to `hold`. */
+  flags: Array<{ kind: string; action: FlagAction; concern: string; where?: string }>
   /** The id of the review these facts were read from; `held.json` keeps it. */
   reviewId: string | null
   partial: string[]
@@ -61,7 +62,12 @@ export function runFacts(out: string): RunFacts {
   return {
     questions: review.questions.length,
     reviewId: review.reviewId ?? null,
-    flags: (review.flags ?? []).map((flag) => flag.kind),
+    flags: (review.flags ?? []).map((flag) => ({
+      kind: flag.kind,
+      action: actionOf(flag),
+      concern: flag.concern,
+      ...(flag.where === undefined ? {} : { where: flag.where }),
+    })),
     partial: partialFailures(report),
     truncated: [
       ...(context.unread !== undefined && context.unread.threads > 0

@@ -4,6 +4,16 @@ import type { TrackerIo } from '../tracker/types.mts'
 import type { RunFacts } from './facts.mts'
 import { RUN_EXIT, runLine, type Counts, type RunLine } from './output.mts'
 
+/** One line per `notify` flag, for a person to look at; a `hold` flag is already in the hold's own lines. */
+export function notifyLines(facts: Pick<RunFacts, 'flags'>): string[] {
+  return facts.flags
+    .filter((flag) => flag.action === 'notify')
+    .map(
+      (flag) =>
+        `flag ${flag.kind}${flag.where === undefined ? '' : ` (${flag.where})`}: ${flag.concern}`,
+    )
+}
+
 export function reviewFields(
   base: Partial<RunLine>,
   summary: Record<string, unknown>,
@@ -14,7 +24,7 @@ export function reviewFields(
     verdict: summary.verdict as string,
     findings: summary.findings as Counts,
     questions: facts.questions,
-    flags: facts.flags,
+    flags: facts.flags.map((flag) => flag.kind),
     costUsd: summary.costUsd as number,
     tokens: facts.tokens,
     mode: summary.mode as string,

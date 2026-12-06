@@ -7,7 +7,7 @@ import { HeadMovedError, throwIfMoved } from '../review/head-moved.mts'
 import { resolveRun } from '../review/index.mts'
 import { changeFacts, runFacts } from './facts.mts'
 import { holdAtCeiling, holdDiffTooLarge } from './ceiling-hold.mts'
-import { failedLine, reviewFields } from './stage-fields.mts'
+import { failedLine, notifyLines, reviewFields } from './stage-fields.mts'
 import { parkFailed } from './park.mts'
 import { release, postText, worthALook, writeExplain } from './finish.mts'
 import { decide, recordHeld } from './decide.mts'
@@ -90,7 +90,7 @@ export async function finish(
         explainPath: explain.path,
         postCommand: command,
         problems: [...problems, ...extra],
-        attention: [...new Set([...why, ...problems, ...extra])],
+        attention: [...new Set([...why, ...notifyLines(facts), ...problems, ...extra])],
       })
     }
     const { outcome, printed } = await postCommand(values, pull, deps)
@@ -112,7 +112,9 @@ export async function finish(
       reviewIds: outcome.reviewIds,
       explainPath: explain.path,
       problems: [...problems, ...extra],
-      attention: [...new Set([...problems, ...extra, ...worthALook(outcome)])],
+      attention: [
+        ...new Set([...notifyLines(facts), ...problems, ...extra, ...worthALook(outcome)]),
+      ],
     })
   } catch (error) {
     if (error instanceof HeadMovedError) throw error // `run` reviews the new head

@@ -89,6 +89,33 @@ describe('run reading the post outcome', () => {
     expect(fake.io.postReview).not.toHaveBeenCalled()
   })
 
+  it('posts a review whose flags only notify, and reports each in attention', async () => {
+    const flags = [
+      { kind: 'trade-off', action: 'notify', concern: 'Slower build.', where: 'ci.yml:3' },
+      { kind: 'architecture', action: 'notify', concern: 'New queue.' },
+    ]
+    const fake = setup({}, { overrides: { review: { flags } } })
+    const { code, lines } = await runWith(fake, stdout)
+    expect(code).toBe(0)
+    expect(lines[0]).toMatchObject({
+      outcome: 'posted',
+      flags: ['trade-off', 'architecture'],
+      attention: ['flag trade-off (ci.yml:3): Slower build.', 'flag architecture: New queue.'],
+    })
+    expect(fake.io.postReview).toHaveBeenCalledOnce()
+  })
+
+  it('holds for the hold flag and still lists the notify flag', async () => {
+    const flags = [
+      { kind: 'irreversible', action: 'hold', concern: 'Drops a column.' },
+      { kind: 'design', action: 'notify', concern: 'Odd.' },
+    ]
+    const fake = setup({}, { overrides: { review: { flags } } })
+    const { code, lines } = await runWith(fake, stdout)
+    expect(code).toBe(10)
+    expect(lines[0]?.attention).toEqual(['flagged: 1 flag(s): irreversible', 'flag design: Odd.'])
+  })
+
   it('reports a review whose read-back failed as posted, with the warnings to look at', async () => {
     const fake = setup()
     vi.mocked(fake.io.postReview).mockImplementation(async () => {
