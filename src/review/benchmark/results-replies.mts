@@ -1,0 +1,33 @@
+import type { RepliesScore } from './replies-cli.mts'
+import { measuredRun, recordRuns, type Measured, type RecordDeps } from './results-write.mts'
+
+/** What `bench-replies` saves in `summary.json`: the model it ran on and every graded attempt. */
+export type RepliesSaved = { model: string; scores: RepliesScore[] }
+
+/** One case's counts: attempts that passed of the attempts made, a failed call counting as a fail. */
+export function repliesMeasured(saved: RepliesSaved): Measured[] {
+  const byCase = new Map<string, RepliesScore[]>()
+  for (const score of saved.scores)
+    byCase.set(score.caseId, [...(byCase.get(score.caseId) ?? []), score])
+  return [...byCase].map(([caseId, scores]) => ({
+    caseId,
+    model: saved.model,
+    arm: 'with-skills',
+    counts: {
+      attempts: scores.length,
+      passed: scores.filter((score) => score.pass).length,
+      total: scores.length,
+    },
+  }))
+}
+
+/** Merges what `bench-replies` measured into the record at `path`; another model is skipped. */
+export async function recordRepliesRun(
+  path: string,
+  saved: RepliesSaved,
+  out: string,
+  deps: RecordDeps,
+): Promise<void> {
+  const run = measuredRun('replies', 'arm', repliesMeasured(saved), out, deps.log)
+  await recordRuns(path, run === undefined ? [] : [run], deps)
+}
