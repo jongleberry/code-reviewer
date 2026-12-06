@@ -280,7 +280,8 @@ negative case, so a negative measures its noise. `bench-verifier` reads a plante
 only: a case without the field is skipped with a log line, and a case set with none is a usage error. The pillar text is built
 by the same `coveragePillarText` the live step uses (the `coverage.md` text, then the `## Files to cover` block), with the
 step's own capabilities, output schema and turn cap (`COVERAGE_MAX_TURNS`), so `--max-turns` does not change it. A case
-expects `"pillar": "coverage"` and must declare `coverageFiles`; `expectedReads` names the file a good run opens, and
+expects `"pillar": "coverage"` and must declare `coverageFiles`, and a case that declares `coverageFiles` cannot expect a
+`correctness` finding (the comparison arm is graded on the coverage expectation); `expectedReads` names the file a good run opens, and
 `bench-verifier` reads a planted finding from `planted-findings/raw/coverage/<case id>.json`. A case lists at most 6 files,
 the live per-subagent limit. The step reads the patch its files block names, so a read of a file's patch counts as
 opening it for `expectedReads` (the run saves `patches`); other pillars are graded on the file itself.

@@ -75,6 +75,24 @@ describe('parseEvalCases', () => {
     expect(item?.coverageFiles).toEqual(['a.ts'])
   })
 
+  it('refuses a correctness expectation on a case that declares coverageFiles', () => {
+    const fixture: Record<string, unknown> = {
+      ...positive({
+        id: 'cov-mixed',
+        coverageFiles: ['a.ts'],
+        expected: [
+          { pillar: 'coverage', severity: 'low', claim: 'c' },
+          { pillar: 'correctness', severity: 'low', claim: 'k' },
+        ],
+      }),
+      fixture: 'fixtures/a',
+    }
+    for (const field of ['repo', 'pr', 'baseSha', 'headSha']) delete fixture[field]
+    expect(() => parseEvalCases([fixture], '/cases')).toThrow(
+      /case cov-mixed declares coverageFiles, so it cannot expect a correctness finding/,
+    )
+  })
+
   it('needs coverageFiles for a coverage finding, and a fixture case for coverageFiles', () => {
     const expected = [{ pillar: 'coverage', severity: 'low', claim: 'c' }]
     expect(message([positive({ expected })])).toContain(

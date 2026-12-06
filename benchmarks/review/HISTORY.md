@@ -77,7 +77,6 @@ Part of #367, #370 and #371. No benchmark or model call ran for this entry, and 
   attempts no longer count, and a live run (which already re-ran on changed inputs) is unchanged. Every Claude `bench` row, and
   every row quoted from a live `bench-approval-check` run, keeps its meaning.
 - **Not covered.** #367's `bench-approval-check --score-only` item: #357's grade key binds a saved grade to the claims, the
-
   findings and the judge, but not to the starting review; item (3) closes that.
 
 ## 2026-12-05 (coverage pass: bench support and four cases added; pilot of all four on 2026-12-06): `coverageFiles`, `bench --pillar coverage`
@@ -152,6 +151,9 @@ arm, not a rate.
   `correctness` comparison arm out. Before, it read both: the comparison arm's judge matches (against the coverage
   expectation) were not labeled, so the verifier got no credit for keeping that finding, and its findings were counted a
   second time. No recorded row is affected: no `bench-verifier` run of these cases was made or quoted.
+- **Case check.** A case that declares `coverageFiles` cannot also expect a `correctness` finding: the case parser rejects it
+  and names the case, because `bench-verifier` leaves the correctness run of such a case out, so that expectation would be
+  skipped silently. No existing case does this.
 - **No `expectedSkills`.** No installed rule skill states these rules (an off-by-one slice, a stream left open on the error
   path); like the correctness cases whose reason says "reviewer policy, not a shared rule skill", they test a pipeline step.
   The rule "do not write a case for a rule no skill states" is about rule-skill recall; here the thing measured is the

@@ -7,6 +7,7 @@ import { unquoteGitPath } from '../sql-scan.mts'
 import { COVERAGE_PILLAR, FILES_PER_SUBAGENT } from '../coverage.mts'
 import type { EvalCase, ExpectedFinding } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
+import { COMPARISON_PILLAR } from './pillar-applies.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
 
 /** The unopened changed paths a case hands the coverage step; `bench --pillar coverage` runs the cases that declare it. */
@@ -64,6 +65,10 @@ export function parseCoverageCase(
   if (coverageFiles === undefined && expected.some((entry) => entry.pillar === COVERAGE_PILLAR))
     throw new ReviewError(
       `${where}: a case expecting a coverage finding must declare coverageFiles`,
+    )
+  if (coverageFiles !== undefined && expected.some((entry) => entry.pillar === COMPARISON_PILLAR))
+    throw new ReviewError(
+      `${where}: case ${String(raw.id)} declares coverageFiles, so it cannot expect a ${COMPARISON_PILLAR} finding; the ${COMPARISON_PILLAR} run is its comparison arm, graded on the coverage expectation`,
     )
   return coverageFiles === undefined ? {} : { coverageFiles }
 }
