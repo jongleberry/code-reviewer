@@ -1,0 +1,99 @@
+diff --git a/src/s1.ts b/src/s1.ts
+index 1111111..2222222 100644
+--- a/src/s1.ts
++++ b/src/s1.ts
+@@ -1 +1,2 @@
+ x
++line 0
+diff --git a/src/s2.ts b/src/s2.ts
+index 1111111..2222222 100644
+--- a/src/s2.ts
++++ b/src/s2.ts
+@@ -1 +1,3 @@
+ x
++line 0
++line 1
+diff --git a/src/s3.ts b/src/s3.ts
+index 1111111..2222222 100644
+--- a/src/s3.ts
++++ b/src/s3.ts
+@@ -1 +1,4 @@
+ x
++line 0
++line 1
++line 2
+diff --git a/src/s4.ts b/src/s4.ts
+index 1111111..2222222 100644
+--- a/src/s4.ts
++++ b/src/s4.ts
+@@ -1 +1,5 @@
+ x
++line 0
++line 1
++line 2
++line 3
+diff --git a/src/s5.ts b/src/s5.ts
+index 1111111..2222222 100644
+--- a/src/s5.ts
++++ b/src/s5.ts
+@@ -1 +1,6 @@
+ x
++line 0
++line 1
++line 2
++line 3
++line 4
+diff --git a/src/s6.ts b/src/s6.ts
+index 1111111..2222222 100644
+--- a/src/s6.ts
++++ b/src/s6.ts
+@@ -1 +1,7 @@
+ x
++line 0
++line 1
++line 2
++line 3
++line 4
++line 5
+diff --git a/src/s7.ts b/src/s7.ts
+index 1111111..2222222 100644
+--- a/src/s7.ts
++++ b/src/s7.ts
+@@ -1 +1,8 @@
+ x
++line 0
++line 1
++line 2
++line 3
++line 4
++line 5
++line 6
+diff --git a/src/s8.ts b/src/s8.ts
+index 1111111..2222222 100644
+--- a/src/s8.ts
++++ b/src/s8.ts
+@@ -1 +1,9 @@
+ x
++line 0
++line 1
++line 2
++line 3
++line 4
++line 5
++line 6
++line 7
+diff --git a/tests/s1.ts b/tests/s1.ts
+index 1111111..2222222 100644
+--- a/tests/s1.ts
++++ b/tests/s1.ts
+@@ -1 +1,3 @@
+ x
++line 0
++line 1
+diff --git a/docs/guide.md b/docs/guide.md
+index 1111111..2222222 100644
+--- a/docs/guide.md
++++ b/docs/guide.md
+@@ -1 +1,2 @@
+ x
++line 0

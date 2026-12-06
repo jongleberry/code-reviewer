@@ -15,6 +15,7 @@ import {
 import { modelTable } from '../review/models.mts'
 import { analysisSummary } from '../review/analysis-settings.mts'
 import { resolveModels } from '../review/models-settings.mts'
+import { resolveCoverage } from '../review/coverage-settings.mts'
 import { resolveLimits } from '../review/limits-settings.mts'
 import { describePillars, resolvePillars } from '../review/pillars-settings.mts'
 import { resolveTargets } from '../review/targets-settings.mts'
@@ -52,6 +53,7 @@ export async function settings(
     },
     approvalCheck: resolveApprovalCheck(configs, scope),
     answers: resolveAnswers(configs, scope),
+    coverage: resolveCoverage(configs, scope),
     upgrades: resolveUpgrades(configs, scope),
     requestFocus: resolveRequestFocus(configs, scope),
     rulePlugins: resolveRulePlugins(configs, scope, target?.config),

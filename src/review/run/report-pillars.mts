@@ -1,6 +1,21 @@
 import type { ReviewVerifierOutput } from './verify.mts'
-import type { ReportFinding, ReportPillar } from './report.mts'
+import type { Usage } from '../benchmark/usage.mts'
+import type { Finding } from '../finding.mts'
 import type { PillarResult } from './types.mts'
+
+/** A finding a pillar returned and whether the verifier kept it. */
+export type ReportFinding = Finding & { dropped: boolean; droppedReason?: string }
+
+export type ReportPillar = {
+  pillar: PillarResult['pillar']
+  model: string
+  skills: string[]
+  usage: Usage | null
+  /** Set when the pillar never answered; its failed attempts still cost money. */
+  error?: string
+  failedAttempts: PillarResult['failedAttempts']
+  findings: ReportFinding[]
+}
 
 /** Each pillar's findings, marked dropped (with the verifier's reason) when no output finding keeps them. */
 export function markDropped(

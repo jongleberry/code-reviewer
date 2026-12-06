@@ -4,35 +4,29 @@ import { join } from 'node:path'
 import { DEFAULT_STEP_MODELS } from '../models.mts'
 import { throwIfStopped } from '../step-watch.mts'
 import { deriveVerdict } from '../render.mts'
-import { buildReport, flattenFindings, type ReportData } from './report.mts'
+import { buildReport, type ReportData } from './report.mts'
 import { writeReportFiles } from './report-file.mts'
-import { applyApprovalCheck } from './approval-check.mts'
-import { approvalCheckInput } from './approval-check-prompt.mts'
 import { failedSkips } from './failed-skips.mts'
 import { failureSummary } from './failure-summary.mts'
 import { approveReview } from './review-approve.mts'
 import { skipReview } from './review-skip.mts'
 import { buildAnalysis } from './analysis-prompt.mts'
-import { applyEvidence } from './evidence-step.mts'
 import { renderPreview } from './preview.mts'
 import { requireAnswer } from './require-answer.mts'
 import { keptFocus } from './focus-kept.mts'
+import { addCoverage } from './review-coverage.mts'
 import { runPillarsAndFocus, selectedReviewTargets } from './review-focus.mts'
-import { buildReviewContext, reportFields, verifierContextFields } from './review-context.mts'
+import { judgeReview } from './review-judge.mts'
+import { buildReviewContext, reportFields } from './review-context.mts'
 import { buildReviewInput } from './review-input.mts'
 import { reviewSummary } from './review-summary.mts'
 import { webReferences, withReferenceDomains } from './references-prompt.mts'
 import { chooseSkills } from './review-select.mts'
-import { runReviewVerifier } from './verify-run.mts'
-import { verifierContext } from './verifier-context.mts'
-import { answerOptions } from './answers-rules.mts'
-import { withEarlier } from './earlier-run.mts'
 import { clearComplete, markComplete } from '../complete-file.mts'
 import {
   loadRulePlugins,
   pillarTexts,
   reviewDependencies,
-  read,
   runDir,
   titleOf,
   writeJson,
@@ -63,14 +57,15 @@ async function review(
   const run = runDir(out, plan.sinceSha, steps.rulePlugins, plan.sinceRewritten === true)
   const analysis = steps.analysis && (await buildAnalysis(await steps.analysis()))
   const harness = { tree, settings, models, exec: steps.exec, headSha }
-  const { results, judged, focus, droppedTargets, extraPillars } = await runPillarsAndFocus(
+  const texts = pillarTexts(steps)
+  const ranPillars = await runPillarsAndFocus(
     {
       pillars: plan.pillars,
       extra: steps.pillars?.extra ?? [],
       run,
       mode,
       jobs: options.jobs,
-      ...pillarTexts(steps),
+      ...texts,
       skills: skillChoice.selected,
       analysis,
       contextFile: context.file,
@@ -83,53 +78,35 @@ async function review(
   )
   // A pillar the ceiling kept from starting looks like a failed one, so stop before judging them.
   throwIfStopped(models.watch)
-  requireAnswer(results, out)
-  const pillarSkips = [...plan.skipped, ...failedSkips(judged)]
-  const at = { out, tree, headSha, exec: steps.exec }
-  const { findings, blocks } = await withEarlier({ ...at, findings: flattenFindings(judged) })
-  const output = await runReviewVerifier(
-    {
-      verifierPrompt: read(join(steps.references, 'verifier.md')),
-      references: steps.references,
-      run,
-      findings,
-      skipped: pillarSkips,
-      ...verifierContext(out, steps.answers === true),
-      ...verifierContextFields(context),
-      ...blocks,
-      ...(focus === undefined ? {} : { focus: focus.answers }),
-      analysis,
-      ...(web === undefined ? {} : { web }),
-    },
-    {
-      model: plan.verifierModel,
-      extraPillars,
-      mode,
-      ...harness,
-      ...answerOptions(steps, installs, skillChoice.selected),
-    },
-  )
-  writeJson(join(out, 'verifier.json'), { ...output, dropped: [...output.dropped] })
-  const second = await applyApprovalCheck({
-    enabled: steps.approvalCheck,
-    mode,
-    model: 'opus', // the check stays on the large tier, whatever tier the verifier ran on
-    extraPillars,
+  requireAnswer(ranPillars.results, out)
+  const covered = await addCoverage(steps, {
+    ...ranPillars,
+    ...texts,
     ...harness,
-    input: approvalCheckInput(steps.references, run, output, judged, findings, pillarSkips),
+    mode,
+    run,
+    contextFile: context.file,
   })
-  throwIfStopped(models.watch)
-  const { evidence, findings: verified } = await applyEvidence({
-    setup: () => steps.evidence(),
-    readPrompt: () => read(join(steps.references, 'evidence.md')),
+  const { focus, droppedTargets } = ranPillars
+  const { judged, extraPillars } = covered
+  const pillarSkips = [...plan.skipped, ...failedSkips(judged), ...covered.skipped]
+  const { findings, output, second, evidence, verified } = await judgeReview(steps, {
+    ...harness,
     out,
     title,
-    pullRequestSummary: output.pullRequestSummary,
-    findings: second.findings,
+    plan,
     mode,
-    ...harness,
+    run,
+    judged,
+    extraPillars,
+    skipped: pillarSkips,
+    focus,
+    context,
+    analysis,
+    web,
+    selectedSkills: skillChoice.selected,
+    installs,
   })
-  throwIfStopped(models.watch)
   const posted = second.summary === undefined ? output : { ...output, summary: second.summary }
   const dependencies = reviewDependencies(run, output.dependencies)
   const reviewFocus = keptFocus(focus?.answers, verified, findings, output.dropped)
@@ -162,6 +139,7 @@ async function review(
     },
     evidence,
     approvalCheck: second.check,
+    coverage: covered.coverage,
     stack: run.stack,
     push: run.push,
     carried: run.carried,

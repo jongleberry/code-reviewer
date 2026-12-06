@@ -2,6 +2,26 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (coverage pass prompt, no model run): new `pillars/coverage.md`
+
+Part of #349. No benchmark or model call ran for this entry, and `results.json` was not written.
+
+- **What changed.** A new prompt, `skills/review/references/pillars/coverage.md`, for the directed coverage pass: after the
+  pillars answer, up to 3 fresh Sonnet subagents each read at most 6 changed source files that no pillar opened (the list and
+  the split come from code, from the files each pillar's transcript shows it read). The prompt tells a subagent that the
+  pillar contract holds except its scope rule, and that any defect in the listed files is its own. No existing prompt
+  changed: `_contract.md`, the pillar files, `verifier.md` and the schemas are as before. `dispatch.md` gained a paragraph
+  and a table row (documentation of the step, not a prompt a model follows).
+- **Not comparable.** No existing row: every earlier run measured reviews without this step. A future `bench` row for a
+  review that runs the pass is not comparable with a row from before it, because the verifier then judges extra findings.
+- **No case shows it.** A case would have to be a review in which a pillar left a defective file unopened, and that depends
+  on what the pillars open in a run, not on the prompt; the benchmark runs one pillar at a time against a snapshot and
+  cannot reproduce the condition. The 9 approval-check cases of #348 are where #349 says to credit it, after recording
+  which of them had the defect's file unopened. What is covered instead, by unit tests: which files are listed as unopened
+  from recorded reads (`src/review/run/coverage-files.test.mts`), the cap and the split, the pass not running when every
+  file was opened, in a light review or when switched off, and a failed subagent degrading
+  (`src/review/run/coverage-step.test.mts`, `src/review/run/review-coverage.test.mts`).
+
 ## 2026-12-05 (prompt change, two cases added, no model run): `REVIEW.md` is staged and quoted like `AGENTS.md`
 
 Issue #355. No paid benchmark ran and `results.json` was not written; both new cases are **not measured**.

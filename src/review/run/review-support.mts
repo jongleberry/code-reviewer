@@ -58,6 +58,8 @@ export type ReviewSteps = {
   /** True when the settings let the verifier answer other reviewers' threads; off when absent. */
   answers?: boolean
   pillars?: PillarSettings
+  /** The directed coverage pass of a full review; absent means off. */
+  coverage?: { enabled: boolean; maxSubagents: number; generatedPaths: readonly string[] }
   /** Pause before pillars that share a prompt-cache prefix start; none when absent. See `PILLAR_STAGGER_MS`. */
   staggerMs?: number
   /** Built-in targeted checks to skip; all enabled when absent. */

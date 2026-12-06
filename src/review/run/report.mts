@@ -11,6 +11,7 @@ import type { LinkedCommit } from '../context/types.mts'
 import type { PushFile } from '../push-file.mts'
 import type { StackFile } from '../stack-file.mts'
 import type { ApprovalCheck } from './approval-check.mts'
+import type { CoverageReport } from './coverage-step.mts'
 import type { HeldEvidence } from './evidence-reuse.mts'
 import type { EvidenceReport } from './evidence-types.mts'
 import { reportPush, type ReportPush } from './push-report.mts'
@@ -19,24 +20,10 @@ import { byStep, evidenceUsages } from './report-usage.mts'
 import { reportAdvice, type ReportAdvice } from './report-advice.mts'
 import { reportFocus, type ReportFocus } from './focus-report.mts'
 import { ranRows, type RanRow } from './report-models.mts'
-import { markDropped } from './report-pillars.mts'
+import { markDropped, type ReportPillar } from './report-pillars.mts'
 import { reportStack, type ReportStack } from './stack-report.mts'
 import type { PillarResult, SkillChoice } from './types.mts'
 import type { ReviewVerifierOutput } from './verify.mts'
-
-/** A finding a pillar returned and whether the verifier kept it. */
-export type ReportFinding = Finding & { dropped: boolean; droppedReason?: string }
-
-export type ReportPillar = {
-  pillar: PillarResult['pillar']
-  model: string
-  skills: string[]
-  usage: Usage | null
-  /** Set when the pillar never answered; its failed attempts still cost money. */
-  error?: string
-  failedAttempts: PillarResult['failedAttempts']
-  findings: ReportFinding[]
-}
 
 /** Everything `report.md` shows, saved as `report.json` so the Markdown can be rendered again. */
 export type ReportData = {
@@ -66,6 +53,7 @@ export type ReportData = {
   verifier: { model: string; usage: Usage | null } | null
   evidence?: EvidenceReport // absent when no evidence source is configured
   approvalCheck?: ApprovalCheck // absent unless a review that would approve got a second check
+  coverage?: CoverageReport // absent in a report written before the coverage pass, and for a skipped review
   stack?: ReportStack // absent for a pull request that is not in a stack
   push?: ReportPush // absent for a first review, or when the head did not move
   carried?: CarriedFile // absent when git found no commit already elsewhere and the base is fine
@@ -99,6 +87,7 @@ export type ReportInput = {
   verifier?: { model: string; output: ReviewVerifierOutput } | undefined
   evidence?: EvidenceReport | undefined
   approvalCheck?: ApprovalCheck | undefined
+  coverage?: CoverageReport | undefined
   stack?: StackFile | undefined
   push?: PushFile | undefined
   carried?: CarriedFile | undefined
@@ -142,6 +131,7 @@ export function buildReport(input: ReportInput): ReportData {
     skillSelection: input.skillSelection,
     ...(input.evidence === undefined ? {} : { evidence: input.evidence }),
     ...(input.approvalCheck === undefined ? {} : { approvalCheck: input.approvalCheck }),
+    ...(input.coverage === undefined ? {} : { coverage: input.coverage }),
     ...(stack === undefined ? {} : { stack }),
     ...(input.push === undefined ? {} : { push: reportPush(input.push) }),
     ...(input.carried === undefined ? {} : { carried: input.carried }),

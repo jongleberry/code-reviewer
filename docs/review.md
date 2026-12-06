@@ -256,6 +256,35 @@ earlier regression, the class can recur and no such check exists yet. It runs on
 reviews never run it. `bench --pillar guard` measures it on the cases that expect a `guard` finding and on every negative
 case; `bench-verifier` reads a planted finding from `planted-findings/raw/guard/`.
 
+## Coverage pass
+
+A full review whose pillars left a changed source file unopened sends fresh subagents to read it. Code decides
+everything but what the subagents find: no model chooses where to look.
+
+- **Reads are recorded from the harness output, never reported by the model.** A pillar runs with its transcript read:
+  for Claude Code, each `Read` tool call that came back without an error names a file, and a subagent's calls count like
+  any other. A `Grep`, `Glob` or shell read (`git show`) is not a file read. The distinct files go in the pillar's
+  `reads` in `pillars/<pillar>.json`, as the model named them. Codex records its shell commands, and agy, Grok and
+  OpenCode record nothing, so their lists say nothing about what was opened.
+- **Opened.** A changed file counts as opened when a planned pillar read it in the checkout, or read the patch `prepare`
+  wrote for it (`diff/NNNN.patch`, or `since/NNNN.patch` in a follow-up, which is what the pillars review). Paths are
+  resolved against the checkout and the run directory before they are compared. Every full review writes the result to
+  `reads.json` in the run directory: the changed files, what each answered pillar opened and whether its harness records
+  reads, and the files left unopened.
+- **Which files.** Hand-written source only (the plan's own classification, `isSourcePath`: not tests, docs or generated
+  files), minus files only carried commits change and files the head no longer has. The pass does not run when none is
+  left, or when an answered pillar ran on a harness that records no reads (its reads would make every file look unopened).
+- **Split.** At most `coverage.maxSubagents` (default 3) fresh runs, each given at most 6 files, the largest changes first,
+  balanced by changed lines. Files past what the cap holds are left out and named in the report. Each run is one attempt,
+  on the `coverage` step (default `medium`), with the read tools and rule skills of a pillar. The prompt is
+  `skills/review/references/pillars/coverage.md`.
+- **Findings** carry the pillar name `coverage` (reserved) and go to the verifier like any pillar's.
+- **Failure degrades.** A run that fails is not retried: its files are reported as not covered, and one `coverage` entry
+  per failed run is listed under `skipped` with the reason. A skipped coverage run does not change the verdict.
+- **Report.** `report.json` has `coverage` (`ran`, `reason` when it did not, `covered`, `leftOut`, `failed`, `subagents`,
+  `costUsd`) and `report.md` a "Coverage pass" section. The cost is also in the pillars' total. Light, carry and
+  reply-only reviews never run it. It stays inside `limits.maxCostUsd`: a ceiling stop during it stops the review whole.
+
 ## Targeted checks
 
 Built-in targeted checks live in `skills/review/references/targets/`, one Markdown file per target
