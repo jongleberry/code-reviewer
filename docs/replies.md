@@ -8,7 +8,7 @@ reads no code, apart from the diff of a moved head (see below). It prints one JS
 
 ## What it reads
 
-Only GitHub, until an approval needs the check below or the head moved. It acts on the newest review by this
+Only GitHub, until the head moved. It acts on the newest review by this
 reviewer's identity. It does nothing while the pull request carries a request, in-progress or held label, when
 the author is the reviewer's own identity, or when no unresolved finding thread has a reply by the pull request
 author after this reviewer last spoke in it.
