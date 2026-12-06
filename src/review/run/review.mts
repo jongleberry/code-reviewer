@@ -90,7 +90,7 @@ async function review(
   const { focus, droppedTargets } = ranPillars
   const { judged, extraPillars } = covered
   const pillarSkips = [...plan.skipped, ...failedSkips(judged), ...covered.skipped]
-  const { findings, output, second, evidence, verified } = await judgeReview(steps, {
+  const { findings, output, second, evidence, verified, followUps } = await judgeReview(steps, {
     ...harness,
     out,
     title,
@@ -140,6 +140,7 @@ async function review(
     evidence,
     approvalCheck: second.check,
     coverage: covered.coverage,
+    followUps,
     stack: run.stack,
     push: run.push,
     carried: run.carried,

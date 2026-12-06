@@ -105,6 +105,10 @@ The coverage pass (`pillars/coverage.md`) is not a planned pillar either: after 
 pillar's transcript shows it read. It does not run when the pillars opened them all, and a failed run is listed as skipped
 without changing the verdict.
 
+The verifier's follow-up rounds (`follow-up.md`) are not planned pillars either: in a full review the verifier may return up to 3
+`followUps`, and `followUps.rounds` (default 1) times code runs each as a fresh subagent and calls the verifier again with the
+answers. A failed subagent is listed as skipped without changing the verdict.
+
 A security trigger path adds the security pillar in every mode except skip, while the pillar is
 enabled; a follow-up looks at the files changed since the last review. While the pillar is enabled, a
 pull request with a security trigger path is never small. Where `pillars.disabled` contains
@@ -139,6 +143,7 @@ The verifier also performs congruence.
 | Pillars on a docs-only change; history | haiku  |
 | Guard step                             | sonnet |
 | Coverage pass (each subagent)          | sonnet |
+| Follow-up round (each subagent)        | sonnet |
 | Verifier, full mode                    | sonnet |
 | Verifier, light mode                   | sonnet |
 

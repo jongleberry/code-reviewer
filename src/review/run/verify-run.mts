@@ -13,6 +13,7 @@ import { referenceDomains } from './references-prompt.mts'
 import { withRaisedBy } from './restate-prompt.mts'
 import { checkedAnswers, withAnswers, type AnswerRules } from './answers-prompt.mts'
 import { checkedImpact, withImpact } from './impact-prompt.mts'
+import { checkedFollowUps, withFollowUps, type FollowUpAsked } from './follow-up-prompt.mts'
 import { withSplitProposal } from './split-prompt.mts'
 import { withRegressionPrevent } from './regression-prompt.mts'
 import { REVIEW_MAX_TURNS, RUN_TIMEOUT_MS } from './types.mts'
@@ -44,8 +45,9 @@ export async function runReviewVerifier(
     models?: StepModels
     exec: Exec
   },
-): Promise<ReviewVerifierOutput & { ran: StepRan }> {
+): Promise<ReviewVerifierOutput & FollowUpAsked & { ran: StepRan }> {
   const impact = options.mode === 'full'
+  const open = input.followUps?.open === true
   const run = await runModelStep(
     options.models ?? DEFAULT_STEP_MODELS,
     {
@@ -57,15 +59,18 @@ export async function runReviewVerifier(
       label: 'Verifier run',
       maxTurns: REVIEW_MAX_TURNS,
       schema: withExtraPillars(
-        withAnswers(
-          withRaisedBy(
-            withSplitProposal(
-              withRegressionPrevent(withImpact(REVIEW_VERIFIER_SCHEMA, impact), input.regression),
-              input.split,
+        withFollowUps(
+          withAnswers(
+            withRaisedBy(
+              withSplitProposal(
+                withRegressionPrevent(withImpact(REVIEW_VERIFIER_SCHEMA, impact), input.regression),
+                input.split,
+              ),
+              input.restate,
             ),
-            input.restate,
+            input.answerable,
           ),
-          input.answerable,
+          open,
         ),
         options.extraPillars ?? [],
       ),
@@ -95,6 +100,9 @@ export async function runReviewVerifier(
     ),
     ...checkedImpact((run.structured as { impact?: unknown }).impact, impact),
     ...answersOf(run, input, options.answerRules),
+    ...(open
+      ? { followUps: checkedFollowUps((run.structured as { followUps?: unknown }).followUps, open) }
+      : {}),
     ran: run.ran,
   }
   // A body finding the verifier said nothing about stays as it was posted.

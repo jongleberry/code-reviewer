@@ -19,7 +19,7 @@ import { flattenFindings } from './report.mts'
 import { verifierContextFields, type buildReviewContext } from './review-context.mts'
 import { read, writeJson, type ReviewSteps } from './review-support.mts'
 import type { PillarResult } from './types.mts'
-import { runReviewVerifier } from './verify-run.mts'
+import { verifyWithFollowUps } from './follow-up-step.mts'
 import { verifierContext } from './verifier-context.mts'
 import type { RunDir } from './pillar-prompt.mts'
 
@@ -61,7 +61,11 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
     findings: flattenFindings(judged),
   })
   const extraPillars = withCarriedCoverage(input.extraPillars, findings)
-  const output = await runReviewVerifier(
+  const {
+    output,
+    report: followUps,
+    skipped: followUpSkips,
+  } = await verifyWithFollowUps(
     {
       verifierPrompt: read(join(steps.references, 'verifier.md')),
       references: steps.references,
@@ -82,7 +86,12 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
       ...harness,
       ...answerOptions(steps, input.installs, input.selectedSkills),
     },
+    {
+      rounds: steps.followUps?.rounds ?? 0,
+      readPrompt: () => read(join(steps.references, 'follow-up.md')),
+    },
   )
+  const skipped = [...input.skipped, ...followUpSkips]
   writeJson(join(out, 'verifier.json'), { ...output, dropped: [...output.dropped] })
   const second = await applyApprovalCheck({
     enabled: steps.approvalCheck,
@@ -90,7 +99,7 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
     model: 'opus', // the check stays on the large tier, whatever tier the verifier ran on
     extraPillars,
     ...harness,
-    input: approvalCheckInput(steps.references, run, output, judged, findings, input.skipped),
+    input: approvalCheckInput(steps.references, run, output, judged, findings, skipped),
   })
   throwIfStopped(models.watch)
   const { evidence, findings: verified } = await applyEvidence({
@@ -104,5 +113,5 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
     ...harness,
   })
   throwIfStopped(models.watch)
-  return { findings, output, second, evidence, verified }
+  return { findings, output, second, evidence, verified, followUps }
 }

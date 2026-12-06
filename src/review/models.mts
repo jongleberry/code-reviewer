@@ -49,6 +49,7 @@ export const DEFAULT_STEPS: Record<string, Tier> = {
   pillars: 'medium',
   focus: 'medium',
   coverage: 'medium',
+  followUp: 'medium',
   'pillar.history': 'small',
   verifier: 'medium',
   'verifier.light': 'medium',

@@ -7,6 +7,7 @@ import { parseModelOverrides } from '../review/model-overrides.mts'
 import { resolveAnalysis } from '../review/analysis-settings.mts'
 import { resolveLimits } from '../review/limits-settings.mts'
 import { resolveCoverage } from '../review/coverage-settings.mts'
+import { resolveFollowUps } from '../review/follow-ups-settings.mts'
 import { resolvePlanValues } from '../review/plan-settings.mts'
 import { readFocusFile } from '../run/focus-file.mts'
 import { requireValidConfig } from './config-check.mts'
@@ -80,6 +81,7 @@ export async function reviewCommand(
   const targets = resolveTargets(deps.configs(), target.repo, own, references)
   const limits = resolveLimits(deps.configs(), target.repo)
   const coverage = resolveCoverage(deps.configs(), target.repo)
+  const followUps = resolveFollowUps(deps.configs(), target.repo)
   const tracker = deps.tracker()
   const startedAt = tracker.now().toISOString()
   // The label swap, check runs and skip review are the review's only GitHub writes besides `post`.
@@ -122,6 +124,8 @@ export async function reviewCommand(
         maxSubagents: coverage.maxSubagents,
         generatedPaths: resolvePlanValues(deps.configs(), target.repo, own).generatedPaths,
       },
+      // Machine config only, and one round by default: it spends money on the verifier's open questions.
+      followUps: { rounds: followUps.rounds },
       // Trusted-only: an enabled plugin loads its hooks too; it must already be installed.
       rulePlugins: resolveRulePlugins(deps.configs(), target.repo, own).names,
       // Machine or repository config; a repository may switch off or add pillars of its own.
