@@ -34,6 +34,11 @@ the default rule plugins are checked. `--clones DIR` names the clones to check (
 | `clone-owners`            | every clone's owner is set up (or there is no clone root) |                                                                     |                                            |
 | `outcomes-sweep:<owner>`  | the last daily sweep (run by `wait`) was today (UTC)      | the last sweep is older than a day, or none has succeeded           |                                            |
 
+The `outcomes-sweep:<owner>` detail says why a warning stands: `last attempt <time> failed` when
+`wait` tried after the last successful day ended, `not attempted since` when it has not tried since,
+and `never attempted` when it has neither succeeded nor tried. It reads `outcomes-sweep-<owner>.json`
+in the state directory; the status is unchanged.
+
 ## Clone owners
 
 A repository that moves to another GitHub owner leaves reviews silently stopping when nothing on
