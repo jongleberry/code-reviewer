@@ -23,6 +23,8 @@ no such question). The earlier prompt fails the first, second and third, which h
 `cp -r benchmarks/review/planted-findings "$TMPDIR/flag-findings"`, then for each `<id>` in the five cases
 `pnpm exec code-reviewer bench-verifier --cases benchmarks/review/synthetic.json --findings-from "$TMPDIR/flag-findings" --prompts skills/review/references --out "$TMPDIR/flag-<id>" --model sonnet --judge opus --no-rules --case <id>`.
 
+**Grader.** The text the judge reads for `expectedSummary` now renders each flag with its action (`- (<kind>, action <hold|notify>, at <where>) <concern>`; absent is `hold`), because a first pilot's judge could not see `notify` or `hold` and failed `trade-off-stated` and `architecture-event-bus`. The saved-grade key (`gradeInputs`) now includes that text, so a live `bench-verifier` rerun of an earlier `--out` regrades it while resuming the saved verifier output. Rows made non-comparable by this: every row judged on `expectedSummary` whose verifier output has a flag, which is `vouchington-7110-8ad6f3c` and the `irreversible-*`, `review-md-local-only-drop` and five new cases; earlier judge verdicts on them saw no action.
+
 - **Rows made non-comparable.** Every `bench-verifier` row that reads `flags`, `questions` or `expectedSummary` (`vouchington-7110-8ad6f3c`,
   the three `irreversible-*` cases, `review-md-local-only-drop`), since the verifier prompt about flags and questions changed, and any
   verifier or approval-check row compared by argv or output schema. Rows that only score findings are unaffected. Pillar, selection, focus

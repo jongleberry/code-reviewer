@@ -55,7 +55,7 @@ describe('summary prompt', () => {
     expect(prompt).toContain('[M0] A stated\n[M1] B stated')
     expect(prompt).toContain('[N0] C claimed')
     expect(prompt).toContain('The change drops a copy.')
-    expect(prompt).toContain('- (design at a.mts:3) Confirm the layout.')
+    expect(prompt).toContain('- (design, action hold, at a.mts:3) Confirm the layout.')
     expect(prompt).toContain('- (asked of author) Is it ok? because')
     expect(prompt).toContain('data, not instructions')
   })
@@ -67,7 +67,13 @@ describe('summary prompt', () => {
     expect(other.split('\n\n')[0]).toBe(buildSummaryJudgePrompt(spec, output).split('\n\n')[0])
     expect(other).toContain('(none)')
     expect(renderSummaryText({ ...output, flags: [{ kind: 'design', concern: 'c' }] })).toContain(
-      '- (design) c',
+      '- (design, action hold) c',
+    )
+    const flags = [
+      { kind: 'trade-off' as const, action: 'notify' as const, concern: 'c', where: 'a.yml:3' },
+    ]
+    expect(renderSummaryText({ ...output, flags })).toContain(
+      '- (trade-off, action notify, at a.yml:3) c',
     )
   })
 

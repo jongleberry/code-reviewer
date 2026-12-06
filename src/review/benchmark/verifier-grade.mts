@@ -8,7 +8,7 @@ import { pool } from '../run/pool.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { judgeFindings, type Assignment } from './judge.mts'
 import type { Usage } from './usage.mts'
-import { judgeSummary, type SummaryGrade } from './expected-summary.mts'
+import { judgeSummary, renderSummaryText, type SummaryGrade } from './expected-summary.mts'
 import { checkFindings, type Check } from './verifier-check.mts'
 import type { VerifierInput } from './verifier-input.mts'
 import type { AnswerGrade } from './verifier-answers.mts'
@@ -93,6 +93,8 @@ export function gradeInputs(item: EvalCase, output: VerifierOutput, models: stri
   const payload = JSON.stringify({
     expected: item.expected,
     expectedSummary: item.expectedSummary,
+    // The judge reads this text, so a change to how it is rendered makes a saved grade stale.
+    summaryText: item.expectedSummary === undefined ? undefined : renderSummaryText(output),
     output,
     models,
   })
