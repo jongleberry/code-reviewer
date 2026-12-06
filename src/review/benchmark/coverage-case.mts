@@ -12,10 +12,14 @@ import type { EvalCase, ExpectedFinding } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
 import { COMPARISON_PILLAR } from './pillar-applies.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
-import { addUsage } from './usage.mts'
+import { describeStepFailure, StepFailure } from '../../harness/runner.mts'
+import { addUsage, type Usage } from './usage.mts'
 
 /** The unopened changed paths a case hands the coverage step; `bench --pillar coverage` runs the cases that declare it. */
 export type CoverageFields = { coverageFiles?: string[] }
+
+/** The harness record of a failure that names none, such as an error thrown before a harness ran. */
+const NOT_RAN = { harness: 'none', model: 'none', waitedMs: 0 }
 
 /** The most files a case may hand the step: what the live step splits among its largest subagent count. */
 const MAX_COVERAGE_FILES = COVERAGE_SUBAGENTS.max * FILES_PER_SUBAGENT
@@ -80,7 +84,19 @@ export async function runCoverageGroups<Output extends PillarOutput>(
     return run(coveragePillarText(prompt, groups[0] as readonly ReviewedFile[]))
   // One after another, so a case holds one `--jobs` slot and runs one model call at a time.
   const outputs: Output[] = []
-  for (const group of groups) outputs.push(await run(coveragePillarText(prompt, group)))
+  for (const group of groups) {
+    try {
+      outputs.push(await run(coveragePillarText(prompt, group)))
+    } catch (error) {
+      // The failed case still cost what its finished groups did; their findings are not published.
+      const failure = describeStepFailure(error)
+      const spent = outputs.reduce<Usage | null>(
+        (total, output) => addUsage(total, output.usage),
+        failure.usage,
+      )
+      throw new StepFailure(failure.message, spent, failure.ran ?? NOT_RAN, error)
+    }
+  }
   const union = (key: 'skills' | 'reads' | 'searches') => [
     ...new Set(outputs.flatMap((output) => output[key])),
   ]

@@ -9,6 +9,7 @@ import {
   runCoverageGroups,
 } from './coverage-case.mts'
 import { COVERAGE_PILLAR } from '../coverage.mts'
+import { describeStepFailure, StepFailure } from '../../harness/runner.mts'
 import type { Usage } from './usage.mts'
 import type { EvalCase } from './cases.mts'
 
@@ -38,6 +39,8 @@ const NO_USAGE: Usage = {
   cacheCreationTokens: null,
   byModel: {},
 }
+
+const RAN = { harness: 'claude', model: 'sonnet', waitedMs: 0 }
 
 const files = (count: number) => Array.from({ length: count }, (_, at) => `src/f${at}.mts`)
 
@@ -184,5 +187,30 @@ describe('runCoverageGroups', () => {
     )
     await expect(run).rejects.toThrow('group failed')
     expect(seen).toHaveLength(2)
+  })
+
+  it('keeps the usage of the groups that finished on the failure, and none of their findings', async () => {
+    let calls = 0
+    const error = await runCoverageGroups('PROMPT', [reviewed(1), reviewed(2)], async () => {
+      calls += 1
+      if (calls === 2)
+        throw new StepFailure('group failed', { ...NO_USAGE, costUsd: 5, turns: 3 }, RAN, null)
+      return output('ok', 1)
+    }).catch((caught) => caught)
+    const failure = describeStepFailure(error)
+    expect(failure.message).toBe('group failed')
+    expect(failure.usage?.costUsd).toBe(6)
+    expect(failure.usage?.turns).toBe(5)
+    expect(error).not.toHaveProperty('findings')
+  })
+
+  it('keeps the usage of finished groups when the failure carries none', async () => {
+    let calls = 0
+    const error = await runCoverageGroups('PROMPT', [reviewed(1), reviewed(2)], async () => {
+      calls += 1
+      if (calls === 2) throw new Error('group failed')
+      return output('ok', 1)
+    }).catch((caught) => caught)
+    expect(describeStepFailure(error).usage?.costUsd).toBe(1)
   })
 })
