@@ -218,6 +218,8 @@ describe('bench-verifier --follow-up-rounds', () => {
     const h = harness([caseJson('c1', { outcomes: [{ finding: 3, outcome: 'dropped' }] })], [kept])
     h.store.delete('f/raw/correctness/c1.json')
     await runReviewVerifierBenchCli(h.args, h.deps)
+    h.store.set('f/raw/correctness/c1.json', JSON.stringify({ error: 'the pillar run failed' }))
+    await runReviewVerifierBenchCli(h.args, h.deps)
     expect(h.calls).toEqual([])
   })
 

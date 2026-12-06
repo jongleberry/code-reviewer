@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  assertRoundsFindings,
   gradeRounds,
   regradeRounds,
   plantedKept,
   renderRounds,
   summarizeRounds,
 } from './follow-up-rounds-grade.mts'
+import { assertRoundsFindings } from './follow-up-rounds-findings.mts'
 import type { RoundsCheck } from './follow-up-rounds-check.mts'
 import type { VerifierInput } from './verifier-input.mts'
 import type { VerifierOutput } from './verifier-run.mts'

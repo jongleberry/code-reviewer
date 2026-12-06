@@ -1,6 +1,6 @@
-import { ReviewError } from '../finding.mts'
 import type { FollowUpAnswer, FollowUpQuestion } from '../run/follow-up-prompt.mts'
 import type { RoundsCheck, RoundsOutcome } from './follow-up-rounds-check.mts'
+import { assertRoundsFindings } from './follow-up-rounds-findings.mts'
 import { referencing } from './verifier-grade.mts'
 import type { VerifierInput } from './verifier-input.mts'
 import type { VerifierOutput } from './verifier-run.mts'
@@ -30,23 +30,6 @@ export type RoundsGrade = {
   }>
   outcomesOk?: boolean
   passed: boolean
-}
-
-/**
- * Stops on a `roundsCheck` that names a planted finding the case does not have: such a finding
- * would read as `dropped` and pass an expected `dropped` for something the verifier never saw.
- */
-export function assertRoundsFindings(
-  item: { id: string; roundsCheck?: RoundsCheck },
-  planted: number,
-): void {
-  const { outcome, outcomes } = item.roundsCheck ?? {}
-  const named = outcomes?.map((one) => one.finding) ?? (outcome === undefined ? [] : [0])
-  const missing = named.find((finding) => finding >= planted)
-  if (missing !== undefined)
-    throw new ReviewError(
-      `${item.id}: roundsCheck names planted finding ${missing}, but the planted findings file has ${planted}.`,
-    )
 }
 
 const normal = (path: string) => path.trim().replace(/^\.\//u, '')
