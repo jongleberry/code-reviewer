@@ -77,9 +77,9 @@ Part of #367, #370 and #371. No benchmark or model call ran for this entry, and 
   attempts no longer count, and a live run (which already re-ran on changed inputs) is unchanged. Every Claude `bench` row, and
   every row quoted from a live `bench-approval-check` run, keeps its meaning.
 - **Not covered.** #367's `bench-approval-check --score-only` item: #357's grade key binds a saved grade to the claims, the
-  findings and the judge, but not to the starting review; item (3) closes that.
 
-## 2026-12-05 (coverage pass: bench support and four cases added; pilot of three on 2026-12-06): `coverageFiles`, `bench --pillar coverage`
+  findings and the judge, but not to the starting review; item (3) closes that.
+## 2026-12-05 (coverage pass: bench support and four cases added; pilot of all four on 2026-12-06): `coverageFiles`, `bench --pillar coverage`
 
 Part of #334 and #234. `results.json` was not written; the cases are **not measured**: the pilot below is one attempt per
 arm, not a rate.
@@ -96,9 +96,18 @@ arm, not a rate.
   | `coverage-unopened-leaked-handle` | correctness | yes (`high`, `src/export.mts:12`)   | 1               | $0.13 |
 
   What it shows: the step finds both planted defects when handed the file and raises nothing on the clean case. The
-  correctness arm also finds both, so at this diff size (9 and 7 changed files) these are ceiling cases: they check that the
-  step works when handed a file, not that it adds anything a pillar misses. `coverage-unopened-large-diff` (below) is the
-  case meant to show that, and is not run.
+  correctness arm also finds both, so at this diff size (9 and 7 changed files) these are ceiling cases.
+
+- **Pilot of `coverage-unopened-large-diff`, 2026-12-06 (commit 3abfab0).** One attempt per arm, Sonnet reviewer, Opus judge.
+  The coverage arm found the defect (`blocking`, `src/sessions/lookup.mts:15`, 1 finding, reads 1 of 1, $0.14, 10 turns) and
+  so did the correctness arm (`blocking`, `:16`, 1 finding, reads 1 of 1, $0.19, 15 turns). Both said `blocking` where the
+  case expects `high`, which is within one level. Total pilot cost for the four cases: $0.97.
+- **What the four pilots show.** On four synthetic cases (9 to 41 changed files) the correctness pillar opens the defect file
+  and finds the defect itself. So the benchmark shows that the coverage step works when handed a file and is quiet on a
+  clean one, and it does not show that the step adds a finding a pillar misses: all four are ceiling cases, and a single
+  attempt is not a rate. Evidence that pillars skip files comes only from live reviews (the step ran on 23 of 32 full
+  reviews as of 2026-12-06). The large-diff case is kept as it is; it was not made bigger and its expectation was not
+  changed to force a miss.
 
 - **Severity agreement.** Both arms rated `high` against an expected `medium`, and the summary still printed 100%: a finding
   agrees when its severity is within one level of the expected one (`scoreCase`), and `high` is one level from `medium`. For
@@ -130,7 +139,7 @@ arm, not a rate.
   session is deleted, so the expired session is returned). The first three list only the file with the defect (both files,
   for the clean case) in `coverageFiles` and `expectedReads`. The large-diff case hands the step that file and five
   rename-only files (the live limit is 6 a subagent, `FILES_PER_SUBAGENT`, and the field now rejects more), and is where the
-  correctness arm is expected to read the rename pattern and not open the file. It is not run. Its files are 25 to 45 lines
+  correctness arm is expected to read the rename pattern and not open the file. It was piloted (above). Its files are 25 to 45 lines
   each, below the 60 to 150 of a realistic module, because two trees of 40 files must stay near 2,700 lines; the diff
   touches 3 to 6 lines in each.
 - **Control.** The pass switched off finds nothing by construction, so the comparison arm is `bench --pillar correctness` on

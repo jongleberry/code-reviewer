@@ -64,10 +64,11 @@ fixture cases hand the step its files directly (`coverageFiles`; `bench --pillar
 is not measured, only what the step finds in the files it is given: `coverage-unopened-off-by-one` (positive, `high`, a
 `slice` that drops each page's last row), `coverage-unopened-leaked-handle` (positive, `medium`, a write stream never
 closed when a row throws), `coverage-unopened-clean` (negative) and `coverage-unopened-large-diff` (positive, `high`, a
-dropped early return in one of 41 changed files of a rename). The first three had one pilot attempt per arm on 2026-12-06
-(Sonnet, Opus judge): the step found both defects and raised nothing on the clean case, and the correctness arm found both
-defects too, so they are ceiling cases and a pilot, not a measurement; see [HISTORY.md](HISTORY.md). The large-diff case is
-not run. The control is `bench --pillar correctness` on the same case; its `expectedReads` line shows whether it opened the
+dropped early return in one of 41 changed files of a rename). All four had one pilot attempt per arm on 2026-12-06 (Sonnet, Opus
+judge, $0.97 in all): the step found each defect and raised nothing on the clean case, and the correctness arm found each
+defect too, including the one in the 41-file diff. They are ceiling cases and a pilot, not a measurement: they show the
+step works when handed a file and is quiet on a clean one, not that it adds a finding a pillar misses (that evidence comes
+only from live reviews); see [HISTORY.md](HISTORY.md). The control is `bench --pillar correctness` on the same case; its `expectedReads` line shows whether it opened the
 file.
 
 Mined cases (8 real pull requests from `cases.json`):
@@ -203,8 +204,8 @@ Mined cases (8 real pull requests from `cases.json`):
   `medium`); the third is a negative with two plain, correct changed files, where any finding is a false positive; the
   fourth is a 41-file rename with one dropped `return null` in `src/sessions/lookup.mts` (`high`), handed with five
   rename-only files. No installed rule skill states these rules, so none has `expectedSkills`. One pilot attempt per arm
-  on the first three (2026-12-06, Sonnet reviewer, Opus judge; a pilot, not a measurement); the large-diff case is not
-  run. Run each with `bench --pillar coverage`, and compare with `bench --pillar correctness`. See `HISTORY.md`.
+  on each (2026-12-06, Sonnet reviewer, Opus judge; a pilot, not a measurement). The large-diff case's correctness arm
+  also found the defect. Run each with `bench --pillar coverage`, and compare with `bench --pillar correctness`. See `HISTORY.md`.
 - Not in the table: `irreversible-local-test-databases`, `irreversible-production-table` and `irreversible-unclear-environment`
   (verifier, flag-only, added 2026-12-03). The `irreversible` flag follows the data and its environment: dropping clearly named
   local `nm_test_` databases must not raise it (from jonathanong/machines#309), dropping a production table must, and a delete
