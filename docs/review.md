@@ -505,7 +505,7 @@ description. `post` derives it from the pull request's whole file list (base to 
 already reads to place comments), so a hand-written `review.json` gets it too and a light
 follow-up still shows the scope of the whole pull request. Each changed file has one kind, from
 the same path classification as the rest of the reviewer, checked in this order: `agent
-direction` (`AGENTS.md`, `CLAUDE.md`, any `SKILL.md`, files under a `skills/**/references/`
+direction` (`AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, any `SKILL.md`, files under a `skills/**/references/`
 directory and under an `evals/` directory), `ci` (`.github/workflows/` and `.github/actions/`),
 `dependencies` (manifests and lockfiles), `tests`, `generated paths`, `docs`, `config`, and
 `source`. The line lists the distinct kinds, most files first and at most four. When every file is

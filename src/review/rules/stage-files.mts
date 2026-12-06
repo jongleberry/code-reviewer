@@ -1,4 +1,4 @@
-import { isPolicyPath, skillInfo } from './collect.mts'
+import { isInstructionPath, isPolicyPath, skillInfo } from './collect.mts'
 import type { Staged } from './index-render.mts'
 import type { RuleReader } from './reader.mts'
 
@@ -26,13 +26,12 @@ export async function copy(
 export function classify(staged: Map<string, string>): Staged {
   const paths = [...staged.keys()]
   const isSkill = (path: string) => path.endsWith('/SKILL.md')
-  const isInstruction = (path: string) => /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/u.test(path)
   return {
     policies: paths.filter((path) => isPolicyPath(path)),
-    instructions: paths.filter((path) => isInstruction(path)),
+    instructions: paths.filter((path) => isInstructionPath(path)),
     skills: paths.filter(isSkill).map((path) => skillInfo(path, staged.get(path) as string)),
     references: paths.filter(
-      (path) => !isSkill(path) && !isInstruction(path) && !isPolicyPath(path),
+      (path) => !isSkill(path) && !isInstructionPath(path) && !isPolicyPath(path),
     ),
   }
 }

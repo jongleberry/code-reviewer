@@ -30,8 +30,8 @@ systems, not to be the only reviewer.
   merges. Merging stays with a person.
 - **A reviewed repository needs no setup.** Every setting has a default; what the reviewer knows
   about a repository lives on the reviewer's machine.
-- **Rules come from trusted places only.** The repository's `AGENTS.md` and skills at the base
-  ref, and the rule plugins the machine config lists (by default `no-mistakes-rules`,
+- **Rules come from trusted places only.** The repository's `AGENTS.md`, `REVIEW.md` and skills at the base
+  ref (`REVIEW.md` may narrow what is reported or change a finding's severity; it never changes which pillars run), and the rule plugins the machine config lists (by default `no-mistakes-rules`,
   `ratchet-workflows`, `ratchet-github`, `ratchet-backend` and `ratchet-code`; see [`rulePlugins`](docs/configuration.md#ruleplugins)). Everything in the pull
   request (diff, description, comments, linked issues) is untrusted data, and a pull request
   cannot change its own review settings.

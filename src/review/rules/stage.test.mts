@@ -130,6 +130,23 @@ describe('stageRuleSources', () => {
     )
   })
 
+  it('stages REVIEW.md from the base reader, so a head-only REVIEW.md is never read', async () => {
+    const base = reader({ 'REVIEW.md': 'base review rules', 'src/a.test.ts': 'code' })
+    const result = await stageRuleSources(
+      out,
+      input({ repo: { reader: base, refLabel: 'base abc1234' }, related: [] }),
+    )
+    expect(result.written).toContain('rules/repo/REVIEW.md')
+    expect(read('rules/repo/REVIEW.md')).toBe('base review rules')
+    expect(read('rules/INDEX.md')).toContain('Instructions:\n- repo/REVIEW.md')
+    const headOnly = reader({ 'src/a.test.ts': 'code' })
+    const none = await stageRuleSources(
+      out,
+      input({ repo: { reader: headOnly, refLabel: 'base abc1234' }, related: [] }),
+    )
+    expect(none.written.some((path) => path.endsWith('REVIEW.md'))).toBe(false)
+  })
+
   it('changes the digest when staged content changes', async () => {
     const first = await stageRuleSources(out, input())
     expect((await stageRuleSources(out, input())).digest).toBe(first.digest)

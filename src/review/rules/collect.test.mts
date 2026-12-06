@@ -1,15 +1,38 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  INSTRUCTION_FILES,
   instructionPaths,
+  isInstructionPath,
   parseFrontmatter,
   policyPaths,
   referencePaths,
   skillInfo,
   skillPaths,
 } from './collect.mts'
+import { classify } from './stage-files.mts'
+
+describe('INSTRUCTION_FILES', () => {
+  it.each(INSTRUCTION_FILES)('classifies %s as an instruction, bare or nested', (name) => {
+    expect(isInstructionPath(name)).toBe(true)
+    expect(isInstructionPath(`rules/repo/src/${name}`)).toBe(true)
+    expect(isInstructionPath(`x${name}`)).toBe(false)
+    const staged = classify(new Map([[`repo/${name}`, 'text']]))
+    expect(staged.instructions).toEqual([`repo/${name}`])
+    expect(staged.references).toEqual([])
+  })
+})
 
 describe('instructionPaths', () => {
+  it('takes REVIEW.md at the root and in each ancestor, not in other directories', () => {
+    const all = ['REVIEW.md', 'src/REVIEW.md', 'src/api/REVIEW.md', 'docs/REVIEW.md']
+    expect(instructionPaths(all, ['src/api/x.ts'])).toEqual([
+      'REVIEW.md',
+      'src/REVIEW.md',
+      'src/api/REVIEW.md',
+    ])
+  })
+
   it('takes AGENTS.md and CLAUDE.md at the root and in each ancestor of a changed path', () => {
     const all = [
       'AGENTS.md',

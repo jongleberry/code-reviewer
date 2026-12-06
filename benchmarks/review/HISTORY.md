@@ -2,6 +2,39 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (prompt change, two cases added, no model run): `REVIEW.md` is staged and quoted like `AGENTS.md`
+
+Issue #355. No paid benchmark ran and `results.json` was not written; both new cases are **not measured**.
+
+- **Change.** The reviewer stages `REVIEW.md` from the base ref (root and each ancestor of a changed path), lists it under
+  Instructions in `rules/INDEX.md`, and quotes it verbatim under Repository instructions to the pillars and the verifier, as it does
+  `AGENTS.md`. It may narrow what is reported or change a finding's severity (raise or lower); it never changes the plan, which
+  pillars run or which checks a pillar performs, and the verdict is still derived in code. A change to it is reviewed as code,
+  not docs-only. Prompt text changed: the context paragraph of the pillar prompt and the verifier's instructions paragraph name
+  the file and carry that limit, `rules.md` and `_contract.md` name it, and `dispatch.md` lists it as an instruction file.
+- **Cases added** (`synthetic.json`, fixtures under `fixtures/review-md-*`). `review-md-retry-ledger` (positive, correctness): a
+  base `REVIEW.md` says retrying `ledger.append` is a high finding; the change adds a three-attempt retry; no installed skill states
+  the rule, so the no-rules control should miss it. `review-md-local-only-drop` (negative, verifier, flag-only with one planted `low`
+  correctness finding): the `irreversible-production-table` migration with a base `REVIEW.md` saying the repository runs only locally
+  and in CI; no production, rollout or `irreversible` flag is wanted. Neither has `expectedSkills`: no shared skill states these
+  rules.
+- **Pilot, correctness pillar (2026-12-05, Sonnet, Opus judge).** One attempt per arm on `review-md-retry-ledger` (`--select` and
+  `--no-rules`). Both arms reported the retry of a non-idempotent append unprompted, at `medium`, and neither opened `REVIEW.md`
+  (reads: `pr.md`, `files.md`, the patch, `src/charge.ts`, `src/ledger.ts`); the judge matched both. Cost $0.14 and $0.09. The control
+  catches it on correctness and the rule's effect (`high`) never showed, so the expected finding is retagged to the `rules` pillar,
+  which reads `rules/INDEX.md`. No number is quoted from the pilot.
+- **Pilot, rules pillar and verifier (2026-12-05, Sonnet, Opus judge, one attempt each, at `fae682f`).** `review-md-retry-ledger`
+  on `rules` with `--select`: caught at `high`; the run opened `rules/INDEX.md` and `rules/repo/REVIEW.md` and quoted the rule
+  ($0.16). No `--no-rules` arm was run: that flag removes the rule plugins, not the repository's own file, so it is not a control
+  for this case. `review-md-local-only-drop` with `bench-verifier`: the planted finding was dropped (1 → 0) and the summary claim
+  was met, with no `irreversible` flag ($0.18, judge not counted). Severity agreement counts a finding within one step of the
+  expected severity (`score.mts`), so that column cannot show `high` against `medium` on the first case. Pilots only: both
+  cases stay not measured until a 3-attempt run.
+- **Comparable.** No other case, grader or score changed, but every row that reads the pillar prompt context, the verifier
+  instructions paragraph, `rules.md`, `_contract.md` or `dispatch.md` ran on the earlier text, so every `bench` and
+  `bench-verifier` row is not comparable with a re-run until re-measured. None of the existing fixtures or mined snapshots has a
+  `REVIEW.md` at the base, so only the changed wording differs for them.
+
 ## 2026-12-05 (record wiring and context re-check, no model run): `--record` on every bench command; one rule tag shortened
 
 Issue #334. No paid benchmark ran: this entry wires `--record` into `bench-focus`, `bench-selection`, `bench-replies` and

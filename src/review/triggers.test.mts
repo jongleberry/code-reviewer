@@ -6,6 +6,7 @@ import {
   isDependencyFile,
   isDocFile,
   isInstructionFile,
+  isSourcePath,
   isSqlPath,
   isDocsOnly,
   isGenerated,
@@ -39,6 +40,8 @@ describe('instruction files', () => {
     'AGENTS.md',
     'benchmarks/review/AGENTS.md',
     'CLAUDE.md',
+    'REVIEW.md',
+    'docs/REVIEW.md',
     'skills/review/references/dispatch.md',
     'a/agents/planner.md',
     'plugins/x/commands/go.md',
@@ -284,5 +287,14 @@ describe('configured globs', () => {
     ]
     expect(reviewableLines(files, ['gen/**'])).toBe(3)
     expect(reviewableLines(files)).toBe(43)
+  })
+})
+
+describe('isSourcePath', () => {
+  it('counts an instruction file under a test directory as source, but not a test or a generated file', () => {
+    expect(isSourcePath('tests/REVIEW.md')).toBe(true)
+    expect(isSourcePath('src/a.test.ts')).toBe(false)
+    expect(isSourcePath('tests/notes.md')).toBe(false)
+    expect(isSourcePath('gen/REVIEW.md', ['gen/**'])).toBe(false)
   })
 })
