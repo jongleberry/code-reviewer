@@ -2,6 +2,28 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (where targeted-check text comes from, no model run): rule skills can declare checks
+
+Part of #374. No benchmark or model call ran for this entry, and `results.json` was not written.
+
+- **What changed.** A skill in an installed rule plugin can declare targeted checks as `review-checks/<name>.md` files beside
+  its `SKILL.md`, in the shape of the built-in files. The reviewer reads them from the plugins `rulePlugins` lists and offers
+  them to the selection step after the built-in checks, as `<plugin>:<skill>:<name>` with their `when`. A selected plugin
+  check is run in a focus call of its own, and its point carries a `source` (the skill and the file) with a one-line note
+  saying the text is quoted verbatim from that file. No built-in check changed and none moved: the nine files in
+  `skills/review/references/targets/` are as they were.
+- **Not comparable.** No existing row. With no plugin declaring a check, the selection prompt lists the built-in checks in
+  the same order and wording as before, and a focus call for a built-in check has the same prompt (no `source`, no note), so
+  every `bench-selection` and `bench-focus` row quoted in this file keeps its meaning, and so does every full-review row from
+  a machine whose `rulePlugins` skills declare no check (a unit test compares the selection prompt with and without an
+  unlisted plugin's checks). A run on a machine whose rule plugins declare checks is not comparable with one without: the
+  selection prompt has more lines, and the model may select a check it was not offered before.
+- **No case shows it.** What a plugin check asks is the plugin's own text, and no benchmark case declares one. Covered by unit
+  tests instead: collection from a plugin fixture and from the built-in folder, malformed declarations ignored and listed, a
+  `targets.disabled` entry by bare name and by identifier, a name clash, a plugin outside `rulePlugins` contributing nothing,
+  and a selected plugin check running its own focus call with its finding attributed to its identifier
+  (`src/review/run/plugin-targets.test.mts`, `src/review/run/review-targets.test.mts`).
+
 ## 2026-12-05 (verifier prompt and schema change, no model run): follow-up rounds, new `follow-up.md`
 
 Part of #349. No benchmark or model call ran for this entry, and `results.json` was not written.

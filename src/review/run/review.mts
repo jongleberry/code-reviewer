@@ -21,6 +21,7 @@ import { buildReviewContext, reportFields } from './review-context.mts'
 import { buildReviewInput } from './review-input.mts'
 import { reviewSummary } from './review-summary.mts'
 import { webReferences, withReferenceDomains } from './references-prompt.mts'
+import { loadPluginTargets } from './plugin-targets.mts'
 import { chooseSkills } from './review-select.mts'
 import { clearComplete, markComplete } from '../complete-file.mts'
 import {
@@ -51,7 +52,23 @@ async function review(
   const { settings, skills, installs } = await loadRulePlugins(steps)
   const web = webReferences(steps.references, steps.webReferences)
   const models = withReferenceDomains(steps.models ?? DEFAULT_STEP_MODELS, web)
-  const picked = { out, tree, title, plan, skills, settings, models }
+  // With every check switched off there is nothing to offer, so the declarations are not read.
+  const declared =
+    mode === 'full' && steps.targets?.disabled !== 'all'
+      ? loadPluginTargets(installs, steps.rulePlugins)
+      : undefined
+  const picked = {
+    out,
+    tree,
+    title,
+    plan,
+    skills,
+    settings,
+    models,
+    ...(declared === undefined
+      ? {}
+      : { pluginTargets: declared.targets, ignoredTargets: declared.ignored }),
+  }
   const skillChoice = await chooseSkills(steps, picked)
   const context = await buildReviewContext({ steps, options, prepared, installs, skillChoice })
   const run = runDir(out, plan.sinceSha, steps.rulePlugins, plan.sinceRewritten === true)
@@ -74,7 +91,7 @@ async function review(
     },
     options.focus,
     { ...prepared, pr: options.pr },
-    selectedReviewTargets(steps, mode, skillChoice.targets),
+    selectedReviewTargets(steps, mode, skillChoice.targets, declared?.targets),
   )
   // A pillar the ceiling kept from starting looks like a failed one, so stop before judging them.
   throwIfStopped(models.watch)

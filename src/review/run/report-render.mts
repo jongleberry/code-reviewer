@@ -144,6 +144,9 @@ export function renderReport(data: ReportData): string {
     ...(data.skillSelection.targets === undefined || data.skillSelection.targets.length === 0
       ? []
       : [`Targets selected: ${data.skillSelection.targets.join(', ')}`]),
+    ...(data.skillSelection.ignoredTargets === undefined
+      ? []
+      : data.skillSelection.ignoredTargets.map((line) => `Targeted check declaration: ${line}`)),
     ...(data.contextNote === undefined
       ? []
       : [`Context file: not built (${data.contextNote}); the pillars ran without it.`]),

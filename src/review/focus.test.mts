@@ -31,6 +31,7 @@ describe('parseFocus', () => {
           line: 4,
         },
         { point: 'p', origin: 'target:check-guard', status: 'not_checked', basis: 'b' },
+        { point: 'q', origin: 'target:rules:lint:a-b', status: 'not_checked', basis: 'b' },
       ]),
     ).toEqual({
       focus: [
@@ -43,6 +44,7 @@ describe('parseFocus', () => {
           line: 4,
         },
         { point: 'p', origin: 'target:check-guard', status: 'not_checked', basis: 'b' },
+        { point: 'q', origin: 'target:rules:lint:a-b', status: 'not_checked', basis: 'b' },
       ],
     })
   })
@@ -95,7 +97,12 @@ describe('parseFocus', () => {
     [
       'an invalid origin',
       [{ point: 'p', origin: 'target:BadName', status: 'holds', basis: 'b' }],
-      'focus[0].origin must be "requester" or "target:<name>".',
+      'focus[0].origin must be "requester" or "target:<name>" or "target:<plugin>:<skill>:<name>".',
+    ],
+    [
+      'a plugin origin with a bad check name',
+      [{ point: 'p', origin: 'target:rules:lint:Bad', status: 'holds', basis: 'b' }],
+      'focus[0].origin must be "requester" or "target:<name>" or "target:<plugin>:<skill>:<name>".',
     ],
   ])('rejects %s', (_name, raw, message) => {
     expect(() => parseFocus(raw)).toThrow(ReviewError)

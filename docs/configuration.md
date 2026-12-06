@@ -436,9 +436,16 @@ targets:
   disabled: [unneeded-concurrency-guard]
 ```
 
-Built-in targeted checks (see [Targeted checks](review.md#targeted-checks)) are all enabled by
-default. `disabled` lists built-in target names to skip, or `"all"` to switch every built-in target
-off:
+Targeted checks (see [Targeted checks](review.md#targeted-checks)) are all enabled by
+default. `disabled` lists the checks to skip, or `"all"` to switch every check off. A built-in check is named by its bare
+name; a check that a rule skill declares (see
+[Declaring a check in a skill](review.md#declaring-a-check-in-a-skill)) is named `<plugin>:<skill>:<name>`, and a bare name
+never switches off a plugin check:
+
+```yaml
+targets:
+  disabled: [unneeded-concurrency-guard, ratchet-code:lint-rule-authoring:untraced-name-passes]
+```
 
 ```yaml
 targets:
@@ -448,9 +455,10 @@ targets:
 Like `pillars`, this key may be set in a machine repository file, a machine owner file, or the
 reviewed repository's own `.code-reviewer` file, and the highest layer that sets `disabled` wins
 whole (a repository's file cannot extend a machine file's list; `disabled: []` in a higher layer
-re-enables all targets). An unknown target name, duplicate name, or wrong shape is a configuration
-problem naming the file and key and stops commands before any work. `code-reviewer settings` prints
-the disabled list, enabled targets, and layer.
+re-enables all targets). An unknown built-in name, a duplicate name, or a wrong shape is a configuration
+problem naming the file and key and stops commands before any work. A well-formed `<plugin>:<skill>:<name>` is accepted
+without checking that the plugin is installed on the machine, because the config is read before the plugins are. `code-reviewer settings`
+prints the disabled list, the enabled built-in targets (plugin checks are not listed), and layer.
 
 ## `models`
 

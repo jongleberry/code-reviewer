@@ -26,8 +26,10 @@ export type PillarResult = {
 /** What the skill-selection call decided, saved as `skills.json`. */
 export type SkillChoice = {
   selected: string[]
-  /** Built-in targeted checks selected for the focus step; absent when no targets were offered. */
+  /** Targeted checks (built in, or `<plugin>:<skill>:<name>`) selected for the focus step; absent when no targets were offered. */
   targets?: string[]
+  /** Check declarations in rule skills that were skipped, each with the file and the reason; absent when none. */
+  ignoredTargets?: string[]
   /** How many rule skills were offered. */
   available: number
   error?: string

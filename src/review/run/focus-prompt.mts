@@ -90,7 +90,13 @@ const CHECK_RULES = [
   '- `not_checked`: you could not tell, or the point is not about this change. Say why in the `basis`.',
 ]
 
-const fenced = (items: ReadonlyArray<{ index: number; point: string }>): string[] => [
+const SOURCE_NOTE =
+  'A check with a `source` is declared by the rule skill and file named there; its `point` is quoted verbatim from that file.'
+
+const fenced = (
+  items: ReadonlyArray<{ index: number; point: string; source?: string }>,
+): string[] => [
+  ...(items.some((item) => item.source !== undefined) ? [SOURCE_NOTE] : []),
   '```json',
   JSON.stringify(items, null, 2),
   '```',
@@ -107,7 +113,11 @@ export function focusLines(points: readonly FocusPoint[], facts?: string): strin
     .map(({ index, point }) => ({ index, point }))
   const targets = indexed
     .filter((entry) => entry.origin !== 'requester')
-    .map(({ index, point }) => ({ index, point }))
+    .map(({ index, point, source }) => ({
+      index,
+      point,
+      ...(source === undefined ? {} : { source }),
+    }))
   const factsLines =
     facts === undefined
       ? []

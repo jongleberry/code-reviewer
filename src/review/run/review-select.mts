@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 
 import { diffExcerpt, splitDiff } from '../diff-files.mts'
+import type { ReviewTarget } from '../targets.mts'
 import { ReviewError } from '../finding.mts'
 import type { StepModels } from '../models.mts'
 import type { ReviewPlan } from '../plan.mts'
@@ -25,15 +26,21 @@ export async function chooseSkills(
     plan: Pick<ReviewPlan, 'mode' | 'sinceSha'>
     skills: RuleSkill[]
     settings: object
+    /** The checks the rule plugins declare; offered after the built-in ones. */
+    pluginTargets?: readonly ReviewTarget[]
+    /** The declarations that were skipped; recorded in `skills.json`. */
+    ignoredTargets?: readonly string[]
   },
 ): Promise<SkillChoice> {
   const source = run.plan.sinceSha !== null ? 'since' : 'diff'
   const offers =
     run.plan.mode === 'full'
-      ? enabledReviewTargets(steps.references, steps.targets).map(({ name, when }) => ({
-          name,
-          when,
-        }))
+      ? enabledReviewTargets(steps.references, steps.targets, run.pluginTargets).map(
+          ({ name, when }) => ({
+            name,
+            when,
+          }),
+        )
       : []
   const choice = await selectSkills({
     title: run.title,
@@ -47,6 +54,8 @@ export async function chooseSkills(
     exec: steps.exec,
     cwd: run.tree,
   })
+  const ignored = run.ignoredTargets ?? []
+  if (ignored.length > 0) choice.ignoredTargets = [...ignored]
   writeJson(join(run.out, 'skills.json'), choice)
   if (choice.error !== undefined) {
     if (steps.rulePlugins.length === 0) return { ...choice, targets: [] }
