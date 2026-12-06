@@ -26,8 +26,6 @@ export type Review = {
   diffTooLarge?: boolean
   /** The failed steps `review` saved beside its files before it stopped; with `ok: false`. */
   failedSteps?: unknown[]
-  /** What `review` reports of its second check on an approval. */
-  approvalCheck?: 'upheld' | 'changed' | 'failed'
 }
 
 /** Stands in for the headless run: writes the run's files and takes the claim like `review` does. */
@@ -72,7 +70,6 @@ function fakeReview(deps: ReviewDeps, review: Review = {}) {
       costUsd: 2.1,
       review: join(out, 'review.json'),
       headSha: HEAD,
-      ...(review.approvalCheck === undefined ? {} : { approvalCheck: review.approvalCheck }),
     }
     recordReview(deps.tracker(), { ...pull, out, startedAt: 'now', ok: true, summary })
     return { ok: true, summary }

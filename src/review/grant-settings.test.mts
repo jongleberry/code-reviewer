@@ -186,7 +186,6 @@ describe('parsing trustRepoConfig', () => {
     evidence: [],
     references: [],
     rulePlugins: ['own-rules'],
-    approvalCheck: false,
     trustRepoConfig: true,
   })
 
@@ -205,7 +204,6 @@ describe('parsing trustRepoConfig', () => {
     expect(config.rulePlugins).toEqual(['own-rules'])
     expect(config.evidence).toEqual([])
     expect(config.references).toEqual([])
-    expect(config.approvalCheck).toBeUndefined()
   })
 
   it('validates a trusted file like a machine file', () => {

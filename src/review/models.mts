@@ -54,7 +54,6 @@ export const DEFAULT_STEPS: Record<string, Tier> = {
   verifier: 'medium',
   'verifier.light': 'medium',
   evidence: 'medium',
-  approvalCheck: 'large',
   replies: 'medium',
 }
 

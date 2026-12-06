@@ -5,7 +5,6 @@ import { latestInstance } from '../last-review.mts'
 import { DESCRIPTION_MARKER_RE, MARKER_RE } from '../markers.mts'
 import type { Question } from '../question.mts'
 import { VERDICTS, type Verdict } from '../render.mts'
-import { APPROVAL_CHECK } from '../skipped.mts'
 import { isTrustedAuthor } from '../trust.mts'
 import {
   flat,
@@ -61,8 +60,6 @@ export type ReplyPlan = {
   /** The verdict of the newest review of this head by this reviewer. */
   posted: Verdict
   questions: Question[]
-  /** The newest review lists the approval check as skipped, which keeps its verdict a Comment. */
-  approvalSkipped: boolean
   /** The description hash the reviewed review recorded; a reply never reads the description, so its verdict keeps this one. */
   descriptionHash?: string | undefined
   standing: StandingFinding[]
@@ -178,7 +175,6 @@ export function planReplies(
     descriptionHash: DESCRIPTION_MARKER_RE.exec(
       instance.map((review) => review.body).join('\n'),
     )?.[1],
-    approvalSkipped: instance.some((review) => review.body.includes(`**${APPROVAL_CHECK}**`)),
     standing,
     candidates,
     unjudged,

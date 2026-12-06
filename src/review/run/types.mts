@@ -45,5 +45,3 @@ export const SELECT_TIMEOUT_MS = INT_LIMITS.selectTimeoutSeconds.default * 1000
 export const RUN_TIMEOUT_MS = INT_LIMITS.runTimeoutSeconds.default * 1000
 export const CONTEXT_DEADLINE_MS = INT_LIMITS.contextDeadlineSeconds.default * 1000
 export const REVIEW_MAX_TURNS = 40
-/** The approval check reads the whole review against a large diff, so it gets twice the turns of any other step. */
-export const APPROVAL_CHECK_MAX_TURNS = 80

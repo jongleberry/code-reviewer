@@ -8,7 +8,6 @@ import { ReviewError } from '../finding.mts'
 import { resolveModelPlan } from '../models.mts'
 import { extraPillar } from '../pillar-name.mts'
 import type { ExtraPillarConfig } from '../rules/pillars-parse.mts'
-import { APPROVAL_CHECK_SCHEMA } from './approval-check-prompt.mts'
 import { buildExtraPillarPrompt } from './extra-pillar-prompt.mts'
 import { withExtraPillars } from './extra-pillar-schema.mts'
 import { runPillars } from './pillars.mts'
@@ -75,7 +74,6 @@ describe('withExtraPillars', () => {
 
   it('is the very same schema without extras, so the default call does not change', () => {
     expect(withExtraPillars(REVIEW_VERIFIER_SCHEMA, [])).toBe(REVIEW_VERIFIER_SCHEMA)
-    expect(withExtraPillars(APPROVAL_CHECK_SCHEMA, [])).toBe(APPROVAL_CHECK_SCHEMA)
   })
 
   it('adds the names to the pillar enum and leaves the rest of the schema alone', () => {
@@ -83,7 +81,6 @@ describe('withExtraPillars', () => {
     expect(pillarEnum(schema)).toEqual([...pillarEnum(REVIEW_VERIFIER_SCHEMA), 'a11y'])
     expect(pillarEnum(REVIEW_VERIFIER_SCHEMA)).not.toContain('a11y')
     expect(Object.keys(schema)).toEqual(Object.keys(REVIEW_VERIFIER_SCHEMA))
-    expect(pillarEnum(withExtraPillars(APPROVAL_CHECK_SCHEMA, ['a11y']))).toContain('a11y')
   })
 })
 

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { checkoutHead } from '../run/tree.mts'
-import { approveReplies } from './command-replies-approve.mts'
 import {
   comment,
   conversation,
@@ -12,10 +11,6 @@ import {
   setup,
 } from './command-replies-fake-io.mts'
 
-vi.mock('./command-replies-approve.mts', async (original) => ({
-  ...(await original<typeof import('./command-replies-approve.mts')>()),
-  approveReplies: vi.fn(),
-}))
 vi.mock('../run/tree.mts', async (original) => ({
   ...(await original<typeof import('../run/tree.mts')>()),
   checkoutHead: vi.fn(),
@@ -68,7 +63,6 @@ describe('replies at a head that moved since the review', () => {
     ])
     expect(JSON.stringify(fake.deps.exec.mock.calls[0])).toContain('+const legacy = false')
     expect(fake.io.postReview).not.toHaveBeenCalled()
-    expect(approveReplies).not.toHaveBeenCalled()
     expect(fake.io.addApprovalLabel).not.toHaveBeenCalled()
     expect(fake.io.removeApprovalLabel).not.toHaveBeenCalled()
     // The completion label was not there before, and the run does not add it for the new head.

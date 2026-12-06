@@ -80,7 +80,6 @@ async function run(context: object, answers = true) {
       installs: [{ name: 'answer-rules', installPath: fixture('plugins/answer-rules') }],
     }),
     evidence: async () => ({ sources: [], readGuide: async () => '' }),
-    approvalCheck: false,
     rulePlugins: ['answer-rules'],
     answers,
     exec,

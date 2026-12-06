@@ -32,7 +32,6 @@ export {
   DEFAULT_LABELS,
   repoSettings,
   resolveAnswers,
-  resolveApprovalCheck,
   resolveRequestFocus,
   resolveRun,
   reviewSettings,

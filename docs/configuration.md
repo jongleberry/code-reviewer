@@ -1,7 +1,7 @@
 # Configuration
 
 No repository needs a config; every key has a default. Settings come from three layers, and for
-each top-level key (`labels`, `checkRun`, `consumes`, `evidence`, `analysis`, `references`, `approvalCheck`, `rulePlugins`, `trustRepoConfig`, `pillars`, `targets`, `plan`, `models`, `limits`, `answers`, `coverage`, `followUps`, and `run`) the highest layer that sets it wins. `labels`
+each top-level key (`labels`, `checkRun`, `consumes`, `evidence`, `analysis`, `references`, `rulePlugins`, `trustRepoConfig`, `pillars`, `targets`, `plan`, `models`, `limits`, `answers`, `coverage`, `followUps`, and `run`) the highest layer that sets it wins. `labels`
 merge by label name.
 
 1. Machine config: files in `$CODE_REVIEWER_CONFIG_DIR`, else
@@ -287,7 +287,7 @@ With it off, nothing changes: a repository's own file setting `evidence`, `refer
 `rulePlugins` is ignored with a problem. With it on for a repository, its own file may set those
 three keys, validated exactly as in a machine file. It also unlocks `plan.generatedPaths` and
 `plan.smallChangeLines` (see [`plan`](#plan)). Nothing else: `run`,
-`models`, `limits`, `answers`, `coverage`, `followUps` and `approvalCheck` stay machine-only.
+`models`, `limits`, `answers`, `coverage`, `followUps` stay machine-only.
 
 **Turning it on means anyone who can push to that repository's default branch chooses the
 commands the evidence step runs on this machine, with the credentials in the source's `env`, and
@@ -462,7 +462,7 @@ models:
 Which harness and model each step runs on. `tiers` name `small`, `medium` and `large`, each an
 ordered list of `{harness, model}` candidates (a Codex or agy candidate also needs `readsOutsideCheckout: true`, accepting that it may read files outside the checkout, or it refuses every step); unset, they are Claude's `haiku`, `sonnet` and
 `opus`. `steps` maps a step to a tier name or to its own ordered list. The steps are `select`,
-`pillars`, `focus` (the [requester focus](review.md#requester-focus) step), `coverage` (the [coverage pass](review.md#coverage-pass), default `medium`), `followUp` (the [verifier's follow-up subagents](review.md#follow-up-rounds-from-the-verifier), default `medium`), `pillar.<name>` (for a built-in or a configured pillar, and `pillar.guard` for the [regression guard step](review.md#regression-guard)), `verifier`, `verifier.light`, `evidence`, `approvalCheck` and `replies` (the [reply-only re-assessment](replies.md), default `medium`). A
+`pillars`, `focus` (the [requester focus](review.md#requester-focus) step), `coverage` (the [coverage pass](review.md#coverage-pass), default `medium`), `followUp` (the [verifier's follow-up subagents](review.md#follow-up-rounds-from-the-verifier), default `medium`), `pillar.<name>` (for a built-in or a configured pillar, and `pillar.guard` for the [regression guard step](review.md#regression-guard)), `verifier`, `verifier.light`, `evidence` and `replies` (the [reply-only re-assessment](replies.md), default `medium`). A
 pillar uses `pillar.<name>`, else `pillars`, else the model the plan chose for it; `focus` uses itself, else `pillars`, else the `medium` tier; light reviews
 use only `verifier.light`. Since 2026-12-05 `verifier` defaults to the `medium` tier (Sonnet), like `verifier.light`; `verifier: large` puts a full review's verifier back on Opus. A step that is not set runs exactly as it would without this key, and
 a set key replaces only that key. The pillars' `explorer` subagent runs on the `small` tier: the model of its first `claude` candidate, else Haiku. It has no step of its own. The harnesses
@@ -470,7 +470,7 @@ are `claude`, `grok`, `opencode`, `codex` and `agy`; a name that is not register
 `grok`, `opencode`, `codex` or `agy` sends the pull request's diff and files to that provider. OpenCode at its free usage
 limit hangs until the step timeout and is then treated as rate limited, so the step moves on.
 A free OpenCode model (an id ending `-free`, or a known free id) may not run `verifier`,
-`verifier.light`, `approvalCheck` or `replies`, in any candidate. A tier carries its models into every step that defaults to it, so a free model first in `tiers.medium` reaches `verifier`, `verifier.light` and `replies`: that config must set `models.steps.verifier` (and `verifier.light` and `replies` under `models.steps`) to a tier name or a list of paid models. Without them the machine config is a problem that stops every command before any work, and the message names the step and the key to set. `pillar.history` and `evidence` need shell,
+`verifier.light` or `replies`, in any candidate. A tier carries its models into every step that defaults to it, so a free model first in `tiers.medium` reaches `verifier`, `verifier.light` and `replies`: that config must set `models.steps.verifier` (and `verifier.light` and `replies` under `models.steps`) to a tier name or a list of paid models. Without them the machine config is a problem that stops every command before any work, and the message names the step and the key to set. `pillar.history` and `evidence` need shell,
 which Grok, OpenCode, Codex and agy refuse, so a list with no Claude candidate for them is a problem (a
 `pillars` list reaches `pillar.history` unless that step is set). Web hosts come from [`references`](#references), which grant them to the correctness pillar,
 the security pillar and the verifier; `grok`, `opencode` and `codex` refuse them. They are not known
@@ -512,7 +512,7 @@ limits:
 | Key                      | Meaning                                                             | Default | Range / type     |
 | ------------------------ | ------------------------------------------------------------------- | ------- | ---------------- |
 | `maxCostUsd`             | Cost ceiling per review, in US dollars; see below.                  | 25      | number above 0   |
-| `runTimeoutSeconds`      | Time one pillar, verifier, evidence or approval-check run may take. | 1800    | integer 60-14400 |
+| `runTimeoutSeconds`      | Time one pillar, verifier, evidence run may take.                   | 1800    | integer 60-14400 |
 | `stallTimeoutSeconds`    | Time a run may write no output before it is killed as a timeout is. | off     | integer 60-3600  |
 | `selectTimeoutSeconds`   | Time the skill-selection call may take.                             | 120     | integer 10-1800  |
 | `contextDeadlineSeconds` | Time the whole context build may take; see [context](context.md).   | 60      | integer 5-600    |
@@ -551,7 +551,7 @@ spent. `run` holds it for a human (see [Unattended runs](run.md#when-the-cost-ce
 value that is not a number above 0 is a usage error.
 
 `stallTimeoutSeconds` is off unless set: with it absent, a hung run waits for `runTimeoutSeconds`.
-When set, a pillar, verifier, evidence or approval-check run whose process writes nothing to
+When set, a pillar, verifier, evidence run whose process writes nothing to
 stdout or stderr for that long is killed the way a timeout kills it, fails as a timeout, and the
 step goes on to its next candidate at once. The failure message says it stalled (`no output for N
 seconds`) so it can be told from a run that hit `runTimeoutSeconds`. It applies only to harnesses

@@ -1,16 +1,9 @@
 import { createHash } from 'node:crypto'
 
 import type { Standing } from '../build.mts'
-import {
-  EFFORTS,
-  DEFAULT_EFFORT,
-  type Finding,
-  type ReviewInput,
-  type SkippedPillar,
-} from '../finding.mts'
+import { EFFORTS, DEFAULT_EFFORT, type Finding, type ReviewInput } from '../finding.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { deriveVerdict, type Verdict } from '../render.mts'
-import { APPROVAL_CHECK } from '../skipped.mts'
 import type { Judgment } from './judge.mts'
 import { headMoved, type ReplyPlan, type StandingFinding } from './select.mts'
 
@@ -37,16 +30,9 @@ function reviewIdFor(plan: ReplyPlan, judgments: readonly Judgment[]): string {
   return `replies-${createHash('sha256').update(basis).digest('hex').slice(0, 32)}`
 }
 
-/** What the second check on an approval said; absent when none was run. */
-export type Approval = { passed: true } | { passed: false; reason: string }
-
 export type Reassessment = {
   before: Verdict
   after: Verdict
-  /** Moving to Approve is possible only once the approval check passes; code never posts one without it. */
-  needsApproval: boolean
-  /** The review's own skipped list: the approval check listed here keeps the verdict a Comment. */
-  skipped: SkippedPillar[]
   /** The findings still open once the judgments are applied, at their severities then. */
   remaining: StandingFinding[]
   /** Why a changed verdict is not applied; undefined when it may be, or when it did not change. */
@@ -55,33 +41,13 @@ export type Reassessment = {
   changes: boolean
 }
 
-const NOT_RUN =
-  'The second check on the approval was not run for this re-assessment, so this is a comment, not an approval.'
-
-function approvalSkips(approval: Approval): SkippedPillar[] {
-  return approval.passed ? [] : [{ pillar: APPROVAL_CHECK, reason: approval.reason }]
-}
-
-function skippedOf(plan: ReplyPlan): SkippedPillar[] {
-  return plan.approvalSkipped
-    ? [{ pillar: APPROVAL_CHECK, reason: 'The second check on the approval did not complete.' }]
-    : []
-}
-
 /**
  * Derives the verdict again from the findings that remain, with the verifier's rules
  * (`deriveVerdict`). It never raises a verdict: it changes only when the verdict derived from the
- * findings as they stood equals the posted one, which shows nothing outside these findings (an
- * approval-check skip, a thread resolved since) lowered it, and the new one is strictly lower.
- * `needsApproval` says the findings alone would give an Approve; the caller runs the approval check
- * and calls again with its `approval`. Without a passed check an Approve is never derived: the
- * approval check counts as skipped, which makes the verdict a Comment.
+ * findings as they stood equals the posted one, which shows nothing outside these findings (a
+ * thread resolved since) lowered it, and the new one is strictly lower.
  */
-export function reassess(
-  plan: ReplyPlan,
-  judgments: readonly Judgment[],
-  approval?: Approval,
-): Reassessment {
+export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reassessment {
   const byThread = new Map(judgments.map((judgment) => [judgment.thread, judgment]))
   const remaining = plan.standing.flatMap((item): StandingFinding[] => {
     const judged = item.thread === null ? undefined : byThread.get(item.thread)
@@ -94,8 +60,6 @@ export function reassess(
     return {
       before: plan.posted,
       after: plan.posted,
-      needsApproval: false,
-      skipped: skippedOf(plan),
       remaining,
       changes: false,
       refused: `the head moved since the review (${plan.reviewedSha.slice(0, 12)}), so only a follow-up review gives a verdict on the new head`,
@@ -107,23 +71,15 @@ export function reassess(
     return {
       before: plan.posted,
       after: plan.posted,
-      needsApproval: false,
-      skipped: skippedOf(plan),
       remaining,
       changes: false,
       refused: `${plan.unreadThreads} older review threads were not read, so the verdict is kept; a follow-up review reads them`,
     }
   }
-  const before = deriveVerdict(plan.standing.map(asFinding), plan.questions, skippedOf(plan))
-  const findings = remaining.map(asFinding)
-  const unchecked = deriveVerdict(findings, plan.questions, [])
+  const before = deriveVerdict(plan.standing.map(asFinding), plan.questions)
+  const after = deriveVerdict(remaining.map(asFinding), plan.questions)
   const lower = (verdict: Verdict) => STRICTNESS.indexOf(verdict) < STRICTNESS.indexOf(plan.posted)
-  const needsApproval = unchecked === 'Approve' && lower(unchecked) && before === plan.posted
-  const given =
-    approval ?? (needsApproval ? { passed: false as const, reason: NOT_RUN } : undefined)
-  const skipped = given === undefined ? skippedOf(plan) : approvalSkips(given)
-  const after = deriveVerdict(findings, plan.questions, skipped)
-  const base = { before, after, needsApproval, skipped, remaining }
+  const base = { before, after, remaining }
   if (!lower(after)) return { ...base, changes: false }
   if (before !== plan.posted) {
     return {
@@ -163,7 +119,7 @@ export function replyReviewInput(
     descriptionHash: plan.descriptionHash,
     effort,
     summary: summaryLine(judgments, plan),
-    skipped: result.skipped,
+    skipped: [],
     findings: result.remaining.map(asFinding),
     questions: plan.questions,
   }

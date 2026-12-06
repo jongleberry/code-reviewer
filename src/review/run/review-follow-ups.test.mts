@@ -76,7 +76,6 @@ async function run(options: {
     plugins: async () => ({ enabled: [], installs: [] }),
     evidence: async () => ({ sources: [], readGuide: async () => 'guide' }),
     rulePlugins: [],
-    approvalCheck: false,
     ...(options.rounds === undefined ? {} : { followUps: { rounds: options.rounds } }),
     models: { plan: DEFAULT_MODEL_PLAN },
     exec,

@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ReportData } from '../review/run/report.mts'
 import { runRepliesCommand } from './command-replies.mts'
-import { approveReplies } from './command-replies-approve.mts'
 import {
   VALUES,
   comment,
@@ -18,11 +17,6 @@ import {
 } from './command-replies-fake-io.mts'
 import type { RepliesLine } from './command-replies-line.mts'
 import { replyText } from './command-replies-write.mts'
-
-vi.mock('./command-replies-approve.mts', async (original) => ({
-  ...(await original<typeof import('./command-replies-approve.mts')>()),
-  approveReplies: vi.fn(),
-}))
 
 beforeEach(makeRoot)
 
@@ -55,11 +49,7 @@ describe('replies', () => {
     expect(report.replies).toEqual([
       expect.objectContaining({ settled: 1, posted: true, costUsd: 0.02, verdictAfter: 'Approve' }),
     ])
-    expect(report.usageByModel.slice(-2).map((step) => step.name)).toEqual([
-      'replies',
-      'approvalCheck',
-    ])
-    expect(report.replies?.[0]?.approval).toBe('upheld')
+    expect(report.usageByModel.slice(-1).map((step) => step.name)).toEqual(['replies'])
     expect(readFileSync(join(fake.runDir, 'report.md'), 'utf8')).toContain('Skipped')
   })
 
@@ -104,9 +94,8 @@ describe('replies', () => {
   it('writes nothing under --post hold, and still records the cost', async () => {
     const fake = setup()
     const line = await run(fake, { ...VALUES, post: 'hold' })
-    expect(line).toMatchObject({ outcome: 'held', exitCode: 10, verdictAfter: 'Comment' })
-    expect(line.attention).toEqual(['--post hold', expect.stringContaining('approval check')])
-    expect(approveReplies).not.toHaveBeenCalled()
+    expect(line).toMatchObject({ outcome: 'held', exitCode: 10, verdictAfter: 'Approve' })
+    expect(line.attention).toEqual(['--post hold'])
     expect(line.applyCommand).toContain('replies --repo acme/widgets --pr 4')
     expect(fake.reply).not.toHaveBeenCalled()
     expect(fake.io.postReview).not.toHaveBeenCalled()

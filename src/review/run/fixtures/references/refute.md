@@ -1,1 +1,0 @@
-APPROVAL CHECK prompt text

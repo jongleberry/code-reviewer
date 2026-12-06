@@ -6,7 +6,6 @@ import type { Effort, ReviewInput, Finding, Severity, SkippedPillar } from './fi
 import { renderQuestions, type Question } from './question.mts'
 import { descriptionMarker } from './markers.mts'
 import { raisedByLine } from './raised-by.mts'
-import { APPROVAL_CHECK } from './skipped.mts'
 
 export const VERDICTS = ['Approve', 'Request Changes', 'Comment'] as const
 export type Verdict = (typeof VERDICTS)[number]
@@ -22,20 +21,14 @@ export function actionable(findings: readonly Finding[]): Finding[] {
 /**
  * Top-down: a blocking finding requests changes; else a high finding or an open question
  * comments; else approve. A failed pillar changes none of this: it is listed as skipped, and a
- * review where every pillar failed never reaches a verdict. An approval whose second check did not
- * complete is listed as skipped too, and is a comment: nothing double-checked it. A finding marked
- * pre-existing is an FYI and is ignored here.
+ * review where every pillar failed never reaches a verdict. A finding marked pre-existing is an
+ * FYI and is ignored here.
  */
-export function deriveVerdict(
-  all: readonly Finding[],
-  questions: readonly Question[],
-  skipped: readonly SkippedPillar[] = [],
-): Verdict {
+export function deriveVerdict(all: readonly Finding[], questions: readonly Question[]): Verdict {
   const findings = actionable(all)
   if (findings.some((finding) => finding.severity === 'blocking')) return 'Request Changes'
   if (findings.some((finding) => finding.severity === 'high')) return 'Comment'
   if (questions.length > 0) return 'Comment'
-  if (skipped.some((entry) => entry.pillar === APPROVAL_CHECK)) return 'Comment'
   return 'Approve'
 }
 
@@ -171,7 +164,7 @@ export function renderHeader(
   headSha: string,
   paths: readonly string[] = [],
 ): string {
-  const verdict = deriveVerdict(input.findings, input.questions, input.skipped)
+  const verdict = deriveVerdict(input.findings, input.questions)
   const found = actionable(input.findings)
   const index = sortFindings(found).map((finding) => {
     const where = locationText(finding)

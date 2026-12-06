@@ -9,8 +9,6 @@ import { runPillar } from '../benchmark/runner.mts'
 import { runVerifier } from '../benchmark/verifier-run.mts'
 import { checkFindings } from '../benchmark/verifier-check.mts'
 import { judgeFindings } from '../benchmark/judge.mts'
-import { applyApprovalCheck } from './approval-check.mts'
-import { approvalCheckInput } from './approval-check-prompt.mts'
 import { runEvidenceModel } from './evidence-run.mts'
 import { runPillars } from './pillars.mts'
 import { selectSkills } from './select-skills.mts'
@@ -303,51 +301,6 @@ it('runs every step with the exact claude call', async () => {
     runEvidenceModel(ein, { mode: 'light', tree: '/tree', exec, now }),
   )
 
-  const output = {
-    summary: 's',
-    pullRequestSummary: 'p',
-    findings: [FINDING],
-    questions: [],
-    sources: [[0]],
-    dropped: new Map(),
-    fixedThreadIds: [],
-    skills: [],
-    usage: { costUsd: 1, turns: 2 },
-  } as never
-  const ain = {
-    ...approvalCheckInput(
-      references,
-      { out: '/run', sinceSha: null, hasRules: false },
-      output,
-      [] as never,
-      [FINDING],
-      [],
-    ),
-    findings: [],
-    questions: [],
-  }
-  await run('review.approval.settings', () =>
-    applyApprovalCheck({
-      enabled: true,
-      mode: 'full',
-      model: 'opus',
-      tree: '/tree',
-      exec,
-      input: ain,
-      settings,
-    }),
-  )
-  await run('review.approval.plain', () =>
-    applyApprovalCheck({
-      enabled: true,
-      mode: 'full',
-      model: 'opus',
-      tree: '/tree',
-      exec,
-      input: ain,
-    }),
-  )
-
   for (const [label, d] of [
     ['rules', STAGED],
     ['bare', BARE],
@@ -392,7 +345,7 @@ it('runs every step with the exact claude call', async () => {
   await run('bench.judge.settings', () =>
     judgeFindings(expected, [FINDING], 'sonnet', exec, settings),
   )
-  expect(Object.keys(captured)).toHaveLength(52)
+  expect(Object.keys(captured)).toHaveLength(50)
   vi.useRealTimers()
   expect(captured).toStrictEqual(EXPECTED)
 })

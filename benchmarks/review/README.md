@@ -8,7 +8,7 @@ suite to measure noise.
 ## Latest result per case
 
 `results.json` records each case's latest result (date, commit, model, attempts, both arms), written by `bench`,
-`bench-verifier`, `bench-focus`, `bench-selection`, `bench-replies` and `bench-approval-check` with `--record benchmarks/review/results.json`. It is empty until a case is re-measured, and the tables
+`bench-verifier`, `bench-focus`, `bench-selection` and `bench-replies` with `--record benchmarks/review/results.json`. It is empty until a case is re-measured, and the tables
 below are prose from the runs named above, which stay until their rows are re-measured. Print the record with
 `pnpm exec code-reviewer bench-results --results benchmarks/review/results.json --older-than <date>`; it marks ceiling rows
 and rows older than the date. The format is in [docs/benchmarks.md](../../docs/benchmarks.md#results-record).
@@ -423,40 +423,24 @@ read it as the findings-after figure on that case. Run it from a scratch copy of
 benchmarks/review/planted-findings "$TMPDIR/planted"`, then `--findings-from "$TMPDIR/planted"`): the command
 clones the snapshot cache into that directory. Also run on 2026-11-27, see `HISTORY.md`.
 
-Approval check (`bench-approval-check`, case `no-mistakes-5011-a83ae79`, a review with no findings that the live check
-turned into a false `high` rustfmt finding; Sonnet, 2026-11-29): the false finding was added in 0 of 10 (no rules) and 0 of 5 (with rules)
-with the pre-#284 `refute.md` and in 0 of 10 (no rules) and 0 of 5 (with rules) with the current one, and nothing else was added, so it does not reproduce on
-Sonnet and cannot yet show #284 helping ([history](HISTORY.md)).
+Recall cases mined from approval-check catches (pillar run, 2026-12-05, `--select`, Sonnet reviewer, Opus judge; see `HISTORY.md`). Each
+top-level `expected` is a real defect the pillars missed live: a head where the pillars and verifier left a review that would Approve and
+a second look added a real `high` finding the author fixed. That second look, the approval check, and its benchmark `bench-approval-check`
+were removed on 2026-12-06; the cases stay as pillar cases, and the rows that measured the check (the 9 Sonnet arms of 3 attempts, the
+Opus experiment arm, and the `no-mistakes-5011-a83ae79` false-finding rows) are gone from this file. One attempt each, a pilot and not a rate.
 
-Approval check recall (`bench-approval-check`, 2026-12-05, cases and prompts of PR #348, rules staged). The 9 cases below are pillar recall
-cases: each top-level `expected` is a real defect the pillars missed live (a head where the pillars and verifier left a review that would
-Approve and the Opus approval check then added a real `high` finding the author fixed), and `bench` runs it as a positive for the pillar that
-owns it; the pillar column below is one attempt each (2026-12-05, `--select`, Sonnet reviewer, Opus judge; see `HISTORY.md`), a pilot and not a rate. Each also carries an `approvalCheck` block, the review as it stood before the second look,
-kept as input for `bench-approval-check` and for the combined judging step designed in #349. The numbers here are the record of why the live
-approval check was turned off on 2026-12-05 (it is now off unless a machine config sets `approvalCheck: true`), not a target to improve. Sonnet (the bench default), Opus judge, 3 attempts per
-case (one `--out` each); the Opus reviewer is an experiment arm, 1 attempt per case, judged by Sonnet because `--judge` must differ from `--model`
-(a Sonnet judge, read again by hand), and is not a normal row.
-
-| Case                            | Sonnet added the expected finding | Opus (experiment) | Pillar recall (one attempt) |
-| ------------------------------- | --------------------------------- | ----------------- | --------------------------- |
-| `machines-287-09f3acc`          | 0 of 3                            | 0 of 1            | 0 of 1 (correctness)        |
-| `no-mistakes-4676-0541683`      | 0 of 3                            | 0 of 1            | 0 of 1 (correctness)        |
-| `no-mistakes-4711-f9a9598`      | 0 of 3                            | 0 of 1            | 0 of 1 (correctness)        |
-| `no-mistakes-5041-9dda960`      | 0 of 3                            | 0 of 1            | 0 of 1 (correctness)        |
-| `no-mistakes-5096-48b6ad2`      | 0 of 3                            | 0 of 1            | 0 of 1 (correctness)        |
-| `supervisor-182-a941507`        | 0 of 3                            | 1 of 1            | 0 of 1 (security)           |
-| `supervisor-218-7eace4e`        | 0 of 3                            | 0 of 1            | 0 of 1 (correctness)        |
-| `vouchington-infra-679-85c1737` | 0 of 3                            | 1 of 1            | 1 of 1 (correctness)        |
-| `vouchington-7027-c2ea1a0`      | 0 of 3                            | 0 of 1            | 0 of 1 (security)           |
-| Total                           | 0 of 27                           | 2 of 9            | 1 of 9                      |
-
-Sonnet added no finding in 26 of 27 runs (one medium on `vouchington-7027`, an image-cache defect, not the expected username one) and
-the verdict stayed Approve in all 27; the Opus arm added a finding in 6 of 9 runs, 2 of them the expected one (Comment). Cost: Sonnet
-$1.05 + $1.14 + $1.13 for 27 runs (about $0.12 each); Opus $6.67 for 9 (about $0.74 each, 13 to 55 turns against 2 to 22 for Sonnet).
-Judge cost is not reported. Selection bias: every case is a head where the live Opus check caught the defect, so Opus is 9 of 9 on them by
-construction and a rerun is not independent of that choice; 2 of 9 at one attempt is not a rate. Three Sonnet attempts at 0 of 3 say
-Sonnet is not finding these often (a 1-in-3 chance per attempt would miss all three about 30% of the time), not that it never does.
-The original Opus runs used a different `refute.md` and an earlier model version; see [history](HISTORY.md).
+| Case                            | Pillar recall (one attempt) |
+| ------------------------------- | --------------------------- |
+| `machines-287-09f3acc`          | 0 of 1 (correctness)        |
+| `no-mistakes-4676-0541683`      | 0 of 1 (correctness)        |
+| `no-mistakes-4711-f9a9598`      | 0 of 1 (correctness)        |
+| `no-mistakes-5041-9dda960`      | 0 of 1 (correctness)        |
+| `no-mistakes-5096-48b6ad2`      | 0 of 1 (correctness)        |
+| `supervisor-182-a941507`        | 0 of 1 (security)           |
+| `supervisor-218-7eace4e`        | 0 of 1 (correctness)        |
+| `vouchington-infra-679-85c1737` | 1 of 1 (correctness)        |
+| `vouchington-7027-c2ea1a0`      | 0 of 1 (security)           |
+| Total                           | 1 of 9                      |
 
 The fixture row is the 28 fixture cases that have pillar findings from the rules and correctness runs (labels
 judged by Opus, other high or blocking findings checked by Opus); the mined row is stale.
@@ -601,7 +585,7 @@ pnpm exec code-reviewer bench-focus \
 
 ### What the suite does not measure
 
-- A whole review. Each pillar is scored alone; evidence, references, the approval check, stacks,
+- A whole review. Each pillar is scored alone; evidence, references, stacks,
   carried changes and dependencies never run here.
 - How a review reads to its author: length, tone, and whether a comment was worth posting.
 - Whether a finding that no case expects is real. Negatives count only high or blocking findings.
@@ -629,7 +613,7 @@ those already quoted in the shared context; see [the benchmarks reference](../..
 `bench --loads-only --pillar <p> --case <id>` runs a pillar on a case it expects nothing from, with no judge,
 only to record the skills it loads.
 
-Other commands: `bench-selection`, `bench-verifier`, `bench-approval-check`, `bench-focus` and `bench-context` (no model); `--score-only` re-scores saved results
+Other commands: `bench-selection`, `bench-verifier`, `bench-focus` and `bench-context` (no model); `--score-only` re-scores saved results
 without model calls. A run costs dollars and minutes per case, so run only the pillars
 whose prompts changed, and read [AGENTS.md](AGENTS.md) first. Raw results land in
 `<out>/raw/`, with `summary.json` and `summary.md` beside them, and are not committed.

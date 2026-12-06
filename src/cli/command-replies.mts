@@ -75,7 +75,6 @@ export async function repliesCommand(
     models: { plan: models.plan },
     rule,
     env,
-    title: conversation.title,
     held: [...(post === 'hold' ? ['--post hold'] : []), ...identity],
   }
   // A held run writes nothing, so it takes no claim. A run that writes holds the in-progress label

@@ -155,11 +155,9 @@ describe('parseReviewInput', () => {
     )
   })
 
-  it('accepts the approval check under skipped and derives the verdict with it', () => {
+  it('still reads an older review that lists approval-check under skipped', () => {
     const skipped = [{ pillar: 'approval-check', reason: 'did not finish' }]
     expect(parseReviewInput({ skipped }).skipped).toEqual(skipped)
-    expect(parseReviewInput({ skipped, verdict: 'Comment' }).skipped).toEqual(skipped)
-    expect(failure({ skipped, verdict: 'Approve' })).toContain('does not match')
   })
 
   it('accepts a well-formed name for a configured pillar in findings and skipped', () => {
@@ -182,9 +180,6 @@ describe('parseReviewInput', () => {
     )
     expect(failure({ findings: [finding({ pillar: '1x' })] })).toContain('findings[0].pillar')
     expect(failure({ findings: [finding({ pillar: 3 })] })).toContain('or a configured pillar')
-    expect(failure({ findings: [finding({ pillar: 'approval-check' })] })).toContain(
-      'findings[0].pillar',
-    )
     expect(failure({ findings: [finding({ severity: 'x' })] })).toContain('findings[0].severity')
     expect(failure({ findings: [finding({ title: '' })] })).toBe(
       'findings[0].title must be a non-empty string.',

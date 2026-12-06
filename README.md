@@ -74,11 +74,11 @@ Agreed and not built yet. Nothing below works today.
 
 The verdict is derived from the verified findings, never chosen:
 
-| Verdict         | When                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------- |
-| Request Changes | A verified blocking finding.                                                          |
-| Comment         | A high finding, an open question, or an approval whose second check did not complete. |
-| Approve         | Neither.                                                                              |
+| Verdict         | When                                |
+| --------------- | ----------------------------------- |
+| Request Changes | A verified blocking finding.        |
+| Comment         | A high finding or an open question. |
+| Approve         | Neither.                            |
 
 An approval that still lists medium or low findings asks the author to resolve each before merging:
 fix it, reply with why it stays, or link a follow-up issue.

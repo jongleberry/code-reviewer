@@ -11,7 +11,6 @@ import type { Dependency } from '../dependency.mts'
 import type { LinkedCommit } from '../context/types.mts'
 import type { PushFile } from '../push-file.mts'
 import type { StackFile } from '../stack-file.mts'
-import type { ApprovalCheck } from './approval-check.mts'
 import type { CoverageReport } from './coverage-step.mts'
 import type { FollowUpReport } from './follow-up-step.mts'
 import type { HeldEvidence } from './evidence-reuse.mts'
@@ -54,7 +53,6 @@ export type ReportData = {
   skillSelection: SkillChoice
   verifier: { model: string; usage: Usage | null } | null
   evidence?: EvidenceReport // absent when no evidence source is configured
-  approvalCheck?: ApprovalCheck // absent unless a review that would approve got a second check
   coverage?: CoverageReport // absent in a report written before the coverage pass, and for a skipped review
   followUps?: FollowUpReport // absent in a report written before follow-up rounds, and for a light or skipped review
   stack?: ReportStack // absent for a pull request that is not in a stack
@@ -90,7 +88,6 @@ export type ReportInput = {
   pillars: readonly PillarResult[]
   verifier?: { model: string; output: ReviewVerifierOutput } | undefined
   evidence?: EvidenceReport | undefined
-  approvalCheck?: ApprovalCheck | undefined
   coverage?: CoverageReport | undefined
   followUps?: FollowUpReport | undefined
   stack?: StackFile | undefined
@@ -135,7 +132,6 @@ export function buildReport(input: ReportInput): ReportData {
     skipped: input.skipped,
     skillSelection: input.skillSelection,
     ...(input.evidence === undefined ? {} : { evidence: input.evidence }),
-    ...(input.approvalCheck === undefined ? {} : { approvalCheck: input.approvalCheck }),
     ...(input.coverage === undefined ? {} : { coverage: input.coverage }),
     ...(input.followUps === undefined ? {} : { followUps: input.followUps }),
     ...(stack === undefined ? {} : { stack }),
@@ -184,15 +180,13 @@ export function costBreakdown(data: ReportData) {
   const selection = spent(data.skillSelection.usage)
   const verifier = spent(data.verifier?.usage ?? null)
   const evidence = evidenceUsages(data.evidence).reduce((sum, usage) => sum + spent(usage), 0)
-  const approvalCheck = spent(data.approvalCheck?.usage ?? null)
   const followUps = spent(data.followUps?.usage ?? null)
   return {
     selection,
     pillars,
     verifier,
     evidence,
-    approvalCheck,
     followUps,
-    total: selection + pillars + verifier + evidence + approvalCheck + followUps,
+    total: selection + pillars + verifier + evidence + followUps,
   }
 }

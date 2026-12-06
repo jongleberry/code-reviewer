@@ -108,18 +108,6 @@ export function machineSetting<K extends keyof RepoConfig>(
   }
 }
 
-export type ApprovalCheckSettings = {
-  enabled: boolean
-  /** The machine layer whose value applies; null when none sets one, which leaves the check off. */
-  from: MachineLayer
-}
-
-/** Whether a full review that would approve gets a second check first: off unless a machine layer sets `approvalCheck` to true. */
-export function resolveApprovalCheck(configs: RepoConfigs, scope: string): ApprovalCheckSettings {
-  const { value, from } = machineSetting(configs, scope, 'approvalCheck')
-  return { enabled: value ?? false, from }
-}
-
 /** Whether the verifier may answer other reviewers' open threads: off unless a machine layer enables it. */
 export function resolveAnswers(
   configs: RepoConfigs,

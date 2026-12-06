@@ -82,7 +82,6 @@ async function run(unresolved: PriorFinding[], answer: Answer = {}) {
       installs: [{ name: 'ratchet-workflows', installPath: fixture('./fixtures/plugins/skills') }],
     }),
     evidence: async () => ({ sources: [], readGuide: async () => '' }),
-    approvalCheck: false,
     rulePlugins: ['ratchet-workflows'],
     stateDir: out,
     exec,
@@ -98,7 +97,7 @@ async function run(unresolved: PriorFinding[], answer: Answer = {}) {
 }
 
 const verdictOf = (review: Awaited<ReturnType<typeof run>>['review']) =>
-  deriveVerdict(review.findings, review.questions, review.skipped)
+  deriveVerdict(review.findings, review.questions)
 
 describe('runReview of a follow-up with an open finding that has no thread', () => {
   it('lists the finding as an input with its own block, after the other findings', async () => {

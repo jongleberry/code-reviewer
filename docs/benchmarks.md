@@ -420,35 +420,6 @@ it and it can be read only by naming its SHA, which the case does not contain. T
 cites a later commit as suspect. A cache made before this change (a directory without the `.git`
 suffix) holds every branch and is never read; delete it.
 
-## Approval check
-
-The approval check (`refute.md`, run only when a full review would Approve) is benchmarked on its own:
-
-```bash
-pnpm exec code-reviewer bench-approval-check \
-  --cases benchmarks/review/cases.json \
-  --prompts skills/review/references \
-  --out "$TMPDIR/review-approval" --attempts 3
-```
-
-A case with an `approvalCheck` field supplies the review so far: `pullRequestSummary` and `summary`, and optionally the verified
-`findings` (none above medium, so the verdict is Approve), `dropped` (`{ finding, reason }`), `ran` (the pillars that answered; every
-built-in pillar when absent) and `skipped`. A case whose review would not Approve is recorded as an error. The case states what
-the check is judged on in two ways. `unwanted` lists claims the check must not add (a negative case). The case's own `expected`
-claims are the findings the check must add (a positive case mined from a head where the check caught a real defect); at least one of
-the two is required. The 9 mined positive cases of 2026-12-05 are pillar recall cases first (`bench` runs each `expected` for the
-pillar that owns it); their `approvalCheck` block is kept as input for this command and for the combined judging step designed in #349. The live
-approval check was turned off on 2026-12-05, so the numbers this command gave on them are a record, not a target. The command stages the case's snapshot (`--cache` reuses a clone cache), then calls the real
-`applyApprovalCheck` with `approvalCheckInput` on `--model` (default `sonnet`). It stages the same rule sources as
-`bench-verifier` into `.review/rules` and limits plugins as it does (`--no-rules` is the control). The check gets no selected-skill list, as in `review`, where no step hands the
-check a selection. `--prompts` is a references directory, so an arm can point at a copy holding an earlier
-`refute.md`. `--judge` (default `opus`, never the model under test) matches each attempt's added findings
-against both lists with the same judge as `bench`: an attempt that adds a match for an `unwanted` claim fails, and one that
-matches every `expected` claim counts as "Added the expected finding" (reported apart; the judge matches the defect, not the
-severity). The summary also reports the findings and
-questions each attempt added, the verdict it would give, and the usage by model; a check that did not finish
-counts as a failed run, not a pass. `--score-only` re-scores saved attempts.
-
 ## Verifier
 
 The verifier is benchmarked on its own, without re-running pillars or dispatching subagents:
@@ -545,7 +516,7 @@ the key. It states what a person would conclude from the review: `"Request Chang
 `deriveVerdict`, the function `post` and `render` use, on the final findings and questions, so a pre-existing finding is ignored
 and a question or a high finding gives `Comment`; a hold is not derived from findings and is not modeled. `bench` derives it from
 the one pillar's findings (no questions), and `bench-verifier` from the verifier output's findings and questions, which is closer
-to the real verdict (the approval check is not run). Each reports "Verdict as expected: N of M" in `summary.md` and a `verdict`
+to the real verdict. Each reports "Verdict as expected: N of M" in `summary.md` and a `verdict`
 object in `summary.json`, apart from recall; a case without the field adds nothing.
 
 The verifier may add findings of its own, with an empty `sources` array. A correct addition is a
@@ -737,8 +708,7 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
 }
 ```
 
-- `step` is a pillar name, `verifier`, `focus`, `replies`, `selection`, `selection-unwanted`, `selection-targets`, `approval-check`
-  or `approval-check-found`. `arm` is `with-skills`, `no-rules`, `with-skills-select` or `with-skills-select-all`; a command with no
+- `step` is a pillar name, `verifier`, `focus`, `replies`, `selection`, `selection-unwanted`, `selection-targets`. `arm` is `with-skills`, `no-rules`, `with-skills-select` or `with-skills-select-all`; a command with no
   rules control (`bench-selection`, `bench-replies`) records under `with-skills`.
 - `passed` of `total` is the score as counts, summed over `attempts`: for a pillar, expected findings found (the verifier:
   expected problems its output raises); a case with none counts 1 of 1 when it has no false alarm (the verifier: no output
@@ -756,8 +726,7 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
   flags, so `--score-only --record` cannot file an Opus run or a control as the normal row. A saved result that does not record
   `model` (a result saved before it was recorded), or a directory that mixes models or arms, is not recorded; the log names the
   missing field. The other commands save the same identity: `bench-focus` raw results save `model`, `noRules` and `mode`,
-  `bench-selection` raw results save `model`, `bench-replies` `summary.json` saves `model`, and `bench-approval-check` attempts save
-  `model` and `noRules` (its judge is the saved `graded.judge`). A `bench-approval-check --record` run runs again an attempt saved without them (its inputs do not prove it saw this run's context); an attempt is counted only when its saved `graded.inputs` equals the grade key for the case's current claims, the findings it added and its judge, the same key the grading step uses; `--score-only` also counts an attempt only when it saved the hash of the case's current starting review (`start`), so an attempt from before that field, or from another starting review, is left out. `bench-replies --record-only --out DIR --record FILE` records the saved `summary.json` of `DIR` with no model call, to recover a run whose final write failed (`--case` limits it to those cases, as in a live run, and a case the summary lacks is an error; `--cases`, `--prompts`, `--model` and `--attempts` are refused). `bench-focus` records a result only when it saved `model`, `noRules` and `mode`. A `bench-verifier` run that resumes such a saved output with `--record` stamps it with the run's model and arm, since a resume
+  `bench-selection` raw results save `model`, and `bench-replies` `summary.json` saves `model`. `bench-replies --record-only --out DIR --record FILE` records the saved `summary.json` of `DIR` with no model call, to recover a run whose final write failed (`--case` limits it to those cases, as in a live run, and a case the summary lacks is an error; `--cases`, `--prompts`, `--model` and `--attempts` are refused). `bench-focus` records a result only when it saved `model`, `noRules` and `mode`. A `bench-verifier` run that resumes such a saved output with `--record` stamps it with the run's model and arm, since a resume
   has the same inputs (through a temporary file and a rename; a failed stamp leaves the saved output as it was), and records it; a pillar result needs a new run.
 - A live `bench-verifier --record` records only the cases it verified or resumed with the same run inputs; a case it skipped
   (no pillar results) keeps no row, even if an old graded output is still in `--out`. `bench-verifier --score-only --record`
@@ -768,15 +737,14 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
 - A malformed file stops the command before any model call, with a message naming the file and key. Keys are written sorted,
   with a trailing newline, so a diff shows only the entries that changed.
 
-`bench`, `bench-verifier`, `bench-focus`, `bench-selection`, `bench-replies` and `bench-approval-check` take
+`bench`, `bench-verifier`, `bench-focus`, `bench-selection` and `bench-replies` take
 `--record benchmarks/review/results.json`; the rules above hold for each. What each stores, per case, over the attempts it ran:
 
-| Command                | Step (and arm)                                                                                                                                                                                                                        | `passed` of `total`                                                             | Experiment, not recorded                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------- |
-| `bench-focus`          | `focus`, `with-skills` or `no-rules` (`--no-rules`)                                                                                                                                                                                   | points graded correct of points, one attempt                                    | a model other than Sonnet, `--mode light` |
-| `bench-selection`      | `selection`: attempts that selected every expected skill; `selection-unwanted`: attempts that selected no `unwantedSkills` skill; `selection-targets`: attempts that hit every expected target and no unwanted one; arm `with-skills` | of the attempts that answered                                                   | a model other than Sonnet (`--model`)     |
-| `bench-replies`        | `replies`, arm `with-skills`                                                                                                                                                                                                          | attempts whose outcome (and severity) matched, a failed call counting as a miss | a model other than Sonnet                 |
-| `bench-approval-check` | `approval-check`: attempts that added no unwanted finding (a case that lists `unwanted`); `approval-check-found`: attempts that added every expected finding (a case that expects one); `with-skills` or `no-rules`                   | of the attempts that finished and were judged                                   | a model other than Sonnet                 |
+| Command           | Step (and arm)                                                                                                                                                                                                                        | `passed` of `total`                                                             | Experiment, not recorded                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------- |
+| `bench-focus`     | `focus`, `with-skills` or `no-rules` (`--no-rules`)                                                                                                                                                                                   | points graded correct of points, one attempt                                    | a model other than Sonnet, `--mode light` |
+| `bench-selection` | `selection`: attempts that selected every expected skill; `selection-unwanted`: attempts that selected no `unwantedSkills` skill; `selection-targets`: attempts that hit every expected target and no unwanted one; arm `with-skills` | of the attempts that answered                                                   | a model other than Sonnet (`--model`)     |
+| `bench-replies`   | `replies`, arm `with-skills`                                                                                                                                                                                                          | attempts whose outcome (and severity) matched, a failed call counting as a miss | a model other than Sonnet                 |
 
 A case with no answered attempt (an error, a failed check, an attempt not judged, a case not run) has no entry, and the log says so. Print the table, with no model call:
 

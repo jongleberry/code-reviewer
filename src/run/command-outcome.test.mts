@@ -40,14 +40,13 @@ afterEach(() => {
 })
 
 describe('run reading the post outcome', () => {
-  it('carries the confirmed review ids and the approval check', async () => {
-    const fake = setup({}, { approvalCheck: 'upheld' })
+  it('carries the confirmed review ids', async () => {
+    const fake = setup()
     const { code, lines } = await runWith(fake, stdout)
     expect(code).toBe(0)
     expect(lines[0]).toMatchObject({
       reviewIds: [1],
       reviewUrl: 'https://github.example/review/1',
-      approvalCheck: 'upheld',
       attention: [],
     })
   })
@@ -59,24 +58,6 @@ describe('run reading the post outcome', () => {
     stdout.length = 0
     expect((await runWith(fake, stdout, { ...PULL, force: true })).code).toBe(0)
     expect(fake.io.postReview).toHaveBeenCalledTimes(2)
-  })
-
-  it('has no approval check when the review ran none', async () => {
-    const { lines } = await runWith(setup(), stdout)
-    expect(lines[0]).toMatchObject({ approvalCheck: null })
-  })
-
-  it('holds an approval whose second check did not complete', async () => {
-    const report = { skipped: [{ pillar: 'approval-check', reason: 'timed out' }] }
-    const fake = setup({}, { approvalCheck: 'failed', overrides: { report } })
-    const { code, lines } = await runWith(fake, stdout)
-    expect(code).toBe(10)
-    expect(lines[0]).toMatchObject({
-      held: ['partial-failure'],
-      approvalCheck: 'failed',
-      problems: ['the approval was not double-checked'],
-    })
-    expect(fake.io.postReview).not.toHaveBeenCalled()
   })
 
   it('holds a review with a flag, reports it in the JSON line, and does not post', async () => {

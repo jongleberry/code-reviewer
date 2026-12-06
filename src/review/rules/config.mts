@@ -71,8 +71,6 @@ export type RepoConfig = {
   analysis?: AnalysisTool[]
   /** Machine config, or a trusted repository's own file: it grants network access. */
   references?: ReferenceSource[]
-  /** Machine config only: `false` switches off the second check on an approval. */
-  approvalCheck?: boolean
   /** The plugins whose skills hold the shared rules, replacing the default list; an enabled plugin loads its hooks too. */
   rulePlugins?: string[]
   /** Machine config only: it decides what the reviewer posts unattended. */

@@ -19,7 +19,6 @@ import { PILLAR_STAGGER_MS } from '../review/run/pillars.mts'
 import { recordReview, recordStoppedReview } from '../tracker/record.mts'
 import {
   resolveAnswers,
-  resolveApprovalCheck,
   resolveEvidence,
   resolveReferences,
   resolveRulePlugins,
@@ -114,8 +113,6 @@ export async function reviewCommand(
       }),
       // Trusted-only for the same reason: a fetch can carry the run's private code out.
       webReferences: resolveReferences(deps.configs(), target.repo, own).sources,
-      // Machine config only: a repository must not switch off the check on its own approvals.
-      approvalCheck: resolveApprovalCheck(deps.configs(), target.repo).enabled,
       // Machine config only, and off until set: it replies in other reviewers' threads.
       answers: resolveAnswers(deps.configs(), target.repo).enabled,
       // Machine config only, and on until switched off: it spends money on files no pillar opened.

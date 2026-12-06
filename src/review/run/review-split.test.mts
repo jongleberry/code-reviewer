@@ -65,7 +65,6 @@ async function run(git: Exec, verifierExtra: object) {
       installs: [{ name: 'ratchet-workflows', installPath: fixture('plugins/skills') }],
     }),
     evidence: async () => ({ sources: [], readGuide: async () => '' }),
-    approvalCheck: false,
     rulePlugins: ['ratchet-workflows'],
     exec,
     references: fixture('references'),

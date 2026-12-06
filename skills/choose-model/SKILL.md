@@ -13,7 +13,7 @@ changes. Details: `docs/models.md`.
 2. Read `models.json` in `DIR`. Drop every model whose `valid` is below 1. Of the rest, take the
    highest `found`; break ties on lower `seconds`, then lower `extra`.
 3. Treat `rateLimited` runs as missing data, not a bad model. Re-run a model that has some.
-4. Never put a free model on the verifier or the approval check, however well it scores. Use it for
+4. Never put a free model on the verifier, however well it scores. Use it for
    pillars and other steps whose findings are verified later.
 5. Set the choice under `models` in the machine config (`docs/configuration.md#models`), or per run
    with `--model STEP=HARNESS:MODEL`. OpenCode is not selectable by config yet: only `claude` is

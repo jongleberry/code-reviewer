@@ -29,7 +29,6 @@ export function reviewFields(
     costUsd: summary.costUsd as number,
     tokens: facts.tokens,
     mode: summary.mode as string,
-    approvalCheck: (summary.approvalCheck ?? null) as RunLine['approvalCheck'],
   }
 }
 

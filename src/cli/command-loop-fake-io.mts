@@ -45,7 +45,6 @@ const CONFIGS: RepoConfigs = {
           references: [
             { name: 'aws-docs', description: 'AWS docs.', domains: ['docs.aws.amazon.com'] },
           ],
-          approvalCheck: false,
           rulePlugins: ['team-rules'],
           limits: { maxCostUsd: 1.5 },
           models: {

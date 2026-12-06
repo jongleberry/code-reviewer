@@ -3,7 +3,7 @@
 `code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model replies=HARNESS:MODEL]`
 re-assesses this reviewer's newest review of a pull request from what the author has answered since,
 without a new review of the code. It is a command of its own, not a `run` mode: it runs no pillars and
-reads no code, apart from the approval check below and the diff of a moved head (see below). It prints one JSON line and exits like `run`: 0 applied,
+reads no code, apart from the diff of a moved head (see below). It prints one JSON line and exits like `run`: 0 applied,
 10 held, 11 nothing to do, 12 precondition or config failure, 13 failure.
 
 ## What it reads
@@ -62,16 +62,11 @@ than what the context reads is left out and listed under `unjudged`.
 
 The verdict is derived again with the verifier's rules (`deriveVerdict`) from the findings still open, at
 their current severities: the review's findings with the settled ones removed and the lowered ones at their
-new severity. A verdict only ever becomes less strict, never stricter, and an Approve always passes the
-approval check. It changes a verdict only when the findings, as they stood, give the posted verdict
+new severity. A verdict only ever becomes less strict, never stricter. It changes a verdict only when the findings, as they stood, give the posted verdict
 (otherwise something outside them shaped it and a full review should decide).
 
-Request Changes to Comment needs no check. None of this applies to a moved head: there the verdict stays as posted. A verdict that would become Approve, from Request Changes or from
-a Comment, first goes through the approval check of `run` on its configured model (`approvalCheck`, a
-machine-config setting; when it is off, as for `run`, no check runs). The head is checked out the way `run`
-checks it out, and the check is given the findings that remain and the ones the replies removed, to challenge.
-When the check does not uphold the approval, or cannot run, the review posted is a Comment, and `attention`
-says why. Anything the check adds is not posted: a review that would be stricter is a full review's job.
+None of this applies to a moved head: there the verdict stays as posted. A Comment whose findings
+give an Approve is not turned into one: the findings do not explain the Comment, so a full review decides.
 
 The command claims the pull request the way `run` does, with the in-progress label, and gives it back on
 every exit. It declines when another run, a review request or a hold holds the pull request. A run that
@@ -97,9 +92,8 @@ fails is a configuration problem, never a fall back to the login.
 
 ## Cost and trace
 
-One small call per pull request with a new reply, no pillars, no evidence, plus the approval check when a
-verdict would become an Approve. Their costs are added to the head's `report.json` as a `replies` record, and
-a `replies` and an `approvalCheck` row in `usageByModel` and `ran`, and `report.md` lists them.
+One small call per pull request with a new reply, no pillars, no evidence. Its cost is added to the head's
+`report.json` as a `replies` record, and a `replies` row in `usageByModel` and `ran`, and `report.md` lists it.
 The JSON line carries `costUsd`.
 
 ## Trigger

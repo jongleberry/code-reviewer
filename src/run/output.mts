@@ -39,8 +39,6 @@ export type RunLine = {
   postMerge: boolean
   /** The ids of the reviews `post` read back from the pull request, one per part. */
   reviewIds: number[]
-  /** The second check on an approval, when the review ran one. */
-  approvalCheck: 'upheld' | 'changed' | 'failed' | null
   costUsd: number | null
   tokens: { input: number; output: number } | null
   mode: string | null
@@ -86,7 +84,6 @@ const BLANK: Omit<RunLine, 'outcome' | 'exitCode'> = {
   reviewUrl: null,
   postMerge: false,
   reviewIds: [],
-  approvalCheck: null,
   costUsd: null,
   tokens: null,
   mode: null,

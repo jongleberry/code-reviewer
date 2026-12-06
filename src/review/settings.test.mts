@@ -4,7 +4,6 @@ import { NO_CONFIGS, parseRepoConfig, type RepoConfigs } from './rules/config.mt
 import {
   DEFAULT_LABELS,
   repoSettings,
-  resolveApprovalCheck,
   reviewSettings,
   settingLayers,
   settingsProblems,
@@ -119,33 +118,6 @@ describe('the repository file layer', () => {
     const settings = await repoSettings({ configs: () => NO_CONFIGS, targetConfig }, 'acme/web')
     expect(settings.checkRun).toEqual({ name: 'Own review' })
     expect(targetConfig).toHaveBeenCalledWith('acme/web')
-  })
-})
-
-describe('resolveApprovalCheck', () => {
-  const configs: RepoConfigs = {
-    byOwner: new Map([['acme', { consumes: [], approvalCheck: false, problems: [] }]]),
-    byRepo: new Map([
-      ['acme/on', { consumes: [], approvalCheck: true, problems: [] }],
-      ['acme/plain', { consumes: [], problems: [] }],
-    ]),
-    problems: [],
-  }
-
-  it('is off without a machine value', () => {
-    expect(resolveApprovalCheck(NO_CONFIGS, 'acme/web')).toEqual({ enabled: false, from: null })
-  })
-
-  it('takes the repository value over the owner value', () => {
-    expect(resolveApprovalCheck(configs, 'acme/on')).toEqual({
-      enabled: true,
-      from: 'machine repo',
-    })
-    expect(resolveApprovalCheck(configs, 'acme/plain')).toEqual({
-      enabled: false,
-      from: 'machine owner',
-    })
-    expect(resolveApprovalCheck(configs, 'acme').enabled).toBe(false)
   })
 })
 

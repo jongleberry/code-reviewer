@@ -9,18 +9,10 @@ import { reviewMarker } from '../review/render.mts'
 import { HEAD, APP, fakeDeps } from '../run/fake-deps.mts'
 import { runDirFor } from '../run/run-dir.mts'
 import { repliesCommand } from './command-replies.mts'
-import { approveReplies, type ApprovalRun } from './command-replies-approve.mts'
 
 export const references = fileURLToPath(new URL('../../skills/review/references', import.meta.url))
 export const FINDING = '**[blocking · congruence]** Option removed\n\nThe `--legacy` flag is gone.'
 export const VALUES = { repo: ['acme/widgets'], pr: '4' }
-export const PASSED: ApprovalRun = {
-  approval: { passed: true },
-  outcome: 'upheld',
-  usage: null,
-  ran: undefined,
-  notes: [],
-}
 
 let root: string
 
@@ -107,7 +99,6 @@ export type Setup = {
   rules?: string
   trusted?: string[]
   newHead?: string
-  approval?: ApprovalRun
   /** The conversation read this many times is the one in which another review of the reviewer has landed. */
   landedAt?: number
   postFails?: boolean
@@ -141,7 +132,6 @@ export function setup(options: Setup = {}) {
     return { ...current, reviews: { nodes: [...current.reviews.nodes, landed] } }
   })
   deps.createAnswerIo.mockReturnValue({ conversation: read, reply })
-  vi.mocked(approveReplies).mockResolvedValue(options.approval ?? PASSED)
   const graphql = vi.fn(async () => {
     if (options.resolveFails === true) throw new Error('resolve denied')
     return ''

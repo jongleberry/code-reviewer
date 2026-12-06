@@ -1,5 +1,4 @@
 import type { StepRan } from '../../harness/runner.mts'
-import type { ApprovalCheck } from './approval-check.mts'
 import type { EvidenceReport } from './evidence-types.mts'
 import type { PillarResult, SkillChoice } from './types.mts'
 
@@ -12,14 +11,12 @@ export function ranRows(input: {
   pillars: readonly PillarResult[]
   verifier: { ran?: StepRan | undefined } | undefined
   evidence?: EvidenceReport | undefined
-  approvalCheck?: ApprovalCheck | undefined
 }): RanRow[] {
   const steps: Array<[string, StepRan | undefined]> = [
     ['selection', input.skillSelection.ran],
     ...input.pillars.map((pillar): [string, StepRan | undefined] => [pillar.pillar, pillar.ran]),
     ['verifier', input.verifier?.ran],
     ['evidence', input.evidence?.ran],
-    ['approval check', input.approvalCheck?.ran],
   ]
   return steps.flatMap(([step, ran]) => (ran === undefined ? [] : [{ step, ...ran }]))
 }

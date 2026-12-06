@@ -11,8 +11,6 @@ const standing = (
   title = `Finding ${thread}`,
 ): StandingFinding => ({ thread, severity, pillar: 'congruence', title, path: 'a.ts', line: 1 })
 
-const PASSED = { passed: true } as const
-
 const plan = (overrides: Partial<ReplyPlan> = {}): ReplyPlan => ({
   headSha: 'a'.repeat(40),
   reviewedSha: 'a'.repeat(40),
@@ -21,7 +19,6 @@ const plan = (overrides: Partial<ReplyPlan> = {}): ReplyPlan => ({
   effort: 'high',
   posted: 'Request Changes',
   questions: [],
-  approvalSkipped: false,
   standing: [standing('T1', 'blocking')],
   candidates: [],
   unjudged: [],
@@ -59,74 +56,51 @@ describe('reply markers', () => {
 describe('reassess', () => {
   it('keeps the verdict when an older review thread was not read', () => {
     const unread = plan({ unreadThreads: 2 })
-    const result = reassess(unread, [judged('T1', 'settled')], PASSED)
+    const result = reassess(unread, [judged('T1', 'settled')])
     expect(result).toMatchObject({
       before: 'Request Changes',
       after: 'Request Changes',
       changes: false,
-      needsApproval: false,
       refused: expect.stringContaining('2 older review threads were not read'),
     })
     expect(result.remaining).toEqual([])
   })
 
-  it('never changes the verdict or asks for an approval when the head moved', () => {
+  it('never changes the verdict when the head moved', () => {
     const moved = plan({ headSha: 'c'.repeat(40) })
-    const result = reassess(moved, [judged('T1', 'settled')], PASSED)
+    const result = reassess(moved, [judged('T1', 'settled')])
     expect(result).toMatchObject({
       before: 'Request Changes',
       after: 'Request Changes',
       changes: false,
-      needsApproval: false,
       refused: expect.stringContaining('follow-up review'),
     })
     expect(result.remaining).toEqual([])
     expect(reassess(moved, [judged('T1', 'settled')]).changes).toBe(false)
   })
 
-  it('settling the only blocking finding lowers Request Changes to Approve once the approval check passed', () => {
-    const result = reassess(plan(), [judged('T1', 'settled')], PASSED)
+  it('settling the only blocking finding lowers Request Changes to Approve', () => {
+    const result = reassess(plan(), [judged('T1', 'settled')])
     expect(result).toMatchObject({
       before: 'Request Changes',
       after: 'Approve',
       changes: true,
-      needsApproval: true,
-      skipped: [],
     })
     expect(result.remaining).toEqual([])
   })
 
-  it('an approval no check passed is never derived: without one it is a Comment that lists the skipped check', () => {
-    const unchecked = reassess(plan(), [judged('T1', 'settled')])
-    expect(unchecked).toMatchObject({ after: 'Comment', changes: true, needsApproval: true })
-    expect(unchecked.skipped.map((skip) => skip.pillar)).toEqual(['approval-check'])
-    const refuted = reassess(plan(), [judged('T1', 'settled')], {
-      passed: false,
-      reason: 'It missed the migration.',
-    })
-    expect(refuted).toMatchObject({ after: 'Comment', changes: true })
-    expect(refuted.skipped).toEqual([
-      { pillar: 'approval-check', reason: 'It missed the migration.' },
-    ])
-  })
-
-  it('moving Request Changes to Comment needs no approval check', () => {
-    const result = reassess(plan(), [judged('T1', 'downgraded', 'high')])
-    expect(result).toMatchObject({ after: 'Comment', changes: true, needsApproval: false })
-  })
-
-  it('a Comment held by a skipped approval check becomes an Approve once the check passes', () => {
-    const skipped = plan({ posted: 'Comment', approvalSkipped: true, standing: [] })
-    expect(reassess(skipped, [])).toMatchObject({
-      after: 'Comment',
+  it('refuses to turn a Comment into an Approve when nothing in the findings explains the Comment', () => {
+    const comment = plan({ posted: 'Comment', standing: [] })
+    expect(reassess(comment, [])).toMatchObject({
+      before: 'Approve',
+      after: 'Approve',
       changes: false,
-      needsApproval: true,
+      refused: expect.stringContaining('full review'),
     })
-    expect(reassess(skipped, [], PASSED)).toMatchObject({ after: 'Approve', changes: true })
   })
 
-  it('a blocking finding lowered to medium needs the check for Approve, to high gives Comment', () => {
-    expect(reassess(plan(), [judged('T1', 'downgraded', 'medium')], PASSED)).toMatchObject({
+  it('a blocking finding lowered to medium gives Approve, to high gives Comment', () => {
+    expect(reassess(plan(), [judged('T1', 'downgraded', 'medium')])).toMatchObject({
       after: 'Approve',
       changes: true,
     })
@@ -151,13 +125,12 @@ describe('reassess', () => {
     })
   })
 
-  it('open questions and a skipped approval check keep an approve at Comment', () => {
+  it('open questions keep an approve at Comment', () => {
     const question = { question: 'q?', askOf: 'author', why: 'w' } as const
-    expect(
-      reassess(plan({ questions: [question] }), [judged('T1', 'settled')], PASSED),
-    ).toMatchObject({ after: 'Comment', changes: true, needsApproval: false })
-    const skipped = plan({ posted: 'Comment', approvalSkipped: true, standing: [] })
-    expect(reassess(skipped, [])).toMatchObject({ after: 'Comment', changes: false })
+    expect(reassess(plan({ questions: [question] }), [judged('T1', 'settled')])).toMatchObject({
+      after: 'Comment',
+      changes: true,
+    })
   })
 
   it('never raises a verdict', () => {
@@ -169,7 +142,7 @@ describe('reassess', () => {
 
   it('refuses a change when the posted verdict was not derived from these findings', () => {
     const odd = plan({ posted: 'Request Changes', standing: [standing('T1', 'high')] })
-    const result = reassess(odd, [judged('T1', 'settled')], PASSED)
+    const result = reassess(odd, [judged('T1', 'settled')])
     expect(result.changes).toBe(false)
     expect(result.refused).toContain('full review')
   })
@@ -223,13 +196,6 @@ describe('the review for the same head', () => {
     const judgments = [judged('GONE', 'settled')]
     expect(summaryLine(judgments, base)).toContain('"a finding"')
     expect(replyReviewInput(base, reassess(base, judgments), judgments).effort).toBeDefined()
-  })
-
-  it('records a skipped approval check so the verdict stays a Comment', () => {
-    const base = plan({ approvalSkipped: true, posted: 'Request Changes' })
-    const judgments = [judged('T1', 'settled')]
-    const input = replyReviewInput(base, reassess(base, judgments), judgments)
-    expect(input.skipped).toHaveLength(1)
   })
 })
 

@@ -48,7 +48,6 @@ describe('review index', () => {
       'repoSettings',
       'reportCheckRun',
       'resolveAnswers',
-      'resolveApprovalCheck',
       'resolveEvidence',
       'resolveReferences',
       'resolveRequestFocus',

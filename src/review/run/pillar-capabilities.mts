@@ -27,7 +27,7 @@ export function pillarCapabilities(
   return WEB_PILLARS.includes(pillar) ? { ...base, web: domains } : base
 }
 
-/** The verifier and the approval check read files and may load rule skills, but dispatch nothing. */
+/** The verifier reads files and may load rule skills, but dispatch nothing. */
 export const SKILL_READER: Capabilities = { ...READ_ONLY, skills: true }
 
 /** The evidence run reads files and runs only the configured command prefixes. */
