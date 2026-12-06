@@ -35,7 +35,7 @@ function quoted(text: string, room: number): { kept: string[]; dropped: string[]
 }
 
 /**
- * This repository's AGENTS.md and CLAUDE.md files that cover a changed path (the root and every
+ * This repository's AGENTS.md, CLAUDE.md, REVIEW.md and REVIEWS.md files that cover a changed path (the root and every
  * ancestor directory), quoted verbatim by section, nearest directory first. They are the staged
  * base-ref copies under `rules/repo/`, so the pull request cannot edit what the model is told.
  */

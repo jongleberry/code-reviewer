@@ -8,7 +8,7 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
   description. In a re-review (the run names a since index), also the diff since the last reviewed SHA and the
   previous findings.
 - `rules/INDEX.md` (`.review/rules/INDEX.md` in a benchmark snapshot): the rule sources
-  staged for this change. It lists this repository's `AGENTS.md`, skills and `.no-mistakes/rules` policy files at the base ref and
+  staged for this change. It lists this repository's `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, `REVIEWS.md`, skills and `.no-mistakes/rules` policy files at the base ref and
   the instructions and skills of each dependency repository, with the code location of each: those the
   reviewer's config lists for this repository (an HTTP API, a schema) and those whose packages
   the diff imports. A separate Consumers section lists repositories configured as depending on

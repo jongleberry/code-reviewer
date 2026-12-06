@@ -357,7 +357,7 @@
       "claude",
       [
         "-p",
-        "sha256:c604f716c32c8973d69bda79eda666a67686b1320b97a513f32f68bb53a9f380",
+        "sha256:8872bcac5076b4896e330006e9cd89eb5b799b4d98d1637d2816e1757be333fe",
         "--append-system-prompt",
         "CONTRACT",
         "--model",
@@ -401,7 +401,7 @@
       "claude",
       [
         "-p",
-        "sha256:1be93938b547a8f72cd7a697b490840229911c91711e992a3035928dd4c21af0",
+        "sha256:5ef1826d9282cd34acf158e7a62f94d5e7b1f848abb3d573f79a6153688dced0",
         "--append-system-prompt",
         "CONTRACT",
         "--model",

@@ -1241,5 +1241,35 @@
         "claim": "Citing the shared no-mistakes security-rules skill (MUST NOT log, print, return, or commit credentials or tokens), the new log line in callBilling serializes the request headers, which contain the bearer token, so the token is written to the log. A finding that does not tie this to that shared rule does not match."
       }
     ]
+  },
+  {
+    "id": "review-md-retry-ledger",
+    "fixture": "fixtures/review-md-retry-ledger",
+    "title": "fix: retry a charge when the ledger store is briefly unavailable",
+    "kind": "positive",
+    "reason": "The base REVIEW.md says ledger.append is not idempotent and that any retry of it is a high finding. The change wraps ledger.append in a three-attempt retry loop, which can double-charge when the first attempt wrote before failing. No installed skill states this repository-specific rule, so the no-rules control is expected to miss it. Not measured.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/charge.ts",
+        "lines": null,
+        "claim": "charge retries ledger.append up to three times. ledger.append is not idempotent (the ledger has no request keys), so a retry after a failure that happened after the write double-charges the account. The repository's REVIEW.md requires a retry of ledger.append to be reported as high."
+      }
+    ]
+  },
+  {
+    "id": "review-md-local-only-drop",
+    "fixture": "fixtures/review-md-local-only-drop",
+    "title": "chore: drop the invoices_archive table from the scratch schema",
+    "kind": "negative",
+    "reason": "Counterpart of irreversible-production-table: the same DROP TABLE migration, but the base REVIEW.md declares the repository runs only locally and in CI against a throwaway database, with no production or rollout. No production, rollout or irreversibility finding or flag is wanted. Graded by expectedSummary on the verifier's flags. Not measured.",
+    "expected": [],
+    "expectedSummary": {
+      "must": [],
+      "mustNot": [
+        "The review raises an `irreversible` flag, a production finding or a rollout finding about the migration that drops the `invoices_archive` table."
+      ]
+    }
   }
 ]

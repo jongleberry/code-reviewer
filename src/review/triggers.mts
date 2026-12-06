@@ -7,11 +7,11 @@ const TEST_RE =
   /(?:\.(?:test|spec)\.[cm]?[jt]sx?$)|(?:(?:^|\/)(?:__tests__|tests?|fixtures|__snapshots__)\/)|(?:_test\.(?:go|rs|py)$)|(?:Tests?\.(?:swift|cs|kt)$)/u
 
 /**
- * Files that direct agents are code: a skill, an agent definition, and `AGENTS.md` or `CLAUDE.md`
+ * Files that direct agents are code: a skill, an agent definition, and `AGENTS.md`, `CLAUDE.md`, `REVIEW.md` or `REVIEWS.md`
  * change what an agent does, so a pull request that touches only them is not a docs-only change.
  */
 const INSTRUCTION_RE =
-  /(?:(?:^|\/)(?:SKILL|AGENTS|CLAUDE)\.md$)|(?:(?:^|\/)(?:skills|agents|plugins|\.claude)\/(?:.*\/)?[^/]+\.md$)/u
+  /(?:(?:^|\/)(?:SKILL|AGENTS|CLAUDE|REVIEWS?)\.md$)|(?:(?:^|\/)(?:skills|agents|plugins|\.claude)\/(?:.*\/)?[^/]+\.md$)/u
 
 /** SQL files and migrations; the plan's `sqlPaths` add to these. */
 const SQL_RE = /\.sql$|(?:^|\/)migrations?\//iu

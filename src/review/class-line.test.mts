@@ -26,7 +26,13 @@ describe('scopeLabel', () => {
   it.each([
     [['README.md', 'docs/a.md'], 'docs-only'],
     [
-      ['AGENTS.md', 'skills/x/SKILL.md', 'skills/x/references/y.md', 'evals/a/cases.json'],
+      [
+        'AGENTS.md',
+        'REVIEW.md',
+        'skills/x/SKILL.md',
+        'skills/x/references/y.md',
+        'evals/a/cases.json',
+      ],
       'agent-direction-only',
     ],
     [['package.json', 'pnpm-lock.yaml'], 'dependencies-only'],

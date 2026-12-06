@@ -10,6 +10,16 @@ import {
 } from './collect.mts'
 
 describe('instructionPaths', () => {
+  it('takes REVIEW.md and REVIEWS.md at the root and in each ancestor, not in other directories', () => {
+    const all = ['REVIEW.md', 'REVIEWS.md', 'src/REVIEW.md', 'src/api/REVIEWS.md', 'docs/REVIEW.md']
+    expect(instructionPaths(all, ['src/api/x.ts'])).toEqual([
+      'REVIEW.md',
+      'REVIEWS.md',
+      'src/REVIEW.md',
+      'src/api/REVIEWS.md',
+    ])
+  })
+
   it('takes AGENTS.md and CLAUDE.md at the root and in each ancestor of a changed path', () => {
     const all = [
       'AGENTS.md',
