@@ -431,6 +431,32 @@ describe('targeted checks raised by the reviewer', () => {
       )
     })
 
+    it('lists a review-checks path that is a file and still reviews, and reads no declaration when every check is off', async () => {
+      const broken = () => {
+        const plugin = install()
+        const path = join(plugin.installPath, 'skills/lint/review-checks')
+        rmSync(path, { recursive: true })
+        writeFileSync(path, 'not a directory')
+        return plugin
+      }
+      const run = await runScenario({
+        installs: [broken()],
+        selectedTargets: ['unneeded-concurrency-guard'],
+      })
+      expect(run.outcome.ok).toBe(true)
+      expect(run.report.skillSelection.ignoredTargets).toEqual([
+        expect.stringContaining('review-checks: could not be listed ('),
+      ])
+      expect(run.calls.some(isFocusCall)).toBe(true)
+
+      const off = await runScenario({
+        installs: [broken()],
+        targetSettings: { disabled: 'all' },
+      })
+      expect(off.outcome.ok).toBe(true)
+      expect(off.report.skillSelection.ignoredTargets).toBeUndefined()
+    })
+
     it('switches a check off by its identifier or by its bare name, each leaving the other', async () => {
       const byId = await runScenario({
         installs: [install()],

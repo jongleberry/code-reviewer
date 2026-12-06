@@ -52,7 +52,11 @@ async function review(
   const { settings, skills, installs } = await loadRulePlugins(steps)
   const web = webReferences(steps.references, steps.webReferences)
   const models = withReferenceDomains(steps.models ?? DEFAULT_STEP_MODELS, web)
-  const declared = mode === 'full' ? loadPluginTargets(installs, steps.rulePlugins) : undefined
+  // With every check switched off there is nothing to offer, so the declarations are not read.
+  const declared =
+    mode === 'full' && steps.targets?.disabled !== 'all'
+      ? loadPluginTargets(installs, steps.rulePlugins)
+      : undefined
   const picked = {
     out,
     tree,

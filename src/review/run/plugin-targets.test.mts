@@ -1,3 +1,4 @@
+import { chmodSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -42,6 +43,33 @@ describe('loadPluginTargets', () => {
     expect(loadPluginTargets([install], ['other'])).toEqual({ targets: [], ignored: [] })
     expect(loadPluginTargets([install], ['rules', 'missing']).targets).toHaveLength(1)
     expect(loadPluginTargets([], ['rules'])).toEqual({ targets: [], ignored: [] })
+  })
+
+  it('lists a review-checks path that is a file, and keeps the other skills', () => {
+    const install = installOf('rules', {
+      lint: { checks: { 'a.md': check('a') } },
+      other: { checks: { 'b.md': check('b') } },
+    })
+    const path = join(install.installPath, 'skills/lint/review-checks')
+    rmSync(path, { recursive: true })
+    writeFileSync(path, 'not a directory')
+    const { targets, ignored } = loadPluginTargets([install], ['rules'])
+    expect(targets.map((t) => t.name)).toEqual(['rules:other:b'])
+    expect(ignored).toEqual([expect.stringContaining(`${path}: could not be listed (`)])
+    expect(ignored[0]).toContain('ENOTDIR')
+  })
+
+  it.skipIf(process.getuid?.() === 0)('lists a review-checks directory that cannot be read', () => {
+    const install = installOf('rules', { lint: { checks: { 'a.md': check('a') } } })
+    const path = join(install.installPath, 'skills/lint/review-checks')
+    chmodSync(path, 0o000)
+    try {
+      const { targets, ignored } = loadPluginTargets([install], ['rules'])
+      expect(targets).toEqual([])
+      expect(ignored).toEqual([expect.stringContaining(`${path}: could not be listed (`)])
+    } finally {
+      chmodSync(path, 0o755)
+    }
   })
 
   it('ignores malformed declarations, lists them, and keeps the valid ones', () => {

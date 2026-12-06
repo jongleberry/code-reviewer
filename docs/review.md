@@ -370,7 +370,9 @@ shadow) and the rule treats it as the real thing. Claim to test: the rule report
   identifier as `origin`.
 - A declaration that does not parse (no frontmatter, a bad `name`, a missing `when`, a body over the limit or in more than
   one paragraph, a repeated name in one skill, or an identifier that is not valid) is skipped and never stops the review. Each
-  skipped file is listed with its reason in `skills.json` (`ignoredTargets`) and in `report.md`.
+  skipped file is listed with its reason in `skills.json` (`ignoredTargets`) and in `report.md`. A `review-checks` path that
+  cannot be listed (a file, or an unreadable directory) is listed the same way. With `targets.disabled: all` the folders are
+  not read at all.
 - Checks are not rules: a skill's `SKILL.md` still tells an author what to do, and a check tells the reviewer how to test
   one claim. Changing what a check asks changes a prompt, so record it in `benchmarks/review/HISTORY.md`.
 

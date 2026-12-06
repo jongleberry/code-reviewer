@@ -30,10 +30,16 @@ export function loadPluginTargets(
   for (const skill of listRuleSkillFiles(installs, rulePlugins, [])) {
     const dir = join(dirname(skill.file), REVIEW_CHECKS_DIR)
     if (!existsSync(dir)) continue
-    const names = readdirSync(dir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-      .map((entry) => entry.name)
-      .sort()
+    let names: string[]
+    try {
+      names = readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+        .map((entry) => entry.name)
+        .sort()
+    } catch (error) {
+      ignored.push(`${dir}: could not be listed (${(error as Error).message}); ignored`)
+      continue
+    }
     const seen = new Set<string>()
     for (const fileName of names) {
       const file = join(dir, fileName)
