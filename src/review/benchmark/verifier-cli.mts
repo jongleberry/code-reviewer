@@ -164,7 +164,7 @@ export async function runReviewVerifierBenchCli(
   if (!scoreOnly) assertVerifierHarness(values, values['no-rules'] !== true)
   if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
-  const cases = loadCheckedCases(casesPath, ids, findingsFrom, deps)
+  const cases = loadCheckedCases(casesPath, ids, scoreOnly ? undefined : findingsFrom, deps)
   const options: Options = {
     findingsFrom,
     out,
