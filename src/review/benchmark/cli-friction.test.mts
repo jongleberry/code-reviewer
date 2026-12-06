@@ -101,6 +101,26 @@ describe('bench friction', () => {
     )
   })
 
+  it('runs the pillar a case names for friction even when it expects no finding from it', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = setup(stream([{ kind: 'rule-conflict', what: 'Two files disagree.' }]))
+    h.files.set('prompts/rules.md', 'R')
+    h.files.set(
+      'cases.json',
+      JSON.stringify([
+        {
+          ...CASE,
+          kind: 'negative',
+          expected: [],
+          expectedFriction: { pillar: 'rules', kinds: ['rule-conflict'] },
+        },
+      ]),
+    )
+    await runReviewBenchCli(ARGS, h.deps)
+    expect(h.files.has('out/raw/rules/p1.json')).toBe(true)
+    expect(h.files.get('out/summary.md')).toContain('- rules p1: as expected')
+  })
+
   it('grades a pillar only when the case names it', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = setup(stream([{ kind: 'tool-denied', what: 'Denied.' }]))

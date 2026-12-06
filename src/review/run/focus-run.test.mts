@@ -52,6 +52,14 @@ const flag = (call: unknown, name: string) => {
 }
 
 describe('runFocus', () => {
+  it('drops the friction its answer carries, which only the pillars and the verifier keep', async () => {
+    const exec = vi.fn(async () =>
+      answer({ ...HOLDS, friction: [{ kind: 'tool-denied', what: 'Read was denied.' }] }),
+    )
+    const { result } = await runFocus({ ...setup({ exec }), points: POINTS })
+    expect(result).not.toHaveProperty('friction')
+  })
+
   it('runs one step for all points with the read-only tools of a pillar and the settings', async () => {
     const exec = vi.fn(async () => answer(HOLDS))
     const input = setup({ exec, settings: { enabledPlugins: {} }, mode: 'light' })

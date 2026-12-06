@@ -93,6 +93,16 @@ describe('verifyWithFollowUps', () => {
     expect(done.output.usage.costUsd).toBeCloseTo(1.4)
   })
 
+  it('keeps the friction of every verifier call, bounded to what one step may report', async () => {
+    const note = (what: string) => ({ kind: 'tool-denied', what })
+    const { exec } = fake([
+      verifier({ followUps: [q(1)], friction: [note('first')] }),
+      verifier({ friction: [note('second'), note('third'), note('fourth')] }),
+    ])
+    const done = await verifyWithFollowUps(INPUT, options(exec), step(1))
+    expect(done.output.friction?.map((entry) => entry.what)).toEqual(['first', 'second', 'third'])
+  })
+
   it('sends at most three questions of a round, whatever the verifier asked', async () => {
     const five = [1, 2, 3, 4, 5].map(q)
     const { exec, calls } = fake([verifier({ followUps: five }), verifier()])

@@ -17,9 +17,9 @@ export type RunFacts = {
   /** Each flag the review raised, its action defaulted to `hold`. */
   flags: Array<{ kind: string; action: FlagAction; concern: string; where?: string }>
   /** The id of the review these facts were read from; `held.json` keeps it. */
+  reviewId: string | null
   /** What the model steps reported about the reviewer itself, from `report.json`; empty is the normal case. */
   friction: FrictionRow[]
-  reviewId: string | null
   partial: string[]
   truncated: string[]
   author: string | null

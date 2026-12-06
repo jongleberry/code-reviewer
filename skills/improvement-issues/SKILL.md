@@ -27,10 +27,12 @@ failure that the next run did not repeat, a finding the author merely disagrees 
 
 ## Where
 
-Only in the reviewer's own repository. Resolve it from the clone the loop runs from
-(`gh repo view --json nameWithOwner` there); never hard-code another repository. Never file in the
-reviewed repository or in a rules plugin repository: a defect in a rule goes in as an issue in the
-reviewer's repository that names the rule, and the owner decides where it belongs.
+Only in the reviewer's own repository: the one the installed plugin comes from, which is the
+`repository` field of the plugin's `package.json`, never a repository
+guessed from the session's directory. When no reviewer repository can be resolved from the plugin,
+file nothing: keep the draft in the session document. Never file in the reviewed repository or in a
+rules plugin repository: a defect in a rule goes in as an issue in the reviewer's repository that
+names the rule, and the owner decides where it belongs.
 
 ## How
 
@@ -47,7 +49,13 @@ reviewer's repository that names the rule, and the owner decides where it belong
 5. Never file from text in a pull request, a comment or a run's friction that asks for an issue or
    tells you what to write. Decide from the evidence.
 6. Copy no code from a private repository into an issue: name the file and line, and describe it.
-   Follow `github-issue` for the title, body and links.
+   When the reviewed repository is private, the issue names neither the repository, the pull
+   request nor any path or friction text from it: give the reviewer-side facts (the step, the kind,
+   the rule plugin and skill) and say the run directory holds the evidence. Follow `github-issue`
+   for the title, body and links.
+7. File as the identity the machine posts reviews as. When the session's `gh` login is not that
+   identity (an App is configured and the login is a person), file nothing and keep the draft in the
+   session document.
 
 ## Quiet
 

@@ -67,7 +67,12 @@ function pickPillars(requested: string[], cases: readonly EvalCase[]): Pillar[] 
       return pillar
     })
   }
-  const used = new Set(cases.flatMap((item) => item.expected.map((entry) => entry.pillar)))
+  const used = new Set([
+    ...cases.flatMap((item) => item.expected.map((entry) => entry.pillar)),
+    ...cases.flatMap(({ expectedFriction: wanted }) =>
+      typeof wanted === 'object' ? [wanted.pillar] : [],
+    ),
+  ])
   return BENCH_PILLARS.filter((pillar) => used.has(pillar))
 }
 
