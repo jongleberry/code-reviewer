@@ -125,7 +125,6 @@ Part of #334 and #234. No benchmark or model call ran for this entry and `result
 - **Not measured.** All five new cases, both arms, at this entry; see the pilot entry above. The outcome is the grade; whether the verifier
   asks is an observation.
 
-
 ## 2026-12-06 (pilot of the follow-up rounds cases): the verifier asked no question
 
 Part of #334 and #234. Head 45f7ade (PR #393), `bench-verifier --cases benchmarks/review/rounds.json --model sonnet --judge opus --no-rules`,
