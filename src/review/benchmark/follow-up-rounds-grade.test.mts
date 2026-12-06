@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  assertRoundsFindings,
   gradeRounds,
   regradeRounds,
   plantedKept,
@@ -12,8 +13,8 @@ import type { VerifierInput } from './verifier-input.mts'
 import type { VerifierOutput } from './verifier-run.mts'
 
 const finding = { pillar: 'correctness', severity: 'high', title: 't', body: 'b' } as const
-const input = (planted: Array<[number, number]> = []): VerifierInput => ({
-  findings: [finding, finding],
+const input = (planted: Array<[number, number]> = [], count = 2): VerifierInput => ({
+  findings: Array.from({ length: count }, () => finding),
   real: [],
   planted,
 })
@@ -176,21 +177,24 @@ describe('regradeRounds', () => {
 
   it('grades a saved result against the case as it reads now', () => {
     expect(
-      regradeRounds({ roundsCheck: { asks: true, outcome: 'kept' } }, saved(undefined)),
+      regradeRounds({ id: 'c1', roundsCheck: { asks: true, outcome: 'kept' } }, saved(undefined)),
     ).toMatchObject({
       rounds: 0,
       outcomeOk: true,
     })
     expect(
-      regradeRounds({ roundsCheck: { asks: true, outcome: 'dropped' } }, saved(undefined)),
+      regradeRounds(
+        { id: 'c1', roundsCheck: { asks: true, outcome: 'dropped' } },
+        saved(undefined),
+      ),
     ).toMatchObject({
       outcomeOk: false,
       passed: false,
     })
     expect(
-      regradeRounds({ roundsCheck: { asks: true } }, saved(1, [answer(1, ['x'])])),
+      regradeRounds({ id: 'c1', roundsCheck: { asks: true } }, saved(1, [answer(1, ['x'])])),
     ).toMatchObject({ rounds: 1, asked: true, asksOk: true })
-    expect(regradeRounds({}, saved(undefined))).toBeUndefined()
+    expect(regradeRounds({ id: 'c1' }, saved(undefined))).toBeUndefined()
   })
 })
 
@@ -275,10 +279,10 @@ describe('an outcome per planted finding', () => {
 
   it('grades a saved result per finding as the case reads now', () => {
     const saved = {
-      input: input([[2, 3]]),
+      input: input([[2, 3]], 4),
       output: output([[0]]),
     }
-    expect(regradeRounds({ roundsCheck: check }, saved)).toMatchObject({
+    expect(regradeRounds({ id: 'c1', roundsCheck: check }, saved)).toMatchObject({
       outcomesOk: false,
       outcomes: [
         { finding: 0, ok: true },
@@ -286,5 +290,39 @@ describe('an outcome per planted finding', () => {
         { finding: 2, ok: false },
       ],
     })
+  })
+})
+
+describe('assertRoundsFindings', () => {
+  const outcomes: RoundsCheck = {
+    outcomes: [
+      { finding: 0, outcome: 'kept' },
+      { finding: 2, outcome: 'dropped' },
+    ],
+  }
+
+  it('stops on a finding index the planted findings file does not have', () => {
+    expect(() => assertRoundsFindings({ id: 'c1', roundsCheck: outcomes }, 2)).toThrow(
+      'c1: roundsCheck names planted finding 2, but the planted findings file has 2.',
+    )
+    expect(() => assertRoundsFindings({ id: 'c1', roundsCheck: { outcome: 'kept' } }, 0)).toThrow(
+      'c1: roundsCheck names planted finding 0, but the planted findings file has 0.',
+    )
+  })
+
+  it('accepts indexes that exist, and a check that names no finding', () => {
+    expect(() => assertRoundsFindings({ id: 'c1', roundsCheck: outcomes }, 3)).not.toThrow()
+    expect(() => assertRoundsFindings({ id: 'c1', roundsCheck: { asks: true } }, 0)).not.toThrow()
+    expect(() => assertRoundsFindings({ id: 'c1' }, 0)).not.toThrow()
+  })
+
+  it('refuses to regrade a saved result whose case names a missing finding', () => {
+    const saved = { input: input([[0, 1]]), output: output([[0]]) }
+    expect(() =>
+      regradeRounds(
+        { id: 'c1', roundsCheck: { outcomes: [{ finding: 1, outcome: 'dropped' }] } },
+        saved,
+      ),
+    ).toThrow('c1: roundsCheck names planted finding 1, but the planted findings file has 1.')
   })
 })

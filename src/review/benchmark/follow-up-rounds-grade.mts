@@ -1,3 +1,4 @@
+import { ReviewError } from '../finding.mts'
 import type { FollowUpAnswer, FollowUpQuestion } from '../run/follow-up-prompt.mts'
 import type { RoundsCheck, RoundsOutcome } from './follow-up-rounds-check.mts'
 import { referencing } from './verifier-grade.mts'
@@ -29,6 +30,23 @@ export type RoundsGrade = {
   }>
   outcomesOk?: boolean
   passed: boolean
+}
+
+/**
+ * Stops on a `roundsCheck` that names a planted finding the case does not have: such a finding
+ * would read as `dropped` and pass an expected `dropped` for something the verifier never saw.
+ */
+export function assertRoundsFindings(
+  item: { id: string; roundsCheck?: RoundsCheck },
+  planted: number,
+): void {
+  const { outcome, outcomes } = item.roundsCheck ?? {}
+  const named = outcomes?.map((one) => one.finding) ?? (outcome === undefined ? [] : [0])
+  const missing = named.find((finding) => finding >= planted)
+  if (missing !== undefined)
+    throw new ReviewError(
+      `${item.id}: roundsCheck names planted finding ${missing}, but the planted findings file has ${planted}.`,
+    )
 }
 
 const normal = (path: string) => path.trim().replace(/^\.\//u, '')
@@ -150,10 +168,11 @@ type SavedRounds = {
  * are what the model produced; the expectation is applied here.
  */
 export function regradeRounds(
-  item: { roundsCheck?: RoundsCheck },
+  item: { id: string; roundsCheck?: RoundsCheck },
   raw: SavedRounds,
 ): RoundsGrade | undefined {
   if (item.roundsCheck === undefined) return undefined
+  assertRoundsFindings(item, raw.input.findings.length - raw.input.planted.length)
   const { limit = 0, answers = [] } = raw.rounds ?? {}
   return gradeRounds(item.roundsCheck, limit, answers, (finding) =>
     plantedKept(raw.input, raw.output, finding),

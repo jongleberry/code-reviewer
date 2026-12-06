@@ -201,6 +201,26 @@ describe('bench-verifier --follow-up-rounds', () => {
     expect(h.store.has('r.json')).toBe(false)
   })
 
+  it('stops before any call, scoring included, on a roundsCheck naming a planted finding that is not there', async () => {
+    const check = { outcomes: [{ finding: 1, outcome: 'dropped' }] }
+    const h = harness([caseJson('c1', check)], [kept])
+    const message = 'c1: roundsCheck names planted finding 1, but the planted findings file has 1.'
+    await expect(runReviewVerifierBenchCli(h.args, h.deps)).rejects.toThrow(message)
+    await expect(runReviewVerifierBenchCli([...h.args, '--score-only'], h.deps)).rejects.toThrow(
+      message,
+    )
+    expect(h.calls).toEqual([])
+    expect(h.store.has('o/raw/c1.json')).toBe(false)
+  })
+
+  it('does not check a case with no saved pillar findings, which the run skips', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness([caseJson('c1', { outcomes: [{ finding: 3, outcome: 'dropped' }] })], [kept])
+    h.store.delete('f/raw/correctness/c1.json')
+    await runReviewVerifierBenchCli(h.args, h.deps)
+    expect(h.calls).toEqual([])
+  })
+
   it('stops before any call on a bad value, or with another harness', async () => {
     const h = harness([caseJson('c1')], [kept])
     await expect(

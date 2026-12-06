@@ -53,6 +53,8 @@ Part of #334 and #234. No benchmark or model call ran for this entry and `result
   not graded)", with the paths named) and never fails a case; the three existing cases keep `asks` as written. Regrading at
   scoring runs the same code on the saved output, so it covers the new form. `plantedKept` takes a finding index (default 0), and
   `gradeRounds` a function from index to kept.
+  A `roundsCheck` that names a planted finding the case does not have (an index at or past the planted findings file's length) now stops the
+  command before any model call, scoring included, and refuses a regrade; it moves no recorded number, since every current index is valid.
 - **Not comparable.** No existing row is affected: the three existing cases, their fixtures, grades and the 2026-12-06 pilot
   numbers are unchanged, and the new cases have no row. No prompt or live review behaviour changed.
 - **Not measured.** All five new cases, both arms, at this entry; see the pilot entry above. The outcome is the grade; whether the verifier

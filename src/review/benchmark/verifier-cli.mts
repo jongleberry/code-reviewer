@@ -15,6 +15,7 @@ import { readRecord } from './results-write.mts'
 import { recordVerifierRun, stampResumed, type VerifierRow } from './results-verifier.mts'
 import {
   collectVerifierInput,
+  countSavedFindings,
   verifierRunInputs,
   type VerifierInput,
   type VerifierRun,
@@ -25,6 +26,7 @@ import {
   type VerifierBenchDeps,
 } from './verifier-snapshot.mts'
 import { readVerifierPrompt } from './verifier-prompt.mts'
+import { assertRoundsFindings } from './follow-up-rounds-grade.mts'
 import { runVerifierCase } from './follow-up-rounds-run.mts'
 import { followUpOptions, followUpRun } from './follow-up-rounds-option.mts'
 import { DEFAULT_RULE_PLUGINS } from '../plugins.mts'
@@ -181,6 +183,12 @@ export async function runReviewVerifierBenchCli(
     record: values.record !== undefined,
     ...(otherHarness(values.harness) === undefined ? {} : { harness: values.harness }),
     ...(values['reads-outside-checkout'] === true ? { readsOutsideCheckout: true } : {}),
+  }
+  // A configuration problem: it stops the command before any model call, scoring included.
+  for (const item of cases) {
+    const saved =
+      item.roundsCheck === undefined ? undefined : countSavedFindings(item, findingsFrom, deps)
+    if (saved !== undefined) assertRoundsFindings(item, saved)
   }
   let ran: string[] | undefined
   if (!scoreOnly) {
