@@ -79,6 +79,7 @@ Part of #367, #370 and #371. No benchmark or model call ran for this entry, and 
 - **Not covered.** #367's `bench-approval-check --score-only` item: #357's grade key binds a saved grade to the claims, the
 
   findings and the judge, but not to the starting review; item (3) closes that.
+
 ## 2026-12-05 (coverage pass: bench support and four cases added; pilot of all four on 2026-12-06): `coverageFiles`, `bench --pillar coverage`
 
 Part of #334 and #234. `results.json` was not written; the cases are **not measured**: the pilot below is one attempt per
