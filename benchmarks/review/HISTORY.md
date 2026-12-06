@@ -2905,7 +2905,7 @@ schema or grader changed, so no earlier row changes.
   - Asked with the other four points of the live run, in the same order, before the change: 1 of 3.
     Both misses noted that cancelled runs are excluded and excused the failed run.
   - Same five points after the change: 3 of 3.
-  - Only that point's rate is quoted. The first point (the fallback never narrows the diff) is
+  - Only that point's rate is quoted. The first point (the fallback never narrows the diff)
     was labelled `holds` from the live answer during these runs; see the label correction below. The target point on this case answered
     `holds`, `does_not_hold` and `not_checked` across the three attempts after the change, and
     `holds` in all three before.
