@@ -98,6 +98,35 @@ describe('bench-replies --record', () => {
     expect(entry).toMatchObject({ attempts: 1, passed: 1, total: 1, model: 'sonnet' })
   })
 
+  it('records only the --case it names with --record-only, as a live --record run does', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const h = harness('open')
+    await runRepliesBenchCli(['--cases', 'cases.json', '--out', 'o'], h.bench)
+    const summary = JSON.parse(h.store.get('o/summary.json') as string)
+    summary.scores.push({ ...summary.scores[0], id: 'other', caseId: 'other' })
+    h.store.set('o/summary.json', JSON.stringify(summary))
+    const record = ['--out', 'o', '--record', 'results.json', '--record-only']
+    await runRepliesBenchCli([...record, '--case', CASE], h.bench)
+    expect(Object.keys(recorded(h.store).cases)).toEqual([CASE])
+    await expect(runRepliesBenchCli([...record, '--case', 'nope'], h.bench)).rejects.toThrow(
+      'no case nope',
+    )
+  })
+
+  it('refuses a flag that cannot apply to --record-only', async () => {
+    const h = harness('open')
+    const record = ['--out', 'o', '--record', 'results.json', '--record-only']
+    for (const flag of [
+      ['--cases', 'c'],
+      ['--prompts', 'p'],
+      ['--model', 'm'],
+      ['--attempts', '2'],
+    ])
+      await expect(runRepliesBenchCli([...record, ...flag], h.bench)).rejects.toThrow(
+        `${flag[0]} does not apply to --record-only`,
+      )
+  })
+
   it('needs --record and a saved summary for --record-only', async () => {
     const h = harness('open')
     await expect(runRepliesBenchCli(['--out', 'o', '--record-only'], h.bench)).rejects.toThrow(

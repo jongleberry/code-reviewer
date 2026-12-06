@@ -141,7 +141,10 @@ export async function runRepliesBenchCli(
   if (values['record-only'] === true) {
     if (values.record === undefined || values.out === undefined)
       throw new Error('bench-replies --record-only needs --record and --out.')
-    await recordSavedReplies(values.record, values.out, deps)
+    for (const flag of ['cases', 'prompts', 'model', 'attempts'] as const)
+      if (values[flag] !== undefined)
+        throw new Error(`bench-replies --${flag} does not apply to --record-only.`)
+    await recordSavedReplies(values.record, values.out, values.case ?? [], deps)
     return 0
   }
   if (values.cases === undefined || values.out === undefined) {

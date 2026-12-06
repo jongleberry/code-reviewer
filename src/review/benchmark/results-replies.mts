@@ -44,11 +44,19 @@ export async function recordRepliesRun(
 export async function recordSavedReplies(
   path: string,
   out: string,
+  cases: readonly string[],
   deps: RecordDeps,
 ): Promise<void> {
   readRecord(path, deps)
-  const saved = join(out, 'summary.json')
-  if (!deps.exists(saved))
-    throw new Error(`bench-replies --record-only: no saved summary at ${saved}.`)
-  await recordRepliesRun(path, JSON.parse(deps.readFile(saved)) as RepliesSaved, out, deps)
+  const file = join(out, 'summary.json')
+  if (!deps.exists(file))
+    throw new Error(`bench-replies --record-only: no saved summary at ${file}.`)
+  const saved = JSON.parse(deps.readFile(file)) as RepliesSaved
+  // As a live `--case` run does: only the named cases are recorded.
+  for (const id of cases)
+    if (!saved.scores.some((score) => score.caseId === id))
+      throw new Error(`bench-replies --record-only: no case ${id} in ${file}.`)
+  const scores =
+    cases.length === 0 ? saved.scores : saved.scores.filter((s) => cases.includes(s.caseId))
+  await recordRepliesRun(path, { ...saved, scores }, out, deps)
 }
