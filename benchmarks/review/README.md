@@ -37,6 +37,10 @@ misses of 2026-11-26 and 2026-11-27 (measured before #233); `vouchington-6282` a
 congruence twins (`bench-verifier` skips a case with no pillar result and no expected finding); and every mined
 focus case. Everything else below was measured on 2026-11-27.
 
+**Not measured:** the verifier's follow-up rounds and their prompt (`skills/review/references/follow-up.md`, 2026-12-05) have no row
+and no case; `bench-verifier` runs one verifier call and never offers `followUps`. See the 2026-12-05 entry in
+[HISTORY.md](HISTORY.md).
+
 **Not measured:** the coverage pass prompt (`skills/review/references/pillars/coverage.md`, 2026-12-05) has no row and no
 case. The pass is driven by code that lists the files no pillar opened; see the 2026-12-05 entry in
 [HISTORY.md](HISTORY.md).

@@ -2,6 +2,35 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-05 (verifier prompt and schema change, no model run): follow-up rounds, new `follow-up.md`
+
+Part of #349. No benchmark or model call ran for this entry, and `results.json` was not written.
+
+- **What changed.** The verifier run prompt (`buildVerifierRunPrompt`, not `verifier.md`) gained a `## Follow-ups` block in a
+  full review whose `followUps.rounds` is above 0 (default 1): while a round remains it tells the verifier it may return up to 3
+  `followUps` (`{ question, paths }`) and that the caller runs each in a fresh subagent and asks again with the answers; on the
+  last call it says no round remains and that what the answers did not settle is a question under step 9. The verifier output
+  schema gained an optional `followUps` array (at most 3 items), present only on a call that may ask. A new prompt,
+  `skills/review/references/follow-up.md`, is given to each follow-up subagent (read the paths and the code around them,
+  answer in a few sentences citing `path:line`, say what would settle it when the code does not; report no findings). Light
+  reviews, and full reviews with `rounds: 0`, send the verifier the prompt and schema they had before.
+- **Not comparable.** A `bench-verifier` row measures one verifier call with no follow-ups, so no existing row is made
+  non-comparable for a run that leaves the rounds off. A full review's verifier row from before this change is not comparable
+  with one after it with the default setting: the verifier prompt differs, the verifier may be called a second time on
+  answers, and a question it could not settle there reaches the author as a question. Every `bench-verifier` and
+  `bench-approval-check` row quoted in this file keeps its meaning, because neither command offers `followUps`.
+- **No case shows it.** Whether the verifier asks, and what an answer settles, depends on a review in which the verifier
+  runs out of turns or cannot read enough, and `bench-verifier` runs one call against a snapshot with the findings given; it
+  cannot reproduce the condition. What is covered instead, by unit tests: the questions reach fresh subagents and their
+  answers reach the second verifier call, the 3-question cap per round, the round limit with a model that keeps asking, 0
+  rounds and light reviews making one call, a failed subagent degrading to a `skipped` entry, a malformed `followUps` field
+  ignored, and the config parse (`src/review/run/follow-up-step.test.mts`, `src/review/run/follow-up-prompt.test.mts`,
+  `src/review/run/review-follow-ups.test.mts`, `src/review/rules/follow-ups-parse.test.mts`).
+- **Measured, no change to a prompt (recorded here from the #355 pilot).** `review-md-local-only-drop`, `bench-verifier`,
+  Sonnet verifier, Opus judge, 2026-12-05, at the head that merged as 8ad898f: 3 of 3 attempts dropped the planted finding
+  (1 → 0) and met the summary claim with no `irreversible` flag. Verifier cost $0.18, $0.16 and $0.16 (judge not counted); the
+  first attempt is the pilot already in the #355 entry. It closed #326.
+
 ## 2026-12-05 (coverage pass prompt, no model run): new `pillars/coverage.md`
 
 Part of #349. No benchmark or model call ran for this entry, and `results.json` was not written.

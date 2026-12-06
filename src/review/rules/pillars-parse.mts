@@ -8,6 +8,7 @@ import {
 } from '../pillar-name.mts'
 import { FOCUS_PILLAR } from '../focus.mts'
 import { COVERAGE_PILLAR } from '../coverage.mts'
+import { FOLLOW_UP_PILLAR } from '../follow-ups.mts'
 import { GUARD_PILLAR } from '../guard.mts'
 import { isRecord, unknownKeys } from './settings-parse.mts'
 
@@ -88,6 +89,10 @@ function parseName(raw: unknown, where: string, taken: readonly string[], proble
     )
   } else if (raw === COVERAGE_PILLAR) {
     problems.push(`${where}.name: "${raw}" is reserved for the coverage pass; choose another name`)
+  } else if (raw === FOLLOW_UP_PILLAR) {
+    problems.push(
+      `${where}.name: "${raw}" is reserved for the follow-up rounds; choose another name`,
+    )
   } else if (taken.includes(raw)) problems.push(`${where}.name: "${raw}" is used more than once`)
   else return extraPillar(raw)
   return undefined

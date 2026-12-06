@@ -23,6 +23,9 @@ export function byStep(input: ReportInput) {
     { name: 'selection', models: summarizeModels(present([input.skillSelection.usage])) },
     { name: 'pillars', models: summarizeModels(present(pillars)) },
     { name: 'verifier', models: summarizeModels(present([input.verifier?.output.usage ?? null])) },
+    ...(input.followUps === undefined || input.followUps.usage === null
+      ? []
+      : [{ name: 'follow-ups', models: summarizeModels([input.followUps.usage]) }]),
     ...(input.evidence === undefined
       ? []
       : [{ name: 'evidence', models: summarizeModels(present(evidenceUsages(input.evidence))) }]),

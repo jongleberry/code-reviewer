@@ -285,6 +285,34 @@ everything but what the subagents find: no model chooses where to look.
   `costUsd`) and `report.md` a "Coverage pass" section. The cost is also in the pillars' total. Light, carry and
   reply-only reviews never run it. It stays inside `limits.maxCostUsd`: a ceiling stop during it stops the review whole.
 
+## Follow-up rounds from the verifier
+
+Not a re-review of a new push (see [Follow-ups build on this machine's last review](#follow-ups-build-on-this-machines-last-review)):
+a round of questions the verifier sends to fresh subagents inside one full review. The model proposes and code dispatches.
+
+- **Asking.** While a round remains, the verifier's output may carry `followUps`: up to 3 entries, each a `question` and the
+  repo-relative `paths` to read (at most 6; an entry without a path, or that is not a question, is ignored, and so is a field
+  that is not a list). The schema allows `followUps` only on a call that may ask. Code keeps the first 3 questions whatever the
+  model returned, because each one is a fresh subagent run.
+- **Dispatching.** Code runs each question as its own Sonnet subagent on the `followUp` step (default `medium`, normal effort),
+  with the read tools and no rule skills, the prompt in `skills/review/references/follow-up.md`, and the question and paths
+  quoted as data. A subagent reports no findings; it returns one answer citing `path:line`, or says what would settle the
+  question.
+- **Answering.** The verifier is called again with the same findings and context, plus a `## Follow-ups` block holding every
+  answer so far as quoted JSON, marked untrusted: a lead to check, not a fact. Its output replaces the earlier one.
+- **The limit.** `followUps.rounds` (machine config, default 1, 0 switches it off, at most 3) is the number of rounds after the
+  first call, enforced in code. The last call is not offered `followUps`, and its prompt says what the answers did not settle,
+  and the tree cannot, is a question to the author under step 9. The verdict is derived as always: an open question gives
+  Comment.
+- **Failure degrades.** A subagent that fails, or returns no answer, is not retried: the verifier is told that entry has no
+  answer, and one `follow-up` entry per failure is listed under `skipped` (it does not change the verdict). The verifier's own
+  second call is the verifier step: if it fails, the review fails as a verifier failure does.
+- **Scope.** Full reviews only; light, carry and reply-only reviews make the one verifier call they always did. The subagents
+  and the extra verifier calls count toward `limits.maxCostUsd`: a ceiling stop during a round stops the review whole.
+- **Report.** `report.json` has `followUps` (`limit`, `rounds` run, each question with its round, paths, whether it was answered
+  and its cost, and the subagents' `costUsd` and `usage`) and `report.md` a "Follow-up rounds" section. The subagents' cost is
+  in the total and in a `follow-ups` row of the tokens table; the extra verifier calls are in the verifier's cost.
+
 ## Targeted checks
 
 Built-in targeted checks live in `skills/review/references/targets/`, one Markdown file per target

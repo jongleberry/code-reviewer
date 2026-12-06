@@ -12,6 +12,7 @@ import type { PushFile } from '../push-file.mts'
 import type { StackFile } from '../stack-file.mts'
 import type { ApprovalCheck } from './approval-check.mts'
 import type { CoverageReport } from './coverage-step.mts'
+import type { FollowUpReport } from './follow-up-step.mts'
 import type { HeldEvidence } from './evidence-reuse.mts'
 import type { EvidenceReport } from './evidence-types.mts'
 import { reportPush, type ReportPush } from './push-report.mts'
@@ -54,6 +55,7 @@ export type ReportData = {
   evidence?: EvidenceReport // absent when no evidence source is configured
   approvalCheck?: ApprovalCheck // absent unless a review that would approve got a second check
   coverage?: CoverageReport // absent in a report written before the coverage pass, and for a skipped review
+  followUps?: FollowUpReport // absent in a report written before follow-up rounds, and for a light or skipped review
   stack?: ReportStack // absent for a pull request that is not in a stack
   push?: ReportPush // absent for a first review, or when the head did not move
   carried?: CarriedFile // absent when git found no commit already elsewhere and the base is fine
@@ -88,6 +90,7 @@ export type ReportInput = {
   evidence?: EvidenceReport | undefined
   approvalCheck?: ApprovalCheck | undefined
   coverage?: CoverageReport | undefined
+  followUps?: FollowUpReport | undefined
   stack?: StackFile | undefined
   push?: PushFile | undefined
   carried?: CarriedFile | undefined
@@ -132,6 +135,7 @@ export function buildReport(input: ReportInput): ReportData {
     ...(input.evidence === undefined ? {} : { evidence: input.evidence }),
     ...(input.approvalCheck === undefined ? {} : { approvalCheck: input.approvalCheck }),
     ...(input.coverage === undefined ? {} : { coverage: input.coverage }),
+    ...(input.followUps === undefined ? {} : { followUps: input.followUps }),
     ...(stack === undefined ? {} : { stack }),
     ...(input.push === undefined ? {} : { push: reportPush(input.push) }),
     ...(input.carried === undefined ? {} : { carried: input.carried }),
@@ -178,12 +182,14 @@ export function costBreakdown(data: ReportData) {
   const verifier = spent(data.verifier?.usage ?? null)
   const evidence = evidenceUsages(data.evidence).reduce((sum, usage) => sum + spent(usage), 0)
   const approvalCheck = spent(data.approvalCheck?.usage ?? null)
+  const followUps = spent(data.followUps?.usage ?? null)
   return {
     selection,
     pillars,
     verifier,
     evidence,
     approvalCheck,
-    total: selection + pillars + verifier + evidence + approvalCheck,
+    followUps,
+    total: selection + pillars + verifier + evidence + approvalCheck + followUps,
   }
 }

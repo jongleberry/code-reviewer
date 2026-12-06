@@ -80,12 +80,16 @@ export function unopenedSource(
   },
 ): ReviewedFile[] {
   const opened = new Set(reads.flatMap((entry) => entry.opened))
+  // `git log --name-only` quotes a name with a non-ASCII byte: "src/caf\303\251.py", quotes included.
+  const carried = new Set(
+    options.carried.map((name) => unquoteGitPath(name.replace(/^"(.*)"$/u, '$1'))),
+  )
   return files
     .filter(
       (file) =>
         isSourcePath(file.path, options.generatedPaths) &&
         !opened.has(file.path) &&
-        !options.carried.includes(file.path) &&
+        !carried.has(file.path) &&
         options.exists(file.path),
     )
     .toSorted((a, b) => b.lines - a.lines || a.path.localeCompare(b.path))
