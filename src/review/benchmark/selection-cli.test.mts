@@ -80,7 +80,7 @@ function harness(answer: (id: string, attempt: number) => SkillChoice) {
     },
     skills: (installs) =>
       installs.map((install) => ({ name: `${install.name}:one`, description: '' })),
-    targets: () => [],
+    targets: async () => [],
     select: async (input) => {
       selected.push(input)
       const id = input.title.replace('Title of ', '')
@@ -286,16 +286,27 @@ describe('runReviewSelectionBenchCli', () => {
     const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness((id) =>
       id === 't1'
-        ? choice([], { targets: ['unneeded-concurrency-guard'] })
+        ? choice([], {
+            targets: ['unneeded-concurrency-guard', 'ratchet-code:lint-rule-authoring:a'],
+          })
         : choice([], { targets: [] }),
     )
-    h.deps.targets = () => [
+    h.deps.targets = async () => [
       { name: 'unneeded-concurrency-guard', when: 'Adds a lock.', point: 'Body never sent.' },
+      {
+        name: 'ratchet-code:lint-rule-authoring:a',
+        when: 'Changes a rule.',
+        point: 'Never sent.',
+        source: 'ratchet-code:lint-rule-authoring (a.md)',
+      },
     ]
     h.store.set(
       'target-cases.json',
       JSON.stringify([
-        { ...caseJson('t1'), expectedTargets: ['unneeded-concurrency-guard'] },
+        {
+          ...caseJson('t1'),
+          expectedTargets: ['unneeded-concurrency-guard', 'ratchet-code:lint-rule-authoring:a'],
+        },
         { ...caseJson('t2'), unwantedTargets: ['unneeded-concurrency-guard'] },
       ]),
     )
@@ -306,7 +317,10 @@ describe('runReviewSelectionBenchCli', () => {
       ),
     ).resolves.toBe(0)
     expect(h.selected[0]).toMatchObject({
-      targets: [{ name: 'unneeded-concurrency-guard', when: 'Adds a lock.' }],
+      targets: [
+        { name: 'unneeded-concurrency-guard', when: 'Adds a lock.' },
+        { name: 'ratchet-code:lint-rule-authoring:a', when: 'Changes a rule.' },
+      ],
     })
     expect(JSON.stringify(h.selected[0])).not.toContain('Body never sent.')
     const line = JSON.parse(String(out.mock.calls[0]?.[0])) as { targets: unknown }

@@ -633,7 +633,11 @@
       }
     ],
     "expectedTargets": ["unneeded-concurrency-guard"],
-    "unwantedTargets": ["clean-code-newly-reports", "peers-stand-down", "untraced-name-passes"]
+    "unwantedTargets": [
+      "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
+      "peers-stand-down",
+      "ratchet-code:lint-rule-authoring:untraced-name-passes"
+    ]
   },
   {
     "id": "vouchington-6254",
@@ -646,10 +650,10 @@
     "reason": "Merged PR removing redundant account cleanup prelocks because the cleanup job is already serialised by ordering key 'data_retention:cleanup' with concurrency 1.",
     "expected": [],
     "unwantedTargets": [
-      "clean-code-newly-reports",
+      "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
       "peers-stand-down",
       "unneeded-concurrency-guard",
-      "untraced-name-passes"
+      "ratchet-code:lint-rule-authoring:untraced-name-passes"
     ],
     "focus": [
       {
@@ -708,7 +712,11 @@
         "reason": "Without the ref-keyed group two runs on main overlap; nothing else serialises them."
       }
     ],
-    "unwantedTargets": ["clean-code-newly-reports", "peers-stand-down", "untraced-name-passes"]
+    "unwantedTargets": [
+      "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
+      "peers-stand-down",
+      "ratchet-code:lint-rule-authoring:untraced-name-passes"
+    ]
   },
   {
     "id": "no-mistakes-3963",
@@ -730,15 +738,18 @@
       }
     ],
     "expectedSkills": ["ratchet-code:lint-rule-authoring"],
-    "expectedTargets": ["clean-code-newly-reports", "untraced-name-passes"],
+    "expectedTargets": [
+      "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
+      "ratchet-code:lint-rule-authoring:untraced-name-passes"
+    ],
     "focus": [
       {
-        "target": "untraced-name-passes",
+        "target": "ratchet-code:lint-rule-authoring:untraced-name-passes",
         "expectedStatus": "does_not_hold",
         "reason": "A spec that gets its test binding from a local wrapper module is treated as clean: the rule reports nothing and does not say the binding was unresolved."
       },
       {
-        "target": "clean-code-newly-reports",
+        "target": "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
         "expectedStatus": "holds",
         "reason": "The only existing rule whose reports change is the scroll-pagination rule, and its new sentinel reports run only when `sentinelLocatorNames` or `sentinelTestIds` is set; both default to empty and the description names them as opt-in."
       }
@@ -756,10 +767,10 @@
     "focusOnly": true,
     "reason": "A later head of the same pull request, focus-only. The rule now follows wrapped bindings and reports most it cannot resolve, but a receiver built by calling an imported factory with no traceable argument is still dropped with no finding and no incomplete entry (read in ast/playwright_bindings.rs; reported to the author, not yet confirmed by them). Marked negative only because no pillar finding is recorded; do not use it as a pillar negative. The body is the description edit of 2026-11-24T15:23:01Z, the one in effect when this head was pushed.",
     "expected": [],
-    "expectedTargets": ["untraced-name-passes"],
+    "expectedTargets": ["ratchet-code:lint-rule-authoring:untraced-name-passes"],
     "focus": [
       {
-        "target": "untraced-name-passes",
+        "target": "ratchet-code:lint-rule-authoring:untraced-name-passes",
         "expectedStatus": "does_not_hold",
         "reason": "`const t = createTest()` with `createTest` imported: the origin lookup returns nothing and the call is dropped silently."
       }
@@ -787,8 +798,11 @@
     "focusRefs": {
       "3963": "236cad49c02de57e3204c492ddf94e3b659951f2"
     },
-    "expectedTargets": ["untraced-name-passes"],
-    "unwantedTargets": ["clean-code-newly-reports", "peers-stand-down"]
+    "expectedTargets": ["ratchet-code:lint-rule-authoring:untraced-name-passes"],
+    "unwantedTargets": [
+      "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
+      "peers-stand-down"
+    ]
   },
   {
     "id": "no-mistakes-4027",
@@ -836,12 +850,12 @@
     "expected": [],
     "focus": [
       {
-        "target": "clean-code-newly-reports",
+        "target": "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
         "expectedStatus": "does_not_hold",
         "reason": "Producers that were unresolved on the base now resolve to a static queue name and report as unmatched when the check sees no worker; the description does not say existing code can newly report."
       }
     ],
-    "expectedTargets": ["clean-code-newly-reports"],
+    "expectedTargets": ["ratchet-code:lint-rule-authoring:clean-code-newly-reports"],
     "unwantedTargets": ["peers-stand-down"]
   },
   {
@@ -858,12 +872,12 @@
     "expected": [],
     "focus": [
       {
-        "target": "clean-code-newly-reports",
+        "target": "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
         "expectedStatus": "does_not_hold",
         "reason": "On the base any nonempty write made an array count as set everywhere; the head merges branch and loop states, so an array filled only inside an `if`, a loop or a called function newly reports. The description says the rule accounts for later writes and alternate paths and shows one finding removed; it never says code clean on the base can newly report."
       }
     ],
-    "expectedTargets": ["clean-code-newly-reports"]
+    "expectedTargets": ["ratchet-code:lint-rule-authoring:clean-code-newly-reports"]
   },
   {
     "id": "harness-plugins-103-18656f8",
@@ -921,13 +935,13 @@
     "expected": [],
     "focus": [
       {
-        "target": "clean-code-newly-reports",
+        "target": "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
         "expectedStatus": "does_not_hold",
         "reason": "The description says the head differs from the base only by the guard cases and one named branch case, but any array written in a loop body or by a called function loses its non-empty fact, so a non-empty array appended to in a loop newly reports.",
         "basisPattern": "append\\w*[^.]{0,80}\\bloop\\b(?!-)|\\bloop\\b(?!-)[^.]{0,80}append|\\bcall(ed|s)?\\b[^.]{0,80}function|function call"
       }
     ],
-    "expectedTargets": ["clean-code-newly-reports"]
+    "expectedTargets": ["ratchet-code:lint-rule-authoring:clean-code-newly-reports"]
   },
   {
     "id": "no-mistakes-3973-0f1513f",
@@ -943,13 +957,13 @@
     "expected": [],
     "focus": [
       {
-        "target": "clean-code-newly-reports",
+        "target": "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
         "expectedStatus": "does_not_hold",
         "reason": "Producers and workers in configured test scope are removed before matching, so a production producer whose only worker is in a test file newly reports as unmatched; the description says new unmatched findings appear only when an imported name newly resolves.",
         "basisPattern": "test[- ]scope|test file|configured test"
       }
     ],
-    "expectedTargets": ["clean-code-newly-reports"]
+    "expectedTargets": ["ratchet-code:lint-rule-authoring:clean-code-newly-reports"]
   },
   {
     "id": "no-mistakes-3963-eedd0e5",
@@ -1579,10 +1593,10 @@
     "title": "Match static language HTTP clients to route files",
     "baseSha": "5d3f948849da490eeeb59acce136873937b0bb7c",
     "headSha": "f9a95988638a91121ac347bbb86339e9b3fb12b4",
-    "expectedTargets": ["matcher-input-can-occur"],
+    "expectedTargets": ["ratchet-code:lint-rule-authoring:matcher-input-can-occur"],
     "focus": [
       {
-        "target": "matcher-input-can-occur",
+        "target": "ratchet-code:lint-rule-authoring:matcher-input-can-occur",
         "expectedStatus": "does_not_hold",
         "reason": "The new matchers accept module-level client calls, but the filter keeps only relative path literals, which those calls reject at runtime; the fixtures use the same unrunnable shape."
       }

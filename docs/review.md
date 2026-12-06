@@ -389,11 +389,16 @@ old, broken shape next to the fix (same directory, imports and importers). An in
 finding when the title or description says the fix covers that shape or class, and an FYI marked pre-existing
 otherwise.
 
-Three more targets apply to a change of one kind each: `matcher-input-can-occur` (a new detector or matcher: each pattern
-it accepts still matches an input that can occur in running code once its own filter has run), `gate-scope-has-data` (a
-new or widened check over a set of files: each kind of file the include pattern admits has the data the check needs, or is
-excluded or handled) and `restriction-dropped-in-one-pass` (a rule skipped or shadowed in one path: the pass that still
-enforces does not become more permissive without it).
+Two more built-in targets apply to a change of one kind each: `gate-scope-has-data` (a new or widened check over a set of
+files: each kind of file the include pattern admits has the data the check needs, or is excluded or handled) and
+`restriction-dropped-in-one-pass` (a rule skipped or shadowed in one path: the pass that still enforces does not become
+more permissive without it).
+
+The four checks for a change to a lint rule, detector or analyzer (`untraced-name-passes`, `undecided-input-passes`,
+`clean-code-newly-reports` and `matcher-input-can-occur`) are declared by the `ratchet-code:lint-rule-authoring` skill and
+named `ratchet-code:lint-rule-authoring:<name>`. They are not built in: with `ratchet-code` out of `rulePlugins`, or an
+installed version that predates them, they are not offered. The bare names are no longer known, so `targets.disabled` names
+them by the identifier, and a benchmark case names them by it in `expectedTargets`, `unwantedTargets` and `target`.
 
 ## Findings: premise and prevention
 

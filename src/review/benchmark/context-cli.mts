@@ -1,3 +1,4 @@
+import { benchTargets } from './bench-targets.mts'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -66,8 +67,9 @@ export async function runReviewContextBenchCli(
     throw new Error('bench-context needs --out and --cases or --history.')
   const ids = new Set(values.case ?? [])
   const wanted = (item: { id: string }) => ids.size === 0 || ids.has(item.id)
+  const known = await benchTargets(deps)
   const cases = caseFiles
-    .flatMap((file) => parseEvalCases(read(deps, file), dirname(file)))
+    .flatMap((file) => parseEvalCases(read(deps, file), dirname(file), known))
     .filter((item) => item.expectedSkills !== undefined && wanted(item))
   const histories: HistoryCase[] = historyFiles
     .flatMap((file) => parseHistoryCases(read(deps, file)))

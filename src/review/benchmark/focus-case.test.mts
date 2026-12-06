@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { MAX_FOCUS_POINTS } from '../focus.mts'
 import { parseEvalCases } from './cases.mts'
 import { parseFocusCase, parseFocusRefs } from './focus-case.mts'
+import { offeredTargets } from './lint-rule-checks-fake.mts'
 
 const validPoint = (overrides: Record<string, unknown> = {}) => ({
   point: 'No added file exceeds 200 lines.',
@@ -117,11 +118,22 @@ describe('parseFocusCase', () => {
     ).toThrow('target must be a non-empty string')
   })
 
+  it('looks a target up among the built-in checks when none are passed, and not among plugin checks', () => {
+    const point = (target: string) => [{ target, expectedStatus: 'holds', reason: 'r' }]
+    expect(parseFocusCase(point('unneeded-concurrency-guard'), 'cases[0]').focus?.[0]?.target).toBe(
+      'unneeded-concurrency-guard',
+    )
+    expect(() =>
+      parseFocusCase(point('ratchet-code:lint-rule-authoring:untraced-name-passes'), 'cases[0]'),
+    ).toThrow('unknown target "ratchet-code:lint-rule-authoring:untraced-name-passes"')
+  })
+
   it('parses the synthetic focus cases and vouchington-6282 target focus case', () => {
     const synthUrl = new URL('../../../benchmarks/review/synthetic.json', import.meta.url)
     const synth = parseEvalCases(
       JSON.parse(readFileSync(synthUrl, 'utf8')) as unknown,
       'benchmarks',
+      offeredTargets(),
     )
     const focusCases = synth.filter((item) => item.focus !== undefined)
     expect(focusCases.map((item) => item.id)).toEqual([
@@ -139,7 +151,11 @@ describe('parseFocusCase', () => {
     expect(focusCases[1]?.focus?.[0]?.expectNoFindings).toBe(true)
 
     const realUrl = new URL('../../../benchmarks/review/cases.json', import.meta.url)
-    const real = parseEvalCases(JSON.parse(readFileSync(realUrl, 'utf8')) as unknown, 'benchmarks')
+    const real = parseEvalCases(
+      JSON.parse(readFileSync(realUrl, 'utf8')) as unknown,
+      'benchmarks',
+      offeredTargets(),
+    )
     const guard = real.find((item) => item.id === 'vouchington-6282')
     expect(guard?.focus).toEqual([
       {

@@ -164,7 +164,7 @@ export async function runReviewVerifierBenchCli(
   if (!scoreOnly) assertVerifierHarness(values, values['no-rules'] !== true)
   if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
-  const cases = loadCheckedCases(casesPath, ids, scoreOnly ? undefined : findingsFrom, deps)
+  const cases = await loadCheckedCases(casesPath, ids, scoreOnly ? undefined : findingsFrom, deps)
   const options: Options = {
     findingsFrom,
     out,
@@ -182,12 +182,8 @@ export async function runReviewVerifierBenchCli(
   }
   let ran: string[] | undefined
   if (!scoreOnly) {
-    await judgeAll(
-      cases,
-      BENCH_PILLARS,
-      { out: findingsFrom, model: options.judge, jobs: options.jobs },
-      deps,
-    )
+    const judge = { out: findingsFrom, model: options.judge, jobs: options.jobs }
+    await judgeAll(cases, BENCH_PILLARS, judge, deps)
     ran = await runAll(cases, options, deps)
     await gradeAll(cases, options, deps)
   }

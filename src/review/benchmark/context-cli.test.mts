@@ -103,14 +103,14 @@ describe('runReviewContextBenchCli', () => {
     expect(out).toHaveBeenCalledWith(expect.stringContaining('# Context bench'))
   })
 
-  it('runs history cases alone without listing plugins, and filters by --case', async () => {
+  it('runs history cases alone without reading any rule skill, and filters by --case', async () => {
     quiet()
     const { deps, exec, written } = harness()
     await runReviewContextBenchCli(
       ['--history', 'history.json', '--out', 'o', '--case', 'nope'],
       deps,
     )
-    expect(exec).not.toHaveBeenCalled()
+    expect(exec).toHaveBeenCalledTimes(1)
     expect(JSON.parse(written.get(join('o', 'summary.json')) as string).history).toEqual([])
   })
 

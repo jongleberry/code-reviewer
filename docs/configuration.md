@@ -397,7 +397,9 @@ Targeted checks (see [Targeted checks](review.md#targeted-checks)) are all enabl
 default. `disabled` lists the checks to skip, or `"all"` to switch every check off. A built-in check is named by its bare
 name; a check that a rule skill declares (see
 [Declaring a check in a skill](review.md#declaring-a-check-in-a-skill)) is named `<plugin>:<skill>:<name>`, and a bare name
-never switches off a plugin check:
+never switches off a plugin check. The four lint-rule checks (`untraced-name-passes`, `undecided-input-passes`,
+`clean-code-newly-reports` and `matcher-input-can-occur`) are no longer built in: a config that names one by its bare name
+has an unknown name, which stops the command, so name it `ratchet-code:lint-rule-authoring:<name>`:
 
 ```yaml
 targets:
