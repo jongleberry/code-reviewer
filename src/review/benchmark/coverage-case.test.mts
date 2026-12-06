@@ -158,15 +158,31 @@ describe('runCoverageGroups', () => {
     expect(result.usage.turns).toBe(6)
   })
 
-  it('fails the case when a group fails, after every group has settled', async () => {
-    let finished = 0
-    const run = runCoverageGroups('PROMPT', [reviewed(1), reviewed(2)], async (text) => {
-      if (text.includes('f1.mts')) throw new Error('group failed')
+  it('runs the groups one after another, so --jobs holds', async () => {
+    let running = 0
+    let most = 0
+    await runCoverageGroups('PROMPT', [reviewed(1), reviewed(2), reviewed(3)], async () => {
+      running += 1
+      most = Math.max(most, running)
       await Promise.resolve()
-      finished += 1
+      running -= 1
       return output('ok', 1)
     })
+    expect(most).toBe(1)
+  })
+
+  it('fails the case at the first group that fails, and starts no later group', async () => {
+    const seen: string[] = []
+    const run = runCoverageGroups(
+      'PROMPT',
+      [reviewed(1), reviewed(2), reviewed(3)],
+      async (text) => {
+        seen.push(text)
+        if (seen.length === 2) throw new Error('group failed')
+        return output('ok', 1)
+      },
+    )
     await expect(run).rejects.toThrow('group failed')
-    expect(finished).toBe(1)
+    expect(seen).toHaveLength(2)
   })
 })

@@ -67,8 +67,8 @@ export const coverageGroups = (files: readonly ReviewedFile[]): ReviewedFile[][]
 /**
  * Runs the coverage call for each group, the way the live step runs a subagent per group, and
  * merges the answers into the case's one result: findings in group order, the union of skills,
- * reads and searches, cost and turns summed. A group that fails fails the case once every group
- * has settled.
+ * reads and searches, cost and turns summed. The groups run one after another, as `--jobs` counts a
+ * case as one run, and a group that fails fails the case at once.
  */
 export async function runCoverageGroups<Output extends PillarOutput>(
   prompt: string,
@@ -78,13 +78,9 @@ export async function runCoverageGroups<Output extends PillarOutput>(
   // One group is one call whose answer is kept whole, as before a list could be split.
   if (groups.length === 1)
     return run(coveragePillarText(prompt, groups[0] as readonly ReviewedFile[]))
-  const settled = await Promise.allSettled(
-    groups.map((group) => run(coveragePillarText(prompt, group))),
-  )
-  const outputs = settled.map((entry) => {
-    if (entry.status === 'rejected') throw entry.reason
-    return entry.value
-  })
+  // One after another, so a case holds one `--jobs` slot and runs one model call at a time.
+  const outputs: Output[] = []
+  for (const group of groups) outputs.push(await run(coveragePillarText(prompt, group)))
   const union = (key: 'skills' | 'reads' | 'searches') => [
     ...new Set(outputs.flatMap((output) => output[key])),
   ]

@@ -284,10 +284,10 @@ expects `"pillar": "coverage"` and must declare `coverageFiles`, and a case that
 `correctness` finding (the comparison arm is graded on the coverage expectation); `expectedReads` names the file a good run opens, and
 `bench-verifier` reads a planted finding from `planted-findings/raw/coverage/<case id>.json`. A case lists at most 36 files, the live
 ceiling of 6 subagents of 6 files each. A list of at most 6 is one call. A longer list is split by the live `splitForCoverage`
-(balanced by changed lines, as many groups as the files need), one coverage call per group, and the findings, reads,
+(balanced by changed lines, as many groups as the files need), one coverage call per group (one after another, so `--jobs` still counts a case as one run; a split case takes about as long as its groups added up, where the live step runs them at once), and the findings, reads,
 searches and skills are merged into the case's one result with cost and turns summed, so scoring, the judge and
 `expectedReads` treat it as one run; a longer list is a usage error naming the case, and `--rounds` does not apply to a case that
-splits. A mined case's `coverageFiles` are the files a live step was handed, in the order it got them; the finding may be anchored
+splits (more than 6 files; it is refused before any snapshot is fetched). A mined case's `coverageFiles` are the files a live step was handed, in the order it got them; the finding may be anchored
 on a sibling file, which the judge accepts because it matches the defect and not the file. The step reads the patch its files block names, so a read of a file's patch counts as
 opening it for `expectedReads` (the run saves `patches`); other pillars are graded on the file itself.
 

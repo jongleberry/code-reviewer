@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 
 import { describeStepFailure } from '../../harness/runner.mts'
-import { COVERAGE_MAX_TURNS, COVERAGE_PILLAR } from '../coverage.mts'
+import { COVERAGE_MAX_TURNS, COVERAGE_PILLAR, FILES_PER_SUBAGENT } from '../coverage.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { caseSelector } from './case-selection.mts'
 import type { EvalCase } from './cases.mts'
@@ -28,6 +28,15 @@ export async function runAll(
 ): Promise<void> {
   const rawPath = (pillar: Pillar, id: string) => join(options.out, 'raw', pillar, `${id}.json`)
   if (options.scoreOnly) return
+  // A configuration problem stops the run before any snapshot is fetched.
+  if (options.rounds !== undefined && pillars.includes(COVERAGE_PILLAR))
+    for (const item of cases) {
+      const count = item.coverageFiles?.length ?? 0
+      if (count > FILES_PER_SUBAGENT)
+        throw new Error(
+          `${item.id}: coverageFiles lists ${count} files, which split into ${Math.ceil(count / FILES_PER_SUBAGENT)} coverage runs, so --rounds does not apply to it.`,
+        )
+    }
   const { labels: plugins, settings } = await benchPlugins(
     deps.exec,
     deps.cwd(),
@@ -60,16 +69,11 @@ export async function runAll(
       ),
     )
     // The coverage step is handed the files the case names; a path the diff lacks stops the run here.
-    if (pillars.includes(COVERAGE_PILLAR) && item.coverageFiles !== undefined) {
-      const groups = coverageGroups(
-        coverageFilesFor(item, (snapshots.get(item.id) as Snapshot).diff),
+    if (pillars.includes(COVERAGE_PILLAR) && item.coverageFiles !== undefined)
+      covering.set(
+        item.id,
+        coverageGroups(coverageFilesFor(item, (snapshots.get(item.id) as Snapshot).diff)),
       )
-      if (options.rounds !== undefined && groups.length > 1)
-        throw new Error(
-          `${item.id}: coverageFiles split into ${groups.length} coverage runs, so --rounds does not apply to it.`,
-        )
-      covering.set(item.id, groups)
-    }
   }
   for (const item of items) {
     const snapshot = snapshots.get(item.id) as Snapshot
