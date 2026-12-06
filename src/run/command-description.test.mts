@@ -55,6 +55,14 @@ describe('runCommand on a reviewed head whose description may have changed', () 
     const { code } = await run(fake)
     expect(code).toBe(0)
     expect(vi.mocked(reviewCommand)).toHaveBeenCalled()
+    // Its own run directory, so the earlier review's evidence is not wiped.
+    expect(vi.mocked(reviewCommand).mock.calls[0]?.[0].out).toMatch(/-ddddddddd$/u)
+  })
+
+  it('keeps the usual run directory for a head not reviewed before under another description', async () => {
+    const fake = setup([marker('Approve')])
+    await run(fake, { ...PULL, force: true })
+    expect(vi.mocked(reviewCommand).mock.calls[0]?.[0].out).toMatch(/-aaaaaaaaaaaa$/u)
   })
 
   it('reviews it again with --force whatever the description', async () => {

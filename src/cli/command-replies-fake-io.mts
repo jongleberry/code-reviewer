@@ -7,7 +7,7 @@ import { vi } from 'vitest'
 import type { PrConversation, PrReview, ThreadComment } from '../review/context-query.mts'
 import { reviewMarker } from '../review/render.mts'
 import { HEAD, APP, fakeDeps } from '../run/fake-deps.mts'
-import { runDirFor } from '../run/stage.mts'
+import { runDirFor } from '../run/run-dir.mts'
 import { repliesCommand } from './command-replies.mts'
 import { approveReplies, type ApprovalRun } from './command-replies-approve.mts'
 

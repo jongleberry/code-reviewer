@@ -196,6 +196,13 @@ describe('buildReviewContext on a follow-up', () => {
     expect(unknown).not.toHaveProperty('previous')
   })
 
+  it('hands a follow-up on the same head the posted review of that head', async () => {
+    const base = followUp(async () => '', state(row(stateRun)))
+    const prepared = { baseSha: 'b', headSha: OLD, plan: { sinceSha: OLD } }
+    const built = await buildReviewContext({ ...base, prepared })
+    expect(built.previous).toMatchObject({ sha: OLD, posted: true })
+  })
+
   it('reads nothing on a first review, however many earlier ones the tracker holds', async () => {
     const calls: string[][] = []
     const exec: Exec = async (_command, args) => {

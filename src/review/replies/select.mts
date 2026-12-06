@@ -2,7 +2,7 @@ import { buildFollowUpContext, type PriorFinding } from '../context.mts'
 import type { PrConversation } from '../context-query.mts'
 import type { Severity } from '../finding.mts'
 import { latestInstance } from '../last-review.mts'
-import { MARKER_RE } from '../markers.mts'
+import { DESCRIPTION_MARKER_RE, MARKER_RE } from '../markers.mts'
 import type { Question } from '../question.mts'
 import { VERDICTS, type Verdict } from '../render.mts'
 import { APPROVAL_CHECK } from '../skipped.mts'
@@ -63,6 +63,8 @@ export type ReplyPlan = {
   questions: Question[]
   /** The newest review lists the approval check as skipped, which keeps its verdict a Comment. */
   approvalSkipped: boolean
+  /** The description hash the reviewed review recorded; a reply never reads the description, so its verdict keeps this one. */
+  descriptionHash?: string | undefined
   standing: StandingFinding[]
   candidates: ReplyCandidate[]
   /** Threads with new replies that were not judged, each with why. */
@@ -173,6 +175,9 @@ export function planReplies(
     effort: String(context.effort),
     posted,
     questions: context.priorQuestions,
+    descriptionHash: DESCRIPTION_MARKER_RE.exec(
+      instance.map((review) => review.body).join('\n'),
+    )?.[1],
     approvalSkipped: instance.some((review) => review.body.includes(`**${APPROVAL_CHECK}**`)),
     standing,
     candidates,

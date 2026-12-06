@@ -36,6 +36,16 @@ const judged = (
 ): Judgment => ({ thread, outcome, severity, why: 'Because.' })
 
 describe('reply markers', () => {
+  it('keeps the description hash of the review it answers, so a later edit still counts', () => {
+    const hash = 'b'.repeat(64)
+    const base = plan({ descriptionHash: hash })
+    expect(replyReviewInput(base, reassess(base, []), []).descriptionHash).toBe(hash)
+    expect(replyReviewInput(plan(), reassess(plan(), []), [])).not.toHaveProperty(
+      'descriptionHash',
+      hash,
+    )
+  })
+
   it('round-trips a state and a severity', () => {
     expect(parseReplyMarker(`text\n\n${replyMarker('downgraded', 'medium')}`)).toEqual({
       state: 'downgraded',

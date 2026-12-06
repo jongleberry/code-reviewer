@@ -12,6 +12,7 @@ import { parkFailed } from './park.mts'
 import { release, postText, worthALook, writeExplain } from './finish.mts'
 import { decide, recordHeld } from './decide.mts'
 import { resetRunDir } from './released.mts'
+import { runDirFor } from './run-dir.mts'
 import { RUN_EXIT, runLine, type RunLine } from './output.mts'
 import { requestedPoints } from './request-focus.mts'
 import type { Preflight, RunFlags } from './preflight.mts'
@@ -41,10 +42,6 @@ const MAY_HAVE_POSTED = /may have posted|is not on the pull request/u
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** Where a run keeps its files: the state directory outlives the temporary tree and a reboot. */
-export function runDirFor(deps: ReviewDeps, repo: string, pr: number, headSha: string): string {
-  return join(deps.tracker().dir, 'runs', repo.toLowerCase(), `${pr}-${headSha.slice(0, 12)}`)
-}
 /** The review exists and the claim is held: decide, then post or hold. Any failure releases the claim. */
 export async function finish(
   stage: Stage,
@@ -142,7 +139,7 @@ export async function finish(
 export async function reviewStage(stage: Stage): Promise<RunLine> {
   const { deps, flags, pre, tree, signal } = stage
   const { pull } = flags
-  const out = runDirFor(deps, pull.repo, pull.pr, pre.headSha)
+  const out = runDirFor(deps, pull.repo, pull.pr, pre.headSha, pre.description)
   resetRunDir(out)
   const { names, labels } = pre
   const { focus, problems: requestProblems } = await requestedPoints(deps, pull, pre, flags.focus)

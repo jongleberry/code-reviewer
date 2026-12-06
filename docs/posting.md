@@ -62,7 +62,7 @@ retried after transient failures`.
 The first part of a review also carries a hidden `<!-- final-review-description <sha256> -->` marker: a
 hash of the pull request title and description the review read. A request for a head whose newest trusted
 review has this marker with a different hash is reviewed again; a review without it counts as
-unchanged. Editing the description alone requests nothing.
+unchanged. A reply-only re-assessment keeps the hash of the review it answers. Editing the description alone requests nothing.
 
 Every review that `review` produces gets its own `reviewId` (a random UUID, made once and saved in
 `review.json`), and every posted part carries it as a hidden `<!-- final-review-id ... -->` marker

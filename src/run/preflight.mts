@@ -127,7 +127,14 @@ function stoppedAtCeiling(deps: ReviewDeps, pull: PullTarget, headSha: string): 
 
 export type Preflight =
   | { noop: string; headSha: string }
-  | { noop?: undefined; headSha: string; names: LabelNames; labels: string[] }
+  | {
+      noop?: undefined
+      headSha: string
+      names: LabelNames
+      labels: string[]
+      /** Set when the head was reviewed under another description: the hash of the one now, which names the run directory so the earlier review's stays. */
+      description?: string
+    }
 
 /**
  * Reads only: whether another session already holds the pull request or a review already covers
@@ -147,7 +154,8 @@ export async function preflight(
     deps.createLabelIo(pull).labels(),
   ])
   const { headSha } = status
-  if (force) return { headSha, names, labels }
+  const changed = status.descriptionChanged ? { description: status.description } : {}
+  if (force) return { headSha, names, labels, ...changed }
   // A head already reviewed whose description changed since is requested again: it is reviewed.
   if (status.current && !status.descriptionChanged) {
     // A re-request on a head already reviewed is answered by restoring what the review left:
@@ -184,5 +192,5 @@ export async function preflight(
     const hold = await holdStatus(deps.createLabelIo(pull), names, headSha)
     if (!hold.stale) return { headSha, noop: hold.reason }
   }
-  return { headSha, names, labels }
+  return { headSha, names, labels, ...changed }
 }

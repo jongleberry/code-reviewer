@@ -109,6 +109,7 @@ export async function buildReviewContext(
           baseSha: prepared.baseSha,
           headSha: prepared.headSha,
           skills,
+          ...(prepared.plan?.sinceSha === prepared.headSha ? { sameHead: true as const } : {}),
           ...(prepared.plan?.sinceRewritten === true && typeof prepared.plan.sinceSha === 'string'
             ? { rewrittenFrom: prepared.plan.sinceSha }
             : {}),

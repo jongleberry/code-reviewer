@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { withEffectiveBase } from './context-base.mts'
+import { withEffectiveBase, withReviewedBase } from './context-base.mts'
 import { renderFollowUpContext } from './context-render.mts'
 import { buildFollowUpContext } from './context.mts'
 import { planAuthor } from './author-commits.mts'
@@ -68,7 +68,10 @@ export async function prepareReview(
   ]).catch((error: unknown) => rethrowAfterHeadCheck(io, options.tree, error))
   const paths = files.map((file) => file.path)
   if (options.tree !== undefined) await checkTreeHead(io, options.tree, headSha)
-  const context = withEffectiveBase(buildFollowUpContext(conversation, trusted), base, files)
+  const context = withReviewedBase(
+    withEffectiveBase(buildFollowUpContext(conversation, trusted), base, files),
+    options.reviewedBase,
+  )
   const values = options.values ?? DEFAULT_PLAN_VALUES
   const written = writeDiff(options.out, 'diff', patch, write)
   const linkedIssues = await prepareIssues(io, options.out, write, conversation)

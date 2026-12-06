@@ -252,12 +252,30 @@ describe('prepareReview after a description change', () => {
     return io
   }
 
+  const BASE = 'c'.repeat(40)
+
   it('writes an empty since-diff and plans a light follow-up, recording the hash it read', async () => {
-    const summary = await prepareReview(reviewedUnder(THEN), { out })
+    const summary = await prepareReview(reviewedUnder(THEN), {
+      out,
+      reviewedBase: () => BASE,
+    })
     expect(summary.descriptionHash).toBe(descriptionHash('T', 'new words'))
     expect(summary.plan).toMatchObject({ mode: 'light', sinceSha: HEAD })
     expect(summary.written).toContain('since/INDEX.md')
     expect(readFileSync(join(out, 'since.patch'), 'utf8')).toBe('')
+  })
+
+  it.each([
+    ['the earlier base is not the base now', () => 'e'.repeat(40)],
+    ['the earlier base is unknown', () => undefined],
+    ['no earlier base lookup exists', undefined],
+  ])('plans the normal review when %s, as after a retarget', async (_name, reviewedBase) => {
+    const summary = await prepareReview(reviewedUnder(THEN), {
+      out,
+      ...(reviewedBase === undefined ? {} : { reviewedBase }),
+    })
+    expect(summary.plan).toMatchObject({ mode: 'full', sinceSha: null })
+    expect(summary.written).not.toContain('since/INDEX.md')
   })
 
   it('writes no since-diff when the description is the one the review read', async () => {

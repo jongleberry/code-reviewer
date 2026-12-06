@@ -13,7 +13,7 @@ a session that dispatches it without watching. It:
    the head, another session holds it, or an unposted review of this head waits in a run
    directory. `--force` skips these checks. A head whose newest review recorded a title and
    description hash that no longer matches (see [posting](posting.md#read-back)) is not covered:
-   the request is reviewed, as a light follow-up with an empty diff since the reviewed head.
+   the request is reviewed, as a light follow-up with an empty diff since the reviewed head, in its own run directory so the earlier review's evidence stays. It is light only while the base is the one the earlier review used (a retarget, or an unknown base, gets the normal plan).
 3. Checks the head out in a temporary git worktree under the OS temp directory, from the local
    clone in `--clones` or `CODE_REVIEWER_CLONE_ROOT` after fetching the head. Without a local
    clone it makes a blobless clone there instead. The tree is removed on success, on failure and

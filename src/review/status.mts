@@ -10,6 +10,8 @@ export type ReviewStatus = {
   current: boolean
   /** The newest review covers the head but recorded a description hash that is no longer the description's. A requested review of the head is then not answered with the old one. */
   descriptionChanged: boolean
+  /** Hash of the title and description now. */
+  description: string
   labeled: boolean
   /** True only when the newest review approved the current head and the label is on. */
   approved: boolean
@@ -42,6 +44,7 @@ export async function reviewStatus(io: ReviewIo): Promise<ReviewStatus> {
     verdict,
     effort: latest?.match[3] ?? null,
     current,
+    description,
     descriptionChanged: current && descriptionChangedSince(latest?.body, description),
     labeled,
     approved: current && labeled && verdict === 'Approve',
