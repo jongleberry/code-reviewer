@@ -516,7 +516,8 @@ Flags are not carried into a follow-up review.
 `trade-off` is a pull request that accepts a deliberate, measurable cost for a benefit and says so
 in its description. When the diff shows such a trade-off and the description does not state it, the
 verifier asks the author one question to state it in the description instead of raising a flag, so
-the review is a Comment.
+the verdict is Comment. Whether that review posts is up to the hold rules: with `unclear-intent` on, it
+is held like any review with an open question.
 
 ## Answering other reviewers
 
