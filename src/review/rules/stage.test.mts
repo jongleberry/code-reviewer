@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -90,6 +90,9 @@ describe('stageRuleSources', () => {
   it('drops instruction files a reused output directory staged from an earlier base', async () => {
     await stageRuleSources(out, input())
     expect(existsSync(join(out, 'rules/repo/AGENTS.md'))).toBe(true)
+    mkdirSync(join(out, 'rules/mine'), { recursive: true })
+    writeFileSync(join(out, 'rules/notes.md'), 'keep')
+    writeFileSync(join(out, 'rules/mine/a.md'), 'keep')
     const result = await stageRuleSources(
       out,
       input({
@@ -100,6 +103,9 @@ describe('stageRuleSources', () => {
     expect(result.written).toEqual(['rules/INDEX.md'])
     expect(existsSync(join(out, 'rules/repo'))).toBe(false)
     expect(existsSync(join(out, 'rules/deps'))).toBe(false)
+    expect(existsSync(join(out, 'rules/repo/src/CLAUDE.md'))).toBe(false)
+    expect(read('rules/notes.md')).toBe('keep')
+    expect(read('rules/mine/a.md')).toBe('keep')
   })
 
   it('stages repo and dependency rules and writes the index', async () => {

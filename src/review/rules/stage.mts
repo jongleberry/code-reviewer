@@ -56,6 +56,9 @@ export const ruleSummary = ({ related, consumers, checks, missing }: StageResult
   missing,
 })
 
+/** Every top-level name under `rules/` that `stageRuleSources` writes. */
+const STAGED_NAMES = ['INDEX.md', 'repo', 'deps', 'consumers']
+
 type Dep = { name: string; heading: string; label: string; code: string; staged: Staged }
 type Item = StageInput['related'][number]
 
@@ -159,7 +162,9 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
   const hash = createHash('sha256')
   for (const path of written) hash.update(`${path}\0${files.get(path)}\0`)
   // A reused output directory must hold only this run's rules, not files an earlier base staged.
-  rmSync(join(out, 'rules'), { recursive: true, force: true })
+  // Remove only what the stager owns, as `clearPrepared` does; other files under `rules/` stay.
+  for (const name of STAGED_NAMES)
+    rmSync(join(out, 'rules', name), { recursive: true, force: true })
   for (const [path, text] of files) {
     mkdirSync(dirname(join(out, path)), { recursive: true })
     writeFileSync(join(out, path), text)
