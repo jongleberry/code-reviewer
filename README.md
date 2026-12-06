@@ -18,10 +18,9 @@ systems, not to be the only reviewer.
   comment carry the doubt, instead of holding it back to stay precise. A missed defect or a false
   finding is a signal to improve the guidance, not a reason to add a more complex verifier.
 - **It learns through guidance.** Improvements come from better skills, rules and targeted checks,
-  not a larger model: reviews and evals run on Sonnet, and an Opus judge grades the evals. Agent
-  learnings are planned, not built ([#347](https://github.com/jongleberry/code-reviewer/issues/347)).
-  A learning is ephemeral and holds no rules or principles. Once a rule and an eval can be defined
-  for it, it becomes a rule, and the reviewer recommends the new skill, rule or eval.
+  not a larger model. A learning is ephemeral and holds no rules or principles. Once a rule and an
+  eval can be defined for it, it becomes a rule, and the reviewer recommends the new skill, rule or
+  eval.
 
 ## Principles
 
