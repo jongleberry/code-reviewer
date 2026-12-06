@@ -231,6 +231,18 @@ describe('bench-verifier --follow-up-rounds', () => {
     expect(new Set(h.store.keys())).toEqual(before)
   })
 
+  it('scores saved results without reading follow-up.md, which only keys a resume', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness([caseJson('c1', { asks: true, outcome: 'dropped' })], [asking, dropped])
+    const args = [...h.args, '--follow-up-rounds', '1']
+    await runReviewVerifierBenchCli(args, h.deps)
+    const calls = h.calls.length
+    h.store.delete('refs/follow-up.md')
+    await runReviewVerifierBenchCli([...args, '--score-only'], h.deps)
+    expect(h.calls).toHaveLength(calls)
+    expect(h.store.get('o/summary.md')).toContain('Follow-up rounds offered: 1.')
+  })
+
   it('runs a saved result again when the follow-up prompt changed', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const check = { asks: true, paths: ['src/invalidate.mts'], outcome: 'dropped' }

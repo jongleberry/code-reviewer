@@ -22,7 +22,7 @@ export function followUpRounds(values: { 'follow-up-rounds'?: string; harness?: 
 
 /**
  * The text of `follow-up.md` when rounds are offered, read before any model call or file write so
- * a missing file stops the command naming it. Undefined at 0, and when scoring only (no `--prompts`).
+ * a missing file stops the command naming it. Undefined at 0, and when scoring only: `--score-only` makes no call, and the prompt text only keys a resume, which scoring never compares.
  */
 function readFollowUpPrompt(
   rounds: number,
@@ -52,12 +52,19 @@ export function followUpRun(
 
 /** The rounds limit and the text of `follow-up.md` it needs, both read before any work starts. */
 export function followUpOptions(
-  values: Parameters<typeof followUpRounds>[0] & { prompts?: string | undefined },
+  values: Parameters<typeof followUpRounds>[0] & {
+    prompts?: string | undefined
+    'score-only'?: boolean | undefined
+  },
   readFile: (path: string) => string,
 ): { followUpRounds: number; followUpPrompt: string | undefined } {
   const rounds = followUpRounds(values)
   return {
     followUpRounds: rounds,
-    followUpPrompt: readFollowUpPrompt(rounds, values.prompts, readFile),
+    followUpPrompt: readFollowUpPrompt(
+      rounds,
+      values['score-only'] === true ? undefined : values.prompts,
+      readFile,
+    ),
   }
 }
