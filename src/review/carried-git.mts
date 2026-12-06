@@ -3,6 +3,7 @@ import type { TreeGit } from './push-git.mts'
 export type RangeCommit = { sha: string; subject: string }
 
 const lines = (out: string) => out.split('\n').filter((line) => line !== '')
+const nul = (out: string) => out.split('\0').filter((name) => name !== '')
 
 export async function hasCommit(git: TreeGit, ref: string): Promise<boolean> {
   try {
@@ -69,21 +70,24 @@ export async function contentOnDefault(
   from: string,
   tip: string,
 ): Promise<boolean> {
-  const files = lines(await git('diff', '--name-only', '--no-renames', from, tip))
+  const files = nul(await git('diff', '-z', '--name-only', '--no-renames', from, tip))
   if (files.length === 0 || files.length > MAX_CONTENT_FILES) return false
+  // `-z` gives raw names (git quotes a name with a non-ASCII byte otherwise), and `:(literal)` keeps
+  // a name with glob characters from being read as a pattern.
   const differing = await git(
     'diff',
+    '-z',
     '--name-only',
     '--no-renames',
     defaultRef,
     tip,
     '--',
-    ...files,
+    ...files.map((file) => `:(literal)${file}`),
   )
-  return lines(differing).length === 0
+  return nul(differing).length === 0
 }
 
-/** The files each commit of `from..to` changes, by commit. */
+/** The files each commit of `from..to` changes, by commit, as raw paths (not git's quoted spelling). */
 export async function filesByCommit(
   git: TreeGit,
   from: string,
@@ -91,16 +95,22 @@ export async function filesByCommit(
 ): Promise<Map<string, string[]>> {
   const out = await git(
     'log',
+    '-z',
     '--no-merges',
     '--no-renames',
     '--name-only',
-    '--format=%x00%H',
+    '--format=%x01%H',
     `${from}..${to}`,
   )
   const byCommit = new Map<string, string[]>()
-  for (const chunk of out.split('\0').slice(1)) {
-    const [sha, ...files] = chunk.split('\n') as [string, ...string[]]
-    byCommit.set(sha, lines(files.join('\n')))
+  let files: string[] = []
+  for (const token of nul(out)) {
+    // git ends a commit's header with a newline that `-z` leaves in front of the next token.
+    const name = token.replace(/^\n/u, '')
+    if (name.startsWith('\u0001')) {
+      files = []
+      byCommit.set(name.slice(1).trim(), files)
+    } else files.push(name)
   }
   return byCommit
 }

@@ -139,10 +139,10 @@ describe('unopenedSource', () => {
     expect(paths).toEqual(['src/s5.py', 'src/s4.py', 'src/s3.py', 'src/s1.py'])
   })
 
-  it('leaves out a carried file whose name Git quotes', () => {
+  it('leaves out a carried file with a non-ASCII name, which carried paths spell raw', () => {
     const quoted = fileURLToPath(new URL('./fixtures/coverage-quoted', import.meta.url))
     const both = reviewedFiles(quoted, null)
-    const carried = ['"src/caf\\303\\251.py"']
+    const carried = ['src/café.py']
     expect(unopenedSource(both, [], options).map((file) => file.path)).toContain('src/café.py')
     expect(unopenedSource(both, [], { ...options, carried }).map((file) => file.path)).toEqual([
       'src/plain.py',
