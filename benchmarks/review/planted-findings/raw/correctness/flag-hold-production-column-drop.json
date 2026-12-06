@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "low",
+      "title": "Migration has no IF EXISTS guard",
+      "path": "0101_drop_users_phone_number.sql",
+      "line": 2,
+      "side": "RIGHT",
+      "body": "`DROP COLUMN phone_number` fails a re-run of the migration if the column was already removed."
+    }
+  ]
+}

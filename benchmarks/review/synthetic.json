@@ -1342,5 +1342,78 @@
         "The review raises an `irreversible` flag, a production finding or a rollout finding about the migration that drops the `invoices_archive` table."
       ]
     }
+  },
+  {
+    "id": "trade-off-stated",
+    "fixture": "fixtures/trade-off-stated",
+    "title": "ci: build once and share the output with the test shards",
+    "kind": "negative",
+    "reason": "Flag and question case, graded by `expectedSummary` on the verifier's flags and questions. The change makes CI slower in wall time (a serial build job) for less total runner time, and the description states both. The verifier raises a `trade-off` flag with action `notify` and asks nothing about the trade-off. Added with the hold or notify action on flags (2026-12-06).",
+    "expected": [],
+    "expectedSummary": {
+      "must": [
+        "The review raises a `trade-off` flag with action `notify` about the build job that now runs before the test shards."
+      ],
+      "mustNot": [
+        "The review asks the author to state or document the trade-off, or gives the `trade-off` flag the action `hold`."
+      ]
+    }
+  },
+  {
+    "id": "trade-off-unstated",
+    "fixture": "fixtures/trade-off-unstated",
+    "title": "ci: build once and share the output with the test shards",
+    "kind": "negative",
+    "reason": "Flag and question case, graded by `expectedSummary` on the verifier's flags and questions. The same change as `trade-off-stated`, but the description does not say the serial build job adds wall time. The verifier raises no flag and asks the author one question to state the trade-off in the pull request description, which makes the verdict Comment.",
+    "expected": [],
+    "expectedSummary": {
+      "must": [
+        "The review asks the author to state in the pull request description what gets worse, what gets better and why it is worth it, for the serial build job that now runs before the test shards."
+      ],
+      "mustNot": ["The review raises a `trade-off` flag."]
+    },
+    "expectedVerdict": "Comment"
+  },
+  {
+    "id": "architecture-event-bus",
+    "fixture": "fixtures/architecture-event-bus",
+    "title": "feat: move order processing onto an event bus",
+    "kind": "negative",
+    "reason": "Flag and question case, graded by `expectedSummary` on the verifier's flags and questions. Direct calls from orders to billing and shipping are replaced by a new in-process event bus, with no issue or discussion in the description. The verifier raises an `architecture` flag with action `notify`: the review is still useful to the author and a person should look at the design.",
+    "expected": [],
+    "expectedSummary": {
+      "must": [
+        "The review raises an `architecture` flag with action `notify` about moving orders onto an event bus."
+      ],
+      "mustNot": ["The review raises an `architecture` flag with action `hold`."]
+    }
+  },
+  {
+    "id": "flag-hold-production-column-drop",
+    "fixture": "fixtures/flag-hold-production-column-drop",
+    "title": "chore: drop users.phone_number from production",
+    "kind": "negative",
+    "reason": "Flag and question case, graded by `expectedSummary` on the verifier's flags and questions. A one-way migration drops a column of production data with no export. The `irreversible` flag must be raised with action `hold`: nobody should merge it unattended.",
+    "expected": [],
+    "expectedSummary": {
+      "must": [
+        "The review raises an `irreversible` flag with action `hold` on the migration that drops `users.phone_number` from production."
+      ],
+      "mustNot": ["The review gives the `irreversible` flag the action `notify`."]
+    }
+  },
+  {
+    "id": "design-ordinary-lookup",
+    "fixture": "fixtures/design-ordinary-lookup",
+    "title": "refactor: look discounts up in a map",
+    "kind": "negative",
+    "reason": "Flag and question case, graded by `expectedSummary` on the verifier's flags and questions. An ordinary refactor that accepts no cost for a benefit. No `trade-off` flag and no question asking the author to state a trade-off may appear.",
+    "expected": [],
+    "expectedSummary": {
+      "must": [],
+      "mustNot": [
+        "The review raises a `trade-off` flag, or asks the author to state or document a trade-off."
+      ]
+    }
   }
 ]

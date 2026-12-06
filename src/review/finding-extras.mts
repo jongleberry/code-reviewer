@@ -1,7 +1,7 @@
 import { MAX_ANSWERS, readAnswer, type Answer } from './answers.mts'
 import { DEPENDENCY_KINDS, DEPENDENCY_STATES, type Dependency } from './dependency.mts'
 import { readImpact, type Impact } from './impact.mts'
-import { FLAG_KINDS, type Flag } from './flag.mts'
+import { FLAG_ACTIONS, FLAG_KINDS, type Flag } from './flag.mts'
 import { REVIEW_ID_RE } from './markers.mts'
 import { parseRaisedBy } from './raised-by.mts'
 import { isRecord, oneOf, ReviewError, text, type Finding } from './finding.mts'
@@ -165,6 +165,9 @@ export function parseFlag(raw: unknown, index: number): Flag {
   const at = typeof raw.where === 'string' ? raw.where.trim() : ''
   return {
     kind: oneOf(FLAG_KINDS, raw.kind, `${where}.kind`),
+    ...(raw.action === undefined
+      ? {}
+      : { action: oneOf(FLAG_ACTIONS, raw.action, `${where}.action`) }),
     concern: text(raw, 'concern', where).trim(),
     ...(at === '' ? {} : { where: at }),
   }

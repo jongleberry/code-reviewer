@@ -88,12 +88,12 @@ describe('explainRun', () => {
       findings: [],
       flags: [
         { kind: 'irreversible', concern: 'Drops the column.', where: 'db/0042.sql:3' },
-        { kind: 'design', concern: 'Odd layering.' },
+        { kind: 'design', action: 'notify', concern: 'Odd layering.' },
         { kind: 'not-a-kind', concern: 'ignored' },
       ],
     })
     expect(text).toContain(
-      '## Flags\n\nA flag is a concern only a person can settle; `run --post auto` holds the review for it.\n\n- `irreversible` (db/0042.sql:3): Drops the column.\n- `design`: Odd layering.\n\n',
+      '## Flags\n\nA flag is a concern only a person can settle. A `hold` flag makes `run --post auto` hold the review; a `notify` flag lets it post and tells a person.\n\n- `irreversible` (db/0042.sql:3), hold: Drops the column.\n- `design`, notify: Odd layering.\n\n',
     )
     expect(text).not.toContain('not-a-kind')
     expect(render({ findings: [] })).not.toContain('## Flags')

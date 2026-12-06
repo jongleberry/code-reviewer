@@ -19,6 +19,9 @@ const CLEAN: HoldFacts = {
 const names = (facts: Partial<HoldFacts>, settings = DEFAULT_RUN) =>
   holdDecision({ ...CLEAN, ...facts }, settings).held.map((held) => held.rule)
 
+const hold = (kind: string) => ({ kind, action: 'hold' as const })
+const notify = (kind: string) => ({ kind, action: 'notify' as const })
+
 describe('holdDecision', () => {
   it('holds nothing for a small, clean review under the App', () => {
     expect(holdDecision(CLEAN, DEFAULT_RUN).held).toEqual([])
@@ -28,21 +31,32 @@ describe('holdDecision', () => {
     expect(names({ questions: 2 })).toEqual(['unclear-intent'])
   })
 
-  it('holds on a flag, naming each kind once, and not without one', () => {
+  it('holds on a hold flag, naming each kind once, and not without one', () => {
     expect(names({ flags: [] })).toEqual([])
     expect(
-      holdDecision({ ...CLEAN, flags: ['irreversible', 'design', 'design'] }, DEFAULT_RUN).held,
+      holdDecision(
+        { ...CLEAN, flags: [hold('irreversible'), hold('design'), hold('design')] },
+        DEFAULT_RUN,
+      ).held,
     ).toEqual([{ rule: 'flagged', why: '3 flag(s): irreversible, design' }])
+  })
+
+  it('does not hold on notify flags, and names only the hold flags when mixed', () => {
+    expect(names({ flags: [notify('architecture'), notify('trade-off')] })).toEqual([])
+    expect(
+      holdDecision({ ...CLEAN, flags: [notify('architecture'), hold('irreversible')] }, DEFAULT_RUN)
+        .held,
+    ).toEqual([{ rule: 'flagged', why: '1 flag(s): irreversible' }])
   })
 
   it('keeps unclear-intent as it was, and flagged separate from it', () => {
     expect(DEFAULT_RUN.rules['unclear-intent']).toBe(true)
-    expect(names({ questions: 1, flags: ['design'] })).toEqual(['unclear-intent', 'flagged'])
+    expect(names({ questions: 1, flags: [hold('design')] })).toEqual(['unclear-intent', 'flagged'])
     const off = { ...DEFAULT_RUN, rules: { ...DEFAULT_RUN.rules, 'unclear-intent': false } }
     expect(names({ questions: 1 }, off)).toEqual([])
-    expect(names({ questions: 1, flags: ['design'] }, off)).toEqual(['flagged'])
+    expect(names({ questions: 1, flags: [hold('design')] }, off)).toEqual(['flagged'])
     const unflagged = { ...DEFAULT_RUN, rules: { ...DEFAULT_RUN.rules, flagged: false } }
-    expect(names({ flags: ['design'] }, unflagged)).toEqual([])
+    expect(names({ flags: [hold('design')] }, unflagged)).toEqual([])
   })
 
   it('holds on more files or more lines than the limits, and not at the limit', () => {
@@ -145,7 +159,7 @@ describe('holdDecision', () => {
 
     it('still holds every rule that was not released', () => {
       const decision = decide(
-        { questions: 1, flags: ['design'], riskyPaths: ['x'] },
+        { questions: 1, flags: [hold('design')], riskyPaths: ['x'] },
         {
           'large-change': at,
         },
@@ -167,7 +181,7 @@ describe('holdDecision', () => {
       const facts = {
         ...CLEAN,
         questions: 1,
-        flags: ['design'],
+        flags: [hold('design')],
         partial: ['pillar x failed'],
         tooLong: ['body'],
       }

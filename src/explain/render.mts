@@ -68,7 +68,8 @@ function question(entry: ExplainQuestion): string {
 }
 
 function flag(entry: ExplainFlag): string {
-  return `- \`${entry.kind}\`${entry.where === null ? '' : ` (${entry.where})`}: ${entry.concern}`
+  const where = entry.where === null ? '' : ` (${entry.where})`
+  return `- \`${entry.kind}\`${where}, ${entry.action}: ${entry.concern}`
 }
 
 const RULES =
@@ -160,7 +161,7 @@ export function renderExplained(run: Explained): string {
       ? []
       : [
           '## Flags',
-          'A flag is a concern only a person can settle; `run --post auto` holds the review for it.',
+          'A flag is a concern only a person can settle. A `hold` flag makes `run --post auto` hold the review; a `notify` flag lets it post and tells a person.',
           run.flags.map(flag).join('\n'),
         ]),
     ...(run.notes.length === 0

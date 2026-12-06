@@ -2,6 +2,32 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (prompt and schema change, cases added, not run): a flag chooses `hold` or `notify`, and an unstated trade-off is a question
+
+The owner asked that the reviewer can flag a review without holding it (an architectural change, or a stated trade-off, for a person to
+look at), that a trade-off the description does not state is a workflow gap, and that the author is asked to state it in a Comment
+review. They left the choice of hold or notify to the agent for now.
+
+**Prompt and schema.** The `Flags` section of `skills/review/references/verifier.md` gives each flag an `action` (`hold` or `notify`)
+with the test for choosing it, adds the kind `trade-off`, and tells the verifier to ask the author one question, not raise a flag, when
+the diff shows a trade-off the description does not state. `FLAGS_SCHEMA` in `src/review/flag.mts` gains optional `action` and the kind
+`trade-off`, so the verifier output schema in every `bench-verifier` and `review` argv changed. A flag with no action holds.
+
+**Cases.** Five verifier cases in `synthetic.json`, each `negative` with `expected: []` and one planted `low` correctness finding in
+`planted-findings/raw/correctness/`, graded by `expectedSummary` on the verifier's flags and questions: `trade-off-stated` (`trade-off`,
+`notify`, no question), `trade-off-unstated` (no flag, one author question, `expectedVerdict: Comment`), `architecture-event-bus`
+(`architecture`, `notify`), `flag-hold-production-column-drop` (`irreversible`, `hold`) and `design-ordinary-lookup` (no `trade-off` flag,
+no such question). The earlier prompt fails the first, second and third, which have no `action` or `trade-off` to state.
+
+**Not run.** To pilot one attempt of the five cases (10 calls: a Sonnet verifier call and an Opus judge call each):
+`cp -r benchmarks/review/planted-findings "$TMPDIR/flag-findings"`, then for each `<id>` in the five cases
+`pnpm exec code-reviewer bench-verifier --cases benchmarks/review/synthetic.json --findings-from "$TMPDIR/flag-findings" --prompts skills/review/references --out "$TMPDIR/flag-<id>" --model sonnet --judge opus --no-rules --case <id>`.
+
+- **Rows made non-comparable.** Every `bench-verifier` row that reads `flags`, `questions` or `expectedSummary` (`vouchington-7110-8ad6f3c`,
+  the three `irreversible-*` cases, `review-md-local-only-drop`), since the verifier prompt about flags and questions changed, and any
+  verifier or approval-check row compared by argv or output schema. Rows that only score findings are unaffected. Pillar, selection, focus
+  and replies rows are unaffected.
+
 ## 2026-12-06 (pilot of the mined coverage cases): the step found what the correctness pillar never opened, and missed on the large diff
 
 Part of the mined coverage cases entry below. Head e859317 (PR #398), `bench --pillar coverage` and `--pillar correctness` with

@@ -18,7 +18,7 @@ worktrees for other repositories. It is local only, never CI, and it never merge
 The session is the human-facing supervisor of the reviewers, so it is quiet. It writes to the person
 only for:
 
-- a held review, and a flag or question that needs a person (including `attention`);
+- a held review, and a flag or question that needs a person (including `attention`, which also lists a `notify` flag on a review that posted);
 - a failure it could not recover from: a configuration problem, a missing plugin, a review that
   failed again after its one retry, a parked usage limit, an outcomes sweep that keeps failing;
 - anything else this skill says to raise to the human.
@@ -205,7 +205,10 @@ one win. It exits:
   `problems` says): do not retry or re-request it; tell the human `reason` once. `wait` returns it in
   `requests` after that time, with `post: "hold"` when it was parked under `--post hold`: dispatch such a request with `run --post hold`. Other requests that arrive meanwhile exit 11 `noop` with `parkedUntil`: take no action.
 
-Anything in `attention` goes to the human even when the review was posted.
+Anything in `attention` goes to the human even when the review was posted. A posted review with a
+`notify` flag carries one `attention` line per flag (`flag <kind> (<where>): <concern>`): tell the
+human in one line with the pull request link, the kind and the concern. The flag is not in the
+posted review, so say that the review itself is out.
 
 ### Post-merge reviews
 

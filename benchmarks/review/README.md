@@ -250,6 +250,14 @@ Mined cases (8 real pull requests from `cases.json`):
   expected finding) and one planted `low` correctness finding under `planted-findings/raw/correctness/`, because the verifier
   runs only when a pillar produced findings. Each declares `expectedSummary`: the Opus judge reads the verifier's flags. Not run
   yet, see `HISTORY.md`.
+- Not in the table: `trade-off-stated`, `trade-off-unstated`, `architecture-event-bus`, `flag-hold-production-column-drop` and
+  `design-ordinary-lookup` (verifier, flag and question cases, added 2026-12-06). A flag now has an `action`, `hold` or `notify`, chosen by
+  the verifier. A CI change that adds a serial build job (slower wall time, less runner time) with the trade-off in the description
+  must raise `trade-off` with `notify` and ask nothing; the same change without it must raise no flag and ask the author one question
+  to state the trade-off (verdict Comment); an event bus replacing direct calls must raise `architecture` with `notify`; a production
+  column drop must raise `irreversible` with `hold`; a plain lookup refactor must raise no `trade-off` flag and ask no such question.
+  All five are `negative` with `expected: []` and one planted `low` correctness finding, graded by `expectedSummary` (the Opus judge
+  reads the verifier's flags and questions); `trade-off-unstated` also has `expectedVerdict: Comment`. Not run yet, see `HISTORY.md`.
 - Not in the table: `boilerstrip-143-de16f16` (negative, correctness pillar and the verifier, added 2026-12-02), a mined `high`
   finding that was wrong: "Labeler will fail on Dependabot PRs: pull_request gives them a read-only token", on a change that
   moves a labeler workflow (`permissions: contents: read, pull-requests: write`) from `pull_request_target` to `pull_request`.
