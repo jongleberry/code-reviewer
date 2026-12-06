@@ -42,6 +42,19 @@ grader changed. The follow-up rounds benchmark (`bench-verifier --follow-up-roun
 feature and is unchanged. Rows made with `--rounds` above 1 (the 2026-11-21 entry "`correctness` on the mined cases with two rounds"
 and the entry that added the flag) were never recorded as normal rows; they stay below as history, and no existing row changes.
 
+## 2026-12-06 (change, not re-measured): the dependency-upgrades step is deleted
+
+Prompt change; no run was made and nothing was re-scored. The owner asked why the step downloaded tarballs when the reviewer could read
+the changelogs the Dependabot pull request links, and chose to delete the step.
+
+- **What changed.** The run-file list in every pillar prompt loses the `upgrades/INDEX.md` bullet (changelog entries and a diff of the
+  published files; `NOT READ` means unknown, not clear), which was present only when `prepare` wrote that file. `prepare` no longer
+  stages `upgrades/`, and the `upgrades` config key is gone. A Dependabot pull request that changes only lockfiles is always approved
+  without a model review.
+- **Rows made non-comparable.** None. The bullet appeared only when a run directory had an `upgrades/` folder, and no benchmark case
+  has one (no case or fixture tests the step, so none was removed). The 2026-11-26 entry "upgrades file in the run directory" and the
+  2026-11-29 entry on lockfile-only approvals describe the removed behavior. `README.md` is unchanged.
+
 ## 2026-12-06 (prompt and schema change, cases added, one-attempt pilot): a flag chooses `hold` or `notify`, and an unstated trade-off is a question
 
 The owner asked that the reviewer can flag a review without holding it (an architectural change, or a stated trade-off, for a person to

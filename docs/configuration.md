@@ -1,7 +1,7 @@
 # Configuration
 
 No repository needs a config; every key has a default. Settings come from three layers, and for
-each top-level key (`labels`, `checkRun`, `consumes`, `evidence`, `analysis`, `references`, `approvalCheck`, `rulePlugins`, `upgrades`, `trustRepoConfig`, `pillars`, `targets`, `plan`, `models`, `limits`, `answers`, `coverage`, `followUps`, and `run`) the highest layer that sets it wins. `labels`
+each top-level key (`labels`, `checkRun`, `consumes`, `evidence`, `analysis`, `references`, `approvalCheck`, `rulePlugins`, `trustRepoConfig`, `pillars`, `targets`, `plan`, `models`, `limits`, `answers`, `coverage`, `followUps`, and `run`) the highest layer that sets it wins. `labels`
 merge by label name.
 
 1. Machine config: files in `$CODE_REVIEWER_CONFIG_DIR`, else
@@ -272,26 +272,6 @@ It is off by default (since 2026-12-05: on the 9 mined approval-check cases of #
 expected defect in 0 of 27 attempts and Opus in 2 of 9; the replacement design is #349) and, like
 `evidence`, machine-only: a repository's own file cannot switch it on. `code-reviewer settings`
 prints the resolved value and its layer.
-
-## `upgrades`
-
-```yaml
-upgrades:
-  enabled: true
-  packages: ['@acme/*'] # optional: more packages to treat as auth or security
-```
-
-Off until `enabled: true`. When a pull request changes `pnpm-lock.yaml` and a changed package is
-on an auth or security path or is pre-1.0 and crosses a minor, `prepare` fetches that package's
-old and new tarballs from `https://registry.npmjs.org` and stages the changelog entries between
-the versions and a bounded diff of the published files. This is the only outbound host the step
-uses, and it is why the key is a setting: it downloads and unpacks third-party archives and sends
-the names of changed packages to a public registry.
-
-`packages` adds globs (`*` matches any run of characters) to the package names that count as auth
-or security; the built-in list is the segment match in `src/review/upgrades/select.mts`. The key is machine-only, like `evidence`: a reviewed repository's own
-file cannot set it, and says `upgrades is machine-only; ignored`. A key with a problem is ignored whole, which leaves the step off.
-`bench` never turns it on. See [pull request context](pull-request-context.md#dependency-upgrades).
 
 ## `trustRepoConfig`
 

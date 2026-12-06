@@ -38,10 +38,7 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
   are not security triggers (`package.json`, `Cargo.toml`, `go.mod`, `pyproject.toml`,
   `requirements*.txt`, `Gemfile`, `*.csproj`, `Package.swift`); any other trigger path still adds
   the security pillar.
-- A Dependabot pull request that changes only lockfiles is approved without a model review, unless
-  `prepare` staged `upgrades/INDEX.md` (the `upgrades` setting is on and a changed package is auth
-  or security or a pre-1.0 minor), or the `upgrades` check was on and did not finish (no checkout, a
-  lockfile it could not compare, a git failure); it is then reviewed light.
+- A Dependabot pull request that changes only lockfiles is approved without a model review.
 - An approve plan has no pillars; `review` writes a `review.json` with no findings, which `post`
   sends as an Approve. The `skip` author rule (`plan.authors`) still gives a skip plan with no
   pillars and a `skipReason`; do not review. With `--effort` (any value) a skip or approve case is

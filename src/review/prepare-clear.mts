@@ -7,7 +7,6 @@ import { clearDependencies } from './dependency.mts'
 import { clearIssues } from './issues.mts'
 import { OWN_CHANGE_LINES_FILE } from './own-change-prepare.mts'
 import { clearDocs } from './related-docs-file.mts'
-import { clearUpgrades } from './upgrades/prepare.mts'
 import { clearPush } from './push-file.mts'
 
 /** Removes what an earlier `prepare` left in `out`: a rerun must not keep a stale stack, push, or link. */
@@ -21,5 +20,4 @@ export function clearPrepared(out: string): void {
   clearDependencies(out)
   clearIssues(out)
   clearDocs(out)
-  clearUpgrades(out)
 }

@@ -245,6 +245,21 @@ describe('createGhPrepareIo', () => {
     expect(await io.history('/tree', 'base', ['a.ts'])).toBeUndefined()
   })
 
+  it('reads the merge base and a file at a commit with local git', async () => {
+    const { io, git } = setup()
+    git.mockResolvedValue('abc123\n')
+    expect(await io.mergeBase('/tree', 'base', 'head')).toBe('abc123')
+    git.mockResolvedValue('text')
+    expect(await io.fileAt('/tree', 'abc123', 'pnpm-lock.yaml')).toBe('text')
+    expect(git).toHaveBeenLastCalledWith(['-C', '/tree', 'show', 'abc123:pnpm-lock.yaml'])
+  })
+
+  it('reads a file missing at a commit as undefined', async () => {
+    const { io, git } = setup()
+    git.mockRejectedValue(new Error('fatal: path does not exist'))
+    expect(await io.fileAt('/tree', 'abc', 'pnpm-lock.yaml')).toBeUndefined()
+  })
+
   it('runs a documentation search in the tree and returns its output', async () => {
     const { io, git } = setup()
     git.mockResolvedValue('docs/a.md\0 3\0text\n')

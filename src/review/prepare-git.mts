@@ -2,6 +2,30 @@ import type { RunTextCommand } from '../gh-cli/index.mts'
 
 const MAX_HISTORY_PATHS = 50
 
+/** The merge base of two commits in `tree`: the old side of the pull request's diff. */
+export async function mergeBaseIn(
+  git: RunTextCommand,
+  tree: string,
+  a: string,
+  b: string,
+): Promise<string> {
+  return (await git(['-C', tree, 'merge-base', a, b])).trim()
+}
+
+/** A file's text at `sha` in `tree`; undefined when it does not exist there. */
+export async function fileAt(
+  git: RunTextCommand,
+  tree: string,
+  sha: string,
+  path: string,
+): Promise<string | undefined> {
+  try {
+    return await git(['-C', tree, 'show', `${sha}:${path}`])
+  } catch {
+    return undefined
+  }
+}
+
 /** `git grep` in `tree`; resolves `''` when nothing matched (exit 1) and rejects on any other failure. */
 export async function docGrep(git: RunTextCommand, tree: string, args: string[]): Promise<string> {
   try {

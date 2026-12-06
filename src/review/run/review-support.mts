@@ -107,7 +107,6 @@ export function runDir(
     sinceSha,
     sinceRewritten,
     hasRules: existsSync(join(out, 'rules', 'INDEX.md')),
-    hasUpgrades: existsSync(join(out, 'upgrades', 'INDEX.md')),
     stack: readStackFile(out),
     push: readPushFile(out),
     carried: readCarriedFile(out),

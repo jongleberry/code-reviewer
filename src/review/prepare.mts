@@ -13,7 +13,6 @@ import type { PrepareIo } from './prepare-io.mts'
 import { ruleSummary, stageRuleSources } from './rules/stage.mts'
 import { summarizeStack } from './stack.mts'
 import { prepareIssues } from './links-issues.mts'
-import { prepareUpgrades, type UpgradesConfig } from './upgrades/prepare.mts'
 import { prepareDocs } from './docs-prepare.mts'
 import { checkTreeHead, rethrowAfterHeadCheck } from './prepare-tree.mts'
 import { prepareLinks } from './links-prepare.mts'
@@ -44,7 +43,6 @@ export type PrepareOptions = {
   reviewedBase?: (headSha: string) => string | undefined
   /** `--force`: plan as if the description had not changed. */
   force?: boolean
-  upgrades?: UpgradesConfig
   /** The ast-grep project (`sgconfig.yml`) of the SQL-in-code rules; absent means the check is not run. */
   sqlRules?: string
 }
@@ -116,14 +114,7 @@ export async function prepareReview(
     headlines: conversation.commits.nodes.map((node) => node.commit.messageHeadline),
     ...(stack === undefined ? {} : { stack }),
   })
-  const upgrades = await prepareUpgrades(io.upgrades, options.out, write, {
-    tree: options.tree,
-    baseSha: context.baseSha,
-    headSha,
-    paths,
-    config: options.upgrades,
-  })
-  written.push(...links.written, ...upgrades.written)
+  written.push(...links.written)
   const author = await planAuthor(io, conversation.author, values.authors, headSha)
   const planned = planReview({
     paths,
@@ -132,8 +123,6 @@ export async function prepareReview(
     context,
     ...author,
     ...(options.requested === undefined ? {} : { requested: options.requested }),
-    ...(upgrades.found ? { upgrades: true } : {}),
-    ...(upgrades.incomplete === true ? { upgradesIncomplete: true } : {}),
     ...(since === undefined ? {} : { since }),
     ...(push === undefined || push.kind === 'substantive'
       ? {}
@@ -150,7 +139,6 @@ export async function prepareReview(
     ...links.problems,
     ...linkedIssues.problems,
     ...docs.problems,
-    ...upgrades.problems,
     ...(io.localProblems?.() ?? []),
   ]
   const plan = stack === undefined ? planned : { ...planned, stack: summarizeStack(stack) }

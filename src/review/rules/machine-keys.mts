@@ -11,7 +11,6 @@ import { parseReferences } from './references-parse.mts'
 import { parseRulePlugins } from './rule-plugins-parse.mts'
 import { parseRun } from './run-parse.mts'
 import { parseSwitch } from './settings-parse.mts'
-import { parseUpgrades } from './upgrades-parse.mts'
 import type { RepoConfig } from './config.mts'
 
 type Json = Record<string, unknown>
@@ -30,7 +29,6 @@ type MachineKeys = Pick<
   | 'answers'
   | 'coverage'
   | 'followUps'
-  | 'upgrades'
   | 'requestFocus'
 >
 
@@ -103,10 +101,6 @@ export function parseMachineKeys(
     what: 'followUps is',
     parse: parseFollowUps,
   })
-  const upgrades = machineOnly(scope, raw.upgrades, file, 'upgrades', problems, {
-    what: 'upgrades is',
-    parse: parseUpgrades,
-  })
   const requestFocus = machineOnly(scope, raw.requestFocus, file, 'requestFocus', problems, {
     what: 'requestFocus is',
     parse: parseRequestFocus,
@@ -124,7 +118,6 @@ export function parseMachineKeys(
     ...(answers === undefined ? {} : { answers }),
     ...(coverage === undefined ? {} : { coverage }),
     ...(followUps === undefined ? {} : { followUps }),
-    ...(upgrades === undefined ? {} : { upgrades }),
     ...(requestFocus === undefined ? {} : { requestFocus }),
   }
 }

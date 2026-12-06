@@ -48,7 +48,6 @@ describe('prepare plan values', () => {
         sqlInCode: true,
         followUpSourceLines: 100,
       },
-      upgrades: { enabled: false, packages: [] },
     })
   })
 })

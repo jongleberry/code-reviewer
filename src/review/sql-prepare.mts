@@ -26,7 +26,7 @@ export async function prepareSql(
   const { values, rules } = input
   if (!values.sqlInCode || rules === undefined) return {}
   const scanned = await scanSqlPaths(
-    { astGrep: (args) => io.astGrep(args), fileAt: (...at) => io.upgrades.fileAt(...at) },
+    { astGrep: (args) => io.astGrep(args), fileAt: (...at) => io.fileAt(...at) },
     {
       patch: input.patch,
       tree: input.tree,
