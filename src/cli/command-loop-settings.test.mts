@@ -26,7 +26,6 @@ const UNSET = {
   answers: { enabled: false, from: null },
   coverage: { enabled: true, maxSubagents: 3, from: null },
   followUps: { rounds: 1, from: null },
-  upgrades: { enabled: false, packages: [], from: null },
   requestFocus: { enabled: false, from: null },
   rulePlugins: { names: DEFAULT_RULE_PLUGINS, from: null },
   limits: { ...LIMIT_DEFAULTS, maxCostFrom: null, from: null },
@@ -92,7 +91,6 @@ describe('settings', () => {
       answers: { enabled: false, from: null },
       coverage: { enabled: true, maxSubagents: 3, from: null },
       followUps: { rounds: 1, from: null },
-      upgrades: { enabled: false, packages: [], from: null },
       requestFocus: { enabled: false, from: null },
       rulePlugins: { names: ['team-rules'], from: 'machine owner' },
       limits: {

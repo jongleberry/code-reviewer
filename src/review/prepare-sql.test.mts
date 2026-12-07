@@ -83,19 +83,19 @@ describe('prepareReview with SQL in source', () => {
   it('reads the removed lines of a first review at the merge base, and of a follow-up at the reviewed sha', async () => {
     const mergeBase = 'd'.repeat(40)
     const first = io()
-    first.upgrades.mergeBase.mockResolvedValue(mergeBase)
+    first.mergeBase.mockResolvedValue(mergeBase)
     await prepareReview(first, { out, ...options() })
-    expect(first.upgrades.fileAt).toHaveBeenCalledWith(tree, mergeBase, 'src/feed.mts')
+    expect(first.fileAt).toHaveBeenCalledWith(tree, mergeBase, 'src/feed.mts')
     const follow = io({ reviewed: OLD, lines: 200 })
     await prepareReview(follow, { out, ...options() })
-    expect(follow.upgrades.fileAt).toHaveBeenCalledWith(tree, OLD, 'src/feed.mts')
+    expect(follow.fileAt).toHaveBeenCalledWith(tree, OLD, 'src/feed.mts')
   })
 
   it('falls back to the base tip when no merge base is found', async () => {
     const fake = io()
-    fake.upgrades.mergeBase.mockRejectedValue(new Error('no merge base'))
+    fake.mergeBase.mockRejectedValue(new Error('no merge base'))
     await prepareReview(fake, { out, ...options() })
-    expect(fake.upgrades.fileAt).toHaveBeenCalledWith(tree, BASE, 'src/feed.mts')
+    expect(fake.fileAt).toHaveBeenCalledWith(tree, BASE, 'src/feed.mts')
   })
 
   it('escalates a follow-up whose new commits change SQL in source', async () => {

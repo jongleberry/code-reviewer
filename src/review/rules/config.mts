@@ -14,7 +14,6 @@ import {
 import type { AnswersConfig } from './answers-parse.mts'
 import type { CoverageConfig } from './coverage-parse.mts'
 import type { FollowUpsConfig } from './follow-ups-parse.mts'
-import type { UpgradesKey } from './upgrades-parse.mts'
 import type { RequestFocusConfig } from './request-focus-parse.mts'
 import type { ModelConfig } from '../models.mts'
 import { defaultReferencesDir, targetNamesIn } from '../targets.mts'
@@ -88,7 +87,6 @@ export type RepoConfig = {
   coverage?: CoverageConfig
   /** Machine config only: follow-up rounds spend the operator's money, so a reviewed repository cannot raise them. */
   followUps?: FollowUpsConfig
-  upgrades?: UpgradesKey
   requestFocus?: RequestFocusConfig
   /** Built-in pillars to skip and extra pillars to run; a reviewed repository's own file may set it. */
   pillars?: PillarsConfig

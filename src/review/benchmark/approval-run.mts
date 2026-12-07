@@ -76,7 +76,7 @@ export function stageRunFiles(
 /**
  * One attempt of the real approval check, as `review` runs it, on a review that would Approve.
  * The check is `applyApprovalCheck` and its prompt `approvalCheckInput`, so what the model sees is
- * what a live review sends, apart from the run directory's rule and upgrade files.
+ * what a live review sends, apart from the run directory's rule files.
  */
 export async function runApprovalCheck(
   start: ApprovalCheckCase,

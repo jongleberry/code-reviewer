@@ -16,7 +16,7 @@ async function mergeBaseOf(
 ): Promise<string> {
   if (tree === undefined) return baseSha
   try {
-    return await io.upgrades.mergeBase(tree, baseSha, headSha)
+    return await io.mergeBase(tree, baseSha, headSha)
   } catch {
     return baseSha
   }

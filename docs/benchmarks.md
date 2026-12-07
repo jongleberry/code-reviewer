@@ -440,8 +440,7 @@ the two is required. The 9 mined positive cases of 2026-12-05 are pillar recall 
 pillar that owns it); their `approvalCheck` block is kept as input for this command and for the combined judging step designed in #349. The live
 approval check was turned off on 2026-12-05, so the numbers this command gave on them are a record, not a target. The command stages the case's snapshot (`--cache` reuses a clone cache), then calls the real
 `applyApprovalCheck` with `approvalCheckInput` on `--model` (default `sonnet`). It stages the same rule sources as
-`bench-verifier` into `.review/rules` and limits plugins as it does (`--no-rules` is the control). The run
-directory has no upgrade files, and the check gets no selected-skill list, as in `review`, where no step hands the
+`bench-verifier` into `.review/rules` and limits plugins as it does (`--no-rules` is the control). The check gets no selected-skill list, as in `review`, where no step hands the
 check a selection. `--prompts` is a references directory, so an arm can point at a copy holding an earlier
 `refute.md`. `--judge` (default `opus`, never the model under test) matches each attempt's added findings
 against both lists with the same judge as `bench`: an attempt that adds a match for an `unwanted` claim fails, and one that

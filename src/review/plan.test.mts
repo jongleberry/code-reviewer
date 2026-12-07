@@ -212,21 +212,6 @@ describe('planReview skip', () => {
     expect(result.skipped).toHaveLength(6)
   })
 
-  it('reviews a lockfile-only Dependabot pull request that has upgrades worth a look', () => {
-    const result = plan({ ...dependabot, paths: ['pnpm-lock.yaml'], upgrades: true })
-    expect(result.mode).toBe('light')
-    expect(result.skipReason).toBeUndefined()
-  })
-
-  it('reviews, with a reason, a lockfile-only pull request whose upgrade check did not finish', () => {
-    const result = plan({ ...dependabot, paths: ['pnpm-lock.yaml'], upgradesIncomplete: true })
-    expect(result.mode).toBe('light')
-    expect(result.reasons).toContain(
-      'The check of dependency upgrades did not finish, so the lockfile-only pull request is reviewed.',
-    )
-    expect(plan({ ...dependabot, paths: ['pnpm-lock.yaml'] }).mode).toBe('approve')
-  })
-
   it.each(['dependabot[bot]', 'app/dependabot'])('recognizes the login %s', (authorLogin) => {
     expect(plan({ authorLogin, paths: ['yarn.lock'] }).mode).toBe('approve')
   })

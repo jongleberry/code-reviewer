@@ -14,8 +14,7 @@ import { inspectPush, type PushShas } from './push-inspect.mts'
 import { ownChange, type OwnChangeResult, type OwnChangeShas } from './own-change.mts'
 import type { PushInspection } from './push-types.mts'
 import { fetchPullCommits, type PullCommits } from './pull-commits.mts'
-import { commitSubjects, docGrep } from './prepare-git.mts'
-import { createUpgradeIo, type UpgradeIo } from './upgrades/io.mts'
+import { commitSubjects, docGrep, fileAt, mergeBaseIn } from './prepare-git.mts'
 import type { PullTarget } from './target.mts'
 import type { ChangedFile } from './triggers.mts'
 import { changedFile, compareRange } from './changed-file.mts'
@@ -70,8 +69,10 @@ export type PrepareIo = {
   astGrep(args: string[]): Promise<string>
   /** Runs `git` with `args` in `tree`; resolves `''` when the search matched nothing (exit 1). */
   docGrep(tree: string, args: string[]): Promise<string>
-  /** Local git and the npm registry, for the upgraded packages' changelogs and diffs. */
-  upgrades: UpgradeIo
+  /** The merge base of two commits in `tree`: the old side of the pull request's diff. */
+  mergeBase(tree: string, a: string, b: string): Promise<string>
+  /** A file's text at `sha` in `tree`; undefined when it does not exist there. */
+  fileAt(tree: string, sha: string, path: string): Promise<string | undefined>
 }
 
 export function createGhPrepareIo(
@@ -184,6 +185,7 @@ export function createGhPrepareIo(
     history: (tree, base, paths) => commitSubjects(git, tree, base, paths),
     astGrep: createCommandRunner('ast-grep'),
     docGrep: (tree, args) => docGrep(git, tree, args),
-    upgrades: createUpgradeIo(git),
+    mergeBase: (tree, a, b) => mergeBaseIn(git, tree, a, b),
+    fileAt: (tree, sha, path) => fileAt(git, tree, sha, path),
   }
 }
