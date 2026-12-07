@@ -89,6 +89,8 @@ function botReviewState(pull: PullRead, trusted: TrustedAuthors, head: string): 
     .filter(
       (review) =>
         review.state !== 'PENDING' &&
+        // Dismissing the bot's review is how a person asks for a fresh one.
+        review.state !== 'DISMISSED' &&
         review.commit?.oid.toLowerCase() === head.toLowerCase() &&
         isTrustedAuthor(review.author?.login, trusted),
     )

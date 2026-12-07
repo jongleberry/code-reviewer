@@ -13,14 +13,14 @@ turn each. Each `PR` is `owner/repo#N` or a pull request URL; `#N` or `N` works 
 
 It reads each pull request once (GraphQL: state, head, labels and reviews), then:
 
-| Command    | Result line                                     | When                                                                                              |
-| ---------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `request`  | `already reviewed <sha> (<state>)`              | the reviewer's own identity (the one `auth` prints) reviewed this exact head; nothing is changed  |
-| `request`  | `skipped, closed` or `skipped, merged`          | the pull request is no longer open                                                                |
-| `request`  | `re-requested`                                  | the label was already on and the head is unreviewed: it is removed, then added, so an event fires |
-| `request`  | `requested`                                     | the label is added                                                                                |
-| `withdraw` | `withdrawn`                                     | the label is removed; a label that is not there is fine                                           |
-| `status`   | `head <sha> label on\|off reviewed <state\|no>` | nothing is changed; the state is the reviewer's newest non-pending review of the head             |
+| Command    | Result line                                     | When                                                                                                                                                                                          |
+| ---------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `request`  | `already reviewed <sha> (<state>)`              | the reviewer's own identity (the one `auth` prints) reviewed this exact head and the review stands (a dismissed or pending one does not count, so the request goes ahead); nothing is changed |
+| `request`  | `skipped, closed` or `skipped, merged`          | the pull request is no longer open                                                                                                                                                            |
+| `request`  | `re-requested`                                  | the label was already on and the head is unreviewed: it is removed, then added, so an event fires                                                                                             |
+| `request`  | `requested`                                     | the label is added                                                                                                                                                                            |
+| `withdraw` | `withdrawn`                                     | the label is removed; a label that is not there is fine                                                                                                                                       |
+| `status`   | `head <sha> label on\|off reviewed <state\|no>` | nothing is changed; the state is the reviewer's newest review of the head that is neither pending nor dismissed                                                                               |
 
 The label is written through the issues labels endpoint, as the same identity every other label
 write uses (App or `gh` login, never a mix), so a label the repository has not defined is created.

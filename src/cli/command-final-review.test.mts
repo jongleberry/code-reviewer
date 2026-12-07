@@ -88,6 +88,7 @@ describe('final-review request', () => {
           { state: 'APPROVED', login: 'bot', oid: OLD },
           { state: 'APPROVED', login: 'someone', oid: HEAD },
           { state: 'PENDING', login: 'bot', oid: HEAD },
+          { state: 'DISMISSED', login: 'bot', oid: HEAD },
           { state: 'APPROVED', login: null, oid: HEAD },
           { state: 'APPROVED', login: 'bot', oid: null },
         ],
@@ -183,8 +184,11 @@ describe('final-review withdraw and status', () => {
   it('reports the head, the label and the bot review, and changes nothing', async () => {
     const out = capture()
     const { deps, calls } = setup({
-      1: { labels: ['final-review:requested'], reviews: [BOT_REVIEW] },
-      2: { state: 'CLOSED' },
+      1: {
+        labels: ['final-review:requested'],
+        reviews: [BOT_REVIEW, { state: 'DISMISSED', login: 'bot', oid: HEAD }],
+      },
+      2: { state: 'CLOSED', reviews: [{ state: 'DISMISSED', login: 'bot', oid: HEAD }] },
     })
     await expect(
       runReviewCommand(['final-review', 'status', 'acme/w#1', 'acme/w#2'], deps),
