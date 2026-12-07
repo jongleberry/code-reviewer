@@ -7,6 +7,9 @@ import { renderQuestions, type Question } from './question.mts'
 import { descriptionMarker } from './markers.mts'
 import { raisedByLine } from './raised-by.mts'
 
+/** A finding still open in its own thread (set by the replies step): counted, never posted again. */
+export type Standing = { standing?: true }
+
 export const VERDICTS = ['Approve', 'Request Changes', 'Comment'] as const
 export type Verdict = (typeof VERDICTS)[number]
 
@@ -154,11 +157,11 @@ export function checksSection(checks: readonly string[] | undefined): string[] {
     : [`Repository checks the reviewer did not read: ${checks.join(', ')}.`]
 }
 
-/** The ask under the index of an approval that still lists findings: none blocks, each is resolved before merge. */
+/** The ask under the counts of an approval that still has findings: none blocks, each is resolved before merge. */
 export const RESOLVE_NOTE =
-  'None of these blocks the merge. Resolve each before merging: fix it, reply with why it stays, or link a follow-up issue.'
+  'None of these findings blocks the merge. Resolve each before merging: fix it, reply with why it stays, or link a follow-up issue.'
 
-/** Renders the review's top section: verdict, reviewed SHA, class, summary, and the finding index. */
+/** Renders the review's top section: verdict, reviewed SHA, counts, class, summary, and a bullet for each standing finding. */
 export function renderHeader(
   input: ReviewInput,
   headSha: string,
@@ -166,7 +169,10 @@ export function renderHeader(
 ): string {
   const verdict = deriveVerdict(input.findings, input.questions)
   const found = actionable(input.findings)
-  const index = sortFindings(found).map((finding) => {
+  // A finding posted in this review is not listed again: an inline comment or a "Not on a diff line"
+  // block carries its full text. Only a standing finding, posted by an earlier review, is listed.
+  const standing = found.filter((finding) => (finding as Finding & Standing).standing === true)
+  const index = sortFindings(standing).map((finding) => {
     const where = locationText(finding)
     return `- **${severityTag(finding.severity)}** ${finding.title}${where ? ` — ${where}` : ''}`
   })

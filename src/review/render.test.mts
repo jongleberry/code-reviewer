@@ -8,6 +8,7 @@ import {
   renderBodyFinding,
   renderFindingBody,
   renderHeader,
+  RESOLVE_NOTE,
   reviewMarker,
   severityTag,
   sortFindings,
@@ -114,21 +115,27 @@ describe('renderHeader', () => {
   it('asks an approval with findings to resolve each before merging', () => {
     const out = renderHeader(input({ findings: [f({ severity: 'medium', title: 'Soft' })] }), SHA)
     expect(out).toContain('## [Approve] Code review')
+    expect(out).not.toContain('Soft')
     expect(out).toContain(
-      '- **[medium]** Soft\n\nNone of these blocks the merge. Resolve each before merging: fix it, reply with why it stays, or link a follow-up issue.',
+      '1 finding (1 medium)\n\nNone of these findings blocks the merge. Resolve each before merging: fix it, reply with why it stays, or link a follow-up issue.',
     )
   })
 
   it('omits the ask for other verdicts, no findings, and FYI items only', () => {
-    const note = 'None of these blocks the merge'
-    expect(renderHeader(input(), SHA)).not.toContain(note)
-    expect(renderHeader(input({ findings: [f({ preExisting: true })] }), SHA)).not.toContain(note)
-    expect(renderHeader(input({ findings: [f({ severity: 'high' })] }), SHA)).not.toContain(note)
+    expect(renderHeader(input(), SHA)).not.toContain(RESOLVE_NOTE)
+    expect(renderHeader(input({ findings: [f({ preExisting: true })] }), SHA)).not.toContain(
+      RESOLVE_NOTE,
+    )
+    expect(renderHeader(input({ findings: [f({ severity: 'high' })] }), SHA)).not.toContain(
+      RESOLVE_NOTE,
+    )
     expect(renderHeader(input({ findings: [f({ severity: 'blocking' })] }), SHA)).not.toContain(
-      note,
+      RESOLVE_NOTE,
     )
     const ask = [{ question: 'Q?', askOf: 'author' as const, why: 'W' }]
-    expect(renderHeader(input({ findings: [f()], questions: ask }), SHA)).not.toContain(note)
+    expect(renderHeader(input({ findings: [f()], questions: ask }), SHA)).not.toContain(
+      RESOLVE_NOTE,
+    )
   })
 
   it('renders summary, counts, index, and skipped pillars', () => {
@@ -147,11 +154,28 @@ describe('renderHeader', () => {
     expect(out).toContain('## [Request Changes] Code review')
     expect(out).toContain('3 findings (2 blocking, 1 low)')
     expect(out).toContain('Overall fine.')
-    expect(out).toContain(
-      '- **[blocking]** Bad — `a.ts:1`\n- **[blocking]** Worse\n- **[low]** Low one',
-    )
+    expect(out).not.toContain('Low one')
+    expect(out).not.toContain('Bad')
     expect(out).toContain('<summary>Skipped pillars (1)</summary>')
     expect(out).toContain('- **history**: shallow clone')
+  })
+
+  it('lists only a standing finding, whose full text an earlier review posted', () => {
+    const out = renderHeader(
+      input({
+        findings: [
+          f({ title: 'Inline', path: 'a.ts', line: 1 }),
+          {
+            ...f({ severity: 'high', title: 'Open', path: 'b.ts', line: 2 }),
+            standing: true,
+          } as Finding,
+          { ...f({ severity: 'blocking', title: 'Also open' }), standing: true } as Finding,
+        ],
+      }),
+      SHA,
+    )
+    expect(out).toContain('- **[blocking]** Also open\n- **[high]** Open — `b.ts:2`')
+    expect(out).not.toContain('Inline')
   })
 
   it('renders open questions and lets them set the verdict', () => {

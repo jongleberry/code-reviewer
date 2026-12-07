@@ -14,6 +14,7 @@ import {
   renderFindingBody,
   renderHeader,
   sortFindings,
+  type Standing,
 } from './render.mts'
 
 export type BuildLimits = {
@@ -43,9 +44,6 @@ function toComment(finding: Finding): ReviewComment | null {
   if (finding.startLine === undefined) return comment
   return { ...comment, start_line: finding.startLine, start_side: side }
 }
-
-/** A finding still open in its own thread (set by the replies step): counted, never posted again. */
-export type Standing = { standing?: true }
 
 /** Splits findings into placed inline comments and blocks for the review body. */
 export function placeFindings(
