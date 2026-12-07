@@ -523,7 +523,7 @@ something about the pull request's code. Each entry is `{ kind, what }`: `kind` 
 `rule-unreadable`, `rule-conflict`, `missing-context`, `tool-denied`, `unclear-instruction`,
 `too-large` and `other`; `what` is one sentence. The prompts (`pillars/_contract.md` and
 `verifier.md`, "Friction") tell the step to report only what happened in this run, never to
-speculate, and that an empty list is the normal answer. The selection, evidence, approval-check,
+speculate, and that an empty list is the normal answer. The selection, evidence,
 reply and focus steps do not report it (the focus step accepts the field because it shares the
 pillar contract, and drops it).
 
