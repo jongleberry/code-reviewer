@@ -225,7 +225,10 @@ describe('targeted checks raised by the reviewer', () => {
     ])
     expect(focusSection(run.review.focus)).toEqual([])
     const header = renderHeader(run.review, 'd'.repeat(40))
-    expect(header).toContain('Unneeded compare-and-set guard')
+    expect(run.review.findings.map((finding: { title: string }) => finding.title)).toContain(
+      'Unneeded compare-and-set guard',
+    )
+    expect(header).not.toContain('Unneeded compare-and-set guard')
     expect(header).not.toContain('Requested checks')
     expect(run.report.focus).toEqual(run.review.focus)
     expect(run.reportMd).toContain('Targets selected: unneeded-concurrency-guard')

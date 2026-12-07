@@ -166,7 +166,10 @@ requests changes; otherwise a high finding or any open question comments; otherw
   longer requests changes, `post` dismisses the reviewer's own earlier changes-requested reviews
   (trusted identity and marker only; the only dismissal the tool performs) and prints `dismissed`.
   A failed or impossible dismissal is a warning naming the review left standing, not an error.
-- Open questions follow the finding index under a "Questions" heading.
+- The body does not list a finding twice: one posted as an inline comment is not repeated there, and
+  one with no commentable diff line appears once, in full, under "Not on a diff line". Only a
+  standing finding (open in an earlier review's thread, not posted again) gets a one-line bullet.
+- Open questions follow the counts and summary under a "Questions" heading.
 - Findings are tagged `[severity · pillar]` with severity `blocking`, `high`, `medium`, or `low`, as in
   `[medium · design]`: inline where the diff allows,
   collapsible body sections otherwise. Large reviews are split into numbered parts.

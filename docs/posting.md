@@ -111,7 +111,11 @@ replies to nothing.
 
 ## Posted text length
 
-Posted text should be short. A review body targets 1,200 characters (the hidden marker and collapsed
+Posted text should be short, and says nothing twice. The review body does not list the findings:
+an inline comment carries its finding in full, and a finding with no commentable diff line (or one
+GitHub could not place) appears once, in full, under "Not on a diff line". The body has the verdict
+line, counts, class line, summary, and the sections below; only a standing finding (still open in an
+earlier review's thread) is named in a one-line bullet. A review body targets 1,200 characters (the hidden marker and collapsed
 details do not count) and an inline comment 800 (its collapsed `For the fix` section does not count). Above a target, `post` and the `review` preview
 list a warning (`warnings` in the `post` output, "Posted text" in `report.md`); above three times a
 target, a real `post` refuses unless `--allow-long` is given (`tooLong` lists those on a dry run).

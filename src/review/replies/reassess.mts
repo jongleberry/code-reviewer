@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-import type { Standing } from '../build.mts'
+import type { Standing } from '../render.mts'
 import { EFFORTS, DEFAULT_EFFORT, type Finding, type ReviewInput } from '../finding.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { deriveVerdict, type Verdict } from '../render.mts'

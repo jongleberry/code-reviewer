@@ -453,7 +453,7 @@ reviewer files no issue for it, so the author tracks it. It is a flag on the fin
 second list, so it passes through the pillar and verifier schemas unchanged.
 
 An approval that lists at least one non-pre-existing finding (not only FYI items) adds one line
-under the index saying none blocks the merge and each is to be resolved before merging: fixed,
+under the counts saying none blocks the merge and each is to be resolved before merging: fixed,
 answered with why it stays, or linked to a follow-up issue.
 
 ## What the conversation read covers

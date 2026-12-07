@@ -73,6 +73,25 @@ describe('buildReviews', () => {
     expect(reviews[0]?.body).toContain('[low · rules] off')
   })
 
+  it('lists each finding once: inline in its comment, otherwise in full in the body', () => {
+    const [review] = buildReviews(
+      input([
+        f({ title: 'Anchored', path: 'src/a.ts', line: 2 }),
+        f({ title: 'Unknown file', path: 'src/zzz.ts', line: 1 }),
+        f({ title: 'No location' }),
+      ]),
+      SHA,
+      index,
+    )
+    const body = review?.body ?? ''
+    expect(review?.comments.map((c) => c.body)).toEqual([expect.stringContaining('Anchored')])
+    expect(body).not.toContain('Anchored')
+    expect(body).not.toMatch(/^- \*\*\[/mu)
+    expect(body.match(/Unknown file/gu)).toHaveLength(1)
+    expect(body.match(/No location/gu)).toHaveLength(1)
+    expect(body).toContain('3 findings (3 low)')
+  })
+
   it('omits the off-diff section when everything is placed', () => {
     const [review] = buildReviews(input([f({ path: 'src/a.ts', line: 2 })]), SHA, index)
     expect(review?.body).not.toContain('Not on a diff line')
