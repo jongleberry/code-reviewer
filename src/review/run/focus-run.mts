@@ -93,6 +93,8 @@ async function runFocusCall(input: FocusInput, points: readonly FocusPoint[]): P
     exec: input.exec,
     parse: (run): PillarOutput & { answers: FocusAnswer[] } => ({
       ...parsePillarOutput(run, FOCUS_PILLAR),
+      // The contract invites it and the schema accepts it, but the focus step does not keep it.
+      friction: [],
       answers: checkedFocus((run.structured as { points?: unknown }).points, points),
     }),
   })

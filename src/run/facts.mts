@@ -3,6 +3,7 @@ import { join } from 'node:path'
 
 import type { ReviewInput } from '../review/finding.mts'
 import { actionOf, type FlagAction } from '../review/flag.mts'
+import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
 import { isDependabot } from '../review/author-rules.mts'
 import { APPROVAL_CHECK } from '../review/skipped.mts'
 import { readStackFile } from '../review/stack-file.mts'
@@ -17,6 +18,8 @@ export type RunFacts = {
   flags: Array<{ kind: string; action: FlagAction; concern: string; where?: string }>
   /** The id of the review these facts were read from; `held.json` keeps it. */
   reviewId: string | null
+  /** What the model steps reported about the reviewer itself, from `report.json`; empty is the normal case. */
+  friction: FrictionRow[]
   partial: string[]
   truncated: string[]
   author: string | null
@@ -62,6 +65,7 @@ export function runFacts(out: string): RunFacts {
   return {
     questions: review.questions.length,
     reviewId: review.reviewId ?? null,
+    friction: readFrictionRows(report.friction),
     flags: (review.flags ?? []).map((flag) => ({
       kind: flag.kind,
       action: actionOf(flag),

@@ -144,6 +144,19 @@ need. A change that would be wrong even after the dependency lands is still a fi
 that has not landed never changes the verdict by itself: it is information for the person who merges.
 Pillars raise findings only; they do not report dependencies.
 
+## Friction
+
+Report friction only when it happened in this run: something about the reviewer itself that made
+this review harder or worse, never something about the pull request's code. Examples: a rule
+source or skill you were told to use could not be opened (`rule-unreadable`), two of them
+contradicted each other (`rule-conflict`), context you needed was missing and you could not get it
+(`missing-context`), a tool or command was denied or failed (`tool-denied`), an instruction here was
+unclear or conflicted with another (`unclear-instruction`), a file was too large to read
+(`too-large`), or anything else of the reviewer (`other`). Never speculate, and never report a
+defect in the change as friction: that is a finding. List each in `friction` as `kind` and `what`,
+one sentence naming the file or tool, at most three. An empty or absent `friction` is the normal
+case and the right answer for most reviews. It is never posted and changes no finding or verdict.
+
 ## Output
 
 Return only JSON:

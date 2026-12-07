@@ -102,6 +102,7 @@ export async function runCoverageGroups<Output extends PillarOutput>(
   ]
   return {
     findings: outputs.flatMap((output) => output.findings),
+    friction: outputs.flatMap((output) => output.friction),
     skills: union('skills'),
     reads: union('reads'),
     searches: union('searches'),

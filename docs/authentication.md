@@ -37,8 +37,7 @@ machine with no App configured. A GitHub 5xx or a network error is not a configu
 fails the command the same way, still without a fallback. `code-reviewer auth --owner LOGIN` (or
 `--repo owner/name`) and `code-reviewer doctor --owner LOGIN` report the same check: `auth` adds
 `installationError` and exits 1, and `doctor` fails the `github-app-installation` check. `run`
-reports it as a precondition failure. `issues` reads repositories from the tracker and checks the
-App only when it first calls each one.
+reports it as a precondition failure.
 
 One more configuration error stops the command before any work: an `app.*` file exists in the
 config home of the account that runs the process (`~/.config/code-reviewer`), but the process

@@ -2,6 +2,37 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (prompt and schema change, cases added, one-attempt pilot): model steps report friction
+
+The owner asked for friction in each review, so the main loop agent has something to learn from ("right now the main agent is silent
+though, i don't think it sees anything. i would say add friction to each review").
+
+**Prompt and schema.** A `Friction` section in `skills/review/references/pillars/_contract.md` (the system prompt of every pillar, the
+coverage pass, the guard and the focus step) and in `skills/review/references/verifier.md` tells the step to report, as `friction`
+entries `{kind, what}`, only what the reviewer itself met in this run, never to speculate, never to report a defect of the change, and
+that an empty list is normal. `PILLAR_OUTPUT_SCHEMA`, `FOCUS_OUTPUT_SCHEMA` and `VERIFIER_OUTPUT_SCHEMA` (so `REVIEW_VERIFIER_SCHEMA`)
+gain an optional `friction` array, so the `--json-schema` of those steps changed in every `bench`, `bench-verifier` and `review` argv.
+Code bounds the text (`src/review/friction.mts`) and keeps it in `report.json`, never in the review.
+
+**Rows no longer comparable.** Every row of each step whose prompt changed: the pillar rows (`rules`, `correctness`, `design`,
+`blast-radius`, `security`, `history`, `congruence`), the `coverage` pass and the `guard` step rows, the focus rows, and the
+`bench-verifier` rows (the verifier and the follow-up and rounds cases that run it). The selection, replies, approval-check, context
+and answers rows are unchanged. The prompt grew by one short section, so cost is expected to move by a few tokens a run; nothing was
+measured.
+
+**Cases.** Two fixture cases in `synthetic.json`, graded by code on a new case field `expectedFriction` (no judge): the `Friction:` lines
+of `bench`'s `summary.md` say whether a run's friction was as expected. `friction-contradictory-rules` (`negative`, the `rules` pillar
+must report a `rule-conflict`: the repository's `AGENTS.md` requires a JSDoc comment on every export and its `CLAUDE.md` forbids every
+comment) and `friction-none-ordinary-finding` (`positive`, the `correctness` pillar must find that `lastN` slices from a negative start
+and report no friction). Both are synthetic.
+
+**Pilot (2026-12-06, head `9db2827`).** Sonnet pillar, Opus judge, one attempt per case, with skills arm only. Both cases came out as
+expected (2 of 2). `friction-contradictory-rules` (`rules`): reported `rule-conflict` naming `AGENTS.md` against `CLAUDE.md` and raised
+no finding (false alarms 0 of 1), $0.15. `friction-none-ordinary-finding` (`correctness`): found the defect (recall 1 of 1, severity
+agreed) with empty friction, $0.13. Total $0.28, judge calls not counted. One attempt is a pilot of the grader and the cases, not a rate.
+There is no baseline arm, because the earlier prompt has no `friction` field. Nothing was recorded in `results.json`. The verifier's
+friction is not covered by a case.
+
 ## 2026-12-06 (`bench --rounds` removed, no run made)
 
 The owner decided the `bench --rounds` experiment flag is not wanted ("bench --rounds - we can delete"), so the flag, its code

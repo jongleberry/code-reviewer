@@ -89,6 +89,7 @@ describe('runPillar', () => {
     )
     expect(findings).toEqual({
       findings: [{ pillar: 'design', severity: 'low', title: 'T', body: 'B' }],
+      friction: [],
       skills: [],
       reads: [],
       searches: [],

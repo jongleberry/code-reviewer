@@ -25,7 +25,7 @@
 - A machine posts as the GitHub App or as the `gh` login, never a mix. An App that is configured and fails (bad key, no token, not installed) is a configuration problem; it never falls back to the login.
 - The cost ceiling guards against a runaway run. Reaching it stops the review whole and holds it for a person; a partial review is never produced or posted. Set it well above a normal review's cost.
 - Do not add special-case limits on what one configuration key or one pillar may do in a repository. A repository may disable any pillar, security included.
-- Where the reviewer would otherwise have to judge whether to act, make it a setting that is off until configured. Issue filing and evidence reuse work this way.
+- Where the reviewer would otherwise have to judge whether to act, make it a setting that is off until configured. Evidence reuse works this way. Issue filing is the one exception: the review-loop agent files improvement issues only in the reviewer's own repository, under `skills/improvement-issues`, with no setting.
 - One exception: the verifier chooses whether a flag holds the review or only notifies a person (`action`), and an unstated trade-off is a question to the author, not a flag. The owner chose to let the agent decide for now.
 - Use local git when there is a checkout. Call the GitHub API only for what git cannot know or what a pusher could forge, such as who made a commit.
 - Review less only on facts a pusher cannot forge. An author rule (`plan.authors`) holds while every commit is that author's; a commit by anyone else returns the pull request to the normal plan.

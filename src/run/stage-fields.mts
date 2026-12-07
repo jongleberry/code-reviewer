@@ -25,6 +25,7 @@ export function reviewFields(
     findings: summary.findings as Counts,
     questions: facts.questions,
     flags: facts.flags.map((flag) => flag.kind),
+    friction: facts.friction,
     costUsd: summary.costUsd as number,
     tokens: facts.tokens,
     mode: summary.mode as string,

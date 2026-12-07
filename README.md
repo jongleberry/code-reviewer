@@ -134,8 +134,6 @@ code-reviewer help
 - [Tracker and explainer](docs/tracker.md): the record of every review and the plain-words
   explanation of one.
 - [Outcomes](docs/outcomes.md): what became of each posted finding, and the daily digest.
-- [Filing issues](docs/issues.md): opt-in issues in the repositories that own a rule or this
-  reviewer, from the outcomes data.
 - [Code analysis tools](docs/analysis.md): `analysis`, read-only command line tools for the pillars and
   the verifier, with a ready `no-mistakes` example.
 - [Shared context](docs/context.md): `context`, and the file of excerpts, line history and linked

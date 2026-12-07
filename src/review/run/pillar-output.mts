@@ -1,11 +1,14 @@
 import { isObject } from '../../harness/json.mts'
 import type { HarnessResult } from '../../harness/types.mts'
 import { ReviewError, parseReviewInput, type Finding } from '../finding.mts'
+import { checkedFriction, type Friction } from '../friction.mts'
 import { type Pillar } from '../pillar-name.mts'
 import type { Usage } from '../benchmark/usage.mts'
 
 export type PillarOutput = {
   findings: Finding[]
+  /** What the run reported about the reviewer itself; empty is the normal case. */
+  friction: Friction[]
   skills: string[]
   reads: string[]
   searches: string[]
@@ -23,6 +26,7 @@ export function parsePillarOutput(run: HarnessResult, pillar: Pillar): PillarOut
   )
   return {
     findings: parseReviewInput({ findings }).findings,
+    friction: checkedFriction((run.structured as { friction?: unknown }).friction),
     skills: run.skills,
     reads: run.reads,
     searches: run.searches,

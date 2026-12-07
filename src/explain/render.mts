@@ -164,6 +164,15 @@ export function renderExplained(run: Explained): string {
           'A flag is a concern only a person can settle. A `hold` flag makes `run --post auto` hold the review; a `notify` flag lets it post and tells a person.',
           run.flags.map(flag).join('\n'),
         ]),
+    ...(run.friction.length === 0
+      ? []
+      : [
+          '## Reviewer friction',
+          'What the reviewer itself met while making this review. It is for whoever improves the reviewer; it was not posted and changed nothing above.',
+          run.friction
+            .map((entry) => `- \`${entry.kind}\` (${entry.step}): ${entry.what}`)
+            .join('\n'),
+        ]),
     ...(run.notes.length === 0
       ? []
       : ['## Notes', run.notes.map((note) => `- ${note}`).join('\n')]),

@@ -13,6 +13,7 @@ import { otherHarness } from './harness-option.mts'
 import { scoreCase, type CaseScore } from './score.mts'
 import type { Usage } from './usage.mts'
 import { expectedReadsFor, scoreReads, type ReadCase } from './reads-score.mts'
+import { expectedFrictionFor, gradeFriction, type FrictionCase } from './expected-friction.mts'
 import { expectedSkillsFor, scoreSkills, type SkillCase } from './skills-score.mts'
 
 export type CaseResult =
@@ -30,6 +31,8 @@ export type CaseResult =
       skillCase: SkillCase | null
       /** Expected reads opened; separate from the finding score. Null when the case expects none. */
       readCase: ReadCase | null
+      /** Whether the friction the run reported was as the case expects; null when it states nothing for this pillar. */
+      frictionCase: FrictionCase | null
       skillTool: boolean
       /** What the saved result records of its run, for `--record`; absent fields are older results. */
       provenance: { model?: string; selected?: string[]; selectAll?: boolean; loadsOnly?: boolean }
@@ -97,10 +100,13 @@ export function readCaseResult(
       ? scoreSkills(item, wanted, raw.skills ?? [], caught)
       : null
   const readList = expectedReadsFor(item, pillar)
+  const wantedFriction = expectedFrictionFor(item, pillar)
   return {
     score: { ...score, ...verdictField(item, raw.findings) },
     skillCase,
     readCase: readList.length > 0 ? scoreReads(item, readList, raw) : null,
+    frictionCase:
+      wantedFriction === undefined ? null : gradeFriction(item, wantedFriction, raw.friction),
     skillTool: raw.skillTool !== false,
     provenance: {
       ...(raw.model === undefined ? {} : { model: raw.model }),

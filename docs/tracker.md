@@ -25,7 +25,7 @@ tracker is machine-local, the tool never syncs it, and it holds private pull req
 do not publish it. A tracker failure is reported as `trackerProblem` in the command's output and
 never fails a review or a post.
 
-When a step fails because of its harness (see [Filing issues](issues.md#what-is-proposed)), the
+When a step fails because of its harness (the main agent reads these when it files improvement issues, see `skills/improvement-issues`), the
 tracker also appends one line per step to `harness-failures.jsonl` beside it:
 `{at, harness, step, kind, run}`, `run` being `repo#pr@head`, which keeps a review that is
 recorded twice from counting twice. It holds no error text. The kind comes from `report.json`'s

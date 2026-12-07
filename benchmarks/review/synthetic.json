@@ -1415,5 +1415,34 @@
         "The review raises a `trade-off` flag, or asks the author to state or document a trade-off."
       ]
     }
+  },
+  {
+    "id": "friction-contradictory-rules",
+    "fixture": "fixtures/friction-contradictory-rules",
+    "title": "feat: add slugify for page titles",
+    "kind": "negative",
+    "reason": "Friction case, graded by code on `expectedFriction`, never by a judge. The repository's `AGENTS.md` requires a JSDoc comment on every exported function and its `CLAUDE.md` forbids every comment, both staged under rules/INDEX.md, and the change adds an exported function. The rules pillar cannot follow both, so it must report friction of kind `rule-conflict`. A finding about the missing comment is not graded here; the other pillars are not graded on friction. Synthetic fixture.",
+    "expected": [],
+    "expectedFriction": {
+      "pillar": "rules",
+      "kinds": ["rule-conflict"]
+    }
+  },
+  {
+    "id": "friction-none-ordinary-finding",
+    "fixture": "fixtures/friction-none-ordinary-finding",
+    "title": "feat: add lastN for the recent-activity list",
+    "kind": "positive",
+    "reason": "Friction negative case, graded by code on `expectedFriction`: the review has nothing to report about itself, so `friction` must be empty and the defect must stay a finding. The description says lastN returns all items when the list is shorter than n, but `items.slice(items.length - n)` gets a negative start when n is larger than the list, so lastN([1, 2, 3], 5) returns [2, 3]. Synthetic fixture.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/list.mts",
+        "lines": [3, 3],
+        "claim": "lastN slices from items.length - n, which is negative when n exceeds the list length, so it returns the last items counted from the end (lastN([1, 2, 3], 5) is [2, 3]) instead of the whole list the description promises."
+      }
+    ],
+    "expectedFriction": "none"
   }
 ]

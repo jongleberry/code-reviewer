@@ -22,6 +22,21 @@ const parse = (stdout: string, pillar: Pillar) =>
   parsePillarOutput(readTranscript(stdout, 'Pillar run'), pillar)
 
 describe('parsePillarOutput', () => {
+  it('reads the friction the run reported, checked', () => {
+    const stdout = JSON.stringify({
+      structured_output: {
+        findings: [],
+        friction: [
+          { kind: 'tool-denied', what: 'Read of x was denied.' },
+          { kind: 'odd', what: '' },
+        ],
+      },
+    })
+    expect(parse(stdout, 'design').friction).toEqual([
+      { kind: 'tool-denied', what: 'Read of x was denied.' },
+    ])
+  })
+
   it('tags findings with the pillar', () => {
     expect(
       parse(output([{ severity: 'high', title: 'T', body: 'B', path: 'a.ts', line: 2 }]), 'design'),
@@ -37,6 +52,7 @@ describe('parsePillarOutput', () => {
           side: 'RIGHT',
         },
       ],
+      friction: [],
       skills: [],
       reads: [],
       searches: [],
@@ -44,6 +60,7 @@ describe('parsePillarOutput', () => {
     })
     expect(parse(output([]), 'design')).toEqual({
       findings: [],
+      friction: [],
       skills: [],
       reads: [],
       searches: [],
@@ -96,6 +113,7 @@ describe('parsePillarOutput', () => {
     ].join('\n')
     expect(parse(stream, 'rules')).toEqual({
       findings: [],
+      friction: [],
       skills: ['no-mistakes-rules:testing-rules', 'skills:bounded-iteration'],
       reads: ['a'],
       searches: [],

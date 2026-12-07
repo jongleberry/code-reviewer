@@ -82,7 +82,7 @@ the author's new request, and never removes a hold or a completion, even under `
 ## The JSON line
 
 `repo`, `pr`, `headSha`, `outcome`, `exitCode`, `verdict`, `event` (the posted review event),
-`held` (the rules that matched), `released` (the rules skipped because a person released them, see [Released holds](#released-holds)), `findings` (counts by severity), `questions`, `flags` (the kind of each flag the review raised, `hold` and `notify` alike), `reviewUrl`,
+`held` (the rules that matched), `released` (the rules skipped because a person released them, see [Released holds](#released-holds)), `findings` (counts by severity), `questions`, `flags` (the kind of each flag the review raised, `hold` and `notify` alike), `friction` (what the model steps reported about the reviewer itself, as `{step, kind, what}` rows; see [Friction](review.md#friction)), `reviewUrl`,
 `postMerge` (`true` when the pull request had already merged at review time; `false` otherwise), `reviewIds` (the reviews `post` read back, one per part), `approvalCheck` (`upheld`, `changed` or
 `failed`, when the review ran the second check on an approval), `costUsd`, `tokens`, `mode`, `tree` (`worktree` or `clone`), `runDir`, `explainPath`,
 `postCommand`, `attention` (the held rules and problems, and one line per `notify` flag, also on a posted review), `problems`, `reason`, `usageLimit` and `parkedUntil` (see [When a usage limit stops the review](#when-a-usage-limit-stops-the-review)). Fields that do not apply are `null`, or `[]`

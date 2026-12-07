@@ -97,6 +97,23 @@ describe('runCoverage', () => {
     expect(reads.unopened).toHaveLength(7)
   })
 
+  it('joins the friction of the subagents that answered', async () => {
+    const { input } = setup({}, async () =>
+      JSON.stringify({
+        type: 'result',
+        structured_output: {
+          findings: [],
+          friction: [{ kind: 'too-large', what: 'A file was too large.' }],
+        },
+      }),
+    )
+    const covered = await runCoverage(input)
+    expect(covered.result?.friction).toEqual([
+      { kind: 'too-large', what: 'A file was too large.' },
+      { kind: 'too-large', what: 'A file was too large.' },
+    ])
+  })
+
   it('names the files the cap left out', async () => {
     const { input, seen } = setup({
       settings: { enabled: true, maxSubagents: 1, generatedPaths: [] },

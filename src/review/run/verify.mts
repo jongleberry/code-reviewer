@@ -2,7 +2,7 @@ import { join } from 'node:path'
 
 import type { StepAnalysis, StepRan } from '../../harness/runner.mts'
 import type { HarnessResult } from '../../harness/types.mts'
-import { validateVerifierOutput, type VerifierOutput } from '../benchmark/verifier-run.mts'
+import { validateVerifierOutput } from '../benchmark/verifier-validate.mts'
 import type { Usage } from '../benchmark/usage.mts'
 import { NUMBERED_DIFF_LEGEND } from '../numbered-diff.mts'
 import type { Finding, SkippedPillar } from '../finding.mts'
@@ -135,7 +135,7 @@ export function buildVerifierRunPrompt(input: VerifierInput): string {
   ].join('\n\n')
 }
 
-export type ReviewVerifierOutput = VerifierOutput & {
+export type ReviewVerifierOutput = ReturnType<typeof validateVerifierOutput> & {
   pullRequestSummary: string
   /** Reasons the verifier gave for input findings it dropped, by input index. */
   dropped: Map<number, string>

@@ -244,7 +244,7 @@ describe('the focus output schema', () => {
     expect(FOCUS_OUTPUT_SCHEMA.properties.findings).toBe(PILLAR_OUTPUT_SCHEMA.properties.findings)
     expect(PILLAR_OUTPUT_SCHEMA.required).toEqual(['findings'])
     expect(PILLAR_OUTPUT_SCHEMA.additionalProperties).toBe(false)
-    expect(Object.keys(PILLAR_OUTPUT_SCHEMA.properties)).toEqual(['findings'])
+    expect(Object.keys(PILLAR_OUTPUT_SCHEMA.properties)).toEqual(['findings', 'friction'])
   })
 
   it('asks for a status, a basis and an index of each point', () => {

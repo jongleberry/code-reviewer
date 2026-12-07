@@ -1,5 +1,6 @@
 import type { Usage } from '../benchmark/usage.mts'
 import type { SkippedPillar } from '../finding.mts'
+import { FRICTION_MAX_PER_STEP, type Friction } from '../friction.mts'
 import { throwIfStopped } from '../step-watch.mts'
 import { ask, type FollowUpEntry, type FollowUpStep } from './follow-up-ask.mts'
 import { runFollowUpRounds } from './follow-up-rounds.mts'
@@ -55,9 +56,15 @@ export async function verifyWithFollowUps(
       skipped: [],
     }
   }
+  // The last call's output is the review's, so what the earlier calls reported is kept apart.
+  const friction: Friction[] = []
   const ran = await runFollowUpRounds(
     limit,
-    (followUps) => runReviewVerifier({ ...input, followUps }, options),
+    async (followUps) => {
+      const called = await runReviewVerifier({ ...input, followUps }, options)
+      friction.push(...(called.friction ?? []))
+      return called
+    },
     (question, at) =>
       ask(question, at, {
         step,
@@ -70,7 +77,11 @@ export async function verifyWithFollowUps(
     () => throwIfStopped(options.models?.watch),
   )
   return {
-    output: { ...ran.output, usage: ran.verifier },
+    output: {
+      ...ran.output,
+      usage: ran.verifier,
+      ...(friction.length === 0 ? {} : { friction: friction.slice(0, FRICTION_MAX_PER_STEP) }),
+    },
     report: {
       limit,
       rounds: ran.rounds,

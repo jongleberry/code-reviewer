@@ -1,4 +1,3 @@
-import { parseIssues } from '../../issues/config-parse.mts'
 import { parseAnswers } from './answers-parse.mts'
 import { parseCoverage } from './coverage-parse.mts'
 import { parseFollowUps } from './follow-ups-parse.mts'
@@ -28,7 +27,6 @@ type MachineKeys = Pick<
   | 'run'
   | 'models'
   | 'limits'
-  | 'issues'
   | 'answers'
   | 'coverage'
   | 'followUps'
@@ -93,10 +91,6 @@ export function parseMachineKeys(
     what: 'limits is',
     parse: parseLimits,
   })
-  const issues = machineOnly(scope, raw.issues, file, 'issues', problems, {
-    what: 'issues is',
-    parse: parseIssues,
-  })
   const answers = machineOnly(scope, raw.answers, file, 'answers', problems, {
     what: 'answers is',
     parse: parseAnswers,
@@ -127,7 +121,6 @@ export function parseMachineKeys(
     ...(run === undefined ? {} : { run }),
     ...(models === undefined ? {} : { models }),
     ...(limits === undefined ? {} : { limits }),
-    ...(issues === undefined ? {} : { issues }),
     ...(answers === undefined ? {} : { answers }),
     ...(coverage === undefined ? {} : { coverage }),
     ...(followUps === undefined ? {} : { followUps }),

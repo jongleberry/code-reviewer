@@ -1,3 +1,5 @@
+import type { FrictionRow } from '../review/friction.mts'
+
 /**
  * The exit codes of `code-reviewer run`, defined once. They avoid 1 (`status`, `review`, `plugins`)
  * and 2 (any other command's usage or runtime error).
@@ -49,6 +51,11 @@ export type RunLine = {
   explainPath: string | null
   /** The command a human runs to post a held review. */
   postCommand: string | null
+  /**
+   * What the model steps reported about the reviewer itself (never posted, never a hold). Empty is
+   * the normal case; the loop agent reads it for improvement issues.
+   */
+  friction: FrictionRow[]
   /** Why a human should look: the held rules and the problems; empty for a clean posted review. */
   attention: string[]
   problems: string[]
@@ -87,6 +94,7 @@ const BLANK: Omit<RunLine, 'outcome' | 'exitCode'> = {
   runDir: null,
   explainPath: null,
   postCommand: null,
+  friction: [],
   attention: [],
   problems: [],
   reason: null,

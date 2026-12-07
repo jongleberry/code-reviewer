@@ -16,8 +16,6 @@ import { explainCommand, trackerCommand } from './command-tracker.mts'
 import { runCommand, usageFailure } from '../run/command.mts'
 import { modelsCommand } from '../models/command.mts'
 import { digestCommand, lockedOutcomes } from '../outcomes/command.mts'
-import { issuesCommand } from '../issues/command.mts'
-import { createIssuesIo } from '../issues/io.mts'
 import { assertSingleOwner } from './owners.mts'
 import { parse } from './parse.mts'
 import { REVIEW_USAGE } from './usage.mts'
@@ -25,7 +23,7 @@ import { REVIEW_USAGE } from './usage.mts'
 export type { ReviewDeps } from './deps.mts'
 
 const SUBCOMMANDS =
-  'post, diff, revoke, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, issues, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, bench-approval-check, replies, or wait'
+  'post, diff, revoke, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, bench-approval-check, replies, or wait'
 
 function target(values: { repo?: string[] | undefined; pr?: string | undefined }): PullTarget {
   const repo = values.repo?.[0]
@@ -85,17 +83,6 @@ async function run(
     const { summary, messages } = await lockedOutcomes(values, deps.tracker(), io)
     for (const message of messages) process.stderr.write(`code-reviewer: ${message}\n`)
     print(summary)
-    return 0
-  }
-  if (subcommand === 'issues') {
-    const { result, messages } = await issuesCommand(
-      values,
-      deps.configs(),
-      deps.tracker(),
-      createIssuesIo((owner, repo) => deps.runner(owner, repo)),
-    )
-    for (const message of messages) process.stderr.write(`code-reviewer: ${message}\n`)
-    process.stdout.write(`${JSON.stringify(result)}\n`)
     return 0
   }
   if (subcommand === 'explain') {

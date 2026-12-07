@@ -2,6 +2,7 @@ import { INT_LIMITS } from '../rules/limits-parse.mts'
 import type { StepRan } from '../../harness/runner.mts'
 import type { Usage } from '../benchmark/usage.mts'
 import type { Finding } from '../finding.mts'
+import type { Friction } from '../friction.mts'
 import type { Pillar } from '../pillar-name.mts'
 
 /** Per-attempt cost of a pillar run that failed before it produced findings. */
@@ -16,6 +17,8 @@ export type PillarResult = {
   reads?: string[]
   searches?: string[]
   findings: Finding[]
+  /** What the run reported about the reviewer itself; absent when nothing, the normal case. */
+  friction?: Friction[]
   usage: Usage | null
   error?: string
   failedAttempts: FailedAttempt[]

@@ -8,10 +8,12 @@ import { assertBaseline, baselineNotes, compareBaseline, readBaseline } from './
 import { readCaseResult } from './case-result.mts'
 import { renderSummaryTable, summarizePillar, type CaseScore } from './score.mts'
 import { readNotes, type ReadCase } from './reads-score.mts'
+import { frictionSection, type FrictionCase } from './expected-friction.mts'
 import { skillNotes, type SkillCase } from './skills-score.mts'
 import type { Usage } from './usage.mts'
 import { renderModelReports, summarizeByModel, type ModelReport } from './model-usage.mts'
 import { armOf, renderArms, summarizeLoads, type ArmSummary } from './excerpts-arm.mts'
+import { armLabel, armName } from './arm-labels.mts'
 import { scoreLoads } from './loads-only.mts'
 import { savedEffort } from './effort-option.mts'
 import type { BenchEffort } from '../../harness/types.mts'
@@ -53,11 +55,6 @@ export type Options = {
   effort?: BenchEffort
 }
 
-const armLabel = (report: ReadonlyArray<{ arm: ArmSummary }>) =>
-  [...new Set(report.map((entry) => entry.arm.excerpts).filter((arm) => arm !== null))].join(', ')
-
-const armName = (noRules: boolean) => (noRules ? 'control' : 'with skills')
-
 export function scoreAll(
   cases: EvalCase[],
   pillars: Pillar[],
@@ -72,6 +69,7 @@ export function scoreAll(
     const scores: CaseScore[] = []
     const skillCases: SkillCase[] = []
     const readCases: ReadCase[] = []
+    const frictionCases: FrictionCase[] = []
     const errors: string[] = []
     const tools: boolean[] = []
     const usages: Usage[] = []
@@ -104,6 +102,7 @@ export function scoreAll(
       tools.push(result.skillTool)
       if (result.skillCase !== null) skillCases.push(result.skillCase)
       if (result.readCase !== null) readCases.push(result.readCase)
+      if (result.frictionCase !== null) frictionCases.push(result.frictionCase)
     }
     const available = tools.length === 0 ? null : tools.some(Boolean)
     const summary = summarizePillar(pillar, scores, skillCases, available, usages)
@@ -132,7 +131,7 @@ export function scoreAll(
       models.push(summarizeByModel(pillar, armName(true), controlUsages))
     }
     const arm: ArmSummary = { excerpts: armOf(arms), skillLoads: summarizeLoads(loads) }
-    return { summary, scores, skillCases, readCases, errors, models, arm }
+    return { summary, scores, skillCases, readCases, frictionCases, errors, models, arm }
   })
   // Only an `--excerpts` run records its arm, so a plain run's summary.json and table are unchanged.
   const armed = report.some((entry) => entry.arm.excerpts !== null)
@@ -179,6 +178,7 @@ export function scoreAll(
     // A harness that reports no loaded skills would list every expected skill as missing.
     ...(notes.length > 0 && ranOn.length === 0 ? ['Skills:', notes.join('\n')] : []),
     ...(readLines.length > 0 ? ['Reads:', readLines.join('\n')] : []),
+    ...frictionSection(report),
     ...(controlNotes.length > 0 ? ['Control:', controlNotes.join('\n')] : []),
     ...(errorLines.length > 0 ? ['Errors and skipped runs:', errorLines.join('\n')] : []),
   ].join('\n\n')

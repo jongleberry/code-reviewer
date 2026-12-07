@@ -28,6 +28,8 @@ export const FOCUS_OUTPUT_SCHEMA = {
       },
     },
     findings: PILLAR_OUTPUT_SCHEMA.properties.findings,
+    // The contract this step shares with the pillars invites it; the focus step does not keep it.
+    friction: PILLAR_OUTPUT_SCHEMA.properties.friction,
   },
 } as const
 

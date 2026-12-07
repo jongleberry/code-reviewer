@@ -2,6 +2,7 @@ import type { Usage } from '../benchmark/usage.mts'
 import type { ModelTotals } from '../benchmark/usage-summary.mts'
 import type { Finding, SkippedPillar } from '../finding.mts'
 import type { FocusAnswer } from '../focus.mts'
+import { reportFriction, type ReportFriction } from './report-friction.mts'
 import type { Question } from '../question.mts'
 import type { Mode } from '../mode.mts'
 import type { Verdict } from '../render.mts'
@@ -70,7 +71,8 @@ export type ReportData = {
   usageByModel: Array<{ name: string; models: ModelTotals[] }>
   ran?: RanRow[]
 } & ReportAdvice &
-  ReportFocus
+  ReportFocus &
+  ReportFriction
 
 export type ReportInput = {
   repo: string
@@ -164,6 +166,7 @@ export function buildReport(input: ReportInput): ReportData {
         : { model: input.verifier.model, usage: input.verifier.output.usage },
     usageByModel: byStep(input),
     ...(rows.length === 0 ? {} : { ran: rows }),
+    ...reportFriction(input.pillars, output),
   }
 }
 
