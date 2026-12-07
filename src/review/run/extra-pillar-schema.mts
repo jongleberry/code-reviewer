@@ -6,7 +6,7 @@ type WithPillar = {
 
 /**
  * The schema with the configured pillars' names allowed in each finding's `pillar`, so the
- * verifier and the approval check can keep an extra pillar's finding. The schema itself, byte for
+ * verifier can keep an extra pillar's finding. The schema itself, byte for
  * byte, when no pillar is configured.
  */
 export function withExtraPillars<S extends WithPillar>(schema: S, extra: readonly string[]): S {

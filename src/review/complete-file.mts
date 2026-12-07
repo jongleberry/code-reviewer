@@ -4,8 +4,8 @@ import { join } from 'node:path'
 const COMPLETE_FILE = 'complete.json'
 
 /**
- * Written once `review.json` is, which is after every pillar, the verifier, the approval check
- * and the evidence step finished. A run that stopped anywhere earlier has none, so it is never
+ * Written once `review.json` is, which is after every pillar, the verifier and the
+ * evidence step finished. A run that stopped anywhere earlier has none, so it is never
  * mistaken for a whole review; the head it names keeps a reused run directory honest.
  */
 export function markComplete(out: string, headSha: string): void {

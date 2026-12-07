@@ -1,12 +1,9 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { resolveModelPlan } from '../models.mts'
-import { applyApprovalCheck } from './approval-check.mts'
-import { approvalCheckInput } from './approval-check-prompt.mts'
 import { runEvidenceModel } from './evidence-run.mts'
 import { applyEvidence } from './evidence-step.mts'
 import { fallbackModels, limitedExec, modelsOf, noModels, rateLimit } from './fallback-fake-io.mts'
@@ -14,7 +11,6 @@ import { runPillars } from './pillars.mts'
 import { selectSkills } from './select-skills.mts'
 import { runReviewVerifier } from './verify-run.mts'
 
-const references = fileURLToPath(new URL('./fixtures/references', import.meta.url))
 const dirs: string[] = []
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
@@ -252,50 +248,6 @@ describe('evidence', () => {
   })
 })
 
-describe('approval check answer that cannot be read', () => {
-  it('still names the model that answered, and lists it in the report', async () => {
-    const run = { out: '/run', sinceSha: null, hasRules: false }
-    const output = { summary: 's', findings: [], questions: [], sources: [], dropped: new Map() }
-    const exec = limitedExec(answer({ summary: 7 }), [])
-    const { check } = await applyApprovalCheck({
-      enabled: true,
-      mode: 'full',
-      model: 'opus',
-      tree: '/tree',
-      models: fallbackModels('approvalCheck'),
-      exec,
-      input: approvalCheckInput(references, run, output as never, [], [], []),
-    })
-    expect(check).toMatchObject({ outcome: 'failed', model: 'a', ran: { model: 'a' } })
-  })
-})
-
-describe('approval check', () => {
-  const run = { out: '/run', sinceSha: null, hasRules: false }
-  const output = { summary: 's', findings: [], questions: [], sources: [], dropped: new Map() }
-  const step = (exec: ReturnType<typeof limitedExec>) => ({
-    enabled: true,
-    mode: 'full' as const,
-    model: 'opus' as const,
-    tree: '/tree',
-    models: fallbackModels('approvalCheck'),
-    exec,
-    input: approvalCheckInput(references, run, output as never, [], [], []),
-  })
-
-  it('runs on the approvalCheck step and records the model', async () => {
-    const exec = limitedExec(answer({ summary: 'Holds.', findings: [] }), ['a'])
-    const { check } = await applyApprovalCheck(step(exec))
-    expect(modelsOf(exec)).toEqual(['a', 'b'])
-    expect(check).toMatchObject({ model: 'b', ran: RAN_B, outcome: 'upheld' })
-  })
-
-  it('records the model that failed when the check cannot complete', async () => {
-    const { check } = await applyApprovalCheck(step(limitedExec('', ['a', 'b'])))
-    expect(check).toMatchObject({ model: 'b', ran: RAN_B, outcome: 'failed' })
-  })
-})
-
 describe('a step with no model to ask', () => {
   const never = limitedExec('', [])
 
@@ -334,21 +286,7 @@ describe('a step with no model to ask', () => {
     expect(never).not.toHaveBeenCalled()
   })
 
-  it('names the planned model when the approval check or the evidence report cannot start', async () => {
-    const run = { out: '/run', sinceSha: null, hasRules: false }
-    const output = { summary: 's', findings: [], questions: [], sources: [], dropped: new Map() }
-    const { check } = await applyApprovalCheck({
-      enabled: true,
-      mode: 'full',
-      model: 'opus',
-      tree: '/tree',
-      models: noModels('approvalCheck'),
-      exec: never,
-      input: approvalCheckInput(references, run, output as never, [], [], []),
-    })
-    expect(check).toMatchObject({ model: 'opus', outcome: 'failed' })
-    expect(check?.ran).toBeUndefined()
-
+  it('names the planned model when the evidence report cannot start', async () => {
     const source = {
       name: 'aws',
       description: 'A',

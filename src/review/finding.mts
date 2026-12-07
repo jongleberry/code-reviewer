@@ -2,7 +2,6 @@ import type { ReviewSide } from '../review-payload/index.mts'
 import type { Flag } from './flag.mts'
 import type { Question } from './question.mts'
 import { deriveVerdict, VERDICTS } from './render.mts'
-import { APPROVAL_CHECK } from './skipped.mts'
 import type { Dependency } from './dependency.mts'
 import type { Impact } from './impact.mts'
 import type { Answer } from './answers.mts'
@@ -33,8 +32,8 @@ export const EFFORTS = ['low', 'medium', 'high'] as const
 export type Effort = (typeof EFFORTS)[number]
 export const DEFAULT_EFFORT: Effort = 'high'
 
-/** A pillar, or the approval check, that did not run, with why. */
-export type SkippedPillar = { pillar: Pillar | typeof APPROVAL_CHECK; reason: string }
+/** A pillar that did not run, with why. */
+export type SkippedPillar = { pillar: Pillar; reason: string }
 
 export type Finding = {
   pillar: Pillar
@@ -117,7 +116,7 @@ export function text(record: Json, field: string, where: string): string {
 }
 
 function parsePillarName(raw: unknown, where: string): Pillar {
-  const pillar = raw === APPROVAL_CHECK ? undefined : pillarOf(raw)
+  const pillar = pillarOf(raw)
   if (pillar === undefined) {
     throw new ReviewError(`${where} must be one of ${PILLARS.join(', ')} or a configured pillar.`)
   }
@@ -145,10 +144,7 @@ export function parseSkipped(raw: unknown, index: number): SkippedPillar {
   const where = `skipped[${index}]`
   if (!isRecord(raw)) throw new ReviewError(`${where} must be an object.`)
   return {
-    pillar:
-      raw.pillar === APPROVAL_CHECK
-        ? APPROVAL_CHECK
-        : parsePillarName(raw.pillar, `${where}.pillar`),
+    pillar: parsePillarName(raw.pillar, `${where}.pillar`),
     reason: text(raw, 'reason', where),
   }
 }
@@ -185,7 +181,7 @@ export function parseReviewInput(raw: unknown): ReviewInput {
   }
   if (raw.verdict !== undefined) {
     const given = oneOf(VERDICTS, raw.verdict, 'verdict')
-    const derived = deriveVerdict(review.findings, review.questions, review.skipped)
+    const derived = deriveVerdict(review.findings, review.questions)
     const mismatch = `verdict ${given} does not match the findings and questions (${derived})`
     if (given !== derived) throw new ReviewError(`${mismatch}; remove it to recompute.`)
   }

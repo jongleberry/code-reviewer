@@ -34,15 +34,3 @@ describe('runReviewCommand bench-results', () => {
     vi.doUnmock('../review/benchmark/results-cli.mts')
   })
 })
-
-describe('runReviewCommand bench-approval-check', () => {
-  it('forwards its arguments without parsing them', async () => {
-    const runApprovalBenchCli = vi.fn(async () => 5)
-    vi.doMock('../review/benchmark/approval-cli.mts', () => ({ runApprovalBenchCli }))
-    await expect(
-      runReviewCommand(['bench-approval-check', '--out', 'o'], {} as ReviewDeps),
-    ).resolves.toBe(5)
-    expect(runApprovalBenchCli).toHaveBeenCalledWith(['--out', 'o'])
-    vi.doUnmock('../review/benchmark/approval-cli.mts')
-  })
-})

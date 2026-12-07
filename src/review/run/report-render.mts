@@ -12,7 +12,6 @@ import { renderPush } from './push-report.mts'
 import { renderReplies } from '../replies/report.mts'
 import { renderRan } from './report-models.mts'
 import { renderStack } from './stack-report.mts'
-import { renderApprovalCheck } from './approval-check-render.mts'
 import { renderCoverage } from './coverage-render.mts'
 import { renderFollowUps } from './follow-up-render.mts'
 import { renderEvidence } from './evidence-render.mts'
@@ -126,7 +125,6 @@ export function renderReport(data: ReportData): string {
     ...renderAnswers(data.answers ?? [], data.answerWarnings ?? []),
     ...renderQuestions(data.questions ?? []),
     ...renderFocusReport(data.focus, data.droppedTargets),
-    ...renderApprovalCheck(data.approvalCheck),
     ...renderCoverage(data.coverage),
     ...renderFollowUps(data.followUps),
     ...renderPostWarnings(data.postWarnings ?? []),
@@ -166,7 +164,7 @@ export function renderReport(data: ReportData): string {
     ...renderRan(data.ran ?? []),
     ...renderReplies(data.replies),
     '### Cost',
-    `Total: ${money(cost.total)} (skill selection ${money(cost.selection)}, pillars ${money(cost.pillars)}, verifier ${money(cost.verifier)}${data.verifier === null ? '' : `, ${data.verifier.model}`}${data.evidence === undefined ? '' : `, evidence ${money(cost.evidence)}`}${data.approvalCheck === undefined ? '' : `, approval check ${money(cost.approvalCheck)}`}${data.followUps === undefined || data.followUps.rounds === 0 ? '' : `, follow-ups ${money(cost.followUps)}`})`,
+    `Total: ${money(cost.total)} (skill selection ${money(cost.selection)}, pillars ${money(cost.pillars)}, verifier ${money(cost.verifier)}${data.verifier === null ? '' : `, ${data.verifier.model}`}${data.evidence === undefined ? '' : `, evidence ${money(cost.evidence)}`}${data.followUps === undefined || data.followUps.rounds === 0 ? '' : `, follow-ups ${money(cost.followUps)}`})`,
     '### Tokens by model',
     'Input counts fresh, cache read and cache creation tokens. Failed attempts are included.',
     renderModelTable(data.usageByModel, 'Step'),

@@ -2,6 +2,33 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (code and case change, no run): the approval check and `bench-approval-check` are removed
+
+The owner removed the approval check, the second run that tried to refute an Approve. It had been off for every owner since 2026-12-05,
+and on the 9 mined cases of #348 it found the expected defect in 0 of 27 Sonnet attempts and 2 of 9 Opus attempts (entries of
+2026-12-05 below). Removed with it: its run path, `skills/review/references/refute.md`, the `approvalCheck` machine-config key and
+`models.steps.approvalCheck`, the `approval-check` entry under `skipped`, the replies branch that ran it, and the benchmark command
+`bench-approval-check` with its grader. No benchmark was run and no model was called.
+
+- **Cases.** The 9 mined cases and the negative `no-mistakes-5011-a83ae79` stay in `cases.json` as pillar cases, with their `expected`
+  claims unchanged; each loses its `approvalCheck` block, which only `bench-approval-check` read, and the sentence of its `reason`
+  that said the case was measured only by that command now says it is measured under the pillars. Their fixtures and snapshots are shared
+  with the pillar runs and are untouched.
+- **README.** The rows for the removed command are gone: the `no-mistakes-5011-a83ae79` false-finding rows (0 of 10 and 0 of 5 on
+  Sonnet, with the pre-#284 and the current `refute.md`) and the Sonnet (0 of 27) and Opus (2 of 9) columns of the recall table. The
+  one-attempt pillar-recall column stays. The numbers themselves stay in the entries below, which are not edited.
+  `results.json` holds no `approval-check` row, so nothing was removed from it; the reader of `results.json` still accepts any step name.
+- **Prompt.** `skills/review/references/verifier.md` loses the two sentences that told the verifier a later approval check might add
+  findings and that it does not run it. They described code outside the verifier's step and changed none of its instructions, so no
+  verifier or pillar row is non-comparable in meaning; a before arm that diffs prompt bytes will see them. The replies prompt and
+  `verifier.md` never named the check otherwise.
+- **Rows made non-comparable.** Every earlier `bench-approval-check` row, which can no longer be reproduced: the command and `refute.md`
+  are gone, so they are history only. The cost of a live review that ran the check (`approvalCheck` in its `report.json`) is no longer
+  summed or shown; an old `report.json` is still read, and the field is ignored.
+- **Replies.** `replies` derives the verdict as it did with the check off (`approvalCheck` unset): no second run, and an Approve
+  follows from the findings alone. One difference: a posted Comment whose body lists `approval-check` under skipped is no longer
+  recognized, so when its findings now give an Approve the command keeps the Comment and says a full review should decide.
+
 ## 2026-12-06 (prompt and schema change, cases added, one-attempt pilot): model steps report friction
 
 The owner asked for friction in each review, so the main loop agent has something to learn from ("right now the main agent is silent

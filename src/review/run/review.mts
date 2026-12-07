@@ -107,7 +107,7 @@ async function review(
   const { focus, droppedTargets } = ranPillars
   const { judged, extraPillars } = covered
   const pillarSkips = [...plan.skipped, ...failedSkips(judged), ...covered.skipped]
-  const { findings, output, second, evidence, verified, followUps } = await judgeReview(steps, {
+  const { findings, output, skipped, evidence, verified, followUps } = await judgeReview(steps, {
     ...harness,
     out,
     title,
@@ -124,15 +124,14 @@ async function review(
     selectedSkills: skillChoice.selected,
     installs,
   })
-  const posted = second.summary === undefined ? output : { ...output, summary: second.summary }
   const dependencies = reviewDependencies(run, output.dependencies)
   const reviewFocus = keptFocus(focus?.answers, verified, findings, output.dropped, focus?.calls)
   const input = buildReviewInput({
     effort: plan.effort,
-    output: posted,
-    skipped: second.skipped,
+    output,
+    skipped,
     findings: verified,
-    questions: second.questions,
+    questions: output.questions,
     run,
     dependencies,
     descriptionHash: prepared.descriptionHash,
@@ -146,17 +145,16 @@ async function review(
     ...base,
     mode,
     reasons: plan.reasons,
-    verdict: deriveVerdict(verified, second.questions, second.skipped),
+    verdict: deriveVerdict(verified, output.questions),
     postWarnings: outcome.warnings,
-    skipped: second.skipped,
+    skipped,
     skillSelection: skillChoice,
     pillars: judged,
     verifier: {
       model: output.ran.model,
-      output: { ...posted, findings: verified, questions: second.questions },
+      output: { ...output, findings: verified },
     },
     evidence,
-    approvalCheck: second.check,
     coverage: covered.coverage,
     followUps,
     stack: run.stack,
@@ -172,8 +170,7 @@ async function review(
     summary: reviewSummary({
       data,
       verified,
-      questions: second.questions,
-      check: second.check,
+      questions: output.questions,
       report: writeReportFiles(out, data),
       out,
       headSha,

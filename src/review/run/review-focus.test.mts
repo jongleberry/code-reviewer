@@ -125,7 +125,6 @@ async function run(
     preview: async () => ({ verdict: 'Comment', reviews: [] }),
     plugins: async () => ({ enabled: [], installs: [] }),
     evidence: async () => ({ sources: [], readGuide: async () => '' }),
-    approvalCheck: false,
     rulePlugins: [],
     exec,
     references: fixture('references'),

@@ -39,7 +39,7 @@ const result = (structured: unknown, cost: number) =>
   })
 const CLEAN = { summary: 's', pullRequestSummary: 'p', findings: [] }
 
-async function run(options: { ceilingUsd?: number; check?: boolean; evidence?: boolean }) {
+async function run(options: { ceilingUsd?: number; evidence?: boolean }) {
   const out = mkdtempSync(join(tmpdir(), 'review-ceiling-'))
   dirs.push(out)
   const lines: string[] = []
@@ -49,8 +49,6 @@ async function run(options: { ceilingUsd?: number; check?: boolean; evidence?: b
     prompts.push(prompt)
     if (args[args.indexOf('--tools') + 1] === '')
       return result({ skills: ['ratchet-workflows:documentation'] }, 0.01)
-    if (prompt.includes('APPROVAL CHECK prompt text'))
-      return result({ summary: 'Holds.', findings: [] }, 0.5)
     if (prompt.includes('VERIFIER prompt text')) return result(CLEAN, 1)
     if (prompt.includes('EVIDENCE prompt text'))
       return result({ sources: [], findings: [], claims: [] }, 0.5)
@@ -88,7 +86,6 @@ async function run(options: { ceilingUsd?: number; check?: boolean; evidence?: b
       readGuide: async () => 'guide',
     }),
     rulePlugins: ['ratchet-workflows'],
-    approvalCheck: options.check ?? true,
     models: { plan: DEFAULT_MODEL_PLAN, watch },
     exec,
     references: fixture('references'),
@@ -102,7 +99,7 @@ async function run(options: { ceilingUsd?: number; check?: boolean; evidence?: b
 describe('runReview cost ceiling', () => {
   it('approves with no ceiling, however much the steps cost', async () => {
     const { outcome } = await run({})
-    expect(outcome.summary).toMatchObject({ verdict: 'Approve', approvalCheck: 'upheld' })
+    expect(outcome.summary).toMatchObject({ verdict: 'Approve' })
   })
 
   it('approves when the ceiling is never reached', async () => {
@@ -111,25 +108,8 @@ describe('runReview cost ceiling', () => {
     expect(lines.some((line) => line.includes('not started'))).toBe(false)
   })
 
-  it('stops whole when the ceiling keeps the second check from starting', async () => {
-    // select 0.01 + three pillars 0.1 each + verifier 1 = 1.31 before the check.
-    const { outcome, exists, lines } = await run({ ceilingUsd: 1.2 })
-    expect(outcome.ok).toBe(false)
-    expect(outcome.summary).toMatchObject({
-      claimed: true,
-      costCeilingReached: true,
-      costUsd: expect.closeTo(1.31, 5),
-      error: expect.stringContaining('cost ceiling reached ($1.31 of $1.20): approvalCheck'),
-    })
-    expect(exists('review.json')).toBe(false)
-    expect(exists('report.json')).toBe(false)
-    expect(exists('preview.md')).toBe(false)
-    expect(exists('failed-steps.json')).toBe(false)
-    expect(lines.filter((line) => line.includes('not started'))).toHaveLength(1)
-  })
-
-  it('stops whole when the ceiling keeps the evidence step from starting, even with the check off', async () => {
-    const { outcome, exists } = await run({ ceilingUsd: 1.2, check: false, evidence: true })
+  it('stops whole when the ceiling keeps the evidence step from starting', async () => {
+    const { outcome, exists } = await run({ ceilingUsd: 1.2, evidence: true })
     expect(outcome.ok).toBe(false)
     expect(outcome.summary).toMatchObject({
       costCeilingReached: true,
@@ -152,8 +132,8 @@ describe('runReview cost ceiling', () => {
   })
 
   it('still finishes the review when the last step to run is the one that crosses it', async () => {
-    // 0.01 + 0.3 + 1 + 0.5 = 1.81: the check pushes the total over 1.8 and nothing is left to start.
-    const { outcome } = await run({ ceilingUsd: 1.8 })
+    // 0.01 + 0.3 + 1 = 1.31: the verifier pushes the total over 1.3 and nothing is left to start.
+    const { outcome } = await run({ ceilingUsd: 1.3 })
     expect(outcome.ok).toBe(true)
     expect(outcome.summary).toMatchObject({ verdict: 'Approve' })
   })

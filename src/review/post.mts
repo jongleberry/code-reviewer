@@ -86,7 +86,7 @@ export async function postFinalReview(
   const files = await io.listFiles(headSha)
   const index = indexReviewFiles(files)
   const placements = findingPlacements(actionable(input.findings), index)
-  const verdict = deriveVerdict(input.findings, input.questions, input.skipped)
+  const verdict = deriveVerdict(input.findings, input.questions)
   const choice = await chooseEvent(io, verdict, options.author)
   const reviews = withEvent(
     buildReviews(

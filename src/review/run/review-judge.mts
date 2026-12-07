@@ -8,8 +8,6 @@ import type { PluginInstall } from '../plugins.mts'
 import { throwIfStopped } from '../step-watch.mts'
 import { answerOptions } from './answers-rules.mts'
 import type { buildAnalysis } from './analysis-prompt.mts'
-import { applyApprovalCheck } from './approval-check.mts'
-import { approvalCheckInput } from './approval-check-prompt.mts'
 import { withEarlier } from './earlier-run.mts'
 import { applyEvidence } from './evidence-step.mts'
 import type { FocusRun } from './focus-run.mts'
@@ -49,7 +47,7 @@ export type JudgeInput = {
   exec: Exec
 }
 
-/** The verifier, the approval check and the evidence step, in that order. */
+/** The verifier and the evidence step, in that order. */
 export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
   const { out, tree, headSha, mode, run, judged, models } = input
   const harness = { tree, settings: input.settings, models, exec: input.exec, headSha }
@@ -93,14 +91,6 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
   )
   const skipped = [...input.skipped, ...followUpSkips]
   writeJson(join(out, 'verifier.json'), { ...output, dropped: [...output.dropped] })
-  const second = await applyApprovalCheck({
-    enabled: steps.approvalCheck,
-    mode,
-    model: 'opus', // the check stays on the large tier, whatever tier the verifier ran on
-    extraPillars,
-    ...harness,
-    input: approvalCheckInput(steps.references, run, output, judged, findings, skipped),
-  })
   throwIfStopped(models.watch)
   const { evidence, findings: verified } = await applyEvidence({
     setup: () => steps.evidence(),
@@ -108,10 +98,10 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
     out,
     title: input.title,
     pullRequestSummary: output.pullRequestSummary,
-    findings: second.findings,
+    findings: output.findings,
     mode,
     ...harness,
   })
   throwIfStopped(models.watch)
-  return { findings, output, second, evidence, verified, followUps }
+  return { findings, output, skipped, evidence, verified, followUps }
 }

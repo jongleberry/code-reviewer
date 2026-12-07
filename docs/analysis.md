@@ -39,7 +39,7 @@ analysis:
 Every pillar, in every mode, and the verifier get those prefixes in addition to what they already
 have (the history pillar keeps `git log` and `git show`), and a "Code analysis tools" section in
 the prompt listing each tool's name, description, commands and guide. The working directory is
-the checkout at the pull request head. The skill selection, the approval check and the evidence
+the checkout at the pull request head. The skill selection and the evidence
 run are unchanged. A run that holds a shell loads no user settings file, as the history pillar
 already does.
 

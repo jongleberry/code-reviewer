@@ -22,7 +22,6 @@ const UNSET = {
   analysis: { tools: [], from: null },
   evidence: { sources: [], from: null },
   references: { sources: [], from: null },
-  approvalCheck: { enabled: false, from: null },
   answers: { enabled: false, from: null },
   coverage: { enabled: true, maxSubagents: 3, from: null },
   followUps: { rounds: 1, from: null },
@@ -51,7 +50,6 @@ const UNSET = {
       verifier: [{ harness: 'claude', model: 'sonnet' }],
       'verifier.light': [{ harness: 'claude', model: 'sonnet' }],
       evidence: [{ harness: 'claude', model: 'sonnet' }],
-      approvalCheck: [{ harness: 'claude', model: 'opus' }],
       replies: [{ harness: 'claude', model: 'sonnet' }],
     },
     tiers: {
@@ -87,7 +85,6 @@ describe('settings', () => {
         sources: [{ name: 'aws-docs', domains: ['docs.aws.amazon.com'] }],
         from: 'machine owner',
       },
-      approvalCheck: { enabled: false, from: 'machine owner' },
       answers: { enabled: false, from: null },
       coverage: { enabled: true, maxSubagents: 3, from: null },
       followUps: { rounds: 1, from: null },

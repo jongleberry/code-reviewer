@@ -8,8 +8,7 @@ one compact JSON line, as `run` does, so a caller can read it a line at a time.
 
 The verdict is derived, never chosen, top-down: a verified `blocking` finding gives Request Changes;
 otherwise a `high` finding or an open question gives Comment; otherwise Approve. A failed pillar is
-listed as skipped and changes none of this (a failed [`approvalCheck`](configuration.md#approvalcheck) does: it makes
-an Approve a Comment), and a review where every pillar failed fails instead.
+listed as skipped and changes none of this, and a review where every pillar failed fails instead.
 The verifier may return `questions` (`question`, `askOf` `author` or `product`, and a required
 `why`: what the answer changes). A question is for something the code and context cannot settle,
 not a softened finding and not a request to explain code. Questions appear in `report.md` and under

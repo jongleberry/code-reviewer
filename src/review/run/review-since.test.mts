@@ -75,7 +75,6 @@ async function run(sinceSha: string | null) {
       installs: [{ name: 'ratchet-workflows', installPath: fixture('./fixtures/plugins/skills') }],
     }),
     evidence: async () => ({ sources: [], readGuide: async () => '' }),
-    approvalCheck: false,
     rulePlugins: ['ratchet-workflows'],
     stateDir: out,
     exec,

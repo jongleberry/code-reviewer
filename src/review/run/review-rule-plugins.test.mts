@@ -73,7 +73,6 @@ async function run(
     preview: async () => ({ verdict: 'Approve', reviews: [] }),
     plugins: async () => plugins,
     evidence: async () => ({ sources: [], readGuide: async () => '' }),
-    approvalCheck: false,
     rulePlugins,
     ...(models === undefined ? {} : { models }),
     exec,

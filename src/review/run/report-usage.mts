@@ -29,10 +29,5 @@ export function byStep(input: ReportInput) {
     ...(input.evidence === undefined
       ? []
       : [{ name: 'evidence', models: summarizeModels(present(evidenceUsages(input.evidence))) }]),
-    ...(input.approvalCheck === undefined
-      ? []
-      : [
-          { name: 'approval check', models: summarizeModels(present([input.approvalCheck.usage])) },
-        ]),
   ]
 }

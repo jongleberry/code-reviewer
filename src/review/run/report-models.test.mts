@@ -14,14 +14,12 @@ describe('ranRows', () => {
       ] as never,
       verifier: { ran: ran('d') },
       evidence: { ran: ran('e') } as never,
-      approvalCheck: { ran: ran('f') } as never,
     })
     expect(rows.map((row) => [row.step, row.model, row.waitedMs])).toEqual([
       ['selection', 'a', 0],
       ['rules', 'b', 1500],
       ['verifier', 'd', 0],
       ['evidence', 'e', 0],
-      ['approval check', 'f', 0],
     ])
   })
 

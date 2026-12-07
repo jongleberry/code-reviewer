@@ -87,7 +87,6 @@ async function run(extraAnswer: 'findings' | 'broken', plan: ReviewPlan = PLAN) 
     preview: async () => ({ verdict: 'Comment', reviews: [] }),
     plugins: async () => ({ enabled: [], installs: [] }),
     evidence: async () => ({ sources: [], readGuide: async () => '' }),
-    approvalCheck: false,
     rulePlugins: [],
     pillars: {
       disabled: [],

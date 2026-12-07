@@ -163,7 +163,6 @@ async function runScenario(scenario: Scenario) {
       ],
     }),
     evidence: async () => ({ sources: [], readGuide: async () => '' }),
-    approvalCheck: false,
     rulePlugins: scenario.rulePlugins ?? ['ratchet-workflows'],
     targets: scenario.targetSettings,
     exec,

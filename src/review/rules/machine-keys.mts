@@ -21,7 +21,6 @@ type MachineKeys = Pick<
   | 'evidence'
   | 'analysis'
   | 'references'
-  | 'approvalCheck'
   | 'rulePlugins'
   | 'run'
   | 'models'
@@ -69,10 +68,6 @@ export function parseMachineKeys(
     what: 'references are',
     parse: parseReferences,
   })
-  const approvalCheck = machineOnly(scope, raw.approvalCheck, file, 'approvalCheck', problems, {
-    what: 'approvalCheck is',
-    parse: parseSwitch,
-  })
   const rulePlugins = machineOnly(grantScope, raw.rulePlugins, file, 'rulePlugins', problems, {
     what: 'rulePlugins is',
     parse: parseRulePlugins,
@@ -110,7 +105,6 @@ export function parseMachineKeys(
     ...(evidence === undefined ? {} : { evidence }),
     ...(analysis === undefined ? {} : { analysis }),
     ...(references === undefined ? {} : { references }),
-    ...(approvalCheck === undefined ? {} : { approvalCheck }),
     ...(rulePlugins === undefined ? {} : { rulePlugins }),
     ...(run === undefined ? {} : { run }),
     ...(models === undefined ? {} : { models }),

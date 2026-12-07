@@ -101,7 +101,6 @@ export const CONFIG_KEYS = new Set([
   'evidence',
   'analysis',
   'references',
-  'approvalCheck',
   'rulePlugins',
   'run',
   'models',

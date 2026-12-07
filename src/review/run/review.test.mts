@@ -147,7 +147,6 @@ function setup(
     })),
     evidence: vi.fn(async () => ({ sources: [], readGuide: async () => '' })),
     rulePlugins: ['no-mistakes-rules', 'ratchet-workflows'],
-    approvalCheck: false,
     exec: claude(),
     references: fixture('references'),
     ...overrides,

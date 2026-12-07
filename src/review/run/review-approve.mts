@@ -67,7 +67,6 @@ export async function approveReview(
       data,
       verified: [],
       questions: [],
-      check: undefined,
       report: writeReportFiles(out, data),
       out,
       headSha: base.headSha,

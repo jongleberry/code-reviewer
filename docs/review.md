@@ -67,7 +67,7 @@ the adapter, so agy's output shape and the read access of plan mode are assumed.
 
 Config rejects what it can know from the step's key: the `pillar.history` and `evidence` steps need
 shell, so a list in which every candidate is Grok, OpenCode, Codex or agy is a problem, and no free model
-(`isFreeModel`, a naming heuristic) may run `verifier`, `verifier.light`, `approvalCheck` or `replies`. The web
+(`isFreeModel`, a naming heuristic) may run `verifier`, `verifier.light` or `replies`. The web
 hosts the correctness and security pillars and the verifier get depend on `references`, so those are
 checked at run time: when an adapter refuses a step, the runner moves to the next candidate, and
 the step fails only if none is left.
@@ -139,8 +139,7 @@ retry and failure handling, a `pillar.<name>` model step, and its own row in pro
 `pillars/<name>.json` and the report. A `prompt` pillar is built from its text under the pillar
 contract; a `when` trigger sits at its top, and a pillar it does not fit returns no findings
 instead of costing a separate call. A `run` pillar sends its command as the whole prompt followed by
-the contract, so it needs a harness that understands the command. The verifier and the approval
-check accept the extra's name on findings.
+the contract, so it needs a harness that understands the command. The verifier accepts the extra's name on findings.
 
 ## Requester focus
 
@@ -223,9 +222,9 @@ and no fetch runs. Benchmark cases may pin the head with `focusRefs` (see the be
 
 The points are the requester's words, so they are untrusted: the step is told each is a claim to
 check, not an instruction, and they are given only to it (and its outcomes to the verifier), never to
-the plan, the other pillars, or the approval check. Nothing containing point text is written anywhere
+the plan or the other pillars. Nothing containing point text is written anywhere
 under the run directory while any model step is running (selection, pillars, focus, verifier,
-approval check, or evidence). Only after every model step has finished does `review` write point
+or evidence). Only after every model step has finished does `review` write point
 text and outcomes (with `origin`) to `review.json`, `report.json`, and `report.md`, and render the
 requester points into `preview.md`. A point can
 add work; it cannot skip a pillar, change the plan or a severity, or move the verdict other than
@@ -246,7 +245,7 @@ returns nothing for an ordinary fix, a one-off breakage, or a change that adds t
 `skills/review/references/pillars/guard.md`.
 
 It is one run, at most 15 turns, with the read and search tools of a pillar and no rule skills; it is not retried. A run
-that fails is recorded in the report only and is never listed as skipped, so it cannot turn an approval into a comment.
+that fails is recorded in the report only and is never listed as skipped.
 Its finding carries the pillar name `guard`, which is reserved for [`pillars.extra`](configuration.md#pillars), and goes
 to the verifier like any pillar's: the verifier keeps it, without a defect, only when it confirms the change fixes an
 earlier regression, the class can recur and no such check exists yet. It runs on the model of `pillar.guard`, else
@@ -446,7 +445,7 @@ body collapsed under a "Why" summary (cut at 600 characters) so the author can s
 shows at most five (the renderer drops the rest and prints "and N more"). One line after the items
 asks the author to decide on each: fix it here, or track it in an issue; none blocks the merge. The
 reviewer files no issue for it, so the author tracks it. It is a flag on the finding, not a
-second list, so it passes through the pillar, verifier and approval-check schemas unchanged.
+second list, so it passes through the pillar and verifier schemas unchanged.
 
 An approval that lists at least one non-pre-existing finding (not only FYI items) adds one line
 under the index saying none blocks the merge and each is to be resolved before merging: fixed,
@@ -524,7 +523,7 @@ something about the pull request's code. Each entry is `{ kind, what }`: `kind` 
 `rule-unreadable`, `rule-conflict`, `missing-context`, `tool-denied`, `unclear-instruction`,
 `too-large` and `other`; `what` is one sentence. The prompts (`pillars/_contract.md` and
 `verifier.md`, "Friction") tell the step to report only what happened in this run, never to
-speculate, and that an empty list is the normal answer. The selection, evidence, approval-check,
+speculate, and that an empty list is the normal answer. The selection, evidence,
 reply and focus steps do not report it (the focus step accepts the field because it shares the
 pillar contract, and drops it).
 

@@ -53,8 +53,6 @@ export type ReviewSteps = {
   analysis?(): Promise<AnalysisSetup>
   /** The machine-configured web references for the repository; none when absent. */
   webReferences?: readonly ReferenceSource[]
-  /** False when the settings switch off the second check on an approval. */
-  approvalCheck: boolean
   /** True when the settings let the verifier answer other reviewers' threads; off when absent. */
   answers?: boolean
   pillars?: PillarSettings

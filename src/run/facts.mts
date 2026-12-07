@@ -5,7 +5,6 @@ import type { ReviewInput } from '../review/finding.mts'
 import { actionOf, type FlagAction } from '../review/flag.mts'
 import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
 import { isDependabot } from '../review/author-rules.mts'
-import { APPROVAL_CHECK } from '../review/skipped.mts'
 import { readStackFile } from '../review/stack-file.mts'
 import { isDependencyFile, reviewableLines, type ChangedFile } from '../review/triggers.mts'
 import { riskyPaths } from './risky.mts'
@@ -44,9 +43,6 @@ function partialFailures(report: ReportData): string[] {
     ...(evidence?.error === undefined ? [] : ['evidence run failed']),
     ...sources,
     ...(report.verifier === null && report.mode !== 'approve' ? ['verifier did not run'] : []),
-    ...(report.skipped.some((entry) => entry.pillar === APPROVAL_CHECK)
-      ? ['the approval was not double-checked']
-      : []),
   ]
 }
 

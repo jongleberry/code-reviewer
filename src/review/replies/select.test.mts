@@ -249,10 +249,9 @@ describe('planReplies', () => {
     expect(planned(pull({ reviews: { nodes: [review(old)] } })).descriptionHash).toBeUndefined()
   })
 
-  it('records a skipped approval check and carries the questions', () => {
+  it('reads the verdict of a review whose body lists a skipped approval check from an older version', () => {
     const body = `${reviewMarker(HEAD, 'Comment', 'high')}\n\n- **approval-check**: skipped`
     const plan = planned(pull({ reviews: { nodes: [review(body)] } }))
-    expect(plan.approvalSkipped).toBe(true)
     expect(plan.posted).toBe('Comment')
   })
 

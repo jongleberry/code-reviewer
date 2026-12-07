@@ -79,11 +79,11 @@ describe('parseRepoConfig with YAML', () => {
 
   it('reports unquoted yes and no as the strings they are, so a switch rejects them', () => {
     for (const word of ['yes', 'no', 'on', 'off']) {
-      const both = problemsBoth(`approvalCheck: ${word}\n`, `{"approvalCheck":"${word}"}`)
+      const both = problemsBoth(`trustRepoConfig: ${word}\n`, `{"trustRepoConfig":"${word}"}`)
       expect(both.yaml).toHaveLength(1)
       expect(both.yaml).toEqual(both.json)
     }
-    expect(parseRepoConfig('approvalCheck: false\n', 'a.yaml').approvalCheck).toBe(false)
+    expect(parseRepoConfig('trustRepoConfig: false\n', 'a.yaml').trustRepoConfig).toBe(false)
   })
 
   it('keeps an unquoted date and a number-like repository name as strings', () => {

@@ -8,7 +8,7 @@ const grok = (model: string) => ({ harness: 'grok', model })
 const opencode = (model: string) => ({ harness: 'opencode', model })
 
 describe('stepProblems', () => {
-  it.each(['verifier', 'verifier.light', 'approvalCheck'])(
+  it.each(['verifier', 'verifier.light', 'replies'])(
     'bars a free model, fallbacks included, from %s',
     (step) => {
       const problems = stepProblems(step, [
@@ -54,9 +54,12 @@ describe('stepProblems', () => {
 
 describe('modelConfigProblems', () => {
   it('finds a free model a tier carries into the verifier', () => {
-    const problems = modelConfigProblems({ tiers: { large: [opencode('opencode/big-pickle')] } })
+    const problems = modelConfigProblems({ tiers: { medium: [opencode('opencode/big-pickle')] } })
     expect(problems).toEqual([
-      'step "approvalCheck" cannot use the free model "opencode/big-pickle"; set models.steps.approvalCheck to a paid model',
+      'step "verifier" cannot use the free model "opencode/big-pickle"; set models.steps.verifier to a paid model',
+      'step "verifier.light" cannot use the free model "opencode/big-pickle"; set models.steps.verifier.light to a paid model',
+      expect.stringContaining('step "evidence" has no candidate that can run it'),
+      'step "replies" cannot use the free model "opencode/big-pickle"; set models.steps.replies to a paid model',
     ])
   })
 

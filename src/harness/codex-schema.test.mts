@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { APPROVAL_CHECK_SCHEMA } from '../review/run/approval-check-prompt.mts'
 import { EVIDENCE_OUTPUT_SCHEMA } from '../review/run/evidence-schema.mts'
 import { PILLAR_OUTPUT_SCHEMA } from '../review/run/pillar-schema.mts'
 import { REVIEW_VERIFIER_SCHEMA } from '../review/run/verify.mts'
@@ -65,7 +64,6 @@ describe('strictSchema', () => {
     ['pillar', PILLAR_OUTPUT_SCHEMA],
     ['verifier', REVIEW_VERIFIER_SCHEMA],
     ['evidence', EVIDENCE_OUTPUT_SCHEMA],
-    ['approval check', APPROVAL_CHECK_SCHEMA],
   ])('makes every object in the real %s schema strict', (_name, real) => {
     const nodes = objects(strictSchema(real))
     expect(nodes.length).toBeGreaterThan(1)

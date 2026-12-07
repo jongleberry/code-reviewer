@@ -3,7 +3,7 @@
 - Load `ratchet-workflows:evals` before changing a case, a fixture, a grader, or these documents.
 - Run one case with `pnpm exec code-reviewer bench --cases <file> --prompts skills/review/references/pillars --pillar <p> --case <id> --out <dir>`; `bench` needs `--prompts` unless `--score-only`.
   Use `--model sonnet --judge opus`: the judge must be a different model from the reviewer.
-- Measure on Sonnet: a benchmark's reviewer, verifier or approval check runs on Sonnet (the `bench` and `bench-verifier` defaults), for cost and as the minimum a prompt must meet, even where live full reviews run a larger model. Another model is an experiment: label its rows and say why.
+- Measure on Sonnet: a benchmark's reviewer or verifier runs on Sonnet (the `bench` and `bench-verifier` defaults), for cost and as the minimum a prompt must meet, even where live full reviews run a larger model. Another model is an experiment: label its rows and say why.
 - Measure a pillar on another harness with `bench ... --harness codex --model <id> --reads-outside-checkout`; only the pillar agent moves, and its rows are not comparable with Claude rows.
 - Measure the verifier on another harness with `bench-verifier ... --harness codex --model <id> --reads-outside-checkout`; only the verifier step moves (the judge and checker stay on Claude), and its rows are labeled and not comparable with Claude rows.
 - `bench ... --shell "git grep"` (repeatable, Claude only) grants the pillar agent extra shell prefixes as an experiment; rows are labeled and not comparable with normal rows.
@@ -18,7 +18,6 @@
 - Record which skills any pillar loads on a case with `bench ... --pillar <p> --case <id> --loads-only` (add `--select`
   for the forced arm); it skips the judge and reports no recall.
 - Run the skill-selection eval with `pnpm exec code-reviewer bench-selection --cases <file>... --out <dir>`; it costs one Sonnet call per attempt (about $0.01 to $0.07), the model live reviews select on; `--model <name>` runs another, as a labeled experiment, and a case tagged `expectedSkills` is in it.
-- Run the approval check on a case's `approvalCheck` (a review that would Approve, and `unwanted` claims it must not add) with `pnpm exec code-reviewer bench-approval-check --cases benchmarks/review/cases.json --prompts <references dir> --out <dir> --model sonnet --judge opus --attempts 3` (rule sources are staged as in `bench-verifier`; `--no-rules` is the control); it calls the real `applyApprovalCheck`, costs about $0.05 to $0.12 an attempt on Sonnet, and `--prompts` may point at a copy of `references/` holding an earlier `refute.md` for a before arm.
 - Check the shared context with `pnpm exec code-reviewer bench-context --cases <file>... --history <file>... --out <dir>`;
   it makes no model call and costs nothing. Give a tagged case `expectedRules` (a verbatim substring of the
   installed skill's rule line) and re-run it after a skill update or a change under `src/review/context/`.
@@ -65,4 +64,4 @@
   selection) adds a case the earlier prompt fails (positive or negative), or its `HISTORY.md` entry
   says why no case can show it, naming the unit test that covers it if one does.
 - Raw results stay out of the repository. Record the numbers in `HISTORY.md` before deleting them.
-- After a run you quote, record it with `bench ... --record benchmarks/review/results.json` (also `bench-verifier`, `bench-focus`, `bench-selection`, `bench-replies` and `bench-approval-check`; `bench-approval-check` records `approval-check` and `approval-check-found`); `results.json` is machine-written, never edit it by hand. Experiment runs are skipped. Print it with `pnpm exec code-reviewer bench-results --results benchmarks/review/results.json --older-than <date>`. Existing README prose rows stay until their case is re-measured.
+- After a run you quote, record it with `bench ... --record benchmarks/review/results.json` (also `bench-verifier`, `bench-focus`, `bench-selection` and `bench-replies`); `results.json` is machine-written, never edit it by hand. Experiment runs are skipped. Print it with `pnpm exec code-reviewer bench-results --results benchmarks/review/results.json --older-than <date>`. Existing README prose rows stay until their case is re-measured.

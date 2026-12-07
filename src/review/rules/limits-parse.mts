@@ -4,7 +4,7 @@ import { isRecord, unknownKeys } from './settings-parse.mts'
 export type LimitsConfig = {
   /** Total cost in US dollars after which no further step starts. */
   maxCostUsd?: number
-  /** Seconds one pillar, verifier, evidence or approval-check run may take. */
+  /** Seconds one pillar, verifier or evidence run may take. */
   runTimeoutSeconds?: number
   /** Seconds a run may write no output before it is killed as a timeout is; off unless set, and below `runTimeoutSeconds`. */
   stallTimeoutSeconds?: number

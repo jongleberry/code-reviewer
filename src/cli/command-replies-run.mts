@@ -7,7 +7,6 @@ import { newestOwnReview, type ReplyPlan } from '../review/replies/select.mts'
 import { RUN_EXIT } from '../run/output.mts'
 import type { RunEnv } from '../run/command.mts'
 import { postedRunDirFor } from '../run/run-dir.mts'
-import { approveReplies, type ApprovalRun } from './command-replies-approve.mts'
 import { line, type RepliesLine } from './command-replies-line.mts'
 import { applyWrites, recordCost } from './command-replies-write.mts'
 import type { ReviewDeps } from './deps.mts'
@@ -21,14 +20,8 @@ export type Assessment = {
   /** The breaking-change rule the judging call quotes. */
   rule: string
   env: RunEnv
-  title: string
   /** Why nothing may be written; empty when this run writes. */
   held: string[]
-}
-
-const total = (...costs: Array<number | null | undefined>): number | null => {
-  const known = costs.filter((cost): cost is number => typeof cost === 'number')
-  return known.length === 0 ? null : known.reduce((sum, cost) => sum + cost, 0)
 }
 
 /** Why the writes must not go ahead any more: the head moved, or another run's review landed. */
@@ -45,8 +38,8 @@ async function moved(run: Assessment): Promise<string | undefined> {
 
 /**
  * Judges the author's replies, derives the verdict again, and either holds the result or writes
- * it: the approval check when the verdict would become an Approve, then, once the head and the
- * newest review are checked again, the review, the thread replies and the resolved threads.
+ * it: once the head and the newest review are checked again, the review, the thread replies and
+ * the resolved threads.
  */
 export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   const { deps, pull, plan, held } = run
@@ -67,18 +60,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   }
   // The report belongs to the head that was reviewed, which is where the cost is added.
   const runDir = postedRunDirFor(deps, pull.repo, pull.pr, plan.reviewedSha)
-  let result = reassess(plan, judged.judgments)
-  let approval: ApprovalRun | undefined
-  if (result.needsApproval && held.length === 0) {
-    approval = await approveReplies(deps, pull, plan, judged.judgments, result, {
-      title: run.title,
-      runDir,
-      models: run.models,
-      env: run.env,
-    })
-    result = reassess(plan, judged.judgments, approval.approval)
-  }
-  const costUsd = total(where.costUsd, approval?.usage?.costUsd)
+  const result = reassess(plan, judged.judgments)
   const count = (outcome: Judgment['outcome']) =>
     judged.judgments.filter((judgment) => judgment.outcome === outcome).length
   const verdictAfter = result.changes ? result.after : plan.posted
@@ -90,19 +72,11 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     verdictBefore: plan.posted,
     verdictAfter,
     posted: false,
-    ...(approval?.outcome === undefined ? {} : { approval: approval.outcome }),
-    costUsd,
+    costUsd: where.costUsd,
   }
-  const notes = [
-    ...(result.refused === undefined ? [] : [`the verdict was kept: ${result.refused}`]),
-    ...(approval?.notes ?? []),
-    ...(result.needsApproval && approval === undefined
-      ? ['an Approve needs the approval check, which runs when this is applied']
-      : []),
-  ]
+  const notes = result.refused === undefined ? [] : [`the verdict was kept: ${result.refused}`]
   const summary = {
     ...where,
-    costUsd,
     verdictBefore: plan.posted,
     verdictAfter,
     judged: judged.judgments.map(({ thread, outcome, severity, why }) => ({
@@ -126,10 +100,9 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   }
   const stale = await moved(run)
   if (stale !== undefined) {
-    const problem = recordCost(deps, runDir, record, judged, approval)
+    const problem = recordCost(deps, runDir, record, judged)
     return line({
       ...where,
-      costUsd,
       reason: stale,
       attention: [...notes, ...(problem === undefined ? [] : [problem])],
     })
@@ -140,7 +113,6 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     runDir,
     { ...record, posted: written.review !== undefined },
     judged,
-    approval,
   )
   return line({
     ...summary,

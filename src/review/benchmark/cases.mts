@@ -15,7 +15,6 @@ import type { ExpectedSkill } from './skills-score.mts'
 import { parseAnswerable, type AnswerableCase } from './answerable-case.mts'
 import { parseExpectedSkills } from './expected-skills.mts'
 import { parseFollowUp, type FollowUpCase } from './followup-case.mts'
-import { parseApprovalCheckCase, type ApprovalCheckCase } from './approval-check-case.mts'
 import { parseFocusFields, type FocusFields } from './focus-case.mts'
 import { appliesToPillar } from './pillar-applies.mts'
 import { parseReviewedAt, type ReviewedAt } from './reviewed-at.mts'
@@ -47,8 +46,6 @@ type CaseBase = FocusFields &
     answerable?: AnswerableCase[]
     /** The earlier review a follow-up case judges; a fixture case only, with a `reviewed/` tree. */
     followUp?: FollowUpCase
-    /** The review `bench-approval-check` starts from; the check must add `expected` and none of `unwanted`. */
-    approvalCheck?: ApprovalCheckCase
   }
 
 /** A real pull request, cloned and exported with git. */
@@ -166,7 +163,6 @@ function evalCase(
     ...parseSelectionTargets(raw.expectedTargets, raw.unwantedTargets, where, targetNames),
     ...parseAnswerable(raw.answerable, where),
     ...followUp,
-    ...parseApprovalCheckCase(raw.approvalCheck, where, parsed.length),
     ...parseFocusFields(raw, where, targets),
     ...parseReviewedAt(raw.reviewedAt, where),
     title: str(raw, 'title', where),
