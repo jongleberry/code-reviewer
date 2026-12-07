@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { memoryTracker } from '../review/earlier-fake-io.mts'
 import { NO_CONFIGS } from '../review/rules/config.mts'
 import { runReviewCommand } from './command.mts'
 import type { ReviewDeps } from './deps.mts'
@@ -10,7 +11,7 @@ const OLD = 'b'.repeat(40)
 type Pull = {
   state?: string
   labels?: string[]
-  reviews?: Array<{ state: string; login: string | null; oid: string | null }>
+  reviews?: Array<{ state: string; login: string | null; oid: string | null; type?: string }>
 }
 
 function graphql(pull: Pull | null | 'fail') {
@@ -28,7 +29,10 @@ function graphql(pull: Pull | null | 'fail') {
                 reviews: {
                   nodes: (pull.reviews ?? []).map((review) => ({
                     state: review.state,
-                    author: review.login === null ? null : { login: review.login },
+                    author:
+                      review.login === null
+                        ? null
+                        : { login: review.login, __typename: review.type ?? 'User' },
                     commit: review.oid === null ? null : { oid: review.oid },
                   })),
                 },
@@ -38,7 +42,11 @@ function graphql(pull: Pull | null | 'fail') {
   })
 }
 
-function setup(pulls: Record<number, Pull | null | 'fail'>, trusted = new Set(['bot'])) {
+function setup(
+  pulls: Record<number, Pull | null | 'fail'>,
+  trusted = new Set(['bot']),
+  extra: Record<string, unknown> = {},
+) {
   const calls: string[] = []
   const run = vi.fn(async (args: string[]) => {
     const pr = Number(args.at(-1)?.replace('pr=', ''))
@@ -46,14 +54,16 @@ function setup(pulls: Record<number, Pull | null | 'fail'>, trusted = new Set(['
   })
   const deps = {
     authMode: () => 'gh',
+    tracker: () => memoryTracker([]),
     configs: () => NO_CONFIGS,
     targetConfig: async () => ({ config: undefined, problems: [] }),
     runner: vi.fn(() => run),
     createIo: () => ({ trustedAuthors: async () => trusted }),
-    createLabelIo: (target: { repo: string; pr: number }) => ({
+    createLoginLabelIo: (target: { repo: string; pr: number }) => ({
       add: async (names: string[]) => void calls.push(`add ${target.pr} ${names.join(',')}`),
       remove: async (name: string) => void calls.push(`remove ${target.pr} ${name}`),
     }),
+    ...extra,
   } as unknown as ReviewDeps
   return { deps, calls, run }
 }
@@ -82,13 +92,16 @@ describe('final-review request', () => {
       3: { reviews: [{ state: 'COMMENTED', login: 'bot', oid: HEAD }, BOT_REVIEW] },
       4: { state: 'MERGED' },
       5: { state: 'CLOSED' },
+      7: {
+        labels: ['final-review:requested'],
+        reviews: [{ state: 'DISMISSED', login: 'bot', oid: HEAD }],
+      },
       6: {
         labels: ['final-review:requested'],
         reviews: [
           { state: 'APPROVED', login: 'bot', oid: OLD },
           { state: 'APPROVED', login: 'someone', oid: HEAD },
           { state: 'PENDING', login: 'bot', oid: HEAD },
-          { state: 'DISMISSED', login: 'bot', oid: HEAD },
           { state: 'APPROVED', login: null, oid: HEAD },
           { state: 'APPROVED', login: 'bot', oid: null },
         ],
@@ -104,6 +117,7 @@ describe('final-review request', () => {
         'acme/w#4',
         'acme/w#5',
         'acme/w#6',
+        'acme/w#7',
       ],
       deps,
     )
@@ -115,6 +129,7 @@ describe('final-review request', () => {
       'acme/w#4 skipped, merged',
       'acme/w#5 skipped, closed',
       'acme/w#6 re-requested',
+      `acme/w#7 dismissed ${HEAD}; a fresh review of this head needs a forced run`,
     ])
     // Pull requests run side by side; within one, the removal comes before the add.
     const forPull = (pr: number) => calls.filter((call) => call.split(' ')[1] === String(pr))
@@ -122,7 +137,8 @@ describe('final-review request', () => {
     expect(forPull(2)).toEqual(['remove 2 final-review:requested', 'add 2 final-review:requested'])
     expect(forPull(6)).toEqual(['remove 6 final-review:requested', 'add 6 final-review:requested'])
     expect(calls).toHaveLength(5)
-    expect(run).toHaveBeenCalledTimes(6)
+    expect(forPull(7)).toEqual([])
+    expect(run).toHaveBeenCalledTimes(7)
   })
 
   it('processes the rest and exits 1 when a reference or a read fails', async () => {
@@ -186,15 +202,16 @@ describe('final-review withdraw and status', () => {
     const { deps, calls } = setup({
       1: {
         labels: ['final-review:requested'],
-        reviews: [BOT_REVIEW, { state: 'DISMISSED', login: 'bot', oid: HEAD }],
+        reviews: [BOT_REVIEW],
       },
       2: { state: 'CLOSED', reviews: [{ state: 'DISMISSED', login: 'bot', oid: HEAD }] },
+      3: {},
     })
     await expect(
-      runReviewCommand(['final-review', 'status', 'acme/w#1', 'acme/w#2'], deps),
+      runReviewCommand(['final-review', 'status', 'acme/w#1', 'acme/w#2', 'acme/w#3'], deps),
     ).resolves.toBe(0)
     expect(out.join('')).toBe(
-      `acme/w#1 head ${HEAD} label on reviewed APPROVED\nacme/w#2 head ${HEAD} label off reviewed no\n`,
+      `acme/w#1 head ${HEAD} label on reviewed APPROVED\nacme/w#2 head ${HEAD} label off reviewed DISMISSED\nacme/w#3 head ${HEAD} label off reviewed no\n`,
     )
     expect(calls).toEqual([])
   })
@@ -208,5 +225,44 @@ describe('final-review usage', () => {
     await expect(runReviewCommand(['final-review', 'request'], deps)).resolves.toBe(2)
     expect(String(err.mock.calls[0]?.[0])).toContain('usage: code-reviewer final-review')
     expect(String(err.mock.calls[1]?.[0])).toContain('give at least one pull request')
+  })
+})
+
+describe('final-review configuration and identity', () => {
+  it('stops before any change when a configuration file is invalid', async () => {
+    const err = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    const { deps, calls } = setup({ 1: {} }, undefined, {
+      targetConfig: async () => ({
+        config: undefined,
+        problems: ['acme/w/.code-reviewer.json: bad labels.requested'],
+      }),
+    })
+    await expect(runReviewCommand(['final-review', 'request', 'acme/w#1'], deps)).resolves.toBe(2)
+    expect(String(err.mock.calls[0]?.[0])).toContain('settings invalid: acme/w/.code-reviewer.json')
+    expect(calls).toEqual([])
+  })
+
+  it('under App auth counts only a review by the App itself, not a user with its slug', async () => {
+    const out = capture()
+    const { deps, calls } = setup(
+      {
+        1: { reviews: [{ state: 'APPROVED', login: 'bot', oid: HEAD, type: 'User' }] },
+        2: { reviews: [{ state: 'APPROVED', login: 'bot', oid: HEAD, type: 'Bot' }] },
+        3: { reviews: [{ state: 'APPROVED', login: 'bot[bot]', oid: HEAD, type: 'User' }] },
+      },
+      undefined,
+      {
+        authMode: () => 'app',
+        checkInstallation: async () => undefined,
+        authIdentity: async () => ({ login: 'bot[bot]' }),
+      },
+    )
+    await runReviewCommand(['final-review', 'request', 'acme/w#1', 'acme/w#2', 'acme/w#3'], deps)
+    expect(out.join('').trim().split('\n')).toEqual([
+      'acme/w#1 requested',
+      `acme/w#2 already reviewed ${HEAD} (APPROVED)`,
+      `acme/w#3 already reviewed ${HEAD} (APPROVED)`,
+    ])
+    expect(calls).toEqual(['add 1 final-review:requested'])
   })
 })

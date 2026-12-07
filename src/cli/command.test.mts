@@ -25,7 +25,6 @@ import { runReviewVerifierBenchCli } from '../review/benchmark/verifier-cli.mts'
 import { runReviewCommand, type ReviewDeps } from './command.mts'
 vi.mock('../gh-cli/account-home.mts', () => ({ accountConfigHome: () => undefined }))
 const SHA = 'e'.repeat(40)
-
 type MockIo = { [K in keyof ReviewIo]: Mock<ReviewIo[K]> }
 
 function fakeIo(overrides: Partial<MockIo> = {}): MockIo {
@@ -96,6 +95,7 @@ function deps(io: ReviewIo, input = '{}', tracker = memoryTracker()): MockDeps {
     targetConfig: vi.fn(async () => ({ config: undefined, problems: [] })),
     createIo: vi.fn(() => io),
     createLabelIo: vi.fn(fakeLabelIo),
+    createLoginLabelIo: vi.fn(fakeLabelIo),
     createAnswerIo: vi.fn(() => ({ conversation: vi.fn(), reply: vi.fn() })),
     createPrepareIo: vi.fn(() => ({}) as PrepareIo),
     guideReader: vi.fn(() => vi.fn(async () => '')),

@@ -118,6 +118,7 @@ export function fakeDeps(options: FakeOptions) {
     id: `${name}@market`,
     version: '1.0.0',
   }))
+  const forLabels = vi.fn(() => labelIo)
   const deps: Mocked<ReviewDeps> = {
     authMode: vi.fn(() => options.authMode ?? 'app'),
     checkInstallation: vi.fn().mockResolvedValue(undefined),
@@ -127,7 +128,8 @@ export function fakeDeps(options: FakeOptions) {
     configs: vi.fn(() => configs),
     targetConfig: vi.fn(async () => ({ config: undefined, problems: [] })),
     createIo: vi.fn(() => io),
-    createLabelIo: vi.fn(() => labelIo),
+    createLabelIo: forLabels,
+    createLoginLabelIo: forLabels,
     createAnswerIo: vi.fn(),
     createPrepareIo: vi.fn(
       () =>

@@ -1,10 +1,12 @@
 import { parseArgs } from 'node:util'
 
-import { splitRepo } from '../gh-cli/index.mts'
-import { isTrustedAuthor, type TrustedAuthors } from '../review/trust.mts'
+import type { TrustedAuthors } from '../review/trust.mts'
 import type { PullTarget } from '../review/index.mts'
 import { requireApp } from './command-auth.mts'
+import { requireValidConfig } from './config-check.mts'
+import { writeRequeue, clearRequeue } from '../review/requeue-record.mts'
 import type { ReviewDeps } from './deps.mts'
+import { botReviewState, readPull } from './final-review-read.mts'
 import { parsePullRef } from './final-review-ref.mts'
 import { labelsFor } from './review-settings.mts'
 
@@ -17,6 +19,7 @@ type Outcome =
   | 'requested'
   | 're-requested'
   | 'already-reviewed'
+  | 'dismissed'
   | 'closed'
   | 'merged'
   | 'withdrawn'
@@ -34,69 +37,6 @@ export type FinalReviewResult = {
   reviewState?: string
 }
 
-type PullRead = {
-  state: 'OPEN' | 'CLOSED' | 'MERGED'
-  headRefOid: string
-  labels: { nodes: Array<{ name: string }> }
-  reviews: {
-    nodes: Array<{
-      state: string
-      author: { login: string } | null
-      commit: { oid: string } | null
-    }>
-  }
-}
-
-const QUERY = `query($owner: String!, $name: String!, $pr: Int!) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $pr) {
-      state
-      headRefOid
-      labels(first: 100) { nodes { name } }
-      reviews(last: 100) { nodes { state author { login } commit { oid } } }
-    }
-  }
-}`
-
-/** The head, labels and reviews of one pull request, in one GraphQL call. */
-async function readPull(deps: ReviewDeps, target: PullTarget): Promise<PullRead> {
-  const { owner, name } = splitRepo(target.repo)
-  const out = await deps.runner(
-    owner,
-    name,
-  )([
-    'api',
-    'graphql',
-    '-f',
-    `query=${QUERY}`,
-    '-f',
-    `owner=${owner}`,
-    '-f',
-    `name=${name}`,
-    '-F',
-    `pr=${target.pr}`,
-  ])
-  const found = (
-    JSON.parse(out) as { data?: { repository?: { pullRequest?: PullRead | null } | null } }
-  ).data?.repository?.pullRequest
-  if (found === undefined || found === null) throw new Error('pull request not found.')
-  return found
-}
-
-/** The state of the newest review by the reviewer's own identity on `head`; undefined when there is none. */
-function botReviewState(pull: PullRead, trusted: TrustedAuthors, head: string): string | undefined {
-  return pull.reviews.nodes
-    .filter(
-      (review) =>
-        review.state !== 'PENDING' &&
-        // Dismissing the bot's review is how a person asks for a fresh one.
-        review.state !== 'DISMISSED' &&
-        review.commit?.oid.toLowerCase() === head.toLowerCase() &&
-        isTrustedAuthor(review.author?.login, trusted),
-    )
-    .at(-1)?.state
-}
-
 function label(target: PullTarget): string {
   return `${target.repo}#${target.pr}`
 }
@@ -109,7 +49,8 @@ async function handle(
 ): Promise<FinalReviewResult> {
   const pr = label(target)
   const requested = (await labelsFor(deps, target.repo)).requested
-  const io = deps.createLabelIo(target)
+  // The requester labels, not the App: the person or orchestrator asks, as a manual call would.
+  const io = deps.createLoginLabelIo(target)
   if (action === 'withdraw') {
     await io.remove(requested)
     return { pr, outcome: 'withdrawn', message: `${pr} withdrawn` }
@@ -117,7 +58,7 @@ async function handle(
   const pull = await readPull(deps, target)
   const head = pull.headRefOid
   const labelOn = pull.labels.nodes.some(({ name }) => name === requested)
-  const reviewState = botReviewState(pull, trusted, head)
+  const reviewState = botReviewState(pull, trusted, head, deps.authMode() === 'app')
   const read = { headSha: head, labelOn, ...(reviewState === undefined ? {} : { reviewState }) }
   if (action === 'status') {
     const text = `${pr} head ${head} label ${labelOn ? 'on' : 'off'} reviewed ${reviewState ?? 'no'}`
@@ -127,13 +68,25 @@ async function handle(
     const outcome = pull.state === 'MERGED' ? 'merged' : 'closed'
     return { pr, outcome, message: `${pr} skipped, ${outcome}`, ...read }
   }
+  if (reviewState === 'DISMISSED') {
+    // `run` still reads a dismissed review's marker as covering the head, so a request is declined.
+    const message = `${pr} dismissed ${head}; a fresh review of this head needs a forced run`
+    return { pr, outcome: 'dismissed', message, ...read }
+  }
   if (reviewState !== undefined) {
     const message = `${pr} already reviewed ${head} (${reviewState})`
     return { pr, outcome: 'already-reviewed', message, ...read }
   }
   // A label that is already on fires no event when added again, so drop it first.
   if (labelOn) await io.remove(requested)
-  await io.add([requested])
+  // Under the `gh` login this reviewer's own login labels, and `wait` drops its own label events
+  // unless a record lets one through. A null head: the event's head is the one to review.
+  const record = deps.authMode() === 'gh'
+  if (record) writeRequeue(deps.tracker(), target, null)
+  await io.add([requested]).catch((error: unknown) => {
+    if (record) clearRequeue(deps.tracker(), target)
+    throw error
+  })
   const outcome = labelOn ? 're-requested' : 'requested'
   return { pr, outcome, message: `${pr} ${outcome}`, ...read }
 }
@@ -163,6 +116,10 @@ export async function runFinalReviewCommand(args: string[], deps: ReviewDeps): P
     }
   })
   const targets = parsed.flatMap((entry) => (entry.target === undefined ? [] : [entry.target]))
+  // The same configuration check as the other commands: a bad file stops the command, naming it.
+  for (const repo of new Set(targets.map((target) => target.repo))) {
+    await requireValidConfig(deps, repo)
+  }
   await requireApp({ repo: targets.map((target) => target.repo) }, deps, action !== 'withdraw')
   let trusted: TrustedAuthors = new Set()
   if (action !== 'withdraw' && targets[0] !== undefined) {

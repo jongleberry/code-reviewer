@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-
 import {
   createGhReviewIo,
   createGhLabelIo,
@@ -31,6 +30,7 @@ import {
 } from '../review/rules/target-config.mts'
 import {
   createGhAuth,
+  runGh,
   runGit,
   splitRepo,
   type GhAuth,
@@ -49,6 +49,8 @@ export type ReviewDeps = {
   targetConfig(repo: string): Promise<TargetConfig>
   createIo(target: PullTarget): ReviewIo
   createLabelIo(target: PullTarget): LabelIo
+  /** Labels as the local `gh` login, whatever the review auth is: the requester's, not the reviewer's. */
+  createLoginLabelIo(target: PullTarget): LabelIo
   /** Replies in review threads, as the identity that posts the review. */
   createAnswerIo(target: PullTarget): AnswerIo
   createPrepareIo(target: PullTarget): PrepareIo
@@ -111,8 +113,7 @@ export function createDefaultDeps(
   }
   const resolved = () => (auth ??= getAuth())
   const identity = () => resolved().identity()
-  // The reviewer's identity and a pull request's author do not change while the process runs, so
-  // each is looked up once. A lookup that found nobody is not kept: the next read tries again.
+  // The reviewer's identity and a pull request's author are looked up once; nobody found is retried.
   const authors = new Map<string, Promise<string | undefined>>()
   const files = new Map<string, Promise<ReviewFile[]>>()
   const trustedOnce = rememberTrusted(identity, () => resolved().mode === 'gh')
@@ -154,6 +155,7 @@ export function createDefaultDeps(
         sharedFor(target),
       ),
     createLabelIo: (target) => createGhLabelIo(target, forTarget(target)),
+    createLoginLabelIo: (target) => createGhLabelIo(target, runGh),
     createAnswerIo: (target) => createGhAnswerIo(target, forTarget(target)),
     createPrepareIo: (target) =>
       createGhPrepareIo(
