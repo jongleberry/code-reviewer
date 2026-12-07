@@ -248,31 +248,6 @@ is not an object with a boolean `enabled` is a configuration problem and stops t
 the file and key. `code-reviewer settings` prints the resolved value and its layer. It adds one model
 step only for a request that carries a list.
 
-## `approvalCheck`
-
-When a machine config turns it on, a full review whose verdict would be Approve gets one more
-independent run first, on the `large` tier (`models.steps.approvalCheck` changes it), whose only job is to refute the approval: it looks for an unreviewed changed file, a risky
-area no pillar covered, a claim in the description nothing checked, or a finding the verifier
-dropped that is real. What it confirms is added to the findings and questions, and the verdict is
-derived again in code. When it adds any, it also rewrites the review's summary so the summary is
-true with them, and that text is posted in place of the verifier's; a check that adds something
-but returns no rewritten summary leaves the verifier's. The verdict can turn from Approve into a Comment or Request Changes, never the
-reverse. It costs one more large-tier run, only on reviews that would approve. It is skipped
-for light reviews and for any verdict other than Approve. If the run fails or returns something
-unreadable it is not retried: the review completes, `approval-check` is listed under `skipped`
-with the reason, and the verdict is Comment, because nothing double-checked the approval.
-`report.md` has a "Second check on the approval" section (whether it ran, what it added, the
-verdict change) and its cost.
-
-```yaml
-approvalCheck: true
-```
-
-It is off by default (since 2026-12-05: on the 9 mined approval-check cases of #348 Sonnet found the
-expected defect in 0 of 27 attempts and Opus in 2 of 9; the replacement design is #349) and, like
-`evidence`, machine-only: a repository's own file cannot switch it on. `code-reviewer settings`
-prints the resolved value and its layer.
-
 ## `trustRepoConfig`
 
 ```yaml
