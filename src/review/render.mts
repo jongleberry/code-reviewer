@@ -157,11 +157,11 @@ export function checksSection(checks: readonly string[] | undefined): string[] {
     : [`Repository checks the reviewer did not read: ${checks.join(', ')}.`]
 }
 
-/** The ask under the index of an approval that still lists findings: none blocks, each is resolved before merge. */
+/** The ask under the counts of an approval that still has findings: none blocks, each is resolved before merge. */
 export const RESOLVE_NOTE =
   'None of these findings blocks the merge. Resolve each before merging: fix it, reply with why it stays, or link a follow-up issue.'
 
-/** Renders the review's top section: verdict, reviewed SHA, class, summary, and the finding index. */
+/** Renders the review's top section: verdict, reviewed SHA, counts, class, summary, and a bullet for each standing finding. */
 export function renderHeader(
   input: ReviewInput,
   headSha: string,

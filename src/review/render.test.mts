@@ -8,6 +8,7 @@ import {
   renderBodyFinding,
   renderFindingBody,
   renderHeader,
+  RESOLVE_NOTE,
   reviewMarker,
   severityTag,
   sortFindings,
@@ -121,15 +122,20 @@ describe('renderHeader', () => {
   })
 
   it('omits the ask for other verdicts, no findings, and FYI items only', () => {
-    const note = 'None of these blocks the merge'
-    expect(renderHeader(input(), SHA)).not.toContain(note)
-    expect(renderHeader(input({ findings: [f({ preExisting: true })] }), SHA)).not.toContain(note)
-    expect(renderHeader(input({ findings: [f({ severity: 'high' })] }), SHA)).not.toContain(note)
+    expect(renderHeader(input(), SHA)).not.toContain(RESOLVE_NOTE)
+    expect(renderHeader(input({ findings: [f({ preExisting: true })] }), SHA)).not.toContain(
+      RESOLVE_NOTE,
+    )
+    expect(renderHeader(input({ findings: [f({ severity: 'high' })] }), SHA)).not.toContain(
+      RESOLVE_NOTE,
+    )
     expect(renderHeader(input({ findings: [f({ severity: 'blocking' })] }), SHA)).not.toContain(
-      note,
+      RESOLVE_NOTE,
     )
     const ask = [{ question: 'Q?', askOf: 'author' as const, why: 'W' }]
-    expect(renderHeader(input({ findings: [f()], questions: ask }), SHA)).not.toContain(note)
+    expect(renderHeader(input({ findings: [f()], questions: ask }), SHA)).not.toContain(
+      RESOLVE_NOTE,
+    )
   })
 
   it('renders summary, counts, index, and skipped pillars', () => {
