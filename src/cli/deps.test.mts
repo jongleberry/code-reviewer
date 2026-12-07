@@ -98,6 +98,9 @@ describe('createDefaultDeps', () => {
     expect(runner).toHaveBeenCalledTimes(2)
     await expect(deps.createPrepareIo(TARGET).files()).resolves.toEqual([])
     expect(runner).toHaveBeenCalledTimes(3)
+    // A requester's labels go through the local gh login, not the review auth's runner.
+    expect(Object.keys(deps.createLoginLabelIo(TARGET))).toContain('add')
+    expect(runner).toHaveBeenCalledTimes(3)
     expect(fakeRun).toHaveBeenCalledTimes(3)
     expect(getAuth).toHaveBeenCalledOnce()
   })

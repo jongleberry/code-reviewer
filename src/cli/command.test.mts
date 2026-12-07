@@ -25,7 +25,6 @@ import { runReviewVerifierBenchCli } from '../review/benchmark/verifier-cli.mts'
 import { runReviewCommand, type ReviewDeps } from './command.mts'
 vi.mock('../gh-cli/account-home.mts', () => ({ accountConfigHome: () => undefined }))
 const SHA = 'e'.repeat(40)
-
 type MockIo = { [K in keyof ReviewIo]: Mock<ReviewIo[K]> }
 
 function fakeIo(overrides: Partial<MockIo> = {}): MockIo {
@@ -96,6 +95,7 @@ function deps(io: ReviewIo, input = '{}', tracker = memoryTracker()): MockDeps {
     targetConfig: vi.fn(async () => ({ config: undefined, problems: [] })),
     createIo: vi.fn(() => io),
     createLabelIo: vi.fn(fakeLabelIo),
+    createLoginLabelIo: vi.fn(fakeLabelIo),
     createAnswerIo: vi.fn(() => ({ conversation: vi.fn(), reply: vi.fn() })),
     createPrepareIo: vi.fn(() => ({}) as PrepareIo),
     guideReader: vi.fn(() => vi.fn(async () => '')),
@@ -370,7 +370,7 @@ describe('runReviewCommand', () => {
     await expect(runReviewCommand(['status', '--bogus'], d)).resolves.toBe(2)
     expect(err.join('')).toContain('code-reviewer: --repo and --pr are required.')
     expect(err.join('')).toContain(
-      'code-reviewer: give a subcommand: post, diff, revoke, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, replies, or wait.',
+      'code-reviewer: give a subcommand: post, diff, revoke, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, replies, wait, or final-review.',
     )
   })
 
