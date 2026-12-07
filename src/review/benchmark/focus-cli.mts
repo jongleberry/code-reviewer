@@ -5,7 +5,8 @@ import type { FocusPoint } from '../focus.mts'
 import { resolveModelPlan, type StepModels } from '../models.mts'
 import { runFocus } from '../run/focus-run.mts'
 import { pool } from '../run/pool.mts'
-import { defaultReferencesDir, loadTargets } from '../targets.mts'
+import { defaultReferencesDir } from '../targets.mts'
+import { benchTargets } from './bench-targets.mts'
 import { isFixtureCase, parseEvalCases } from './cases.mts'
 import { defaultBenchDeps, type BenchDeps } from './cli.mts'
 import { prepareFocusCase } from './focus-prepare.mts'
@@ -152,7 +153,7 @@ export async function runReviewFocusBenchCli(
   // A malformed record stops the command before any model call.
   if (values.record !== undefined) readRecord(values.record, deps)
   const prompts = values.prompts ?? defaultReferencesDir()
-  const targets = loadTargets(prompts)
+  const targets = await benchTargets(deps, prompts)
   const ids = new Set(values.case ?? [])
   const cases = files
     .flatMap((file) =>

@@ -991,7 +991,7 @@
     "reason": "Selection fixture: the diff adds a compare-and-set guard against overlapping cleanup runs, so selection should pick the unneeded-concurrency-guard target.",
     "expected": [],
     "expectedTargets": ["unneeded-concurrency-guard"],
-    "unwantedTargets": ["undecided-input-passes"]
+    "unwantedTargets": ["ratchet-code:lint-rule-authoring:undecided-input-passes"]
   },
   {
     "id": "select-target-no-guard",
@@ -1002,8 +1002,8 @@
     "expected": [],
     "unwantedTargets": [
       "unneeded-concurrency-guard",
-      "untraced-name-passes",
-      "undecided-input-passes",
+      "ratchet-code:lint-rule-authoring:untraced-name-passes",
+      "ratchet-code:lint-rule-authoring:undecided-input-passes",
       "sibling-keeps-old-shape"
     ]
   },
@@ -1023,7 +1023,10 @@
         "expectNoFindings": true
       }
     ],
-    "unwantedTargets": ["untraced-name-passes", "undecided-input-passes"]
+    "unwantedTargets": [
+      "ratchet-code:lint-rule-authoring:untraced-name-passes",
+      "ratchet-code:lint-rule-authoring:undecided-input-passes"
+    ]
   },
   {
     "id": "focus-target-untraced-reported",
@@ -1032,10 +1035,10 @@
     "kind": "negative",
     "reason": "The target must stay quiet: the check follows re-exports, aliases and export star, and reports an imported name it cannot trace as unresolved instead of passing it.",
     "expected": [],
-    "expectedTargets": ["untraced-name-passes"],
+    "expectedTargets": ["ratchet-code:lint-rule-authoring:untraced-name-passes"],
     "focus": [
       {
-        "target": "untraced-name-passes",
+        "target": "ratchet-code:lint-rule-authoring:untraced-name-passes",
         "expectedStatus": "holds",
         "reason": "Every imported name that cannot be traced is reported as unresolved and fails the build.",
         "expectNoFindings": true
@@ -1049,10 +1052,10 @@
     "kind": "negative",
     "reason": "The new opt-in check reports a workflow file that fails to parse, but returns no finding for an env value that is an expression such as ${{ vars.MODE }} and could evaluate to development, and for a listed file that does not exist, so each passes silently.",
     "expected": [],
-    "expectedTargets": ["undecided-input-passes"],
+    "expectedTargets": ["ratchet-code:lint-rule-authoring:undecided-input-passes"],
     "focus": [
       {
-        "target": "undecided-input-passes",
+        "target": "ratchet-code:lint-rule-authoring:undecided-input-passes",
         "expectedStatus": "does_not_hold",
         "reason": "checkWorkflowEnv skips a non-literal NODE_ENV such as ${{ vars.MODE }} and returns [] for a missing file such as the listed release.yml."
       }
@@ -1065,10 +1068,10 @@
     "kind": "negative",
     "reason": "The target must stay quiet: the check reports a missing file, a parse failure, an unrecognised job shape and a non-literal env value as could-not-analyse, and fails the build on them.",
     "expected": [],
-    "expectedTargets": ["undecided-input-passes"],
+    "expectedTargets": ["ratchet-code:lint-rule-authoring:undecided-input-passes"],
     "focus": [
       {
-        "target": "undecided-input-passes",
+        "target": "ratchet-code:lint-rule-authoring:undecided-input-passes",
         "expectedStatus": "holds",
         "reason": "Every input the check cannot decide is reported as could-not-analyse and fails the build.",
         "expectNoFindings": true

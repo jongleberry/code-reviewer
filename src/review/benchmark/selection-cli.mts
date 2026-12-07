@@ -10,7 +10,7 @@ import {
 import { resolveModelPlan, type StepModels } from '../models.mts'
 import { pool } from '../run/pool.mts'
 import { listRuleSkills, selectSkills } from '../run/select-skills.mts'
-import { builtInTargets } from '../targets.mts'
+import { benchTargets } from './bench-targets.mts'
 import { parseEvalCases, type EvalCase } from './cases.mts'
 import { defaultBenchDeps, type BenchDeps } from './cli.mts'
 import { selectionText, type SelectionText } from './selection-input.mts'
@@ -20,14 +20,15 @@ import { rawPath, scoreAll } from './selection-summary.mts'
 /** The selection bench snapshots cases as `bench` does and calls the real selection step. */
 export type SelectionBenchDeps = BenchDeps & {
   skills: typeof listRuleSkills
-  targets: typeof builtInTargets
+  /** The checks a case may name and the select step is offered: built in, then from plugins. */
+  targets: typeof benchTargets
   select: typeof selectSkills
 }
 
 export const defaultSelectionDeps: SelectionBenchDeps = {
   ...defaultBenchDeps,
   skills: listRuleSkills,
-  targets: builtInTargets,
+  targets: benchTargets,
   select: selectSkills,
 }
 
@@ -56,12 +57,13 @@ async function runAll(
   cases: EvalCase[],
   options: Options,
   deps: SelectionBenchDeps,
+  offered: ReadonlyArray<{ name: string; when: string }>,
 ): Promise<void> {
   // One listing gives both the rule skills offered and the isolation settings, as in `review`.
   const listed = await deps.exec('claude', ['plugin', 'list', '--json'])
   const settings = pluginSettings(parsePluginList(listed, process.cwd()), DEFAULT_RULE_PLUGINS)
   const skills = deps.skills(parsePluginInstalls(listed), DEFAULT_RULE_PLUGINS)
-  const targets = deps.targets().map(({ name, when }) => ({ name, when }))
+  const targets = offered.map(({ name, when }) => ({ name, when }))
   const tasks: Array<{ item: EvalCase; attempt: number; dir: string; text: SelectionText }> = []
   for (const item of cases) {
     deps.log(`snapshot ${item.id}`)
@@ -116,8 +118,11 @@ export async function runReviewSelectionBenchCli(
   // A malformed record stops the command before any model call.
   if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
+  const known = await deps.targets(deps)
   const cases = files
-    .flatMap((file) => parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file)))
+    .flatMap((file) =>
+      parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file), known),
+    )
     .filter((item) => isSelectable(item) && (ids.size === 0 || ids.has(item.id)))
   if (new Set(cases.map((item) => item.id)).size !== cases.length)
     throw new Error('bench-selection case ids must be unique across --cases files.')
@@ -133,7 +138,7 @@ export async function runReviewSelectionBenchCli(
     model,
     models: { plan: resolveModelPlan(undefined, { select }) },
   }
-  if (values['score-only'] !== true) await runAll(cases, options, deps)
+  if (values['score-only'] !== true) await runAll(cases, options, deps, known)
   const { line, rows } = scoreAll(cases, options, deps)
   process.stdout.write(`${line}\n`)
   if (values.record !== undefined)

@@ -2,6 +2,8 @@ import { dirname } from 'node:path'
 
 import { ReviewError } from '../finding.mts'
 import type { RoundsCheck } from './follow-up-rounds-check.mts'
+import { benchTargets } from './bench-targets.mts'
+import type { BenchDeps } from './cli.mts'
 import { parseEvalCases, type EvalCase } from './cases.mts'
 import { countSavedFindings, type InputDeps } from './verifier-input.mts'
 
@@ -45,15 +47,16 @@ function assertCasesRoundsFindings(
  * the check: a `--score-only` run grades the verifier input each saved result holds, which
  * `regradeRounds` checks, not the pillar findings as they are now.
  */
-export function loadCheckedCases(
+export async function loadCheckedCases(
   casesPath: string,
   ids: ReadonlySet<string>,
   findingsFrom: string | undefined,
-  deps: InputDeps & { readFile(path: string): string },
-): EvalCase[] {
+  deps: InputDeps & Pick<BenchDeps, 'exec' | 'log' | 'readFile'>,
+): Promise<EvalCase[]> {
   const cases = parseEvalCases(
     JSON.parse(deps.readFile(casesPath)) as unknown,
     dirname(casesPath),
+    await benchTargets(deps),
   ).filter((item) => ids.size === 0 || ids.has(item.id))
   if (findingsFrom !== undefined) assertCasesRoundsFindings(cases, findingsFrom, deps)
   return cases

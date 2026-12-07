@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { FOCUS_PILLAR, type FocusPoint } from '../focus.mts'
 import type { FocusRun } from '../run/focus-run.mts'
+import { checkFile, installOf } from '../run/plugin-install-fake-io.mts'
 import { runReviewFocusBenchCli, type FocusBenchDeps } from './focus-cli.mts'
 import { parseResults } from './results-record.mts'
 
@@ -438,5 +439,38 @@ describe('bench-focus --record', () => {
     h.store.set('results.json', '{"version": 2}')
     await expect(runReviewFocusBenchCli(RECORD, h.deps)).rejects.toThrow('results.json: version')
     expect(h.ran).toHaveLength(0)
+  })
+})
+
+describe('runReviewFocusBenchCli plugin checks', () => {
+  it('resolves a target named <plugin>:<skill>:<name> from the installed rule plugin', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const { deps, store, ran } = harness(() => okRun('holds'))
+    const install = installOf('ratchet-code', {
+      'lint-rule-authoring': {
+        checks: { 'a.md': checkFile('a', 'A rule.', 'Plugin check text.') },
+      },
+    })
+    const plugins = JSON.stringify([
+      { id: 'ratchet-code@m', enabled: true, scope: 'user', installPath: install.installPath },
+    ])
+    deps.exec = async (command, args) => {
+      if (command === 'claude') return plugins
+      throw new Error(`unexpected ${command} ${args.join(' ')}`)
+    }
+    const target = 'ratchet-code:lint-rule-authoring:a'
+    store.set(
+      'plugin-cases.json',
+      JSON.stringify([caseJson('p1', [{ target, expectedStatus: 'holds', reason: 'r' }])]),
+    )
+    await expect(
+      runReviewFocusBenchCli(
+        ['--cases', 'plugin-cases.json', '--out', 'o', '--prompts', '/prompts'],
+        deps,
+      ),
+    ).resolves.toBe(0)
+    expect(ran[0]).toMatchObject({
+      points: [{ point: 'Plugin check text.', origin: `target:${target}` }],
+    })
   })
 })

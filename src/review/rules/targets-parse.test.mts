@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { parseRepoConfig } from './config.mts'
+import { defaultReferencesDir, targetNamesIn } from '../targets.mts'
 import { parseTargets } from './targets-parse.mts'
 
 const KNOWN = ['alpha', 'beta']
@@ -39,6 +40,28 @@ describe('parseTargets', () => {
     const repeated: string[] = []
     parseTargets({ disabled: ['a:b:c', 'a:b:c'] }, 'f targets', repeated, KNOWN)
     expect(repeated[0]).toContain('listed more than once')
+  })
+
+  it('no longer knows the four lint-rule checks by their bare names, which moved to the ratchet-code plugin', () => {
+    const known = targetNamesIn(defaultReferencesDir())
+    for (const name of [
+      'untraced-name-passes',
+      'undecided-input-passes',
+      'clean-code-newly-reports',
+      'matcher-input-can-occur',
+    ]) {
+      const problems: string[] = []
+      expect(parseTargets({ disabled: [name] }, 'f targets', problems, known)).toBeUndefined()
+      expect(problems[0]).toContain(`unknown target "${name}"`)
+      const moved: string[] = []
+      parseTargets(
+        { disabled: [`ratchet-code:lint-rule-authoring:${name}`] },
+        'f targets',
+        moved,
+        known,
+      )
+      expect(moved).toEqual([])
+    }
   })
 
   it('rejects non-object, unknown keys, bad disabled values, unknown targets, and repeats', () => {

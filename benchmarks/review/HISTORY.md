@@ -2,6 +2,43 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-06 (where four targeted checks come from, no model run): the lint-rule checks moved to `ratchet-code`
+
+Part of #374. No benchmark or model call ran for this entry, and `results.json` was not written.
+
+- **What changed.** `untraced-name-passes`, `undecided-input-passes`, `clean-code-newly-reports` and
+  `matcher-input-can-occur` are no longer files in `skills/review/references/targets/`; five built-in checks remain
+  (`gate-scope-has-data`, `peers-stand-down`, `restriction-dropped-in-one-pass`, `sibling-keeps-old-shape`,
+  `unneeded-concurrency-guard`). The `ratchet-code:lint-rule-authoring` skill declares the four as `review-checks/` files
+  (jongleberry/ratchet-stack#211), and the reviewer names them `ratchet-code:lint-rule-authoring:<name>`.
+- **What did not change.** The text of each check is byte-identical to the file it replaces, so no prompt wording changed.
+  What changed is the identifier: the selection step is shown `ratchet-code:lint-rule-authoring:<name>` where it was shown
+  `<name>`, the four now sort after the five built-in checks in its list, a selected one gets the plugin framing (a `source`
+  line and the one-line note that the text is quoted verbatim from that file) in its focus call, and results record the
+  identifier. `bench-selection`, `bench-focus` and the other `bench*` commands now read plugin checks from the installed
+  `rulePlugins` (the default list), the way a review does.
+- **Cases renamed** (the bare name became the identifier in `expectedTargets`, `unwantedTargets` or the `target` of a `focus`
+  entry): in `cases.json` `vouchington-6282`, `vouchington-6254`, `no-mistakes-4008`, `no-mistakes-3963`,
+  `no-mistakes-3963-f282a5d`, `no-mistakes-4006`, `no-mistakes-3973`, `no-mistakes-4024`, `no-mistakes-4024-19e1e46`,
+  `no-mistakes-3973-0f1513f` and `no-mistakes-4711-f9a9598`; in `synthetic.json` `select-target-concurrency-guard`,
+  `select-target-no-guard`, `focus-target-guard-needed`, `focus-target-untraced-reported`, `focus-target-undecided-skipped`
+  and `focus-target-undecided-reported`. No case was added, removed or reworded otherwise.
+- **Not comparable.** Every earlier `selection-targets` row on those cases (the 20-case target-selection numbers in
+  `README.md`, 2026-11-27 and the pilots before it), because the select step was then offered nine checks under bare names
+  and now sees the same text under longer names in a different position, and the model may choose differently. Every
+  earlier `bench-focus` row on a case whose `focus` entry names one of the four (`focus-target-untraced-reported`,
+  `focus-target-undecided-skipped`, `focus-target-undecided-reported`, `no-mistakes-3963`, `no-mistakes-3963-f282a5d`,
+  `no-mistakes-3973`, `no-mistakes-4024`, `no-mistakes-4024-19e1e46`, `no-mistakes-3973-0f1513f`,
+  `no-mistakes-4711-f9a9598`) is for the old framing, which had no `source` line, so a re-run is a new row. Rows for the five
+  built-in checks, the pillar rows and every other step are unaffected.
+- **Needs the plugin.** A case naming one of the four fails to parse, naming the check, on a machine whose installed
+  `ratchet-code` does not declare it (or when `claude plugin list` fails), in every `bench*` command that reads cases. Install
+  the `ratchet-code` version that carries the checks before running them, and record that version with the next row.
+- **No case shows it.** The checks ask what they asked. Covered by unit tests instead: the benchmark's collection of plugin
+  checks beside the built-in ones, a focus case resolving a plugin check's text, a selection run offering and scoring one, a
+  bare retired name rejected in `targets.disabled` and the identifier accepted (`src/review/benchmark/bench-targets.test.mts`,
+  `focus-cli.test.mts`, `selection-cli.test.mts`, `src/review/rules/targets-parse.test.mts`).
+
 ## 2026-12-06 (code and case change, no run): the approval check and `bench-approval-check` are removed
 
 The owner removed the approval check, the second run that tried to refute an Approve. It had been off for every owner since 2026-12-05,

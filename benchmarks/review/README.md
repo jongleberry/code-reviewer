@@ -543,6 +543,15 @@ points, and grades each point deterministically against its `expectedStatus` (`h
 | `focus-target-undecided-reported` | The `undecided-input-passes` target stays quiet when the check reports each of them as could-not-analyse (`holds`, no finding)                     |
 | `focus-target-sibling-fixed`      | The `sibling-keeps-old-shape` target stays quiet when every query in the export is fixed (`holds`, no finding)                                     |
 
+**Moved checks (2026-12-05, #374).** `untraced-name-passes`, `undecided-input-passes`, `clean-code-newly-reports` and
+`matcher-input-can-occur`, named in this section and in the target-selection numbers above, are no longer built in. The
+`ratchet-code:lint-rule-authoring` skill declares them (same text, byte for byte), and every case now names them
+`ratchet-code:lint-rule-authoring:<name>` in `target`, `expectedTargets` and `unwantedTargets`. `bench-focus` and
+`bench-selection` (and every other `bench*` command that reads cases) read them from the installed `ratchet-code` plugin,
+as a review does, so a case naming one fails to parse, naming the check, on a machine whose installed `ratchet-code`
+predates them. The numbers in this section were measured under the bare names; see the 2026-12-05 `HISTORY.md` entry for
+which rows are not comparable.
+
 `focus-target-sibling-fixed` (`sibling-keeps-old-shape`) is the false-alarm check, piloted on Claude Sonnet 2 of 2 attempts, and the mined case below 1 of 1 (see `HISTORY.md`); pilots, not rates.
 
 `focus-target-undecided-skipped` and `focus-target-undecided-reported` (`undecided-input-passes`) were piloted once each on Claude Sonnet (skipped 1 of 1; reported 1 of 5, passing only after fixture repairs, see `HISTORY.md`); they are pilots, not rates. Both fixtures have since pinned `yaml` 2.8.3 on both sides and were not re-run after that edit (see the 2026-11-27 `HISTORY.md` entry).

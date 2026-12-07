@@ -1,3 +1,4 @@
+import { benchTargets } from './bench-targets.mts'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -139,6 +140,7 @@ export async function runReviewBenchCli(
   const cases = parseEvalCases(
     JSON.parse(deps.readFile(values.cases)) as unknown,
     dirname(values.cases),
+    await benchTargets(deps),
   ).filter((item) => ids.size === 0 || ids.has(item.id))
   const effort = otherEffort(parseBenchEffort(values.effort, values['loads-only']))
   const pillars = pickPillars(values.pillar ?? [], cases)
