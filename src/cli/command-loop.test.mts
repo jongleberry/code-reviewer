@@ -301,6 +301,8 @@ describe('runLoopCommand', () => {
       removed: [],
     } as never)
     labelIo.remove.mockRejectedValueOnce(new Error('labels unavailable'))
+    // The rebase gate reads the pull request first; a failed read lets the claim go ahead.
+    run.mockRejectedValueOnce(new Error('rebase gate read failed'))
     run.mockRejectedValueOnce(new Error('403'))
     await expect(runLoopCommand('claim', {}, target, deps)).rejects.toThrow('403')
   })
