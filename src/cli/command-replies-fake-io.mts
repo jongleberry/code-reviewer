@@ -102,6 +102,7 @@ export type Setup = {
   /** The conversation read this many times is the one in which another review of the reviewer has landed. */
   landedAt?: number
   postFails?: boolean
+  checkWritesFail?: string
 }
 
 export function setup(options: Setup = {}) {
@@ -110,6 +111,7 @@ export function setup(options: Setup = {}) {
     labels: options.labels ?? [],
     ...(options.authMode === undefined ? {} : { authMode: options.authMode }),
     ...(options.postFails === true ? { postFails: true } : {}),
+    ...(options.checkWritesFail === undefined ? {} : { checkWritesFail: options.checkWritesFail }),
   })
   const { deps, io } = fake
   const reply = vi.fn(async (_thread: string, _body: string) => {
@@ -132,11 +134,15 @@ export function setup(options: Setup = {}) {
     return { ...current, reviews: { nodes: [...current.reviews.nodes, landed] } }
   })
   deps.createAnswerIo.mockReturnValue({ conversation: read, reply })
-  const graphql = vi.fn(async () => {
+  const graphql = vi.fn(async (_args: readonly string[]) => {
     if (options.resolveFails === true) throw new Error('resolve denied')
     return ''
   })
-  deps.runner.mockReturnValue(graphql)
+  // Check runs and statuses go to the fake `gh` that keeps them; every other call is a thread resolve.
+  const gh = deps.runner('acme', 'widgets')
+  deps.runner.mockReturnValue(async (args) =>
+    args.some((arg) => /\/(check-runs|statuses)/u.test(arg)) ? gh(args) : graphql(args),
+  )
   deps.references.mockReturnValue(options.rules ?? references)
   deps.exec.mockResolvedValue(
     options.answer ??

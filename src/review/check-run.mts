@@ -1,7 +1,9 @@
 import type { GhAuth, RunTextCommand } from '../gh-cli/index.mts'
 import type { Verdict } from './render.mts'
 import { findCheckRun, type FoundCheckRun } from './check-run-find.mts'
+import { writeCommitStatus } from './check-status.mts'
 import type { ReviewSettings } from './settings.mts'
+import type { TrustedAuthors } from './trust.mts'
 
 export type CheckRunConclusion =
   | 'success'
@@ -18,6 +20,8 @@ export type CheckRunStep = {
   summary: string
   /** Where the check links: the first posted review, or the pull request for a held one. */
   url?: string
+  /** Completes only a run still open: a finished verdict at this head is not undone by it. */
+  onlyIfOpen?: boolean
 }
 
 /** `via` names what was written: a check run under App auth, a commit status otherwise. */
@@ -28,20 +32,6 @@ export type CheckRunResult =
       via: 'check-run' | 'commit-status'
     }
   | { status: 'failed'; error: string }
-
-type CommitState = 'pending' | 'success' | 'failure' | 'error'
-
-const COMMIT_STATES: Record<CheckRunConclusion, CommitState> = {
-  success: 'success',
-  neutral: 'success',
-  skipped: 'success',
-  failure: 'failure',
-  cancelled: 'error',
-  action_required: 'pending',
-}
-
-/** GitHub rejects a commit status description over 140 characters. */
-const DESCRIPTION_CHARS = 140
 
 const CONCLUSIONS: Record<Verdict, CheckRunConclusion> = {
   Approve: 'success',
@@ -68,6 +58,7 @@ export function abortedStep(reason?: string): CheckRunStep {
     conclusion: 'cancelled',
     title: 'Code review cancelled',
     summary: reason ?? 'The review was dropped without a verdict.',
+    onlyIfOpen: true,
   }
 }
 
@@ -93,7 +84,7 @@ export function skippedStep(reason: string, url?: string): CheckRunStep {
   }
 }
 
-type Report = {
+export type Report = {
   settings: ReviewSettings
   mode: GhAuth['mode']
   run: RunTextCommand
@@ -102,9 +93,10 @@ type Report = {
   step: CheckRunStep
   /** The App's `<slug>[bot]` login, to find its own check run among others of the same name. */
   appLogin?: () => Promise<string | undefined>
+  /** The logins whose statuses count under the `gh` login, to tell an open status from a finished one. */
+  trusted: () => Promise<TrustedAuthors>
 }
 
-/** The `-f` fields a create or an update of a check run share. */
 function stepFields(step: CheckRunStep): string[] {
   return [
     '-f',
@@ -138,6 +130,10 @@ async function writeCheckRun(input: Report, name: string): Promise<CheckRunResul
   if (found !== undefined && sameState(found, step)) {
     return { status: 'completed', url: found.url, via: 'check-run' }
   }
+  // An abort with no review of its own running leaves the head's finished verdict standing.
+  if (found !== undefined && found.status === 'completed' && step.onlyIfOpen === true) {
+    return { status: 'completed', url: found.url, via: 'check-run' }
+  }
   const id = found?.id
   const out = await input.run([
     'api',
@@ -152,39 +148,14 @@ async function writeCheckRun(input: Report, name: string): Promise<CheckRunResul
   return { status: completed ? 'completed' : 'in_progress', url: out.trim(), via: 'check-run' }
 }
 
-/** Without an App there are no check runs, so the same state goes out as a commit status. */
-async function writeCommitStatus(input: Report, context: string): Promise<CheckRunResult> {
-  const { step } = input
-  await input.run([
-    'api',
-    '--method',
-    'POST',
-    `repos/${input.repo}/statuses/${await input.headSha()}`,
-    '-f',
-    `state=${step.conclusion === undefined ? 'pending' : COMMIT_STATES[step.conclusion]}`,
-    '-f',
-    `context=${context}`,
-    '-f',
-    `description=${step.title.slice(0, DESCRIPTION_CHARS)}`,
-    ...(step.url === undefined ? [] : ['-f', `target_url=${step.url}`]),
-    '--silent',
-  ])
-  return {
-    status: step.conclusion === undefined ? 'in_progress' : 'completed',
-    url: step.url ?? null,
-    via: 'commit-status',
-  }
-}
-
 /**
- * Writes the configured check run for `step`: the start step creates it, later steps complete the
- * run found by name and head (a new one only when none exists); without App auth it writes a commit status with
- * the same name as its context. Returns nothing when none is configured. A failure is reported,
- * not thrown, so a posted review is never lost to a check-run error.
+ * Writes the check run for `step`: the start step creates it, later steps complete the run found
+ * by name and head (a new one only when none exists); without App auth it writes a commit status
+ * with the same name as its context. A failure is returned, not thrown, so a posted review is
+ * never lost to a check-run error; the caller must pass it on to a person.
  */
-export async function reportCheckRun(input: Report): Promise<CheckRunResult | undefined> {
+export async function reportCheckRun(input: Report): Promise<CheckRunResult> {
   const { settings } = input
-  if (settings.checkRun === null) return undefined
   try {
     return input.mode === 'app'
       ? await writeCheckRun(input, settings.checkRun.name)

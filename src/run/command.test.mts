@@ -93,7 +93,8 @@ describe('runCommand posting', () => {
       reason: null,
     })
     expect(fake.labelIo.add).toHaveBeenNthCalledWith(1, ['final-review:requested'])
-    expect(fake.labels).toEqual(['final-review:complete'])
+    expect(fake.labels).toEqual([])
+    expect(fake.checks.runs).toMatchObject([{ status: 'completed', conclusion: 'success' }])
     expect(fake.io.postReview).toHaveBeenCalledOnce()
     expect(line.runDir?.startsWith(join(root, 'state', 'runs', 'acme', 'widgets'))).toBe(true)
     expect(readFileSync(line.explainPath as string, 'utf8')).toContain('Cache widget lookups')
@@ -105,7 +106,7 @@ describe('runCommand posting', () => {
     const { code, line } = await run(fake)
     expect(code).toBe(0)
     expect(line).toMatchObject({ outcome: 'posted', verdict: 'Approve', postMerge: true })
-    expect(fake.labels).toEqual(['final-review:complete'])
+    expect(fake.labels).toEqual([])
   })
 
   it('leaves postMerge false on an open pull request', async () => {
@@ -298,17 +299,15 @@ describe('runCommand doing nothing', () => {
     expect((await run(fake, { ...PULL, force: true })).code).toBe(0)
   })
 
-  it.each([
-    ['Approve', ['final-review:complete', 'final-review:approved']],
-    ['Comment', ['final-review:complete']],
-  ])(
-    'answers a re-request on a reviewed head (%s) by restoring its labels',
-    async (verdict, expected) => {
+  it.each(['Approve', 'Comment'])(
+    'answers a re-request on a reviewed head (%s) by clearing the request, leaving its check alone',
+    async (verdict) => {
       const fake = setup({ reviews: [marker(verdict)], labels: ['docs', 'final-review:requested'] })
       const { code, line } = await run(fake)
       expect(code).toBe(11)
       expect(line).toMatchObject({ outcome: 'noop' })
-      expect(fake.labels).toEqual(['docs', ...expected])
+      expect(fake.labels).toEqual(['docs'])
+      expect(fake.checks.writes).toEqual([])
     },
   )
 

@@ -18,10 +18,38 @@ export type FoundCheckRun = {
 }
 
 /**
+ * Every check run of this name at `sha` that this App wrote, newest first. A failed lookup throws,
+ * and so does an unknown App login (another App's run could not be told from ours).
+ */
+export async function listCheckRuns(
+  input: Lookup,
+  name: string,
+  sha: string,
+): Promise<FoundCheckRun[]> {
+  const login = await input.appLogin?.()
+  if (login === undefined) {
+    throw new Error("the App login is unknown, so its check run cannot be told from another App's")
+  }
+  const slug = login.replace(/\[bot\]$/u, '')
+  const out = await input.run([
+    'api',
+    `repos/${input.repo}/commits/${sha}/check-runs?check_name=${encodeURIComponent(name)}&per_page=100`,
+    '-q',
+    '.check_runs[] | {id, slug: .app.slug, url: .html_url, status, conclusion, title: .output.title, summary: .output.summary, detailsUrl: .details_url} | @json',
+  ])
+  return out
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as FoundCheckRun & { slug: string })
+    .filter((run) => run.slug === slug)
+    .sort((a, b) => b.id - a.id)
+}
+
+/**
  * The newest check run of this name at `sha` that this App wrote, so a later process (`post` after
- * a held `run`) completes the run `claim` opened instead of adding a second one. A failed lookup
- * is the same as none, and so is an unknown App login (another App's run could not be patched):
- * a new run is better than losing the verdict.
+ * a held `run`) completes the run `claim` opened instead of adding a second one. For a write, a
+ * failed lookup is the same as none: a new run is better than losing the verdict. A read that
+ * decides something uses `listCheckRuns`, which fails closed.
  */
 export async function findCheckRun(
   input: Lookup,
@@ -29,21 +57,7 @@ export async function findCheckRun(
   sha: string,
 ): Promise<FoundCheckRun | undefined> {
   try {
-    const login = await input.appLogin?.()
-    if (login === undefined) return undefined
-    const slug = login.replace(/\[bot\]$/u, '')
-    const out = await input.run([
-      'api',
-      `repos/${input.repo}/commits/${sha}/check-runs?check_name=${encodeURIComponent(name)}&per_page=100`,
-      '-q',
-      '.check_runs[] | {id, slug: .app.slug, url: .html_url, status, conclusion, title: .output.title, summary: .output.summary, detailsUrl: .details_url} | @json',
-    ])
-    const found = out
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => JSON.parse(line) as FoundCheckRun & { slug: string })
-      .filter((run) => run.slug === slug)
-    return found.sort((a, b) => b.id - a.id)[0]
+    return (await listCheckRuns(input, name, sha))[0]
   } catch {
     return undefined
   }

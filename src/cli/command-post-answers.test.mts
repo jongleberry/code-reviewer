@@ -23,13 +23,10 @@ const io = (): ReviewIo => {
     trustedAuthors: async () => new Set(['bot']),
     pullAuthor: async () => 'dev',
     standingReviews: async () => [],
-    hasApprovalLabel: async () => false,
     postReview: async (review: { body: string }) => {
       posted.push({ id: 7, url: 'https://example.test/r', body: review.body, author: 'bot' })
       return 'https://example.test/r'
     },
-    addApprovalLabel: async () => undefined,
-    removeApprovalLabel: async () => undefined,
   } as unknown as ReviewIo
 }
 

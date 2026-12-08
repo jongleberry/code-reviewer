@@ -4,7 +4,6 @@ import {
   createGhReviewIo,
   createGhLabelIo,
   createGhPrepareIo,
-  repoSettings,
   trustsRepoConfig,
   type ReviewIo,
   type LabelIo,
@@ -146,14 +145,7 @@ export function createDefaultDeps(
     },
     configs,
     targetConfig,
-    createIo: (target) =>
-      createGhReviewIo(
-        target,
-        forTarget(target),
-        identity,
-        async () => (await repoSettings({ configs, targetConfig }, target.repo)).labels.approval,
-        sharedFor(target),
-      ),
+    createIo: (target) => createGhReviewIo(target, forTarget(target), identity, sharedFor(target)),
     createLabelIo: (target) => createGhLabelIo(target, forTarget(target)),
     createLoginLabelIo: (target) => createGhLabelIo(target, runGh),
     createAnswerIo: (target) => createGhAnswerIo(target, forTarget(target)),

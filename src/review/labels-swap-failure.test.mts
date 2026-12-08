@@ -7,13 +7,13 @@ import { DEFAULT_LABELS } from './settings.mts'
 const {
   requested: REQUESTED_LABEL,
   processing: IN_PROGRESS_LABEL,
-  completed: COMPLETE_LABEL,
+  held: HELD_LABEL,
 } = DEFAULT_LABELS
 
 describe('claimReview when the claim swap fails', () => {
   it('releases the claim and rethrows when the swap fails after adding in-progress', async () => {
     const failure = new Error('remove failed')
-    const io = fakeIo([REQUESTED_LABEL, COMPLETE_LABEL])
+    const io = fakeIo([REQUESTED_LABEL])
     const remove = io.remove.bind(io)
     io.remove = async (name) => {
       if (name === REQUESTED_LABEL) throw failure
@@ -75,10 +75,10 @@ describe('claimReview when the claim swap fails', () => {
 
   it('does not queue a request on a forced claim that never had one', async () => {
     const failure = new Error('gh: Server Error (HTTP 500)')
-    const io = fakeIo([COMPLETE_LABEL])
+    const io = fakeIo([HELD_LABEL])
     const remove = io.remove.bind(io)
     io.remove = async (name) => {
-      if (name === COMPLETE_LABEL) throw failure
+      if (name === HELD_LABEL) throw failure
       await remove(name)
     }
     await expect(claimReview(io, DEFAULT_LABELS, { force: true })).rejects.toBe(failure)

@@ -63,17 +63,8 @@ describe('replies at a head that moved since the review', () => {
     ])
     expect(JSON.stringify(fake.deps.exec.mock.calls[0])).toContain('+const legacy = false')
     expect(fake.io.postReview).not.toHaveBeenCalled()
-    expect(fake.io.addApprovalLabel).not.toHaveBeenCalled()
-    expect(fake.io.removeApprovalLabel).not.toHaveBeenCalled()
-    // The completion label was not there before, and the run does not add it for the new head.
+    // The labels end as they began: a run with no verdict on the new head marks nothing.
     expect(fake.labels).toEqual([])
-  })
-
-  it('gives back the completion label the pull request carried', async () => {
-    const { fake } = moved()
-    fake.labels.push('final-review:complete')
-    await run(fake)
-    expect(fake.labels).toEqual(['final-review:complete'])
   })
 
   it('answers a claimed fix the diff does not show without resolving it', async () => {

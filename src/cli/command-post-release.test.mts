@@ -25,14 +25,11 @@ function fakeIo(): ReviewIo {
     trustedAuthors: async () => new Set(['bot']),
     pullAuthor: async () => 'dev',
     standingReviews: async () => [],
-    hasApprovalLabel: async () => false,
     postReview: async (review: { body: string }) => {
       const url = 'https://example.test/r'
       posted.push({ id: 7, url, body: review.body, author: 'bot' })
       return url
     },
-    addApprovalLabel: async () => undefined,
-    removeApprovalLabel: async () => undefined,
   } as unknown as ReviewIo
 }
 

@@ -3,6 +3,7 @@ import {
   parseReviewInput,
   postFinalReview,
   postedStep,
+  type CheckRunResult,
   type PostOutcome,
   type PullTarget,
   type ReviewInput,
@@ -31,7 +32,14 @@ export type PostResult = {
   outcome: PostOutcome
   /** What `post` prints; a dry run prints the outcome alone. */
   printed: Record<string, unknown>
+  /** Set when the review is posted but its check run could not be completed, so `status` does not pass it yet; `post` again completes it. */
+  checkProblem?: string
 }
+
+const checkProblemOf = (checkRun: CheckRunResult): string | undefined =>
+  checkRun.status === 'failed'
+    ? `the review is posted, but its check run was not completed: ${checkRun.error}`
+    : undefined
 
 const withoutPlacements = ({ placements: _placements, ...rest }: PostOutcome) => rest
 
@@ -52,7 +60,8 @@ export type PreparedPost = {
 /**
  * Shared posting path for `post`: posts the review (or previews on dry run), moves
  * labels, completes the check run, records the tracker row, saves per-finding placements when a
- * run directory exists, and posts any thread answers.
+ * run directory exists, and posts any thread answers. The check run is written only after
+ * every review part is posted, so a partial post never reads as finished.
  */
 export async function postPreparedReview(args: PreparedPost): Promise<PostResult> {
   const { pull, deps, io, headSha, input, dryRun, inputPath, allowLong, textLimits, author } = args
@@ -64,9 +73,19 @@ export async function postPreparedReview(args: PreparedPost): Promise<PostResult
   })
   if (dryRun) return { outcome, printed: withoutPlacements(outcome) }
   const lifecycle = await completeReview(deps.createLabelIo(pull), await labelsFor(deps, pull.repo))
+  // A repeat of an earlier post only finishes an open check: the head's newer verdict stands.
+  const step = postedStep(outcome.verdict, outcome.urls)
+  const checkRun = await checkRunFor(
+    deps,
+    pull,
+    outcome.alreadyPosted === true ? { ...step, onlyIfOpen: true } : step,
+    headSha,
+  )
+  const checkProblem = checkProblemOf(checkRun)
   if (outcome.alreadyPosted === true) {
     // This head was posted before (here or on another machine): nothing was submitted, so there
-    // is no new tracker row, check run or thread reply; only the labels are closed out.
+    // is no new tracker row or thread reply; the labels are closed out and the check run is
+    // completed, which finishes a post whose check write failed.
     return {
       outcome,
       printed: {
@@ -76,10 +95,12 @@ export async function postPreparedReview(args: PreparedPost): Promise<PostResult
         urls: outcome.urls,
         reviewIds: outcome.reviewIds,
         lifecycle,
+        checkRun,
+        ...(checkProblem === undefined ? {} : { checkProblem }),
       },
+      ...(checkProblem === undefined ? {} : { checkProblem }),
     }
   }
-  const checkRun = await checkRunFor(deps, pull, postedStep(outcome.verdict, outcome.urls), headSha)
   const tracked = recordPosted(deps.tracker(), {
     ...pull,
     headSha,
@@ -106,8 +127,9 @@ export async function postPreparedReview(args: PreparedPost): Promise<PostResult
     ...answered,
     checkRun,
     ...(problems.length === 0 ? {} : { trackerProblem: problems.join('; ') }),
+    ...(checkProblem === undefined ? {} : { checkProblem }),
   }
-  return { outcome, printed }
+  return { outcome, printed, ...(checkProblem === undefined ? {} : { checkProblem }) }
 }
 
 /** `code-reviewer post`: renders and posts `--input` on `--head-sha`, then closes the labels and the tracker row. */

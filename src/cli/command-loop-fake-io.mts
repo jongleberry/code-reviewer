@@ -92,7 +92,10 @@ export function fakeDeps(mode: 'app' | 'gh' = 'app', problems: string[] = []) {
     configs,
     targetConfig,
     createLabelIo,
-    createIo: vi.fn(() => ({ headSha: async () => 'h'.repeat(40) })),
+    createIo: vi.fn(() => ({
+      headSha: async () => 'h'.repeat(40),
+      trustedAuthors: async () => new Set(['me']),
+    })),
     createPrepareIo: vi.fn(() => prepareIo),
     runner,
     references: vi.fn(() => defaultReferencesDir()),

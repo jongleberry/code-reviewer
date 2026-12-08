@@ -8,9 +8,9 @@ const RULE = 'must be a non-empty string without quotes or control characters; i
 describe('parseLabels', () => {
   it('keeps the labels it is given, trimmed', () => {
     const problems: string[] = []
-    expect(parseLabels({ requested: ' go ', completed: 'done' }, WHERE, problems)).toEqual({
+    expect(parseLabels({ requested: ' go ', held: 'wait' }, WHERE, problems)).toEqual({
       requested: 'go',
-      completed: 'done',
+      held: 'wait',
     })
     expect(parseLabels(undefined, WHERE, problems)).toBeUndefined()
     expect(problems).toEqual([])
@@ -20,19 +20,25 @@ describe('parseLabels', () => {
     const problems: string[] = []
     expect(parseLabels([], WHERE, problems)).toBeUndefined()
     expect(
-      parseLabels(
-        { requested: '', processing: 3, completed: 'a"b', approval: ' ', extra: 'x' },
-        WHERE,
-        problems,
-      ),
+      parseLabels({ requested: '', processing: 3, held: 'a"b', extra: 'x' }, WHERE, problems),
     ).toBeUndefined()
     expect(problems).toEqual([
       `${WHERE}: must be an object; ignored`,
       `${WHERE}: unknown key "extra" ignored`,
       `${WHERE}: "requested" ${RULE}`,
       `${WHERE}: "processing" ${RULE}`,
-      `${WHERE}: "completed" ${RULE}`,
-      `${WHERE}: "approval" ${RULE}`,
+      `${WHERE}: "held" ${RULE}`,
+    ])
+  })
+
+  it('names a removed key in the problem, so the file and key can be deleted', () => {
+    const problems: string[] = []
+    expect(
+      parseLabels({ completed: 'done', approval: 'ok', held: 'wait' }, WHERE, problems),
+    ).toEqual({ held: 'wait' })
+    expect(problems).toEqual([
+      `${WHERE}: "completed" was removed; the check run records it, so delete the key`,
+      `${WHERE}: "approval" was removed; the check run records it, so delete the key`,
     ])
   })
 })

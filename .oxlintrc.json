@@ -33,7 +33,8 @@
         "**/__tests__/**/*.mts",
         "src/**/*-fake-io.mts",
         "src/run/harness.mts",
-        "src/run/fake-deps.mts"
+        "src/run/fake-deps.mts",
+        "src/run/fake-checks.mts"
       ],
       "rules": {
         "no-restricted-imports": "off"

@@ -76,7 +76,7 @@ describe('run when the head moved before the post', () => {
       ['final-review:requested'],
       ['final-review:in-progress'],
     ])
-    expect(fake.labels).toEqual(['final-review:complete'])
+    expect(fake.labels).toEqual([])
   })
 
   it('puts the request back and says so once the head moved three times', async () => {
@@ -192,6 +192,14 @@ describe('run when the head moved before the post', () => {
           author: APP,
         },
       ])
+      // The run that reviewed the new head completed its check.
+      fake.checks.runs.push({
+        id: 2,
+        name: 'Final Code Review',
+        head_sha: NEW,
+        status: 'completed',
+        conclusion: 'success',
+      })
       throw move(fake)
     })
     const { code, line } = await run(fake)
@@ -199,8 +207,8 @@ describe('run when the head moved before the post', () => {
     expect(line.outcome).toBe('noop')
     expect(line.reason).toContain('head already reviewed')
     expect(reviewCommand).toHaveBeenCalledTimes(1)
-    // The labels end as an ordinary run's answer to a reviewed head leaves them.
-    expect(fake.labels.sort()).toEqual(['final-review:approved', 'final-review:complete'])
+    // The labels end as an ordinary run's answer to a reviewed head leaves them: no claim, no request.
+    expect(fake.labels).toEqual([])
   })
 
   it('does not review a new head whose earlier review stopped at the cost ceiling', async () => {
@@ -285,7 +293,7 @@ describe('run when the head moved before the post', () => {
     expect(reviewCommand).toHaveBeenCalledTimes(2)
     expect(vi.mocked(reviewCommand).mock.calls[0]?.[0]).toMatchObject({ keepClaimOnMove: true })
     expect(vi.mocked(reviewCommand).mock.calls[1]?.[0]).toMatchObject({ ownClaim: true })
-    expect(fake.labels).toEqual(['final-review:complete'])
+    expect(fake.labels).toEqual([])
   })
 
   it('looks at the new head again when the head moved before the claim, as a first run would', async () => {
@@ -299,7 +307,7 @@ describe('run when the head moved before the post', () => {
     expect(line.outcome).toBe('posted')
     expect(reviewCommand).toHaveBeenCalledTimes(2)
     expect(vi.mocked(reviewCommand).mock.calls[1]?.[0]).not.toHaveProperty('ownClaim', true)
-    expect(fake.labels).toEqual(['final-review:complete'])
+    expect(fake.labels).toEqual([])
   })
 
   it('ends without a review when the head moved before the claim to one already reviewed', async () => {
@@ -314,6 +322,14 @@ describe('run when the head moved before the post', () => {
           author: APP,
         },
       ])
+      // The run that reviewed the new head completed its check.
+      fake.checks.runs.push({
+        id: 2,
+        name: 'Final Code Review',
+        head_sha: NEW,
+        status: 'completed',
+        conclusion: 'success',
+      })
       return { ok: true, summary: { claimed: false, reason: 'head moved' } }
     })
     const { code, line } = await run(fake)

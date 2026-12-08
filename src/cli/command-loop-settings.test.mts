@@ -5,6 +5,7 @@ vi.mock('../review/index.mts', async (importOriginal) => ({
 }))
 
 import { DEFAULT_LABELS } from '../review/index.mts'
+import { DEFAULT_CHECK_RUN } from '../review/settings.mts'
 import { DEFAULT_PLAN_VALUES } from '../review/plan-settings.mts'
 import { parseRepoConfig } from '../review/rules/config.mts'
 import { runLoopCommand } from './command-loop.mts'
@@ -73,9 +74,7 @@ describe('settings', () => {
         labels: {
           requested: 'machine owner',
           processing: 'default',
-          completed: 'default',
           held: 'default',
-          approval: 'default',
         },
         checkRun: 'machine owner',
       },
@@ -115,16 +114,14 @@ describe('settings', () => {
     await expect(runLoopCommand('settings', { repo: ['acme/b'] }, target, deps)).resolves.toEqual({
       scope: 'acme/b',
       labels: { ...DEFAULT_LABELS, processing: 'busy' },
-      checkRun: null,
+      checkRun: DEFAULT_CHECK_RUN,
       from: {
         labels: {
           requested: 'default',
           processing: 'machine repo',
-          completed: 'default',
           held: 'default',
-          approval: 'default',
         },
-        checkRun: null,
+        checkRun: 'default',
       },
       ...UNSET,
       problems: [],
@@ -170,9 +167,7 @@ describe('settings', () => {
         labels: {
           requested: 'repository file',
           processing: 'default',
-          completed: 'default',
           held: 'default',
-          approval: 'default',
         },
         checkRun: 'repository file',
       },

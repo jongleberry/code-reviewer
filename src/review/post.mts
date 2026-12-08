@@ -13,7 +13,6 @@ import { ReviewError, type ReviewInput } from './finding.mts'
 import { HeadMovedError } from './head-moved.mts'
 import type { ReviewIo, StandingState } from './github.mts'
 import { findingPlacements, type Placement } from './placements.mts'
-import { revokeFinalApproval } from './approval-label.mts'
 import { postedParts } from './posted-parts.mts'
 import { postReviews } from './submit.mts'
 import { actionable, deriveVerdict, type Verdict } from './render.mts'
@@ -30,7 +29,6 @@ export type PostOutcome = {
   landedReviewId?: string
   /** False when the review was submitted but the read-back could not confirm it (see `warnings`). */
   confirmed: boolean
-  label: 'added' | 'removed' | 'unchanged'
   /** What the first review was posted as; the verdict tag and marker stay the source of truth. */
   event: ReviewEvent
   /** Set when the verdict went out as a COMMENT instead of its own event. */
@@ -52,7 +50,7 @@ export type PostOutcome = {
 export const SHA_RE = /^[0-9a-f]{40}$/u
 
 /**
- * Renders the reviews for `headSha` and, unless `dryRun`, posts them and sets the label. The
+ * Renders the reviews for `headSha` and, unless `dryRun`, posts them. The
  * first review carries the verdict's event (APPROVE, REQUEST_CHANGES, or COMMENT), downgraded to
  * COMMENT when the host cannot take it. Refuses when the pull request head moved, because the
  * findings describe an older commit.
@@ -124,7 +122,6 @@ export async function postFinalReview(
       urls: [],
       reviewIds: [],
       confirmed: false,
-      label: 'unchanged',
       ...choice,
     }
   }
@@ -147,7 +144,6 @@ export async function postFinalReview(
       urls: existing.map(({ url }) => url),
       reviewIds: existing.map(({ id }) => id),
       confirmed: true,
-      label: 'unchanged',
       alreadyPosted: true,
       ...choice,
     }
@@ -191,10 +187,5 @@ export async function postFinalReview(
     ...(confirmed[0]?.reviewId === undefined ? {} : { landedReviewId: confirmed[0].reviewId }),
     confirmed: landed,
   }
-  if (verdict === 'Approve') {
-    await io.addApprovalLabel()
-    return { ...common, urls, label: 'added', ...sent }
-  }
-  const removed = await revokeFinalApproval(io)
-  return { ...common, urls, label: removed ? 'removed' : 'unchanged', ...sent }
+  return { ...common, urls, ...sent }
 }

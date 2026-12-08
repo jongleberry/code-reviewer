@@ -1,18 +1,19 @@
 import { unknownKeyProblem } from './unknown-key.mts'
 
-/** The five labels the review lifecycle uses on a pull request. */
+/** The three labels the review lifecycle uses on a pull request; the check run records the outcome. */
 export type LabelNames = {
   requested: string
   processing: string
-  completed: string
   /** A review finished and waiting for a person to post it. */
   held: string
-  approval: string
 }
 
 export type CheckRunSettings = { name: string }
 
-const LABEL_KEYS = ['requested', 'processing', 'completed', 'held', 'approval'] as const
+const LABEL_KEYS = ['requested', 'processing', 'held'] as const
+
+/** Label keys that no longer exist: the check run holds what they recorded. */
+const REMOVED_LABEL_KEYS = ['completed', 'approval'] as const
 
 export type Json = Record<string, unknown>
 
@@ -46,7 +47,12 @@ export function parseLabels(
     problems.push(`${where}: must be an object; ignored`)
     return undefined
   }
-  problems.push(...unknownKeys(raw, LABEL_KEYS, where))
+  for (const key of REMOVED_LABEL_KEYS) {
+    if (raw[key] !== undefined) {
+      problems.push(`${where}: "${key}" was removed; the check run records it, so delete the key`)
+    }
+  }
+  problems.push(...unknownKeys(raw, [...LABEL_KEYS, ...REMOVED_LABEL_KEYS], where))
   const labels: Partial<LabelNames> = {}
   for (const key of LABEL_KEYS) {
     const value = raw[key]

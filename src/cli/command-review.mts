@@ -24,13 +24,8 @@ import {
   resolveRulePlugins,
   type PullTarget,
 } from '../review/index.mts'
-import {
-  abortCommand,
-  claimCommand,
-  prepareCommand,
-  skipCommand,
-  type LoopValues,
-} from './command-loop.mts'
+import { abortCommand, claimCommand, prepareCommand, skipCommand } from './command-loop.mts'
+import type { LoopValues } from './loop-values.mts'
 import type { ReviewDeps } from './deps.mts'
 
 function jobs(value: string | undefined, fallback: number): number {

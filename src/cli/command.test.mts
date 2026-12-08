@@ -39,7 +39,6 @@ function fakeIo(overrides: Partial<MockIo> = {}): MockIo {
     pullAuthor: vi.fn(async () => 'dev'),
     standingReviews: vi.fn(async () => []),
     dismissReview: vi.fn(async () => undefined),
-    hasApprovalLabel: vi.fn(async () => true),
     isMerged: vi.fn(async () => false),
     postReview: vi.fn(async (review) => {
       posted.push({
@@ -50,8 +49,6 @@ function fakeIo(overrides: Partial<MockIo> = {}): MockIo {
       })
       return 'https://example.test/r'
     }),
-    addApprovalLabel: vi.fn(async () => undefined),
-    removeApprovalLabel: vi.fn(async () => undefined),
     ...overrides,
   }
 }
@@ -183,7 +180,7 @@ describe('runReviewCommand', () => {
     expect(d.readFile).toHaveBeenCalledWith('f.json')
     expect(out.join('').trimEnd()).not.toContain('\n')
     const printed = JSON.parse(out.join(''))
-    expect(printed).toMatchObject({ verdict: 'Approve', label: 'unchanged' })
+    expect(printed).toMatchObject({ verdict: 'Approve' })
     expect(Array.isArray(printed.reviews)).toBe(true)
   })
 
@@ -212,8 +209,7 @@ describe('runReviewCommand', () => {
       event: 'APPROVE',
       reviews: 1,
       urls: ['https://example.test/r'],
-      label: 'added',
-      lifecycle: { added: ['final-review:complete'], removed: ['final-review:in-progress'] },
+      lifecycle: { added: [], removed: ['final-review:in-progress'] },
     })
     expect(d.createLabelIo).toHaveBeenCalledWith({ repo: 'acme/widgets', pr: 4 })
   })
@@ -295,10 +291,11 @@ describe('runReviewCommand', () => {
     run.mockRejectedValue(new Error('403'))
     io.headSha.mockResolvedValueOnce(SHA)
     io.listReviews.mockResolvedValueOnce([])
-    await expect(runReviewCommand(argv, d)).resolves.toBe(0)
+    // The review is out, but its check is not completed: the exit code says so.
+    await expect(runReviewCommand(argv, d)).resolves.toBe(1)
     expect(JSON.parse(out.join(''))).toMatchObject({
-      label: 'added',
       checkRun: { status: 'failed', error: '403' },
+      checkProblem: 'the review is posted, but its check run was not completed: 403',
     })
   })
 
@@ -306,7 +303,10 @@ describe('runReviewCommand', () => {
     const { out } = capture()
     const d = deps(fakeIo())
     await expect(runReviewCommand(['settings', '--owner', 'acme'], d)).resolves.toBe(0)
-    expect(JSON.parse(out.join(''))).toMatchObject({ scope: 'acme', checkRun: null })
+    expect(JSON.parse(out.join(''))).toMatchObject({
+      scope: 'acme',
+      checkRun: { name: 'Final Code Review' },
+    })
     out.length = 0
     await expect(runReviewCommand(['skip', ...PR, '--reason', 'generated only'], d)).resolves.toBe(
       0,
@@ -339,14 +339,6 @@ describe('runReviewCommand', () => {
     expect(out.join('')).toBe('@@ -1 +1 @@\n            1 +x')
   })
 
-  it('revokes the approval label', async () => {
-    const { out } = capture()
-    const io = fakeIo()
-    await expect(runReviewCommand(['revoke', ...PR], deps(io))).resolves.toBe(0)
-    expect(io.removeApprovalLabel).toHaveBeenCalledOnce()
-    expect(JSON.parse(out.join(''))).toEqual({ removed: true })
-  })
-
   it('lists plugins and exits 1 when a required one is missing', async () => {
     const { out } = capture()
     const d = deps(fakeIo())
@@ -370,7 +362,7 @@ describe('runReviewCommand', () => {
     await expect(runReviewCommand(['status', '--bogus'], d)).resolves.toBe(2)
     expect(err.join('')).toContain('code-reviewer: --repo and --pr are required.')
     expect(err.join('')).toContain(
-      'code-reviewer: give a subcommand: post, diff, revoke, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, replies, wait, or final-review.',
+      'code-reviewer: give a subcommand: post, diff, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, replies, wait, or final-review.',
     )
   })
 

@@ -32,6 +32,10 @@ import { runLoopCommand, skipCommand } from './command-loop.mts'
 import { BOB, BOB_LABELS, fakeDeps, targetConfig } from './command-loop-fake-io.mts'
 
 const TARGET = { repo: 'acme/widgets', pr: 4 }
+
+/** What the check-run lookup prints for this App's one run at the head. */
+const finishedCheck = (state: Record<string, unknown> = {}) =>
+  `${JSON.stringify({ id: 4, slug: 'my-app', url: 'u', status: 'completed', conclusion: 'success', title: 'Approve', summary: 's', detailsUrl: null, ...state })}\n`
 const target = () => TARGET
 
 afterEach(() => void vi.clearAllMocks())
@@ -176,9 +180,22 @@ describe('runLoopCommand', () => {
     )
   })
 
+  it('hands the claim a re-check that asks whether a review of the head has appeared since', async () => {
+    const { deps } = fakeDeps()
+    await runLoopCommand('claim', {}, target, deps)
+    const { reviewedSince } = vi.mocked(claimReview).mock.lastCall?.[2] ?? {}
+    vi.mocked(reviewStatus).mockResolvedValueOnce({ current: true } as never)
+    await expect(reviewedSince?.()).resolves.toBe(true)
+    vi.mocked(reviewStatus).mockResolvedValueOnce({ current: false } as never)
+    await expect(reviewedSince?.()).resolves.toBe(false)
+  })
+
   it('claims with and without force', async () => {
     const { deps, labelIo, createLabelIo } = fakeDeps()
-    await expect(runLoopCommand('claim', {}, target, deps)).resolves.toEqual({ claimed: true })
+    await expect(runLoopCommand('claim', {}, target, deps)).resolves.toMatchObject({
+      claimed: true,
+      checkRun: { status: 'in_progress', via: 'check-run' },
+    })
     expect(createLabelIo).toHaveBeenCalledWith(TARGET)
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: false,
@@ -208,9 +225,11 @@ describe('runLoopCommand', () => {
   })
 
   it('declines a head the newest review covers and reports its status', async () => {
-    const { deps, labelIo } = fakeDeps()
-    const status = { current: true, verdict: 'Approve' }
+    const { deps, labelIo, run } = fakeDeps()
+    const status = { current: true, verdict: 'Approve', headSha: 'h'.repeat(40) }
     vi.mocked(reviewStatus).mockResolvedValueOnce(status as never)
+    // The check at the head is completed: posting finished.
+    run.mockResolvedValueOnce(finishedCheck())
     vi.mocked(claimReview).mockResolvedValueOnce({
       claimed: false,
       reason: 'head already reviewed',
@@ -225,7 +244,77 @@ describe('runLoopCommand', () => {
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: false,
       headReviewed: true,
+      headSha: 'h'.repeat(40),
+      liveHeadSha: 'h'.repeat(40),
     })
+  })
+
+  it('claims a reviewed head whose check is not completed, so a partial post is finished', async () => {
+    const { deps, labelIo, run } = fakeDeps()
+    const status = { current: true, verdict: 'Approve', headSha: 'h'.repeat(40) }
+    vi.mocked(reviewStatus).mockResolvedValueOnce(status as never)
+    run.mockResolvedValueOnce(finishedCheck({ status: 'in_progress', conclusion: null }))
+    await runLoopCommand('claim', {}, target, deps)
+    expect(claimReview).toHaveBeenLastCalledWith(
+      labelIo,
+      DEFAULT_LABELS,
+      expect.objectContaining({ headReviewed: false }),
+    )
+  })
+
+  it('stops with the reason, claiming nothing, when the check of a reviewed head cannot be read', async () => {
+    const { deps, run } = fakeDeps()
+    vi.mocked(reviewStatus).mockResolvedValueOnce({
+      current: true,
+      verdict: 'Approve',
+      headSha: 'h'.repeat(40),
+    } as never)
+    run.mockRejectedValueOnce(new Error('gh: Bad Gateway (HTTP 502)'))
+    await expect(runLoopCommand('claim', {}, target, deps)).rejects.toThrow(
+      /whether it is reviewed is unknown: .*502/u,
+    )
+    expect(claimReview).not.toHaveBeenCalled()
+  })
+
+  it('gives the claim back and fails when the in-progress check run cannot be opened', async () => {
+    const { deps, labelIo, run } = fakeDeps()
+    vi.mocked(claimReview).mockResolvedValueOnce({
+      claimed: true,
+      added: [DEFAULT_LABELS.processing],
+      removed: [DEFAULT_LABELS.requested],
+    } as never)
+    // The rebase gate reads the pull request first; a failed read lets the claim go ahead.
+    run.mockRejectedValueOnce(new Error('rebase gate read failed'))
+    run.mockRejectedValueOnce(new Error('403'))
+    await expect(runLoopCommand('claim', {}, target, deps)).rejects.toThrow(
+      'could not open the check run, so the claim was given up: 403',
+    )
+    expect(labelIo.add).toHaveBeenCalledWith([DEFAULT_LABELS.requested])
+    expect(labelIo.remove).toHaveBeenCalledWith(DEFAULT_LABELS.processing)
+  })
+
+  it('still reports the check run failure when giving the claim back fails too', async () => {
+    const { deps, labelIo, run } = fakeDeps()
+    vi.mocked(claimReview).mockResolvedValueOnce({
+      claimed: true,
+      added: [DEFAULT_LABELS.processing],
+      removed: [],
+    } as never)
+    labelIo.remove.mockRejectedValueOnce(new Error('labels unavailable'))
+    // The rebase gate reads the pull request first; a failed read lets the claim go ahead.
+    run.mockRejectedValueOnce(new Error('rebase gate read failed'))
+    run.mockRejectedValueOnce(new Error('403'))
+    await expect(runLoopCommand('claim', {}, target, deps)).rejects.toThrow('403')
+  })
+
+  it('fails without touching the labels when a follow-up cannot open its check run', async () => {
+    const { deps, labelIo, run } = fakeDeps()
+    run.mockRejectedValueOnce(new Error('403'))
+    await expect(runLoopCommand('claim', { ownClaim: true }, target, deps)).rejects.toThrow(
+      'could not open the check run',
+    )
+    expect(labelIo.add).not.toHaveBeenCalled()
+    expect(labelIo.remove).not.toHaveBeenCalled()
   })
 
   it('claims a reviewed head again when its description changed since the review', async () => {
@@ -265,6 +354,7 @@ describe('runLoopCommand', () => {
       review: 'https://example.test/skip',
       added: ['done'],
       removed: ['busy'],
+      checkRun: { status: 'completed', url: 'https://example.test/check', via: 'check-run' },
     })
     expect(skipPullRequest).toHaveBeenLastCalledWith(
       expect.objectContaining({ headSha: expect.any(Function) }),
@@ -286,6 +376,14 @@ describe('runLoopCommand', () => {
       'p'.repeat(40),
     )
     expect(run.mock.calls.at(-1)?.[0]).toContain(`head_sha=${'h'.repeat(40)}`)
+  })
+
+  it('fails when the skip is posted but its check run cannot be completed', async () => {
+    const { deps, run } = fakeDeps()
+    run.mockRejectedValue(new Error('403'))
+    await expect(runLoopCommand('skip', { reason: 'docs only' }, target, deps)).rejects.toThrow(
+      'the skip review is posted, but its check run was not completed: 403',
+    )
   })
 
   it('leaves the labels and check run alone when the skip review is refused', async () => {

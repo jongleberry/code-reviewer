@@ -55,18 +55,27 @@ export async function swapClaim(io: LabelIo, names: LabelNames, remove: readonly
   }
 }
 
-export async function undoClaim(io: LabelIo, names: LabelNames, outcome: { added: string[] }) {
-  // An unforced claim only gets here with the request label present, and the swap removed it.
-  await io.add([names.requested])
+/**
+ * Gives back a claim that could not be completed: what the swap removed (the request, and a hold
+ * a forced or stale claim cleared) goes on again, and the in-progress label comes off only if the
+ * swap added it.
+ */
+export async function undoClaim(
+  io: LabelIo,
+  names: LabelNames,
+  outcome: { added: string[]; removed: string[] },
+) {
+  if (outcome.removed.length > 0) await io.add(outcome.removed)
   if (outcome.added.includes(names.processing)) await io.remove(names.processing)
 }
 
 /**
  * Re-reads after the swap. Reading and claiming are separate calls and labels have no
  * compare-and-set, so two machines can both pass the first read. This catches the ones that left a
- * trace by now: a request, hold or completion that appeared after our swap, our own in-progress
- * label gone, or (`reviewedSince`) a review of this head posted since the claim began. It narrows
- * the window; two claims whose writes interleave without either seeing the other's still both win.
+ * trace by now: a request or hold that appeared after our swap, our own in-progress label gone (a
+ * finished post removes it), or (`reviewedSince`) a review of this head posted since the claim
+ * began. It narrows the window; two claims whose writes interleave without either seeing the
+ * other's still both win.
  */
 export async function claimLost(
   io: LabelIo,
@@ -76,7 +85,7 @@ export async function claimLost(
   const after = await io.labels()
   if (
     !after.includes(names.processing) ||
-    [names.requested, names.held, names.completed].some((name) => after.includes(name))
+    [names.requested, names.held].some((name) => after.includes(name))
   ) {
     return true
   }
@@ -84,19 +93,16 @@ export async function claimLost(
 }
 
 /**
- * Takes a reviewed pull request for a reply-only re-assessment: in-progress goes on and the
- * completion goes off, so `claimLost` sees any request, hold or completion that appears after, and
- * `reviewedSince` a review that landed. A pull request already requested, in progress or held is
- * declined. Like any claim it narrows the window; labels have no compare-and-set.
+ * Takes a reviewed pull request for a reply-only re-assessment: in-progress goes on, so
+ * `claimLost` sees any request or hold that appears after, and `reviewedSince` a review that
+ * landed. A pull request already requested, in progress or held is declined. The check run is
+ * left as the review wrote it. Like any claim it narrows the window; labels have no
+ * compare-and-set.
  */
 export async function claimReplies(
   io: LabelIo,
   names: LabelNames,
-  options: {
-    reviewedSince?: (() => Promise<boolean>) | undefined
-    /** Passed to `releaseReplies` when the claim is rolled back; false when the caller will not put the completion back. */
-    restoreCompleted?: boolean | undefined
-  },
+  options: { reviewedSince?: (() => Promise<boolean>) | undefined },
 ): Promise<ClaimOutcome> {
   const labels = await io.labels()
   const busy = [names.requested, names.processing, names.held].filter((name) =>
@@ -105,41 +111,22 @@ export async function claimReplies(
   if (busy.length > 0) {
     return { claimed: false, reason: `the pull request carries ${busy.join(', ')}`, labels }
   }
-  let added: string[] = []
-  let outcome: Awaited<ReturnType<typeof swap>>
-  try {
-    outcome = await swap(io, [names.processing], [names.completed], (done) => {
-      added = done
-    })
-  } catch (error) {
-    // The swap adds in-progress before removing the completion; do not strand it on a failure,
-    // and do not strip an in-progress label another machine placed.
-    if (added.includes(names.processing)) {
-      await releaseReplies(io, names, options.restoreCompleted).catch(() => undefined)
-    }
-    throw error
-  }
+  // Nothing is removed, so a failing swap has added nothing to give back.
+  const outcome = await swap(io, [names.processing], [])
   let lost: boolean
   try {
     lost = await claimLost(io, names, options)
   } catch (error) {
-    await releaseReplies(io, names, options.restoreCompleted).catch(() => undefined)
+    await releaseReplies(io, names).catch(() => undefined)
     throw error
   }
   if (lost) return { claimed: false, reason: 'claim lost', labels: await io.labels() }
   return { claimed: true, ...outcome }
 }
 
-/**
- * Gives a re-assessment's claim back: the in-progress label goes off and the completion goes back
- * on. A request or hold placed meanwhile stays, and then the completion is left off so the next
- * review claims it. With `restoreCompleted: false` the completion is not put back, for a pull request
- * that did not carry it when claimed.
- */
-export async function releaseReplies(io: LabelIo, names: LabelNames, restoreCompleted = true) {
-  const labels = await io.labels()
-  const waiting = labels.includes(names.requested) || labels.includes(names.held)
-  return swap(io, waiting || !restoreCompleted ? [] : [names.completed], [names.processing])
+/** Gives a re-assessment's claim back: the in-progress label goes off; a request or hold placed meanwhile stays. */
+export async function releaseReplies(io: LabelIo, names: LabelNames) {
+  return swap(io, [], [names.processing])
 }
 
 /**
@@ -170,14 +157,11 @@ export async function requeue(io: LabelIo, names: LabelNames) {
 
 /**
  * The claim of a follow-up whose run holds the in-progress label already: it is kept as it is, only
- * the author's new request is answered, and nothing else is removed. A claim that is gone, or a hold
- * or completion that appeared, is not taken, even under `force`.
+ * the author's new request is answered, and nothing else is removed. A claim that is gone, or a
+ * hold that appeared, is not taken, even under `force`.
  */
 export async function keepClaim(io: LabelIo, names: LabelNames, labels: readonly string[]) {
-  if (
-    !labels.includes(names.processing) ||
-    [names.held, names.completed].some((name) => labels.includes(name))
-  ) {
+  if (!labels.includes(names.processing) || labels.includes(names.held)) {
     return { claimed: false, reason: 'claim lost', labels: [...labels] } satisfies ClaimOutcome
   }
   const outcome = await swap(io, [], labels.includes(names.requested) ? [names.requested] : [])
@@ -186,15 +170,12 @@ export async function keepClaim(io: LabelIo, names: LabelNames, labels: readonly
 
 /**
  * Whether a run that claimed earlier still holds the claim: its in-progress label is on and no hold
- * or completion has appeared. A request is not a sign of loss; it may be the author's, for the head
+ * has appeared. A request is not a sign of loss; it may be the author's, for the head
  * the run is about to review. The in-progress label carries no identity (nor does the check run,
  * which has no external id), so another machine's claim of the same pull request looks the same; the
  * window is narrow and accepted.
  */
 export async function claimHeld(io: LabelIo, names: LabelNames): Promise<boolean> {
   const after = await io.labels()
-  return (
-    after.includes(names.processing) &&
-    ![names.held, names.completed].some((name) => after.includes(name))
-  )
+  return after.includes(names.processing) && !after.includes(names.held)
 }

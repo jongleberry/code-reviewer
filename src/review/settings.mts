@@ -11,18 +11,16 @@ export const DEFAULT_LABELS: LabelNames = {
   requested: 'final-review:requested',
   /** Set while a review runs, so a restart can find reviews it abandoned. */
   processing: 'final-review:in-progress',
-  /** Set when the review is posted or skipped; the verdict lives in the review and approval. */
-  completed: 'final-review:complete',
   /** Set while a finished review waits for a person; no machine claims it until it is posted, skipped or aborted. */
   held: 'final-review:held',
-  /** Label a final approval carries; removed before any re-review. */
-  approval: 'final-review:approved',
 }
+
+/** The check a repository gets when no file names one; it is always written. */
+export const DEFAULT_CHECK_RUN: CheckRunSettings = { name: 'Final Code Review' }
 
 export type ReviewSettings = {
   labels: LabelNames
-  /** `null` when no check run is configured. */
-  checkRun: CheckRunSettings | null
+  checkRun: CheckRunSettings
 }
 
 /** Where a setting's value came from. */
@@ -30,7 +28,7 @@ export type SettingLayer = 'machine repo' | 'machine owner' | 'repository file' 
 
 export type SettingLayers = {
   labels: Record<keyof LabelNames, SettingLayer>
-  checkRun: SettingLayer | null
+  checkRun: SettingLayer
 }
 
 export type Candidate = readonly [Exclude<SettingLayer, 'default'>, RepoConfig | undefined]
@@ -63,7 +61,9 @@ export function reviewSettings(
   for (const [, config] of layers.toReversed()) Object.assign(labels, config?.labels)
   return {
     labels,
-    checkRun: layers.find(([, config]) => config?.checkRun !== undefined)?.[1]?.checkRun ?? null,
+    checkRun:
+      layers.find(([, config]) => config?.checkRun !== undefined)?.[1]?.checkRun ??
+      DEFAULT_CHECK_RUN,
   }
 }
 
@@ -80,11 +80,9 @@ export function settingLayers(
     labels: {
       requested: labelLayer('requested'),
       processing: labelLayer('processing'),
-      completed: labelLayer('completed'),
       held: labelLayer('held'),
-      approval: labelLayer('approval'),
     },
-    checkRun: layers.find(([, config]) => config?.checkRun !== undefined)?.[0] ?? null,
+    checkRun: layers.find(([, config]) => config?.checkRun !== undefined)?.[0] ?? 'default',
   }
 }
 

@@ -7,16 +7,16 @@ import {
 } from '../review/index.mts'
 import { parseModelOverrides } from '../review/model-overrides.mts'
 import { parseMaxCost } from '../review/limits-settings.mts'
-import { CEILING_REACHED } from '../review/step-watch.mts'
 import { unloadableMessage, unloadableRulePlugins } from '../review/plugins.mts'
 import { resolveRulePlugins } from '../review/grant-settings.mts'
 import { heldReview } from '../review/earlier-lookup.mts'
 import { swap } from '../review/label-claim-steps.mts'
 import { holdStatus } from '../review/held-head.mts'
-import { foldRows, readRows } from '../tracker/store.mts'
+import { stoppedAtCeiling } from './preflight-ceiling.mts'
 import { isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
-import { labelsFor } from '../cli/review-settings.mts'
+import { checkStateFor, labelsFor } from '../cli/review-settings.mts'
+import { postingFinished } from '../review/check-read.mts'
 import { requireValidConfig } from '../cli/config-check.mts'
 import { readFocusFile } from './focus-file.mts'
 
@@ -112,19 +112,6 @@ export async function checkPreconditions(deps: ReviewDeps, repo: string): Promis
   if (reason !== undefined) throw new Precondition(reason)
 }
 
-/** The tracked reason a review of this head stopped at the cost ceiling; only `--force` retries it. */
-function stoppedAtCeiling(deps: ReviewDeps, pull: PullTarget, headSha: string): string | undefined {
-  const row = foldRows(readRows(deps.tracker()).rows).find(
-    (candidate) =>
-      candidate.repo.toLowerCase() === pull.repo.toLowerCase() &&
-      candidate.pr === pull.pr &&
-      candidate.head === headSha &&
-      candidate.state === 'failed' &&
-      candidate.reason?.startsWith(CEILING_REACHED) === true,
-  )
-  return row?.reason ?? undefined
-}
-
 export type Preflight =
   | { noop: string; headSha: string }
   | {
@@ -134,6 +121,8 @@ export type Preflight =
       labels: string[]
       /** Set when the head was reviewed under another description: the hash of the one now, which names the run directory so the earlier review's stays. */
       description?: string
+      /** Set when the head's review stands (marker current) but its check never finished: names a fresh run directory, so the posted review's files stay. */
+      rerun?: string
     }
 
 /**
@@ -156,19 +145,28 @@ export async function preflight(
   const { headSha } = status
   const changed = status.descriptionChanged ? { description: status.description } : {}
   if (force) return { headSha, names, labels }
-  // A head already reviewed whose description changed since is requested again: it is reviewed.
-  if (status.current && !status.descriptionChanged) {
-    // A re-request on a head already reviewed is answered by restoring what the review left:
-    // the completed label and, for an approval, the approval label. A hold or a run in progress
-    // is left alone.
-    // A follow-up run holds the in-progress label itself and claimed away the completion, so it
-    // always restores it and gives its own claim back in the same swap.
+  // A changed description is requested again. A review covers its head only once its check
+  // finished (as in `claim`): no check or an open one is reviewed again, an unreadable one is an error.
+  const sameHead = status.current && !status.descriptionChanged
+  let reviewed = false
+  if (sameHead) {
+    const check = await checkStateFor(deps, pull, headSha)
+    if (check.kind === 'unreadable') {
+      throw new Error(
+        `could not read the check run at ${headSha}, so whether it is reviewed is unknown: ${check.reason}`,
+      )
+    }
+    reviewed = postingFinished(check)
+  }
+  if (reviewed) {
+    // A re-request on a reviewed head clears the request; the check and verdict stand. A hold or a
+    // run in progress is left alone. A follow-up run gives its own in-progress claim back in the
+    // same swap (its claim opened no check at this head).
     const answered =
       ownClaim || (labels.includes(names.requested) && !labels.includes(names.processing))
     if (answered && !labels.includes(names.held)) {
-      const restore = [names.completed, ...(status.verdict === 'Approve' ? [names.approval] : [])]
       const done = ownClaim ? [names.requested, names.processing] : [names.requested]
-      await swap(deps.createLabelIo(pull), restore, done)
+      await swap(deps.createLabelIo(pull), [], done)
     }
     return { headSha, noop: `head already reviewed (verdict ${String(status.verdict)})` }
   }
@@ -192,5 +190,11 @@ export async function preflight(
     const hold = await holdStatus(deps.createLabelIo(pull), names, headSha)
     if (!hold.stale) return { headSha, noop: hold.reason }
   }
-  return { headSha, names, labels, ...changed }
+  return {
+    headSha,
+    names,
+    labels,
+    ...changed,
+    ...(sameHead ? { rerun: deps.tracker().now().getTime().toString(36) } : {}),
+  }
 }

@@ -1,9 +1,11 @@
 import {
   EFFORTS,
+  readCheck,
   reportCheckRun,
   repoSettings,
   type CheckRunResult,
   type CheckRunStep,
+  type CheckState,
   type Effort,
   type LabelNames,
   type PullTarget,
@@ -39,15 +41,16 @@ export async function prepareSettingsFor(
 }
 
 /**
- * Writes the check run `step` for the pull request's repository, if one is configured, on `headSha`
- * when the caller already holds the head it reviewed; otherwise on the head read once now.
+ * Writes the check run `step` for the pull request's repository, on `headSha` when the caller
+ * already holds the head it reviewed; otherwise on the head read once now. A failure is returned
+ * as `{ status: 'failed' }`; the caller owns passing it on.
  */
 export async function checkRunFor(
   deps: ReviewDeps,
   target: PullTarget,
   step: CheckRunStep,
   headSha?: string,
-): Promise<CheckRunResult | undefined> {
+): Promise<CheckRunResult> {
   const { owner, name } = splitRepo(target.repo)
   return await reportCheckRun({
     settings: await repoSettings(deps, target.repo),
@@ -55,8 +58,27 @@ export async function checkRunFor(
     run: deps.runner(owner, name),
     repo: target.repo,
     appLogin: async () => (await deps.authIdentity()).login,
+    trusted: () => deps.createIo(target).trustedAuthors(),
     headSha: () =>
       headSha === undefined ? deps.createIo(target).headSha() : Promise.resolve(headSha),
     step,
+  })
+}
+
+/** What this reviewer's check says at `headSha`; an error of the lookup is `unreadable`, never "none". */
+export async function checkStateFor(
+  deps: ReviewDeps,
+  target: PullTarget,
+  headSha: string,
+): Promise<CheckState> {
+  const { owner, name } = splitRepo(target.repo)
+  return readCheck({
+    mode: deps.authMode(),
+    run: deps.runner(owner, name),
+    repo: target.repo,
+    name: (await repoSettings(deps, target.repo)).checkRun.name,
+    headSha,
+    appLogin: async () => (await deps.authIdentity()).login,
+    trusted: () => deps.createIo(target).trustedAuthors(),
   })
 }

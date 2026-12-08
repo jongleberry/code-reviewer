@@ -10,11 +10,10 @@ afterEach(() => {
 })
 
 const PROCESSING = 'final-review:in-progress'
-const COMPLETE = 'final-review:complete'
 
 describe('replies claim the pull request', () => {
-  it('holds the in-progress label while it works and gives the completion back after', async () => {
-    const fake = setup({ labels: [COMPLETE] })
+  it('holds the in-progress label while it works and gives it back after', async () => {
+    const fake = setup()
     const during: string[][] = []
     fake.deps.exec.mockImplementation(async () => {
       during.push([...fake.labels])
@@ -22,7 +21,7 @@ describe('replies claim the pull request', () => {
     })
     await run(fake)
     expect(during).toEqual([[PROCESSING]])
-    expect(fake.labels).toEqual([COMPLETE])
+    expect(fake.labels).toEqual([])
   })
 
   it('refuses a claim another run took between the first read and the claim', async () => {
@@ -38,20 +37,19 @@ describe('replies claim the pull request', () => {
   })
 
   it('releases the claim when the model call fails, and when a write throws', async () => {
-    const failed = setup({ labels: [COMPLETE] })
+    const failed = setup()
     failed.deps.exec.mockRejectedValue(new Error('no model'))
     expect((await run(failed)).outcome).toBe('error')
-    expect(failed.labels).toEqual([COMPLETE])
-    const threw = setup({ labels: [COMPLETE], postFails: true })
+    expect(failed.labels).toEqual([])
+    const threw = setup({ postFails: true })
     await expect(run(threw)).rejects.toThrow('GitHub is down')
-    expect(threw.labels).toEqual([COMPLETE])
+    expect(threw.labels).toEqual([])
     expect(threw.reply).not.toHaveBeenCalled()
   })
 
   it('says so when the claim could not be given back', async () => {
     // An open reply posts no review, so the release is what takes in-progress off.
     const fake = setup({
-      labels: [COMPLETE],
       answer: model([{ thread: 'T1', outcome: 'open', why: 'No evidence.' }]),
     })
     fake.labelIo.remove.mockImplementation(async (name) => {
@@ -63,7 +61,7 @@ describe('replies claim the pull request', () => {
   })
 
   it('still throws the failure when the claim cannot be given back after it', async () => {
-    const fake = setup({ labels: [COMPLETE], postFails: true })
+    const fake = setup({ postFails: true })
     fake.labelIo.remove.mockImplementation(async (name) => {
       if (name === PROCESSING) throw new Error('labels unavailable')
       fake.labels.splice(fake.labels.indexOf(name), 1)
@@ -85,10 +83,10 @@ describe('replies claim the pull request', () => {
   })
 
   it('takes no claim when it only holds', async () => {
-    const fake = setup({ labels: [COMPLETE] })
+    const fake = setup()
     await run(fake, { ...VALUES, post: 'hold' })
     expect(fake.labelIo.add).not.toHaveBeenCalled()
-    expect(fake.labels).toEqual([COMPLETE])
+    expect(fake.labels).toEqual([])
   })
 
   it('writes nothing when another review by this reviewer lands while the replies are judged', async () => {
@@ -99,7 +97,7 @@ describe('replies claim the pull request', () => {
     expect(fake.reply).not.toHaveBeenCalled()
     expect(fake.io.postReview).not.toHaveBeenCalled()
     expect(fake.graphql).not.toHaveBeenCalled()
-    expect(fake.labels).toEqual([COMPLETE])
+    expect(fake.labels).toEqual([])
   })
 
   it('loses the claim when a review landed before it was taken', async () => {

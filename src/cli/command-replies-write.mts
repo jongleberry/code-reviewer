@@ -85,6 +85,7 @@ export async function applyWrites(
     })
     out.review = { url: posted.outcome.urls.join(' '), event: posted.outcome.event }
     out.problems.push(...posted.outcome.warnings)
+    if (posted.checkProblem !== undefined) out.problems.push(posted.checkProblem)
   }
   const answers = deps.createAnswerIo(pull)
   const { owner, name } = splitRepo(pull.repo)

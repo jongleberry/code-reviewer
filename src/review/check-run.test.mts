@@ -17,7 +17,10 @@ function report(
   step: Parameters<typeof reportCheckRun>[0]['step'],
   overrides: Partial<Parameters<typeof reportCheckRun>[0]> = {},
 ) {
-  const run = vi.fn(async (_args: readonly string[]) => 'https://example.test/check\n')
+  // A status lookup finds none; every other call answers the check's URL.
+  const run = vi.fn(async (args: readonly string[]) =>
+    args.some((arg) => arg.includes('/statuses?')) ? '' : 'https://example.test/check\n',
+  )
   const headSha = vi.fn(async () => SHA)
   const result = reportCheckRun({
     settings: CONFIGURED,
@@ -26,6 +29,7 @@ function report(
     repo: 'acme/widgets',
     headSha,
     step,
+    trusted: async () => new Set(['me']),
     ...overrides,
   })
   return { run, headSha, result }
@@ -172,6 +176,22 @@ describe('reportCheckRun', () => {
       expect(lastArgs(run)).toContain('PATCH')
     })
 
+    it('leaves a finished verdict standing when an abort finds one and no run is open', async () => {
+      const finished = { status: 'completed', conclusion: 'success', title: 'Approve' }
+      const run = lookupThen(LOOKUP(8, 'my-app', finished))
+      await expect(
+        report(abortedStep('dropped'), { run, appLogin: async () => 'my-app[bot]' }).result,
+      ).resolves.toMatchObject({ status: 'completed' })
+      expect(run.mock.calls.every(([args]) => !args.includes('--method'))).toBe(true)
+    })
+
+    it('cancels the open run of a claim that is dropped', async () => {
+      const run = lookupThen(LOOKUP(8))
+      await report(abortedStep('dropped'), { run, appLogin: async () => 'my-app[bot]' }).result
+      expect(lastArgs(run)).toContain('PATCH')
+      expect(fields(run)).toContain('conclusion=cancelled')
+    })
+
     it('creates a run instead of patching another App run when the App login is unknown', async () => {
       const run = lookupThen(`${LOOKUP(3)}${LOOKUP(12, 'other-app')}`)
       await report(abortedStep('boom'), { run, appLogin: async () => undefined }).result
@@ -227,18 +247,9 @@ describe('reportCheckRun', () => {
     })
   })
 
-  it('does nothing when no check run is configured', async () => {
-    const { run, headSha, result } = report(STARTED, {
-      settings: { labels: DEFAULT_LABELS, checkRun: null },
-    })
-    await expect(result).resolves.toBeUndefined()
-    expect(run).not.toHaveBeenCalled()
-    expect(headSha).not.toHaveBeenCalled()
-  })
-
   describe('without an App', () => {
     const statusFields = (run: { mock: { calls: unknown[][] } }) => {
-      const args = run.mock.calls[0]?.[0] as string[]
+      const args = run.mock.calls.at(-1)?.[0] as string[]
       return { path: args[3], fields: args.filter((arg) => arg.includes('=')) }
     }
 
@@ -301,6 +312,35 @@ describe('reportCheckRun', () => {
         'description=Held for a person: flagged',
         'target_url=https://pr/4',
       ])
+    })
+
+    it('leaves a finished status standing when an abort finds one, and finishes an open one', async () => {
+      const finished = vi.fn(async (args: readonly string[]) =>
+        args.some((arg) => arg.includes('/statuses?'))
+          ? `${JSON.stringify({ id: 3, state: 'success', login: 'me' })}\n`
+          : '',
+      )
+      await expect(
+        report(abortedStep('dropped'), { mode: 'gh', run: finished }).result,
+      ).resolves.toMatchObject({ status: 'completed', via: 'commit-status' })
+      expect(finished.mock.calls.every(([args]) => !args.includes('--method'))).toBe(true)
+      const open = vi.fn(async (args: readonly string[]) =>
+        args.some((arg) => arg.includes('/statuses?'))
+          ? `${JSON.stringify({ id: 3, state: 'pending', login: 'me' })}\n`
+          : '',
+      )
+      await report(abortedStep('dropped'), { mode: 'gh', run: open }).result
+      expect(statusFields(open).fields).toContain('state=error')
+    })
+
+    it('fails the abort write when the status cannot be read', async () => {
+      const broken = vi.fn(async (args: readonly string[]) => {
+        if (args.some((arg) => arg.includes('/statuses?'))) throw new Error('HTTP 502')
+        return ''
+      })
+      await expect(
+        report(abortedStep('dropped'), { mode: 'gh', run: broken }).result,
+      ).resolves.toEqual({ status: 'failed', error: 'HTTP 502' })
     })
 
     it('truncates the description to 140 characters', async () => {

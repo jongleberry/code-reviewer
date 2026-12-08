@@ -45,12 +45,24 @@ describe('replies', () => {
     expect(posted?.comments ?? []).toEqual([])
     expect(fake.reply).toHaveBeenCalledWith('T1', expect.stringContaining('Settled: Declared'))
     expect(fake.graphql).toHaveBeenCalledTimes(1)
+    // The lower verdict is a new review of the head, so the check records it as finished.
+    expect(fake.checks.runs.map((run) => [run.status, run.conclusion])).toEqual([
+      ['completed', 'success'],
+    ])
     const report = JSON.parse(readFileSync(join(fake.runDir, 'report.json'), 'utf8')) as ReportData
     expect(report.replies).toEqual([
       expect.objectContaining({ settled: 1, posted: true, costUsd: 0.02, verdictAfter: 'Approve' }),
     ])
     expect(report.usageByModel.slice(-1).map((step) => step.name)).toEqual(['replies'])
     expect(readFileSync(join(fake.runDir, 'report.md'), 'utf8')).toContain('Skipped')
+  })
+
+  it('reports a check run that could not be completed after the lower verdict is posted', async () => {
+    const fake = setup({ checkWritesFail: '403' })
+    const line = await run(fake)
+    expect(line.attention).toContain(
+      'the review is posted, but its check run was not completed: 403',
+    )
   })
 
   it('lowers an acknowledged finding and keeps it open with a marker the next run reads', async () => {
