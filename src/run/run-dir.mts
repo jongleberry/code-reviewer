@@ -11,8 +11,10 @@ export function runDirFor(
   headSha: string,
   /** A review of this head under a changed description: its own directory, so the earlier review's stays. */
   description?: string,
+  /** A review of this head again though its marker stands (its check never finished): a fresh directory, so the posted review's files stay. */
+  rerun?: string,
 ): string {
-  const suffix = description === undefined ? '' : `-d${description.slice(0, 8)}`
+  const suffix = `${description === undefined ? '' : `-d${description.slice(0, 8)}`}${rerun === undefined ? '' : `-r${rerun}`}`
   return join(
     deps.tracker().dir,
     'runs',

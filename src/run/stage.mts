@@ -144,7 +144,7 @@ export async function finish(
 export async function reviewStage(stage: Stage): Promise<RunLine> {
   const { deps, flags, pre, tree, signal } = stage
   const { pull } = flags
-  const out = runDirFor(deps, pull.repo, pull.pr, pre.headSha, pre.description)
+  const out = runDirFor(deps, pull.repo, pull.pr, pre.headSha, pre.description, pre.rerun)
   resetRunDir(out)
   const { names, labels } = pre
   const { focus, problems: requestProblems } = await requestedPoints(deps, pull, pre, flags.focus)

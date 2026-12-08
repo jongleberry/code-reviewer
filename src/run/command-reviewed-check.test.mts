@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 
 import { reviewCommand } from '../cli/command-review.mts'
-import { marker, type FakeOptions } from './fake-deps.mts'
+import { runDirFor } from './run-dir.mts'
+import { HEAD, marker, type FakeOptions } from './fake-deps.mts'
 import { PULL, runWith, setup as makeFake } from './harness.mts'
 
 let root: string
@@ -65,5 +66,16 @@ describe('a head is reviewed only when its check finished', () => {
     expect(lines[0]?.reason).toContain('whether it is reviewed is unknown: HTTP 502')
     expect(reviewCommand).not.toHaveBeenCalled()
     expect(fake.labels).toEqual(['final-review:requested'])
+  })
+
+  it('reviews a head with no finished check in a fresh directory, so the posted review keeps its files', async () => {
+    const fake = setup({ legacyHead: true })
+    const posted = runDirFor(fake.deps as never, 'acme/widgets', 4, HEAD)
+    mkdirSync(posted, { recursive: true })
+    writeFileSync(join(posted, 'report.json'), '{}')
+    const { lines } = await runWith(fake, stdout, PULL)
+    expect(existsSync(join(posted, 'report.json'))).toBe(true)
+    expect(lines[0]?.runDir).toMatch(/-r[0-9a-z]+$/u)
+    expect(lines[0]?.runDir).not.toBe(posted)
   })
 })

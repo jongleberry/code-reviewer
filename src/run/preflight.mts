@@ -121,6 +121,8 @@ export type Preflight =
       labels: string[]
       /** Set when the head was reviewed under another description: the hash of the one now, which names the run directory so the earlier review's stays. */
       description?: string
+      /** Set when the head's review stands (marker current) but its check never finished: names a fresh run directory, so the posted review's files stay. */
+      rerun?: string
     }
 
 /**
@@ -143,12 +145,11 @@ export async function preflight(
   const { headSha } = status
   const changed = status.descriptionChanged ? { description: status.description } : {}
   if (force) return { headSha, names, labels }
-  // A head already reviewed whose description changed since is requested again: it is reviewed.
-  // A review covers its head only once posting finished, which the completed check shows (the rule
-  // `claim` applies): a head with no check, or an open one, is reviewed again, and a check that
-  // cannot be read is an error, never a reason to drop the request.
+  // A changed description is requested again. A review covers its head only once its check
+  // finished (as in `claim`): no check or an open one is reviewed again, an unreadable one is an error.
+  const sameHead = status.current && !status.descriptionChanged
   let reviewed = false
-  if (status.current && !status.descriptionChanged) {
+  if (sameHead) {
     const check = await checkStateFor(deps, pull, headSha)
     if (check.kind === 'unreadable') {
       throw new Error(
@@ -158,11 +159,9 @@ export async function preflight(
     reviewed = postingFinished(check)
   }
   if (reviewed) {
-    // A re-request on a head already reviewed is answered by clearing the request; the review's
-    // check run and verdict stand as they are. A hold or a run in progress is left alone. A
-    // follow-up run holds the in-progress label itself, and gives its own claim back in the same
-    // swap. Its claim opened no check run at this head (the claim step comes after this gate),
-    // so there is none to complete.
+    // A re-request on a reviewed head clears the request; the check and verdict stand. A hold or a
+    // run in progress is left alone. A follow-up run gives its own in-progress claim back in the
+    // same swap (its claim opened no check at this head).
     const answered =
       ownClaim || (labels.includes(names.requested) && !labels.includes(names.processing))
     if (answered && !labels.includes(names.held)) {
@@ -191,5 +190,11 @@ export async function preflight(
     const hold = await holdStatus(deps.createLabelIo(pull), names, headSha)
     if (!hold.stale) return { headSha, noop: hold.reason }
   }
-  return { headSha, names, labels, ...changed }
+  return {
+    headSha,
+    names,
+    labels,
+    ...changed,
+    ...(sameHead ? { rerun: deps.tracker().now().getTime().toString(36) } : {}),
+  }
 }
