@@ -1,8 +1,21 @@
 import { abortReview, type PullTarget } from '../review/index.mts'
-import { commentRebase, findRebaseBlock, rebaseStep } from '../review/rebase.mts'
+import {
+  commentRebase,
+  findRebaseBlock,
+  rebaseStep,
+  type RebaseBlock,
+  type RebaseReason,
+} from '../review/rebase.mts'
 import { splitRepo } from '../gh-cli/index.mts'
 import type { ReviewDeps } from './deps.mts'
 import { checkRunFor, labelsFor } from './review-settings.mts'
+
+const REASONS: Record<RebaseReason, (block: RebaseBlock) => string> = {
+  conflict: (block) => `rebase needed: merge conflicts with ${block.branch}`,
+  'native-stack': (block) =>
+    `rebase needed: targets ${block.branch}, not ${block.defaultBranch}, and is in no native stack`,
+  stack: (block) => `rebase needed: the stack targets ${block.branch}, not ${block.defaultBranch}`,
+}
 
 /**
  * Ends a claimed request whose pull request needs a rebase (a merge conflict, or a stack that does
@@ -26,9 +39,6 @@ export async function declineIfRebaseNeeded(deps: ReviewDeps, target: PullTarget
   await abortReview(io, await labelsFor(deps, target.repo))
   const url = `https://github.com/${target.repo}/pull/${target.pr}`
   const checkRun = await checkRunFor(deps, target, rebaseStep(block, url), headSha)
-  const reason =
-    block.reason === 'conflict'
-      ? `rebase needed: merge conflicts with ${block.branch}`
-      : `rebase needed: the stack targets ${block.branch}, not ${block.defaultBranch}`
+  const reason = REASONS[block.reason](block)
   return { claimed: false as const, reason: reason + note, labels: await io.labels(), checkRun }
 }

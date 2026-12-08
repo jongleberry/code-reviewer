@@ -20,6 +20,8 @@ function fakeDeps(options: {
   commented?: boolean
   commentFails?: boolean
   stacked?: boolean
+  /** The pull request is in a native stack with this base. */
+  stackBase?: string
 }) {
   const labels = new Set(['final-review:requested'])
   const labelIo = {
@@ -37,7 +39,7 @@ function fakeDeps(options: {
     state: 'open',
     mergeable: !options.conflicting,
     mergeableState: options.conflicting ? 'dirty' : 'clean',
-    baseRef: options.stacked === true ? 'old' : 'main',
+    baseRef: options.stacked === true || options.stackBase !== undefined ? 'old' : 'main',
   }
   const run = vi.fn(async (args: readonly string[]) => {
     const path = args.find((arg) => arg.startsWith('repos/')) ?? ''
@@ -46,10 +48,10 @@ function fakeDeps(options: {
     }
     if (path === 'repos/acme/widgets/pulls/4') return JSON.stringify(pull)
     if (path === 'repos/acme/widgets') return 'main\n'
-    if (path.startsWith('repos/acme/widgets/pulls?')) {
-      const own = { number: 4, title: 't', headRef: 'topic', baseRef: 'old', headSha: SHA }
-      return JSON.stringify({ ...own, headRepo: 'acme/widgets' })
+    if (path.startsWith('repos/acme/widgets/stacks?')) {
+      return options.stackBase === undefined ? '' : '3\n'
     }
+    if (path.startsWith('repos/acme/widgets/stacks/')) return `${options.stackBase}\n`
     if (path.includes('/issues/4/comments?')) return options.commented === true ? '9\n' : ''
     return 'https://example.test/check\n'
   })
@@ -109,10 +111,18 @@ describe('claim of a pull request that needs a rebase', () => {
     const outcome = await claimCommand({}, () => TARGET, deps)
     expect(outcome).toMatchObject({
       claimed: false,
-      reason: expect.stringContaining('the stack targets old, not main'),
+      reason: expect.stringContaining('targets old, not main, and is in no native stack'),
     })
     expect(outcome.reason).toContain('403 forbidden')
     expect([...labels]).toEqual([])
+  })
+
+  it('declines a native stack that is not based on the default branch', async () => {
+    const { deps } = fakeDeps({ conflicting: false, stackBase: 'gone' })
+    await expect(claimCommand({}, () => TARGET, deps)).resolves.toMatchObject({
+      claimed: false,
+      reason: 'rebase needed: the stack targets gone, not main',
+    })
   })
 
   it('claims a pull request without conflicts', async () => {

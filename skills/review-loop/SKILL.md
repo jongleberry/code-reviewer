@@ -195,7 +195,7 @@ one win. It exits:
   the human `reason` and `costUsd`; do not retry or `--force` it until they raise the ceiling.
   A hold with `held: ["diff-too-large"]` means no diff could be read (above GitHub's 300 files, and
   the local diff failed twice): tell the human `reason`; do not retry it.
-- 11 `noop`: nothing to do; `reason` says why. Take no action and say nothing. A `reason` starting `rebase needed` means the pull request has merge conflicts or its stack does not end on the default branch: the author was told in a comment and the request ended; do not retry or `--force` it.
+- 11 `noop`: nothing to do; `reason` says why. Take no action and say nothing. A `reason` starting `rebase needed` means the pull request has merge conflicts, or its base is not the default branch and it is not in a native GitHub stack on it: the author was told in a comment and the request ended; do not retry or `--force` it.
 - 12 `error`: a precondition failed (a missing plugin, a settings problem, no auth, a bad flag).
   Stop dispatching and tell the human `reason`.
 - 13 `error`: the run failed and released its claim. Retry once at most, without comment; when the retry does not post (it fails, or exits 11 `noop` because the finished review is still unposted), tell the human `reason` and the pull request link. When

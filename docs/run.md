@@ -54,12 +54,14 @@ commands use.
 A pull request that cannot merge as it is is not reviewed, because a verdict on code that has to be
 rebased first (and an Approve on a conflicting head) is noise. After the claim, `claim` reads the
 pull request once more and declines it when GitHub reports a merge conflict (`mergeable` false,
-state `dirty`) or when the stack's bottom pull request does not target the default branch (a lone
-pull request on another base counts as a stack of one). A `mergeable` that GitHub has not computed
-yet, or a failed read, does not block. The claim is given back with no request and no hold, one
+state `dirty`) or when its base is not the default branch and it is not in a native GitHub stack
+(`stacks?pull_request=`) based on the default branch. A pull request on another base outside any
+native stack is asked to open one (`gh stack`) or retarget; one in a native stack based elsewhere is
+asked to retarget the stack. A `mergeable` that GitHub has not computed
+yet, a stacks API that cannot be read (a 404 where native stacks are unavailable) or a failed read does not block. The claim is given back with no request and no hold, one
 issue comment tells the author what to rebase (carrying a hidden `final-review-rebase` marker for
 the head and reason, so a second request on the same head posts nothing new), and the check run
-completes as `action_required` titled `Rebase needed`, so it never reads as a pass. It posts no
+completes as `action_required` titled `Rebase needed` (`Native stack needed` outside a native stack), so it never reads as a pass. It posts no
 review, so `status` does not count the head as reviewed and the next request re-checks: a pushed head
 or a retarget to the default branch is reviewed normally. `--force` and a follow-up on a moved head skip the check. `run` exits 11
 `noop` with `reason` starting `rebase needed`.
