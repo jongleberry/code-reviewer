@@ -7,16 +7,16 @@ import {
 } from '../review/index.mts'
 import { parseModelOverrides } from '../review/model-overrides.mts'
 import { parseMaxCost } from '../review/limits-settings.mts'
-import { CEILING_REACHED } from '../review/step-watch.mts'
 import { unloadableMessage, unloadableRulePlugins } from '../review/plugins.mts'
 import { resolveRulePlugins } from '../review/grant-settings.mts'
 import { heldReview } from '../review/earlier-lookup.mts'
 import { swap } from '../review/label-claim-steps.mts'
 import { holdStatus } from '../review/held-head.mts'
-import { foldRows, readRows } from '../tracker/store.mts'
+import { stoppedAtCeiling } from './preflight-ceiling.mts'
 import { isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
-import { labelsFor } from '../cli/review-settings.mts'
+import { checkStateFor, labelsFor } from '../cli/review-settings.mts'
+import { postingFinished } from '../review/check-read.mts'
 import { requireValidConfig } from '../cli/config-check.mts'
 import { readFocusFile } from './focus-file.mts'
 
@@ -112,19 +112,6 @@ export async function checkPreconditions(deps: ReviewDeps, repo: string): Promis
   if (reason !== undefined) throw new Precondition(reason)
 }
 
-/** The tracked reason a review of this head stopped at the cost ceiling; only `--force` retries it. */
-function stoppedAtCeiling(deps: ReviewDeps, pull: PullTarget, headSha: string): string | undefined {
-  const row = foldRows(readRows(deps.tracker()).rows).find(
-    (candidate) =>
-      candidate.repo.toLowerCase() === pull.repo.toLowerCase() &&
-      candidate.pr === pull.pr &&
-      candidate.head === headSha &&
-      candidate.state === 'failed' &&
-      candidate.reason?.startsWith(CEILING_REACHED) === true,
-  )
-  return row?.reason ?? undefined
-}
-
 export type Preflight =
   | { noop: string; headSha: string }
   | {
@@ -157,7 +144,20 @@ export async function preflight(
   const changed = status.descriptionChanged ? { description: status.description } : {}
   if (force) return { headSha, names, labels }
   // A head already reviewed whose description changed since is requested again: it is reviewed.
+  // A review covers its head only once posting finished, which the completed check shows (the rule
+  // `claim` applies): a head with no check, or an open one, is reviewed again, and a check that
+  // cannot be read is an error, never a reason to drop the request.
+  let reviewed = false
   if (status.current && !status.descriptionChanged) {
+    const check = await checkStateFor(deps, pull, headSha)
+    if (check.kind === 'unreadable') {
+      throw new Error(
+        `could not read the check run at ${headSha}, so whether it is reviewed is unknown: ${check.reason}`,
+      )
+    }
+    reviewed = postingFinished(check)
+  }
+  if (reviewed) {
     // A re-request on a head already reviewed is answered by clearing the request; the review's
     // check run and verdict stand as they are. A hold or a run in progress is left alone. A
     // follow-up run holds the in-progress label itself, and gives its own claim back in the same

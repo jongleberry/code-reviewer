@@ -11,6 +11,7 @@ import { runFinalReviewCommand } from './command-final-review.mts'
 import { runLazyBench } from './command-lazy-bench.mts'
 import { runLoopCommand } from './command-loop.mts'
 import { postAndRelease } from './command-post.mts'
+import { requireValidConfig } from './config-check.mts'
 import { checkStateFor } from './review-settings.mts'
 import { createDefaultDeps, type ReviewDeps } from './deps.mts'
 import { explainCommand, trackerCommand } from './command-tracker.mts'
@@ -124,6 +125,8 @@ async function run(
       process.stdout.write(numberDiff(await io.diff()))
       return 0
     case 'status': {
+      // The check name comes from the config, so an invalid config stops here, as in every command.
+      await requireValidConfig(deps, pull.repo)
       const found = await reviewStatus(io)
       // The verdict is the trusted marker's. The check at the head says posting finished there and
       // no later claim superseded it: a claim opens a new in-progress check, so approval does not outlive it.

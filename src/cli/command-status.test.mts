@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ListedReview } from '../review/github.mts'
-import { NO_CONFIGS } from '../review/rules/config.mts'
+import { NO_CONFIGS, parseRepoConfig } from '../review/rules/config.mts'
 import { runReviewCommand } from './command.mts'
 import type { ReviewDeps } from './deps.mts'
 
@@ -176,5 +176,24 @@ describe('status under the App, from the check run', () => {
     }
     await expect(runReviewCommand(['status', ...PR], statusDeps(world).deps)).resolves.toBe(0)
     expect(JSON.parse(out.join(''))).toMatchObject({ skipped: true, check: 'skipped' })
+  })
+})
+
+describe('status with an invalid config', () => {
+  it('stops with the file and key, as every command does, instead of reading the default check', async () => {
+    const out = capture()
+    const err: string[] = []
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+      err.push(String(chunk))
+      return true
+    })
+    const { deps } = statusDeps({ reviews: [marked('Approve', 'high')], statuses: [SUCCESS] })
+    const { problems } = parseRepoConfig('{"checkRun":null}', 'acme.json', 'owner')
+    expect(problems).not.toEqual([])
+    ;(deps as unknown as { configs: () => unknown }).configs = () => ({ ...NO_CONFIGS, problems })
+    await expect(runReviewCommand(['status', ...PR], deps)).resolves.toBe(2)
+    expect(out).toEqual([])
+    expect(err.join('')).toContain('acme.json')
+    expect(err.join('')).toContain('checkRun')
   })
 })

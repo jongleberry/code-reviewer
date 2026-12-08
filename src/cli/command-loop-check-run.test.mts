@@ -99,11 +99,15 @@ describe('runLoopCommand', () => {
 
     it('writes a commit status instead of a check run under the gh login', async () => {
       const { deps, run } = fakeDeps('gh')
+      // Abort first reads its own status at the head: there is none.
+      run.mockImplementation(async (args) =>
+        args.some((arg) => arg.includes('/statuses?')) ? '' : 'https://example.test/check\n',
+      )
       const result = await runLoopCommand('abort', {}, () => BOB, deps)
       expect(result).toMatchObject({
         checkRun: { status: 'completed', via: 'commit-status' },
       })
-      const args = run.mock.calls[0]?.[0] as string[]
+      const args = run.mock.calls.at(-1)?.[0] as string[]
       expect(args).toContain(`repos/bob/c/statuses/${'h'.repeat(40)}`)
       expect(args).toContain('state=error')
     })

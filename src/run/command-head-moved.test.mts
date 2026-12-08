@@ -192,6 +192,14 @@ describe('run when the head moved before the post', () => {
           author: APP,
         },
       ])
+      // The run that reviewed the new head completed its check.
+      fake.checks.runs.push({
+        id: 2,
+        name: 'Final Code Review',
+        head_sha: NEW,
+        status: 'completed',
+        conclusion: 'success',
+      })
       throw move(fake)
     })
     const { code, line } = await run(fake)
@@ -314,6 +322,14 @@ describe('run when the head moved before the post', () => {
           author: APP,
         },
       ])
+      // The run that reviewed the new head completed its check.
+      fake.checks.runs.push({
+        id: 2,
+        name: 'Final Code Review',
+        head_sha: NEW,
+        status: 'completed',
+        conclusion: 'success',
+      })
       return { ok: true, summary: { claimed: false, reason: 'head moved' } }
     })
     const { code, line } = await run(fake)

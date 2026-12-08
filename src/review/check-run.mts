@@ -1,7 +1,9 @@
 import type { GhAuth, RunTextCommand } from '../gh-cli/index.mts'
 import type { Verdict } from './render.mts'
 import { findCheckRun, type FoundCheckRun } from './check-run-find.mts'
+import { writeCommitStatus } from './check-status.mts'
 import type { ReviewSettings } from './settings.mts'
+import type { TrustedAuthors } from './trust.mts'
 
 export type CheckRunConclusion =
   | 'success'
@@ -30,20 +32,6 @@ export type CheckRunResult =
       via: 'check-run' | 'commit-status'
     }
   | { status: 'failed'; error: string }
-
-type CommitState = 'pending' | 'success' | 'failure' | 'error'
-
-const COMMIT_STATES: Record<CheckRunConclusion, CommitState> = {
-  success: 'success',
-  neutral: 'success',
-  skipped: 'success',
-  failure: 'failure',
-  cancelled: 'error',
-  action_required: 'pending',
-}
-
-/** GitHub rejects a commit status description over 140 characters. */
-const DESCRIPTION_CHARS = 140
 
 const CONCLUSIONS: Record<Verdict, CheckRunConclusion> = {
   Approve: 'success',
@@ -96,7 +84,7 @@ export function skippedStep(reason: string, url?: string): CheckRunStep {
   }
 }
 
-type Report = {
+export type Report = {
   settings: ReviewSettings
   mode: GhAuth['mode']
   run: RunTextCommand
@@ -105,6 +93,8 @@ type Report = {
   step: CheckRunStep
   /** The App's `<slug>[bot]` login, to find its own check run among others of the same name. */
   appLogin?: () => Promise<string | undefined>
+  /** The logins whose statuses count under the `gh` login, to tell an open status from a finished one. */
+  trusted: () => Promise<TrustedAuthors>
 }
 
 function stepFields(step: CheckRunStep): string[] {
@@ -156,30 +146,6 @@ async function writeCheckRun(input: Report, name: string): Promise<CheckRunResul
     '.html_url',
   ])
   return { status: completed ? 'completed' : 'in_progress', url: out.trim(), via: 'check-run' }
-}
-
-/** Without an App there are no check runs, so the same state goes out as a commit status. */
-async function writeCommitStatus(input: Report, context: string): Promise<CheckRunResult> {
-  const { step } = input
-  await input.run([
-    'api',
-    '--method',
-    'POST',
-    `repos/${input.repo}/statuses/${await input.headSha()}`,
-    '-f',
-    `state=${step.conclusion === undefined ? 'pending' : COMMIT_STATES[step.conclusion]}`,
-    '-f',
-    `context=${context}`,
-    '-f',
-    `description=${step.title.slice(0, DESCRIPTION_CHARS)}`,
-    ...(step.url === undefined ? [] : ['-f', `target_url=${step.url}`]),
-    '--silent',
-  ])
-  return {
-    status: step.conclusion === undefined ? 'in_progress' : 'completed',
-    url: step.url ?? null,
-    via: 'commit-status',
-  }
 }
 
 /**

@@ -73,7 +73,14 @@ export async function postPreparedReview(args: PreparedPost): Promise<PostResult
   })
   if (dryRun) return { outcome, printed: withoutPlacements(outcome) }
   const lifecycle = await completeReview(deps.createLabelIo(pull), await labelsFor(deps, pull.repo))
-  const checkRun = await checkRunFor(deps, pull, postedStep(outcome.verdict, outcome.urls), headSha)
+  // A repeat of an earlier post only finishes an open check: the head's newer verdict stands.
+  const step = postedStep(outcome.verdict, outcome.urls)
+  const checkRun = await checkRunFor(
+    deps,
+    pull,
+    outcome.alreadyPosted === true ? { ...step, onlyIfOpen: true } : step,
+    headSha,
+  )
   const checkProblem = checkProblemOf(checkRun)
   if (outcome.alreadyPosted === true) {
     // This head was posted before (here or on another machine): nothing was submitted, so there
@@ -89,6 +96,7 @@ export async function postPreparedReview(args: PreparedPost): Promise<PostResult
         reviewIds: outcome.reviewIds,
         lifecycle,
         checkRun,
+        ...(checkProblem === undefined ? {} : { checkProblem }),
       },
       ...(checkProblem === undefined ? {} : { checkProblem }),
     }

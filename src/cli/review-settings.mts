@@ -58,6 +58,7 @@ export async function checkRunFor(
     run: deps.runner(owner, name),
     repo: target.repo,
     appLogin: async () => (await deps.authIdentity()).login,
+    trusted: () => deps.createIo(target).trustedAuthors(),
     headSha: () =>
       headSha === undefined ? deps.createIo(target).headSha() : Promise.resolve(headSha),
     step,

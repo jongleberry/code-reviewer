@@ -47,6 +47,10 @@ export type FakeOptions = {
   conversation?: PrConversation
   /** Every write of a check run or commit status fails with this message. */
   checkWritesFail?: string
+  /** The earlier reviews were posted before the check existed: the head has no check run. */
+  legacyHead?: boolean
+  /** The check at the head is a run left open by a post that did not finish. */
+  openCheck?: boolean
 }
 
 /** Dependencies for `run`: GitHub and `claude` are fakes; the tracker and files are real, under `stateDir`. */
@@ -121,6 +125,17 @@ export function fakeDeps(options: FakeOptions) {
   const forLabels = vi.fn(() => labelIo)
   const checks = createChecks()
   checks.failWrites = options.checkWritesFail
+  // A head reviewed by an earlier run has the check that run completed, unless the test says otherwise.
+  if ((options.reviews ?? []).length > 0 && options.legacyHead !== true) {
+    const open = options.openCheck === true
+    checks.runs.push({
+      id: 1,
+      name: 'Final Code Review',
+      head_sha: HEAD,
+      status: open ? 'in_progress' : 'completed',
+      ...(open ? {} : { conclusion: 'success' }),
+    })
+  }
   const gh = fakeGh(checks, APP)
   const deps: Mocked<ReviewDeps> = {
     authMode: vi.fn(() => options.authMode ?? 'app'),

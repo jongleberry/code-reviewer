@@ -102,9 +102,30 @@ describe('postCommand twice', () => {
     )
     expect(stillFailing.outcome.alreadyPosted).toBe(true)
     expect(stillFailing.checkProblem).toContain('check run was not completed')
+    // The printed line carries it too, so the command exits non-zero until the check is written.
+    expect(stillFailing.printed).toMatchObject({ checkProblem: stillFailing.checkProblem })
     // Under the gh login the completion is a commit status on the head, written without a new review.
     expect(writes.at(-1)).toEqual(
       expect.arrayContaining([`repos/acme/widgets/statuses/${SHA}`, 'state=success']),
     )
+  })
+
+  it('does not overwrite a finished check when an older review is posted again', async () => {
+    const io = fakeIo()
+    const values = { 'head-sha': SHA, input: '/run/f.json' }
+    await postCommand(values, PULL, deps(vi.fn(), io))
+    const writes: string[][] = []
+    // The head's newest status is a finished success, written by the trusted login.
+    const finished = () => async (args: readonly string[]) => {
+      if (args.some((arg) => arg.includes('/statuses?'))) {
+        return `${JSON.stringify({ id: 4, state: 'success', login: 'bot' })}\n`
+      }
+      writes.push([...args])
+      return ''
+    }
+    const again = await postCommand(values, PULL, deps(vi.fn(), io, finished))
+    expect(again.outcome.alreadyPosted).toBe(true)
+    expect(again.checkProblem).toBeUndefined()
+    expect(writes).toEqual([])
   })
 })
