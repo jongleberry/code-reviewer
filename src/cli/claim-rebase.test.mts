@@ -15,7 +15,12 @@ const CONFIGS: RepoConfigs = {
   problems: [],
 }
 
-function fakeDeps(options: { conflicting: boolean; commented?: boolean }) {
+function fakeDeps(options: {
+  conflicting: boolean
+  commented?: boolean
+  commentFails?: boolean
+  stacked?: boolean
+}) {
   const labels = new Set(['final-review:requested'])
   const labelIo = {
     labels: vi.fn(async () => [...labels]),
@@ -32,12 +37,19 @@ function fakeDeps(options: { conflicting: boolean; commented?: boolean }) {
     state: 'open',
     mergeable: !options.conflicting,
     mergeableState: options.conflicting ? 'dirty' : 'clean',
-    baseRef: 'main',
+    baseRef: options.stacked === true ? 'old' : 'main',
   }
   const run = vi.fn(async (args: readonly string[]) => {
     const path = args.find((arg) => arg.startsWith('repos/')) ?? ''
+    if (options.commentFails === true && args.includes('POST') && path.endsWith('/comments')) {
+      throw options.stacked === true ? '403 forbidden' : new Error('403 forbidden')
+    }
     if (path === 'repos/acme/widgets/pulls/4') return JSON.stringify(pull)
     if (path === 'repos/acme/widgets') return 'main\n'
+    if (path.startsWith('repos/acme/widgets/pulls?')) {
+      const own = { number: 4, title: 't', headRef: 'topic', baseRef: 'old', headSha: SHA }
+      return JSON.stringify({ ...own, headRepo: 'acme/widgets' })
+    }
     if (path.includes('/issues/4/comments?')) return options.commented === true ? '9\n' : ''
     return 'https://example.test/check\n'
   })
@@ -80,6 +92,27 @@ describe('claim of a pull request that needs a rebase', () => {
       args.some((arg) => arg.includes('/issues/4/comments')),
     )
     expect(commented).toBe(false)
+  })
+
+  it('still ends the request when the comment cannot be posted, and says so', async () => {
+    const { deps, labels } = fakeDeps({ conflicting: true, commentFails: true })
+    const outcome = await claimCommand({}, () => TARGET, deps)
+    expect(outcome).toMatchObject({
+      claimed: false,
+      reason: expect.stringContaining('403 forbidden'),
+    })
+    expect([...labels]).toEqual([])
+  })
+
+  it('declines a pull request whose base is not the default branch and reports a non-Error failure', async () => {
+    const { deps, labels } = fakeDeps({ conflicting: false, stacked: true, commentFails: true })
+    const outcome = await claimCommand({}, () => TARGET, deps)
+    expect(outcome).toMatchObject({
+      claimed: false,
+      reason: expect.stringContaining('the stack targets old, not main'),
+    })
+    expect(outcome.reason).toContain('403 forbidden')
+    expect([...labels]).toEqual([])
   })
 
   it('claims a pull request without conflicts', async () => {

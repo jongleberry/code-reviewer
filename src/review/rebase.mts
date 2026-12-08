@@ -44,9 +44,14 @@ export async function findRebaseBlock(
     const defaultBranch = await fetchDefaultBranch(run, repo)
     if (pull.baseRef !== defaultBranch) {
       const stack = detectStack(pr, await fetchOpenPulls(run, repo), defaultBranch)
-      // Without a stack the pull request is not among the open ones (a fork), so its own base is the root.
-      if (stack?.rootIsDefault !== true) {
-        return { reason: 'stack', defaultBranch, branch: stack?.rootBase ?? pull.baseRef }
+      // A pull request outside the list (a fork) has no known stack, so it is not declined for one.
+      // The chain below it ends on the default branch when any member targets it; walking past a
+      // member whose head is the default branch (a backport) must not hide that.
+      const rooted = stack?.members
+        .slice(0, stack.index + 1)
+        .some((member) => member.baseRef === defaultBranch)
+      if (stack !== undefined && rooted !== true) {
+        return { reason: 'stack', defaultBranch, branch: stack.rootBase }
       }
     }
     if (pull.mergeable === false && pull.mergeableState === 'dirty') {

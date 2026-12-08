@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { commentRebase, findRebaseBlock, rebaseMarker } from './rebase.mts'
+import { commentRebase, findRebaseBlock, rebaseMarker, rebaseStep } from './rebase.mts'
 
 const SHA = 'a'.repeat(40)
 
@@ -87,6 +87,22 @@ describe('findRebaseBlock', () => {
     await expect(findRebaseBlock(run, 'o/r', 5)).resolves.toBeUndefined()
   })
 
+  it('reviews a stack whose chain reaches the default branch below a backport', async () => {
+    const run = runner({
+      pull: { state: 'open', mergeable: true, mergeableState: 'clean', baseRef: 'a' },
+      open: [open(10, 'main', 'release'), open(4, 'a', 'main'), open(5, 'b', 'a')],
+    })
+    await expect(findRebaseBlock(run, 'o/r', 5)).resolves.toBeUndefined()
+  })
+
+  it('does not decline for a stack when the pull request is not among the open ones', async () => {
+    const run = runner({
+      pull: { state: 'open', mergeable: true, mergeableState: 'clean', baseRef: 'a' },
+      open: [open(4, 'a', 'main')],
+    })
+    await expect(findRebaseBlock(run, 'o/r', 5)).resolves.toBeUndefined()
+  })
+
   it('checks a stacked pull request for conflicts with its own base', async () => {
     const run = runner({
       pull: { state: 'open', mergeable: false, mergeableState: 'dirty', baseRef: 'a' },
@@ -128,5 +144,31 @@ describe('commentRebase', () => {
     const run = runner({ pull: {}, comments: '123\n' })
     await expect(commentRebase(run, 'o/r', 5, SHA, block, 'bot')).resolves.toBe(false)
     expect(run.mock.calls.some(([args]) => args.includes('POST'))).toBe(false)
+  })
+})
+
+describe('the stack comment and check', () => {
+  const block = { reason: 'stack', defaultBranch: 'main', branch: 'old' } as const
+
+  it('tells the author to retarget the stack and marks the head and reason', async () => {
+    const run = runner({ pull: {} })
+    await expect(commentRebase(run, 'o/r', 5, SHA, block, undefined)).resolves.toBe(true)
+    const post = run.mock.calls.map(([args]) => args).find((args) => args.includes('POST'))
+    const body = post?.find((arg) => arg.startsWith('body=')) ?? ''
+    expect(body).toContain('targets `old`, not `main`')
+    expect(body).toContain(rebaseMarker(SHA, 'stack'))
+  })
+
+  it('completes the check as action_required for either reason', () => {
+    const url = 'https://example.test/pull/5'
+    expect(rebaseStep(block, url)).toMatchObject({
+      conclusion: 'action_required',
+      title: 'Rebase needed',
+      summary: expect.stringContaining('old'),
+      url,
+    })
+    expect(
+      rebaseStep({ reason: 'conflict', defaultBranch: 'main', branch: 'main' }, url).summary,
+    ).toContain('conflicts')
   })
 })
