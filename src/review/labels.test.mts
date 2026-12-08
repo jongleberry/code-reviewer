@@ -1,15 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { abortReview, claimReview, completeReview, createGhLabelIo, skipReview } from './labels.mts'
+import { abortReview, claimReview, completeReview, createGhLabelIo } from './labels.mts'
 import { fakeIo } from './labels-fake-io.mts'
 import { DEFAULT_LABELS } from './settings.mts'
 
 const {
   requested: REQUESTED_LABEL,
   processing: IN_PROGRESS_LABEL,
-  completed: COMPLETE_LABEL,
   held: HELD_LABEL,
-  approval: APPROVAL_LABEL,
 } = DEFAULT_LABELS
 
 describe('createGhLabelIo', () => {
@@ -46,10 +44,10 @@ describe('createGhLabelIo', () => {
   it('treats a 404 on removal as success, since the label is already gone', async () => {
     const run = vi.fn(async (_args: readonly string[]) => {
       throw new Error(
-        'Command failed: gh api --method DELETE repos/o/r/issues/7/labels/final-review%3Acomplete --silent\ngh: Label does not exist (HTTP 404)',
+        'Command failed: gh api --method DELETE repos/o/r/issues/7/labels/final-review%3Aheld --silent\ngh: Label does not exist (HTTP 404)',
       )
     })
-    await expect(createGhLabelIo(target, run).remove(COMPLETE_LABEL)).resolves.toBeUndefined()
+    await expect(createGhLabelIo(target, run).remove(HELD_LABEL)).resolves.toBeUndefined()
   })
 
   it('still throws any other removal failure', async () => {
@@ -57,12 +55,12 @@ describe('createGhLabelIo', () => {
     const run = vi.fn(async (_args: readonly string[]) => {
       throw failure
     })
-    await expect(createGhLabelIo(target, run).remove(COMPLETE_LABEL)).rejects.toBe(failure)
+    await expect(createGhLabelIo(target, run).remove(HELD_LABEL)).rejects.toBe(failure)
     const forbidden = new Error('gh: Forbidden (HTTP 403)')
     await expect(
       createGhLabelIo(target, async () => {
         throw forbidden
-      }).remove(COMPLETE_LABEL),
+      }).remove(HELD_LABEL),
     ).rejects.toBe(forbidden)
   })
 
@@ -70,7 +68,7 @@ describe('createGhLabelIo', () => {
     const run = vi.fn(async (_args: readonly string[]) => '')
     const io = createGhLabelIo(target, run)
     await io.remove('final-review:in-progress')
-    await io.remove(APPROVAL_LABEL)
+    await io.remove(HELD_LABEL)
     expect(run).toHaveBeenNthCalledWith(1, [
       'api',
       '--method',
@@ -82,7 +80,7 @@ describe('createGhLabelIo', () => {
       'api',
       '--method',
       'DELETE',
-      'repos/o/r/issues/7/labels/final-review%3Aapproved',
+      'repos/o/r/issues/7/labels/final-review%3Aheld',
       '--silent',
     ])
   })
@@ -94,15 +92,14 @@ describe('createGhLabelIo', () => {
 
 describe('claimReview', () => {
   it('swaps requested for in-progress, adding before removing', async () => {
-    const io = fakeIo([REQUESTED_LABEL, COMPLETE_LABEL, APPROVAL_LABEL, 'other'])
+    const io = fakeIo([REQUESTED_LABEL, 'other'])
     const outcome = await claimReview(io, DEFAULT_LABELS)
     expect(outcome).toEqual({
       claimed: true,
       added: [IN_PROGRESS_LABEL],
-      removed: [REQUESTED_LABEL, COMPLETE_LABEL, APPROVAL_LABEL],
+      removed: [REQUESTED_LABEL],
     })
-    expect(io.calls[0]).toBe(`add:${IN_PROGRESS_LABEL}`)
-    expect(io.calls.slice(1)).toHaveLength(3)
+    expect(io.calls).toEqual([`add:${IN_PROGRESS_LABEL}`, `remove:${REQUESTED_LABEL}`])
     expect([...io.set].sort()).toEqual([IN_PROGRESS_LABEL, 'other'].sort())
   })
 
@@ -163,18 +160,16 @@ describe('claimReview', () => {
     ])
   })
 
-  it('backs off when another machine completed or held it after the swap', async () => {
-    for (const taken of [COMPLETE_LABEL, HELD_LABEL]) {
-      const io = fakeIo([REQUESTED_LABEL])
-      const original = io.labels.bind(io)
-      let reads = 0
-      io.labels = async () => {
-        reads += 1
-        if (reads === 3) io.set.add(taken)
-        return original()
-      }
-      expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ reason: 'claim lost' })
+  it('backs off when another machine held it after the swap', async () => {
+    const io = fakeIo([REQUESTED_LABEL])
+    const original = io.labels.bind(io)
+    let reads = 0
+    io.labels = async () => {
+      reads += 1
+      if (reads === 3) io.set.add(HELD_LABEL)
+      return original()
     }
+    expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ reason: 'claim lost' })
   })
 
   it('keeps a hold another machine set between our read and our swap', async () => {
@@ -296,12 +291,8 @@ describe('claimReview for a run that holds the claim', () => {
     expect(bare.calls).toEqual([])
   })
 
-  it.each([
-    [[REQUESTED_LABEL]],
-    [[IN_PROGRESS_LABEL, HELD_LABEL]],
-    [[IN_PROGRESS_LABEL, COMPLETE_LABEL]],
-  ])(
-    'does not take a claim that is gone or replaced by a hold or completion, even forced (%j)',
+  it.each([[[REQUESTED_LABEL]], [[IN_PROGRESS_LABEL, HELD_LABEL]]])(
+    'does not take a claim that is gone or replaced by a hold, even forced (%j)',
     async (labels) => {
       const io = fakeIo(labels)
       expect(await claimReview(io, DEFAULT_LABELS, own)).toMatchObject({
@@ -317,28 +308,25 @@ describe('claimReview for a run that holds the claim', () => {
 describe('completeReview', () => {
   it('clears a hold when a person posts the held review', async () => {
     const io = fakeIo([HELD_LABEL])
-    expect(await completeReview(io, DEFAULT_LABELS)).toEqual({
-      added: [COMPLETE_LABEL],
-      removed: [HELD_LABEL],
-    })
+    expect(await completeReview(io, DEFAULT_LABELS)).toEqual({ added: [], removed: [HELD_LABEL] })
   })
 
-  it('adds complete then removes in-progress', async () => {
-    const io = fakeIo([IN_PROGRESS_LABEL])
+  it('removes in-progress and adds nothing: the check run records the outcome', async () => {
+    const io = fakeIo([IN_PROGRESS_LABEL, 'other'])
     expect(await completeReview(io, DEFAULT_LABELS)).toEqual({
-      added: [COMPLETE_LABEL],
+      added: [],
       removed: [IN_PROGRESS_LABEL],
     })
-    expect(io.calls).toEqual([`add:${COMPLETE_LABEL}`, `remove:${IN_PROGRESS_LABEL}`])
+    expect(io.calls).toEqual([`remove:${IN_PROGRESS_LABEL}`])
   })
 
   it('clears the request a held review put back', async () => {
     const io = fakeIo([REQUESTED_LABEL])
     expect(await completeReview(io, DEFAULT_LABELS)).toEqual({
-      added: [COMPLETE_LABEL],
+      added: [],
       removed: [REQUESTED_LABEL],
     })
-    expect([...io.set]).toEqual([COMPLETE_LABEL])
+    expect([...io.set]).toEqual([])
   })
 })
 
@@ -408,23 +396,30 @@ describe('abortReview', () => {
 })
 
 describe('claimReview when the head is already reviewed', () => {
-  it('answers the request with complete and keeps final-review:approved', async () => {
-    const io = fakeIo([REQUESTED_LABEL, COMPLETE_LABEL, APPROVAL_LABEL])
+  it('answers the request by removing it, and claims nothing', async () => {
+    const io = fakeIo([REQUESTED_LABEL])
     await expect(claimReview(io, DEFAULT_LABELS, { headReviewed: true })).resolves.toMatchObject({
       claimed: false,
       reason: 'head already reviewed',
     })
-    expect([...io.set].sort()).toEqual([APPROVAL_LABEL, COMPLETE_LABEL])
+    expect([...io.set]).toEqual([])
   })
 
-  it('adds nothing when no request is pending', async () => {
-    const io = fakeIo([COMPLETE_LABEL, APPROVAL_LABEL])
+  it('changes nothing when no request is pending', async () => {
+    const io = fakeIo(['other'])
     await claimReview(io, DEFAULT_LABELS, { headReviewed: true })
     expect(io.calls).toEqual([])
   })
 
+  it('claims a head not yet finished, so a partial post is finished', async () => {
+    const io = fakeIo([REQUESTED_LABEL])
+    await expect(claimReview(io, DEFAULT_LABELS, { headReviewed: false })).resolves.toMatchObject({
+      claimed: true,
+    })
+  })
+
   it('reviews again with force', async () => {
-    const io = fakeIo([COMPLETE_LABEL, APPROVAL_LABEL])
+    const io = fakeIo([])
     await expect(
       claimReview(io, DEFAULT_LABELS, { force: true, headReviewed: true }),
     ).resolves.toMatchObject({
@@ -438,17 +433,15 @@ describe('custom label names', () => {
   const names = {
     requested: 'review me',
     processing: 'reviewing',
-    completed: 'reviewed',
     held: 'on hold',
-    approval: 'lgtm',
   }
 
   it('claims, completes, and aborts with the configured names only', async () => {
-    const io = fakeIo(['review me', 'reviewed', 'lgtm', REQUESTED_LABEL])
+    const io = fakeIo(['review me', REQUESTED_LABEL])
     await claimReview(io, names)
     expect([...io.set].sort()).toEqual([REQUESTED_LABEL, 'reviewing'].sort())
     await completeReview(io, names)
-    expect([...io.set].sort()).toEqual([REQUESTED_LABEL, 'reviewed'].sort())
+    expect([...io.set]).toEqual([REQUESTED_LABEL])
     const aborted = fakeIo(['reviewing'])
     await abortReview(aborted, names, { requeue: true })
     expect([...aborted.set]).toEqual(['review me'])
@@ -459,22 +452,5 @@ describe('custom label names', () => {
       claimed: false,
       reason: 'no review me label',
     })
-  })
-})
-
-describe('skipReview', () => {
-  it('swaps processing and requested for completed and leaves the approval label alone', async () => {
-    const io = fakeIo([REQUESTED_LABEL, IN_PROGRESS_LABEL, APPROVAL_LABEL, 'other'])
-    await expect(skipReview(io, DEFAULT_LABELS)).resolves.toEqual({
-      added: [COMPLETE_LABEL],
-      removed: [IN_PROGRESS_LABEL, REQUESTED_LABEL],
-    })
-    expect([...io.set].sort()).toEqual([APPROVAL_LABEL, COMPLETE_LABEL, 'other'])
-  })
-
-  it('clears a hold', async () => {
-    const io = fakeIo([HELD_LABEL])
-    await skipReview(io, DEFAULT_LABELS)
-    expect([...io.set]).toEqual([COMPLETE_LABEL])
   })
 })

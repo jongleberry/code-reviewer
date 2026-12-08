@@ -15,22 +15,46 @@ const marked = (verdict: string, effort: string): ListedReview => ({
   author: 'bot',
 })
 
-function statusDeps(reviews: ListedReview[], approval: boolean, completed: boolean) {
-  return {
-    authMode: () => 'gh',
+type CheckRun = { id: number; slug: string; status: string; conclusion: string | null }
+
+type World = {
+  mode?: 'app' | 'gh'
+  reviews: ListedReview[]
+  /** The commit statuses of this reviewer's context at the head, as the API lists them. */
+  statuses?: Array<{ id: number; state: string; login: string }>
+  /** The check runs at the head, as the lookup returns them. */
+  checkRuns?: CheckRun[]
+  failLookup?: boolean
+}
+
+function statusDeps(world: World) {
+  const runner = vi.fn(async (args: readonly string[]) => {
+    if (world.failLookup === true) throw new Error('gh: Bad Gateway (HTTP 502)')
+    const path = args.find((arg) => arg.includes('/commits/')) ?? ''
+    if (path.includes('/statuses')) {
+      return (world.statuses ?? []).map((status) => JSON.stringify(status)).join('\n')
+    }
+    return (world.checkRuns ?? [])
+      .map((run) =>
+        JSON.stringify({ ...run, url: 'u', title: null, summary: null, detailsUrl: null }),
+      )
+      .join('\n')
+  })
+  const deps = {
+    authMode: () => world.mode ?? 'gh',
+    checkInstallation: async () => undefined,
+    authIdentity: async () => (world.mode === 'app' ? { login: 'rev-app[bot]' } : {}),
     configs: () => NO_CONFIGS,
     targetConfig: async () => ({ config: undefined, problems: [] }),
-    createLabelIo: () => ({
-      labels: async () => (completed ? ['final-review:complete'] : ['final-review:in-progress']),
-    }),
+    runner: () => runner,
     createIo: () => ({
       headSha: async () => SHA,
       descriptionHash: async () => 'd'.repeat(64),
-      listReviews: async () => reviews,
-      hasApprovalLabel: async () => approval,
+      listReviews: async () => world.reviews,
       trustedAuthors: async () => new Set(['bot']),
     }),
   } as unknown as ReviewDeps
+  return { deps, runner }
 }
 
 function capture() {
@@ -46,27 +70,111 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('status exit codes', () => {
-  it('exits 0 for an approved status and 1 otherwise', async () => {
+const SUCCESS = { id: 5, state: 'success', login: 'bot' }
+
+describe('status under the gh login, from the commit status', () => {
+  it('exits 0 for an approval whose own status is success, and 1 for no review', async () => {
     const out = capture()
-    const approved = statusDeps([marked('Approve', 'high')], true, false)
-    await expect(runReviewCommand(['status', ...PR], approved)).resolves.toBe(0)
-    expect(JSON.parse(out.join(''))).toMatchObject({ approved: true })
-    await expect(runReviewCommand(['status', ...PR], statusDeps([], true, false))).resolves.toBe(1)
+    const done = statusDeps({ reviews: [marked('Approve', 'high')], statuses: [SUCCESS] })
+    await expect(runReviewCommand(['status', ...PR], done.deps)).resolves.toBe(0)
+    expect(JSON.parse(out.join(''))).toMatchObject({ approved: true, check: 'success' })
+    expect(done.runner.mock.calls[0]?.[0].join(' ')).toContain(`commits/${SHA}/statuses`)
+    const none = statusDeps({ reviews: [], statuses: [SUCCESS] })
+    await expect(runReviewCommand(['status', ...PR], none.deps)).resolves.toBe(1)
   })
 
-  it('exits 0 for a skipped head even without the approval label', async () => {
+  it('does not approve while the newest status is pending, as a later claim leaves it', async () => {
+    const out = capture()
+    const world = {
+      reviews: [marked('Approve', 'high')],
+      statuses: [SUCCESS, { id: 9, state: 'pending', login: 'bot' }],
+    }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(world).deps)).resolves.toBe(1)
+    expect(JSON.parse(out.join(''))).toMatchObject({ approved: false, check: 'in_progress' })
+  })
+
+  it('ignores a success status that someone else wrote with the same context', async () => {
+    const out = capture()
+    const world = {
+      reviews: [marked('Approve', 'high')],
+      statuses: [{ id: 9, state: 'success', login: 'mallory' }],
+    }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(world).deps)).resolves.toBe(1)
+    expect(JSON.parse(out.join(''))).toMatchObject({ approved: false, check: 'none' })
+  })
+
+  it('never approves a Comment on a success status, nor an Approve with no status', async () => {
+    const out = capture()
+    const comment = { reviews: [marked('Comment', 'high')], statuses: [SUCCESS] }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(comment).deps)).resolves.toBe(1)
+    out.length = 0
+    const none = { reviews: [marked('Approve', 'high')] }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(none).deps)).resolves.toBe(1)
+    expect(JSON.parse(out.join(''))).toMatchObject({ approved: false, check: 'none' })
+  })
+
+  it('exits 0 for a skipped head whose status is success, and 1 while a claim is open', async () => {
     const out = capture()
     const reviews = [marked('Skipped', 'low')]
-    await expect(
-      runReviewCommand(['status', ...PR], statusDeps(reviews, false, true)),
-    ).resolves.toBe(0)
+    const done = { reviews, statuses: [SUCCESS] }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(done).deps)).resolves.toBe(0)
     expect(JSON.parse(out.join(''))).toMatchObject({ approved: false, skipped: true })
-    // A forced re-review swapped the completed label for the in-progress one.
     out.length = 0
-    await expect(
-      runReviewCommand(['status', ...PR], statusDeps(reviews, false, false)),
-    ).resolves.toBe(1)
+    const claimed = { reviews, statuses: [{ id: 6, state: 'pending', login: 'bot' }] }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(claimed).deps)).resolves.toBe(1)
     expect(JSON.parse(out.join(''))).toMatchObject({ skipped: false })
+  })
+
+  it('fails closed with the reason when the lookup errors', async () => {
+    const out = capture()
+    const world = { reviews: [marked('Approve', 'high')], failLookup: true }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(world).deps)).resolves.toBe(1)
+    const printed = JSON.parse(out.join('')) as { approved: boolean; check: string }
+    expect(printed.approved).toBe(false)
+    expect(printed.check).toMatch(/^unreadable: .*502/u)
+  })
+})
+
+describe('status under the App, from the check run', () => {
+  const run = (over: Partial<CheckRun> = {}): CheckRun => ({
+    id: 3,
+    slug: 'rev-app',
+    status: 'completed',
+    conclusion: 'success',
+    ...over,
+  })
+
+  it('approves on the newest own check run completed with success', async () => {
+    const out = capture()
+    const world = { mode: 'app' as const, reviews: [marked('Approve', 'high')], checkRuns: [run()] }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(world).deps)).resolves.toBe(0)
+    expect(JSON.parse(out.join(''))).toMatchObject({ approved: true, check: 'success' })
+  })
+
+  it('does not approve while a newer claim holds an open run, or on another App run', async () => {
+    capture()
+    const reopened = {
+      mode: 'app' as const,
+      reviews: [marked('Approve', 'high')],
+      checkRuns: [run(), run({ id: 8, status: 'in_progress', conclusion: null })],
+    }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(reopened).deps)).resolves.toBe(1)
+    const other = {
+      mode: 'app' as const,
+      reviews: [marked('Approve', 'high')],
+      checkRuns: [run({ slug: 'other-app' })],
+    }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(other).deps)).resolves.toBe(1)
+  })
+
+  it('exits 0 for a skipped head whose check run is skipped', async () => {
+    const out = capture()
+    const world = {
+      mode: 'app' as const,
+      reviews: [marked('Skipped', 'low')],
+      checkRuns: [run({ conclusion: 'skipped' })],
+    }
+    await expect(runReviewCommand(['status', ...PR], statusDeps(world).deps)).resolves.toBe(0)
+    expect(JSON.parse(out.join(''))).toMatchObject({ skipped: true, check: 'skipped' })
   })
 })

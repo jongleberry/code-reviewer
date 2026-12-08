@@ -20,7 +20,6 @@ export function fakeIo(overrides: Partial<MockIo> = {}): MockIo {
     pullAuthor: vi.fn(async () => 'dev'),
     standingReviews: vi.fn(async () => []),
     dismissReview: vi.fn(async () => undefined),
-    hasApprovalLabel: vi.fn(async () => false),
     isMerged: vi.fn(async () => false),
     postReview: vi.fn(async (review) => {
       const id = 100 + posted.length
@@ -28,8 +27,6 @@ export function fakeIo(overrides: Partial<MockIo> = {}): MockIo {
       posted.push({ id, url, body: review.body, author: 'bot' })
       return url
     }),
-    addApprovalLabel: vi.fn(async () => undefined),
-    removeApprovalLabel: vi.fn(async () => undefined),
     ...overrides,
   }
 }

@@ -541,7 +541,7 @@ reported, the review goes on, and a review missing a step never approves.
 
 ## `labels` and `checkRun`
 
-Label names and an optional GitHub check run are set in the same files; an owner file cannot set
+Label names and the name of the GitHub check are set in the same files; an owner file cannot set
 `consumes`. This example is in JSON, the
 format of `<owner>.json`; the same keys work in YAML.
 
@@ -550,17 +550,17 @@ format of `<owner>.json`; the same keys work in YAML.
   "labels": {
     "requested": "final-review:requested",
     "processing": "final-review:in-progress",
-    "completed": "final-review:complete",
-    "held": "final-review:held",
-    "approval": "final-review:approved"
+    "held": "final-review:held"
   },
-  "checkRun": { "name": "Code review" }
+  "checkRun": { "name": "Final Code Review" }
 }
 ```
 
 - `labels`: each key is optional and defaults to the value shown. `requested` asks for a review,
-  `processing` marks one running, `completed` marks it posted or skipped, `held` marks a finished
-  review waiting for a person to post it, `approval` marks an approved head. `held` is what keeps
+  `processing` marks one running, `held` marks a finished review waiting for a person to post it.
+  There is no label for a posted or an approved head: the check (below) records that. A
+  `labels.completed` or `labels.approval` key stops the command with a message naming the file and
+  key; delete it. `held` is what keeps
   another machine, which sees only labels, from claiming a pull request whose review is waiting:
   `claim` declines it (`held for a person`) even when a person adds the request label again, and
   `claim --force` clears it. The hold covers only the head it was placed on: when a commit or
@@ -571,13 +571,16 @@ format of `<owner>.json`; the same keys work in YAML.
   the `held` label, the head it pushed and any commit pushed after it count as the head moving. When the held head cannot be read,
   the hold stands and the reason says so and how to release it. `post`, `skip` and `abort` clear it too. `abort --requeue` is the only
   path that puts `requested` back, for a failure worth one retry.
-- `checkRun`: absent means no check run. When set, and calls use the GitHub App, `claim` opens a
-  check run at the head (`in_progress`), and `post`, `abort` and `skip` complete that same run:
+- `checkRun`: always on; `name` defaults to `Final Code Review`, and `null` is not accepted. Under
+  the GitHub App, `claim` opens a check run at the head (`in_progress`) and fails, giving the claim
+  back, when it cannot; and `post`, `abort` and `skip` complete that same run:
   success, failure or neutral from the verdict with `details_url` set to the first review;
   `cancelled` with a reason for `abort`; `skipped` for `skip`; and `action_required`, titled
   `Held for a person: <reasons>` and linking the pull request, for a review `run` holds. A later
   process finds the run by name and head SHA (the newest of this App) and completes it, creating
-  one only when none exists. `run` writes all of these (see [run](run.md#the-check-run)). Under the
+  one only when none exists. `run` writes all of these (see [run](run.md#the-check-run)). A
+  completion that fails is not silent: `post` and `skip` exit non-zero, and `run` lists it in
+  `attention`. Under the
   local `gh` login the same states are written as a commit status whose context is the configured
   name, with `target_url` set to the review (a held review is `pending`); `via` in the result says
   which.
@@ -586,6 +589,6 @@ format of `<owner>.json`; the same keys work in YAML.
 `code-reviewer settings --repo owner/name` (or `--owner LOGIN`) prints the resolved settings, including the names of the evidence sources and analysis tools and the layer they came from.
 `code-reviewer skip` closes out a pull request the plan will not review: it posts one COMMENT
 review on the head with a `verdict=Skipped` marker, then swaps the labels. `status` exits 0 for
-a skipped head while its completed label stands (it never counts as approval and the approval label is not added), `claim`
+a skipped head whose check finished (it never counts as approval), `claim`
 declines it like any reviewed head unless `--force`, and a later review treats it as a first
 review.

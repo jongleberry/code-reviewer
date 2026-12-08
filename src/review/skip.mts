@@ -2,7 +2,7 @@ import type { SanitizedReview } from '../review-payload/index.mts'
 import { ReviewError } from './finding.mts'
 import { HeadMovedError } from './head-moved.mts'
 import type { ReviewIo } from './github.mts'
-import { skipReview, type LabelIo } from './labels.mts'
+import { completeReview, type LabelIo } from './labels.mts'
 import { SHA_RE } from './post.mts'
 import { reviewMarker } from './render.mts'
 import type { LabelNames } from './settings.mts'
@@ -50,6 +50,6 @@ export async function skipPullRequest(
     })
   }
   const url = await io.postReview(skipNotice(headSha, reason))
-  const labels = await skipReview(labelIo, names)
+  const labels = await completeReview(labelIo, names)
   return { headSha, url, ...labels }
 }

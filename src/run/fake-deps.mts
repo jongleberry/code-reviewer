@@ -9,6 +9,7 @@ import { parseRepoConfig, NO_CONFIGS, type RepoConfigs } from '../review/rules/c
 import { createTrackerIo } from '../tracker/io.mts'
 import type { TrackerIo } from '../tracker/types.mts'
 import { DEFAULT_RULE_PLUGINS } from '../review/plugins.mts'
+import { createChecks, fakeGh } from './fake-checks.mts'
 
 type Mocked<T> = {
   [K in keyof T]: T[K] extends (...args: infer A) => infer R ? Mock<(...args: A) => R> : never
@@ -44,6 +45,10 @@ export type FakeOptions = {
   description?: string
   /** The pull request conversation, for a request that carries a check list. */
   conversation?: PrConversation
+  /** Every write of a check run or commit status fails with this message. */
+  checkWritesFail?: string
+  /** Every read of a check run or commit status fails with this message. */
+  checkReadsFail?: string
 }
 
 /** Dependencies for `run`: GitHub and `claude` are fakes; the tracker and files are real, under `stateDir`. */
@@ -80,7 +85,6 @@ export function fakeDeps(options: FakeOptions) {
     dismissReview: vi.fn(),
     pullAuthor: vi.fn(async () => 'dev'),
     trustedAuthors: vi.fn(async () => new Set([APP])),
-    hasApprovalLabel: vi.fn(async () => false),
     isMerged: vi.fn(async () => options.merged === true),
     postReview: vi.fn(async (review) => {
       if (options.postFails === true) throw new Error('GitHub is down')
@@ -90,8 +94,6 @@ export function fakeDeps(options: FakeOptions) {
       if (options.unconfirmed !== true) listed.push({ id, url, body: review.body, author: APP })
       return url
     }),
-    addApprovalLabel: vi.fn(async () => undefined),
-    removeApprovalLabel: vi.fn(),
   }
   const real = createTrackerIo({ CODE_REVIEWER_STATE_DIR: options.stateDir })
   const tracker: TrackerIo = {
@@ -119,6 +121,10 @@ export function fakeDeps(options: FakeOptions) {
     version: '1.0.0',
   }))
   const forLabels = vi.fn(() => labelIo)
+  const checks = createChecks()
+  checks.failWrites = options.checkWritesFail
+  checks.failReads = options.checkReadsFail
+  const gh = fakeGh(checks, options.authMode ?? 'app', APP)
   const deps: Mocked<ReviewDeps> = {
     authMode: vi.fn(() => options.authMode ?? 'app'),
     checkInstallation: vi.fn().mockResolvedValue(undefined),
@@ -139,7 +145,7 @@ export function fakeDeps(options: FakeOptions) {
         }) as unknown as PrepareIo,
     ),
     guideReader: vi.fn(),
-    runner: vi.fn(),
+    runner: vi.fn(() => gh),
     readFile: vi.fn((path) => readFileSync(path, 'utf8')),
     writeFile: vi.fn(),
     findClone: vi.fn(),
@@ -162,7 +168,7 @@ export function fakeDeps(options: FakeOptions) {
     runContextBench: vi.fn(),
     runFocusBench: vi.fn(),
   }
-  return { deps, io, labels, labelIo }
+  return { deps, io, labels, labelIo, checks }
 }
 
 export const marker = (verdict: string, sha = HEAD) =>

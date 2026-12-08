@@ -1,4 +1,4 @@
-import { reviewStatus, numberDiff, revokeFinalApproval, type PullTarget } from '../review/index.mts'
+import { needsCheck, reviewStatus, numberDiff, settle, type PullTarget } from '../review/index.mts'
 import { runGit, takeRetryCount } from '../gh-cli/index.mts'
 import { checkPlugins } from '../review/plugins.mts'
 import { reportCommand, reviewCommand } from './command-review.mts'
@@ -11,7 +11,7 @@ import { runFinalReviewCommand } from './command-final-review.mts'
 import { runLazyBench } from './command-lazy-bench.mts'
 import { runLoopCommand } from './command-loop.mts'
 import { postAndRelease } from './command-post.mts'
-import { labelsFor } from './review-settings.mts'
+import { checkStateFor } from './review-settings.mts'
 import { createDefaultDeps, type ReviewDeps } from './deps.mts'
 import { explainCommand, trackerCommand } from './command-tracker.mts'
 import { runCommand, usageFailure } from '../run/command.mts'
@@ -24,7 +24,7 @@ import { REVIEW_USAGE } from './usage.mts'
 export type { ReviewDeps } from './deps.mts'
 
 const SUBCOMMANDS =
-  'post, diff, revoke, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, replies, wait, or final-review'
+  'post, diff, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, replies, wait, or final-review'
 
 function target(values: { repo?: string[] | undefined; pr?: string | undefined }): PullTarget {
   const repo = values.repo?.[0]
@@ -114,24 +114,23 @@ async function run(
   const pull = target(values)
   const io = deps.createIo(pull)
   switch (subcommand) {
-    case 'post':
-      process.stdout.write(`${JSON.stringify(await postAndRelease(values, pull, deps))}\n`)
-      return 0
+    case 'post': {
+      const printed = await postAndRelease(values, pull, deps)
+      process.stdout.write(`${JSON.stringify(printed)}\n`)
+      // The review is out, but without its completed check `status` does not pass it: say so in the exit code.
+      return printed.checkProblem === undefined ? 0 : 1
+    }
     case 'diff':
       process.stdout.write(numberDiff(await io.diff()))
       return 0
-    case 'revoke':
-      print({ removed: await revokeFinalApproval(io) })
-      return 0
     case 'status': {
       const found = await reviewStatus(io)
-      // A skip stands only while its completed label does: a new request or claim removes it.
-      const skipped =
-        found.skipped &&
-        (await deps.createLabelIo(pull).labels()).includes(
-          (await labelsFor(deps, pull.repo)).completed,
-        )
-      const status = { ...found, skipped }
+      // The verdict is the trusted marker's. The check at the head says posting finished there and
+      // no later claim superseded it: a claim opens a new in-progress check, so approval does not outlive it.
+      const check = needsCheck(found)
+        ? await checkStateFor(deps, pull, found.headSha)
+        : ({ kind: 'none' } as const)
+      const status = { ...found, ...settle(found, check) }
       print(status)
       return status.approved || status.skipped ? 0 : 1
     }

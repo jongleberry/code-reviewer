@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { NO_CONFIGS, parseRepoConfig, type RepoConfigs } from './rules/config.mts'
 import {
+  DEFAULT_CHECK_RUN,
   DEFAULT_LABELS,
   repoSettings,
   reviewSettings,
@@ -11,14 +12,14 @@ import {
 
 const ORG = parseRepoConfig(
   JSON.stringify({
-    labels: { requested: 'org requested', approval: 'org approval' },
+    labels: { requested: 'org requested', held: 'org held' },
     checkRun: { name: 'Org review' },
   }),
   'Acme.json',
   'owner',
 )
 const REPO = parseRepoConfig(
-  JSON.stringify({ labels: { approval: 'repo approval' }, checkRun: { name: 'Repo review' } }),
+  JSON.stringify({ labels: { held: 'repo held' }, checkRun: { name: 'Repo review' } }),
   'Acme/web.json',
 )
 
@@ -33,23 +34,22 @@ const CONFIGS: RepoConfigs = {
 }
 
 describe('reviewSettings', () => {
-  it('defaults every label and has no check run for an unconfigured repository', () => {
+  it('defaults every label and the check run name for an unconfigured repository', () => {
     expect(reviewSettings(CONFIGS, 'other/web')).toEqual({
       labels: DEFAULT_LABELS,
-      checkRun: null,
+      checkRun: DEFAULT_CHECK_RUN,
     })
     expect(DEFAULT_LABELS).toEqual({
       requested: 'final-review:requested',
       processing: 'final-review:in-progress',
-      completed: 'final-review:complete',
       held: 'final-review:held',
-      approval: 'final-review:approved',
     })
+    expect(DEFAULT_CHECK_RUN).toEqual({ name: 'Final Code Review' })
   })
 
   it('applies the owner file to its repositories and to the owner alone', () => {
     const expected = {
-      labels: { ...DEFAULT_LABELS, requested: 'org requested', approval: 'org approval' },
+      labels: { ...DEFAULT_LABELS, requested: 'org requested', held: 'org held' },
       checkRun: { name: 'Org review' },
     }
     expect(reviewSettings(CONFIGS, 'acme/api')).toEqual(expected)
@@ -58,7 +58,7 @@ describe('reviewSettings', () => {
 
   it('lets the repository file override the owner file per key, case-insensitively', () => {
     expect(reviewSettings(CONFIGS, 'Acme/Web')).toEqual({
-      labels: { ...DEFAULT_LABELS, requested: 'org requested', approval: 'repo approval' },
+      labels: { ...DEFAULT_LABELS, requested: 'org requested', held: 'repo held' },
       checkRun: { name: 'Repo review' },
     })
   })
@@ -66,7 +66,7 @@ describe('reviewSettings', () => {
 
 const OWN = parseRepoConfig(
   JSON.stringify({
-    labels: { requested: 'own requested', processing: 'own busy', approval: 'own approval' },
+    labels: { requested: 'own requested', processing: 'own busy', held: 'own held' },
     checkRun: { name: 'Own review' },
   }),
   'acme/web/.code-reviewer.json',
@@ -79,7 +79,7 @@ describe('the repository file layer', () => {
         ...DEFAULT_LABELS,
         requested: 'org requested',
         processing: 'own busy',
-        approval: 'repo approval',
+        held: 'repo held',
       },
       checkRun: { name: 'Repo review' },
     })
@@ -87,9 +87,7 @@ describe('the repository file layer', () => {
       labels: {
         requested: 'machine owner',
         processing: 'repository file',
-        completed: 'default',
-        held: 'default',
-        approval: 'machine repo',
+        held: 'machine repo',
       },
       checkRun: 'machine repo',
     })
@@ -101,15 +99,15 @@ describe('the repository file layer', () => {
         ...DEFAULT_LABELS,
         requested: 'own requested',
         processing: 'own busy',
-        approval: 'own approval',
+        held: 'own held',
       },
       checkRun: { name: 'Own review' },
     })
     expect(reviewSettings(NO_CONFIGS, 'acme', OWN)).toEqual({
       labels: DEFAULT_LABELS,
-      checkRun: null,
+      checkRun: DEFAULT_CHECK_RUN,
     })
-    expect(settingLayers(NO_CONFIGS, 'acme', OWN).checkRun).toBeNull()
+    expect(settingLayers(NO_CONFIGS, 'acme', OWN).checkRun).toBe('default')
     expect(settingLayers(NO_CONFIGS, 'acme/web', OWN).checkRun).toBe('repository file')
   })
 

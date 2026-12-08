@@ -8,8 +8,6 @@ import {
   type ReviewFile,
   type SanitizedReview,
 } from '../review-payload/index.mts'
-import { createGhLabelIo } from './labels.mts'
-import { DEFAULT_LABELS } from './settings.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 import { descriptionHash } from './markers.mts'
 import { createPullView } from './pull-view.mts'
@@ -55,12 +53,9 @@ export type ReviewIo = {
   pullAuthor(): Promise<string | undefined>
   /** Logins whose `final-review` markers count; see `resolveTrustedAuthors`. */
   trustedAuthors(): Promise<TrustedAuthors>
-  hasApprovalLabel(): Promise<boolean>
   /** True once the pull request has merged; a merged pull request is still reviewed when it asks. */
   isMerged(): Promise<boolean>
   postReview(review: SanitizedReview): Promise<string>
-  addApprovalLabel(): Promise<void>
-  removeApprovalLabel(): Promise<void>
 }
 
 function lines(text: string): string[] {
@@ -75,7 +70,6 @@ export function createGhReviewIo(
   target: PullTarget,
   run: RunTextCommand,
   identity: () => Promise<string | undefined> = async () => undefined,
-  approvalLabel: () => Promise<string> = async () => DEFAULT_LABELS.approval,
   shared: SharedReads = {},
 ): ReviewIo {
   assertPullTarget(target)
@@ -140,10 +134,6 @@ export function createGhReviewIo(
     async isMerged() {
       return (await run(['api', pull, '--jq', '.merged'])).trim() === 'true'
     },
-    async hasApprovalLabel() {
-      const [{ labels }, label] = await Promise.all([view(), approvalLabel()])
-      return labels.some(({ name }) => name === label)
-    },
     async postReview(review) {
       const dir = mkdtempSync(join(tmpdir(), 'review-'))
       try {
@@ -168,21 +158,6 @@ export function createGhReviewIo(
       } finally {
         rmSync(dir, { recursive: true, force: true })
       }
-    },
-    async addApprovalLabel() {
-      // The issues labels endpoint creates a missing label, so no separate setup step is needed.
-      await run([
-        'api',
-        '--method',
-        'POST',
-        `repos/${repo}/issues/${pr}/labels`,
-        '-f',
-        `labels[]=${await approvalLabel()}`,
-      ])
-    },
-    async removeApprovalLabel() {
-      // One label per request: `gh pr edit --remove-label` splits a name on commas.
-      await createGhLabelIo(target, run).remove(await approvalLabel())
     },
   }
 }

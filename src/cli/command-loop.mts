@@ -4,11 +4,13 @@ import {
   abortedStep,
   claimReview,
   heldStep,
+  postingFinished,
   reviewStatus,
   prepareReview,
   resolveThreads,
   skipPullRequest,
   skippedStep,
+  undoClaim,
   type PullTarget,
 } from '../review/index.mts'
 import { join } from 'node:path'
@@ -22,32 +24,17 @@ import { earlierFor, reviewedBaseFor } from './prepare-earlier.mts'
 import { requireValidConfig } from './config-check.mts'
 import { authCommand } from './command-auth.mts'
 import type { ReviewDeps } from './deps.mts'
+import type { LoopValues } from './loop-values.mts'
 import { parseOwners } from './owners.mts'
 import { listQueueFor } from './queue.mts'
 import { settings } from './command-settings.mts'
-import { checkRunFor, effort, labelsFor, prepareSettingsFor } from './review-settings.mts'
-
-export type LoopValues = {
-  owner?: string | undefined
-  repo?: string[] | undefined
-  force?: boolean | undefined
-  requeue?: boolean | undefined
-  /** Internal to `run`: the claim is already held (a follow-up review); claim nothing, remove nothing. */
-  ownClaim?: boolean | undefined
-  /** Internal to `run`: the head a requeue gave up because it moved; absent for any other requeue. */
-  recordHead?: string | null | undefined
-  /** Internal to `run`: release the claim as a hold for a person. */
-  hold?: boolean | undefined
-  /** Internal to `run`: the head the claim covers, so the check run is never written on a moved head. */
-  headSha?: string | undefined
-  /** Why `skip` skips, or why `abort` drops or holds a review; the check run says it. */
-  reason?: string | undefined
-  out?: string | undefined
-  effort?: string | undefined
-  tree?: string | undefined
-  clones?: string | undefined
-  thread?: string[] | undefined
-}
+import {
+  checkRunFor,
+  checkStateFor,
+  effort,
+  labelsFor,
+  prepareSettingsFor,
+} from './review-settings.mts'
 
 const pullUrl = (target: PullTarget) => `https://github.com/${target.repo}/pull/${target.pr}`
 
@@ -57,36 +44,49 @@ export async function claimCommand(values: LoopValues, target: () => PullTarget,
   const force = values.force === true
   const ownClaim = values.ownClaim === true
   const status = force || ownClaim ? undefined : await reviewStatus(deps.createIo(target()))
-  // A head reviewed under an older description is claimed again, as the request says.
-  const headReviewed = status?.current === true && !status.descriptionChanged
-  const outcome = await claimReview(
-    deps.createLabelIo(target()),
-    await labelsFor(deps, target().repo),
-    {
-      force,
-      ...(ownClaim ? { ownClaim } : {}),
-      headReviewed,
-      headSha: values.headSha ?? status?.headSha,
-      liveHeadSha: status?.headSha,
-      // A first claim of a head nothing covered yet backs off when a review of it appeared since.
-      ...(force || status?.current === true
-        ? {}
-        : {
-            reviewedSince: async () =>
-              (await reviewStatus(deps.createIo(target()))).current === true,
-          }),
-    },
-  )
+  // A head reviewed under an older description is claimed again, as the request says. A review
+  // covers its head only once posting finished, which the completed check at the head shows; a
+  // check that cannot be read is an error, never a reason to answer or to claim.
+  let headReviewed = false
+  if (status?.current === true && !status.descriptionChanged) {
+    const check = await checkStateFor(deps, target(), status.headSha)
+    if (check.kind === 'unreadable') {
+      throw new Error(
+        `could not read the check run at ${status.headSha}, so whether it is reviewed is unknown: ${check.reason}`,
+      )
+    }
+    headReviewed = postingFinished(check)
+  }
+  const labelIo = deps.createLabelIo(target())
+  const outcome = await claimReview(labelIo, await labelsFor(deps, target().repo), {
+    force,
+    ...(ownClaim ? { ownClaim } : {}),
+    headReviewed,
+    headSha: values.headSha ?? status?.headSha,
+    liveHeadSha: status?.headSha,
+    // A first claim of a head nothing covered yet backs off when a review of it appeared since.
+    ...(force || status?.current === true
+      ? {}
+      : {
+          reviewedSince: async () => (await reviewStatus(deps.createIo(target()))).current === true,
+        }),
+  })
   if (!outcome.claimed) return status === undefined ? outcome : { ...outcome, status }
   // A follow-up keeps its claim and `--force` is a person's word; every other claim is checked.
   if (!force && !ownClaim && status !== undefined) {
     const declined = await declineIfRebaseNeeded(deps, target(), values.headSha ?? status.headSha)
     if (declined !== undefined) return declined
   }
-  return {
-    ...outcome,
-    checkRun: await checkRunFor(deps, target(), STARTED, values.headSha ?? status?.headSha),
+  // The in-progress check supersedes an earlier approval of this head, so a claim without it
+  // would leave that approval standing under a review that may find more.
+  const checkRun = await checkRunFor(deps, target(), STARTED, values.headSha ?? status?.headSha)
+  if (checkRun.status === 'failed') {
+    // A follow-up keeps the claim it already holds; any other claim is given back, best effort.
+    if (!ownClaim)
+      await undoClaim(labelIo, await labelsFor(deps, target().repo), outcome).catch(() => undefined)
+    throw new Error(`could not open the check run, so the claim was given up: ${checkRun.error}`)
   }
+  return { ...outcome, checkRun }
 }
 
 /** Drops the in-progress label; `--requeue` asks again, and `run` holds a review for a person. */
@@ -132,6 +132,12 @@ export async function skipCommand(
     expectedHead,
   )
   const checkRun = await checkRunFor(deps, target(), skippedStep(values.reason, url), headSha)
+  if (checkRun.status === 'failed') {
+    // `status` and `claim` read the check, so a skip with no finished check does not stand yet.
+    throw new Error(
+      `the skip review is posted, but its check run was not completed: ${checkRun.error}`,
+    )
+  }
   return { skipped: true, reason: values.reason, review: url, ...labels, checkRun }
 }
 

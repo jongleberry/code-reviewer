@@ -45,6 +45,10 @@ describe('replies', () => {
     expect(posted?.comments ?? []).toEqual([])
     expect(fake.reply).toHaveBeenCalledWith('T1', expect.stringContaining('Settled: Declared'))
     expect(fake.graphql).toHaveBeenCalledTimes(1)
+    // The lower verdict is a new review of the head, so the check records it as finished.
+    expect(fake.checks.runs.map((run) => [run.status, run.conclusion])).toEqual([
+      ['completed', 'success'],
+    ])
     const report = JSON.parse(readFileSync(join(fake.runDir, 'report.json'), 'utf8')) as ReportData
     expect(report.replies).toEqual([
       expect.objectContaining({ settled: 1, posted: true, costUsd: 0.02, verdictAfter: 'Approve' }),

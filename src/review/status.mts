@@ -1,3 +1,4 @@
+import { describeCheck, type CheckState } from './check-read.mts'
 import type { ReviewIo } from './github.mts'
 import { descriptionChangedSince, MARKER_RE } from './markers.mts'
 import { isTrustedAuthor } from './trust.mts'
@@ -12,20 +13,16 @@ export type ReviewStatus = {
   descriptionChanged: boolean
   /** Hash of the title and description now. */
   description: string
-  labeled: boolean
-  /** True only when the newest review approved the current head and the label is on. */
-  approved: boolean
-  /** True when the newest review is a skip notice for the current head: nothing left to review. */
+  /** True when the newest review is a skip notice for the current head; `settle` says whether it stands. */
   skipped: boolean
 }
 
-/** Reports whether the latest review covers the current head, for merging agents. */
+/** Reports whether the latest review covers the current head, from its trusted marker. */
 export async function reviewStatus(io: ReviewIo): Promise<ReviewStatus> {
-  const [headSha, description, reviews, labeled, trusted] = await Promise.all([
+  const [headSha, description, reviews, trusted] = await Promise.all([
     io.headSha(),
     io.descriptionHash(),
     io.listReviews(),
-    io.hasApprovalLabel(),
     io.trustedAuthors(),
   ])
   const latest = reviews
@@ -46,8 +43,28 @@ export async function reviewStatus(io: ReviewIo): Promise<ReviewStatus> {
     current,
     description,
     descriptionChanged: current && descriptionChangedSince(latest?.body, description),
-    labeled,
-    approved: current && labeled && verdict === 'Approve',
     skipped: current && verdict === 'Skipped',
+  }
+}
+
+/** Whether a check read can settle `status`: only a review of the current head has a check to read. */
+export const needsCheck = (status: ReviewStatus): boolean =>
+  status.current && (status.verdict === 'Approve' || status.skipped)
+
+/**
+ * The final answer for merging agents. The verdict comes from the trusted marker; the check only
+ * says that posting finished at this head and was not superseded by a later claim, so approval
+ * needs the check completed with `success`. A skip stands on `skipped`, or `success` as a commit
+ * status. An unreadable check settles nothing.
+ */
+export function settle(
+  status: ReviewStatus,
+  check: CheckState,
+): { check: string; approved: boolean; skipped: boolean } {
+  const done = check.kind === 'completed' ? check.conclusion : undefined
+  return {
+    check: describeCheck(check),
+    approved: status.current && status.verdict === 'Approve' && done === 'success',
+    skipped: status.skipped && (done === 'skipped' || done === 'success'),
   }
 }

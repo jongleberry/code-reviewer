@@ -90,7 +90,7 @@ export async function finish(
         attention: [...new Set([...why, ...notifyLines(facts), ...problems, ...extra])],
       })
     }
-    const { outcome, printed } = await postCommand(values, pull, deps)
+    const { outcome, printed, checkProblem } = await postCommand(values, pull, deps)
     const explain = writeExplain(deps, out)
     const tracked = (printed as { trackerProblem?: string }).trackerProblem
     // The review is out and the labels have moved, so an unconfirmed read-back is a warning to
@@ -98,7 +98,11 @@ export async function finish(
     const unconfirmed = outcome.confirmed
       ? []
       : ['the review was not confirmed on the pull request']
-    const extra = [tracked, explain.problem, ...unconfirmed].filter((p) => p !== undefined)
+    // The review is out, but its check is not completed, so `status` and `claim` do not see it as
+    // finished; `post` again completes the check without posting twice.
+    const extra = [tracked, explain.problem, ...unconfirmed, checkProblem].filter(
+      (p) => p !== undefined,
+    )
     return runLine('posted', RUN_EXIT.posted, {
       ...fields,
       released,
@@ -108,6 +112,7 @@ export async function finish(
       reviewUrl: outcome.urls[0] as string,
       reviewIds: outcome.reviewIds,
       explainPath: explain.path,
+      postCommand: checkProblem === undefined ? null : command,
       problems: [...problems, ...extra],
       attention: [
         ...new Set([...notifyLines(facts), ...problems, ...extra, ...worthALook(outcome)]),

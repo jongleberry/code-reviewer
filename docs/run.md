@@ -34,7 +34,7 @@ A merged pull request is reviewed only when it still carries the request label a
 has no review by this reviewer (the same check that makes a reviewed head a no-op). Such a review
 cannot block the merge, so `run` reports it with `postMerge: true` and the loop hands any findings
 to the supervisor session ([review-loop](../skills/review-loop/SKILL.md)). The claim and the labels
-work as on an open pull request: the completed label is added and the request label removed.
+work as on an open pull request: the request label is removed and the check run is completed.
 
 ## Exit codes
 
@@ -66,23 +66,24 @@ or a retarget to the default branch is reviewed normally. `--force` and a follow
 
 ## The check run
 
-When [`checkRun`](configuration.md#labels-and-checkrun) is configured, `run` shows the review as a
-check on the head it claimed: in progress from the claim, then completed on that same check run.
+`run` always shows the review as a
+check on the head it claimed ([`checkRun`](configuration.md#labels-and-checkrun) names it): in progress from the claim, then completed on that same check run.
 A posted review completes it as success, failure or neutral (Approve, Request Changes, Comment)
 and links the first review URL. A held review (a hold rule, `--post hold` or the cost ceiling)
 completes it as `action_required`, titled `Held for a person: <reasons>`, linking the pull request;
 `post` completes the same run later. A run that fails after the claim completes it as `cancelled`
 with the reason. When the head moved, the old head's check run is completed as `cancelled` and the
 new head gets its own (see below). A `noop` writes nothing. Under the `gh` login the same
-states are commit statuses (a held review is `pending`). A check-run error never loses or blocks
-the review.
+states are commit statuses (a held review is `pending`). A check that cannot be opened at the claim
+fails the claim; one that cannot be completed never loses the review, but `run` lists it in
+`attention` and `post` exits non-zero until it is written.
 
 ## A head that moves during the run
 
 When the head moves (found by `prepare`, a skip review or the preview inside `review`, or by `post`), `run` keeps its claim, reads the new head and reviews it as a
 follow-up on the same machine, then posts that review, at most `MAX_FOLLOW_UPS` times in one run. Before each
 follow-up it checks that the in-progress label is still on and no hold or completion appeared; if
-the claim is gone it stops without posting or releasing the hold, completion or request that replaced it (only its own in-progress label is removed). The new head goes through the same gates as an ordinary run, ignoring only this run's own in-progress label: a review of that head, an unposted review waiting, or an earlier cost stop ends the run as a `noop`: the claim is dropped, or, for a reviewed head, the completion (and approval) labels are restored as an ordinary run does. A follow-up that cannot be set up (the
+the claim is gone it stops without posting or releasing the hold, completion or request that replaced it (only its own in-progress label is removed). The new head goes through the same gates as an ordinary run, ignoring only this run's own in-progress label: a review of that head, an unposted review waiting, or an earlier cost stop ends the run as a `noop`: the claim is dropped, or, for a reviewed head, the request label is cleared as an ordinary run does. A follow-up that cannot be set up (the
 new head cannot be read or fetched), or a head that is still moving after the last follow-up,
 releases the claim with the request put back and says so in `attention`. That requeue is this
 reviewer's own label event, which `wait` drops unless a record says it was put back on purpose:

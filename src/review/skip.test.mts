@@ -75,7 +75,7 @@ describe('skipPullRequest', () => {
   it('posts the notice first, then swaps the labels', async () => {
     const { io, labelIo, calls, postReview } = fakes()
     const outcome = await skipPullRequest(io, labelIo, DEFAULT_LABELS, 'docs only', SHA)
-    expect(calls).toEqual(['post', 'add', 'remove'])
+    expect(calls).toEqual(['post', 'remove'])
     expect(postReview).toHaveBeenCalledWith(skipNotice(SHA, 'docs only'))
     expect(outcome).toMatchObject({ headSha: SHA, url: 'https://example.test/skip' })
   })

@@ -15,7 +15,6 @@ code-reviewer report --out DIR
 code-reviewer resolve --repo owner/name --pr N --thread ID [--thread ID]...
 code-reviewer post --repo owner/name --pr N --head-sha SHA --input findings.json [--dry-run] [--allow-long] [--body-target N] [--inline-target N]
 code-reviewer diff --repo owner/name --pr N
-code-reviewer revoke --repo owner/name --pr N
 code-reviewer status --repo owner/name --pr N
 code-reviewer plugins [--require NAME]...
 code-reviewer tracker [--repo owner/name]... [--since ISO_DATE] [--state reviewed|posted|skipped|failed] [--format json|csv|markdown]
@@ -36,20 +35,20 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   login. Under App auth it also prints source (env or the App config file path) and
   login (the <app-slug>[bot] identity whose reviews are trusted) or loginError. With --owner or --repo it also checks that the App is installed there; if not it prints installationError and exits 1. queue lists open pull requests (for a comma list of owners, one array with each owner's entries in order)
   labeled requested or processing (GraphQL fallback for hook-harness); queue, claim, skip, abort,
-  post, revoke and status use the label names from the machine config (<owner>.yaml, <owner>/<name>.yaml; .yml, .json and .jsonc also) and the
-  repository's own .code-reviewer.yaml (or .yml, .json, .jsonc) on its default branch (defaults final-review:requested, final-review:in-progress, final-review:complete, final-review:approved).
-  settings prints the resolved labels and optional check run for a repository or owner, the
+  post and status use the label names from the machine config (<owner>.yaml, <owner>/<name>.yaml; .yml, .json and .jsonc also) and the
+  repository's own .code-reviewer.yaml (or .yml, .json, .jsonc) on its default branch (defaults final-review:requested, final-review:in-progress, final-review:held).
+  settings prints the resolved labels and check run name for a repository or owner, the
   layer each came from, the harness and model of every step (models), the names of the evidence sources (never commands or env), and any problems, so a session can read the requested label for hook-harness. skip closes a pull request the plan will
   not review: it posts one COMMENT review on the head with --reason and a verdict=Skipped marker,
-  then swaps processing and requested for completed and leaves the approval label alone. With
-  checkRun configured and GitHub App auth, claim opens a check run, and post, abort and skip
+  then removes processing and requested. The check run is always written: with GitHub App auth,
+  claim opens a check run (default name Final Code Review), and post, abort and skip
   complete that same run, found by name and head (success, failure, neutral for Approve, Request
   Changes, Comment; cancelled; skipped; action_required for a review run holds, linking the pull
   request); under the gh login the same states are written as a commit status (pending, success,
   failure, error) with the check run name as its context and the review as its target_url. A check-run or
-  status error is reported in the result without losing the review.
-  claim swaps requested for processing (and clears completed and approval); it declines a head the
-  newest review covers unless --force. prepare writes the
+  status error never loses the review: post prints it as checkProblem and exits 1, and post again completes the check.
+  claim swaps requested for processing and opens the check run (it gives the claim back and fails if that cannot be written); it declines a head the
+  newest review covers, with its check completed, unless --force. prepare writes the
   numbered diff, per-file patches, the follow-up context digest, the diff since the last review,
   and plan.json to --out without model calls, plus rules/INDEX.md: the rule sources for the change
   (this repository's AGENTS.md and skills at the base when --tree is given; the rules of cloned repositories
@@ -92,12 +91,12 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   or when GitHub rejects the event with 422. Posted text over a target (default 1200 characters for a body, 800 for an inline comment,
   hidden marker and collapsed details not counted in a body) and text that narrates the review
   (the verifier, a pillar, tools, praise) are reported in warnings; over three times a target is
-  refused unless --allow-long (tooLong lists those). It adds the "final
-  approval" label on Approve or removes it otherwise, then marks final-review:complete. It refuses when the head moved.
+  refused unless --allow-long (tooLong lists those). Once every part is posted it removes the in-progress label
+  and completes the check run, and it refuses when the head moved.
   diff prints the pull request
-  diff with base and head line numbers on every line, for reviewers to cite. revoke removes
-  the label before a re-review. status exits 0 only when the newest review approved the current
-  head and the label is present, or skipped the current head. bench runs each pillar prompt against labeled cases from a git checkout of the pre-merge head
+  diff with base and head line numbers on every line, for reviewers to cite. status exits 0 only when the newest review
+  approved the current head and its check run (or, under the gh login, the newest status of this reviewer) is completed with success, or skipped the current head
+  with the check skipped; it prints check, what was read or why it could not be. bench runs each pillar prompt against labeled cases from a git checkout of the pre-merge head
   (history up to it, no later commits) and scores recall and precision; --judge grades by claim
   with a model instead of by location. bench also records the skills each run loads and, for cases
   with expectedSkills (full plugin:skill names; an array entry is any-of), reports skills loaded and

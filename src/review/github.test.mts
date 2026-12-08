@@ -67,10 +67,10 @@ describe('createGhReviewIo', () => {
     await expect(io.descriptionHash()).resolves.toBe(descriptionHash('', ''))
   })
 
-  it('reads the head and the labels once when both are asked together, and again later', async () => {
-    const { io, calls } = setup([VIEW('abc123', ['final-review:approved']), VIEW('def456', [])])
-    const [head, labeled] = await Promise.all([io.headSha(), io.hasApprovalLabel()])
-    expect([head, labeled, calls.length]).toEqual(['abc123', true, 1])
+  it('reads the head and the description once when both are asked together, and again later', async () => {
+    const { io, calls } = setup([VIEW('abc123', []), VIEW('def456', [])])
+    const [head, hash] = await Promise.all([io.headSha(), io.descriptionHash()])
+    expect([head, hash, calls.length]).toEqual(['abc123', descriptionHash('', ''), 1])
     // A later guard against a moved head is not served from the earlier read.
     await expect(io.headSha()).resolves.toBe('def456')
     expect(calls).toHaveLength(2)
@@ -107,8 +107,8 @@ describe('createGhReviewIo', () => {
       return '[{"filename":"a.ts"}]'
     })
     const files = new Map()
-    const one = createGhReviewIo(target, run, undefined, undefined, { files })
-    const two = createGhReviewIo(target, run, undefined, undefined, { files })
+    const one = createGhReviewIo(target, run, undefined, { files })
+    const two = createGhReviewIo(target, run, undefined, { files })
     await one.listFiles('a'.repeat(40))
     await two.listFiles('a'.repeat(40))
     expect(calls).toHaveLength(1)
@@ -121,7 +121,7 @@ describe('createGhReviewIo', () => {
   it('does not keep a failed file list read', async () => {
     const run = vi.fn(async () => '[]')
     run.mockRejectedValueOnce(new Error('boom'))
-    const io = createGhReviewIo(target, run, undefined, undefined, { files: new Map() })
+    const io = createGhReviewIo(target, run, undefined, { files: new Map() })
     await expect(io.listFiles('a'.repeat(40))).rejects.toThrow('boom')
     await expect(io.listFiles('a'.repeat(40))).resolves.toEqual([])
   })
@@ -162,33 +162,6 @@ describe('createGhReviewIo', () => {
     const { io, calls } = setup(['{"data":{"viewer":{"login":"Me"}}}'])
     await expect(io.trustedAuthors()).resolves.toEqual(new Set(['me']))
     expect(calls[0]?.join(' ')).toContain('viewer')
-  })
-
-  it('detects the approval label', async () => {
-    const yes = setup([VIEW('a', ['bug', 'final-review:approved'])])
-    await expect(yes.io.hasApprovalLabel()).resolves.toBe(true)
-    const no = setup([VIEW('a', ['bug'])])
-    await expect(no.io.hasApprovalLabel()).resolves.toBe(false)
-  })
-
-  it('uses the configured approval label', async () => {
-    const yes = setup([VIEW('a', ['final-review:approved'])])
-    await expect(yes.io.hasApprovalLabel()).resolves.toBe(true)
-    const calls: string[][] = []
-    const io = createGhReviewIo(
-      target,
-      async (args) => {
-        calls.push(args)
-        return VIEW('a', ['bug', 'lgtm'])
-      },
-      async () => undefined,
-      async () => 'lgtm',
-    )
-    await expect(io.hasApprovalLabel()).resolves.toBe(true)
-    await io.addApprovalLabel()
-    await io.removeApprovalLabel()
-    expect(calls[1]).toContain('labels[]=lgtm')
-    expect(calls[2]?.[3]).toBe('repos/acme/widgets/issues/7/labels/lgtm')
   })
 
   it('posts a review from a temp file and cleans it up', async () => {
@@ -239,40 +212,6 @@ describe('createGhReviewIo', () => {
     })
     await expect(io.postReview(review)).rejects.toThrow('gh failed')
     expect(existsSync(file)).toBe(false)
-  })
-
-  it('adds and removes the label', async () => {
-    const { io, calls } = setup()
-    await io.addApprovalLabel()
-    await io.removeApprovalLabel()
-    expect(calls[0]).toEqual([
-      'api',
-      '--method',
-      'POST',
-      'repos/acme/widgets/issues/7/labels',
-      '-f',
-      'labels[]=final-review:approved',
-    ])
-    expect(calls[1]).toEqual([
-      'api',
-      '--method',
-      'DELETE',
-      'repos/acme/widgets/issues/7/labels/final-review%3Aapproved',
-      '--silent',
-    ])
-  })
-
-  it('removes a label whose name has a comma as one label', async () => {
-    const calls: string[][] = []
-    const io = createGhReviewIo(
-      target,
-      async (args) => (calls.push(args), ''),
-      async () => undefined,
-      async () => 'ok, ship',
-    )
-    await io.removeApprovalLabel()
-    expect(calls[0]?.[3]).toBe('repos/acme/widgets/issues/7/labels/ok%2C%20ship')
-    expect(calls[0]).not.toContain('pr')
   })
 
   it('defaults to the gh runner', () => {

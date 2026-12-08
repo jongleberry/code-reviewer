@@ -172,6 +172,22 @@ describe('reportCheckRun', () => {
       expect(lastArgs(run)).toContain('PATCH')
     })
 
+    it('leaves a finished verdict standing when an abort finds one and no run is open', async () => {
+      const finished = { status: 'completed', conclusion: 'success', title: 'Approve' }
+      const run = lookupThen(LOOKUP(8, 'my-app', finished))
+      await expect(
+        report(abortedStep('dropped'), { run, appLogin: async () => 'my-app[bot]' }).result,
+      ).resolves.toMatchObject({ status: 'completed' })
+      expect(run.mock.calls.every(([args]) => !args.includes('--method'))).toBe(true)
+    })
+
+    it('cancels the open run of a claim that is dropped', async () => {
+      const run = lookupThen(LOOKUP(8))
+      await report(abortedStep('dropped'), { run, appLogin: async () => 'my-app[bot]' }).result
+      expect(lastArgs(run)).toContain('PATCH')
+      expect(fields(run)).toContain('conclusion=cancelled')
+    })
+
     it('creates a run instead of patching another App run when the App login is unknown', async () => {
       const run = lookupThen(`${LOOKUP(3)}${LOOKUP(12, 'other-app')}`)
       await report(abortedStep('boom'), { run, appLogin: async () => undefined }).result
@@ -225,15 +241,6 @@ describe('reportCheckRun', () => {
       await result
       expect(fields(run)).toContain('details_url=https://pr/4')
     })
-  })
-
-  it('does nothing when no check run is configured', async () => {
-    const { run, headSha, result } = report(STARTED, {
-      settings: { labels: DEFAULT_LABELS, checkRun: null },
-    })
-    await expect(result).resolves.toBeUndefined()
-    expect(run).not.toHaveBeenCalled()
-    expect(headSha).not.toHaveBeenCalled()
   })
 
   describe('without an App', () => {

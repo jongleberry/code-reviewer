@@ -89,7 +89,7 @@ the review list cannot be read, the post is not retried at all and says the revi
 GitHub's review list can lag behind a review it just accepted, so a read-back that misses a part
 is repeated twice more, 1s apart, before the part is called absent; the same re-reads precede
 deciding that a timed-out post did not land. A part still missing after that fails the command, and
-the approval label is not set. More than one new review with the same marker is a warning in `warnings` naming every link;
+the check is not completed. More than one new review with the same marker is a warning in `warnings` naming every link;
 nothing is deleted or dismissed. Dismissing the reviewer's own earlier request for changes happens
 only after the new review is confirmed, so a failed or unconfirmed post never leaves the old block
 cleared with no new review (the output then warns that it was not dismissed). A read-back that fails after its own retries is also a warning (the

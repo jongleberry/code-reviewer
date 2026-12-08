@@ -84,7 +84,7 @@ export function createGhPrepareIo(
   configDir: string,
   shared: SharedReads = {},
 ): PrepareIo {
-  const io = createGhReviewIo(target, run, identity, undefined, shared)
+  const io = createGhReviewIo(target, run, identity, shared)
   const compareUrl = (base: string, head: string) =>
     `repos/${target.repo}/compare/${base}...${head}`
   const local = pullReads(target, run, git)

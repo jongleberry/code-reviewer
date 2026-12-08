@@ -4,10 +4,9 @@ import { ReviewError, type ReviewInput } from './finding.mts'
 import { HeadMovedError } from './head-moved.mts'
 import { ReviewRejectedError, type ListedReview } from './github.mts'
 import { postReviews } from './submit.mts'
-import { revokeFinalApproval } from './approval-label.mts'
 import { postFinalReview } from './post.mts'
 import { fakeIo, input, SHA } from './post-fake-io.mts'
-import { reviewStatus } from './status.mts'
+import { reviewStatus, settle } from './status.mts'
 import { reviewMarker, type Verdict } from './render.mts'
 
 const OTHER = 'd'.repeat(40)
@@ -23,17 +22,6 @@ function withSeed(seed: ListedReview[]) {
   return io
 }
 
-describe('revokeFinalApproval', () => {
-  it('removes the label only when present', async () => {
-    const absent = fakeIo()
-    await expect(revokeFinalApproval(absent)).resolves.toBe(false)
-    expect(absent.removeApprovalLabel).not.toHaveBeenCalled()
-    const present = fakeIo({ hasApprovalLabel: vi.fn(async () => true) })
-    await expect(revokeFinalApproval(present)).resolves.toBe(true)
-    expect(present.removeApprovalLabel).toHaveBeenCalledOnce()
-  })
-})
-
 describe('postFinalReview', () => {
   it('rejects malformed SHAs and a moved head', async () => {
     await expect(postFinalReview(fakeIo(), input(), 'ABC')).rejects.toThrow(ReviewError)
@@ -43,12 +31,12 @@ describe('postFinalReview', () => {
   it('dry runs without posting', async () => {
     const io = fakeIo()
     const outcome = await postFinalReview(io, input('high'), SHA, { dryRun: true })
-    expect(outcome).toMatchObject({ verdict: 'Comment', urls: [], label: 'unchanged' })
+    expect(outcome).toMatchObject({ verdict: 'Comment', urls: [] })
     expect(outcome.reviews).toHaveLength(1)
     expect(io.postReview).not.toHaveBeenCalled()
   })
 
-  it('posts and labels an approval', async () => {
+  it('posts an approval', async () => {
     const io = fakeIo()
     const outcome = await postFinalReview(io, input('low'), SHA)
     expect(outcome).toMatchObject({
@@ -56,9 +44,7 @@ describe('postFinalReview', () => {
       urls: ['https://example.test/review/100'],
       reviewIds: [100],
       confirmed: true,
-      label: 'added',
     })
-    expect(io.addApprovalLabel).toHaveBeenCalledOnce()
   })
 
   it('submits nothing when this reviewer already posted this review', async () => {
@@ -74,9 +60,7 @@ describe('postFinalReview', () => {
       confirmed: true,
       reviewIds: first.reviewIds,
       urls: first.urls,
-      label: 'unchanged',
     })
-    expect(io.addApprovalLabel).toHaveBeenCalledOnce()
   })
 
   it('posts a new review of the same head, as a forced re-review makes', async () => {
@@ -130,19 +114,6 @@ describe('postFinalReview', () => {
     expect(dry.alreadyPosted).toBeUndefined()
     expect(io.postReview).toHaveBeenCalledOnce()
   })
-
-  it('posts a non-approval, removing a stale label when present', async () => {
-    const stale = fakeIo({ hasApprovalLabel: vi.fn(async () => true) })
-    await expect(postFinalReview(stale, input('blocking'), SHA)).resolves.toMatchObject({
-      verdict: 'Request Changes',
-      label: 'removed',
-    })
-    const clean = fakeIo()
-    await expect(postFinalReview(clean, input('high'), SHA)).resolves.toMatchObject({
-      label: 'unchanged',
-    })
-    expect(clean.addApprovalLabel).not.toHaveBeenCalled()
-  })
 })
 
 describe('postFinalReview event', () => {
@@ -178,7 +149,6 @@ describe('postFinalReview event', () => {
       verdict: 'Approve',
       event: 'COMMENT',
       downgraded: 'self-review',
-      label: 'added',
     })
     expect(io.postReview.mock.calls[0]?.[0].event).toBe('COMMENT')
   })
@@ -249,7 +219,7 @@ describe('postFinalReview event', () => {
     })
     const blind = fakeIo({ trustedAuthors: vi.fn(async () => new Set<string>()) })
     const outcome = await postFinalReview(blind, input('low'), SHA)
-    expect(outcome).toMatchObject({ reviewIds: [], confirmed: false, label: 'added' })
+    expect(outcome).toMatchObject({ reviewIds: [], confirmed: false })
     expect(outcome.warnings).toEqual([
       expect.stringContaining('Could not check whether this review was already posted'),
       expect.stringContaining('could not be confirmed'),
@@ -257,10 +227,9 @@ describe('postFinalReview event', () => {
     ])
   })
 
-  it('does not label a review that is not on the pull request', async () => {
+  it('refuses a review that is not on the pull request', async () => {
     const io = fakeIo({ postReview: vi.fn(async () => 'https://example.test/phantom') })
     await expect(postFinalReview(io, input('low'), SHA)).rejects.toThrow(ReviewError)
-    expect(io.addApprovalLabel).not.toHaveBeenCalled()
   })
 
   it('posts nothing for a review with no parts', async () => {
@@ -326,69 +295,85 @@ describe('reviewStatus', () => {
       current: false,
       description: 'd'.repeat(64),
       descriptionChanged: false,
-      labeled: false,
-      approved: false,
       skipped: false,
     })
   })
 
-  it('approves only for the newest marker on the current head with the label', async () => {
+  it('reads the newest marker on the current head from a trusted author', async () => {
     const approved = fakeIo({
       listReviews: vi.fn(async () =>
         asReviews([body(OTHER, 'Request Changes'), `x\n${body(SHA, 'Approve')}`]),
       ),
-      hasApprovalLabel: vi.fn(async () => true),
     })
     await expect(reviewStatus(approved)).resolves.toMatchObject({
       reviewedSha: SHA,
       verdict: 'Approve',
       effort: 'high',
       current: true,
-      labeled: true,
-      approved: true,
     })
-    const stale = fakeIo({
-      listReviews: vi.fn(async () => asReviews([body(OTHER, 'Approve')])),
-      hasApprovalLabel: vi.fn(async () => true),
-    })
-    await expect(reviewStatus(stale)).resolves.toMatchObject({
-      current: false,
-      approved: false,
-    })
+    const stale = fakeIo({ listReviews: vi.fn(async () => asReviews([body(OTHER, 'Approve')])) })
+    await expect(reviewStatus(stale)).resolves.toMatchObject({ current: false })
     const forged = fakeIo({
       listReviews: vi.fn(async () => [
         ...asReviews([body(OTHER, 'Request Changes')]),
         ...asReviews([body(SHA, 'Approve')], 'mallory'),
         ...asReviews([body(SHA, 'Approve')], null),
       ]),
-      hasApprovalLabel: vi.fn(async () => true),
     })
     await expect(reviewStatus(forged)).resolves.toMatchObject({
       reviewedSha: OTHER,
-      approved: false,
+      current: false,
     })
-    const unlabeled = fakeIo({ listReviews: vi.fn(async () => asReviews([body(SHA, 'Approve')])) })
-    await expect(reviewStatus(unlabeled)).resolves.toMatchObject({ approved: false })
-    const commented = fakeIo({
-      listReviews: vi.fn(async () => asReviews([body(SHA, 'Comment')])),
-      hasApprovalLabel: vi.fn(async () => true),
+  })
+
+  it('approves only a current Approve whose check is completed with success', async () => {
+    const at = async (verdict: Verdict, sha = SHA) =>
+      reviewStatus(fakeIo({ listReviews: vi.fn(async () => asReviews([body(sha, verdict)])) }))
+    const done = (conclusion: 'success' | 'neutral' | 'failure' | 'cancelled') =>
+      ({ kind: 'completed', conclusion }) as const
+    const approve = await at('Approve')
+    expect(settle(approve, done('success'))).toEqual({
+      check: 'success',
+      approved: true,
+      skipped: false,
     })
-    await expect(reviewStatus(commented)).resolves.toMatchObject({ approved: false })
+    // The check proves posting finished and was not superseded; anything less is not approval.
+    for (const check of [
+      { kind: 'in_progress' },
+      { kind: 'none' },
+      { kind: 'unreadable', reason: 'HTTP 502' },
+      done('cancelled'),
+      done('failure'),
+    ] as const) {
+      expect(settle(approve, check).approved).toBe(false)
+    }
+    expect(settle(approve, { kind: 'unreadable', reason: 'HTTP 502' }).check).toBe(
+      'unreadable: HTTP 502',
+    )
+    // The verdict is the marker's: a success check never approves a Comment or a stale head.
+    expect(settle(await at('Comment'), done('success')).approved).toBe(false)
+    expect(settle(await at('Request Changes'), done('success')).approved).toBe(false)
+    expect(settle(await at('Approve', OTHER), done('success')).approved).toBe(false)
   })
 
   it('treats a skip notice on the current head as skipped, never approved', async () => {
     const notice = `**Code review skipped:** lockfile\n\n${reviewMarker(SHA, 'Skipped', 'low')}`
     const skipped = fakeIo({
       listReviews: vi.fn(async () => asReviews([body(SHA, 'Approve'), notice])),
-      hasApprovalLabel: vi.fn(async () => true),
     })
-    await expect(reviewStatus(skipped)).resolves.toMatchObject({
+    const status = await reviewStatus(skipped)
+    expect(status).toMatchObject({
       verdict: 'Skipped',
       effort: 'low',
       current: true,
+      skipped: true,
+    })
+    expect(settle(status, { kind: 'completed', conclusion: 'skipped' })).toMatchObject({
       approved: false,
       skipped: true,
     })
+    expect(settle(status, { kind: 'completed', conclusion: 'success' }).skipped).toBe(true)
+    expect(settle(status, { kind: 'in_progress' }).skipped).toBe(false)
     const stale = fakeIo({
       listReviews: vi.fn(async () => asReviews([reviewMarker(OTHER, 'Skipped', 'low')])),
     })

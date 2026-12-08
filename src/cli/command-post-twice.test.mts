@@ -23,14 +23,11 @@ function fakeIo(): ReviewIo {
     trustedAuthors: async () => new Set(['bot']),
     pullAuthor: async () => 'dev',
     standingReviews: async () => [],
-    hasApprovalLabel: async () => false,
     postReview: async (review: { body: string }) => {
       const url = 'https://example.test/r'
       posted.push({ id: 7, url, body: review.body, author: 'bot' })
       return url
     },
-    addApprovalLabel: async () => undefined,
-    removeApprovalLabel: async () => undefined,
   } as unknown as ReviewIo
 }
 
@@ -42,7 +39,11 @@ const tracker: TrackerIo = {
   now: () => new Date('2026-05-06T07:08:09.000Z'),
 }
 
-function deps(writeFile: ReviewDeps['writeFile'], io: ReviewIo) {
+function deps(
+  writeFile: ReviewDeps['writeFile'],
+  io: ReviewIo,
+  runner: () => (args: readonly string[]) => Promise<string> = () => async () => '',
+) {
   return {
     authMode: () => 'gh',
     configs: () => NO_CONFIGS,
@@ -51,7 +52,7 @@ function deps(writeFile: ReviewDeps['writeFile'], io: ReviewIo) {
     createLabelIo: () => ({ labels: async () => [], add: async () => {}, remove: async () => {} }),
     readFile: () => JSON.stringify(REVIEW),
     writeFile,
-    runner: () => async () => '',
+    runner,
     tracker: () => tracker,
   } as unknown as ReviewDeps
 }
@@ -70,5 +71,33 @@ describe('postCommand twice', () => {
       reason: 'review already posted',
       urls: ['https://example.test/r'],
     })
+  })
+
+  it('completes the check on the repeat, so a post whose check write failed is finished by posting again', async () => {
+    const io = fakeIo()
+    const values = { 'head-sha': SHA, input: '/run/f.json' }
+    const failing = vi.fn(async () => {
+      throw new Error('403')
+    })
+    const first = await postCommand(
+      values,
+      PULL,
+      deps(vi.fn(), io, () => failing),
+    )
+    expect(first.checkProblem).toBe(
+      'the review is posted, but its check run was not completed: 403',
+    )
+    const writes: string[][] = []
+    const again = await postCommand(
+      values,
+      PULL,
+      deps(vi.fn(), io, () => async (args) => (writes.push([...args]), '')),
+    )
+    expect(again.outcome.alreadyPosted).toBe(true)
+    expect(again.checkProblem).toBeUndefined()
+    // Under the gh login the completion is a commit status on the head, written without a new review.
+    expect(writes.at(-1)).toEqual(
+      expect.arrayContaining([`repos/acme/widgets/statuses/${SHA}`, 'state=success']),
+    )
   })
 })

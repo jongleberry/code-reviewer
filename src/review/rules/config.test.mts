@@ -93,10 +93,10 @@ describe('parseRepoConfig settings', () => {
   })
 
   it('ignores consumes in an owner file and says so', () => {
-    const text = JSON.stringify({ consumes: [{ repo: 'acme/api' }], labels: { approval: 'ok' } })
+    const text = JSON.stringify({ consumes: [{ repo: 'acme/api' }], labels: { held: 'ok' } })
     expect(parseRepoConfig(text, 'acme.json', 'owner')).toEqual({
       consumes: [],
-      labels: { approval: 'ok' },
+      labels: { held: 'ok' },
       problems: ['acme.json: "consumes" is repo-level only; ignored'],
     })
   })

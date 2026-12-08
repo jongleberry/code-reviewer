@@ -24,7 +24,7 @@ export function postText(pull: PullTarget, headSha: string, runDir: string): str
  * Drops the in-progress label. `hold` sets the held label, so a review waiting for a person stays
  * visible in `queue` but no machine claims it; a request label would be read as a fresh request.
  * `why` is what the check run says, on the head the run claimed. Returns a problem when the labels
- * could not be changed.
+ * could not be changed or the check run could not be completed.
  */
 export async function release(
   pull: PullTarget,
@@ -37,7 +37,7 @@ export async function release(
   },
 ): Promise<string | undefined> {
   try {
-    await abortCommand(
+    const { checkRun } = await abortCommand(
       {
         hold: how === 'hold',
         requeue: how === 'requeue',
@@ -48,7 +48,9 @@ export async function release(
       () => pull,
       deps,
     )
-    return undefined
+    return checkRun.status === 'failed'
+      ? `the labels were released, but the check run was not completed: ${checkRun.error}`
+      : undefined
   } catch (error) {
     return `could not release the claim: ${message(error)}`
   }

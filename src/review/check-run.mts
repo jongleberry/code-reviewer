@@ -18,6 +18,8 @@ export type CheckRunStep = {
   summary: string
   /** Where the check links: the first posted review, or the pull request for a held one. */
   url?: string
+  /** Completes only a run still open: a finished verdict at this head is not undone by it. */
+  onlyIfOpen?: boolean
 }
 
 /** `via` names what was written: a check run under App auth, a commit status otherwise. */
@@ -68,6 +70,7 @@ export function abortedStep(reason?: string): CheckRunStep {
     conclusion: 'cancelled',
     title: 'Code review cancelled',
     summary: reason ?? 'The review was dropped without a verdict.',
+    onlyIfOpen: true,
   }
 }
 
@@ -104,7 +107,6 @@ type Report = {
   appLogin?: () => Promise<string | undefined>
 }
 
-/** The `-f` fields a create or an update of a check run share. */
 function stepFields(step: CheckRunStep): string[] {
   return [
     '-f',
@@ -136,6 +138,10 @@ async function writeCheckRun(input: Report, name: string): Promise<CheckRunResul
   const found = completed ? await findCheckRun(input, name, sha) : undefined
   // The same state again (a repeated post or abort) changes nothing, so it is not written again.
   if (found !== undefined && sameState(found, step)) {
+    return { status: 'completed', url: found.url, via: 'check-run' }
+  }
+  // An abort with no review of its own running leaves the head's finished verdict standing.
+  if (found !== undefined && found.status === 'completed' && step.onlyIfOpen === true) {
     return { status: 'completed', url: found.url, via: 'check-run' }
   }
   const id = found?.id
@@ -177,14 +183,13 @@ async function writeCommitStatus(input: Report, context: string): Promise<CheckR
 }
 
 /**
- * Writes the configured check run for `step`: the start step creates it, later steps complete the
- * run found by name and head (a new one only when none exists); without App auth it writes a commit status with
- * the same name as its context. Returns nothing when none is configured. A failure is reported,
- * not thrown, so a posted review is never lost to a check-run error.
+ * Writes the check run for `step`: the start step creates it, later steps complete the run found
+ * by name and head (a new one only when none exists); without App auth it writes a commit status
+ * with the same name as its context. A failure is returned, not thrown, so a posted review is
+ * never lost to a check-run error; the caller must pass it on to a person.
  */
-export async function reportCheckRun(input: Report): Promise<CheckRunResult | undefined> {
+export async function reportCheckRun(input: Report): Promise<CheckRunResult> {
   const { settings } = input
-  if (settings.checkRun === null) return undefined
   try {
     return input.mode === 'app'
       ? await writeCheckRun(input, settings.checkRun.name)

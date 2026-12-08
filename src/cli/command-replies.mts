@@ -81,11 +81,7 @@ export async function repliesCommand(
   // until it is done, however it ends, so two runs, or a run and a review, do not write together.
   if (run.held.length > 0) return assessReplies(run)
   const labelIo = deps.createLabelIo(pull)
-  // At a moved head the completion label is put back only if the pull request carried it, so the
-  // labels end as they began: a run that gives no verdict on the new head does not mark it complete.
-  const restoreCompleted = !headMoved(plan) || labels.includes(names.completed)
   const claim = await claimReplies(labelIo, names, {
-    restoreCompleted,
     reviewedSince: async () =>
       newestOwnReview(await answers.conversation(trusted), trusted) !== plan.reviewId,
   })
@@ -96,10 +92,10 @@ export async function repliesCommand(
   try {
     result = await assessReplies(run)
   } catch (error) {
-    await releaseReplies(labelIo, names, restoreCompleted).catch(() => undefined)
+    await releaseReplies(labelIo, names).catch(() => undefined)
     throw error
   }
-  const problem = await releaseReplies(labelIo, names, restoreCompleted).then(
+  const problem = await releaseReplies(labelIo, names).then(
     () => undefined,
     (error: unknown) => `could not release the claim: ${message(error)}`,
   )

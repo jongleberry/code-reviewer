@@ -97,11 +97,30 @@ describe('run writes the check run', () => {
     expect(lost.gh).not.toHaveBeenCalled()
   })
 
-  it('still posts and reports the run when the check run cannot be written', async () => {
+  it('still posts when the check run cannot be completed, and sends the person the post command', async () => {
     const { fake, gh } = setup()
     gh.mockRejectedValue(new Error('403'))
     const { code, lines } = await runWith(fake, stdout, PULL)
     expect(code).toBe(0)
-    expect(lines[0]).toMatchObject({ outcome: 'posted' })
+    expect(lines[0]).toMatchObject({
+      outcome: 'posted',
+      postCommand: expect.stringContaining('code-reviewer post'),
+    })
+    // The check is what `status` and `claim` read, so the failure must not vanish.
+    expect(lines[0]?.attention).toEqual([
+      'the review is posted, but its check run was not completed: 403',
+    ])
+  })
+
+  it('names a check run that could not be completed when a review is held', async () => {
+    const { fake, gh } = setup()
+    gh.mockRejectedValue(new Error('403'))
+    const { lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
+    expect(lines[0]).toMatchObject({ outcome: 'held' })
+    expect(lines[0]?.attention).toEqual(
+      expect.arrayContaining([
+        'the labels were released, but the check run was not completed: 403',
+      ]),
+    )
   })
 })

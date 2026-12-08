@@ -186,10 +186,10 @@ describe('createDefaultDeps', () => {
     ).resolves.toEqual({ loginError: expect.stringContaining('boom') })
   })
 
-  it('reads the configs once from the config directory and labels the approval from them', async () => {
+  it('reads the configs once from the config directory', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'deps-configs-'))
     try {
-      writeFileSync(join(dir, 'acme.json'), '{"labels":{"approval":"lgtm"}}')
+      writeFileSync(join(dir, 'acme.json'), '{"labels":{"held":"lgtm"}}')
       const getAuth = vi.fn((): GhAuth => ({
         mode: 'gh',
         identity: async () => undefined,
@@ -200,18 +200,17 @@ describe('createDefaultDeps', () => {
         },
       }))
       const deps = createDefaultDeps(getAuth, { CODE_REVIEWER_CONFIG_DIR: dir })
-      expect(deps.configs().byOwner.get('acme')?.labels).toEqual({ approval: 'lgtm' })
+      expect(deps.configs().byOwner.get('acme')?.labels).toEqual({ held: 'lgtm' })
       expect(deps.configs()).toBe(deps.configs())
-      await expect(deps.createIo(TARGET).hasApprovalLabel()).resolves.toBe(true)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })
 
-  it('reads a repository file once per repository and labels the approval from it', async () => {
+  it('reads a repository file once per repository', async () => {
     const run = vi.fn(async (args: string[]) => {
       if (args.at(-1)?.endsWith('/contents')) return '.code-reviewer.json\n'
-      if (args[0] === 'api') return '{"labels":{"approval":"own lgtm"}}'
+      if (args[0] === 'api') return '{"labels":{"held":"own lgtm"}}'
       return JSON.stringify({ headRefOid: SHA, labels: [{ name: 'own lgtm' }] })
     })
     const getAuth = vi.fn((): GhAuth => ({
@@ -221,15 +220,13 @@ describe('createDefaultDeps', () => {
       runner: () => run,
     }))
     const deps = createDefaultDeps(getAuth, { CODE_REVIEWER_CONFIG_DIR: '/nowhere/configs' })
-    await expect(deps.createIo(TARGET).hasApprovalLabel()).resolves.toBe(true)
-    await expect(deps.createIo(TARGET).hasApprovalLabel()).resolves.toBe(true)
     const first = await deps.targetConfig('Acme/Widgets')
-    expect(first.config?.labels).toEqual({ approval: 'own lgtm' })
+    expect(first.config?.labels).toEqual({ held: 'own lgtm' })
     expect(await deps.targetConfig('acme/widgets')).toBe(first)
     const reads = run.mock.calls.filter(([args]) => args[0] === 'api')
     expect(reads).toHaveLength(2)
-    expect(reads[0]?.[0].at(-1)).toBe('repos/acme/widgets/contents')
-    expect(reads[1]?.[0].at(-1)).toBe('repos/acme/widgets/contents/.code-reviewer.json')
+    expect(reads[0]?.[0].at(-1)).toBe('repos/Acme/Widgets/contents')
+    expect(reads[1]?.[0].at(-1)).toBe('repos/Acme/Widgets/contents/.code-reviewer.json')
   })
 
   it('treats an absent repository file as no config and a failed read as a problem', async () => {

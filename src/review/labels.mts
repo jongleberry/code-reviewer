@@ -81,12 +81,12 @@ export type ClaimOutcome =
   | { claimed: false; reason: string; labels: string[] }
 
 /**
- * Takes a requested review: marks it in progress and clears the request, a previous completion,
- * and a stale `final-review:approved`. Without `force` it only claims a pull request that still carries
- * the request label, so a replayed or stale event is ignored, and it declines a head the newest
- * review already covers (`headReviewed`) once posting finished: the marker rides on the first
- * review part, so only `complete` (set after every part and the approval label) proves that. A
- * requeued retry of a partial post is therefore claimed and finishes publication. A pull request
+ * Takes a requested review: marks it in progress and clears the request. Without `force` it only
+ * claims a pull request that still carries the request label, so a replayed or stale event is
+ * ignored, and it declines a head the newest review already covers (`headReviewed`) once posting
+ * finished: the marker rides on the first review part, so the caller proves that with the
+ * completed check at the head. A requeued retry of a partial post is therefore claimed and
+ * finishes publication. A pull request
  * carrying the held label is declined while the hold is on the current head (`headSha`): a person
  * has to post, skip or abort it (or `force`). A hold on an older head is stale, so the new head is
  * claimed and the swap clears the stale hold.
@@ -96,6 +96,7 @@ export async function claimReview(
   names: LabelNames,
   options: {
     force?: boolean
+    /** The newest review covers the head and its check is completed there: posting finished. */
     headReviewed?: boolean
     /** The pull request's current head, to tell a stale hold from a current one. */
     headSha?: string | undefined
@@ -116,9 +117,9 @@ export async function claimReview(
     return { claimed: false, reason: 'head moved', labels } satisfies ClaimOutcome
   }
   if (options.ownClaim === true) return keepClaim(io, names, labels)
-  if (options.force !== true && options.headReviewed === true && labels.includes(names.completed)) {
+  if (options.force !== true && options.headReviewed === true) {
     // The newest review covers this head: answer the request without touching the verdict.
-    await swap(io, labels.includes(names.requested) ? [names.completed] : [], [names.requested])
+    await swap(io, [], [names.requested])
     return { claimed: false, reason: 'head already reviewed', labels } satisfies ClaimOutcome
   }
   let staleHold: Held | undefined
@@ -139,8 +140,6 @@ export async function claimReview(
   // sees a hold another machine set after our first read.
   const outcome = await swapClaim(io, names, [
     names.requested,
-    names.completed,
-    names.approval,
     ...(options.force === true || staleHold !== undefined ? [names.held] : []),
   ])
   if (options.force === true) return { claimed: true, ...outcome } satisfies ClaimOutcome
@@ -167,12 +166,13 @@ export async function claimReview(
 }
 
 /**
- * Marks the review posted. The approval label is handled by `postFinalReview`. The request is
- * cleared too: a held review puts it back, and `post` only runs for the current head, so a request
- * still present is the one this review answers.
+ * Closes the labels of a review that is posted, or of a pull request the plan skipped: in-progress,
+ * the request and a hold come off. The request is cleared too: a held review puts it back, and
+ * `post` only runs for the current head, so a request still present is the one this review
+ * answers. The check run records the outcome.
  */
 export async function completeReview(io: LabelIo, names: LabelNames) {
-  return swap(io, [names.completed], [names.processing, names.requested, names.held])
+  return swap(io, [], [names.processing, names.requested, names.held])
 }
 
 /**
@@ -189,12 +189,4 @@ export async function abortReview(
   if (options.hold === true) return swap(io, [names.held], [names.processing])
   if (options.requeue === true) return requeue(io, names)
   return swap(io, [], [names.processing, names.held])
-}
-
-/**
- * Closes out a pull request the plan decides not to review: the same label end state as a posted
- * review, but with no approval label added or removed, and nothing posted.
- */
-export async function skipReview(io: LabelIo, names: LabelNames) {
-  return swap(io, [names.completed], [names.processing, names.requested, names.held])
 }

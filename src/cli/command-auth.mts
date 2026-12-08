@@ -15,7 +15,6 @@ export const NEEDS_IDENTITY = new Set([
 export const NEEDS_APP = new Set([
   ...NEEDS_IDENTITY,
   'diff',
-  'revoke',
   'abort',
   'queue',
   'resolve',

@@ -2,6 +2,18 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-07 (skill text, no model run): the check replaces the completed and approval labels
+
+No benchmark or model call ran for this entry, and `results.json` was not written.
+
+- **What changed.** `skills/review/SKILL.md` (Steps 1 and 4 and the status sentence) and `skills/review-loop/SKILL.md`
+  (Step 5) no longer say the `final-review:complete` and `final-review:approved` labels record a posted or approved head.
+  They say the "Final Code Review" check opens at the claim and completes after the last review part is posted, and that
+  `status` exits 0 for an approving marker with a finished check.
+- **Not comparable.** Any earlier review-loop or review-skill row whose transcript depends on those label sentences. No
+  case in `cases.json` or `synthetic.json` asserts them, and no verdict, schema or pillar prompt changed, so the pillar and
+  step rows are unaffected.
+
 ## 2026-12-06 (where four targeted checks come from, no model run): the lint-rule checks moved to `ratchet-code`
 
 Part of #374. No benchmark or model call ran for this entry, and `results.json` was not written.
