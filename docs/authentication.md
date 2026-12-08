@@ -65,13 +65,13 @@ someone else and write check runs.
    reviewer receives no webhooks. Allow installation only on this account.
 2. Grant these repository permissions and no others:
 
-   | Permission    | Access         | Used for                                                                                                           |
-   | ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------ |
-   | Pull requests | Read and write | Reading pull requests, posting reviews, resolving threads                                                          |
-   | Issues        | Read and write | Adding and removing the review labels                                                                              |
-   | Contents      | Read and write | Reading `.code-reviewer.yaml`, `.yml`, `.json` or `.jsonc`; resolving threads, which GitHub refuses with read-only |
-   | Checks        | Read and write | Writing and reading the `Final Code Review` check run, which records completion and approval                       |
-   | Metadata      | Read-only      | Required by GitHub                                                                                                 |
+   | Permission    | Access         | Used for                                                                                                              |
+   | ------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
+   | Pull requests | Read and write | Reading pull requests, posting reviews, resolving threads                                                             |
+   | Issues        | Read and write | Adding and removing the review labels                                                                                 |
+   | Contents      | Read and write | Reading `.code-reviewer.yaml`, `.yml`, `.json` or `.jsonc`; resolving threads, which GitHub refuses with read-only    |
+   | Checks        | Read and write | Writing and reading the check run (`checkRun.name`, default `Final Code Review`) that records completion and approval |
+   | Metadata      | Read-only      | Required by GitHub                                                                                                    |
 
 3. On the App's page, note the App ID and generate a private key. Move the downloaded `.pem` to
    `app.pem` in the config home and run `chmod 600` on it. Delete the downloaded copy.
