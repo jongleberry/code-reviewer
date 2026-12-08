@@ -55,6 +55,22 @@ describe('readCheck under the App', () => {
     await expect(input('app', '').read()).resolves.toEqual({ kind: 'none' })
   })
 
+  it('describes a failure that is not an Error by its text', async () => {
+    const run = vi.fn(async () => {
+      throw 'plain text'
+    })
+    const read = readCheck({
+      mode: 'app',
+      run,
+      repo: 'acme/widgets',
+      name: 'Final Code Review',
+      headSha: SHA,
+      appLogin: async () => 'rev[bot]',
+      trusted: async () => new Set(['me']),
+    })
+    await expect(read).resolves.toEqual({ kind: 'unreadable', reason: 'plain text' })
+  })
+
   it('fails closed with the reason when the lookup errors', async () => {
     await expect(input('app', new Error('HTTP 502')).read()).resolves.toEqual({
       kind: 'unreadable',

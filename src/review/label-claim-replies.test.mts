@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { claimReplies, releaseReplies } from './label-claim-steps.mts'
+import { claimReplies, releaseReplies, undoClaim } from './label-claim-steps.mts'
 import { fakeIo } from './labels-fake-io.mts'
 import { DEFAULT_LABELS } from './settings.mts'
 
@@ -89,5 +89,20 @@ describe('releaseReplies', () => {
     const io = fakeIo([processing, label])
     await releaseReplies(io, DEFAULT_LABELS)
     expect([...io.set]).toEqual([label])
+  })
+})
+
+describe('undoClaim', () => {
+  it('puts back what the claim removed and drops the in-progress label it added', async () => {
+    const io = fakeIo([processing])
+    await undoClaim(io, DEFAULT_LABELS, { added: [processing], removed: [requested] })
+    expect([...io.set]).toEqual([requested])
+  })
+
+  it('leaves in-progress alone when the claim did not add it, and adds nothing when nothing was removed', async () => {
+    const io = fakeIo([processing])
+    await undoClaim(io, DEFAULT_LABELS, { added: [], removed: [] })
+    expect([...io.set]).toEqual([processing])
+    expect(io.calls).toEqual([])
   })
 })

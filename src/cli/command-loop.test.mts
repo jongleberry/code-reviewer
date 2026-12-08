@@ -180,6 +180,16 @@ describe('runLoopCommand', () => {
     )
   })
 
+  it('hands the claim a re-check that asks whether a review of the head has appeared since', async () => {
+    const { deps } = fakeDeps()
+    await runLoopCommand('claim', {}, target, deps)
+    const { reviewedSince } = vi.mocked(claimReview).mock.lastCall?.[2] ?? {}
+    vi.mocked(reviewStatus).mockResolvedValueOnce({ current: true } as never)
+    await expect(reviewedSince?.()).resolves.toBe(true)
+    vi.mocked(reviewStatus).mockResolvedValueOnce({ current: false } as never)
+    await expect(reviewedSince?.()).resolves.toBe(false)
+  })
+
   it('claims with and without force', async () => {
     const { deps, labelIo, createLabelIo } = fakeDeps()
     await expect(runLoopCommand('claim', {}, target, deps)).resolves.toMatchObject({
@@ -281,6 +291,18 @@ describe('runLoopCommand', () => {
     )
     expect(labelIo.add).toHaveBeenCalledWith([DEFAULT_LABELS.requested])
     expect(labelIo.remove).toHaveBeenCalledWith(DEFAULT_LABELS.processing)
+  })
+
+  it('still reports the check run failure when giving the claim back fails too', async () => {
+    const { deps, labelIo, run } = fakeDeps()
+    vi.mocked(claimReview).mockResolvedValueOnce({
+      claimed: true,
+      added: [DEFAULT_LABELS.processing],
+      removed: [],
+    } as never)
+    labelIo.remove.mockRejectedValueOnce(new Error('labels unavailable'))
+    run.mockRejectedValueOnce(new Error('403'))
+    await expect(runLoopCommand('claim', {}, target, deps)).rejects.toThrow('403')
   })
 
   it('fails without touching the labels when a follow-up cannot open its check run', async () => {

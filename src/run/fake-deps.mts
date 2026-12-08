@@ -47,8 +47,6 @@ export type FakeOptions = {
   conversation?: PrConversation
   /** Every write of a check run or commit status fails with this message. */
   checkWritesFail?: string
-  /** Every read of a check run or commit status fails with this message. */
-  checkReadsFail?: string
 }
 
 /** Dependencies for `run`: GitHub and `claude` are fakes; the tracker and files are real, under `stateDir`. */
@@ -123,8 +121,7 @@ export function fakeDeps(options: FakeOptions) {
   const forLabels = vi.fn(() => labelIo)
   const checks = createChecks()
   checks.failWrites = options.checkWritesFail
-  checks.failReads = options.checkReadsFail
-  const gh = fakeGh(checks, options.authMode ?? 'app', APP)
+  const gh = fakeGh(checks, APP)
   const deps: Mocked<ReviewDeps> = {
     authMode: vi.fn(() => options.authMode ?? 'app'),
     checkInstallation: vi.fn().mockResolvedValue(undefined),

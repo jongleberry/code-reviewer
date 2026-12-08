@@ -111,17 +111,8 @@ export async function claimReplies(
   if (busy.length > 0) {
     return { claimed: false, reason: `the pull request carries ${busy.join(', ')}`, labels }
   }
-  let added: string[] = []
-  let outcome: Awaited<ReturnType<typeof swap>>
-  try {
-    outcome = await swap(io, [names.processing], [], (done) => {
-      added = done
-    })
-  } catch (error) {
-    // Do not strand in-progress on a failure, and do not strip a label another machine placed.
-    if (added.includes(names.processing)) await releaseReplies(io, names).catch(() => undefined)
-    throw error
-  }
+  // Nothing is removed, so a failing swap has added nothing to give back.
+  const outcome = await swap(io, [names.processing], [])
   let lost: boolean
   try {
     lost = await claimLost(io, names, options)

@@ -57,6 +57,14 @@ describe('replies', () => {
     expect(readFileSync(join(fake.runDir, 'report.md'), 'utf8')).toContain('Skipped')
   })
 
+  it('reports a check run that could not be completed after the lower verdict is posted', async () => {
+    const fake = setup({ checkWritesFail: '403' })
+    const line = await run(fake)
+    expect(line.attention).toContain(
+      'the review is posted, but its check run was not completed: 403',
+    )
+  })
+
   it('lowers an acknowledged finding and keeps it open with a marker the next run reads', async () => {
     const fake = setup({
       answer: model([

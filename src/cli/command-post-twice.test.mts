@@ -95,6 +95,13 @@ describe('postCommand twice', () => {
     )
     expect(again.outcome.alreadyPosted).toBe(true)
     expect(again.checkProblem).toBeUndefined()
+    const stillFailing = await postCommand(
+      values,
+      PULL,
+      deps(vi.fn(), io, () => failing),
+    )
+    expect(stillFailing.outcome.alreadyPosted).toBe(true)
+    expect(stillFailing.checkProblem).toContain('check run was not completed')
     // Under the gh login the completion is a commit status on the head, written without a new review.
     expect(writes.at(-1)).toEqual(
       expect.arrayContaining([`repos/acme/widgets/statuses/${SHA}`, 'state=success']),
