@@ -1,0 +1,97 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { parseRepoConfig, type RepoConfigs } from '../review/rules/config.mts'
+import { claimCommand } from './command-loop.mts'
+import type { ReviewDeps } from './deps.mts'
+
+const SHA = 'a'.repeat(40)
+const TARGET = { repo: 'acme/widgets', pr: 4 }
+
+const CONFIGS: RepoConfigs = {
+  byOwner: new Map(),
+  byRepo: new Map([
+    ['acme/widgets', parseRepoConfig('{"checkRun":{"name":"Code review"}}', 'acme.json')],
+  ]),
+  problems: [],
+}
+
+function fakeDeps(options: { conflicting: boolean; commented?: boolean }) {
+  const labels = new Set(['final-review:requested'])
+  const labelIo = {
+    labels: vi.fn(async () => [...labels]),
+    add: vi.fn(async (names: string[]) => {
+      names.forEach((name) => labels.add(name))
+    }),
+    heldHead: vi.fn(async () => ({ head: undefined, placements: 0 })),
+    labeledBy: vi.fn(async () => undefined),
+    remove: vi.fn(async (name: string) => {
+      labels.delete(name)
+    }),
+  }
+  const pull = {
+    state: 'open',
+    mergeable: !options.conflicting,
+    mergeableState: options.conflicting ? 'dirty' : 'clean',
+    baseRef: 'main',
+  }
+  const run = vi.fn(async (args: readonly string[]) => {
+    const path = args.find((arg) => arg.startsWith('repos/')) ?? ''
+    if (path === 'repos/acme/widgets/pulls/4') return JSON.stringify(pull)
+    if (path === 'repos/acme/widgets') return 'main\n'
+    if (path.includes('/issues/4/comments?')) return options.commented === true ? '9\n' : ''
+    return 'https://example.test/check\n'
+  })
+  const deps = {
+    authMode: () => 'app' as const,
+    authIdentity: async () => ({ login: 'my-app[bot]' }),
+    configs: () => CONFIGS,
+    targetConfig: async () => ({ config: undefined, problems: [] }),
+    createLabelIo: () => labelIo,
+    createIo: () => ({
+      headSha: async () => SHA,
+      descriptionHash: async () => 'd'.repeat(64),
+      listReviews: async () => [],
+      hasApprovalLabel: async () => false,
+      trustedAuthors: async () => new Set(['bot']),
+    }),
+    runner: () => run,
+  } as unknown as ReviewDeps
+  return { deps, labels, run }
+}
+
+const writes = (run: { mock: { calls: unknown[][] } }) =>
+  run.mock.calls.map(([args]) => args as string[]).filter((args) => args.includes('--method'))
+
+describe('claim of a pull request that needs a rebase', () => {
+  it('comments, ends the request without a hold and completes the check as action_required', async () => {
+    const { deps, labels, run } = fakeDeps({ conflicting: true })
+    const outcome = await claimCommand({}, () => TARGET, deps)
+    expect(outcome).toMatchObject({ claimed: false, reason: expect.stringContaining('rebase') })
+    expect([...labels]).toEqual([])
+    const [comment, check] = writes(run)
+    expect(comment).toContain('repos/acme/widgets/issues/4/comments')
+    expect(check).toContain('conclusion=action_required')
+  })
+
+  it('does not comment twice on the same head', async () => {
+    const { deps, run } = fakeDeps({ conflicting: true, commented: true })
+    await claimCommand({}, () => TARGET, deps)
+    const commented = writes(run).some((args) =>
+      args.some((arg) => arg.includes('/issues/4/comments')),
+    )
+    expect(commented).toBe(false)
+  })
+
+  it('claims a pull request without conflicts', async () => {
+    const { deps, labels } = fakeDeps({ conflicting: false })
+    await expect(claimCommand({}, () => TARGET, deps)).resolves.toMatchObject({ claimed: true })
+    expect(labels.has('final-review:in-progress')).toBe(true)
+  })
+
+  it('claims a conflicting pull request with --force', async () => {
+    const { deps } = fakeDeps({ conflicting: true })
+    await expect(claimCommand({ force: true }, () => TARGET, deps)).resolves.toMatchObject({
+      claimed: true,
+    })
+  })
+})
