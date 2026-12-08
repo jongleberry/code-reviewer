@@ -13,6 +13,7 @@ import {
 } from '../review/index.mts'
 import { join } from 'node:path'
 
+import { declineIfRebaseNeeded } from './rebase-decline.mts'
 import { clearRequeue, writeRequeue } from '../review/requeue-record.mts'
 
 import { splitRepo } from '../gh-cli/index.mts'
@@ -77,6 +78,11 @@ export async function claimCommand(values: LoopValues, target: () => PullTarget,
     },
   )
   if (!outcome.claimed) return status === undefined ? outcome : { ...outcome, status }
+  // A follow-up keeps its claim and `--force` is a person's word; every other claim is checked.
+  if (!force && !ownClaim && status !== undefined) {
+    const declined = await declineIfRebaseNeeded(deps, target(), values.headSha ?? status.headSha)
+    if (declined !== undefined) return declined
+  }
   return {
     ...outcome,
     checkRun: await checkRunFor(deps, target(), STARTED, values.headSha ?? status?.headSha),

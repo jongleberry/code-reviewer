@@ -41,13 +41,28 @@ work as on an open pull request: the completed label is added and the request la
 Defined once, in [`src/run/output.mts`](../src/run/output.mts). They avoid 1 and 2, which other
 commands use.
 
-| Code | `outcome` | Meaning                                                                             |
-| ---- | --------- | ----------------------------------------------------------------------------------- |
-| 0    | `posted`  | The review was posted, or a skip plan was closed out.                               |
-| 10   | `held`    | The review is finished and waits for a human. Nothing was posted.                   |
-| 11   | `noop`    | Nothing to do; `reason` says why (already reviewed, in progress, held, claim lost). |
-| 12   | `error`   | A precondition or a flag failed before any label changed.                           |
-| 13   | `error`   | The run failed after starting; the claim was released.                              |
+| Code | `outcome` | Meaning                                                                                            |
+| ---- | --------- | -------------------------------------------------------------------------------------------------- |
+| 0    | `posted`  | The review was posted, or a skip plan was closed out.                                              |
+| 10   | `held`    | The review is finished and waits for a human. Nothing was posted.                                  |
+| 11   | `noop`    | Nothing to do; `reason` says why (already reviewed, in progress, held, claim lost, rebase needed). |
+| 12   | `error`   | A precondition or a flag failed before any label changed.                                          |
+| 13   | `error`   | The run failed after starting; the claim was released.                                             |
+
+## Rebase needed
+
+A pull request that cannot merge as it is is not reviewed, because a verdict on code that has to be
+rebased first (and an Approve on a conflicting head) is noise. After the claim, `claim` reads the
+pull request once more and declines it when GitHub reports a merge conflict (`mergeable` false,
+state `dirty`) or when the stack's bottom pull request does not target the default branch (a lone
+pull request on another base counts as a stack of one). A `mergeable` that GitHub has not computed
+yet, or a failed read, does not block. The claim is given back with no request and no hold, one
+issue comment tells the author what to rebase (carrying a hidden `final-review-rebase` marker for
+the head and reason, so a second request on the same head posts nothing new), and the check run
+completes as `action_required` titled `Rebase needed`, so it never reads as a pass. It posts no
+review, so `status` does not count the head as reviewed and the next request re-checks: a pushed head
+or a retarget to the default branch is reviewed normally. `--force` and a follow-up on a moved head skip the check. `run` exits 11
+`noop` with `reason` starting `rebase needed`.
 
 ## The check run
 

@@ -1,0 +1,34 @@
+import { abortReview, type PullTarget } from '../review/index.mts'
+import { commentRebase, findRebaseBlock, rebaseStep } from '../review/rebase.mts'
+import { splitRepo } from '../gh-cli/index.mts'
+import type { ReviewDeps } from './deps.mts'
+import { checkRunFor, labelsFor } from './review-settings.mts'
+
+/**
+ * Ends a claimed request whose pull request needs a rebase (a merge conflict, or a stack that does
+ * not end on the default branch): comments once per head and reason, gives the claim back with
+ * no hold and no request, and completes the check run as `action_required`. Undefined when the
+ * review can go ahead. A comment that fails is reported in `reason`; the request still ends.
+ */
+export async function declineIfRebaseNeeded(deps: ReviewDeps, target: PullTarget, headSha: string) {
+  const { owner, name } = splitRepo(target.repo)
+  const run = deps.runner(owner, name)
+  const block = await findRebaseBlock(run, target.repo, target.pr)
+  if (block === undefined) return undefined
+  let note = ''
+  try {
+    const { login } = await deps.authIdentity()
+    await commentRebase(run, target.repo, target.pr, headSha, block, login)
+  } catch (error) {
+    note = ` (the comment could not be posted: ${error instanceof Error ? error.message : String(error)})`
+  }
+  const io = deps.createLabelIo(target)
+  await abortReview(io, await labelsFor(deps, target.repo))
+  const url = `https://github.com/${target.repo}/pull/${target.pr}`
+  const checkRun = await checkRunFor(deps, target, rebaseStep(block, url), headSha)
+  const reason =
+    block.reason === 'conflict'
+      ? `rebase needed: merge conflicts with ${block.branch}`
+      : `rebase needed: the stack targets ${block.branch}, not ${block.defaultBranch}`
+  return { claimed: false as const, reason: reason + note, labels: await io.labels(), checkRun }
+}
