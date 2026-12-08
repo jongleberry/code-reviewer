@@ -70,7 +70,7 @@ someone else and write check runs.
    | Pull requests | Read and write | Reading pull requests, posting reviews, resolving threads                                                          |
    | Issues        | Read and write | Adding and removing the review labels                                                                              |
    | Contents      | Read and write | Reading `.code-reviewer.yaml`, `.yml`, `.json` or `.jsonc`; resolving threads, which GitHub refuses with read-only |
-   | Checks        | Read and write | The check run, when `checkRun` is configured                                                                       |
+   | Checks        | Read and write | Writing and reading the `Final Code Review` check run, which records completion and approval                       |
    | Metadata      | Read-only      | Required by GitHub                                                                                                 |
 
 3. On the App's page, note the App ID and generate a private key. Move the downloaded `.pem` to
