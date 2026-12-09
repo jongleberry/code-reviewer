@@ -85,7 +85,7 @@ describe('prepareCarried', () => {
 
   it('records the pull request that merged the base branch', async () => {
     const { asIo } = setup({ ...NONE, base: 'present' }, 12)
-    const result = await prepareCarried(asIo, out, (_path, text) => void text, {
+    const result = await prepareCarried(asIo, out, () => undefined, {
       ...args,
       tree: '/t',
     })
