@@ -41,8 +41,7 @@ export function listing(
 }
 
 export function fakeIo(options: FakeOptions = {}) {
-  const exec = vi.fn(async (command: string, args: string[], opts?: { timeoutMs?: number }) => {
-    void opts
+  const exec = vi.fn(async (command: string, args: string[], _opts?: { timeoutMs?: number }) => {
     const answer = options.exec?.[[command, ...args].join(' ')]
     if (answer === undefined) throw notFound(command)
     if (answer instanceof Error) throw answer

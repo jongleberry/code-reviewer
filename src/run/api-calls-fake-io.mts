@@ -106,7 +106,9 @@ export function replay(world: World, mode: GhAuth['mode'] = 'app'): Replay {
               await tokens(owner, repo)
               return run(args)
             }),
-          checkInstallation: async (owner, repo) => void (await tokens(owner, repo)),
+          checkInstallation: async (owner, repo) => {
+            await tokens(owner, repo)
+          },
         }
       : {
           mode,
