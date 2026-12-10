@@ -42,6 +42,8 @@ type CachedToken = { token: string; expiresAt: number }
 export type TokenProvider = (owner: string, repo?: string) => Promise<string>
 
 const REFRESH_MARGIN_MS = 5 * 60 * 1000
+/** How long the optional moved-repository lookup may hold back a not-installed error. */
+export const MOVED_PROBE_MS = 5_000
 
 /** One App-JWT-authenticated GitHub request, shared by installation lookup, tokens, and identity. */
 async function callApp(
@@ -114,9 +116,21 @@ export function createInstallationTokenProvider(
   /**
    * The name GitHub now gives `owner/repo`, when it redirects elsewhere. An App JWT cannot read a
    * repository, so this read carries no credentials: a public repository answers, a private one
-   * does not, and any failure means the name is not known to have moved.
+   * does not, and any failure, or no answer within `MOVED_PROBE_MS`, means the name is not known to
+   * have moved: the not-installed error is already known and must not wait on this.
    */
   const renamedTo = async (owner: string, repo: string): Promise<string | undefined> => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const deadline = new Promise<undefined>((resolve) => {
+      timer = setTimeout(resolve, MOVED_PROBE_MS, undefined)
+    })
+    try {
+      return await Promise.race([readRename(owner, repo), deadline])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  const readRename = async (owner: string, repo: string): Promise<string | undefined> => {
     try {
       const response = await fetchJson(`${config.apiUrl}/repos/${owner}/${repo}`, {
         method: 'GET',

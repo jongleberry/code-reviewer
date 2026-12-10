@@ -5,6 +5,7 @@ import {
   createAppIdentityProvider,
   createAppJwt,
   createInstallationTokenProvider,
+  MOVED_PROBE_MS,
   type AppConfig,
   type FetchJson,
 } from './app-auth.mts'
@@ -170,6 +171,28 @@ describe('createInstallationTokenProvider', () => {
         'jonathanong/no-mistakes was moved to jongleberry/no-mistakes',
       )
       expect((error as Error).message).not.toContain('Install it')
+    })
+
+    it('does not wait past its deadline on a lookup that never answers', async () => {
+      vi.useFakeTimers()
+      try {
+        const fetchJson = vi.fn<FetchJson>(async (url) =>
+          url.endsWith('/installation')
+            ? { ok: false, status: 404, json: async () => ({}) }
+            : new Promise(() => undefined),
+        )
+        const pending = createInstallationTokenProvider(
+          CONFIG,
+          fetchJson,
+          () => T0,
+        )('jonathanong', 'no-mistakes').catch((caught: unknown) => caught)
+        await vi.advanceTimersByTimeAsync(MOVED_PROBE_MS)
+        const error = await pending
+        expect(error).toBeInstanceOf(AppNotInstalledError)
+        expect(error).not.toBeInstanceOf(RepositoryMovedError)
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('is plainly not installed when the name has not moved or the move cannot be read', async () => {
