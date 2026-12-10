@@ -20,7 +20,8 @@ type Pull = {
   }>
 }
 
-function graphql(pull: Pull | null | 'fail') {
+/** A review carries its body only when the query asks for it, as GitHub answers. */
+function graphql(pull: Pull | null | 'fail', withBody: boolean) {
   if (pull === 'fail') throw new Error('boom')
   return JSON.stringify({
     data: {
@@ -35,9 +36,13 @@ function graphql(pull: Pull | null | 'fail') {
                 reviews: {
                   nodes: (pull.reviews ?? []).map((review) => ({
                     state: review.state,
-                    body:
-                      review.body ??
-                      `<!-- final-review sha=${review.oid ?? HEAD} verdict=Approve effort=high -->`,
+                    ...(withBody
+                      ? {
+                          body:
+                            review.body ??
+                            `<!-- final-review sha=${review.oid ?? HEAD} verdict=Approve effort=high -->`,
+                        }
+                      : {}),
                     author:
                       review.login === null
                         ? null
@@ -59,7 +64,8 @@ function setup(
   const calls: string[] = []
   const run = vi.fn(async (args: string[]) => {
     const pr = Number(args.at(-1)?.replace('pr=', ''))
-    return graphql(pulls[pr] ?? null)
+    const query = args.find((arg) => arg.startsWith('query=')) ?? ''
+    return graphql(pulls[pr] ?? null, /\bbody\b/u.test(query))
   })
   const deps = {
     authMode: () => 'gh',
