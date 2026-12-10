@@ -58,10 +58,13 @@ describe('run directories', () => {
     expect(runDirFor(deps, 'Acme/Widgets', 4, HEAD, 'abcdef0123456789')).toBe(`${first}-2`)
     // The head's own directory still resets by design, posted or not.
     expect(runDirFor(deps, 'Acme/Widgets', 4, HEAD)).toBe(usual)
+    // `-3` exists, but only a held review and another head's row name it: it is reused.
+    for (const dir of [first, `${first}-2`, `${first}-3`]) mkdirSync(dir, { recursive: true })
     const rows = [
       row(HEAD, first),
       row(HEAD, `${first}-2`),
       row(HEAD, `${first}-3`, 'reviewed'),
+      row('b'.repeat(40), `${first}-3`),
       row(HEAD, null),
     ]
     writeFileSync(join(root, 'reviews.jsonl'), rows.join(''))

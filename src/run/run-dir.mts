@@ -29,11 +29,19 @@ export function runDirFor(
     `${pr}-${headSha.slice(0, 12)}${suffix}`,
   )
   if (description === undefined) return base
-  const recorded = new Set(
-    readRows(tracker)
-      .rows.filter((row) => row.state === 'posted' && row.runDir !== null)
-      .map((row) => sameDir(row.runDir as string)),
-  )
+  // Only a review of this head of this pull request can own one of its directories, so few paths
+  // are resolved, however many reviews the machine has posted.
+  const paths = readRows(tracker)
+    .rows.filter(
+      (row) =>
+        row.repo.toLowerCase() === repo.toLowerCase() &&
+        row.pr === pr &&
+        row.head === headSha &&
+        row.state === 'posted' &&
+        row.runDir !== null,
+    )
+    .map((row) => row.runDir as string)
+  const recorded = new Set([...new Set(paths)].map(sameDir))
   let dir = base
   for (let attempt = 2; recorded.has(sameDir(dir)); attempt += 1) dir = `${base}-${attempt}`
   return dir
