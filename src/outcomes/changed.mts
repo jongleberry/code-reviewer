@@ -19,12 +19,17 @@ export function patchTouches(patch: string, start: number, end: number): boolean
  */
 export const COMPARE_FILE_CAP = 300
 
+/**
+ * The file's diff from the comment's commit to the head, read like the compare API's patch: its
+ * old side is numbered at the comment's commit, where the thread's lines are. (`git log -L` would
+ * read the lines at the head, where they may have moved.)
+ */
 async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentData) {
-  const base = ['-C', clone, 'log', '--format=%H', `${c.oid}..${head}`]
-  // A comment on the file as a whole has no lines: any later commit to the file counts.
-  const tail =
-    c.endLine === null ? ['--', c.path] : ['-s', '-L', `${c.startLine},${c.endLine}:${c.path}`]
-  return (await io.git([...base, ...tail] as string[])).trim() !== ''
+  const args = ['-C', clone, 'diff', '--unified=0', c.oid, head, '--', c.path] as string[]
+  const patch = await io.git(args)
+  // A comment on the file as a whole has no lines: any change to the file counts.
+  if (c.endLine === null) return patch.trim() !== ''
+  return patchTouches(patch, c.startLine as number, c.endLine)
 }
 
 async function viaApi(io: OutcomesIo, repo: string, head: string, c: CommentData) {

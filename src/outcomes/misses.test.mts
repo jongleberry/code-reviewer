@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { collectOutcomes } from './collect.mts'
-import { fakeGh, HEAD, io, review, seeded, thread } from './github-fake-io.mts'
+import { fakeGh, io, review, seeded, thread, TOUCHED } from './github-fake-io.mts'
 import type { FakePull } from './github-fake-io.mts'
 import { COVERED_LINE_WINDOW, covers, SUMMARY_MAX } from './misses.mts'
 
 const OPTIONS = { repos: ['acme/widgets'], owner: undefined, pr: undefined, sinceDays: 30 }
 const CODERABBIT = 'coderabbitai[bot]'
 
-async function missesOf(pull: FakePull, git = `${HEAD}\n`) {
+async function missesOf(pull: FakePull, git = TOUCHED) {
   const gh = fakeGh({ 7: { reviews: [review(100)], ...pull } })
   const found = await collectOutcomes(OPTIONS, seeded(), io({ git: async () => git }, gh))
   return found.misses

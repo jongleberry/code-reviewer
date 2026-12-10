@@ -51,19 +51,37 @@ async function hasCommit(io: OutcomesIo, clone: string, sha: string) {
   }
 }
 
-/** Fetches the commits of `shas` the clone lacks, in one call. Resolves to whether it now has all. */
+async function fetched(io: OutcomesIo, clone: string, shas: string[]) {
+  try {
+    await io.git(['-C', clone, 'fetch', '--quiet', 'origin', ...shas])
+    return undefined
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+}
+
+/**
+ * Fetches the commits of `shas` the clone lacks, in one call, and resolves to whether the clone now
+ * has each one. A fetch fails whole when one commit is gone, so after a failed call each commit is
+ * fetched alone: one lost commit does not mark the others missing.
+ */
 async function fetchLacking(io: OutcomesIo, clone: string, shas: string[], note: Note) {
   const held = await Promise.all(shas.map((sha) => hasCommit(io, clone, sha)))
-  const lacking = shas.filter((_, index) => !held[index])
-  if (lacking.length === 0) return true
-  try {
-    await io.git(['-C', clone, 'fetch', '--quiet', 'origin', ...lacking])
-    return true
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error)
-    note(`could not fetch ${lacking.join(', ')} into ${clone}, so the API was asked: ${reason}`)
-    return false
+  const has = new Map(shas.map((sha, index) => [sha, held[index] === true]))
+  const lacking = shas.filter((sha) => !has.get(sha))
+  const all = new Map(shas.map((sha) => [sha, true]))
+  if (lacking.length === 0) return all
+  const together = await fetched(io, clone, lacking)
+  if (together === undefined) return all
+  const alone: [string, string | undefined][] = []
+  for (const sha of lacking) {
+    alone.push([sha, lacking.length === 1 ? together : await fetched(io, clone, [sha])])
   }
+  for (const [sha, failure] of alone) has.set(sha, failure === undefined)
+  for (const [sha, failure] of alone.filter(([, failure]) => failure !== undefined)) {
+    note(`could not fetch ${sha} into ${clone}, so the API was asked: ${failure}`)
+  }
+  return has
 }
 
 /**
@@ -75,8 +93,12 @@ async function ensureCommits(io: OutcomesIo, clone: string, shas: string[], note
   const key = (sha: string) => `${clone} ${sha}`
   const unknown = [...new Set(shas)].filter((sha) => !present.has(key(sha)))
   if (unknown.length > 0) {
-    const fetched = fetchLacking(io, clone, unknown, note)
-    for (const sha of unknown) present.set(key(sha), fetched)
+    const batch = fetchLacking(io, clone, unknown, note)
+    for (const sha of unknown)
+      present.set(
+        key(sha),
+        batch.then((has) => has.get(sha) === true),
+      )
   }
   const held = await Promise.all(shas.map((sha) => present.get(key(sha)) as Promise<boolean>))
   return held.every(Boolean)

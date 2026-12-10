@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { COMPARE_FILE_CAP } from './changed.mts'
 import { collectOutcomes, type CollectOptions } from './collect.mts'
-import { fakeGh, HEAD, io, OID, review, seeded, thread } from './github-fake-io.mts'
+import { fakeGh, HEAD, io, OID, review, seeded, thread, TOUCHED } from './github-fake-io.mts'
 
 const OPTIONS: CollectOptions = {
   repos: ['acme/widgets'],
@@ -35,7 +35,7 @@ describe('a clone that lacks the commented commit', () => {
         throw new Error('missing')
       }
       if (!fetched || logFails) throw new Error(`bad object ${OID}`)
-      return `${HEAD}\n`
+      return TOUCHED
     }
     return { git, calls }
   }
@@ -84,6 +84,42 @@ describe('a clone that lacks the commented commit', () => {
     expect(found.rows.map((row) => row.outcome)).toEqual(['fixed', 'fixed', 'fixed'])
     expect(calls.some((args) => args[2] === 'fetch')).toBe(false)
     expect(compares(gh)).toHaveLength(1)
+  })
+
+  it('a commit GitHub no longer has does not mark the shared head missing for other threads', async () => {
+    const GONE = 'c'.repeat(40)
+    const threads = [
+      thread({ id: 1, resolved: true, oid: GONE }),
+      thread({ id: 2, resolved: true }),
+    ]
+    const gh = fakeGh({ 7: { reviews: [review(100)], threads } }, compare('@@ -12 +12 @@'))
+    const held = new Set<string>()
+    const fetches: string[][] = []
+    const git = async (args: string[]) => {
+      if (args[2] === 'fetch') {
+        fetches.push(args.slice(5))
+        if (args.includes(GONE)) throw new Error('not our ref')
+        for (const sha of args.slice(5)) held.add(sha)
+        return ''
+      }
+      if (args[2] === 'cat-file') {
+        if (held.has((args[4] as string).replace('^{commit}', ''))) return ''
+        throw new Error('missing')
+      }
+      if (!held.has(args[4] as string) || !held.has(args[5] as string))
+        throw new Error('bad object')
+      return TOUCHED
+    }
+    const found = await collectOutcomes(OPTIONS, seeded(), io({ git }, gh))
+    expect(found.rows.map((row) => row.outcome)).toEqual(['fixed', 'fixed'])
+    expect(fetches).toEqual([[GONE, HEAD], [GONE], [HEAD], [OID]])
+    // Only the lost commit's thread asked the API.
+    expect(compares(gh).map((args) => args[1])).toEqual([
+      `repos/acme/widgets/compare/${GONE}...${HEAD}`,
+    ])
+    expect(found.problems).toEqual([
+      expect.stringContaining(`could not fetch ${GONE} into /clones/widgets`),
+    ])
   })
 })
 

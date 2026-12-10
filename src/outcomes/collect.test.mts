@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
 import { collectOutcomes, MAX_PULLS, type CollectOptions } from './collect.mts'
-import { fakeGh, HEAD, io, OID, posted, review, seeded, thread, BODY } from './github-fake-io.mts'
+import {
+  fakeGh,
+  HEAD,
+  io,
+  OID,
+  posted,
+  review,
+  seeded,
+  thread,
+  BODY,
+  TOUCHED,
+} from './github-fake-io.mts'
 import type { FakePull } from './github-fake-io.mts'
 
 const OPTIONS: CollectOptions = {
@@ -11,7 +22,7 @@ const OPTIONS: CollectOptions = {
   sinceDays: 30,
 }
 
-async function outcomeOf(pull: FakePull, git = `${HEAD}\n`) {
+async function outcomeOf(pull: FakePull, git = TOUCHED) {
   const gh = fakeGh({ 7: { reviews: [review(100)], ...pull } })
   const found = await collectOutcomes(OPTIONS, seeded(), io({ git: async () => git }, gh))
   return found.rows
@@ -160,23 +171,23 @@ describe('changed lines, with and without a clone', () => {
   }
 
   it('asks the clone for the commented lines since the comment, and never the API', async () => {
-    const git = async () => `${HEAD}\n`
+    const git = async () => TOUCHED
     const calls: string[][] = []
     const { found, gh } = await run({ git: async (args) => (calls.push(args), git()) })
     expect(found.rows[0]?.outcome).toBe('fixed')
     expect(calls).toEqual([
-      [
-        '-C',
-        '/clones/widgets',
-        'log',
-        '--format=%H',
-        `${OID}..${HEAD}`,
-        '-s',
-        '-L',
-        '12,14:src/a.ts',
-      ],
+      ['-C', '/clones/widgets', 'diff', '--unified=0', OID, HEAD, '--', 'src/a.ts'],
     ])
     expect(gh.calls.some((args) => args[1]?.startsWith('repos/'))).toBe(false)
+  })
+
+  it('reads the lines where the comment was made, not where they moved to at the head', async () => {
+    const outcome = async (patch: string) =>
+      (await run({ git: async () => patch })).found.rows[0]?.outcome
+    // Ten lines inserted above: lines 12 to 14 are now 22 to 24, unchanged.
+    expect(await outcome('@@ -0,0 +1,10 @@\n+x\n')).toBe('resolved')
+    // The same insertion, and line 13 edited: its old-side number is still 13.
+    expect(await outcome('@@ -0,0 +1,10 @@\n+x\n@@ -13 +23 @@\n-a\n+b\n')).toBe('fixed')
   })
 
   it('asks for the whole file when the comment has no line', async () => {
@@ -184,7 +195,7 @@ describe('changed lines, with and without a clone', () => {
     const gh = fakeGh({
       7: { reviews: [review(100)], threads: [thread({ id: 1, resolved: true, line: null })] },
     })
-    await run({ git: async (args) => (calls.push(args), `${HEAD}\n`) }, gh)
+    await run({ git: async (args) => (calls.push(args), TOUCHED) }, gh)
     expect(calls[0]?.slice(-2)).toEqual(['--', 'src/a.ts'])
   })
 
