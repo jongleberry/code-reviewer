@@ -54,6 +54,7 @@ describe('a clone that lacks the commented commit', () => {
         '--quiet',
         '--no-tags',
         '--no-write-fetch-head',
+        '--recurse-submodules=no',
         'origin',
         OID,
       ],
@@ -110,9 +111,9 @@ describe('a clone that lacks the commented commit', () => {
     const fetches: string[][] = []
     const git = async (args: string[]) => {
       if (args[2] === 'fetch') {
-        fetches.push(args.slice(7))
+        fetches.push(args.slice(8))
         if (args.includes(GONE)) throw new Error('not our ref')
-        for (const sha of args.slice(7)) held.add(sha)
+        for (const sha of args.slice(8)) held.add(sha)
         return ''
       }
       if (args[2] === 'cat-file') {

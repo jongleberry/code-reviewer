@@ -53,7 +53,7 @@ async function hasCommit(io: OutcomesIo, clone: string, sha: string) {
 
 async function fetched(io: OutcomesIo, clone: string, shas: string[]) {
   try {
-    // By SHA only: no FETCH_HEAD a concurrent review may be reading, and no tags.
+    // By SHA only: no FETCH_HEAD a concurrent review may be reading, no tags, no submodule refs.
     await io.git([
       '-C',
       clone,
@@ -61,6 +61,7 @@ async function fetched(io: OutcomesIo, clone: string, shas: string[]) {
       '--quiet',
       '--no-tags',
       '--no-write-fetch-head',
+      '--recurse-submodules=no',
       'origin',
       ...shas,
     ])
