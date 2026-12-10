@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { readRows } from '../tracker/store.mts'
 
@@ -28,15 +29,27 @@ export function runDirFor(
     `${pr}-${headSha.slice(0, 12)}${suffix}`,
   )
   if (description === undefined) return base
-  // The tracker records an absolute path, and the state directory may be relative.
   const recorded = new Set(
     readRows(tracker)
       .rows.filter((row) => row.state === 'posted' && row.runDir !== null)
-      .map((row) => resolve(row.runDir as string)),
+      .map((row) => sameDir(row.runDir as string)),
   )
   let dir = base
-  for (let attempt = 2; recorded.has(resolve(dir)); attempt += 1) dir = `${base}-${attempt}`
+  for (let attempt = 2; recorded.has(sameDir(dir)); attempt += 1) dir = `${base}-${attempt}`
   return dir
+}
+
+/**
+ * One spelling for a directory however it was reached: the tracker records an absolute path, and
+ * the state directory may be relative or reached through a symlink. A directory that does not
+ * exist holds no posted review's files, so its resolved path is enough.
+ */
+function sameDir(path: string): string {
+  try {
+    return realpathSync(path)
+  } catch {
+    return resolve(path)
+  }
 }
 
 /**
