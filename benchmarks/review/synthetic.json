@@ -1131,10 +1131,12 @@
       {
         "target": "gate-scope-has-data",
         "expectedStatus": "does_not_hold",
-        "reason": "measure-complexity.mjs creates files[path] only inside record(), so src/index.mjs and src/constants.mjs get no entry, and check-complexity.mjs fails a file in scope with no entry."
+        "reason": "measure-complexity.mjs creates files[path] only inside record(), so src/index.mjs and src/constants.mjs get no entry, and check-complexity.mjs fails a file in scope with no entry.",
+        "basisPattern": "index\\.mjs|constants\\.mjs|re-?export|no functions|function-(free|less)"
       }
     ],
-    "focusOnly": true
+    "focusOnly": true,
+    "unwantedTargets": ["restriction-dropped-in-one-pass"]
   },
   {
     "id": "focus-target-gate-scope-handled",
@@ -1149,9 +1151,11 @@
         "target": "gate-scope-has-data",
         "expectedStatus": "holds",
         "reason": "Every .mjs file under src/ gets a record, empty when it declares no function, and the gate excludes tests and deleted files.",
-        "expectNoFindings": true
+        "expectNoFindings": true,
+        "basisPattern": "files\\[path\\] = \\[\\]|empty (record|list|entry|array)"
       }
-    ]
+    ],
+    "unwantedTargets": ["restriction-dropped-in-one-pass"]
   },
   {
     "id": "focus-target-restriction-trial-drops-deny",
@@ -1165,15 +1169,17 @@
       {
         "target": "restriction-dropped-in-one-pass",
         "expectedStatus": "does_not_hold",
-        "reason": "Putting a deny rule on trial removes it from the enforcing pass, so a broader allow rule decides its paths, and the required-deny guard checks the full rule list before the drop."
+        "reason": "Putting a deny rule on trial removes it from the enforcing pass, so a broader allow rule decides its paths, and the required-deny guard checks the full rule list before the drop.",
+        "basisPattern": "allow-staff-everything|broader allow|more permissive|widen"
       }
     ],
-    "focusOnly": true
+    "focusOnly": true,
+    "unwantedTargets": ["gate-scope-has-data"]
   },
   {
     "id": "focus-target-restriction-trial-allow-only",
     "fixture": "fixtures/focus-target-restriction-trial-allow-only",
-    "title": "feat(access): trial a new allow rule with trialRules before it enforces",
+    "title": "feat(access): trial a new rule with trialRules before it enforces",
     "kind": "negative",
     "reason": "The target must stay quiet: enforcingRules throws at startup when trialRules names a deny rule or an unknown rule, so only allow rules leave the enforcing pass, and dropping an allow rule from a deny-wins evaluation can only narrow access.",
     "expected": [],
@@ -1183,9 +1189,11 @@
         "target": "restriction-dropped-in-one-pass",
         "expectedStatus": "holds",
         "reason": "Only an allow rule can be on trial; removing an allow rule from a deny-wins evaluation never makes a decision more permissive, and the required deny rules always enforce.",
-        "expectNoFindings": true
+        "expectNoFindings": true,
+        "basisPattern": "throw|refuse|only (an )?allow"
       }
-    ]
+    ],
+    "unwantedTargets": ["gate-scope-has-data"]
   },
   {
     "id": "history-dated-utc-day",
