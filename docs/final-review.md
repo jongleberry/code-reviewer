@@ -21,7 +21,7 @@ It reads each pull request once (GraphQL: state, head, labels and reviews), then
 | `request`  | `re-requested`                                                    | the label was already on and the head is unreviewed: it is removed, then added, so an event fires                                                                                                      |
 | `request`  | `requested`                                                       | the label is added                                                                                                                                                                                     |
 | `withdraw` | `withdrawn`                                                       | the label is removed; a label that is not there is fine                                                                                                                                                |
-| `status`   | `head <sha> label on\|off reviewed <state\|no>`                   | nothing is changed; the state is the reviewer's newest non-pending review of the head, `DISMISSED` included                                                                                            |
+| `status`   | `head <sha> label on\|off reviewed <state\|no>`                   | nothing is changed; the state is the reviewer's newest non-pending review of the head that carries the head's marker, `DISMISSED` included                                                             |
 
 The label is written through the issues labels endpoint, so a label the repository has not
 defined is created, and as the local `gh` login even when reviews use the GitHub App: the person
