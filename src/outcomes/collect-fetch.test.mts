@@ -18,7 +18,7 @@ const compares = (gh: ReturnType<typeof fakeGh>) =>
 describe('a clone that lacks the commented commit', () => {
   const three = [1, 2, 3].map((id) => thread({ id, resolved: true }))
   const pull = () =>
-    fakeGh({ 7: { reviews: [review(100)], threads: three } }, compare('@@ -12 +12 @@'))
+    fakeGh({ 7: { reviews: [review(100)], threads: three } }, compare('@@ -12 +12 @@\n-a\n+b\n'))
   /** The clone holds `HEAD` only until a fetch brings in `OID`, when `fetches` lets it. */
   function clone(fetches: boolean, logFails = false) {
     const calls: string[][] = []
@@ -106,7 +106,10 @@ describe('a clone that lacks the commented commit', () => {
       thread({ id: 1, resolved: true, oid: GONE }),
       thread({ id: 2, resolved: true }),
     ]
-    const gh = fakeGh({ 7: { reviews: [review(100)], threads } }, compare('@@ -12 +12 @@'))
+    const gh = fakeGh(
+      { 7: { reviews: [review(100)], threads } },
+      compare('@@ -12 +12 @@\n-a\n+b\n'),
+    )
     const held = new Set<string>()
     const fetches: string[][] = []
     const git = async (args: string[]) => {
@@ -137,6 +140,32 @@ describe('a clone that lacks the commented commit', () => {
       expect.stringContaining(`could not fetch ${GONE} into /clones/widgets`),
     ])
   })
+
+  it('fetches nothing more into a clone after a fetch times out, and the API answers', async () => {
+    const LOST = 'c'.repeat(40)
+    const threads = [
+      thread({ id: 1, resolved: true, oid: LOST }),
+      thread({ id: 2, resolved: true }),
+    ]
+    const gh = fakeGh(
+      { 7: { reviews: [review(100)], threads } },
+      compare('@@ -12 +12 @@\n-a\n+b\n'),
+    )
+    const fetches: string[][] = []
+    const git = async (args: string[]) => {
+      if (args[2] === 'fetch') {
+        fetches.push(args.slice(8))
+        // What execFile rejects with when its timeout kills the child.
+        throw Object.assign(new Error('Command failed: git fetch'), { killed: true })
+      }
+      throw new Error('missing')
+    }
+    const found = await collectOutcomes(OPTIONS, seeded(), io({ git }, gh))
+    expect(found.rows.map((row) => row.outcome)).toEqual(['fixed', 'fixed'])
+    // One batch for the first thread's commits; no retries, and none for the second thread.
+    expect(fetches).toEqual([[LOST, HEAD]])
+    expect(compares(gh)).toHaveLength(2)
+  })
 })
 
 it('a compare cut off at the file limit cannot say the file is unchanged', async () => {
@@ -144,7 +173,7 @@ it('a compare cut off at the file limit cannot say the file is unchanged', async
   const noClone = { findClone: async () => undefined }
   const many = Array.from({ length: COMPARE_FILE_CAP }, (_, index) => ({
     filename: `gen/${index}.ts`,
-    patch: '@@ -1 +1 @@',
+    patch: '@@ -1 +1 @@\n-a\n+b\n',
   }))
   const at = fakeGh({ 7: { reviews: [review(100)], threads: resolved } }, { files: many })
   const capped = await collectOutcomes(OPTIONS, seeded(), io(noClone, at))

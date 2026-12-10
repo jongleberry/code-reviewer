@@ -14,7 +14,7 @@ export const NOW = new Date('2026-06-10T12:00:00.000Z')
 export const HEAD = 'b'.repeat(40)
 export const OID = 'a'.repeat(40)
 /** A `git diff --unified=0` that changes lines 1 to 1000: every fake thread's lines changed. */
-export const TOUCHED = '@@ -1,1000 +1,1000 @@\n'
+export const TOUCHED = `@@ -1,1000 +1,1 @@\n${'-x\n'.repeat(1000)}+y\n`
 
 const groups = (up = 0, down = 0, other: Record<string, number> = {}) => [
   { content: 'THUMBS_UP', reactors: { totalCount: up } },

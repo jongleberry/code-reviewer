@@ -2,18 +2,36 @@ import { asRecord, asString } from '../tracker/json.mts'
 import { compareOf, fromClone, type Note } from './clone-reads.mts'
 import type { CommentData, OutcomesIo } from './types.mts'
 
-const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+/gmu
+const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/u
 
-/** Whether any hunk of a unified `patch` touches the old-side lines `start` to `end`. */
+/**
+ * Whether a unified `patch` changes the old-side lines `start` to `end`: a deleted line in the
+ * range, or a line inserted between two of its lines. Context lines (the compare API sends three
+ * around each change) and insertions before or after the range change nothing in it.
+ */
 export function patchTouches(patch: string, start: number, end: number): boolean {
-  return [...patch.matchAll(HUNK_RE)].some((hunk) => {
-    const first = Number(hunk[1])
-    const count = Number(hunk[2] ?? 1)
-    // `-14,0`: lines inserted after old line 14, which changes no old line. It touches the range
-    // only when it falls between two of its lines.
-    if (count === 0) return first >= start && first < end
-    return first <= end && first + count - 1 >= start
-  })
+  // The old-side number of the next line of the current hunk; null outside a hunk.
+  let line: number | null = null
+  for (const text of patch.split('\n')) {
+    const hunk = HUNK_RE.exec(text)
+    if (hunk !== null) {
+      // `-14,0` holds no old line: what it inserts goes after line 14.
+      line = Number(hunk[1]) + (hunk[2] === '0' ? 1 : 0)
+    } else if (line === null || text.startsWith('\\')) {
+      // A file header, or "\ No newline at end of file".
+    } else if (text.startsWith('-')) {
+      if (line >= start && line <= end) return true
+      line += 1
+    } else if (text.startsWith('+')) {
+      // Inserted between old lines `line - 1` and `line`.
+      if (line > start && line <= end) return true
+    } else if (text.startsWith('diff ')) {
+      line = null
+    } else {
+      line += 1
+    }
+  }
+  return false
 }
 
 /**

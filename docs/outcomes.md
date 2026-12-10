@@ -33,10 +33,10 @@ from the review alone (`rejected`, `dismissed`, `open`, or `ignored` once the pu
 "A later commit changed the commented lines" is answered from the local clone when one is found
 (`--clones DIR`, else `CODE_REVIEWER_CLONE_ROOT`) with `git diff` of the file, taken literally, from
 the merge base of the comment's commit and the pull request head to the head. After a rebase, the
-merge base's line numbers can differ from the comment's (#422). Lines inserted next to the thread
+merge base's line numbers can differ from the comment's (#422). Unchanged context lines (the API sends three around each change) and lines inserted next to the thread
 do not count; lines inserted between two of its lines do. When the clone lacks either commit (an
 earlier head a force-push replaced, say), they are fetched into it by SHA, once per run, with no tags,
-no submodule refs and no `FETCH_HEAD`, and git is asked again. The diff ignores textconv and inter-hunk context settings. Each git call of `outcomes` is killed after two minutes. Without a clone,
+no submodule refs and no `FETCH_HEAD`, and git is asked again. The diff ignores textconv and inter-hunk context settings. Each git call of `outcomes` is killed after two minutes, and after a fetch is killed the run fetches nothing more into that clone. Without a clone,
 or when the fetch fails (stderr says so), the compare API answers instead; each compare is read once per
 run, however many threads share it. A compare lists at most 300 files: a file missing from one that
 long is not taken as unchanged. If neither can say, the finding is not called `fixed` and stderr says

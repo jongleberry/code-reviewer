@@ -15,9 +15,9 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
   const reply = (body: string, over: Partial<Parameters<typeof thread>[0]> = {}) =>
     thread({ id: 1, resolved: true, replyBy: 'author', replyBody: body, ...over })
 
-  /** The clone: no later commit touches the commented lines; the file log lists `touching`. */
+  /** The clone: the line diff is empty (the commented lines are untouched); the file log lists `touching`. */
   const clone = (touching: string) => async (args: string[]) =>
-    args.includes('-L') ? '' : touching
+    args.includes('diff') ? '' : touching
 
   async function outcome(
     threads: ReturnType<typeof thread>[],
@@ -77,7 +77,7 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
   it('uses the compare API without a clone: the cited commit must be listed and touch the file', async () => {
     const api = {
       commits: [{ sha: FIX }],
-      files: [{ filename: 'src/a.ts', patch: '@@ -1,1 +1,1 @@' }],
+      files: [{ filename: 'src/a.ts', patch: '@@ -1,1 +1,1 @@\n-a\n+b\n' }],
     }
     const threads = [reply(`Fixed in ${FIX.slice(0, 7)}.`)]
     const run = async (compare: Record<string, unknown>) => {
@@ -97,10 +97,11 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
     const threads = [reply(`Fixed in ${FIX}.`)]
     const api = {
       commits: [{ sha: FIX }],
-      files: [{ filename: 'src/a.ts', patch: '@@ -1,1 +1,1 @@' }],
+      files: [{ filename: 'src/a.ts', patch: '@@ -1,1 +1,1 @@\n-a\n+b\n' }],
     }
+    // The line diff answers (nothing changed); only the file log fails.
     const broken = async (args: string[]) => {
-      if (args.includes('-L')) return ''
+      if (args.includes('diff')) return ''
       throw new Error('bad object')
     }
     const gh = fakeGh({ 7: { reviews: [review(100)], threads } }, api)

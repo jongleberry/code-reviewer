@@ -13,13 +13,20 @@ type Memo = {
   compare: Map<string, Promise<string>>
   /** `clone sha` to whether the clone has the commit, after one fetch if it lacked it. */
   present: Map<string, Promise<boolean>>
+  /** Clones whose fetch ran out of time: their origin is not answering, so the API is asked. */
+  stalled: Set<string>
 }
 const memos = new WeakMap<OutcomesIo, Memo>()
 
 function memoOf(io: OutcomesIo): Memo {
   const found = memos.get(io)
   if (found !== undefined) return found
-  const memo: Memo = { clones: new Map(), compare: new Map(), present: new Map() }
+  const memo: Memo = {
+    clones: new Map(),
+    compare: new Map(),
+    present: new Map(),
+    stalled: new Set(),
+  }
   memos.set(io, memo)
   return memo
 }
@@ -67,6 +74,10 @@ async function fetched(io: OutcomesIo, clone: string, shas: string[]) {
     ])
     return undefined
   } catch (error) {
+    // The runner killed git at its deadline. Another fetch would wait as long again.
+    if (error instanceof Error && 'killed' in error && error.killed === true) {
+      memoOf(io).stalled.add(clone)
+    }
     return error instanceof Error ? error.message : String(error)
   }
 }
@@ -74,7 +85,9 @@ async function fetched(io: OutcomesIo, clone: string, shas: string[]) {
 /**
  * Fetches the commits of `shas` the clone lacks, in one call, and resolves to whether the clone now
  * has each one. A fetch fails whole when one commit is gone, so after a failed call each commit is
- * fetched alone: one lost commit does not mark the others missing.
+ * fetched alone: one lost commit does not mark the others missing. After a fetch into the clone
+ * times out, the run fetches nothing more into it, so one stalled origin costs one timeout and the
+ * sweep keeps time for the API.
  */
 async function fetchLacking(io: OutcomesIo, clone: string, shas: string[], note: Note) {
   const held = await Promise.all(shas.map((sha) => hasCommit(io, clone, sha)))
@@ -82,11 +95,14 @@ async function fetchLacking(io: OutcomesIo, clone: string, shas: string[], note:
   const lacking = shas.filter((sha) => !has.get(sha))
   const all = new Map(shas.map((sha) => [sha, true]))
   if (lacking.length === 0) return all
+  const { stalled } = memoOf(io)
+  if (stalled.has(clone)) return has
   const together = await fetched(io, clone, lacking)
   if (together === undefined) return all
   const alone: [string, string | undefined][] = []
   for (const sha of lacking) {
-    alone.push([sha, lacking.length === 1 ? together : await fetched(io, clone, [sha])])
+    const retry = lacking.length > 1 && !stalled.has(clone)
+    alone.push([sha, retry ? await fetched(io, clone, [sha]) : together])
   }
   for (const [sha, failure] of alone) has.set(sha, failure === undefined)
   for (const [sha, failure] of alone.filter(([, failure]) => failure !== undefined)) {

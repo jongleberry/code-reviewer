@@ -230,7 +230,7 @@ describe('changed lines, with and without a clone', () => {
     expect(hit.found.rows[0]?.outcome).toBe('resolved')
     const gh = fakeGh(
       { 7: { reviews: [review(100)], threads: resolved } },
-      compare('@@ -13,2 +13,3 @@\n x'),
+      compare('@@ -13,2 +13,3 @@\n x\n-y\n+z\n+w\n'),
     )
     const found = await collectOutcomes(
       OPTIONS,
@@ -243,9 +243,13 @@ describe('changed lines, with and without a clone', () => {
 
   it('a hunk elsewhere in the file is not a change; a hunk with no count is one line', async () => {
     for (const [patch, outcome] of [
-      ['@@ -40,2 +40,2 @@', 'resolved'],
-      ['@@ -14 +14 @@', 'fixed'],
-      ['@@ -3,0 +3,2 @@', 'resolved'],
+      ['@@ -40,2 +40,2 @@\n-a\n-b\n+c\n+d\n', 'resolved'],
+      ['@@ -14 +14 @@\n-a\n+b\n', 'fixed'],
+      ['@@ -3,0 +3,2 @@\n+a\n+b\n', 'resolved'],
+      // Unchanged context around a line inserted right after the thread (12 to 14) is no change.
+      ['@@ -12,3 +12,4 @@\n a\n b\n c\n+d\n', 'resolved'],
+      // A line inserted between two of its lines is one.
+      ['@@ -12,3 +12,4 @@\n a\n+x\n b\n c\n', 'fixed'],
     ] as const) {
       const gh = fakeGh({ 7: { reviews: [review(100)], threads: resolved } }, compare(patch))
       const found = await collectOutcomes(
@@ -260,7 +264,7 @@ describe('changed lines, with and without a clone', () => {
   it('falls back to the API when the clone lacks the commits', async () => {
     const gh = fakeGh(
       { 7: { reviews: [review(100)], threads: resolved } },
-      compare('@@ -12,1 +12,1 @@'),
+      compare('@@ -12,1 +12,1 @@\n-a\n+b\n'),
     )
     const git = async () => {
       throw new Error('bad object')
@@ -272,7 +276,7 @@ describe('changed lines, with and without a clone', () => {
   it('a file the API does not list is unchanged; a whole-file comment on a changed file is changed', async () => {
     const other = fakeGh(
       { 7: { reviews: [review(100)], threads: resolved } },
-      compare('@@ -12 +12 @@', 'src/z.ts'),
+      compare('@@ -12 +12 @@\n-a\n+b\n', 'src/z.ts'),
     )
     expect(
       (await collectOutcomes(OPTIONS, seeded(), io({ findClone: async () => undefined }, other)))
