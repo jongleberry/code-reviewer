@@ -46,7 +46,7 @@ export function runDirFor(
  */
 function sameDir(path: string): string {
   try {
-    return realpathSync(path)
+    return realpathSync.native(path)
   } catch {
     return resolve(path)
   }
