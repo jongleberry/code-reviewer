@@ -179,13 +179,14 @@ describe('changed lines, with and without a clone', () => {
       [
         '-C',
         '/clones/widgets',
+        '--literal-pathspecs',
         'diff',
         '--no-color',
         '--no-ext-diff',
         '--unified=0',
         `${OID}...${HEAD}`,
         '--',
-        ':(literal)src/a.ts',
+        'src/a.ts',
       ],
     ])
     expect(gh.calls.some((args) => args[1]?.startsWith('repos/'))).toBe(false)
@@ -219,7 +220,7 @@ describe('changed lines, with and without a clone', () => {
       7: { reviews: [review(100)], threads: [thread({ id: 1, resolved: true, line: null })] },
     })
     await run({ git: async (args) => (calls.push(args), TOUCHED) }, gh)
-    expect(calls[0]?.slice(-2)).toEqual(['--', ':(literal)src/a.ts'])
+    expect(calls[0]?.slice(-2)).toEqual(['--', 'src/a.ts'])
   })
 
   it('falls back to the compare API without a clone: a hunk on the lines is a change', async () => {

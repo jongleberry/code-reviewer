@@ -80,8 +80,8 @@ describe('a clone that lacks the commented commit', () => {
     const found = await collectOutcomes(OPTIONS, seeded(), io({ git }, gh))
     expect(found.rows.map((row) => row.outcome)).toEqual(['fixed', 'fixed', 'fixed'])
     // Git was asked again after the fetch, and only then the API.
-    const kinds = calls.map((args) => args[2])
-    expect(kinds.slice(kinds.indexOf('fetch') + 1)).toContain('diff')
+    const fetchAt = calls.findIndex((args) => args.includes('fetch'))
+    expect(calls.slice(fetchAt + 1).some((args) => args.includes('diff'))).toBe(true)
     expect(compares(gh)).toHaveLength(1)
   })
 

@@ -34,14 +34,16 @@ async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentDat
   const args = [
     '-C',
     clone,
+    // A path, not a pattern: `routes/[id].ts` must not match `routes/i.ts`, whatever
+    // GIT_LITERAL_PATHSPECS says.
+    '--literal-pathspecs',
     'diff',
     '--no-color',
     '--no-ext-diff',
     '--unified=0',
     `${c.oid}...${head}`,
     '--',
-    // A path, not a pattern: `routes/[id].ts` must not match `routes/i.ts`.
-    `:(literal)${c.path}`,
+    c.path,
   ] as string[]
   const patch = await io.git(args)
   if (/^\+\+\+ \/dev\/null$/mu.test(patch)) throw new Error(`${c.path} is gone at the head`)
