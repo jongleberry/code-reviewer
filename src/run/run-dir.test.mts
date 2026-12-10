@@ -23,6 +23,19 @@ describe('run directories', () => {
     expect(runDirFor(deps, 'Acme/Widgets', 4, HEAD, 'abcdef0123456789')).toBe(`${usual}-dabcdef01`)
   })
 
+  it('gives a restored description a new directory, never one a posted review records', () => {
+    const { deps } = fakeDeps({ stateDir: root })
+    const usual = runDirFor(deps, 'Acme/Widgets', 4, HEAD)
+    const first = runDirFor(deps, 'Acme/Widgets', 4, HEAD, 'abcdef0123456789')
+    writeFileSync(join(root, 'reviews.jsonl'), [row(HEAD, first), row(HEAD, usual)].join(''))
+    expect(runDirFor(deps, 'Acme/Widgets', 4, HEAD, 'abcdef0123456789')).toBe(`${first}-2`)
+    // The head's own directory still resets by design, posted or not.
+    expect(runDirFor(deps, 'Acme/Widgets', 4, HEAD)).toBe(usual)
+    const rows = [row(HEAD, first), row(HEAD, `${first}-2`), row(HEAD, `${first}-3`, 'reviewed')]
+    writeFileSync(join(root, 'reviews.jsonl'), rows.join(''))
+    expect(runDirFor(deps, 'Acme/Widgets', 4, HEAD, 'abcdef0123456789')).toBe(`${first}-3`)
+  })
+
   it('finds the run directory of the newest posted review of the head from the tracker', () => {
     const { deps } = fakeDeps({ stateDir: root })
     const rows = [

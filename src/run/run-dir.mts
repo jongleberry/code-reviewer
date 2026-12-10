@@ -3,7 +3,12 @@ import { readRows } from '../tracker/store.mts'
 
 import type { ReviewDeps } from '../cli/deps.mts'
 
-/** Where a run keeps its files: the state directory outlives the temporary tree and a reboot. */
+/**
+ * Where a run keeps its files: the state directory outlives the temporary tree and a reboot. A
+ * review under a changed description is keyed by the description's hash, and a description can be
+ * restored on the same head, so it skips a directory a posted review already records and takes the
+ * next `-2`, `-3`... The run resets its directory, and a posted review's report must stay.
+ */
 export function runDirFor(
   deps: ReviewDeps,
   repo: string,
@@ -15,12 +20,22 @@ export function runDirFor(
   rerun?: string,
 ): string {
   const suffix = `${description === undefined ? '' : `-d${description.slice(0, 8)}`}${rerun === undefined ? '' : `-r${rerun}`}`
-  return join(
-    deps.tracker().dir,
+  const tracker = deps.tracker()
+  const base = join(
+    tracker.dir,
     'runs',
     repo.toLowerCase(),
     `${pr}-${headSha.slice(0, 12)}${suffix}`,
   )
+  if (description === undefined) return base
+  const recorded = new Set(
+    readRows(tracker)
+      .rows.filter((row) => row.state === 'posted')
+      .map((row) => row.runDir),
+  )
+  let dir = base
+  for (let attempt = 2; recorded.has(dir); attempt += 1) dir = `${base}-${attempt}`
+  return dir
 }
 
 /**
