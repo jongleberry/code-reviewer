@@ -1,5 +1,5 @@
 import { missingWhy, PROBE_TIMEOUT_MS, probeBinary } from './probe.mts'
-import { AppNotInstalledError } from '../gh-cli/index.mts'
+import { AppNotInstalledError, RepositoryMovedError } from '../gh-cli/index.mts'
 import { reasonOf } from './pool.mts'
 import type { Check, Context, DoctorFlags, DoctorIo } from './types.mts'
 
@@ -94,6 +94,14 @@ async function installCheck(io: DoctorIo, flags: DoctorFlags): Promise<Check | u
   } catch (error) {
     if (!(error instanceof AppNotInstalledError)) {
       return { name: check, status: 'fail', detail: reasonOf(error) }
+    }
+    if (error instanceof RepositoryMovedError) {
+      return {
+        name: check,
+        status: 'fail',
+        detail: `${scope} was moved to ${error.movedTo}`,
+        fix: `use ${error.movedTo} instead of the old name`,
+      }
     }
     return {
       name: check,

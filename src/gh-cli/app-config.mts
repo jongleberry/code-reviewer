@@ -10,7 +10,8 @@ import {
 } from '../review/rules/config-files.mts'
 import { configHome } from '../review/rules/config.mts'
 import { accountConfigHome } from './account-home.mts'
-import { AppAuthError, type AppAuthEnv, type AppConfig } from './app-auth.mts'
+import type { AppAuthEnv, AppConfig } from './app-auth.mts'
+import { AppAuthError } from './app-errors.mts'
 
 /** File access for App config, injectable so tests never touch a real key. */
 export type AppConfigFs = {
