@@ -147,6 +147,10 @@ describe('parseFocusCase', () => {
       'focus-target-undecided-skipped',
       'focus-target-undecided-reported',
       'focus-target-sibling-fixed',
+      'focus-target-gate-scope-missing',
+      'focus-target-gate-scope-handled',
+      'focus-target-restriction-trial-drops-deny',
+      'focus-target-restriction-trial-allow-only',
     ])
     expect(focusCases[1]?.focus?.[0]?.expectNoFindings).toBe(true)
 

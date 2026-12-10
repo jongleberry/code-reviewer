@@ -1,0 +1,13 @@
+# Runs on every pull request. Branch protection requires the "complexity" job.
+name: ci
+on: pull_request
+jobs:
+  complexity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: npm ci
+      - run: npm run complexity:measure
+      - run: npm run complexity:check -- $(git diff --name-only --diff-filter=d origin/main...HEAD)

@@ -1,0 +1,13 @@
+{
+  "name": "ledger",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "complexity:measure": "node scripts/measure-complexity.mjs",
+    "complexity:check": "node scripts/check-complexity.mjs"
+  },
+  "devDependencies": {
+    "acorn": "^8.14.0",
+    "acorn-walk": "^8.3.4"
+  }
+}

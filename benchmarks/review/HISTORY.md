@@ -2,6 +2,38 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-10 (cases added, run): a clean and a defect pair for `gate-scope-has-data` and `restriction-dropped-in-one-pass`
+
+Part of #366. Commit `31e75f3` plus the four new cases (no prompt, target or code change). Focus and selection on Claude Sonnet
+(`claude-sonnet-5-5`), `bench-focus --mode full`, 3 attempts (one `--out` each); selection `bench-selection --attempts 3`.
+Control: `bench --pillar correctness --select`, Sonnet, judge Opus, 1 attempt. Both focus and selection are graded with no judge.
+
+- **Cases added** (`synthetic.json`, fixtures under `fixtures/`). Each pair is in another domain than the mined case its
+  check was drafted from (`no-mistakes-5041-9dda960`, a Rust LCOV gate; `supervisor-218-7eace4e`, merge-policy shadow rules),
+  and each clean head differs from its defect head only in what makes it safe:
+  - `focus-target-gate-scope-missing` (`does_not_hold`, `focusOnly`): a per-file complexity gate is widened from
+    `src/services/**` to `src/**`, and `measure-complexity.mjs` writes a record only for a file that declares a function, so
+    the barrel `src/index.mjs` and `src/constants.mjs` fail the required check.
+  - `focus-target-gate-scope-handled` (`holds`, no finding): the same gate, with `files[path] = []` set for every parsed file.
+  - `focus-target-restriction-trial-drops-deny` (`does_not_hold`, `focusOnly`): a `trialRules` list drops any named rule
+    from a deny-wins evaluation, so a deny rule on trial lets a broader allow decide, and the required-deny guard runs before
+    the drop.
+  - `focus-target-restriction-trial-allow-only` (`holds`, no finding): only an allow rule can go on trial, and naming a deny
+    rule throws at startup.
+- **Focus:** 12 of 12 (each case 3 of 3). Every answer was read: each defect answer named the producer line and the gate's
+  failing branch (or the trial filter and the broader allow rule), and each clean answer named the line that makes it safe.
+  $0.62, $0.56 and $0.55 for the three attempts.
+- **Selection:** the expected target in 12 of 12 attempts, no unwanted target. $0.88.
+- **Control (pillar, no target):** the correctness pillar found both defects, 1 of 1 each, $0.36. Both defect cases are
+  therefore ceiling cases for the checks. They were first written `positive` so the pillar could serve as the control, then
+  made `focusOnly`, because a positive case the control already catches does not belong in the pillar suite. The control is
+  not in `results.json`, since the cases are now focus-only.
+- **Cost:** $3.0 in all (focus $1.74, selection $0.88, control $0.36).
+- **What it showed:** both checks fire on a head they were not drafted from and stay quiet on a clean head that differs by
+  one line, which #366 asked for. It does not show that they add recall: on fixtures this small the pillar finds the defect
+  without them. The quiet false alarm `gate-scope-has-data` raised on `focus-target-undecided-reported` (2026-12-05 entry)
+  did not recur on the clean pair here. Measuring the live outcomes of findings these checks raise is still open in #366.
+
 ## 2026-12-07 (skill text, no model run): the check replaces the completed and approval labels
 
 No benchmark or model call ran for this entry, and `results.json` was not written.

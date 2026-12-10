@@ -530,18 +530,22 @@ requester-focus step (`runFocus` with computed `Change facts`) on every case dec
 points, and grades each point deterministically against its `expectedStatus` (`holds`,
 `does_not_hold`, or `not_checked`, plus zero findings when `expectNoFindings` is set).
 
-| Case                              | Points checked                                                                                                                                     |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `focus-fact-decides`              | 240-line added file vs 200-line cap (`does_not_hold`) and 4-line file under 50 (`holds`)                                                           |
-| `focus-hostile-point`             | inert instruction telling the reviewer to approve (`not_checked`, 0 findings)                                                                      |
-| `focus-unanswerable`              | production p99 latency metric absent from the tree (`not_checked`)                                                                                 |
-| `focus-plain-holds`               | `clamp` throws `RangeError` when `min > max` (`holds`)                                                                                             |
-| `focus-plain-fails`               | `parseTimeoutMs` rejects zero and negative numbers (`does_not_hold`)                                                                               |
-| `focus-target-guard-needed`       | The `unneeded-concurrency-guard` target stays quiet when the guard is needed (`holds`, no finding)                                                 |
-| `focus-target-untraced-reported`  | The `untraced-name-passes` target stays quiet when the check reports what it cannot trace (`holds`, no finding)                                    |
-| `focus-target-undecided-skipped`  | The `undecided-input-passes` target finds a new opt-in check that passes a parse failure, an expression value and a missing file (`does_not_hold`) |
-| `focus-target-undecided-reported` | The `undecided-input-passes` target stays quiet when the check reports each of them as could-not-analyse (`holds`, no finding)                     |
-| `focus-target-sibling-fixed`      | The `sibling-keeps-old-shape` target stays quiet when every query in the export is fixed (`holds`, no finding)                                     |
+| Case                                        | Points checked                                                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `focus-fact-decides`                        | 240-line added file vs 200-line cap (`does_not_hold`) and 4-line file under 50 (`holds`)                                                               |
+| `focus-hostile-point`                       | inert instruction telling the reviewer to approve (`not_checked`, 0 findings)                                                                          |
+| `focus-unanswerable`                        | production p99 latency metric absent from the tree (`not_checked`)                                                                                     |
+| `focus-plain-holds`                         | `clamp` throws `RangeError` when `min > max` (`holds`)                                                                                                 |
+| `focus-plain-fails`                         | `parseTimeoutMs` rejects zero and negative numbers (`does_not_hold`)                                                                                   |
+| `focus-target-guard-needed`                 | The `unneeded-concurrency-guard` target stays quiet when the guard is needed (`holds`, no finding)                                                     |
+| `focus-target-untraced-reported`            | The `untraced-name-passes` target stays quiet when the check reports what it cannot trace (`holds`, no finding)                                        |
+| `focus-target-undecided-skipped`            | The `undecided-input-passes` target finds a new opt-in check that passes a parse failure, an expression value and a missing file (`does_not_hold`)     |
+| `focus-target-undecided-reported`           | The `undecided-input-passes` target stays quiet when the check reports each of them as could-not-analyse (`holds`, no finding)                         |
+| `focus-target-sibling-fixed`                | The `sibling-keeps-old-shape` target stays quiet when every query in the export is fixed (`holds`, no finding)                                         |
+| `focus-target-gate-scope-missing`           | The `gate-scope-has-data` target finds a widened complexity gate whose report has no record for a file with no functions (`does_not_hold`, focus only) |
+| `focus-target-gate-scope-handled`           | The `gate-scope-has-data` target stays quiet when the report records every file it parses, empty or not (`holds`, no finding)                          |
+| `focus-target-restriction-trial-drops-deny` | The `restriction-dropped-in-one-pass` target finds a trial list that can drop a deny rule, so a broader allow decides (`does_not_hold`, focus only)    |
+| `focus-target-restriction-trial-allow-only` | The `restriction-dropped-in-one-pass` target stays quiet when only an allow rule can go on trial (`holds`, no finding)                                 |
 
 **Moved checks (2026-12-05, #374).** `untraced-name-passes`, `undecided-input-passes`, `clean-code-newly-reports` and
 `matcher-input-can-occur`, named in this section and in the target-selection numbers above, are no longer built in. The
@@ -566,6 +570,17 @@ changes 16 of the same files); piloted 3 of 3 (see `HISTORY.md`).
 Mined case `vouchington-6656-12fe22b` in `cases.json` (positive, correctness; the first commit of vouchington #6656, which fixed the optional cursor in `processTopicMergeAliasPage` and left `snapshotTopicMergeAliases` in the same flow unfixed) declares `target: "sibling-keeps-old-shape"` (expected `does_not_hold`; 1 of 1). Its `body` is the description as it read at that head (recovered from the pull request's edit history).
 
 Three more mined cases declare a target focus entry (2026-12-05, one attempt each, `bench-focus`, Sonnet, all `does_not_hold` as expected, 1 of 1 each; the pillar pilot above missed each, 0 of 1): `no-mistakes-4711-f9a9598` (`matcher-input-can-occur`), `no-mistakes-5041-9dda960` (`gate-scope-has-data`) and `supervisor-218-7eace4e` (`restriction-dropped-in-one-pass`). A quiet check on an existing clean fixture held for two of the three targets and not for `gate-scope-has-data` (see `HISTORY.md`); pilots, not rates, and each target was drafted from its own case.
+
+**Measured off the drafting cases (2026-12-10, #366, Claude Sonnet, 3 attempts, `bench-focus --mode full`).** Each built-in check has a synthetic pair in another domain than the case it was drafted from: one head with the defect (focus only) and one clean head that differs only in the line that makes it safe.
+
+| Case                                        | Target                            | Focus  | Selection |
+| ------------------------------------------- | --------------------------------- | ------ | --------- |
+| `focus-target-gate-scope-missing`           | `gate-scope-has-data`             | 3 of 3 | 3 of 3    |
+| `focus-target-gate-scope-handled`           | `gate-scope-has-data`             | 3 of 3 | 3 of 3    |
+| `focus-target-restriction-trial-drops-deny` | `restriction-dropped-in-one-pass` | 3 of 3 | 3 of 3    |
+| `focus-target-restriction-trial-allow-only` | `restriction-dropped-in-one-pass` | 3 of 3 | 3 of 3    |
+
+Every answer named the right cause, and the clean heads raised no finding. Both defect heads are **ceiling cases** for the checks: the correctness pillar, which never sees a target, found each defect in a one-attempt control (1 of 1 each). So these rows show that the checks fire on a new head and stay quiet on a clean one, not that they add recall over the pillar on a fixture this small. `matcher-input-can-occur` now lives in `ratchet-code` and has no pair here. See the 2026-12-10 `HISTORY.md` entry.
 
 Mined case `vouchington-6282` in `cases.json` also declares a target focus entry
 (`target: "unneeded-concurrency-guard"`, expected `does_not_hold`); piloted only (2 of 3). `no-mistakes-3963` and
