@@ -1,5 +1,6 @@
 import { splitRepo } from '../gh-cli/index.mts'
 import type { PullTarget } from '../review/index.mts'
+import { MARKER_RE } from '../review/markers.mts'
 import { isTrustedAuthor, type TrustedAuthors } from '../review/trust.mts'
 import type { ReviewDeps } from './deps.mts'
 
@@ -10,6 +11,7 @@ export type PullRead = {
   reviews: {
     nodes: Array<{
       state: string
+      body: string
       author: { login: string; __typename: string } | null
       commit: { oid: string } | null
     }>
@@ -22,7 +24,7 @@ const QUERY = `query($owner: String!, $name: String!, $pr: Int!) {
       state
       headRefOid
       labels(first: 100) { nodes { name } }
-      reviews(last: 100) { nodes { state author { __typename login } commit { oid } } }
+      reviews(last: 100) { nodes { state body author { __typename login } commit { oid } } }
     }
   }
 }`
@@ -65,6 +67,9 @@ export function botReviewState(
       (review) =>
         review.state !== 'PENDING' &&
         review.commit?.oid.toLowerCase() === head.toLowerCase() &&
+        // Under the `gh` login a thread reply is a review by the same login; only the reviewer's
+        // own review carries the marker for this head.
+        MARKER_RE.exec(review.body)?.[1] === head.toLowerCase() &&
         isTrustedAuthor(review.author?.login, trusted) &&
         (!appOnly ||
           review.author?.__typename === 'Bot' ||
