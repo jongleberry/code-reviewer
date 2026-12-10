@@ -9,8 +9,9 @@ const toRegExp = (glob) =>
   new RegExp(
     `^${glob
       .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*\*\//g, '(?:.*/)?')
-      .replace(/\*/g, '[^/]*')}$`,
+      .replace(/\*\*\//g, '\0')
+      .replace(/\*/g, '[^/]*')
+      .replace(/\0/g, '(?:.*/)?')}$`,
   )
 const include = config.include.map(toRegExp)
 const exclude = config.exclude.map(toRegExp)
