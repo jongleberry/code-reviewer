@@ -1,4 +1,4 @@
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { readRows } from '../tracker/store.mts'
 
 import type { ReviewDeps } from '../cli/deps.mts'
@@ -28,13 +28,14 @@ export function runDirFor(
     `${pr}-${headSha.slice(0, 12)}${suffix}`,
   )
   if (description === undefined) return base
+  // The tracker records an absolute path, and the state directory may be relative.
   const recorded = new Set(
     readRows(tracker)
-      .rows.filter((row) => row.state === 'posted')
-      .map((row) => row.runDir),
+      .rows.filter((row) => row.state === 'posted' && row.runDir !== null)
+      .map((row) => resolve(row.runDir as string)),
   )
   let dir = base
-  for (let attempt = 2; recorded.has(dir); attempt += 1) dir = `${base}-${attempt}`
+  for (let attempt = 2; recorded.has(resolve(dir)); attempt += 1) dir = `${base}-${attempt}`
   return dir
 }
 

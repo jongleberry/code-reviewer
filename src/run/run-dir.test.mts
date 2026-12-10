@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { HEAD, fakeDeps } from './fake-deps.mts'
@@ -31,9 +31,23 @@ describe('run directories', () => {
     expect(runDirFor(deps, 'Acme/Widgets', 4, HEAD, 'abcdef0123456789')).toBe(`${first}-2`)
     // The head's own directory still resets by design, posted or not.
     expect(runDirFor(deps, 'Acme/Widgets', 4, HEAD)).toBe(usual)
-    const rows = [row(HEAD, first), row(HEAD, `${first}-2`), row(HEAD, `${first}-3`, 'reviewed')]
+    const rows = [
+      row(HEAD, first),
+      row(HEAD, `${first}-2`),
+      row(HEAD, `${first}-3`, 'reviewed'),
+      row(HEAD, null),
+    ]
     writeFileSync(join(root, 'reviews.jsonl'), rows.join(''))
     expect(runDirFor(deps, 'Acme/Widgets', 4, HEAD, 'abcdef0123456789')).toBe(`${first}-3`)
+  })
+
+  it('matches the absolute path the tracker records when the state directory is relative', () => {
+    const { deps } = fakeDeps({ stateDir: relative(process.cwd(), root) })
+    const first = runDirFor(deps, 'Acme/Widgets', 4, HEAD, 'abcdef0123456789')
+    expect(isAbsolute(first)).toBe(false)
+    // `recordPosted` writes the run directory resolved.
+    writeFileSync(join(root, 'reviews.jsonl'), row(HEAD, resolve(first)))
+    expect(runDirFor(deps, 'Acme/Widgets', 4, HEAD, 'abcdef0123456789')).toBe(`${first}-2`)
   })
 
   it('finds the run directory of the newest posted review of the head from the tracker', () => {
