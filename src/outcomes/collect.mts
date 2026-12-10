@@ -1,9 +1,10 @@
+import { RepositoryMovedError } from '../gh-cli/index.mts'
 import { foldRows, readRows } from '../tracker/store.mts'
 import type { TrackerIo, TrackerRow } from '../tracker/types.mts'
 import { classifyReview } from './classify.mts'
 import { fetchPull } from './fetch.mts'
 import { findMisses } from './misses.mts'
-import type { MissRow, OutcomeRow, OutcomesIo, ReviewData } from './types.mts'
+import type { MissRow, OutcomeRow, OutcomesIo, PullData, ReviewData } from './types.mts'
 
 export const DEFAULT_SINCE_DAYS = 30
 /** Pull requests checked per run; the rest are reported as not checked. */
@@ -52,6 +53,37 @@ function groupByPull(rows: readonly TrackerRow[]): TrackerRow[][] {
   return [...groups.values()].sort((a, b) => newest(b).localeCompare(newest(a)))
 }
 
+const fetchAs = (io: OutcomesIo, repo: string, pr: number) => {
+  const [owner = '', name = ''] = repo.split('/')
+  return fetchPull(io.run(owner, name), repo, pr)
+}
+
+/**
+ * Reads a pull request under the name the tracker recorded or, when GitHub moved that repository,
+ * under its new name. `moves` remembers each move for the rest of the run, and the move is noted
+ * once in `problems`.
+ */
+async function readPull(
+  io: OutcomesIo,
+  repo: string,
+  pr: number,
+  moves: Map<string, string>,
+  problems: string[],
+): Promise<{ pull: PullData; source: string }> {
+  const known = moves.get(repo.toLowerCase())
+  if (known !== undefined) return { pull: await fetchAs(io, known, pr), source: known }
+  try {
+    return { pull: await fetchAs(io, repo, pr), source: repo }
+  } catch (error) {
+    if (!(error instanceof RepositoryMovedError)) throw error
+    moves.set(repo.toLowerCase(), error.movedTo)
+    problems.push(
+      `${repo} was moved to ${error.movedTo}; its pull requests were read under the new name.`,
+    )
+    return { pull: await fetchAs(io, error.movedTo, pr), source: error.movedTo }
+  }
+}
+
 /** Reads GitHub for every posted review in the tracker that matches, and classifies its findings. */
 export async function collectOutcomes(
   options: CollectOptions,
@@ -65,13 +97,13 @@ export async function collectOutcomes(
   const rows: OutcomeRow[] = []
   const misses: MissRow[] = []
   const unread: string[] = []
+  const moves = new Map<string, string>()
   for (const group of groups.slice(0, MAX_PULLS)) {
     const { repo, pr } = group[0] as TrackerRow
     try {
-      const [owner = '', name = ''] = repo.split('/')
-      const pull = await fetchPull(io.run(owner, name), repo, pr)
+      const { pull, source } = await readPull(io, repo, pr, moves, problems)
       if (pull.truncated) problems.push(`${repo}#${pr} has more reviews or threads than were read.`)
-      const ctx = { repo, pr, pull, io, now: now.toISOString(), problems }
+      const ctx = { repo, source, pr, pull, io, now: now.toISOString(), problems }
       const mine: ReviewData[] = []
       for (const entry of group) {
         const review = pull.reviews.find((candidate) => candidate.id === entry.reviewId)

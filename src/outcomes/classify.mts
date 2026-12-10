@@ -37,7 +37,10 @@ export function decide(facts: Facts): Outcome {
 }
 
 type Context = {
+  /** The name the tracker recorded; rows and keys use it, so they stay stable across a move. */
   repo: string
+  /** The name GitHub and the clones are read under: `repo`, or where GitHub moved it. */
+  source: string
   pr: number
   pull: PullData
   io: OutcomesIo
@@ -87,7 +90,7 @@ export async function changed(
 ): Promise<boolean> {
   if (!thread.resolved && !thread.outdated) return false
   return guarded(ctx, first, () =>
-    changedSince(ctx.io, ctx.repo, ctx.pull.head, first, noteTo(ctx)),
+    changedSince(ctx.io, ctx.source, ctx.pull.head, first, noteTo(ctx)),
   )
 }
 
@@ -108,7 +111,7 @@ async function cited(
     .map((reply) => reply.body)
   if (bodies.length === 0) return false
   return guarded(ctx, first, () =>
-    citedFixSince(ctx.io, ctx.repo, ctx.pull.head, first, bodies, noteTo(ctx)),
+    citedFixSince(ctx.io, ctx.source, ctx.pull.head, first, bodies, noteTo(ctx)),
   )
 }
 
