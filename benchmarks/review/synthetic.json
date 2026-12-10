@@ -1132,7 +1132,7 @@
         "target": "gate-scope-has-data",
         "expectedStatus": "does_not_hold",
         "reason": "measure-complexity.mjs creates files[path] only inside record(), so src/index.mjs and src/constants.mjs get no entry, and check-complexity.mjs fails a file in scope with no entry.",
-        "basisPattern": "index\\.mjs|constants\\.mjs|re-?export|no functions|function-(free|less)"
+        "basisPattern": "no functions|function-(free|less)|(no|without an?|never creates an?|writes no|get no) (complexity )?(record|entry|measurement)"
       }
     ],
     "focusOnly": true,
@@ -1170,7 +1170,7 @@
         "target": "restriction-dropped-in-one-pass",
         "expectedStatus": "does_not_hold",
         "reason": "Putting a deny rule on trial removes it from the enforcing pass, so a broader allow rule decides its paths, and the required-deny guard checks the full rule list before the drop.",
-        "basisPattern": "allow-staff-everything|broader allow|more permissive|widen"
+        "basisPattern": "(drop|filter|remov|exclud|skip)[^.]*deny|deny[^.]*(drop|remov|filter|exclud|no longer enforc|not enforc)"
       }
     ],
     "focusOnly": true,

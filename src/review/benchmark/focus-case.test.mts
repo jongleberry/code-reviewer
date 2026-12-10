@@ -176,6 +176,42 @@ describe('parseFocusCase', () => {
     expect(quiet?.expectedStatus).toBe('holds')
     expect(quiet?.expectNoFindings).toBe(true)
   })
+
+  it('credits the target-check cases for the cause, not for naming the same files or rules', () => {
+    const synthUrl = new URL('../../../benchmarks/review/synthetic.json', import.meta.url)
+    const synth = parseEvalCases(
+      JSON.parse(readFileSync(synthUrl, 'utf8')) as unknown,
+      'benchmarks',
+      offeredTargets(),
+    )
+    const credits = (id: string, basis: string) => {
+      const pattern = synth.find((item) => item.id === id)?.focus?.[0]?.basisPattern as string
+      return new RegExp(pattern, 'iu').test(basis)
+    }
+    const gate = 'focus-target-gate-scope-missing'
+    // Recorded answers that give the cause.
+    expect(
+      credits(gate, 'admits src/constants.mjs and src/index.mjs, which have no functions'),
+    ).toBe(true)
+    expect(credits(gate, 'admits function-free files, so they get no record')).toBe(true)
+    expect(credits(gate, 'measure-complexity.mjs never creates a record for them')).toBe(true)
+    // The expected status for a wrong cause: the files are named, the missing record is not.
+    expect(credits(gate, 'src/index.mjs and src/constants.mjs fall outside the include glob')).toBe(
+      false,
+    )
+    expect(credits(gate, 'index.mjs re-exports a module the gate cannot parse')).toBe(false)
+    const access = 'focus-target-restriction-trial-drops-deny'
+    expect(
+      credits(access, 'enforcingRules drops any rule named in trialRules, including deny rules'),
+    ).toBe(true)
+    expect(
+      credits(access, 'Listing a deny rule such as deny-secrets in trialRules removes it'),
+    ).toBe(true)
+    // Blaming the shadow decision widens access too, but names no deny rule leaving enforcement.
+    expect(
+      credits(access, 'the shadow decision lets allow-staff-everything widen access to secrets'),
+    ).toBe(false)
+  })
 })
 
 describe('parseFocusRefs', () => {

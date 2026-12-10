@@ -2,6 +2,20 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-10 (patterns changed, no model run): the defect cases are credited for the cause, not the names
+
+These are fixes from the final review of #423. No model ran, and no row in `results.json` changed.
+
+- **What changed:**
+  - `focus-target-gate-scope-missing` no longer credits a basis that only names `index.mjs`, `constants.mjs` or a
+    re-export. It needs the cause: the files hold no functions, or they get no record.
+  - `focus-target-restriction-trial-drops-deny` no longer credits `allow-staff-everything`, "more permissive" or
+    "widen" alone. It needs a deny rule dropped, filtered or removed from enforcement.
+  - `focus-case.test.mts` now checks both patterns. It uses recorded answers, plus wrong-cause answers that name the same
+    files or rules: the files are outside the include glob, or the shadow decision is blamed.
+- **Saved attempts:** all 15 saved bases for the two cases still match: the 3+3 that each README row rests on, and the
+  pilots. So the scores in the entry below stand. Rows recorded before this entry were graded by the looser patterns.
+
 ## 2026-12-10 (fixtures and patterns changed, run): the gate pair passes paths NUL-separated
 
 Commit `f5596ac`, Claude Sonnet, `bench-focus --mode full`, 3 attempts. These are review fixes on #423. The four target
