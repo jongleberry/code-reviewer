@@ -190,6 +190,8 @@ describe('createInstallationTokenProvider', () => {
         const error = await pending
         expect(error).toBeInstanceOf(AppNotInstalledError)
         expect(error).not.toBeInstanceOf(RepositoryMovedError)
+        // The stalled request itself is cancelled, not left open behind the error.
+        expect(fetchJson.mock.calls[1]?.[1].signal?.aborted).toBe(true)
       } finally {
         vi.useRealTimers()
       }

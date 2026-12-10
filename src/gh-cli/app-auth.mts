@@ -18,7 +18,7 @@ export type AppAuthEnv = Record<string, string | undefined>
 /** Minimal `fetch` shape, injectable for tests. */
 export type FetchJson = (
   url: string,
-  init: { method: string; headers: Record<string, string> },
+  init: { method: string; headers: Record<string, string>; signal?: AbortSignal },
 ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
 
 function base64url(value: string | Buffer): string {
@@ -116,25 +116,30 @@ export function createInstallationTokenProvider(
   /**
    * The name GitHub now gives `owner/repo`, when it redirects elsewhere. An App JWT cannot read a
    * repository, so this read carries no credentials: a public repository answers, a private one
-   * does not, and any failure, or no answer within `MOVED_PROBE_MS`, means the name is not known to
-   * have moved: the not-installed error is already known and must not wait on this.
+   * does not, and any failure, or no answer within `MOVED_PROBE_MS` (which cancels the request),
+   * means the name is not known to have moved: the not-installed error must not wait on this.
    */
   const renamedTo = async (owner: string, repo: string): Promise<string | undefined> => {
+    const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     const deadline = new Promise<undefined>((resolve) => {
-      timer = setTimeout(resolve, MOVED_PROBE_MS, undefined)
+      timer = setTimeout(() => {
+        controller.abort()
+        resolve(undefined)
+      }, MOVED_PROBE_MS)
     })
     try {
-      return await Promise.race([readRename(owner, repo), deadline])
+      return await Promise.race([readRename(owner, repo, controller.signal), deadline])
     } finally {
       clearTimeout(timer)
     }
   }
-  const readRename = async (owner: string, repo: string): Promise<string | undefined> => {
+  const readRename = async (owner: string, repo: string, signal: AbortSignal) => {
     try {
       const response = await fetchJson(`${config.apiUrl}/repos/${owner}/${repo}`, {
         method: 'GET',
         headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' },
+        signal,
       })
       if (!response.ok) return undefined
       const name = ((await response.json()) as Record<string, unknown>).full_name
