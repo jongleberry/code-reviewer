@@ -3,5 +3,5 @@
   "semi": false,
   "singleQuote": true,
   "trailingComma": "all",
-  "ignorePatterns": ["vendor/"]
+  "ignorePatterns": ["vendor/", "skills/index.json"]
 }
