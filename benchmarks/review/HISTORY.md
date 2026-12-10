@@ -2,6 +2,22 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-10 (fixtures and patterns changed, run): the gate pair passes paths NUL-separated
+
+Commit `f5596ac`, Claude Sonnet, `bench-focus --mode full`, 3 attempts. These are review fixes on #423. The four target
+pairs' rows from the entry below are replaced.
+
+- **What changed:**
+  - In both gate fixtures, `ci.yml` now pipes `git diff -z` into `xargs -0`, so a path with spaces reaches the checker as
+    one argument. Before, an unquoted `$(...)` could split it in the clean head.
+  - The allow-only `basisPattern` now accepts "rejects" or "stops" said of a deny rule, and no longer accepts an unrelated
+    `throw`.
+  - The handled pattern accepts `files[path]=[]` with or without spaces.
+- **Focus:** the gate pair was re-run on the changed fixtures, each case 3 of 3, and every basis was read ($0.85). The
+  access pair's saved attempts from the entry below were re-scored under the new pattern: 3 of 3 each.
+- **Selection:** the saved 12 attempts were re-recorded at this commit. The base-to-head diff did not change, since
+  `ci.yml` changed the same way on both sides. 12 of 12, no unwanted target.
+
 ## 2026-12-10 (cases and fixtures changed, run): stricter grading for the four target pairs
 
 Commit `e3bd61f`, Claude Sonnet, `bench-focus --mode full`, 3 attempts; `bench-selection --attempts 3`. These are fixes
