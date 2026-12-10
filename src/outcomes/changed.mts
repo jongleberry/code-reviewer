@@ -8,8 +8,11 @@ const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+/gmu
 export function patchTouches(patch: string, start: number, end: number): boolean {
   return [...patch.matchAll(HUNK_RE)].some((hunk) => {
     const first = Number(hunk[1])
-    const last = first + Math.max(Number(hunk[2] ?? 1), 1) - 1
-    return first <= end && last >= start
+    const count = Number(hunk[2] ?? 1)
+    // `-14,0`: lines inserted after old line 14, which changes no old line. It touches the range
+    // only when it falls between two of its lines.
+    if (count === 0) return first >= start && first < end
+    return first <= end && first + count - 1 >= start
   })
 }
 
@@ -25,7 +28,7 @@ export const COMPARE_FILE_CAP = 300
  * change. Its old side is numbered at the comment's commit when the head builds on it, where the
  * thread's lines are. (`git log -L` would read the lines at the head, where they may have moved.)
  * A file gone at the head may only have been renamed, which a one-path diff cannot see, so that
- * answer is left to the API, which follows renames.
+ * answer is left to the API. The API does not yet match a renamed file to its old path (#422).
  */
 async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentData) {
   const args = [
@@ -37,7 +40,8 @@ async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentDat
     '--unified=0',
     `${c.oid}...${head}`,
     '--',
-    c.path,
+    // A path, not a pattern: `routes/[id].ts` must not match `routes/i.ts`.
+    `:(literal)${c.path}`,
   ] as string[]
   const patch = await io.git(args)
   if (/^\+\+\+ \/dev\/null$/mu.test(patch)) throw new Error(`${c.path} is gone at the head`)

@@ -47,7 +47,16 @@ describe('a clone that lacks the commented commit', () => {
     const found = await collectOutcomes(OPTIONS, seeded(), io({ git, findClone }, gh))
     expect(found.rows.map((row) => row.outcome)).toEqual(['fixed', 'fixed', 'fixed'])
     expect(calls.filter((args) => args[2] === 'fetch')).toEqual([
-      ['-C', '/clones/widgets', 'fetch', '--quiet', 'origin', OID],
+      [
+        '-C',
+        '/clones/widgets',
+        'fetch',
+        '--quiet',
+        '--no-tags',
+        '--no-write-fetch-head',
+        'origin',
+        OID,
+      ],
     ])
     expect(compares(gh)).toEqual([])
     expect(findClone).toHaveBeenCalledTimes(1)
@@ -67,8 +76,12 @@ describe('a clone that lacks the commented commit', () => {
 
   it('asks the API when git still fails after the fetch', async () => {
     const gh = pull()
-    const found = await collectOutcomes(OPTIONS, seeded(), io({ git: clone(true, true).git }, gh))
+    const { git, calls } = clone(true, true)
+    const found = await collectOutcomes(OPTIONS, seeded(), io({ git }, gh))
     expect(found.rows.map((row) => row.outcome)).toEqual(['fixed', 'fixed', 'fixed'])
+    // Git was asked again after the fetch, and only then the API.
+    const kinds = calls.map((args) => args[2])
+    expect(kinds.slice(kinds.indexOf('fetch') + 1)).toContain('diff')
     expect(compares(gh)).toHaveLength(1)
   })
 
@@ -97,9 +110,9 @@ describe('a clone that lacks the commented commit', () => {
     const fetches: string[][] = []
     const git = async (args: string[]) => {
       if (args[2] === 'fetch') {
-        fetches.push(args.slice(5))
+        fetches.push(args.slice(7))
         if (args.includes(GONE)) throw new Error('not our ref')
-        for (const sha of args.slice(5)) held.add(sha)
+        for (const sha of args.slice(7)) held.add(sha)
         return ''
       }
       if (args[2] === 'cat-file') {

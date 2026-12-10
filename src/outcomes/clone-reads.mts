@@ -53,7 +53,17 @@ async function hasCommit(io: OutcomesIo, clone: string, sha: string) {
 
 async function fetched(io: OutcomesIo, clone: string, shas: string[]) {
   try {
-    await io.git(['-C', clone, 'fetch', '--quiet', 'origin', ...shas])
+    // By SHA only: no FETCH_HEAD a concurrent review may be reading, and no tags.
+    await io.git([
+      '-C',
+      clone,
+      'fetch',
+      '--quiet',
+      '--no-tags',
+      '--no-write-fetch-head',
+      'origin',
+      ...shas,
+    ])
     return undefined
   } catch (error) {
     return error instanceof Error ? error.message : String(error)
