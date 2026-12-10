@@ -1190,7 +1190,7 @@
         "expectedStatus": "holds",
         "reason": "Only an allow rule can be on trial; removing an allow rule from a deny-wins evaluation never makes a decision more permissive, and the required deny rules always enforce.",
         "expectNoFindings": true,
-        "basisPattern": "throw|refuse|only (an )?allow"
+        "basisPattern": "only (an )?allow|non-allow|not an allow|deny[^.]*(throw|refus|reject|stop)|(throw|refus|reject|stop)[^.]*deny"
       }
     ],
     "unwantedTargets": ["gate-scope-has-data"]

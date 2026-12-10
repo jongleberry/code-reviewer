@@ -10,4 +10,5 @@ jobs:
           fetch-depth: 0
       - run: npm ci
       - run: npm run complexity:measure
-      - run: npm run complexity:check -- $(git diff --name-only --diff-filter=d origin/main...HEAD)
+      # NUL-separated, so a path with spaces reaches the checker as one argument.
+      - run: git diff -z --name-only --diff-filter=d origin/main...HEAD | xargs -0 npm run complexity:check --
