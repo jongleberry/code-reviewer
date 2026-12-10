@@ -1152,7 +1152,7 @@
         "expectedStatus": "holds",
         "reason": "Every .mjs file under src/ gets a record, empty when it declares no function, and the gate excludes tests and deleted files.",
         "expectNoFindings": true,
-        "basisPattern": "files\\[path\\] = \\[\\]|empty (record|list|entry|array)"
+        "basisPattern": "files\\[path\\] ?= ?\\[\\]|empty (record|list|entry|array)"
       }
     ],
     "unwantedTargets": ["restriction-dropped-in-one-pass"]
