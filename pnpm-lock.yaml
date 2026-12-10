@@ -21,8 +21,8 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       eslint-plugin-no-mistakes:
-        specifier: ^0.109.128
-        version: 0.109.128(eslint@10.15.0)(typescript@7.0.2)
+        specifier: ^0.109.129
+        version: 0.109.129(eslint@10.15.0)(typescript@7.0.2)
       hook-harness:
         specifier: ^0.7.1
         version: 0.7.1
@@ -914,8 +914,8 @@ packages:
     resolution: {integrity: sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==}
     engines: {node: '>=10'}
 
-  eslint-plugin-no-mistakes@0.109.128:
-    resolution: {integrity: sha512-j8jyCbGe+zsdWngJvJScu3WjMnUSrKMnonDzKnbVMS+qT4JZ3kyCR6ZX3PrEuPRprBxHn/xIssk0E5RLGGCVxA==}
+  eslint-plugin-no-mistakes@0.109.129:
+    resolution: {integrity: sha512-HqFIC7ZGr0LOliHgFuLiuyMVMYKVss10DcsVKWuLynab+Bg/oZOrJRIlUpzhB1spI6X2F1IkOcZBHsZCRRw1Qw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@typescript-eslint/parser': '>=8'
@@ -1954,7 +1954,7 @@ snapshots:
 
   escape-string-regexp@4.0.0: {}
 
-  eslint-plugin-no-mistakes@0.109.128(eslint@10.15.0)(typescript@7.0.2):
+  eslint-plugin-no-mistakes@0.109.129(eslint@10.15.0)(typescript@7.0.2):
     dependencies:
       eslint: 10.15.0
       shell-quote: 1.12.0
