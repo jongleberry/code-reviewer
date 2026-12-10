@@ -20,13 +20,17 @@ export function patchTouches(patch: string, start: number, end: number): boolean
 export const COMPARE_FILE_CAP = 300
 
 /**
- * The file's diff from the comment's commit to the head, read like the compare API's patch: its
- * old side is numbered at the comment's commit, where the thread's lines are. (`git log -L` would
- * read the lines at the head, where they may have moved.)
+ * The file's diff from where the head and the comment's commit meet to the head (`oid...head`), the
+ * same comparison as the compare API's patch: a head that only rewound past the comment shows no
+ * change. Its old side is numbered at the comment's commit when the head builds on it, where the
+ * thread's lines are. (`git log -L` would read the lines at the head, where they may have moved.)
+ * A file gone at the head may only have been renamed, which a one-path diff cannot see, so that
+ * answer is left to the API, which follows renames.
  */
 async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentData) {
-  const args = ['-C', clone, 'diff', '--unified=0', c.oid, head, '--', c.path] as string[]
+  const args = ['-C', clone, 'diff', '--unified=0', `${c.oid}...${head}`, '--', c.path] as string[]
   const patch = await io.git(args)
+  if (/^\+\+\+ \/dev\/null$/mu.test(patch)) throw new Error(`${c.path} is gone at the head`)
   // A comment on the file as a whole has no lines: any change to the file counts.
   if (c.endLine === null) return patch.trim() !== ''
   return patchTouches(patch, c.startLine as number, c.endLine)

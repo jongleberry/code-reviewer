@@ -106,8 +106,9 @@ describe('a clone that lacks the commented commit', () => {
         if (held.has((args[4] as string).replace('^{commit}', ''))) return ''
         throw new Error('missing')
       }
-      if (!held.has(args[4] as string) || !held.has(args[5] as string))
+      if (!(args[4] as string).split('...').every((sha) => held.has(sha))) {
         throw new Error('bad object')
+      }
       return TOUCHED
     }
     const found = await collectOutcomes(OPTIONS, seeded(), io({ git }, gh))

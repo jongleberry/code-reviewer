@@ -176,9 +176,22 @@ describe('changed lines, with and without a clone', () => {
     const { found, gh } = await run({ git: async (args) => (calls.push(args), git()) })
     expect(found.rows[0]?.outcome).toBe('fixed')
     expect(calls).toEqual([
-      ['-C', '/clones/widgets', 'diff', '--unified=0', OID, HEAD, '--', 'src/a.ts'],
+      ['-C', '/clones/widgets', 'diff', '--unified=0', `${OID}...${HEAD}`, '--', 'src/a.ts'],
     ])
     expect(gh.calls.some((args) => args[1]?.startsWith('repos/'))).toBe(false)
+  })
+
+  it('leaves a file gone at the head to the API, which sees a rename', async () => {
+    const deleted =
+      'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ /dev/null\n@@ -1,20 +0,0 @@\n'
+    const git = async (args: string[]) => (args[2] === 'cat-file' ? '' : deleted)
+    const gh = fakeGh(
+      { 7: { reviews: [review(100)], threads: [thread({ id: 1, resolved: true })] } },
+      { files: [{ filename: 'src/renamed.ts', status: 'renamed', previous_filename: 'src/a.ts' }] },
+    )
+    const { found } = await run({ git }, gh)
+    expect(found.rows[0]?.outcome).toBe('resolved')
+    expect(gh.calls.filter((args) => args[1]?.includes('/compare/'))).toHaveLength(1)
   })
 
   it('reads the lines where the comment was made, not where they moved to at the head', async () => {
