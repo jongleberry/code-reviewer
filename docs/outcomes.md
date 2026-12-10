@@ -32,8 +32,12 @@ from the review alone (`rejected`, `dismissed`, `open`, or `ignored` once the pu
 
 "A later commit changed the commented lines" is answered from the local clone when one is found
 (`--clones DIR`, else `CODE_REVIEWER_CLONE_ROOT`) with `git log -L` from the commit the comment was
-made on to the pull request head. Without a clone, or when the clone lacks either commit, the compare
-API answers instead. If neither can, the finding is not called `fixed` and stderr says so.
+made on to the pull request head. When the clone lacks either commit (an earlier head a force-push
+replaced, say), they are fetched into it by SHA, once per run, and git is asked again. Without a clone,
+or when the fetch fails (stderr says so), the compare API answers instead; each compare is read once per
+run, however many threads share it. A compare lists at most 300 files: a file missing from one that
+long is not taken as unchanged. If neither can say, the finding is not called `fixed` and stderr says
+so.
 
 A fix often lands elsewhere in the file than the commented lines, and the author replies instead of
 leaving the thread to go outdated. So a resolved or outdated thread is also `fixed` when a reply by

@@ -1,0 +1,110 @@
+import type { OutcomesIo } from './types.mts'
+
+/** Hears a problem worth reporting that did not stop the answer, such as a failed fetch. */
+export type Note = (problem: string) => void
+
+/**
+ * What one `outcomes` run has already asked. Each answer stays the same for the run, and a busy pull
+ * request has dozens of threads on the same few commits.
+ */
+type Memo = {
+  clones: Map<string, Promise<string | undefined>>
+  /** `repo oid...head` to the compare response. */
+  compare: Map<string, Promise<string>>
+  /** `clone sha` to whether the clone has the commit, after one fetch if it lacked it. */
+  present: Map<string, Promise<boolean>>
+}
+const memos = new WeakMap<OutcomesIo, Memo>()
+
+function memoOf(io: OutcomesIo): Memo {
+  const found = memos.get(io)
+  if (found !== undefined) return found
+  const memo: Memo = { clones: new Map(), compare: new Map(), present: new Map() }
+  memos.set(io, memo)
+  return memo
+}
+
+function once<T>(map: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
+  const found = map.get(key)
+  if (found !== undefined) return found
+  const loading = load()
+  map.set(key, loading)
+  return loading
+}
+
+const cloneOf = (io: OutcomesIo, repo: string) =>
+  once(memoOf(io).clones, repo.toLowerCase(), () => io.findClone(repo))
+
+/** The compare of `oid...head`, read from the API at most once per run. */
+export const compareOf = (io: OutcomesIo, repo: string, oid: string, head: string) =>
+  once(memoOf(io).compare, `${repo.toLowerCase()} ${oid}...${head}`, () => {
+    const [owner = '', name = ''] = repo.split('/')
+    return io.run(owner, name)(['api', `repos/${repo}/compare/${oid}...${head}`])
+  })
+
+async function hasCommit(io: OutcomesIo, clone: string, sha: string) {
+  try {
+    await io.git(['-C', clone, 'cat-file', '-e', `${sha}^{commit}`])
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Fetches the commits of `shas` the clone lacks, in one call. Resolves to whether it now has all. */
+async function fetchLacking(io: OutcomesIo, clone: string, shas: string[], note: Note) {
+  const held = await Promise.all(shas.map((sha) => hasCommit(io, clone, sha)))
+  const lacking = shas.filter((_, index) => !held[index])
+  if (lacking.length === 0) return true
+  try {
+    await io.git(['-C', clone, 'fetch', '--quiet', 'origin', ...lacking])
+    return true
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    note(`could not fetch ${lacking.join(', ')} into ${clone}, so the API was asked: ${reason}`)
+    return false
+  }
+}
+
+/**
+ * Whether the clone has every one of `shas`. A pull request's earlier heads leave the clone after a
+ * force-push, and GitHub still serves them by SHA. Each commit is checked and fetched once per run.
+ */
+async function ensureCommits(io: OutcomesIo, clone: string, shas: string[], note: Note) {
+  const { present } = memoOf(io)
+  const key = (sha: string) => `${clone} ${sha}`
+  const unknown = [...new Set(shas)].filter((sha) => !present.has(key(sha)))
+  if (unknown.length > 0) {
+    const fetched = fetchLacking(io, clone, unknown, note)
+    for (const sha of unknown) present.set(key(sha), fetched)
+  }
+  const held = await Promise.all(shas.map((sha) => present.get(key(sha)) as Promise<boolean>))
+  return held.every(Boolean)
+}
+
+/**
+ * Asks the clone with `local`. When that fails, the clone may lack one of `shas`: fetches them once
+ * and asks again. Resolves to undefined when there is no clone or it still cannot say.
+ */
+export async function fromClone<T>(
+  io: OutcomesIo,
+  repo: string,
+  shas: string[],
+  note: Note,
+  local: (clone: string) => Promise<T>,
+): Promise<T | undefined> {
+  const clone = await cloneOf(io, repo)
+  if (clone === undefined) return undefined
+  try {
+    return await local(clone)
+  } catch {
+    // Most often a commit the clone lacks.
+  }
+  if (!(await ensureCommits(io, clone, shas, note))) return undefined
+  try {
+    return await local(clone)
+  } catch {
+    // Not a missing commit (a range git cannot follow, say): the API still knows.
+    return undefined
+  }
+}

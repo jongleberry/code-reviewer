@@ -1,4 +1,5 @@
 import { asRecord, asString } from '../tracker/json.mts'
+import { compareOf, fromClone, type Note } from './clone-reads.mts'
 import type { CommentData, OutcomesIo } from './types.mts'
 
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+/gmu
@@ -12,6 +13,12 @@ export function patchTouches(patch: string, start: number, end: number): boolean
   })
 }
 
+/**
+ * The most files GitHub's compare lists. A path absent from a list this long may be past the cap, so
+ * its absence says nothing.
+ */
+export const COMPARE_FILE_CAP = 300
+
 async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentData) {
   const base = ['-C', clone, 'log', '--format=%H', `${c.oid}..${head}`]
   // A comment on the file as a whole has no lines: any later commit to the file counts.
@@ -21,35 +28,35 @@ async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentDat
 }
 
 async function viaApi(io: OutcomesIo, repo: string, head: string, c: CommentData) {
-  const [owner = '', name = ''] = repo.split('/')
-  const text = await io.run(owner, name)(['api', `repos/${repo}/compare/${c.oid}...${head}`])
+  const text = await compareOf(io, repo, c.oid as string, head)
   const files = asRecord(JSON.parse(text)).files
-  const file = (Array.isArray(files) ? files : []).map(asRecord).find((f) => f.filename === c.path)
-  if (file === undefined) return false
+  const list = (Array.isArray(files) ? files : []).map(asRecord)
+  const file = list.find((f) => f.filename === c.path)
+  if (file === undefined) {
+    if (list.length < COMPARE_FILE_CAP) return false
+    throw new Error(`the compare lists ${list.length} files, GitHub's limit, and not this one`)
+  }
   if (c.endLine === null) return true
   return patchTouches(asString(file.patch) ?? '', c.startLine as number, c.endLine)
 }
 
 /**
  * Whether a commit after the comment's own changed the commented lines: from the local clone when
- * there is one and it has both commits, else from the compare API. Rejects when neither can say.
+ * there is one, fetching the commits it lacks, else from the compare API. Rejects when neither can
+ * say, including when the compare is cut off at GitHub's file limit before the commented file.
  */
 export async function changedSince(
   io: OutcomesIo,
   repo: string,
   head: string,
   c: CommentData,
+  note: Note,
 ): Promise<boolean> {
   if (c.oid === null || c.path === null || head === '') return false
-  const clone = await io.findClone(repo)
-  if (clone !== undefined) {
-    try {
-      return await viaGit(io, clone, head, c)
-    } catch {
-      // The clone lacks one of the commits; the API still knows.
-    }
-  }
-  return viaApi(io, repo, head, c)
+  const local = await fromClone(io, repo, [c.oid, head], note, (clone) =>
+    viaGit(io, clone, head, c),
+  )
+  return local ?? viaApi(io, repo, head, c)
 }
 
 const SHA_RE = /\b[0-9a-f]{7,40}\b/giu
@@ -83,8 +90,7 @@ async function citedViaApi(
 ) {
   const [owner = '', name = ''] = repo.split('/')
   const run = io.run(owner, name)
-  const text = await run(['api', `repos/${repo}/compare/${c.oid}...${head}`])
-  const compared = asRecord(JSON.parse(text))
+  const compared = asRecord(JSON.parse(await compareOf(io, repo, c.oid as string, head)))
   const commits = (Array.isArray(compared.commits) ? compared.commits : [])
     .map((commit) => asString(asRecord(commit).sha) ?? '')
     .filter((sha) => shas.some((cited) => sha.startsWith(cited)))
@@ -108,16 +114,12 @@ export async function citedFixSince(
   head: string,
   c: CommentData,
   bodies: readonly string[],
+  note: Note,
 ): Promise<boolean> {
   const shas = citedShas(bodies)
   if (shas.length === 0 || c.oid === null || c.path === null || head === '') return false
-  const clone = await io.findClone(repo)
-  if (clone !== undefined) {
-    try {
-      return await citedViaGit(io, clone, head, c, shas)
-    } catch {
-      // The clone lacks one of the commits; the API still knows.
-    }
-  }
-  return citedViaApi(io, repo, head, c, shas)
+  const local = await fromClone(io, repo, [c.oid, head], note, (clone) =>
+    citedViaGit(io, clone, head, c, shas),
+  )
+  return local ?? citedViaApi(io, repo, head, c, shas)
 }
