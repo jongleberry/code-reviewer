@@ -2,6 +2,24 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-10 (cases and fixtures changed, run): stricter grading for the four target pairs
+
+Commit `e3bd61f`, Claude Sonnet, `bench-focus --mode full`, 3 attempts; `bench-selection --attempts 3`. These are fixes
+from the final review of #423. They make the rows of the two entries below non-comparable for these four cases.
+
+- **What changed:**
+  - The access pair now shares one title and description, which states the guarantee ("a trial must never widen who can
+    read what") but not how it is enforced. The clean case's description had said a deny rule cannot go on trial.
+  - Every access loader rejects a duplicate rule name. Without that, the clean head's guard could validate one rule and
+    drop another of the same name.
+  - Each point sets a `basisPattern`. Each case lists the other check in `unwantedTargets`.
+- **Focus:** each case 3 of 3. The access pair was re-run on the changed fixtures. The gate pair's saved attempts from
+  `4412d5b` (fixtures unchanged since) were re-scored under the new patterns and re-recorded. Every basis was read.
+  Access re-run: $0.81.
+- **Selection:** the expected target in 12 of 12 attempts, and the unwanted one in none. $0.96.
+- **Control:** not re-run. The one-attempt correctness control in the first entry below is a pilot on the earlier fixtures.
+  It suggests these are ceiling cases but does not establish it, and the README no longer calls them ceiling cases.
+
 ## 2026-12-10 (fixture fix, run): the complexity fixtures' glob helper matches nested paths
 
 Commit `4412d5b`. Greptile found on #423 that `toRegExp` in all four copies of `scripts/check-complexity.mjs` rewrote the

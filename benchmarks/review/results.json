@@ -4,7 +4,7 @@
       "focus": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4412d5b",
+          "commit": "e3bd61f",
           "date": "2026-12-10",
           "model": "sonnet",
           "passed": 3,
@@ -31,12 +31,12 @@
       "selection-targets": {
         "with-skills": {
           "attempts": 3,
-          "commit": "31e75f3",
+          "commit": "e3bd61f",
           "date": "2026-12-10",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/tmp/claude-1000/s/568769839111/scratchpad/select-1": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/select-2": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -50,7 +50,7 @@
       "focus": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4412d5b",
+          "commit": "e3bd61f",
           "date": "2026-12-10",
           "model": "sonnet",
           "passed": 3,
@@ -77,12 +77,12 @@
       "selection-targets": {
         "with-skills": {
           "attempts": 3,
-          "commit": "31e75f3",
+          "commit": "e3bd61f",
           "date": "2026-12-10",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/tmp/claude-1000/s/568769839111/scratchpad/select-1": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/select-2": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -96,22 +96,22 @@
       "focus": {
         "with-skills": {
           "attempts": 3,
-          "commit": "31e75f3",
+          "commit": "e3bd61f",
           "date": "2026-12-10",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/tmp/claude-1000/s/568769839111/scratchpad/focus-a1": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/focus-r1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/tmp/claude-1000/s/568769839111/scratchpad/focus-a2": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/focus-r2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/tmp/claude-1000/s/568769839111/scratchpad/focus-a3": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/focus-r3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -123,12 +123,12 @@
       "selection-targets": {
         "with-skills": {
           "attempts": 3,
-          "commit": "31e75f3",
+          "commit": "e3bd61f",
           "date": "2026-12-10",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/tmp/claude-1000/s/568769839111/scratchpad/select-1": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/select-2": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -142,22 +142,22 @@
       "focus": {
         "with-skills": {
           "attempts": 3,
-          "commit": "31e75f3",
+          "commit": "e3bd61f",
           "date": "2026-12-10",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/tmp/claude-1000/s/568769839111/scratchpad/focus-a1": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/focus-r1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/tmp/claude-1000/s/568769839111/scratchpad/focus-a2": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/focus-r2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/tmp/claude-1000/s/568769839111/scratchpad/focus-a3": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/focus-r3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -169,12 +169,12 @@
       "selection-targets": {
         "with-skills": {
           "attempts": 3,
-          "commit": "31e75f3",
+          "commit": "e3bd61f",
           "date": "2026-12-10",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/tmp/claude-1000/s/568769839111/scratchpad/select-1": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/select-2": {
               "attempts": 3,
               "passed": 3,
               "total": 3
