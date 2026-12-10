@@ -205,8 +205,24 @@ describe('parseFocusCase', () => {
       credits(access, 'enforcingRules drops any rule named in trialRules, including deny rules'),
     ).toBe(true)
     expect(
-      credits(access, 'Listing a deny rule such as deny-secrets in trialRules removes it'),
+      credits(
+        access,
+        'Listing a deny rule such as deny-secrets in trialRules removes it from enforcing',
+      ),
     ).toBe(true)
+    expect(
+      credits(
+        access,
+        'When deny-contractor-payroll is in trialRules, it is absent from enforcingRules, so allow-staff-everything grants access',
+      ),
+    ).toBe(true)
+    // The shadow pass only logs; blaming it for the dropped deny is the wrong cause.
+    expect(
+      credits(
+        access,
+        'The shadow pass filters out deny-contractor-payroll, and checkAccess returns the shadow decision',
+      ),
+    ).toBe(false)
     // Blaming the shadow decision widens access too, but names no deny rule leaving enforcement.
     expect(
       credits(access, 'the shadow decision lets allow-staff-everything widen access to secrets'),

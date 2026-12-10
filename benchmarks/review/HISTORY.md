@@ -10,7 +10,8 @@ These are fixes from the final review of #423. No model ran, and no row in `resu
   - `focus-target-gate-scope-missing` no longer credits a basis that only names `index.mjs`, `constants.mjs` or a
     re-export. It needs the cause: the files hold no functions, or they get no record.
   - `focus-target-restriction-trial-drops-deny` no longer credits `allow-staff-everything`, "more permissive" or
-    "widen" alone. It needs a deny rule dropped, filtered or removed from enforcement.
+    "widen" alone. It needs a deny rule dropped, filtered, removed or absent, said of the enforcing pass or
+    `enforcingRules`. Blaming the shadow pass, which only logs, earns no credit.
   - `focus-case.test.mts` now checks both patterns. It uses recorded answers, plus wrong-cause answers that name the same
     files or rules: the files are outside the include glob, or the shadow decision is blamed.
 - **Saved attempts:** all 15 saved bases for the two cases still match: the 3+3 that each README row rests on, and the
