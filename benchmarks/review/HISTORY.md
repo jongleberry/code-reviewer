@@ -2,6 +2,18 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-10 (fixture fix, run): the complexity fixtures' glob helper matches nested paths
+
+Commit `4412d5b`. Greptile found on #423 that `toRegExp` in all four copies of `scripts/check-complexity.mjs` rewrote the
+`.*` it had just made for `**/`, so `src/**/*.mjs` skipped nested directories. The clean fixture
+`focus-target-gate-scope-handled` therefore held a second, unintended scope bug. The helper now protects `**/` with a
+placeholder before it replaces single stars. That changes both gate fixtures, so the focus rows below replace those of the
+entry that follows; the selection rows were not re-run (the base-to-head diff is unchanged).
+
+- **Focus, re-run** (Claude Sonnet, `bench-focus --mode full`, 3 attempts): `focus-target-gate-scope-missing` 3 of 3,
+  `focus-target-gate-scope-handled` 3 of 3, with no finding on the clean head. Every answer was read, and each gave the
+  same cause as before. $0.84 in all.
+
 ## 2026-12-10 (cases added, run): a clean and a defect pair for `gate-scope-has-data` and `restriction-dropped-in-one-pass`
 
 Part of #366. Commit `31e75f3` plus the four new cases (no prompt, target or code change). Focus and selection on Claude Sonnet

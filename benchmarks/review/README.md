@@ -580,7 +580,7 @@ Three more mined cases declare a target focus entry (2026-12-05, one attempt eac
 | `focus-target-restriction-trial-drops-deny` | `restriction-dropped-in-one-pass` | 3 of 3 | 3 of 3    |
 | `focus-target-restriction-trial-allow-only` | `restriction-dropped-in-one-pass` | 3 of 3 | 3 of 3    |
 
-Every answer named the right cause, and the clean heads raised no finding. Both defect heads are **ceiling cases** for the checks: the correctness pillar, which never sees a target, found each defect in a one-attempt control (1 of 1 each). So these rows show that the checks fire on a new head and stay quiet on a clean one, not that they add recall over the pillar on a fixture this small. `matcher-input-can-occur` now lives in `ratchet-code` and has no pair here. See the 2026-12-10 `HISTORY.md` entry.
+Every answer named the right cause, and the clean heads raised no finding. Both defect heads are **ceiling cases** for the checks: the correctness pillar, which never sees a target, found each defect in a one-attempt control (1 of 1 each). So these rows show that the checks fire on a new head and stay quiet on a clean one, not that they add recall over the pillar on a fixture this small. `matcher-input-can-occur` now lives in `ratchet-code` and has no pair here. See the 2026-12-10 `HISTORY.md` entries: the two gate-scope focus rows are from the re-run after the fixtures' glob fix.
 
 Mined case `vouchington-6282` in `cases.json` also declares a target focus entry
 (`target: "unneeded-concurrency-guard"`, expected `does_not_hold`); piloted only (2 of 3). `no-mistakes-3963` and
