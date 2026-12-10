@@ -176,7 +176,17 @@ describe('changed lines, with and without a clone', () => {
     const { found, gh } = await run({ git: async (args) => (calls.push(args), git()) })
     expect(found.rows[0]?.outcome).toBe('fixed')
     expect(calls).toEqual([
-      ['-C', '/clones/widgets', 'diff', '--unified=0', `${OID}...${HEAD}`, '--', 'src/a.ts'],
+      [
+        '-C',
+        '/clones/widgets',
+        'diff',
+        '--no-color',
+        '--no-ext-diff',
+        '--unified=0',
+        `${OID}...${HEAD}`,
+        '--',
+        'src/a.ts',
+      ],
     ])
     expect(gh.calls.some((args) => args[1]?.startsWith('repos/'))).toBe(false)
   })

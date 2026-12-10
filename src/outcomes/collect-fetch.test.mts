@@ -106,7 +106,8 @@ describe('a clone that lacks the commented commit', () => {
         if (held.has((args[4] as string).replace('^{commit}', ''))) return ''
         throw new Error('missing')
       }
-      if (!(args[4] as string).split('...').every((sha) => held.has(sha))) {
+      const range = args.find((arg) => arg.includes('...')) as string
+      if (!range.split('...').every((sha) => held.has(sha))) {
         throw new Error('bad object')
       }
       return TOUCHED

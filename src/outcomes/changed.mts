@@ -28,7 +28,17 @@ export const COMPARE_FILE_CAP = 300
  * answer is left to the API, which follows renames.
  */
 async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentData) {
-  const args = ['-C', clone, 'diff', '--unified=0', `${c.oid}...${head}`, '--', c.path] as string[]
+  const args = [
+    '-C',
+    clone,
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    '--unified=0',
+    `${c.oid}...${head}`,
+    '--',
+    c.path,
+  ] as string[]
   const patch = await io.git(args)
   if (/^\+\+\+ \/dev\/null$/mu.test(patch)) throw new Error(`${c.path} is gone at the head`)
   // A comment on the file as a whole has no lines: any change to the file counts.
