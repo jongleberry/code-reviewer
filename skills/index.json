@@ -1,0 +1,52 @@
+{
+  "skills": [
+    {
+      "name": "choose-model",
+      "files": [
+        "SKILL.md"
+      ],
+      "version": "93a7d954b75d6ca4"
+    },
+    {
+      "name": "improvement-issues",
+      "files": [
+        "SKILL.md"
+      ],
+      "version": "303d1fa33d7db366"
+    },
+    {
+      "name": "review",
+      "files": [
+        "SKILL.md",
+        "references/dispatch.md",
+        "references/evidence.md",
+        "references/follow-up.md",
+        "references/pillars/_contract.md",
+        "references/pillars/blast-radius.md",
+        "references/pillars/congruence.md",
+        "references/pillars/correctness.md",
+        "references/pillars/coverage.md",
+        "references/pillars/design.md",
+        "references/pillars/guard.md",
+        "references/pillars/history.md",
+        "references/pillars/rules.md",
+        "references/pillars/security.md",
+        "references/targets/gate-scope-has-data.md",
+        "references/targets/peers-stand-down.md",
+        "references/targets/restriction-dropped-in-one-pass.md",
+        "references/targets/sibling-keeps-old-shape.md",
+        "references/targets/unneeded-concurrency-guard.md",
+        "references/verifier.md",
+        "references/web-references.md"
+      ],
+      "version": "a7a066cb20d885b4"
+    },
+    {
+      "name": "review-loop",
+      "files": [
+        "SKILL.md"
+      ],
+      "version": "0368cef3f3728468"
+    }
+  ]
+}

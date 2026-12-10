@@ -38,6 +38,10 @@ jobs:
         run: |
           pnpm run vendor
           git diff --exit-code vendor/
+      # OpenCode loads skills/ from raw GitHub URLs through this index; a stale one fails here.
+      - uses: jongleberry/ratchet-stack/.github/actions/skills-index@094fb31dbaefc1ee31b77a5b9f1d55e538cdc85f # main
+        with:
+          dirs: skills
       - run: pnpm run lint
       # actionlint is a pinned release binary, not an npm package: the npm wrapper pulls in adm-zip,
       # which has open advisories and no fixed release. ubuntu-latest has shellcheck preinstalled,
