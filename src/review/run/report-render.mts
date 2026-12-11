@@ -83,6 +83,16 @@ function renderAnswers(answers: readonly Answer[], warnings: readonly string[]):
   ]
 }
 
+/** One line on the learnings read: what was kept of what was offered, and why a read failed. */
+function renderLearnings(learnings: ReportData['learnings']): string[] {
+  if (learnings === undefined) return []
+  const kept = learnings.kept.map((entry) => `${entry.title} (${entry.why || 'no reason given'})`)
+  const error = learnings.error === undefined ? '' : ` Read error: ${learnings.error}.`
+  return [
+    `Learnings: ${learnings.kept.length} of ${learnings.offered} kept${kept.length === 0 ? '' : `: ${kept.join('; ')}`}.${error}`,
+  ]
+}
+
 /** The report section for one pull request; a pure function of `report.json`. */
 export function renderReport(data: ReportData): string {
   const cost = costBreakdown(data)
@@ -156,6 +166,7 @@ export function renderReport(data: ReportData): string {
       : [
           `Earlier evidence offered to the verifier as still holding: ${data.earlierEvidence.map((item) => `${item.source} (${item.status} at ${item.commit.slice(0, 12)})`).join(', ')}.`,
         ]),
+    ...renderLearnings(data.learnings),
     ...data.pillars.map(pillar),
     '### Skipped pillars',
     data.skipped.length === 0
@@ -164,7 +175,7 @@ export function renderReport(data: ReportData): string {
     ...renderRan(data.ran ?? []),
     ...renderReplies(data.replies),
     '### Cost',
-    `Total: ${money(cost.total)} (skill selection ${money(cost.selection)}, pillars ${money(cost.pillars)}, verifier ${money(cost.verifier)}${data.verifier === null ? '' : `, ${data.verifier.model}`}${data.evidence === undefined ? '' : `, evidence ${money(cost.evidence)}`}${data.followUps === undefined || data.followUps.rounds === 0 ? '' : `, follow-ups ${money(cost.followUps)}`})`,
+    `Total: ${money(cost.total)} (skill selection ${money(cost.selection)}, pillars ${money(cost.pillars)}, verifier ${money(cost.verifier)}${data.verifier === null ? '' : `, ${data.verifier.model}`}${data.evidence === undefined ? '' : `, evidence ${money(cost.evidence)}`}${data.followUps === undefined || data.followUps.rounds === 0 ? '' : `, follow-ups ${money(cost.followUps)}`}${data.learnings === undefined ? '' : `, learnings ${money(cost.learnings)}`})`,
     '### Tokens by model',
     'Input counts fresh, cache read and cache creation tokens. Failed attempts are included.',
     renderModelTable(data.usageByModel, 'Step'),

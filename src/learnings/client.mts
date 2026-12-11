@@ -27,7 +27,7 @@ export type LearningsClient = {
 /** The service takes at most 500 paths in one search. */
 export const MAX_SEARCH_PATHS = 500
 /** Pages of 50 read per search; the read step's model filters what comes back. */
-export const MAX_SEARCH_PAGES = 4
+export const MAX_SEARCH_PAGES = 2
 const PAGE_SIZE = 50
 const TIMEOUT_MS = 20_000
 
@@ -87,6 +87,8 @@ function createLearningsClient(
         paths: [...new Set(paths.map(rooted))].slice(0, MAX_SEARCH_PATHS),
         branches: [null],
         limit: PAGE_SIZE,
+        // A search returns candidates the model may discard; only a read by id counts as a use.
+        countUsage: false,
       }
       const found: LearningSummary[] = []
       let cursor: string | null = null

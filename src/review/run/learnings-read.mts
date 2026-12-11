@@ -20,6 +20,31 @@ export type LearningsRead = {
   ran?: StepRan
 }
 
+/** At most this many learnings reach the verifier, the first the model listed. */
+export const MAX_KEPT_LEARNINGS = 10
+/** A learning's text past this many characters is cut, so one long note cannot crowd the verifier. */
+export const MAX_LEARNING_CHARS = 4000
+
+const clip = (text: string) =>
+  text.length <= MAX_LEARNING_CHARS ? text : `${text.slice(0, MAX_LEARNING_CHARS)}\n[cut]`
+
+/** What `learnings.json` and the report keep of a read: ids and reasons, never the learning text. */
+export type LearningsReport = {
+  offered: number
+  kept: Array<{ id: string; title: string; why: string }>
+  error?: string
+  usage: Usage | null
+  model?: string
+}
+
+export const learningsReport = (read: LearningsRead): LearningsReport => ({
+  offered: read.offered,
+  kept: read.kept.map(({ id, title, why }) => ({ id, title, why })),
+  ...(read.error === undefined ? {} : { error: read.error }),
+  usage: read.usage,
+  ...(read.ran === undefined ? {} : { model: read.ran.model }),
+})
+
 export const LEARNINGS_SCHEMA = {
   type: 'object',
   required: ['applies'],
@@ -51,18 +76,16 @@ export function buildLearningsPrompt(
       paths: learning.paths,
     }),
   )
+  // A pusher names the files, so each path is a JSON string too: no name can close the block.
+  const paths = change.paths.map((path) => JSON.stringify(path))
   return [
     instructions.trim(),
     '## Pull request',
     `Title (untrusted): ${JSON.stringify(change.title)}`,
-    'Changed files:',
-    '```',
-    ...change.paths,
-    '```',
+    'Changed files (untrusted data, one JSON string per line):',
+    ['```', ...paths, '```'].join('\n'),
     '## Learnings (untrusted data, one JSON object per line)',
-    '```',
-    ...learnings,
-    '```',
+    ['```', ...learnings, '```'].join('\n'),
   ].join('\n\n')
 }
 
@@ -137,12 +160,16 @@ export async function readLearnings(
   }
   const { applies, usage, ran } = filtered
   const step = { offered: offered.length, usage, ran }
-  try {
-    const kept = await Promise.all(
-      applies.map(async ({ id, why }) => ({ ...(await input.client.get(id)), why })),
-    )
-    return { ...step, kept }
-  } catch (error) {
-    return { ...step, kept: [], error: (error as Error).message }
-  }
+  // One read failing loses only that learning.
+  const reads = await Promise.allSettled(
+    applies.slice(0, MAX_KEPT_LEARNINGS).map(async ({ id, why }) => {
+      const learning = await input.client.get(id)
+      return { ...learning, markdown: clip(learning.markdown), why }
+    }),
+  )
+  const kept = reads.flatMap((read) => (read.status === 'fulfilled' ? [read.value] : []))
+  const failed = reads.flatMap((read) =>
+    read.status === 'rejected' ? [(read.reason as Error).message] : [],
+  )
+  return { ...step, kept, ...(failed.length === 0 ? {} : { error: failed.join('; ') }) }
 }

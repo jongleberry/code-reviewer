@@ -58,6 +58,7 @@ describe('the learnings client', () => {
       paths: ['/src/a.ts'],
       branches: [null],
       limit: 50,
+      countUsage: false,
     })
     expect(JSON.parse(fetchJson.mock.calls[1]?.[1].body as string).cursor).toBe('c1')
   })

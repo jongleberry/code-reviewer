@@ -4,7 +4,10 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { AppAuthError, AppNotInstalledError } from '../gh-cli/index.mts'
 import { Precondition, checkPreconditions } from './preflight.mts'
 
-function depsWith(checkInstallation: ReviewDeps['checkInstallation']) {
+function depsWith(
+  checkInstallation: ReviewDeps['checkInstallation'],
+  learnings: ReviewDeps['learnings'] = () => undefined,
+) {
   const targetConfig = vi.fn(async () => ({ config: undefined, problems: [] }))
   const check = vi.fn(checkInstallation)
   const deps = {
@@ -13,6 +16,7 @@ function depsWith(checkInstallation: ReviewDeps['checkInstallation']) {
     configs: () => ({ byOwner: new Map(), byRepo: new Map(), problems: [] }),
     pluginInfo: async () => ({ enabled: [], installs: [] }),
     authIdentity: async () => ({}),
+    learnings,
   } as unknown as ReviewDeps
   return { deps, targetConfig, check }
 }
@@ -43,5 +47,17 @@ describe('checkPreconditions with the GitHub App', () => {
     const error = await checkPreconditions(deps, 'acme/widgets').catch((caught: unknown) => caught)
     expect(error).toBeInstanceOf(AppAuthError)
     expect(error).not.toBeInstanceOf(Precondition)
+  })
+
+  it('fails as a precondition, before any claim, when a configured learnings service has no token', async () => {
+    const { deps } = depsWith(
+      async () => undefined,
+      () => {
+        throw new Error('learnings: AGENT_LEARNINGS_TOKEN is not set')
+      },
+    )
+    const error = await checkPreconditions(deps, 'acme/widgets').catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(Precondition)
+    expect((error as Precondition).message).toContain('AGENT_LEARNINGS_TOKEN is not set')
   })
 })

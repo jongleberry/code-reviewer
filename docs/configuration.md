@@ -269,14 +269,16 @@ and its layer, never the token.
 
 Beside the pillars, the review sends the service the repository name and the changed paths, never
 the diff or the title, and reads the learnings of the default branch saved for those paths and
-their folders. One call on the `learnings` step of [`models`](#models) (default `small`), with no
-tools, keeps the ones that apply, and only those are read in full, so the service counts a use only
-for a learning a review read. The verifier gets them as data with the rest of the context. A
-learning may lead it to drop a finding, but a `blocking` finding it drops or lowers citing a
+their folders: up to 100, searched with `countUsage: false`. One call on the `learnings` step of
+[`models`](#models) (default `small`, until a benchmark compares it with `medium`), with no tools,
+keeps the ones that apply. Only those, at most 10, are read in full, each cut at 4000 characters, so
+the service counts a use only for a learning a review read. The verifier gets them as data with the
+rest of the context, and names in `learningUses` each learning that moved its decision on an input
+finding. A learning may lead it to drop a finding, but a `blocking` finding it drops or lowers for a
 learning stays at `blocking` and raises a `learning-dispute` flag with action `notify`, so a person
-settles it. `learnings.json` in the run directory records what was offered, kept and why, and any
-failure; a failed read leaves the review without learnings and never stops it. The step's cost
-counts toward `limits.maxCostUsd`.
+settles it. `learnings.json` in the run directory and the report record what was offered, kept and
+why, and any failure; a failed read leaves the review without learnings and never stops it. The
+step's cost is in the report's cost and counts toward `limits.maxCostUsd`.
 
 ## `trustRepoConfig`
 

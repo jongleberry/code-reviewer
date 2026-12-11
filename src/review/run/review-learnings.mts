@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 
 import type { StepModels } from '../models.mts'
-import { readLearnings, type LearningsRead } from './learnings-read.mts'
+import { learningsReport, readLearnings, type LearningsRead } from './learnings-read.mts'
 import { read, writeJson, type ReviewSteps } from './review-support.mts'
 
 /** The changed paths of `base...head`, from the checkout. */
@@ -56,12 +56,10 @@ export async function startLearnings(
       return { offered: 0, kept: [], error: (error as Error).message, usage: null }
     }
   })()
-  writeJson(join(input.out, 'learnings.json'), {
-    offered: found.offered,
-    kept: found.kept.map(({ id, title, why }) => ({ id, title, why })),
-    ...(found.error === undefined ? {} : { error: found.error }),
-    usage: found.usage,
-    ...(found.ran === undefined ? {} : { model: found.ran.model }),
-  })
+  try {
+    writeJson(join(input.out, 'learnings.json'), learningsReport(found))
+  } catch {
+    // The report carries the same record; a run directory that cannot be written fails later.
+  }
   return found
 }

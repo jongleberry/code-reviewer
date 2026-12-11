@@ -26,6 +26,9 @@ export function byStep(input: ReportInput) {
     ...(input.followUps === undefined || input.followUps.usage === null
       ? []
       : [{ name: 'follow-ups', models: summarizeModels([input.followUps.usage]) }]),
+    ...(input.learnings?.usage == null
+      ? []
+      : [{ name: 'learnings', models: summarizeModels([input.learnings.usage]) }]),
     ...(input.evidence === undefined
       ? []
       : [{ name: 'evidence', models: summarizeModels(present(evidenceUsages(input.evidence))) }]),

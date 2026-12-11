@@ -6,9 +6,10 @@ Newest first. Every measured run and every change to what is measured gets an en
 
 No run. A machine that sets `learnings` gets a new `learnings` step (prompt
 `skills/review/references/learnings.md`, `small` tier, no tools) that keeps the saved learnings
-that apply to the change, and a `## Learnings` block in the verifier prompt that lists them. With
-`learnings` unset, the default, the step does not run and the verifier prompt and schema are byte
-for byte what they were: every existing row stays comparable. The flag schema the verifier sees is
+that apply to the change, a `## Learnings` block in the verifier prompt that lists them, and a
+`learningUses` field in the verifier schema. With `learnings` unset, the default, the step does
+not run and the verifier prompt and schema are byte for byte what they were: every existing row
+stays comparable. The flag schema the verifier sees is
 unchanged; `learning-dispute` is a kind only code raises. No case covers the read step yet: its
 benchmark (a fixture store with expected and excluded learning ids, graded by code) comes next, and
 rows measured on a machine with `learnings` set are not comparable with earlier ones.

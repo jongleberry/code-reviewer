@@ -53,6 +53,7 @@ async function run(learnings: LearningsClient | undefined) {
   const out = mkdtempSync(join(tmpdir(), 'review-learnings-'))
   dirs.push(out)
   const verifier: string[] = []
+  const schemas: string[] = []
   const exec: Exec = async (command, args) => {
     if (command === 'git') return 'a.ts\0'
     const prompt = args[1] as string
@@ -61,11 +62,13 @@ async function run(learnings: LearningsClient | undefined) {
     if (args[args.indexOf('--tools') + 1] === '') return result({ skills: [] })
     if (prompt.includes('VERIFIER prompt text')) {
       verifier.push(prompt)
+      schemas.push(args[args.indexOf('--json-schema') + 1] as string)
       return result({
         summary: 's',
         pullRequestSummary: 'p',
         findings: [],
-        dropped: [{ index: 0, reason: 'learning:L1 says the cache is rebuilt on start.' }],
+        dropped: [{ index: 0, reason: 'The cache is rebuilt on start.' }],
+        learningUses: [{ id: 'L1', inputs: [0] }],
       })
     }
     return result({ findings: [BLOCKING] })
@@ -91,13 +94,26 @@ async function run(learnings: LearningsClient | undefined) {
   await runReview(steps, { repo: 'acme/widgets', pr: 4, out, tree: '/tree', jobs: 1 })
   return {
     prompt: verifier[0] as string,
+    schema: schemas[0] as string,
     review: JSON.parse(readFileSync(join(out, 'review.json'), 'utf8')),
+    report: JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')),
+    rendered: readFileSync(join(out, 'report.md'), 'utf8'),
   }
 }
 
 describe('runReview with a learnings service', () => {
   it('gives the verifier the kept learning, and keeps a blocking finding it dropped for it', async () => {
-    const { prompt, review } = await run(SERVICE)
+    const { prompt, schema, review, report, rendered } = await run(SERVICE)
+    expect(schema).toContain('learningUses')
+    expect(report.learnings).toEqual({
+      offered: 1,
+      kept: [{ id: 'L1', title: 'Cache', why: 'a.ts reads the cache' }],
+      usage: expect.anything(),
+      model: 'haiku',
+    })
+    expect(report.usageByModel.map((step: { name: string }) => step.name)).toContain('learnings')
+    expect(rendered).toContain('Learnings: 1 of 1 kept: Cache (a.ts reads the cache).')
+    expect(rendered).toContain(', learnings $')
     expect(prompt).toContain('## Learnings')
     expect(prompt).toContain('The cache is rebuilt on start.')
     expect(review.findings).toEqual([expect.objectContaining({ title: 'Cache never rebuilt' })])
@@ -107,7 +123,10 @@ describe('runReview with a learnings service', () => {
   })
 
   it('sends no learnings block and keeps the verifier decision without a service', async () => {
-    const { prompt, review } = await run(undefined)
+    const { prompt, schema, review, report, rendered } = await run(undefined)
+    expect(schema).not.toContain('learningUses')
+    expect(report).not.toHaveProperty('learnings')
+    expect(rendered).not.toContain('Learnings:')
     expect(prompt).not.toContain('## Learnings')
     expect(review.findings).toEqual([])
     expect(review).not.toHaveProperty('flags')

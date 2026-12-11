@@ -47,9 +47,8 @@ async function review(
   const { out, tree } = options
   const prepared = await steps.prepare()
   const { plan, headSha } = prepared
-  const title = titleOf(out)
+  const [title, { mode }] = [titleOf(out), plan]
   const base = { repo: options.repo, pr: options.pr, title, headSha, effort: plan.effort }
-  const { mode } = plan
   if (mode === 'skip') return skipReview(steps, plan, { ...base, mode }, out, closed, options.focus)
   if (mode === 'approve') return approveReview(steps, plan, { ...base, mode }, out, options.focus)
   const { settings, skills, installs } = await loadRulePlugins(steps)
@@ -73,7 +72,7 @@ async function review(
       : { pluginTargets: declared.targets, ignoredTargets: declared.ignored }),
   }
   const skillChoice = await chooseSkills(steps, picked)
-  const learnings = startLearnings(steps, { ...picked, ...base, baseSha: prepared.baseSha })
+  const learningsRead = startLearnings(steps, { ...picked, ...base, baseSha: prepared.baseSha })
   const context = await buildReviewContext({ steps, options, prepared, installs, skillChoice })
   const run = runDir(out, plan.sinceSha, steps.rulePlugins, plan.sinceRewritten === true)
   const analysis = steps.analysis && (await buildAnalysis(await steps.analysis()))
@@ -109,8 +108,7 @@ async function review(
     contextFile: context.file,
   })
   const [{ focus, droppedTargets }, { judged, extraPillars }] = [ranPillars, covered]
-  const pillarSkips = [...plan.skipped, ...failedSkips(judged), ...covered.skipped]
-  const { findings, output, skipped, evidence, verified, followUps } = await judgeReview(steps, {
+  const judgedReview = await judgeReview(steps, {
     ...harness,
     out,
     title,
@@ -119,15 +117,16 @@ async function review(
     run,
     judged,
     extraPillars,
-    skipped: pillarSkips,
+    skipped: [...plan.skipped, ...failedSkips(judged), ...covered.skipped],
     focus,
     context,
     analysis,
     web,
     selectedSkills: skillChoice.selected,
     installs,
-    learnings: (await learnings)?.kept,
+    learnings: learningsRead,
   })
+  const { findings, output, skipped, evidence, verified, followUps, learnings } = judgedReview
   const dependencies = reviewDependencies(run, output.dependencies)
   const reviewFocus = keptFocus(focus?.answers, verified, findings, output.dropped, focus?.calls)
   const input = buildReviewInput({
@@ -161,6 +160,7 @@ async function review(
     evidence,
     coverage: covered.coverage,
     followUps,
+    learnings,
     stack: run.stack,
     push: run.push,
     carried: run.carried,
