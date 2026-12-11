@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import type { SanitizedReview } from '../review-payload/index.mts'
 import { ReviewError, type ReviewInput } from './finding.mts'
 import { HeadMovedError } from './head-moved.mts'
 import { ReviewRejectedError, type ListedReview } from './github.mts'
@@ -10,6 +11,8 @@ import { reviewStatus, settle } from './status.mts'
 import { reviewMarker, type Verdict } from './render.mts'
 
 const OTHER = 'd'.repeat(40)
+
+type ReviewIoPost = (review: SanitizedReview) => Promise<string>
 
 const asReviews = (bodies: string[], author: string | null = 'bot'): ListedReview[] =>
   bodies.map((body, at) => ({ id: at + 1, url: `https://example.test/r/${at + 1}`, body, author }))
@@ -61,6 +64,24 @@ describe('postFinalReview', () => {
       reviewIds: first.reviewIds,
       urls: first.urls,
     })
+  })
+
+  it("names no landed review when a recovery confirmed another draft's continuation", async () => {
+    const io = fakeIo()
+    const post = io.postReview.getMockImplementation() as ReviewIoPost
+    io.postReview.mockImplementation(async (review) => {
+      if (io.postReview.mock.calls.length === 1) return post(review)
+      // Another post of the head lands its continuation; this one's own times out and never lands.
+      await post({ ...review, body: review.body.replace('review-id-0001', 'review-id-0002') })
+      throw new Error('HTTP 502: Bad Gateway')
+    })
+    const wide = { ...input('low'), findings: input('low').findings.concat(input('low').findings) }
+    const outcome = await postFinalReview(io, wide, SHA, {
+      limits: { maxComments: 1, maxBodyChars: 100_000 },
+    })
+    expect(outcome.confirmed).toBe(true)
+    expect(outcome.reviewIds).toEqual([100, 101])
+    expect(outcome.landedReviewId).toBeUndefined()
   })
 
   it('posts a new review of the same head, as a forced re-review makes', async () => {

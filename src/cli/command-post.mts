@@ -165,8 +165,9 @@ export async function postCommand(
 /**
  * The `code-reviewer post` a person runs: `postCommand`, then a record of the release of the rules
  * the run was held for. The automatic post of `run` calls `postCommand` and never releases. A dry
- * run and a review already posted release nothing, and a failure to write the record is reported
- * beside the post and never fails it.
+ * run releases nothing. A rerun that finds the held review already posted records the release an
+ * earlier run could not (its read-back failed); a repeated line is harmless, as the newest wins. A
+ * failure to write the record is reported beside the post and never fails it.
  */
 export async function postAndRelease(
   values: PostCommandValues,
@@ -175,8 +176,8 @@ export async function postAndRelease(
 ): Promise<Record<string, unknown>> {
   // Read before the post: a forced rerun of the head can replace `held.json` while it is in flight.
   const held = values.input === undefined ? undefined : readHeld(deps.tracker(), values.input)
-  const { outcome, printed, reviewId } = await postCommand(values, pull, deps)
-  if (values['dry-run'] === true || outcome.alreadyPosted === true) return printed
+  const { printed, reviewId } = await postCommand(values, pull, deps)
+  if (values['dry-run'] === true) return printed
   try {
     recordRelease(deps.tracker(), {
       ...pull,

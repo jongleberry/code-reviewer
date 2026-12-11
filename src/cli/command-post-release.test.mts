@@ -103,6 +103,29 @@ describe('a person posting a held run', () => {
     expect(files.has('/state/released.jsonl')).toBe(false)
   })
 
+  it('records the release on a rerun when the first post could not read its review back', async () => {
+    const { files, deps } = setup(HELD)
+    const io = fakeIo()
+    const list = io.listReviews.bind(io)
+    const post = io.postReview.bind(io)
+    let failNext = false
+    io.listReviews = async () => {
+      if (!failNext) return list()
+      failNext = false
+      throw new Error('HTTP 502: Bad Gateway')
+    }
+    io.postReview = async (review) => {
+      failNext = true
+      return post(review)
+    }
+    deps.createIo = () => io
+    await postAndRelease(values, PULL, deps)
+    expect(files.has('/state/released.jsonl')).toBe(false)
+    const again = await postAndRelease(values, PULL, deps)
+    expect(again).toMatchObject({ outcome: 'noop', reason: 'review already posted' })
+    expect(files.get('/state/released.jsonl')).toContain('"rules":["cut-short"]')
+  })
+
   it('uses the review id of the file that was posted, not of a later read of it', async () => {
     const { files, deps } = setup(HELD)
     let reads = 0

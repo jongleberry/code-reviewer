@@ -15,6 +15,7 @@ import type { ReviewIo, StandingState } from './github.mts'
 import { findingPlacements, type Placement } from './placements.mts'
 import { postedParts } from './posted-parts.mts'
 import { postReviews } from './submit.mts'
+import { landedId } from './markers.mts'
 import { actionable, deriveVerdict, type Verdict } from './render.mts'
 
 export type PostOutcome = {
@@ -25,7 +26,7 @@ export type PostOutcome = {
   placements: Placement[]
   /** The ids of the reviews read back from the pull request, one per part; empty when none were. */
   reviewIds: number[]
-  /** The `reviewId` marker of the first review read back; it differs from the input's after a recovery finds another draft. */
+  /** The `reviewId` marker every part read back carries; it differs from the input's after a recovery finds another draft, and is absent when the parts disagree. */
   landedReviewId?: string
   /** False when the review was submitted but the read-back could not confirm it (see `warnings`). */
   confirmed: boolean
@@ -184,7 +185,7 @@ export async function postFinalReview(
     textWarnings: warnings,
     dismissed: cleared.dismissed,
     reviewIds: confirmed.map(({ id }) => id),
-    ...(confirmed[0]?.reviewId === undefined ? {} : { landedReviewId: confirmed[0].reviewId }),
+    ...landedId(confirmed),
     confirmed: landed,
   }
   return { ...common, urls, ...sent }
