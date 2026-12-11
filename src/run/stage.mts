@@ -71,6 +71,8 @@ export async function finish(
     signal.throwIfAborted()
     const fields = reviewFields(stage.base, summary, facts)
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
+    // Not in `attention`: a stale config key is not a reason to look at this review.
+    const removedKeys = settings.removed.map((key) => `${key}: removed setting, ignored; delete it`)
     if (held.length > 0) {
       const why = held.map(({ rule, why }) => `${rule}: ${why}`)
       recordHeld(deps, out, held, change, facts.reviewId)
@@ -86,7 +88,7 @@ export async function finish(
         released,
         explainPath: explain.path,
         postCommand: command,
-        problems: [...problems, ...extra],
+        problems: [...problems, ...extra, ...removedKeys],
         attention: [...new Set([...why, ...notifyLines(facts), ...problems, ...extra])],
       })
     }
@@ -113,7 +115,7 @@ export async function finish(
       reviewIds: outcome.reviewIds,
       explainPath: explain.path,
       postCommand: checkProblem === undefined ? null : command,
-      problems: [...problems, ...extra],
+      problems: [...problems, ...extra, ...removedKeys],
       attention: [
         ...new Set([...notifyLines(facts), ...problems, ...extra, ...worthALook(outcome)]),
       ],

@@ -21,6 +21,8 @@ export type LargeChange = { files: number; lines: number; regrowth: number }
 export type RunSettings = {
   rules: Record<HoldRule, boolean>
   largeChange: LargeChange
+  /** Removed settings the config still sets, as `<file> run <key>`; each is ignored. */
+  removed: string[]
 }
 
 /** The line limit is ten times what the dispatcher calls a small pull request. */
@@ -34,25 +36,36 @@ export const DEFAULT_RUN: RunSettings = {
     'text-too-long': true,
   },
   largeChange: { files: 50, lines: 1000, regrowth: 1.5 },
+  removed: [],
 }
+
+/**
+ * Settings that no longer do anything. A config that sets one is read without a problem, so
+ * machines keep reviewing while their configs catch up; `run` lists each in `problems`.
+ * Remove this acceptance with jongleberry/code-reviewer#433.
+ */
+const REMOVED_RULES = ['risky-change'] as const
+const REMOVED_KEYS = ['riskyPaths'] as const
 
 export type RunConfig = {
   rules?: Partial<Record<HoldRule, boolean>>
   largeChange?: Partial<LargeChange>
+  removed?: string[]
 }
 
 function isCount(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) > 0
 }
 
-function parseRules(raw: unknown, where: string, problems: string[]) {
+function parseRules(raw: unknown, where: string, problems: string[], removed: string[]) {
   const rules: Partial<Record<HoldRule, boolean>> = {}
   if (raw === undefined) return rules
   if (!isRecord(raw)) {
     problems.push(`${where} rules: must be an object`)
     return rules
   }
-  problems.push(...unknownKeys(raw, HOLD_RULES, `${where} rules`))
+  problems.push(...unknownKeys(raw, [...HOLD_RULES, ...REMOVED_RULES], `${where} rules`))
+  for (const rule of REMOVED_RULES) if (rule in raw) removed.push(`${where} rules.${rule}`)
   for (const rule of HOLD_RULES) {
     const value = raw[rule]
     if (typeof value === 'boolean') rules[rule] = value
@@ -92,9 +105,13 @@ export function parseRun(raw: unknown, where: string, problems: string[]): RunCo
     problems.push(`${where}: must be an object`)
     return undefined
   }
-  problems.push(...unknownKeys(raw, ['rules', 'largeChange'], where))
+  problems.push(...unknownKeys(raw, ['rules', 'largeChange', ...REMOVED_KEYS], where))
+  const removed: string[] = []
+  const rules = parseRules(raw.rules, where, problems, removed)
+  for (const key of REMOVED_KEYS) if (key in raw) removed.push(`${where} ${key}`)
   return {
-    rules: parseRules(raw.rules, where, problems),
+    rules,
     largeChange: parseLarge(raw.largeChange, where, problems),
+    ...(removed.length === 0 ? {} : { removed }),
   }
 }

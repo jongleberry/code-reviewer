@@ -26,11 +26,16 @@ describe('parseRun', () => {
     ])
   })
 
-  it('reports the removed risky-path settings as unknown, so a machine that set them stops', () => {
-    const { problems } = parsed({ rules: { 'risky-change': false }, riskyPaths: ['*.tf'] })
-    expect(problems).toHaveLength(2)
-    expect(problems.join(' ')).toContain('riskyPaths')
-    expect(problems.join(' ')).toContain('risky-change')
+  it('accepts the removed risky-path settings without a problem, and names each', () => {
+    expect(parsed({ rules: { 'risky-change': false }, riskyPaths: ['*.tf'] })).toEqual({
+      run: {
+        rules: {},
+        largeChange: {},
+        removed: ['acme.json run rules.risky-change', 'acme.json run riskyPaths'],
+      },
+      problems: [],
+    })
+    expect(parsed({ rules: { 'risky-chnage': false } }).problems).toHaveLength(1)
   })
 
   it('has no run for an absent key', () => {

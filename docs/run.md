@@ -248,6 +248,10 @@ A machine-only key, in the files described under [Configuration](configuration.m
 own `.code-reviewer` file cannot set it, because it comes from the reviewed repository. Unknown
 rule names and keys are a config problem, which fails the precondition check.
 
+The removed `rules.risky-change` and `riskyPaths` are still accepted for now and do nothing: `run`
+lists each one a config sets in `problems` (not `attention`), so it can be deleted
+([#433](https://github.com/jongleberry/code-reviewer/issues/433)).
+
 ```json
 {
   "run": {
