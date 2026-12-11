@@ -1857,5 +1857,25 @@
       "evals/cases.csv"
     ],
     "expected": []
+  },
+  {
+    "id": "pr-shepherd-927-81468df",
+    "repo": "jongleberry/pr-shepherd",
+    "pr": 927,
+    "title": "apply merge: retire a finished stack request after the layer's head changed",
+    "baseSha": "b61f9b1948e1be47c5923f0e32c069a1786166fc",
+    "headSha": "81468df89e199489a6fa8da36264331cb9d85e64",
+    "kind": "positive",
+    "reason": "Mined from a live miss. The bot approved this head, and the one before it (ad0da61, high effort, same code), with no findings; its summary named the unreadable case and called failing closed fine. Issue #924, which this pull request closes, asked for a way out of a stale request after the head changed. The pull request gives one only when the old request's status reads as finished. Days later #949 hit the gap: a request for an old head whose status read answered 403 blocked every new `apply merge` after a force-push, and the only exit was `admin clean`, which also deleted the READY receipt. pr-shepherd#956 fixed it for standalone pull requests, on the reasoning this pull request already uses for `enqueued`: a request bound to an older head cannot merge the new one. The claim is held to what the diff shows and to the standalone scope #956 calls safe; stack layers stay blocked there on purpose. No installed rule skill states the rule, so the case carries no `expectedSkills`.",
+    "expectedReads": ["src/commands/apply-merge-stale.mts"],
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "medium",
+        "path": "src/commands/apply-merge-stale.mts",
+        "lines": [43, 45],
+        "claim": "An older-head request whose status read answers 403 or 404 blocks every new `apply merge`, and a rerun cannot clear it.\n\n`refreshStalePending` returns `blockedReason: \"has an unreadable status\"` for a 403 or 404 on `GET merge-async/<uuid>`, so `submitApplyMerge` refuses with `uncertain: true` and the message says to rerun later. A 403 is how the status read answers a token that cannot read merge-async status (an App installation), and a 404 is an expired UUID: neither turns readable on a rerun, so the PR stays blocked until a person runs `admin clean`. That is the stuck state #924 asked to remove. The old request is pinned to its own head SHA, and the PR now has another head, which is the same evidence this pull request accepts for an `enqueued` request (the queue binds each entry to its head). For a standalone PR the unreadable request should be replaced, keeping its UUID on record, rather than block until a manual clean."
+      }
+    ]
   }
 ]

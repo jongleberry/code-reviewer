@@ -284,6 +284,36 @@
         }
       }
     },
+    "pr-shepherd-927-81468df": {
+      "correctness": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "be47b20",
+          "date": "2026-12-11",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/ps927-v2a": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/tmp/claude-1000/s/568769839111/scratchpad/ps927-v2b": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/tmp/claude-1000/s/568769839111/scratchpad/ps927-v2c": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "supervisor-182-a941507": {
       "security": {
         "with-skills-select": {

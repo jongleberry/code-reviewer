@@ -2,6 +2,46 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-10 (case and prompt line added, run): an unreadable stale merge request, a known miss
+
+Main at `aa290cd` with the line below applied, Claude Sonnet as the correctness pillar, Opus judge, `bench --pillar
+correctness --case pr-shepherd-927-81468df`, one attempt per `--out`, all in one session. Reviewer cost $4.08 (judge calls
+not counted). The three medium attempts with the line are recorded in `results.json` (re-graded with
+`--score-only`); the high-effort rows are an experiment and are not.
+
+- **What changed:**
+  - New mined case `pr-shepherd-927-81468df` (positive, correctness, `medium`, `expectedReads`
+    `src/commands/apply-merge-stale.mts`). jongleberry/pr-shepherd#927 closed #924 (a stale stack request blocked every
+    new `apply merge` after the head changed). It replaces the old request only when its status reads as finished; a 403
+    or 404 on that read still blocks, with advice to rerun that a rerun cannot satisfy. pr-shepherd#949 hit it, and #956
+    fixed it for standalone pull requests on the reasoning #927 already used for `enqueued`. The live review approved
+    `ad0da61` at high effort with no findings, and its summary called failing closed fine. The case uses the merged head
+    `81468df` (the same code; the last commit changed only `docs/api.md`). No installed rule skill states the rule.
+  - `skills/review/references/pillars/correctness.md` gains "Refuse and retry" in its Method list: when a change refuses
+    and says to retry, ask what has to change between runs; a branch a fix leaves blocking that the evidence it accepts
+    elsewhere would settle is a finding, even when the description calls failing closed deliberate. A first draft without
+    that last sentence was measured too.
+- **Scores (found the claim):**
+
+  | Prompt           | Medium (what reviews use)     | High (`--effort high`, experiment) |
+  | ---------------- | ----------------------------- | ---------------------------------- |
+  | Before the line  | 0 of 3                        | 0 of 3                             |
+  | First draft      | 0 of 3                        | not run                            |
+  | The line as kept | 0 of 3, and 0 of 1 in a pilot | 3 of 3                             |
+
+  At medium every attempt ended in 6 to 9 turns with no finding at all, after reading the patch of the new file. At high
+  without the line, 0 of 3 (one attempt made one unrelated finding).
+
+- **False alarms:** the four synthetic correctness negatives (`correctness-read-then-act-rechecked`,
+  `correctness-gate-operators-complete`, `correctness-strict-config-nested-complete`,
+  `correctness-eslint-destructure-guarded`), one attempt per arm at medium, $1.10: no `high` or `blocking` finding in
+  either arm. With the line, `correctness-eslint-destructure-guarded` drew one `medium` and one `low` (edge destructuring
+  forms, and handled promises reported), neither about a refusal or a retry; without it, none. One attempt cannot tell
+  that from noise.
+- **What it showed:** the miss is not about reading: every attempt saw the code. It needs both the line and more effort,
+  and live pillars run at medium (`EFFORT.full`). The owner chose to keep the line anyway. At medium it did not help on
+  this case; this run measured no other positive case, and only one attempt per negative (above).
+
 ## 2026-12-10 (patterns changed, no model run): a file name no longer ends the sentence in the access patterns
 
 This is a review fix on #423. No model ran, and no row in `results.json` changed.
