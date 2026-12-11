@@ -145,6 +145,15 @@ describe('candidate misses in the digest', () => {
     expect(renderDigest([], '2026-06-10')).toContain('0 candidates')
   })
 
+  it('merges a row saved under a mixed-case key with the same thread under its lowercase key', () => {
+    const tracker = memoryTracker()
+    saveMisses(tracker, [miss({ repo: 'Acme/Widgets', key: 'Acme/Widgets#7/thread/9' })])
+    saveMisses(tracker, [miss({ summary: 'newer' })])
+    expect(readMisses(tracker).map((row) => [row.key, row.summary])).toEqual([
+      ['acme/widgets#7/thread/9', 'newer'],
+    ])
+  })
+
   it('reads the stored file into the digest, skipping lines that are not rows', () => {
     const tracker = memoryTracker()
     saveMisses(tracker, [miss()])

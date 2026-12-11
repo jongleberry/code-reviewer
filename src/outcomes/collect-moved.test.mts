@@ -116,6 +116,33 @@ describe('a repository GitHub moved', () => {
     expect(found.misses.map((miss) => miss.key)).toEqual(['acme-labs/widgets#7/thread/9'])
   })
 
+  it('searches a moved pull request for misses from a group with a review of ours, not one whose review is gone', async () => {
+    // Thread 3 is this reviewer's own; a search with no review of ours would count it as a miss.
+    const threads = [
+      thread({ id: 3, review: 101, outdated: true, path: 'src/c.ts' }),
+      thread({ id: 9, author: 'coderabbitai[bot]', outdated: true, path: 'src/b.ts' }),
+    ]
+    // Review 100, recorded under the old name, is no longer on the pull request.
+    const gh = fakeGh({ 7: { reviews: [review(101)], threads } })
+    const fake = io(
+      {
+        run: (owner, name) =>
+          owner === 'acme'
+            ? async () => {
+                throw new RepositoryMovedError('acme', name, 'Acme-Labs/Widgets', NOT_FOUND)
+              }
+            : gh.run,
+      },
+      gh,
+    )
+    const tracker = seeded(
+      posted(),
+      posted({ repo: 'acme-labs/widgets', reviewId: 101, head: 'f'.repeat(40) }),
+    )
+    const found = await collectOutcomes({ ...OPTIONS, repos: [] }, tracker, fake)
+    expect(found.misses.map((miss) => miss.key)).toEqual(['acme-labs/widgets#7/thread/9'])
+  })
+
   it('looks for an old-name clone even after a lookup under the new name found none', async () => {
     const gh = fakeGh({
       7: { reviews: [review(100)], threads: [thread({ id: 1, resolved: true })] },

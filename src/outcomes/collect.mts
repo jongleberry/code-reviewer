@@ -134,9 +134,9 @@ export async function collectOutcomes(
         rows.push(...found.map((found) => ({ ...found, head: entry.head })))
       }
       // Reviews recorded under a moved repository's old and new names are two groups of one pull
-      // request: its threads are searched once.
+      // request: its threads are searched once, by a group that has reviews of this reviewer on it.
       const resolved = checkedKey(source, pr)
-      if (!searched.has(resolved)) {
+      if (mine.length > 0 && !searched.has(resolved)) {
         searched.add(resolved)
         misses.push(...(await findMisses(ctx, mine)))
       }
