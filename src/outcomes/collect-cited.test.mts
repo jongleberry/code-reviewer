@@ -93,6 +93,25 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
     expect(await run({ commits: [{ sha: FIX }] })).toBe('disputed')
   })
 
+  it('fixed: the cited commit edited the file under the name a later commit gave it', async () => {
+    const threads = [reply(`Fixed in ${FIX.slice(0, 7)}.`)]
+    // The clone: `src/a.ts` became `src/renamed.ts`, and only the new name's log lists the fix.
+    const git = async (args: string[]) => {
+      if (args.includes('--name-status')) return 'R095\0src/a.ts\0src/renamed.ts\0'
+      if (args.includes('diff')) return ''
+      return args.includes('src/renamed.ts') ? `${FIX}\n` : ''
+    }
+    expect(await outcome(threads, git)).toBe('fixed')
+    // The compare API: the range's rename entry names the file the cited commit edited.
+    const api = {
+      commits: [{ sha: FIX }],
+      files: [{ filename: 'src/renamed.ts', status: 'renamed', previous_filename: 'src/a.ts' }],
+    }
+    const gh = fakeGh({ 7: { reviews: [review(100)], threads } }, api)
+    const alone = io({ findClone: async () => undefined }, gh)
+    expect((await collectOutcomes(OPTIONS, seeded(), alone)).rows[0]?.outcome).toBe('fixed')
+  })
+
   it('falls back to the API when the clone cannot list the commits, and reports when nothing can', async () => {
     const threads = [reply(`Fixed in ${FIX}.`)]
     const api = {
