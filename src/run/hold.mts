@@ -13,8 +13,6 @@ export type HoldFacts = {
   /** Pillars, the evidence run or the verifier that failed or were blocked. */
   partial: string[]
   authMode: 'app' | 'gh'
-  /** Posted text over three times its target, which a real post refuses. */
-  tooLong: string[]
 }
 
 /** `post-hold` is `--post hold`, which is a request and not a configurable rule. */
@@ -53,12 +51,6 @@ export function holdDecision(
     [
       'not-app-identity',
       facts.authMode === 'app' ? undefined : 'calls use the local gh login, not the GitHub App',
-    ],
-    [
-      'text-too-long',
-      facts.tooLong.length > 0
-        ? `posted text is over three times its target: ${facts.tooLong.join('; ')}`
-        : undefined,
     ],
   ]
   const held: Held[] = []

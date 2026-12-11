@@ -38,8 +38,6 @@ export type PostOutcome = {
   warnings: string[]
   /** The subset of `warnings` about the wording itself: length, narration, praise. */
   textWarnings: string[]
-  /** The warnings over three times the target, which a real post refuses without `allowLong`. */
-  tooLong: string[]
   /** Set when this reviewer had already posted every part of this review; nothing was submitted. */
   alreadyPosted?: true
   /** Earlier requests for changes or approvals of this reviewer's own that a COMMENT review dismissed. */
@@ -64,7 +62,6 @@ export async function postFinalReview(
     dryRun?: boolean
     limits?: BuildLimits
     textLimits?: TextLimits
-    allowLong?: boolean
     /** The pull request author when the run already knows it; saves a lookup. */
     author?: string
   } = {},
@@ -97,11 +94,7 @@ export async function postFinalReview(
     ),
     choice.event,
   )
-  const { warnings, tooLong } = checkPostedText(
-    input,
-    reviews,
-    options.textLimits ?? DEFAULT_TEXT_LIMITS,
-  )
+  const { warnings } = checkPostedText(input, reviews, options.textLimits ?? DEFAULT_TEXT_LIMITS)
   // Only a COMMENT leaves an earlier review's state standing. A verdict that no longer requests
   // changes clears an earlier request; a verdict that does not approve also clears an earlier
   // approval. A REQUEST_CHANGES or APPROVE review replaces those states on GitHub by itself.
@@ -115,7 +108,6 @@ export async function postFinalReview(
       verdict,
       reviews,
       placements,
-      tooLong,
       warnings: [...warnings, ...noId, ...stale.warnings],
       textWarnings: warnings,
       dismissed: [],
@@ -126,11 +118,6 @@ export async function postFinalReview(
       ...choice,
     }
   }
-  if (tooLong.length > 0 && options.allowLong !== true) {
-    throw new ReviewError(
-      `Posted text is over three times its target (${tooLong.join('; ')}); shorten it or pass --allow-long.`,
-    )
-  }
   const earlier = given === undefined ? {} : await postedParts(io, reviews, headSha, given)
   const existing = earlier.parts
   if (existing !== undefined) {
@@ -138,7 +125,6 @@ export async function postFinalReview(
       verdict,
       reviews,
       placements,
-      tooLong,
       warnings,
       textWarnings: warnings,
       dismissed: [],
@@ -172,7 +158,6 @@ export async function postFinalReview(
     verdict,
     reviews,
     placements,
-    tooLong,
     warnings: [
       ...warnings,
       ...noId,

@@ -56,9 +56,8 @@ export async function finish(
   try {
     const facts = runFacts(out)
     const values = { 'head-sha': pre.headSha, input }
-    const preview = await postCommand({ ...values, 'dry-run': true }, pull, deps)
     const settings = resolveRun(deps.configs(), pull.repo)
-    const { held, released } = decide(deps, stage.flags, facts, preview.outcome.tooLong, settings)
+    const { held, released } = decide(deps, stage.flags, facts, settings)
     signal.throwIfAborted()
     const fields = reviewFields(stage.base, summary, facts)
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]

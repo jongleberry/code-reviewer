@@ -3,7 +3,6 @@ import { dirname, join } from 'node:path'
 import { DEFAULT_TEXT_LIMITS, type TextLimits } from '../review/concise.mts'
 
 export type PostValues = {
-  'allow-long'?: boolean | undefined
   'body-target'?: string | undefined
   'inline-target'?: string | undefined
 }
@@ -47,9 +46,8 @@ export function postOptions(
   readFile: (path: string) => string,
   input: string,
   headSha: string,
-): { allowLong: boolean; textLimits: TextLimits; author?: string } {
+): { textLimits: TextLimits; author?: string } {
   return {
-    allowLong: values['allow-long'] === true,
     textLimits: {
       bodyTarget: positiveInt(values['body-target'], 'body-target', DEFAULT_TEXT_LIMITS.bodyTarget),
       inlineTarget: positiveInt(

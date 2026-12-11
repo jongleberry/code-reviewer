@@ -247,10 +247,11 @@ describe('runCommand holding', () => {
     ])
   })
 
-  it('holds posted text the post would refuse', async () => {
+  it('posts long text with a warning instead of holding it', async () => {
     const review = { summary: 'word '.repeat(2000) }
     const { line } = await run(setup({}, { overrides: { review } }))
-    expect(line.held).toEqual(['text-too-long'])
+    expect(line).toMatchObject({ outcome: 'posted' })
+    expect(line.held).toEqual([])
   })
 
   it('reports a claim that could not be released as a problem of the held run', async () => {

@@ -48,7 +48,6 @@ describe('checkPostedText', () => {
     expect(inlineTarget).toBe(800)
     expect(checkPostedText(input, post('x'.repeat(bodyTarget), 'y'.repeat(inlineTarget)))).toEqual({
       warnings: [],
-      tooLong: [],
     })
     const over = checkPostedText(
       input,
@@ -58,7 +57,6 @@ describe('checkPostedText', () => {
       'review body (part 1) is 1201 characters, over its 1200 target',
       'inline comment on a.ts:1 is 801 characters, over its 800 target',
     ])
-    expect(over.tooLong).toEqual([])
   })
 
   it('warns when a prevention note is longer than one short line', () => {
@@ -79,13 +77,9 @@ describe('checkPostedText', () => {
     ])
   })
 
-  it('refuses only above three times the target, and not for collapsed or hidden text', () => {
+  it('does not count collapsed or hidden text', () => {
     const hidden = `<!-- ${'m'.repeat(5000)} -->\n<details>${'d'.repeat(5000)}</details>`
     expect(checkPostedText(input, post(`Short.\n${hidden}`)).warnings).toEqual([])
-    const edge = checkPostedText(input, post('x'.repeat(3600), 'y'.repeat(2400)))
-    expect(edge.tooLong).toEqual([])
-    const long = checkPostedText(input, post('x'.repeat(3601), 'y'.repeat(2401)))
-    expect(long.tooLong).toHaveLength(2)
   })
 
   it('honors custom targets and numbers parts', () => {

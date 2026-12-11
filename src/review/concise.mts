@@ -3,19 +3,14 @@ import type { ReviewInput } from './finding.mts'
 import { FIX_SUMMARY } from './render.mts'
 import { narrationWarnings } from './narration.mts'
 
-/** Targets in characters, not hard limits: over target warns, over three times refuses. */
+/** Targets in characters, not hard limits: text over its target posts with a warning. */
 export type TextLimits = { bodyTarget: number; inlineTarget: number }
 
 export const DEFAULT_TEXT_LIMITS: TextLimits = { bodyTarget: 1_200, inlineTarget: 800 }
 
-/** A post is refused at this multiple of a target unless it is allowed to be long. */
-export const REFUSAL_FACTOR = 3
-
 export type TextCheck = {
   /** Every text over its target, with its length. */
   warnings: string[]
-  /** The subset over `REFUSAL_FACTOR` times the target. */
-  tooLong: string[]
 }
 
 /** The reader's part of a review body: no hidden marker and no collapsed details. */
@@ -60,8 +55,7 @@ function measure(reviews: readonly SanitizedReview[], limits: TextLimits): Measu
 
 /**
  * Checks the posted text: length against the targets (the inline target counts the comment without its collapsed fix block)
- * and review-process narration in the authored fields. Everything here warns; `tooLong` is what a
- * real post refuses without `--allow-long`.
+ * and review-process narration in the authored fields. Everything here warns; nothing refuses.
  */
 export function checkPostedText(
   input: ReviewInput,
@@ -110,8 +104,5 @@ function checkLength(reviews: readonly SanitizedReview[], limits: TextLimits): T
   const over = measure(reviews, limits).filter((item) => item.length > item.target)
   const text = (item: Measured) =>
     `${item.what} is ${item.length} characters, over its ${item.target} target`
-  return {
-    warnings: over.map(text),
-    tooLong: over.filter((item) => item.length > item.target * REFUSAL_FACTOR).map(text),
-  }
+  return { warnings: over.map(text) }
 }

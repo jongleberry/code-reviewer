@@ -12,14 +12,13 @@ export function decide(
   deps: ReviewDeps,
   flags: RunFlags,
   facts: RunFacts,
-  tooLong: string[],
   settings: RunSettings,
 ): HoldDecision {
   if (flags.post === 'hold') {
     return { held: [{ rule: 'post-hold', why: '--post hold' }], released: [] }
   }
   const released = readReleased(deps.tracker(), flags.pull.repo, flags.pull.pr)
-  const hold = { ...facts, tooLong, authMode: deps.authMode() }
+  const hold = { ...facts, authMode: deps.authMode() }
   return holdDecision(hold, settings, released)
 }
 

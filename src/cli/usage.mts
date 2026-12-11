@@ -13,7 +13,7 @@ code-reviewer final-review (request|withdraw|status) PR... [--repo owner/name] [
 code-reviewer context --repo owner/name --pr N --tree DIR [--out DIR] [--skill plugin:name]...
 code-reviewer report --out DIR
 code-reviewer resolve --repo owner/name --pr N --thread ID [--thread ID]...
-code-reviewer post --repo owner/name --pr N --head-sha SHA --input findings.json [--dry-run] [--allow-long] [--body-target N] [--inline-target N]
+code-reviewer post --repo owner/name --pr N --head-sha SHA --input findings.json [--dry-run] [--body-target N] [--inline-target N]
 code-reviewer diff --repo owner/name --pr N
 code-reviewer status --repo owner/name --pr N
 code-reviewer plugins [--require NAME]...
@@ -88,8 +88,8 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   output as event and downgraded, on the reviewer's own pull request, when the identity is unknown,
   or when GitHub rejects the event with 422. Posted text over a target (default 1200 characters for a body, 800 for an inline comment,
   hidden marker and collapsed details not counted in a body) and text that narrates the review
-  (the verifier, a pillar, tools, praise) are reported in warnings; over three times a target is
-  refused unless --allow-long (tooLong lists those). Once every part is posted it removes the in-progress label
+  (the verifier, a pillar, tools, praise) are reported in warnings and
+  posted anyway. Once every part is posted it removes the in-progress label
   and completes the check run, and it refuses when the head moved.
   diff prints the pull request
   diff with base and head line numbers on every line, for reviewers to cite. status exits 0 only when the newest review

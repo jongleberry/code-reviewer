@@ -130,7 +130,6 @@ person should see.
 | `cut-short`        | The diff was cut short, or the conversation was (see [what the conversation read covers](review.md#what-the-conversation-read-covers)), so the review did not see the whole change. Size alone holds nothing.             |
 | `partial-failure`  | A pillar, the evidence run or the verifier failed or was blocked.                                                                                                                                                         |
 | `not-app-identity` | Calls use the local `gh` login and not the GitHub App.                                                                                                                                                                    |
-| `text-too-long`    | Posted text is over three times its target, which `post` would refuse.                                                                                                                                                    |
 
 A held run releases the claim and sets the `held` label (default `final-review:held`) instead of the
 request label, so the pull request stays visible in `queue` but another machine's loop, which would
@@ -154,10 +153,9 @@ along with the in-progress one. Running that command again for a review already 
 
 A person who posts a held review releases the rules it was held for. Later runs of the same pull
 request on the same machine skip a released `cut-short` or `not-app-identity`;
-every other rule still holds. `unclear-intent`, `flagged`, `partial-failure` and `text-too-long` are
-never carried over, because they describe one run's content: a new open question, flag, failure or
-long text holds again (an automatic post refuses long text anyway). `--post hold` is not a rule and
-is never released.
+every other rule still holds. `unclear-intent`, `flagged` and `partial-failure` are never carried
+over, because they describe one run's content: a new open question, flag or failure holds again.
+`--post hold` is not a rule and is never released.
 
 - **Where it is stored.** A held run writes `held.json` (the rules) into its run directory. When a
   person runs `code-reviewer post` on that run, the command appends one line (repo, pull request,

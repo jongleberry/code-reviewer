@@ -36,7 +36,6 @@ function post(deps: ReviewDeps, runDir: string) {
       event: 'APPROVE',
       warnings: [],
       textWarnings: [],
-      tooLong: [],
       dismissed: [],
     },
   })

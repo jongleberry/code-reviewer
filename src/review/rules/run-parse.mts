@@ -7,7 +7,6 @@ export const HOLD_RULES = [
   'cut-short',
   'partial-failure',
   'not-app-identity',
-  'text-too-long',
 ] as const
 
 export type HoldRule = (typeof HOLD_RULES)[number]
@@ -25,7 +24,6 @@ export const DEFAULT_RUN: RunSettings = {
     'cut-short': true,
     'partial-failure': true,
     'not-app-identity': true,
-    'text-too-long': true,
   },
   removed: [],
 }
@@ -35,7 +33,7 @@ export const DEFAULT_RUN: RunSettings = {
  * machines keep reviewing while their configs catch up; `run` lists each in `problems`.
  * Remove this acceptance with jongleberry/code-reviewer#433.
  */
-const REMOVED_RULES = ['risky-change', 'large-change'] as const
+const REMOVED_RULES = ['risky-change', 'large-change', 'text-too-long'] as const
 const REMOVED_KEYS = ['riskyPaths', 'largeChange'] as const
 
 export type RunConfig = {

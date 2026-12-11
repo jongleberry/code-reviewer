@@ -37,7 +37,6 @@ function run(focus?: readonly string[], dependencies?: unknown) {
     verdict: 'Approve',
     event: 'APPROVE',
     warnings: [],
-    tooLong: [],
     reviews: [{ event: 'APPROVE', commit_id: SHA, body: 'Body.', comments: [] }],
   }))
   const steps = { preview } as unknown as ReviewSteps

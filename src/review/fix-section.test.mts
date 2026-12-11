@@ -62,7 +62,7 @@ describe('the fixer-only section', () => {
       body: '',
       comments: [{ path: 'a.ts', line: 1, side: 'RIGHT' as const, body: long }],
     }
-    expect(checkPostedText(input, [review])).toEqual({ warnings: [], tooLong: [] })
+    expect(checkPostedText(input, [review])).toEqual({ warnings: [] })
   })
 
   it('parses fix as trimmed text, drops a blank one, and rejects a non-string', () => {

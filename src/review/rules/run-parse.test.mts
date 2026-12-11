@@ -19,7 +19,7 @@ describe('parseRun', () => {
 
   it('accepts the removed settings without a problem, and names each', () => {
     const stale = {
-      rules: { 'risky-change': false, 'large-change': true },
+      rules: { 'risky-change': false, 'large-change': true, 'text-too-long': false },
       riskyPaths: ['*.tf'],
       largeChange: { files: 500, lines: 10000 },
     }
@@ -29,6 +29,7 @@ describe('parseRun', () => {
         removed: [
           'acme.json run rules.risky-change',
           'acme.json run rules.large-change',
+          'acme.json run rules.text-too-long',
           'acme.json run riskyPaths',
           'acme.json run largeChange',
         ],

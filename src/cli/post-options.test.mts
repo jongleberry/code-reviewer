@@ -34,13 +34,11 @@ describe('localAuthor', () => {
 describe('postOptions', () => {
   const read = context({ author: 'octocat' })
 
-  it('defaults the targets and passes --allow-long and the author', () => {
+  it('defaults the targets and passes the author', () => {
     expect(postOptions({}, read, '/run/review.json', SHA)).toEqual({
-      allowLong: false,
       textLimits: { bodyTarget: 1200, inlineTarget: 800 },
       author: 'octocat',
     })
-    expect(postOptions({ 'allow-long': true }, read, '/run/review.json', SHA).allowLong).toBe(true)
   })
 
   it('takes the targets from the flags and rejects one that is not a positive integer', () => {

@@ -2,6 +2,18 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-11 (prompt change, no run): long text posts with a warning; `--allow-long` and the `text-too-long` hold are removed (#322)
+
+No run, no model call.
+
+- **What changed.** `post` no longer refuses text over three times its target, and `run` no longer holds a review for it.
+  Long text posts with the same warning as before. `--allow-long` and the `text-too-long` rule are gone. A config that
+  still sets `run.rules.text-too-long` is reported as a removed setting and ignored.
+- **Prompt.** The pillar contract (`skills/review/references/pillars/_contract.md`) drops "and refuses above three
+  times them" from its sentence on text targets. Every pillar prompt and the `bench-verifier` prompt read it, so pillar
+  and verifier rows from before this entry are not strictly comparable with later ones. The change is one clause about
+  what `post` does, not about what to report, so no score is expected to move.
+
 ## 2026-12-11 (no run): Codex pillar outputs keep their command log (#443)
 
 No run. A Codex pillar attempt's saved output now has `commands`: every shell command it ran, in order, with its exit
