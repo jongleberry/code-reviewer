@@ -16,7 +16,7 @@ export type RunTextCommand = (args: string[]) => Promise<string>
 export type ExecFileText = (
   command: string,
   args: string[],
-  options?: { env: NodeJS.ProcessEnv },
+  options?: { env: NodeJS.ProcessEnv; timeout?: number },
 ) => Promise<{ stdout: string }>
 
 /**
@@ -30,9 +30,13 @@ export function createCommandRunner(
   exec: ExecFileText = (cmd, args, options) =>
     execFileAsync(cmd, args, { ...options, encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES }),
   buildEnv: (env: NodeJS.ProcessEnv) => NodeJS.ProcessEnv = (env) => env,
+  /** Kills the command after this many milliseconds; unbounded when absent. */
+  timeoutMs?: number,
 ): RunTextCommand {
   return async (args) => {
-    const { stdout } = await exec(command, args, { env: buildEnv(process.env) })
+    const env = buildEnv(process.env)
+    const options = timeoutMs === undefined ? { env } : { env, timeout: timeoutMs }
+    const { stdout } = await exec(command, args, options)
     return stdout
   }
 }

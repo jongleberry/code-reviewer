@@ -32,6 +32,17 @@ describe('createCommandRunner', () => {
     await expect(run(['x'])).rejects.toThrow('boom')
   })
 
+  it('passes a timeout to exec only when one is given', async () => {
+    const seen: Array<number | undefined> = []
+    const fakeExec: ExecFileText = async (_command, _args, options) => {
+      seen.push(options?.timeout)
+      return { stdout: '' }
+    }
+    await createCommandRunner('fake-bin', fakeExec)([])
+    await createCommandRunner('fake-bin', fakeExec, undefined, 5_000)([])
+    expect(seen).toEqual([undefined, 5_000])
+  })
+
   it('uses the real execFile-backed default when no exec is injected', async () => {
     // runGit is createCommandRunner('git') with the default exec parameter. `--version` is a
     // safe, universally available subcommand, so this covers the default-parameter path without

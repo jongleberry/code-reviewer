@@ -1,5 +1,5 @@
 import { needsCheck, reviewStatus, numberDiff, settle, type PullTarget } from '../review/index.mts'
-import { runGit, takeRetryCount } from '../gh-cli/index.mts'
+import { createCommandRunner, takeRetryCount } from '../gh-cli/index.mts'
 import { checkPlugins } from '../review/plugins.mts'
 import { reportCommand, reviewCommand } from './command-review.mts'
 import { contextCommand } from './command-context.mts'
@@ -21,6 +21,9 @@ import { digestCommand, lockedOutcomes } from '../outcomes/command.mts'
 import { assertSingleOwner } from './owners.mts'
 import { parse } from './parse.mts'
 import { REVIEW_USAGE } from './usage.mts'
+
+/** Bounds each git call of `outcomes`, a fetch from origin included. */
+const OUTCOMES_GIT_TIMEOUT_MS = 120_000
 
 export type { ReviewDeps } from './deps.mts'
 
@@ -80,7 +83,8 @@ async function run(
     }
     const io = {
       run: (owner: string, repo: string) => deps.runner(owner, repo),
-      git: runGit,
+      // A fetch from a stalled origin must not hold the outcomes marker or the sweep's deadline.
+      git: createCommandRunner('git', undefined, undefined, OUTCOMES_GIT_TIMEOUT_MS),
       findClone: deps.findClone(values.clones),
     }
     const { summary, messages } = await lockedOutcomes(values, deps.tracker(), io)

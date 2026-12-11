@@ -94,7 +94,8 @@ checks it again), a failed read in the reply checks is a `problems` entry and a 
 
 Once per UTC day for each `--owner`, `wait` runs [`outcomes --owner`](outcomes.md) and then `outcomes
 digest` (no model; clones from `CODE_REVIEWER_CLONE_ROOT`, else the compare API answers). It needs no
-setting: it only reads GitHub and writes files in the state directory. It runs to its end before the
+setting: it reads GitHub, writes files in the state directory, and may fetch commits by SHA into a
+local clone (no refs, tags or `FETCH_HEAD` change). It runs to its end before the
 poll starts, before any event is read or the cursor is written, so a few minutes' delay at the start of
 the first wait of a day loses nothing: hook-harness replays events from the cursor, and with no saved
 cursor the poll starts from the time the wait began (`since`), not from when the sweep ended. Due owners
