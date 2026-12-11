@@ -1547,6 +1547,7 @@
   },
   {
     "id": "machines-287-09f3acc",
+    "expectedSkills": ["no-mistakes-rules:security-rules"],
     "repo": "jonathanong/machines",
     "pr": 287,
     "title": "feat(agents): one safe-command list for every harness",
@@ -1713,6 +1714,7 @@
   },
   {
     "id": "vouchington-infra-679-85c1737",
+    "expectedSkills": ["no-mistakes-rules:github-actions-rules"],
     "repo": "vouchington/vouchington-infra",
     "pr": 679,
     "title": "fix(ci): look up handoff artifacts directly by name instead of paging every artifact",
@@ -1733,6 +1735,7 @@
   },
   {
     "id": "vouchington-7027-c2ea1a0",
+    "expectedSkills": ["no-mistakes-rules:typescript-rules"],
     "repo": "vouchington/vouchington",
     "pr": 7027,
     "title": "perf(communities): add a Valkey entity cache for community lookups by id or slug",
