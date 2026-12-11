@@ -79,4 +79,62 @@ describe('sweepChecks', () => {
       },
     ])
   })
+
+  describe('while a sweep holds its running marker', () => {
+    const running = (startedAt: string) => JSON.stringify({ startedAt, pid: 1, token: 't' })
+    const record =
+      '{"day":"2026-02-27","attemptAt":"2026-03-01T00:00:00Z","failedSince":"2026-03-01"}'
+
+    it('says the attempt made since the marker was taken is in progress, not failed', () => {
+      expect(
+        checks({ [FILE]: record, 'outcomes-sweep.running': running('2026-02-28T23:59:00Z') }),
+      ).toMatchObject([
+        {
+          status: 'warn',
+          detail:
+            'last sweep 2026-02-27, before today (UTC); attempt 2026-03-01T00:00:00Z in progress',
+        },
+      ])
+    })
+
+    it('reads an owner that finished before the one now running as failed', () => {
+      const first =
+        '{"day":"2026-02-27","attemptAt":"2026-02-28T23:59:30Z","failedSince":"2026-02-28"}'
+      const found = checks({
+        'outcomes-sweep-acme.json': first,
+        'outcomes-sweep-widgets.json': record,
+        'outcomes-sweep.running': running('2026-02-28T23:59:00Z'),
+      })
+      expect(found.map((check) => check.detail)).toEqual([
+        'last sweep 2026-02-27, before today (UTC); last attempt 2026-02-28T23:59:30Z failed, failing since 2026-02-28',
+        'last sweep 2026-02-27, before today (UTC); attempt 2026-03-01T00:00:00Z in progress',
+      ])
+    })
+
+    it('still names a failure from an earlier day', () => {
+      const earlier = record.replace('"failedSince":"2026-03-01"', '"failedSince":"2026-02-28"')
+      expect(
+        checks({ [FILE]: earlier, 'outcomes-sweep.running': running('2026-02-28T23:59:00Z') }),
+      ).toMatchObject([
+        {
+          detail:
+            'last sweep 2026-02-27, before today (UTC); attempt 2026-03-01T00:00:00Z in progress, failing since 2026-02-28',
+        },
+      ])
+    })
+
+    it('reads an attempt from before the marker, or a stale or unreadable marker, as before', () => {
+      const failed =
+        'last sweep 2026-02-27, before today (UTC); last attempt 2026-03-01T00:00:00Z failed, failing since 2026-03-01'
+      for (const marker of [
+        running('2026-03-01T00:00:01Z'),
+        running('2026-02-28T20:00:00Z'),
+        '{',
+        '{}',
+      ])
+        expect(checks({ [FILE]: record, 'outcomes-sweep.running': marker })).toMatchObject([
+          { detail: failed },
+        ])
+    })
+  })
 })

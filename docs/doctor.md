@@ -36,8 +36,11 @@ the default rule plugins are checked. `--clones DIR` names the clones to check (
 
 The `outcomes-sweep:<owner>` detail says why a warning stands: `last attempt <time> failed` when
 `wait` tried after the last successful day ended, `not attempted since` when it has not tried since,
-and `never attempted` when it has neither succeeded nor tried. When the record has `failedSince`, the
-detail adds `failing since <day>`. It reads `outcomes-sweep-<owner>.json`
+and `never attempted` when it has neither succeeded nor tried. While a sweep holds its running marker
+(`outcomes-sweep.running`, taken less than 20 minutes ago) and the last attempt came after it was taken,
+the detail says `attempt <time> in progress` instead of failed. When the record has `failedSince`, the
+detail adds `failing since <day>`; during an attempt in progress, only a day before today counts, since
+the attempt itself writes today's. It reads `outcomes-sweep-<owner>.json`
 in the state directory; the status is unchanged.
 
 ## Clone owners
