@@ -69,6 +69,8 @@ export async function outcomesCommand(
       behind,
       settled,
       unread,
+      // The same problems stderr shows, for a sweep that reads only this line.
+      warnings: problems,
       byOutcome,
     },
     messages,

@@ -198,6 +198,19 @@ describe('wait: the daily outcomes sweep', () => {
     expect(soon.owner).not.toHaveBeenCalled()
   })
 
+  it("reports a successful sweep's warnings, the first few and a count of the rest", async () => {
+    const warnings = ['one', 'two', 'three', 'four', 'five']
+    const run = start({ owner: async () => ({ complete: true, warnings }) })
+    const out = await run.go()
+    expect(out.problems).toEqual([
+      'outcomes sweep for acme: one',
+      'outcomes sweep for acme: two',
+      'outcomes sweep for acme: three',
+      'outcomes sweep for acme: 2 more warnings',
+    ])
+    expect(record().day).toBe(today())
+  })
+
   it('does not retry within the hour', async () => {
     writeFileSync(file(), JSON.stringify({ day: null, attemptAt: ago(1000) }))
     const run = start({})

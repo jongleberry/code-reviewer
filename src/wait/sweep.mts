@@ -12,9 +12,13 @@ export type Sweep = {
   /**
    * `outcomes --owner` for one owner, as a child process that `signal` kills; `token` is the running
    * marker's, which lets the child skip taking it. `complete` is false when the per-run cap left pull
-   * requests for a later run.
+   * requests for a later run; `warnings` are the run's problems that did not stop it.
    */
-  owner(owner: string, signal: AbortSignal, token: string): Promise<{ complete: boolean }>
+  owner(
+    owner: string,
+    signal: AbortSignal,
+    token: string,
+  ): Promise<{ complete: boolean; warnings?: readonly string[] }>
   /** `outcomes digest`: local, no network. */
   digest(): void
 }
@@ -42,6 +46,18 @@ export function readSweepRecord(text: string | undefined): SweepRecord {
   } catch {
     return { day: null, attemptAt: null, failedSince: null }
   }
+}
+
+/** The most warnings of one owner's sweep shown; the rest are counted. */
+export const MAX_SWEEP_WARNINGS = 3
+
+/** One owner's sweep warnings as problem lines: the first few, then a count of the rest. */
+function warningLines(owner: string, warnings: readonly string[]): string[] {
+  const shown = warnings
+    .slice(0, MAX_SWEEP_WARNINGS)
+    .map((w) => `outcomes sweep for ${owner}: ${w}`)
+  const rest = warnings.length - shown.length
+  return rest > 0 ? [...shown, `outcomes sweep for ${owner}: ${rest} more warnings`] : shown
 }
 
 /**
@@ -117,8 +133,9 @@ export async function runSweep(
         attemptedAt.set(owner, attemptTime)
         const { day, failedSince } = records.get(owner) as SweepRecord
         save(owner, day, failedSince ?? attemptTime.slice(0, 10))
-        const { complete } = await sweep.owner(owner, signal, token)
+        const { complete, warnings = [] } = await sweep.owner(owner, signal, token)
         ;(complete ? swept : partial).push(owner)
+        problems.push(...warningLines(owner, warnings))
       } catch (error) {
         problems.push(
           signal.aborted

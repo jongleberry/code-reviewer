@@ -107,7 +107,9 @@ a child process, and a deadline of 10 minutes for the whole sweep (`SWEEP_TIMEOU
 itself. A sweep that skipped pull requests it could not read (`unread` in the `outcomes` summary) is a
 failure for that owner: its day is not recorded and it is retried in an hour. A sweep that the per-run
 cap cut short (`behind` above 0: pull requests past the cap with no successful read yet that UTC day) is neither: its day is not recorded, its `failedSince` stays as it
-was, and it resumes with the pull requests it did not reach an hour later. The digest is written
+was, and it resumes with the pull requests it did not reach an hour later. The child's `warnings`, such as a
+failed fetch or a compare cut off at GitHub's file limit, are added to `problems` (the first three per
+owner, then a count), whether or not the owner's sweep succeeded. The digest is written
 whenever a sweep ran, even if an owner failed, since it may have stored results before it did.
 
 Two kinds of record sit in the state directory. `outcomes-sweep-<owner>.json` is `{day, attemptAt, failedSince}`: the
