@@ -108,6 +108,14 @@ can show whether the step adds a finding a pillar misses, since live no pillar o
 cases cannot (their correctness arm finds the defect too). A case may list more files than one subagent takes, run as one coverage call per
 group as the live step splits them (limits: [docs/benchmarks.md](../../docs/benchmarks.md), "The coverage pass"); see [HISTORY.md](HISTORY.md).
 
+**A known miss, added 2026-12-10:** `pr-shepherd-927-81468df` (positive, correctness, `medium`). The pull request fixes a
+stuck merge request once the old one reads as finished, but an old request whose status read answers 403 or 404 still blocks
+every new `apply merge`, and a rerun cannot clear it (pr-shepherd#949, fixed by #956). The live review approved it at high
+effort with no findings. Sonnet, Opus judge, 3 attempts per arm, one session: the correctness pillar at the effort reviews use
+(medium) finds it 0 of 3 without and 0 of 3 with the "Refuse and retry" line of `correctness.md`; at `--effort high`
+(an experiment, not comparable) 0 of 3 without and 3 of 3 with it. The line is kept on the owner's decision; it does not change
+what a review finds at medium. See [HISTORY.md](HISTORY.md).
+
 Mined cases (8 real pull requests from `cases.json`):
 
 | Pillar      | Cases | Expected findings caught, with skills | Without | Runs that loaded every selected skill |
