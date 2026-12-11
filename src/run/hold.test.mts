@@ -10,7 +10,6 @@ const CLEAN: HoldFacts = {
   files: 3,
   lines: 40,
   truncated: [],
-  riskyPaths: [],
   partial: [],
   authMode: 'app',
   tooLong: [],
@@ -70,21 +69,6 @@ describe('holdDecision', () => {
     expect(held).toEqual([{ rule: 'large-change', why: 'cut short: diff skipped' }])
   })
 
-  it('holds on risky paths and names at most five, then how many more', () => {
-    const riskyPaths = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => `${name}/auth.ts`)
-    const [held] = holdDecision({ ...CLEAN, riskyPaths }, DEFAULT_RUN).held
-    expect(held).toEqual({
-      rule: 'risky-change',
-      why: 'touches a/auth.ts, b/auth.ts, c/auth.ts, d/auth.ts, e/auth.ts and 2 more',
-    })
-  })
-
-  it('names every path when there are five or fewer', () => {
-    expect(holdDecision({ ...CLEAN, riskyPaths: ['a/auth.ts'] }, DEFAULT_RUN).held[0]?.why).toBe(
-      'touches a/auth.ts',
-    )
-  })
-
   it('holds on a partial failure and on the local gh login', () => {
     expect(names({ partial: ['pillar security failed'] })).toEqual(['partial-failure'])
     expect(names({ authMode: 'gh' })).toEqual(['not-app-identity'])
@@ -95,10 +79,9 @@ describe('holdDecision', () => {
   })
 
   it('lists every matching rule in a fixed order', () => {
-    expect(names({ authMode: 'gh', questions: 1, files: 99, riskyPaths: ['x'] })).toEqual([
+    expect(names({ authMode: 'gh', questions: 1, files: 99 })).toEqual([
       'unclear-intent',
       'large-change',
-      'risky-change',
       'not-app-identity',
     ])
   })
@@ -146,20 +129,17 @@ describe('holdDecision', () => {
       expect(holdDecision(facts, DEFAULT_RUN, released).held).toEqual([])
     })
 
-    it('keeps a released risky-change and not-app-identity released', () => {
-      const released: Released = { 'risky-change': at, 'not-app-identity': at }
-      const facts = { ...CLEAN, riskyPaths: ['a/auth.ts'], authMode: 'gh' }
-      const decision = holdDecision(facts as HoldFacts, DEFAULT_RUN, released)
+    it('keeps a released not-app-identity released', () => {
+      const released: Released = { 'not-app-identity': at }
+      const facts: HoldFacts = { ...CLEAN, authMode: 'gh' }
+      const decision = holdDecision(facts, DEFAULT_RUN, released)
       expect(decision.held).toEqual([])
-      expect(decision.released).toEqual([
-        'risky-change released at bbbbbbbbbbbb',
-        'not-app-identity released at bbbbbbbbbbbb',
-      ])
+      expect(decision.released).toEqual(['not-app-identity released at bbbbbbbbbbbb'])
     })
 
     it('still holds every rule that was not released', () => {
       const decision = decide(
-        { questions: 1, flags: [hold('design')], riskyPaths: ['x'] },
+        { questions: 1, flags: [hold('design')], authMode: 'gh' },
         {
           'large-change': at,
         },
@@ -167,7 +147,7 @@ describe('holdDecision', () => {
       expect(decision.held.map((held) => held.rule)).toEqual([
         'unclear-intent',
         'flagged',
-        'risky-change',
+        'not-app-identity',
       ])
     })
 

@@ -13,8 +13,6 @@ export type HoldFacts = {
   lines: number
   /** Places the diff or the conversation was cut short. */
   truncated: string[]
-  /** Changed paths a human should read the review for; see `riskyPaths`. */
-  riskyPaths: string[]
   /** Pillars, the evidence run or the verifier that failed or were blocked. */
   partial: string[]
   authMode: 'app' | 'gh'
@@ -24,11 +22,6 @@ export type HoldFacts = {
 
 /** `post-hold` is `--post hold`, which is a request and not a configurable rule. */
 export type Held = { rule: HoldRule | 'post-hold'; why: string }
-
-function listPaths(paths: readonly string[]): string {
-  const more = paths.length - 5
-  return `${paths.slice(0, 5).join(', ')}${more > 0 ? ` and ${more} more` : ''}`
-}
 
 /** The held rules, and a note for each rule a person's earlier release skipped. */
 export type HoldDecision = { held: Held[]; released: string[] }
@@ -70,10 +63,6 @@ export function holdDecision(
         : facts.truncated.length > 0
           ? `cut short: ${facts.truncated.join('; ')}`
           : undefined,
-    ],
-    [
-      'risky-change',
-      facts.riskyPaths.length > 0 ? `touches ${listPaths(facts.riskyPaths)}` : undefined,
     ],
     ['partial-failure', facts.partial.length > 0 ? facts.partial.join('; ') : undefined],
     [

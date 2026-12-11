@@ -47,6 +47,7 @@ describe('instruction files', () => {
     'plugins/x/commands/go.md',
     '.claude/rules/style.md',
     'pkg/.claude/notes.md',
+    'tests/fixtures/CLAUDE.md',
   ])('treats %s as code, not a doc', (path) => {
     expect(isInstructionFile(path)).toBe(true)
     expect(isDocPath(path)).toBe(false)

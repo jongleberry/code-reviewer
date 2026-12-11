@@ -224,33 +224,31 @@ describe('runCommand holding', () => {
     ).toBe(0)
   })
 
-  it('holds a large change and a risky one, with the paths in attention', async () => {
+  it('holds a large change, with its size in attention', async () => {
     const files = [{ path: 'src/auth/login.ts', lines: 2000 }]
     const { line } = await run(setup({ files }))
-    expect(line.held).toEqual(['large-change', 'risky-change'])
-    expect(line.attention.join(' ')).toContain('src/auth/login.ts')
+    expect(line.held).toEqual(['large-change'])
+    expect(line.attention.join(' ')).toContain('2000 changed lines')
   })
 
   it('records what a held run held for, so a later post of it is a release', async () => {
     const { line } = await run(setup({ files: [{ path: 'src/auth/login.ts', lines: 2000 }] }))
     const read = (n: string) => JSON.parse(readFileSync(join(line.runDir as string, n), 'utf8'))
-    const rules = ['large-change', 'risky-change']
+    const rules = ['large-change']
     const reviewId = read('review.json').reviewId
     expect(read('held.json')).toEqual({ rules, files: 1, lines: 2000, reviewId })
     expect(line.released).toEqual([])
   })
 
-  it('does not hold a manifest and a workflow test, and holds a workflow file', async () => {
-    const quiet = [
-      { path: 'package.json', lines: 2 },
-      { path: '.github/workflows/__tests__/ci.test.mts', lines: 9 },
+  it('does not hold for what a path is named: a workflow, auth or a migration', async () => {
+    const files = [
+      { path: '.github/workflows/ci.yml', lines: 3 },
+      { path: 'src/auth/login.ts', lines: 3 },
+      { path: 'db/migrations/0001_init.sql', lines: 3 },
     ]
-    expect((await run(setup({ files: quiet }))).code).toBe(0)
-    stdout.length = 0
-    const workflow = [{ path: '.github/workflows/ci.yml', lines: 3 }]
-    const { line } = await run(setup({ files: workflow, stateDir: join(root, 'other') }))
-    expect(line.held).toEqual(['risky-change'])
-    expect(line.attention).toEqual(['risky-change: touches .github/workflows/ci.yml'])
+    const { code, line } = await run(setup({ files }))
+    expect(code).toBe(0)
+    expect(line.held).toEqual([])
   })
 
   it('holds a failed pillar and a cut-short review, and lists them as problems', async () => {

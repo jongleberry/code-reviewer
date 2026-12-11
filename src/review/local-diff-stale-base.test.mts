@@ -86,7 +86,7 @@ describe('a pull request rebased onto a newer base branch than GitHub reports', 
       { path: 'feature.txt', lines: 3 },
       { path: 'moved-to.txt', lines: 1, renamed: true },
     ])
-    expect(changeFacts(files, 'dev')).toMatchObject({ files: 1, lines: 4 })
+    expect(changeFacts(files)).toMatchObject({ files: 1, lines: 4 })
     const diff = await io.diff(dir)
     expect(diff).toContain('feature.txt')
     expect(diff).not.toContain('main-1.txt')

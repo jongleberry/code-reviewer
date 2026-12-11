@@ -118,22 +118,19 @@ service.
 A hold rule keeps a finished review from being posted. Every rule is on by default and can be
 switched off in machine config. `--post hold` holds every run (`held` lists `post-hold`).
 
+No rule matches file names. Whether a change to auth, a migration, a workflow or infrastructure
+needs a person is the verifier's call, by the rules for [flags](review.md#flags): it holds harm that is
+hard to undo (`irreversible`, `safeguard-weakened`, `new-service`) and notifies for a decision a
+person should see.
+
 | Rule               | Holds when                                                                                                                                                                                                                                                                                         |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `unclear-intent`   | The review has open questions, including the question that asks an author to state an unstated trade-off (see [Flags](review.md#flags)); with this rule on, such a Comment is held like any review with an open question.                                                                          |
 | `flagged`          | The review raised a flag with action `hold` (or none): a concern only a person can settle (see [Flags](review.md#flags)). A `notify` flag does not hold. Posted text does not change.                                                                                                              |
 | `large-change`     | The change is over `largeChange.files` files with changed lines (a renamed file counts only by its changed lines) or `largeChange.lines` changed lines, or the diff was cut short, or the conversation was (see [what the conversation read covers](review.md#what-the-conversation-read-covers)). |
-| `risky-change`     | The change touches a risky path (below).                                                                                                                                                                                                                                                           |
 | `partial-failure`  | A pillar, the evidence run or the verifier failed or was blocked.                                                                                                                                                                                                                                  |
 | `not-app-identity` | Calls use the local `gh` login and not the GitHub App.                                                                                                                                                                                                                                             |
 | `text-too-long`    | Posted text is over three times its target, which `post` would refuse.                                                                                                                                                                                                                             |
-
-A risky path is one a human should read the review for, which is narrower than what sends the
-change to the security pillar. By default it is a source file that is not a test or a doc and that
-is named for auth or secrets (`auth`, `session`, `permission`, `crypto`, `secret`, `password`,
-`credential`, `jwt`; a UI component under `auth/` counts, a story does not), a GitHub workflow or
-`action.yml`, a migration or `.sql` file, or infrastructure (Terraform or OpenTofu, a Dockerfile,
-`iam`). Manifests, lockfiles and shell scripts do not count. `run.riskyPaths` replaces that list.
 
 A held run releases the claim and sets the `held` label (default `final-review:held`) instead of the
 request label, so the pull request stays visible in `queue` but another machine's loop, which would
@@ -156,7 +153,7 @@ along with the in-progress one. Running that command again for a review already 
 ### Released holds
 
 A person who posts a held review releases the rules it was held for. Later runs of the same pull
-request on the same machine skip a released `large-change`, `risky-change` or `not-app-identity`;
+request on the same machine skip a released `large-change` or `not-app-identity`;
 every other rule still holds. `unclear-intent`, `flagged`, `partial-failure` and `text-too-long` are
 never carried over, because they describe one run's content: a new open question, flag, failure or
 long text holds again (an automatic post refuses long text anyway). `--post hold` is not a rule and
@@ -251,12 +248,15 @@ A machine-only key, in the files described under [Configuration](configuration.m
 own `.code-reviewer` file cannot set it, because it comes from the reviewed repository. Unknown
 rule names and keys are a config problem, which fails the precondition check.
 
+The removed `rules.risky-change` and `riskyPaths` are still accepted for now and do nothing: `run`
+lists each one a config sets in `problems` (not `attention`), so it can be deleted
+([#433](https://github.com/jongleberry/code-reviewer/issues/433)).
+
 ```json
 {
   "run": {
-    "rules": { "risky-change": false },
-    "largeChange": { "files": 80, "lines": 2000, "regrowth": 1.5 },
-    "riskyPaths": ["**/payments/**", "**/*.tf"]
+    "rules": { "not-app-identity": false },
+    "largeChange": { "files": 80, "lines": 2000, "regrowth": 1.5 }
   }
 }
 ```
@@ -264,8 +264,6 @@ rule names and keys are a config problem, which fails the precondition check.
 - `run.rules`: each rule above, `true` or `false`.
 - `run.largeChange`: `files` and `lines`, positive integers, and `regrowth`, a number of at least 1 (how far past a released size a change
   holds again). Defaults: 50 files, 1,000 lines, 1.5.
-- `run.riskyPaths`: glob patterns that replace the default risky paths; `[]` makes no path risky.
-  Test and doc paths never count.
 
 ## Using it from another agent session
 

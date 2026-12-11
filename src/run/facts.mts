@@ -4,10 +4,8 @@ import { join } from 'node:path'
 import type { ReviewInput } from '../review/finding.mts'
 import { actionOf, type FlagAction } from '../review/flag.mts'
 import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
-import { isDependabot } from '../review/author-rules.mts'
 import { readStackFile } from '../review/stack-file.mts'
-import { isDependencyFile, reviewableLines, type ChangedFile } from '../review/triggers.mts'
-import { riskyPaths } from './risky.mts'
+import { reviewableLines, type ChangedFile } from '../review/triggers.mts'
 import type { ReportData } from '../review/run/report.mts'
 
 /** What the finished run's files say about how far to trust the review. */
@@ -21,7 +19,6 @@ export type RunFacts = {
   friction: FrictionRow[]
   partial: string[]
   truncated: string[]
-  author: string | null
   tokens: { input: number; output: number }
 }
 
@@ -52,7 +49,6 @@ export function runFacts(out: string): RunFacts {
   const report = json<ReportData>(out, 'report.json')
   const context = json<{
     unread?: { threads: number; ownReview: boolean }
-    author?: string | null
   }>(out, 'context.json')
   const skipped = (readStackFile(out)?.members ?? []).filter(
     (member) => member.diffSkipped !== undefined,
@@ -78,7 +74,6 @@ export function runFacts(out: string): RunFacts {
         : []),
       ...skipped.map((member) => `diff of stack member #${member.number} was skipped`),
     ],
-    author: context.author ?? null,
     tokens: {
       input: totals.reduce((sum, model) => sum + model.inputTokens, 0),
       output: totals.reduce((sum, model) => sum + model.outputTokens, 0),
@@ -87,23 +82,12 @@ export function runFacts(out: string): RunFacts {
 }
 
 /**
- * The size of the change (`files` counts files with changed lines that were not renamed, so a moved file
- * counts only through its changed lines in `lines`; a binary or mode-only change reports 0 lines) and the paths a human should read the review for (see `riskyPaths`). A Dependabot
- * pull request edits manifests and workflows by design, so those paths do not count for it; GraphQL
- * reports its login without the `[bot]` suffix, which is why the author is taken as a bot here.
+ * The size of the change: `files` counts files with changed lines that were not renamed, so a moved
+ * file counts only through its changed lines in `lines`; a binary or mode-only change reports 0 lines.
  */
-export function changeFacts(
-  files: readonly ChangedFile[],
-  author: string | null,
-  riskyPatterns?: readonly string[],
-) {
-  const hits = riskyPaths(
-    files.map((file) => file.path),
-    riskyPatterns,
-  )
+export function changeFacts(files: readonly ChangedFile[]) {
   return {
     files: files.filter((file) => file.lines > 0 && file.renamed !== true).length,
     lines: reviewableLines(files),
-    riskyPaths: isDependabot(author, true) ? hits.filter((p) => !isDependencyFile(p)) : hits,
   }
 }
