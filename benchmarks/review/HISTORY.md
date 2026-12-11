@@ -25,6 +25,9 @@ No `results.json` rows: the attempts ran without `--record`, and `--score-only` 
   | `correctness`, Codex (pilot)         | 0 of 1              | 0 of 1  |
   | `correctness`, Claude Sonnet (pilot) | 1 of 1              | n/a     |
 
+  A `--no-rules` control on `rules` (Codex, 3 attempts, run after the table) caught it 0 of 3, so the case meets the
+  keep rule in `AGENTS.md`. One of those attempts hung at startup and was re-run.
+
   The misses reported a missing timeout on the limiter call, or a missing test, instead.
 
 - **What the run cannot show.** Whether any attempt read the skill. Three things blur it:
