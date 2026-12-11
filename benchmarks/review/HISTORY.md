@@ -15,7 +15,8 @@ No `results.json` rows: the attempts ran without `--record`, and `--score-only` 
   and the keys share no hash tag, so the script fails with `CROSSSLOT` on a cluster. The description says the store is a
   single node today; the skill says to tag the keys anyway. `ratchet-backend:rate-limiting` is prose, so the context
   file quotes none of it ("Not quoted: mostly prose. Read the full skill.") and a pillar gets the rule only by reading
-  the skill. Expected of `correctness` and of `rules`, at `medium`.
+  the skill. Expected of `rules` at `medium`. The `correctness` pilots below ran while the case also expected it of
+  `correctness`; that label was dropped so `bench-verifier` counts one problem, not two.
 - **Results.**
 
   | Run                                  | Fix arm (#435 line) | Control |
