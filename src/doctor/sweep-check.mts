@@ -41,26 +41,36 @@ function runningSince(read: (path: string) => string | undefined, dir: string, n
 export function sweepChecks({ io }: Context): Check[] {
   const today = io.now().toISOString().slice(0, 10)
   const since = runningSince((path) => io.fs.readText(path), io.stateDir, io.now().getTime())
-  return (io.fs.list(io.stateDir) ?? [])
+  const records = (io.fs.list(io.stateDir) ?? [])
     .filter((name) => SWEEP_FILE.test(name))
     .sort()
-    .map((file) => {
-      const owner = file.slice('outcomes-sweep-'.length, -'.json'.length)
-      const name = `outcomes-sweep:${owner}`
-      const { day, attemptAt, failedSince } = readSweepRecord(
-        io.fs.readText(join(io.stateDir, file)),
-      )
-      if (day !== null && day >= today) return { name, status: 'ok', detail: `last sweep ${day}` }
-      const lead = day === null ? 'no sweep has succeeded' : `last sweep ${day}, before today (UTC)`
-      // The attempt writes today's failedSince as it starts; only an earlier day is a failure yet.
-      const running = since !== undefined && attemptAt !== null && attemptAt >= since
-      const failing = running ? failedSince !== null && failedSince < today : failedSince !== null
-      const note = running ? `attempt ${attemptAt} in progress` : attemptNote(day, attemptAt)
-      return {
-        name,
-        status: 'warn',
-        detail: `${lead}; ${note}${failing ? `, failing since ${failedSince}` : ''}`,
-        fix: `run code-reviewer wait --owner ${owner} (it retries hourly); see its problems`,
-      }
-    })
+    .map((file) => ({
+      owner: file.slice('outcomes-sweep-'.length, -'.json'.length),
+      ...readSweepRecord(io.fs.readText(join(io.stateDir, file))),
+    }))
+  // One marker covers a sweep's owners, which run one after another, each writing its attempt as it
+  // starts: only the latest attempt since the marker was taken may still be running.
+  const current =
+    since === undefined
+      ? undefined
+      : records
+          .map((record) => record.attemptAt)
+          .filter((at): at is string => at !== null && at >= since)
+          .sort()
+          .at(-1)
+  return records.map(({ owner, day, attemptAt, failedSince }) => {
+    const name = `outcomes-sweep:${owner}`
+    if (day !== null && day >= today) return { name, status: 'ok', detail: `last sweep ${day}` }
+    const lead = day === null ? 'no sweep has succeeded' : `last sweep ${day}, before today (UTC)`
+    // The attempt writes today's failedSince as it starts; only an earlier day is a failure yet.
+    const running = current !== undefined && attemptAt === current
+    const failing = running ? failedSince !== null && failedSince < today : failedSince !== null
+    const note = running ? `attempt ${attemptAt} in progress` : attemptNote(day, attemptAt)
+    return {
+      name,
+      status: 'warn',
+      detail: `${lead}; ${note}${failing ? `, failing since ${failedSince}` : ''}`,
+      fix: `run code-reviewer wait --owner ${owner} (it retries hourly); see its problems`,
+    }
+  })
 }
