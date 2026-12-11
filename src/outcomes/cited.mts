@@ -23,7 +23,9 @@ async function citedViaGit(
   // A commit that edited the file under a later name counts too.
   const renamed = await renamedTo(io, clone, [c.oid as string, head], c.path as string)
   const paths = [c.path as string, ...(renamed === undefined ? [] : [renamed])]
-  const args = ['-C', clone, 'log', '--format=%H', `${c.oid}..${head}`, '--', ...paths]
+  // Literal, so a path such as `app/[id]/page.tsx` is not read as a glob that matches other files.
+  const args = ['-C', clone, '--literal-pathspecs', 'log', '--format=%H', `${c.oid}..${head}`]
+  args.push('--', ...paths)
   const touched = (await io.git(args as string[])).split('\n').map((line) => line.trim())
   return shas.some((sha) => touched.some((hash) => hash !== '' && hash.startsWith(sha)))
 }
@@ -50,10 +52,12 @@ async function citedViaApi(
     .filter((sha) => shas.some((cited) => sha.startsWith(cited)))
   // A later edit of a renamed file lists only its new name, which the compare's rename entry gives.
   const names: unknown[] = [c.path, ...renamesOf(compared.files, c.path as string)]
+  // A commit that only renamed the file changed nothing in it.
+  const edits = (file: Record<string, unknown>) =>
+    names.includes(file.filename) && !(file.status === 'renamed' && file.changes === 0)
   for (const sha of commits) {
     const files = asRecord(JSON.parse(await run(['api', `repos/${repo}/commits/${sha}`]))).files
-    const list = Array.isArray(files) ? files : []
-    if (list.some((file) => names.includes(asRecord(file).filename))) return true
+    if ((Array.isArray(files) ? files : []).map(asRecord).some(edits)) return true
   }
   return false
 }
