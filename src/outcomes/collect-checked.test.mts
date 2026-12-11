@@ -25,6 +25,7 @@ describe('outcomes-checked.json', () => {
     expect(readChecked(tracker).get('acme/widgets#7')).toEqual({
       at: NOW.toISOString(),
       state: 'MERGED',
+      from: '2026-06-09T12:00:00.000Z',
     })
     const again = fakeGh({ 7: merged })
     const second = await outcomesCommand({ repo: ['acme/widgets'] }, tracker, io({}, again))
@@ -60,6 +61,52 @@ describe('outcomes-checked.json', () => {
     expect(found.checked.has('acme/widgets#2')).toBe(true)
   })
 
+  it('reads a settled pull request again when a wider --since reaches an older review', async () => {
+    const older = posted({
+      reviewId: 99,
+      head: 'f'.repeat(40),
+      postedAt: '2026-05-20T12:00:00.000Z',
+    })
+    const tracker = seeded(older, posted())
+    const merged = { reviews: [review(99), review(100)], threads: [], state: 'MERGED' }
+    const narrow = { repo: ['acme/widgets'], since: '7' }
+    await outcomesCommand(narrow, tracker, io({}, fakeGh({ 7: merged })))
+    const again = await outcomesCommand(narrow, tracker, io({}, fakeGh({ 7: merged })))
+    expect(again.summary).toMatchObject({ settled: 1 })
+    const wide = { repo: ['acme/widgets'], since: '30' }
+    const widened = await outcomesCommand(wide, tracker, io({}, fakeGh({ 7: merged })))
+    expect(widened.summary).toMatchObject({ pulls: 1, settled: 0 })
+  })
+
+  it('puts pull requests whose read failed behind the others, and never counts them settled', async () => {
+    const rows = Array.from({ length: MAX_PULLS + 1 }, (_, index) =>
+      posted({ pr: index + 1, postedAt: new Date(Date.UTC(2026, 5, 1, 0, index)).toISOString() }),
+    )
+    const tracker = seeded(...rows)
+    // Only the oldest can be read: the newest fifty fill the first run and fail.
+    const first = await collectOutcomes(OPTIONS, tracker, io({}, fakeGh({ 1: pull })))
+    saveChecked(tracker, first.checked)
+    expect(first.unread).toHaveLength(MAX_PULLS)
+    expect(readChecked(tracker).get(`acme/widgets#${MAX_PULLS + 1}`)?.state).toBe('UNREAD')
+    const second = await collectOutcomes(OPTIONS, tracker, io({}, fakeGh({ 1: pull })))
+    expect(second.checked.get('acme/widgets#1')?.state).toBe('OPEN')
+    expect(second.settled).toBe(0)
+  })
+
+  it('counts as behind only the pull requests past the cap not yet read this UTC day', async () => {
+    const rows = Array.from({ length: MAX_PULLS + 2 }, (_, index) =>
+      posted({ pr: index + 1, postedAt: new Date(Date.UTC(2026, 5, 1, 0, index)).toISOString() }),
+    )
+    const tracker = seeded(...rows)
+    const all = Object.fromEntries(rows.map((row) => [row.pr, pull]))
+    const first = await collectOutcomes(OPTIONS, tracker, io({}, fakeGh(all)))
+    expect(first).toMatchObject({ notChecked: 2, behind: 2 })
+    saveChecked(tracker, first.checked)
+    // The next run reaches the two left over; the two it leaves were read today.
+    const second = await collectOutcomes(OPTIONS, tracker, io({}, fakeGh(all)))
+    expect(second).toMatchObject({ notChecked: 2, behind: 0 })
+  })
+
   it('reads a missing, unreadable or malformed file as no reads', () => {
     const tracker = seeded()
     expect(readChecked(tracker).size).toBe(0)
@@ -67,10 +114,15 @@ describe('outcomes-checked.json', () => {
     expect(readChecked(tracker).size).toBe(0)
     tracker.write(
       join(tracker.dir, CHECKED_FILE),
-      '{"a#1": {"at": 1}, "b#2": {"at": "x", "state": "OPEN"}}',
+      '{"a#1": {"at": 1}, "b#2": {"at": "x", "state": "OPEN"}, "c#3": {"at": "y", "state": "MERGED", "from": "w"}}',
     )
-    expect([...readChecked(tracker).keys()]).toEqual(['b#2'])
+    expect(readChecked(tracker)).toEqual(
+      new Map([
+        ['b#2', { at: 'x', state: 'OPEN' }],
+        ['c#3', { at: 'y', state: 'MERGED', from: 'w' }],
+      ]),
+    )
     saveChecked(tracker, new Map())
-    expect([...readChecked(tracker).keys()]).toEqual(['b#2'])
+    expect([...readChecked(tracker).keys()]).toEqual(['b#2', 'c#3'])
   })
 })

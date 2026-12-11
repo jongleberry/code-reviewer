@@ -106,7 +106,7 @@ a child process, and a deadline of 10 minutes for the whole sweep (`SWEEP_TIMEOU
 `wait` is not kept alive after it prints. A `gh` or `git` call the child had in flight may still finish by
 itself. A sweep that skipped pull requests it could not read (`unread` in the `outcomes` summary) is a
 failure for that owner: its day is not recorded and it is retried in an hour. A sweep that the per-run
-cap cut short (`notChecked` above 0) is neither: its day is not recorded, its `failedSince` stays as it
+cap cut short (`behind` above 0: pull requests past the cap not read yet that UTC day) is neither: its day is not recorded, its `failedSince` stays as it
 was, and it resumes with the pull requests it did not reach an hour later. The digest is written
 whenever a sweep ran, even if an owner failed, since it may have stored results before it did.
 

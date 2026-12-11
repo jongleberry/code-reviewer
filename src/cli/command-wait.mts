@@ -75,16 +75,16 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
           [CLI_ENTRY, 'outcomes', '--owner', owner],
           { signal, env: { [SWEEP_TOKEN_ENV]: token } },
         )
-        const { unread = [], notChecked = 0 } = JSON.parse(summary) as {
+        const { unread = [], behind = 0 } = JSON.parse(summary) as {
           unread?: string[]
-          notChecked?: number
+          behind?: number
         }
         if (unread.length > 0) {
           throw new Error(
             `${unread.length} pull request(s) could not be read: ${unread.slice(0, 3).join('; ')}`,
           )
         }
-        return { complete: notChecked === 0 }
+        return { complete: behind === 0 }
       },
       digest: () => void digestCommand({}, deps.tracker()),
     },

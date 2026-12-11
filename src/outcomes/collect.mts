@@ -25,6 +25,8 @@ export type Collected = {
   pulls: number
   /** Pull requests left for a later run by the cap; a run with any is not a complete one. */
   notChecked: number
+  /** Of those, the ones not read yet this UTC day: a sweep is complete when there are none. */
+  behind: number
   /** Pull requests skipped as settled: merged or closed when last read, with no review posted since. */
   settled: number
   /** This run's reads, for `outcomes-checked.json`. */
@@ -49,6 +51,7 @@ function wanted(row: TrackerRow, options: CollectOptions, cutoff: number): boole
 }
 
 const newest = (group: readonly TrackerRow[]) => group.map(postedAt).sort().at(-1) as string
+const oldest = (group: readonly TrackerRow[]) => group.map(postedAt).sort()[0] as string
 const keyOf = (group: readonly TrackerRow[]) => {
   const { repo, pr } = group[0] as TrackerRow
   return checkedKey(repo, pr)
@@ -110,7 +113,9 @@ export async function collectOutcomes(
   const { rows: tracked, problems } = readRows(tracker)
   const last = readChecked(tracker)
   const all = groupByPull(foldRows(tracked).filter((row) => wanted(row, options, cutoff)))
-  const open = all.filter((group) => !settled(last.get(keyOf(group)), newest(group)))
+  const open = all.filter(
+    (group) => !settled(last.get(keyOf(group)), { oldest: oldest(group), newest: newest(group) }),
+  )
   const groups = readOrder(open, (group) => last.get(keyOf(group)), newest)
   const checked: CheckedMap = new Map()
   const rows: OutcomeRow[] = []
@@ -119,9 +124,11 @@ export async function collectOutcomes(
   const moves = new Map<string, string>()
   for (const group of groups.slice(0, MAX_PULLS)) {
     const { repo, pr } = group[0] as TrackerRow
+    const read = (state: string) =>
+      checked.set(checkedKey(repo, pr), { at: now.toISOString(), state, from: oldest(group) })
     try {
       const { pull, source } = await readPull(io, repo, pr, moves, problems)
-      checked.set(checkedKey(repo, pr), { at: now.toISOString(), state: pull.state })
+      read(pull.state)
       if (pull.truncated) problems.push(`${repo}#${pr} has more reviews or threads than were read.`)
       const ctx = { repo, source, pr, pull, io, now: now.toISOString(), problems }
       const mine: ReviewData[] = []
@@ -140,6 +147,8 @@ export async function collectOutcomes(
       const reason = error instanceof Error ? error.message : String(error)
       problems.push(`${repo}#${pr} was not checked: ${reason}`)
       unread.push(`${repo}#${pr}: ${reason}`)
+      // A failed read goes to the back too, so pull requests that cannot be read do not fill every run.
+      read('UNREAD')
     }
   }
   return {
@@ -147,6 +156,10 @@ export async function collectOutcomes(
     misses,
     pulls: Math.min(groups.length, MAX_PULLS),
     notChecked: Math.max(groups.length - MAX_PULLS, 0),
+    behind: groups
+      .slice(MAX_PULLS)
+      .filter((group) => (last.get(keyOf(group))?.at ?? '') < now.toISOString().slice(0, 10))
+      .length,
     settled: all.length - open.length,
     checked,
     unread,

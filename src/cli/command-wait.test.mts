@@ -88,7 +88,7 @@ describe('the real GitHub reads', () => {
   it('reports a run the per-run cap cut short as not complete', async () => {
     const fake = setup({ calls: [], stateDir: dir })
     const sweep = createWaitRun(fake.deps).sweep!
-    fake.deps.exec.mockResolvedValueOnce(JSON.stringify({ unread: [], notChecked: 3 }))
+    fake.deps.exec.mockResolvedValueOnce(JSON.stringify({ unread: [], notChecked: 3, behind: 3 }))
     const signal = new AbortController().signal
     expect(await sweep.owner('acme', signal, 'tok')).toEqual({ complete: false })
   })

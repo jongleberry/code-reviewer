@@ -6,8 +6,11 @@ import type { TrackerIo } from '../tracker/types.mts'
 /** Beside `outcomes.jsonl`: when each pull request was last read, and its state then. */
 export const CHECKED_FILE = 'outcomes-checked.json'
 
-/** One pull request's last read: when, and its state (`OPEN`, `MERGED` or `CLOSED`). */
-export type Checked = { at: string; state: string }
+/**
+ * One pull request's last read: when, its state then (`OPEN`, `MERGED` or `CLOSED`, or `UNREAD` when
+ * the read failed), and the oldest posted review it covered (`from`).
+ */
+export type Checked = { at: string; state: string; from?: string }
 
 /** Keyed `owner/repo#N`, lowercase. */
 export type CheckedMap = Map<string, Checked>
@@ -21,9 +24,9 @@ export function readChecked(io: TrackerIo): CheckedMap {
     return new Map(
       Object.entries(record).flatMap(([key, value]) => {
         const entry = asRecord(value)
-        return typeof entry.at === 'string' && typeof entry.state === 'string'
-          ? [[key, { at: entry.at, state: entry.state }] as const]
-          : []
+        if (typeof entry.at !== 'string' || typeof entry.state !== 'string') return []
+        const from = typeof entry.from === 'string' ? { from: entry.from } : {}
+        return [[key, { at: entry.at, state: entry.state, ...from }] as const]
       }),
     )
   } catch {
@@ -38,12 +41,24 @@ export function saveChecked(io: TrackerIo, updates: CheckedMap): void {
   io.write(join(io.dir, CHECKED_FILE), `${JSON.stringify(Object.fromEntries(merged), null, 2)}\n`)
 }
 
+const FINAL = new Set(['MERGED', 'CLOSED'])
+
 /**
- * Settled: the last read found the pull request merged or closed, after its newest posted review.
- * Its outcomes were final then, so reading it again finds nothing new.
+ * Settled: the last read found the pull request merged or closed, after its newest posted review,
+ * and covered its oldest one (a wider `--since` reaches reviews an earlier read left out). Its
+ * outcomes were final then, so reading it again finds nothing new.
  */
-export function settled(last: Checked | undefined, newestPost: string): boolean {
-  return last !== undefined && last.state !== 'OPEN' && last.at >= newestPost
+export function settled(
+  last: Checked | undefined,
+  posts: { oldest: string; newest: string },
+): boolean {
+  return (
+    last !== undefined &&
+    FINAL.has(last.state) &&
+    last.at >= posts.newest &&
+    last.from !== undefined &&
+    last.from <= posts.oldest
+  )
 }
 
 /**
