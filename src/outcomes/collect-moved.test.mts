@@ -20,7 +20,7 @@ function movedSweep(oldName: () => Error) {
       7: { reviews: [review(100)], threads: [thread({ id: 1, resolved: true })] },
       8: { reviews: [review(101)] },
     },
-    { files: [{ filename: 'src/a.ts', patch: '@@ -13,2 +13,3 @@\n x' }] },
+    { files: [{ filename: 'src/a.ts', patch: '@@ -13,1 +13,1 @@\n-a\n+b\n' }] },
   )
   const runs: string[] = []
   const clones: string[] = []
