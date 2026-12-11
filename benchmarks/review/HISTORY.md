@@ -8,6 +8,8 @@ Branch of #429, on main at `612eaae` plus #429's root `REVIEW.md`. `bench-verifi
 checker, rules on, one attempt per `--out`, both arms in the same session. Verifier cost $0.08–$0.20 per case attempt (judge
 not counted). The policy arm's last three attempts are in `results.json`. The pilot's saved output was overwritten by a
 failed re-record (not logged in, inside the sandbox) after it was tallied, so a fourth attempt replaced it there.
+Those rows count findings, not summary claims: each shows `passed: 0` because the verifier rightly kept the planted
+`low` finding. The summary-claim grades below are from each run's `summary.md` and are not in `results.json` (#441).
 
 - **What changed.** Two cases, `review-md-own-data-delete-stated` and `review-md-own-data-delete-unstated`, with planted
   findings. Their fixture's base `REVIEW.md` is #429's text verbatim: a permanent delete or archive of Code Reviewer's own data
