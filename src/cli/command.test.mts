@@ -90,6 +90,7 @@ function deps(io: ReviewIo, input = '{}', tracker = memoryTracker()): MockDeps {
     authIdentity: vi.fn(async () => ({})),
     configs: vi.fn(() => NO_CONFIGS),
     targetConfig: vi.fn(async () => ({ config: undefined, problems: [] })),
+    learnings: vi.fn(),
     createIo: vi.fn(() => io),
     createLabelIo: vi.fn(fakeLabelIo),
     createLoginLabelIo: vi.fn(fakeLabelIo),

@@ -52,6 +52,7 @@ describe('review index', () => {
       'reportCheckRun',
       'resolveAnswers',
       'resolveEvidence',
+      'resolveLearnings',
       'resolveReferences',
       'resolveRequestFocus',
       'resolveRulePlugins',

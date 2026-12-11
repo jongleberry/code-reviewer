@@ -19,8 +19,16 @@ export const FLAG_DEFINITIONS = {
   'rule-workaround': 'the agent hacked around a rule, so the process needs updating',
 } as const
 
-export type FlagKind = keyof typeof FLAG_DEFINITIONS
-export const FLAG_KINDS = Object.keys(FLAG_DEFINITIONS) as FlagKind[]
+/**
+ * Kinds the reviewer raises itself and never offers the model: `learning-dispute` is a blocking
+ * finding the verifier dropped or lowered citing a saved learning, kept and shown to a person.
+ */
+export const CODE_FLAG_KINDS = ['learning-dispute'] as const
+
+const MODEL_FLAG_KINDS = Object.keys(FLAG_DEFINITIONS) as Array<keyof typeof FLAG_DEFINITIONS>
+export type FlagKind = (typeof MODEL_FLAG_KINDS)[number] | (typeof CODE_FLAG_KINDS)[number]
+/** Every kind a saved review may hold. */
+export const FLAG_KINDS: readonly FlagKind[] = [...MODEL_FLAG_KINDS, ...CODE_FLAG_KINDS]
 
 /**
  * What a flag does to the review: `hold` keeps it from posting, `notify` posts it and tells a person.
@@ -46,7 +54,7 @@ export const FLAGS_SCHEMA = {
     required: ['kind', 'concern'],
     additionalProperties: false,
     properties: {
-      kind: { type: 'string', enum: [...FLAG_KINDS] },
+      kind: { type: 'string', enum: [...MODEL_FLAG_KINDS] },
       action: { type: 'string', enum: [...FLAG_ACTIONS] },
       concern: { type: 'string' },
       where: { type: 'string' },

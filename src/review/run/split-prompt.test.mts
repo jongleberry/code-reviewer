@@ -12,7 +12,8 @@ import { buildReport } from './report.mts'
 import { rerenderReport, writeReportFiles } from './report-file.mts'
 import { renderReport } from './report-render.mts'
 import { checkedSplitProposal, splitLines, withSplitProposal } from './split-prompt.mts'
-import { REVIEW_VERIFIER_SCHEMA, buildVerifierRunPrompt, parseReviewVerifier } from './verify.mts'
+import { REVIEW_VERIFIER_SCHEMA, buildVerifierRunPrompt } from './verify.mts'
+import { parseReviewVerifier } from './verify-output.mts'
 import type { VerifierInput } from './verify.mts'
 
 const dirs: string[] = []

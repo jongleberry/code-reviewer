@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { Restatable } from '../context/restatable.mts'
 import type { Finding } from '../finding.mts'
 import { checkedCredits, restateLines, withRaisedBy } from './restate-prompt.mts'
-import { REVIEW_VERIFIER_SCHEMA, buildVerifierRunPrompt, parseReviewVerifier } from './verify.mts'
+import { REVIEW_VERIFIER_SCHEMA, buildVerifierRunPrompt } from './verify.mts'
+import { parseReviewVerifier } from './verify-output.mts'
 import type { VerifierInput } from './verify.mts'
 
 const ITEM: Restatable = {

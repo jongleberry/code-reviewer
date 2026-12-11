@@ -7,7 +7,7 @@ import { actionOf, FLAG_ACTIONS, FLAG_DEFINITIONS, FLAG_KINDS, FLAGS_SCHEMA } fr
 import { REVIEW_VERIFIER_SCHEMA } from './run/verify-schema.mts'
 
 describe('flags', () => {
-  it('fixes the eleven kinds, each defined', () => {
+  it('fixes the eleven kinds the model may raise, each defined, and the one only code raises', () => {
     expect(FLAG_KINDS).toEqual([
       'architecture',
       'acceptance-criteria',
@@ -20,9 +20,10 @@ describe('flags', () => {
       'irreversible',
       'new-service',
       'rule-workaround',
+      'learning-dispute',
     ])
     expect(Object.values(FLAG_DEFINITIONS).every((text) => text.length > 0)).toBe(true)
-    expect(FLAGS_SCHEMA.items.properties.kind.enum).toEqual(FLAG_KINDS)
+    expect(FLAGS_SCHEMA.items.properties.kind.enum).toEqual(Object.keys(FLAG_DEFINITIONS))
   })
 
   it('is part of the verifier output schemas, and optional', () => {

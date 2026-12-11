@@ -27,6 +27,7 @@ const UNSET = {
   coverage: { enabled: true, maxSubagents: 3, from: null },
   followUps: { rounds: 1, from: null },
   requestFocus: { enabled: false, from: null },
+  learnings: { value: undefined, from: null },
   rulePlugins: { names: DEFAULT_RULE_PLUGINS, from: null },
   limits: { ...LIMIT_DEFAULTS, maxCostFrom: null, from: null },
   pillars: {
@@ -43,6 +44,7 @@ const UNSET = {
   models: {
     steps: {
       select: [{ harness: 'claude', model: 'haiku' }],
+      learnings: [{ harness: 'claude', model: 'haiku' }],
       pillars: [{ harness: 'claude', model: 'sonnet' }],
       focus: [{ harness: 'claude', model: 'sonnet' }],
       coverage: [{ harness: 'claude', model: 'sonnet' }],
@@ -88,6 +90,7 @@ describe('settings', () => {
       coverage: { enabled: true, maxSubagents: 3, from: null },
       followUps: { rounds: 1, from: null },
       requestFocus: { enabled: false, from: null },
+      learnings: { value: undefined, from: null },
       rulePlugins: { names: ['team-rules'], from: 'machine owner' },
       limits: {
         ...LIMIT_DEFAULTS,
@@ -102,6 +105,7 @@ describe('settings', () => {
         steps: {
           ...UNSET.models.steps,
           select: [{ harness: 'claude', model: 'sonnet' }],
+          learnings: [{ harness: 'claude', model: 'sonnet' }],
           'pillar.history': [{ harness: 'claude', model: 'sonnet' }],
           'pillar.design': [{ harness: 'claude', model: 'opus' }],
         },

@@ -12,6 +12,7 @@ import {
   CONFIG_KEYS,
 } from './config-files.mts'
 import type { AnswersConfig } from './answers-parse.mts'
+import type { LearningsConfig } from './learnings-parse.mts'
 import type { CoverageConfig } from './coverage-parse.mts'
 import type { FollowUpsConfig } from './follow-ups-parse.mts'
 import type { RequestFocusConfig } from './request-focus-parse.mts'
@@ -86,6 +87,8 @@ export type RepoConfig = {
   /** Machine config only: follow-up rounds spend the operator's money, so a reviewed repository cannot raise them. */
   followUps?: FollowUpsConfig
   requestFocus?: RequestFocusConfig
+  /** Machine config only: it sends the repository name and changed paths to a service, and its text reaches the verifier. */
+  learnings?: LearningsConfig
   /** Built-in pillars to skip and extra pillars to run; a reviewed repository's own file may set it. */
   pillars?: PillarsConfig
   /** Built-in targeted checks to skip; a reviewed repository's own file may set it. */

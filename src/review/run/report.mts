@@ -24,7 +24,7 @@ import { ranRows, type RanRow } from './report-models.mts'
 import { markDropped, type ReportPillar } from './report-pillars.mts'
 import { reportStack, type ReportStack } from './stack-report.mts'
 import type { PillarResult, SkillChoice } from './types.mts'
-import type { ReviewVerifierOutput } from './verify.mts'
+import type { ReviewVerifierOutput } from './verify-output.mts'
 
 /** Everything `report.md` shows, saved as `report.json` so the Markdown can be rendered again. */
 export type ReportData = {

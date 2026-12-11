@@ -4,6 +4,7 @@ import { parseFollowUps } from './follow-ups-parse.mts'
 import { parseRequestFocus } from './request-focus-parse.mts'
 import { parseAnalysis } from './analysis-parse.mts'
 import { parseEvidence } from './evidence-parse.mts'
+import { parseLearnings } from './learnings-parse.mts'
 import { parseLimits } from './limits-parse.mts'
 import { machineOnly } from './machine-only.mts'
 import { parseModels } from './models-parse.mts'
@@ -29,6 +30,7 @@ type MachineKeys = Pick<
   | 'coverage'
   | 'followUps'
   | 'requestFocus'
+  | 'learnings'
 >
 
 /**
@@ -100,6 +102,10 @@ export function parseMachineKeys(
     what: 'requestFocus is',
     parse: parseRequestFocus,
   })
+  const learnings = machineOnly(scope, raw.learnings, file, 'learnings', problems, {
+    what: 'learnings is',
+    parse: parseLearnings,
+  })
   return {
     ...(trustRepoConfig === undefined ? {} : { trustRepoConfig }),
     ...(evidence === undefined ? {} : { evidence }),
@@ -113,5 +119,6 @@ export function parseMachineKeys(
     ...(coverage === undefined ? {} : { coverage }),
     ...(followUps === undefined ? {} : { followUps }),
     ...(requestFocus === undefined ? {} : { requestFocus }),
+    ...(learnings === undefined ? {} : { learnings }),
   }
 }

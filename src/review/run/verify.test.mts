@@ -9,12 +9,8 @@ import { readTranscript } from '../../harness/claude-stream.mts'
 import { describeStepFailure } from '../../harness/runner.mts'
 import { ReviewError, type Finding } from '../finding.mts'
 import { FOCUS_PILLAR } from '../focus.mts'
-import {
-  REVIEW_VERIFIER_SCHEMA,
-  buildVerifierRunPrompt,
-  parseReviewVerifier,
-  type VerifierInput,
-} from './verify.mts'
+import { REVIEW_VERIFIER_SCHEMA, buildVerifierRunPrompt, type VerifierInput } from './verify.mts'
+import { parseReviewVerifier } from './verify-output.mts'
 import { withImpact } from './impact-prompt.mts'
 import { runReviewVerifier } from './verify-run.mts'
 
@@ -79,6 +75,9 @@ describe('buildVerifierRunPrompt', () => {
       prompt,
     )
     expect(buildVerifierRunPrompt({ ...INPUT, focus: undefined })).toBe(prompt)
+    expect(buildVerifierRunPrompt({ ...INPUT, learnings: undefined })).toBe(prompt)
+    expect(buildVerifierRunPrompt({ ...INPUT, learnings: [] })).toBe(prompt)
+    expect(prompt).not.toContain('## Learnings')
   })
 
   it('includes the focus outcomes block only when focus points were checked', () => {

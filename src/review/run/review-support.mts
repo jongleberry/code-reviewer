@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import type { LearningsClient } from '../../learnings/client.mts'
 import { join } from 'node:path'
 
 import type { Exec } from '../benchmark/exec.mts'
@@ -55,6 +56,8 @@ export type ReviewSteps = {
   webReferences?: readonly ReferenceSource[]
   /** True when the settings let the verifier answer other reviewers' threads; off when absent. */
   answers?: boolean
+  /** The machine's learnings service; no learnings are read when absent. */
+  learnings?: LearningsClient
   pillars?: PillarSettings
   /** The directed coverage pass of a full review; absent means off. */
   coverage?: { enabled: boolean; maxSubagents: number; generatedPaths: readonly string[] }

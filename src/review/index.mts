@@ -34,6 +34,7 @@ export {
   repoSettings,
   resolveAnswers,
   resolveRequestFocus,
+  resolveLearnings,
   resolveRun,
   reviewSettings,
   settingLayers,

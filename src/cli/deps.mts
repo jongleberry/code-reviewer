@@ -1,4 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
+import { configuredLearnings, type LearningsClient } from '../learnings/client.mts'
+import { resolveLearnings } from '../review/settings.mts'
 import { join } from 'node:path'
 import {
   createGhReviewIo,
@@ -46,6 +48,8 @@ export type ReviewDeps = {
   configs(): RepoConfigs
   /** The `.code-reviewer` config file on `repo`'s default branch, read once via GitHub API. */
   targetConfig(repo: string): Promise<TargetConfig>
+  /** The learnings service the machine config sets for `repo`; throws when its token is not set. */
+  learnings(repo: string): LearningsClient | undefined
   createIo(target: PullTarget): ReviewIo
   createLabelIo(target: PullTarget): LabelIo
   /** Labels as the local `gh` login, whatever the review auth is: the requester's, not the reviewer's. */
@@ -145,6 +149,7 @@ export function createDefaultDeps(
     },
     configs,
     targetConfig,
+    learnings: (repo) => configuredLearnings(resolveLearnings(configs(), repo).value, env),
     createIo: (target) => createGhReviewIo(target, forTarget(target), identity, sharedFor(target)),
     createLabelIo: (target) => createGhLabelIo(target, forTarget(target)),
     createLoginLabelIo: (target) => createGhLabelIo(target, runGh),

@@ -109,6 +109,7 @@ export const CONFIG_KEYS = new Set([
   'coverage',
   'followUps',
   'requestFocus',
+  'learnings',
   'pillars',
   'targets',
   'plan',

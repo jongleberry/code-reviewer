@@ -11,6 +11,7 @@ import type { buildAnalysis } from './analysis-prompt.mts'
 import { withEarlier } from './earlier-run.mts'
 import { applyEvidence } from './evidence-step.mts'
 import type { FocusRun } from './focus-run.mts'
+import type { KeptLearning } from './learnings-read.mts'
 import type { WebReferences } from './references-prompt.mts'
 import { withCarriedCoverage } from './review-coverage.mts'
 import { flattenFindings } from './report.mts'
@@ -37,6 +38,8 @@ export type JudgeInput = {
   extraPillars: readonly string[]
   skipped: SkippedPillar[]
   focus: FocusRun | undefined
+  /** The learnings the read step kept; none when no service is configured. */
+  learnings: readonly KeptLearning[] | undefined
   context: Built
   analysis: Analysis | undefined
   web: WebReferences | undefined
@@ -74,6 +77,7 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
       ...verifierContextFields(input.context),
       ...blocks,
       ...(input.focus === undefined ? {} : { focus: input.focus }),
+      ...(input.learnings === undefined ? {} : { learnings: input.learnings }),
       analysis: input.analysis,
       ...(input.web === undefined ? {} : { web: input.web }),
     },

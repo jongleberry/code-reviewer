@@ -10,7 +10,7 @@ import { rerenderReport, writeReportFiles } from './report-file.mts'
 import { renderReport } from './report-render.mts'
 import type { EvidenceReport } from './evidence-types.mts'
 import type { PillarResult } from './types.mts'
-import type { ReviewVerifierOutput } from './verify.mts'
+import type { ReviewVerifierOutput } from './verify-output.mts'
 
 const dirs: string[] = []
 afterEach(() => {

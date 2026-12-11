@@ -17,6 +17,7 @@ import { keptFocus } from './focus-kept.mts'
 import { addCoverage } from './review-coverage.mts'
 import { runPillarsAndFocus, selectedReviewTargets } from './review-focus.mts'
 import { judgeReview } from './review-judge.mts'
+import { startLearnings } from './review-learnings.mts'
 import { buildReviewContext, reportFields } from './review-context.mts'
 import { buildReviewInput } from './review-input.mts'
 import { reviewSummary } from './review-summary.mts'
@@ -72,6 +73,7 @@ async function review(
       : { pluginTargets: declared.targets, ignoredTargets: declared.ignored }),
   }
   const skillChoice = await chooseSkills(steps, picked)
+  const learnings = startLearnings(steps, { ...picked, ...base, baseSha: prepared.baseSha })
   const context = await buildReviewContext({ steps, options, prepared, installs, skillChoice })
   const run = runDir(out, plan.sinceSha, steps.rulePlugins, plan.sinceRewritten === true)
   const analysis = steps.analysis && (await buildAnalysis(await steps.analysis()))
@@ -106,8 +108,7 @@ async function review(
     run,
     contextFile: context.file,
   })
-  const { focus, droppedTargets } = ranPillars
-  const { judged, extraPillars } = covered
+  const [{ focus, droppedTargets }, { judged, extraPillars }] = [ranPillars, covered]
   const pillarSkips = [...plan.skipped, ...failedSkips(judged), ...covered.skipped]
   const { findings, output, skipped, evidence, verified, followUps } = await judgeReview(steps, {
     ...harness,
@@ -125,6 +126,7 @@ async function review(
     web,
     selectedSkills: skillChoice.selected,
     installs,
+    learnings: (await learnings)?.kept,
   })
   const dependencies = reviewDependencies(run, output.dependencies)
   const reviewFocus = keptFocus(focus?.answers, verified, findings, output.dropped, focus?.calls)

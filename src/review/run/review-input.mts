@@ -6,7 +6,7 @@ import type { FocusAnswer } from '../focus.mts'
 import type { Question } from '../question.mts'
 import { noteFields } from './review-support.mts'
 import type { RunDir } from './pillar-prompt.mts'
-import type { ReviewVerifierOutput } from './verify.mts'
+import type { ReviewVerifierOutput } from './verify-output.mts'
 
 /** The `review.json` the verifier's answer, the second checks and the run's own notes add up to. */
 export function buildReviewInput(parts: {

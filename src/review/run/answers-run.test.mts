@@ -8,7 +8,8 @@ import { buildReport } from './report.mts'
 import { renderReport } from './report-render.mts'
 import { buildReviewInput } from './review-input.mts'
 import { runReviewVerifier } from './verify-run.mts'
-import type { ReviewVerifierOutput, VerifierInput } from './verify.mts'
+import type { VerifierInput } from './verify.mts'
+import type { ReviewVerifierOutput } from './verify-output.mts'
 
 const NOTE: Answerable = {
   thread: 'PRT_1',
