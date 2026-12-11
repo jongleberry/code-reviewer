@@ -58,7 +58,7 @@ describe('prepareReview', () => {
     expect((await prepareReview(fakeIo(), { out })).plan.mode).toBe('full')
     const io = fakeIo({ reviewed: OLD })
     await prepareReview(io, { out, values })
-    expect(io.compare).toHaveBeenCalledWith(OLD, HEAD, ['src/**'])
+    expect(io.compare).toHaveBeenCalledWith(OLD, HEAD, ['src/**'], undefined)
   })
 
   it('uses an injected writer', async () => {
@@ -70,7 +70,7 @@ describe('prepareReview', () => {
   it('writes the since diff for an ahead follow-up', async () => {
     const io = fakeIo({ reviewed: OLD })
     const summary = await prepareReview(io, { out })
-    expect(io.compare).toHaveBeenCalledWith(OLD, HEAD, [])
+    expect(io.compare).toHaveBeenCalledWith(OLD, HEAD, [], undefined)
     expect(io.compareDiff).toHaveBeenCalledWith(OLD, HEAD, undefined)
     expect(summary.written).toContain('since.patch')
     expect(summary.written).toContain('since/INDEX.md')
