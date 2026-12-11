@@ -50,7 +50,7 @@ export function readSweepRecord(text: string | undefined): SweepRecord {
 }
 
 /** The most warnings of one owner's sweep shown; the rest are counted. */
-export const MAX_SWEEP_WARNINGS = 3
+const MAX_SWEEP_WARNINGS = 3
 
 /** One owner's sweep warnings as problem lines: the first few, then a count of the rest. */
 function warningLines(owner: string, warnings: readonly string[]): string[] {
