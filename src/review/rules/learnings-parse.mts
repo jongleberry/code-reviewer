@@ -22,8 +22,8 @@ function serviceUrl(value: unknown): string | undefined {
   }
   const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) return undefined
-  if (url.search !== '' || url.hash !== '' || url.username !== '' || url.password !== '')
-    return undefined
+  // A bare `?` or `#` parses to an empty query or fragment and would still swallow the API route.
+  if (/[?#]/u.test(value) || url.username !== '' || url.password !== '') return undefined
   return value.replace(/\/+$/u, '')
 }
 

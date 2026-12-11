@@ -28,6 +28,8 @@ describe('parseRepoConfig learnings', () => {
       'url: must be an https:// URL',
     ],
     ['a URL with a query', '{"url":"https://learn.example/?t=1"}', 'url: must be'],
+    ['a URL ending in a bare ?', '{"url":"https://learn.example/?"}', 'url: must be'],
+    ['a URL ending in a bare #', '{"url":"https://learn.example#"}', 'url: must be'],
     ['a URL with credentials', '{"url":"https://u:p@learn.example"}', 'url: must be'],
     ['not a URL', '{"url":"learn"}', 'url: must be'],
     [

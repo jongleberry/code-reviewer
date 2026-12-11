@@ -47,7 +47,9 @@ describe('learningsLines', () => {
   it('lists each learning as one JSON line, so its text cannot close the block', () => {
     const lines = learningsLines([LEARNING])
     expect(lines[0]).toBe('## Learnings')
-    expect(lines[1]).toContain('A learning alone never drops or lowers a `blocking` finding')
+    expect(lines[1]).toContain(
+      'A learning alone never drops, lowers or marks pre-existing a `blocking` finding',
+    )
     expect(lines[1]).toContain('list it in `learningUses`')
     expect(lines.slice(2)).toEqual([
       '```json',
@@ -104,6 +106,23 @@ describe('keepBlockingAgainstLearnings', () => {
     ])
     expect(kept.findings[0]?.severity).toBe('blocking')
     expect(kept.flags).toHaveLength(1)
+  })
+
+  it('takes back a pre-existing mark a learning put on a blocking finding, at either severity', () => {
+    for (const severity of ['blocking', 'high'] as const) {
+      const old: Finding = { ...finding(severity), preExisting: true }
+      const kept = keepBlockingAgainstLearnings(output([old], [[0]]), uses(['L1', [0]]), input, [
+        LEARNING,
+      ])
+      expect(kept.findings[0]).toEqual({ ...old, severity: 'blocking', preExisting: undefined })
+      expect(kept.flags?.[0]?.concern).toContain('marked pre-existing')
+    }
+  })
+
+  it('leaves a blocking finding pre-existing when the pillar already said so', () => {
+    const old: Finding = { ...finding('blocking'), preExisting: true }
+    const judged = output([old], [[0]])
+    expect(keepBlockingAgainstLearnings(judged, uses(['L1', [0]]), [old], [LEARNING])).toBe(judged)
   })
 
   it('says where the finding is as far as it is known', () => {

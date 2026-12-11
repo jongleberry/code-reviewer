@@ -274,8 +274,8 @@ their folders: up to 100, searched with `countUsage: false`. One call on the `le
 keeps the ones that apply. Only those, at most 10, are read in full, each cut at 4000 characters, so
 the service counts a use only for a learning a review read. The verifier gets them as data with the
 rest of the context, and names in `learningUses` each learning that moved its decision on an input
-finding. A learning may lead it to drop a finding, but a `blocking` finding it drops or lowers for a
-learning stays at `blocking` and raises a `learning-dispute` flag with action `notify`, so a person
+finding. A learning may lead it to drop a finding, but a `blocking` finding it drops, lowers or marks
+pre-existing for a learning stays at `blocking`, counted toward the verdict, and raises a `learning-dispute` flag with action `notify`, so a person
 settles it. `learnings.json` in the run directory and the report record what was offered, kept and
 why, and any failure; a failed read leaves the review without learnings and never stops it. The
 step's cost is in the report's cost and counts toward `limits.maxCostUsd`.

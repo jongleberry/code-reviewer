@@ -496,7 +496,7 @@ The verifier may return `flags`: concerns only a person can settle, each `{ kind
 `trade-off`, `broken-workflow`, `safeguard-weakened`, `irreversible`, `new-service` and
 `rule-workaround`; their definitions are in `skills/review/references/verifier.md`. The verifier is
 never offered `learning-dispute`: code raises it, with action `notify`, for a `blocking` finding the
-verifier dropped or lowered because of a [learning](configuration.md#learnings). `irreversible`
+verifier dropped, lowered or marked pre-existing because of a [learning](configuration.md#learnings). `irreversible`
 follows the data and its environment, not the operation: a destructive change to production data, or
 to data whose environment is unclear, is flagged; clearly named test databases or fixtures, local-only
 data and staging or other non-production data are not. An unintentional
