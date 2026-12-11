@@ -12,6 +12,8 @@ export type PillarOutput = {
   skills: string[]
   reads: string[]
   searches: string[]
+  /** The shell commands the run made, from an adapter that records them (Codex); absent otherwise. */
+  commands?: string[]
   usage: Usage
 }
 
@@ -30,6 +32,7 @@ export function parsePillarOutput(run: HarnessResult, pillar: Pillar): PillarOut
     skills: run.skills,
     reads: run.reads,
     searches: run.searches,
+    ...(run.commands === undefined ? {} : { commands: run.commands }),
     usage: run.usage,
   }
 }

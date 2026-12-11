@@ -81,6 +81,11 @@ export type HarnessResult = {
   reads: string[]
   /** Distinct Grep and Glob patterns the step ran; always empty without `transcript`. */
   searches: string[]
+  /**
+   * Every shell command the step ran, in order, with its exit code, for a person or a bench to read
+   * what it opened; set only by an adapter whose model reads through a shell (Codex), with `transcript`.
+   */
+  commands?: string[]
   usage: Usage
   /** The usage the step itself reported at its end; null when it reported none. A step that rejects the answer records this. */
   reportedUsage: Usage | null

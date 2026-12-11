@@ -274,8 +274,15 @@ describe('codex classifyFailure', () => {
       const on = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', stdout))
       expect(on.reads).toStrictEqual([])
       expect(on.searches).toStrictEqual(['rg -n foo src'])
+      // Every command, in order, repeats included: a bench reads what the step opened from it.
+      expect(on.commands).toStrictEqual([
+        'exit 0: sed -n 1,9p src/a.ts',
+        'exit 0: rg -n foo src',
+        'exit 0: sed -n 1,9p src/a.ts',
+        'exit 128: git show main:src/a.ts',
+      ])
       const off = await harness.run(request(), fakeExec('{"answer":4}', stdout))
-      expect([off.reads, off.searches]).toStrictEqual([[], []])
+      expect([off.reads, off.searches, off.commands]).toStrictEqual([[], [], undefined])
     })
 
     it('shows the failed command and its output for a rejected answer', async () => {
