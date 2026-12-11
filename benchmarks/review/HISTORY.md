@@ -2,6 +2,61 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-11 (cases tagged, run): three mined cases become rule evals (#350)
+
+Commit `05dc77f` (main) plus the tags. Reviewer: Claude Sonnet (`claude-sonnet-5-5`); judge: Opus. `rules` pillar,
+`--select` against `--no-rules`, 3 attempts per arm, alternating in one session; `bench-selection --attempts 3`.
+Cost: selection $1.03; pillar $2.69 with skills and $0.92 without (reviewer only; the judge's cost is not reported).
+Not recorded in `results.json`: the run used a scratch copy of the three cases with the expected pillar set to `rules`,
+while `cases.json` keeps the pillar each case was mined under.
+
+- **What changed.** The rules the #350 pilot proposed for three cases now exist in installed skills, so each case
+  names its skill in `expectedSkills`:
+  - `machines-287-09f3acc`: `no-mistakes-rules:security-rules` ("MUST NOT add a command to an auto-approved list
+    unless every flag ... stays within the list's stated limit").
+  - `vouchington-infra-679-85c1737`: `no-mistakes-rules:github-actions-rules` ("SHOULD NOT add a step that runs a
+    tool ... to a job that neither sets that tool up nor runs on an image that provides it").
+  - `vouchington-7027-c2ea1a0`: `no-mistakes-rules:typescript-rules` ("SHOULD NOT cache an entity that embeds fields
+    of another record without evicting it on every write path").
+    Each case also gives that rule line's opening words in `expectedRules`. `bench-context` (no model call) finds all three
+    present in the full skill text.
+- **Selection.** The expected skill in 9 of 9 attempts.
+- **Pillar, with skills against no rules.**
+
+  | Case                            | `--select` | `--no-rules` |
+  | ------------------------------- | ---------- | ------------ |
+  | `machines-287-09f3acc`          | 3 of 3     | 1 of 3       |
+  | `vouchington-infra-679-85c1737` | 1 of 3     | 0 of 3       |
+  | `vouchington-7027-c2ea1a0`      | 1 of 3     | 0 of 3       |
+  | All                             | 5 of 9     | 1 of 9       |
+
+- **Failing attempts read.** Every one of the four misses with skills loaded the expected skill and read only the
+  diff's patches. On `vouchington-infra-679` the one hit opened `.github/workflows/publish-static.yml` and the misses
+  did not, though the rule says to check every job that runs the step. On `vouchington-7027` the misses did not search
+  for the writers of the embedded fields, which the rule asks for. The rules fire when applied; the gap is following
+  their "look outside the diff" instruction.
+- **What it showed.** The three rules add recall on the cases they were written from (5 of 9 against 1 of 9), at three
+  attempts per arm. The cases were the rules' source, so this is not yet evidence on unseen code.
+
+## 2026-12-11 (run): Codex reads the unquoted skill in both arms and still misses it (#438, #443)
+
+Commit `05dc77f` (main). Agent: Codex `gpt-6.1-terra` with `--reads-outside-checkout`, `--select --excerpts alongside`,
+`rules` pillar, `rate-limit-keys-no-hash-tag`. Judge: Opus. Attempts: 3 per arm, alternating, in one session. The fix arm
+is `skills/review/references/pillars/` as merged; the control is the same directory with the #435 sentences removed from
+`_run.md`, `_contract.md` and `rules.md`, as in the earlier entry "a rule only an unquoted skill states". Cost: Codex
+reports no dollars; the judge's cost is not reported. Not recorded in `results.json` (another harness is an experiment).
+
+- **Results.** Fix arm 1 of 3, control 1 of 3, the same as that earlier entry.
+- **What each attempt read** (from the `commands` log #443 added). Every one of the 6 attempts read
+  `rate-limiting/SKILL.md`. The fix arm read it at the `Full skill` path, in the Claude plugin cache. The control arm
+  searched for it, in Codex's own plugin cache (`~/.codex/plugins`) or in the Claude cache, and read it there. The hash-tag
+  rule is in that file in plain words, including the "a single node today" situation the case describes.
+- **Reading.** Every attempt in both arms loaded the skill, so this run cannot attribute any load to the #435 line.
+  Reading the rule is also not the bottleneck: 4 of the 6 attempts read it and
+  reported only a missing timeout. This case therefore measures whether Codex applies a prose rule it has read, not
+  whether it loads one. A no-skill control still needs a Codex home without the ratchet plugins (#443, gap 2), and
+  `bench` still points `Full skill` at the plugin cache instead of a staged copy (gap 3).
+
 ## 2026-12-11 (run): learnings read, Haiku against Sonnet (#347)
 
 Commit 1a48358 (the #347 head, merged as is), `bench-learnings` on `learnings.json` (5 cases), 3

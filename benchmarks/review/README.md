@@ -458,18 +458,22 @@ a second look added a real `high` finding the author fixed. That second look, th
 were removed on 2026-12-06; the cases stay as pillar cases, and the rows that measured the check (the 9 Sonnet arms of 3 attempts, the
 Opus experiment arm, and the `no-mistakes-5011-a83ae79` false-finding rows) are gone from this file. One attempt each, a pilot and not a rate.
 
-| Case                            | Pillar recall (one attempt) |
-| ------------------------------- | --------------------------- |
-| `machines-287-09f3acc`          | 0 of 1 (correctness)        |
-| `no-mistakes-4676-0541683`      | 0 of 1 (correctness)        |
-| `no-mistakes-4711-f9a9598`      | 0 of 1 (correctness)        |
-| `no-mistakes-5041-9dda960`      | 0 of 1 (correctness)        |
-| `no-mistakes-5096-48b6ad2`      | 0 of 1 (correctness)        |
-| `supervisor-182-a941507`        | 0 of 1 (security)           |
-| `supervisor-218-7eace4e`        | 0 of 1 (correctness)        |
-| `vouchington-infra-679-85c1737` | 1 of 1 (correctness)        |
-| `vouchington-7027-c2ea1a0`      | 0 of 1 (security)           |
-| Total                           | 1 of 9                      |
+| Case                            | Pillar recall (one attempt) | `rules` pillar, `--select` / `--no-rules` (3 attempts, 2026-12-11) |
+| ------------------------------- | --------------------------- | ------------------------------------------------------------------ |
+| `machines-287-09f3acc`          | 0 of 1 (correctness)        | 3 of 3 / 1 of 3                                                    |
+| `no-mistakes-4676-0541683`      | 0 of 1 (correctness)        | -                                                                  |
+| `no-mistakes-4711-f9a9598`      | 0 of 1 (correctness)        | -                                                                  |
+| `no-mistakes-5041-9dda960`      | 0 of 1 (correctness)        | -                                                                  |
+| `no-mistakes-5096-48b6ad2`      | 0 of 1 (correctness)        | -                                                                  |
+| `supervisor-182-a941507`        | 0 of 1 (security)           | -                                                                  |
+| `supervisor-218-7eace4e`        | 0 of 1 (correctness)        | -                                                                  |
+| `vouchington-infra-679-85c1737` | 1 of 1 (correctness)        | 1 of 3 / 0 of 3                                                    |
+| `vouchington-7027-c2ea1a0`      | 0 of 1 (security)           | 1 of 3 / 0 of 3                                                    |
+| Total                           | 1 of 9                      | 5 of 9 / 1 of 9                                                    |
+
+The last column is a later run (2026-12-11, Sonnet reviewer, Opus judge; see `HISTORY.md`) of the three cases whose
+rule now exists in an installed skill and that name it in `expectedSkills`, under the `rules` pillar with a scratch
+copy of the cases. The other six were not re-measured.
 
 The fixture row is the 28 fixture cases that have pillar findings from the rules and correctness runs (labels
 judged by Opus, other high or blocking findings checked by Opus); the mined row is stale.
