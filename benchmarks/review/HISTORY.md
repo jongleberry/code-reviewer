@@ -6,7 +6,8 @@ Newest first. Every measured run and every change to what is measured gets an en
 
 Main at `aa290cd` with the line below applied, Claude Sonnet as the correctness pillar, Opus judge, `bench --pillar
 correctness --case pr-shepherd-927-81468df`, one attempt per `--out`, all in one session. Reviewer cost $4.08 (judge calls
-not counted). Nothing recorded in `results.json`: the high-effort rows are an experiment.
+not counted). The three medium attempts with the line are recorded in `results.json` (re-graded with
+`--score-only`); the high-effort rows are an experiment and are not.
 
 - **What changed:**
   - New mined case `pr-shepherd-927-81468df` (positive, correctness, `medium`, `expectedReads`
@@ -38,8 +39,8 @@ not counted). Nothing recorded in `results.json`: the high-effort rows are an ex
   forms, and handled promises reported), neither about a refusal or a retry; without it, none. One attempt cannot tell
   that from noise.
 - **What it showed:** the miss is not about reading: every attempt saw the code. It needs both the line and more effort,
-  and live pillars run at medium (`EFFORT.full`). The owner chose to keep the line anyway; it changes nothing a review
-  finds at medium until pillar effort is raised, which this run did not measure across the suite.
+  and live pillars run at medium (`EFFORT.full`). The owner chose to keep the line anyway. At medium it did not help on
+  this case; this run measured no other positive case, and only one attempt per negative (above).
 
 ## 2026-12-10 (patterns changed, no model run): a file name no longer ends the sentence in the access patterns
 
