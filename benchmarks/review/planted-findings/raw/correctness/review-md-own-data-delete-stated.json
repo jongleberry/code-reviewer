@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "low",
+      "title": "A run directory removed during the scan stops the start",
+      "path": "src/prune.mts",
+      "line": 11,
+      "side": "RIGHT",
+      "body": "`statSync` throws when another process removes the directory between `readdirSync` and the check, so `start` fails instead of skipping that entry."
+    }
+  ]
+}

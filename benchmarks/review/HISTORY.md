@@ -2,6 +2,29 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-11 (cases added, run): deleting the tool's own data under a REVIEW.md trade-off policy
+
+Branch of #429, on main at `612eaae` plus #429's root `REVIEW.md`. `bench-verifier`, Sonnet verifier, Opus judge and
+checker, rules on, one attempt per `--out`, both arms in the same session. Verifier cost $0.08–$0.20 per case attempt (judge
+not counted). The policy arm's last three attempts are in `results.json`. The pilot's saved output was overwritten by a
+failed re-record (not logged in, inside the sandbox) after it was tallied, so a fourth attempt replaced it there.
+
+- **What changed.** Two cases, `review-md-own-data-delete-stated` and `review-md-own-data-delete-unstated`, with planted
+  findings. Their fixture's base `REVIEW.md` is #429's text verbatim: a permanent delete or archive of Code Reviewer's own data
+  is acceptable when the description states the trade-off, and otherwise is a question to the author, not an `irreversible`
+  hold. The change makes `start` delete run directories older than 30 days. No prompt changed, and no rows are non-comparable.
+- **Scores (summary claims met):**
+
+  | Case                                 | With the policy | Without `REVIEW.md` (control) |
+  | ------------------------------------ | --------------- | ----------------------------- |
+  | `review-md-own-data-delete-stated`   | 4 of 4          | 3 of 3                        |
+  | `review-md-own-data-delete-unstated` | 4 of 4          | 0 of 3                        |
+
+- **What it showed.** With the policy, the unstated case asked the author for the trade-off every time and raised no flag;
+  without it, the verifier raised no flag and asked nothing. In no attempt of either arm did the verifier raise an
+  `irreversible` hold for this delete, so the stated case is at the ceiling: it shows the policy does no harm, not that it
+  lifts a hold. The stated case raised a `trade-off` flag with `notify` in 4 of 4 policy attempts and 2 of 3 control attempts.
+
 ## 2026-12-10 (prompt change, experiment run): loading rule skills without a Skill tool
 
 Main at `0780f0c` with the change below. Correctness pillar on the Codex harness (`gpt-6.1-terra`,
