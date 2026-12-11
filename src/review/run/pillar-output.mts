@@ -36,3 +36,11 @@ export function parsePillarOutput(run: HarnessResult, pillar: Pillar): PillarOut
     usage: run.usage,
   }
 }
+
+/** Every run's shell commands in run order; absent when no run's harness recorded them. */
+export function joinedCommands(runs: readonly { commands?: string[] | undefined }[]): {
+  commands?: string[]
+} {
+  const lists = runs.flatMap((run) => (run.commands === undefined ? [] : [run.commands]))
+  return lists.length === 0 ? {} : { commands: lists.flat() }
+}
