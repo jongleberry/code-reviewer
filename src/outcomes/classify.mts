@@ -1,5 +1,6 @@
 import { parseBodyFindings } from '../review/body-findings.mts'
 import { parseInlineHead } from '../review/finding-head.mts'
+import { withoutSnapNote } from '../review-payload/index.mts'
 import { changedSince } from './changed.mts'
 import { citedFixSince } from './cited.mts'
 import { noReactions } from './reactions.mts'
@@ -117,11 +118,13 @@ async function cited(
 }
 
 async function inline(ctx: Context, review: ReviewData, thread: ThreadData, first: CommentData) {
-  const found = parseInlineHead(first.body)
+  // A comment snapped to the nearest commentable line starts with a note before its head.
+  const text = withoutSnapNote(first.body)
+  const found = parseInlineHead(text)
   const parts: Parts = {
     key: `${ctx.repo}#${ctx.pr}/${review.id}/${first.id}`,
     severity: found?.severity ?? null,
-    title: found?.title ?? (first.body.split('\n')[0] as string),
+    title: found?.title ?? (text.split('\n')[0] as string),
     pillar: found?.pillar ?? null,
     rule: RULE_RE.exec(first.body)?.[1] ?? null,
     path: first.path,

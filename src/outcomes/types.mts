@@ -29,6 +29,11 @@ export type OutcomeRow = {
   title: string
   path: string | null
   url: string | null
+  /**
+   * The step that produced the finding, joined from the review's run directory: `null` with no
+   * run directory on this machine or no single match. Absent in rows saved before it was recorded.
+   */
+  origin?: 'pillar' | 'verifier' | null
   outcome: Outcome
   /** `finding` is the inline comment (zero for a body finding), `review` the review body. */
   reactions: { finding: Reactions; review: Reactions }

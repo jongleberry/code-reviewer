@@ -10,4 +10,5 @@ export {
   remapReviewComments,
   rewriteSnappedSuggestion,
   snapReviewNote,
+  withoutSnapNote,
 } from './remap.mts'

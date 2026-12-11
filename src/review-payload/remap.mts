@@ -5,6 +5,14 @@ export function snapReviewNote(path: string, line: number): string {
   return `_Regarding \`${path}:${line}\` (not in the diff hunk; posted on the nearest commentable line)._`
 }
 
+const SNAP_NOTE_RE =
+  /^_Regarding `[^`\n]*` \(not in the diff hunk; posted on the nearest commentable line\)\._\n\n/u
+
+/** A posted comment's body without the note `snapReviewNote` put before it. */
+export function withoutSnapNote(body: string): string {
+  return body.replace(SNAP_NOTE_RE, '')
+}
+
 export function rewriteSnappedSuggestion(body: string): string {
   return body.replace(/```suggestion\b/gu, '```')
 }

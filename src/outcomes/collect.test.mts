@@ -1,5 +1,7 @@
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import { snapReviewNote } from '../review-payload/index.mts'
 import { collectOutcomes, MAX_PULLS, type CollectOptions } from './collect.mts'
 import {
   fakeGh,
@@ -453,5 +455,29 @@ describe('which pull requests are read', () => {
     })
     expect(calls).toEqual([['acme', 'widgets']])
     expect(found.problems).toEqual(['tracker line 2 was skipped: it is not valid JSON.'])
+  })
+})
+
+describe('origin', () => {
+  it('joins each row to its finding in the run directory of its review', async () => {
+    const withRun = seeded()
+    const runDir = join(withRun.dir, 'run')
+    const tracker = seeded(posted({ runDir }))
+    tracker.write(
+      join(runDir, 'verifier.json'),
+      JSON.stringify({ findings: [{ path: 'src/old.ts', title: 'Missing check' }], sources: [[]] }),
+    )
+    // Snapped to another line of a renamed file: a note comes first and the path changed.
+    const body = `${snapReviewNote('src/old.ts', 3)}\n\n${BODY()}`
+    const gh = fakeGh({ 7: { reviews: [review(100)], threads: [thread({ id: 1, body })] } })
+    const found = await collectOutcomes(OPTIONS, tracker, io({ git: async () => TOUCHED }, gh))
+    expect(found.rows[0]).toMatchObject({
+      title: 'Missing check',
+      pillar: 'rules',
+      severity: 'high',
+      origin: 'verifier',
+    })
+    const none = await collectOutcomes(OPTIONS, withRun, io({ git: async () => TOUCHED }, gh))
+    expect(none.rows[0]?.origin).toBeNull()
   })
 })

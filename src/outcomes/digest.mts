@@ -54,6 +54,10 @@ export function renderDigest(
       tally(rows, (row) => row.pillar),
     ),
     ...table(
+      'By origin',
+      tally(rows, (row) => row.origin ?? 'unknown'),
+    ),
+    ...table(
       'By severity',
       tally(rows, (row) => row.severity),
     ),
