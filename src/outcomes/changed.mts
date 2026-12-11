@@ -49,10 +49,10 @@ const DIFF = [
   '--inter-hunk-context=0',
 ]
 
-/** The path `path` was renamed to between `oid` and `head`, by git's rename detection. */
-async function renamedTo(io: OutcomesIo, clone: string, oid: string, head: string, path: string) {
+/** The path `path` was renamed to over `range`, by git's rename detection. */
+async function renamedTo(io: OutcomesIo, clone: string, range: string[], path: string) {
   const args = ['-C', clone, 'diff', '--no-color', '-M', '--diff-filter=R', '--name-status', '-z']
-  const fields = (await io.git([...args, oid, head])).split('\0')
+  const fields = (await io.git([...args, ...range])).split('\0')
   // `R<score>`, the old path, then the new path, for each rename.
   for (let index = 0; index + 2 < fields.length; index += 3)
     if (fields[index + 1] === path) return fields[index + 2]
@@ -64,24 +64,30 @@ async function renamedTo(io: OutcomesIo, clone: string, oid: string, head: strin
  * comment's commit, where the thread's lines are (`git log -L` would read them at the head, where
  * they may have moved). It is taken from the comment's commit itself, not from where the two meet:
  * after a rebase that meeting point is the old fork point. A head that rewound behind the comment
- * changed nothing since it. A file gone at the head that git sees renamed is followed to its new
- * path; a rename alone, with no hunk, changes nothing.
+ * changed nothing since it. A thread on deleted lines is numbered in the base, so its diff runs
+ * from where the two meet (`oid...head`), as before. A file gone at the head (git's `deleted file
+ * mode`, which a binary or empty file has too) that git sees renamed is followed to its new path; a
+ * rename alone, with no hunk and no binary change, changes nothing.
  */
 async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentData) {
   const oid = c.oid as string
   const path = c.path as string
-  const fork = (await io.git(['-C', clone, 'merge-base', oid, head])).trim()
-  if (fork === head) return ''
+  let range = [`${oid}...${head}`]
+  if (c.left !== true) {
+    const fork = (await io.git(['-C', clone, 'merge-base', oid, head])).trim()
+    if (fork === head) return ''
+    range = [oid, head]
+  }
   // Paths, not patterns: `routes/[id].ts` must not match `routes/i.ts`, whatever
   // GIT_LITERAL_PATHSPECS says.
   const diff = (paths: string[], ...more: string[]) =>
-    io.git(['-C', clone, '--literal-pathspecs', ...DIFF, ...more, oid, head, '--', ...paths])
+    io.git(['-C', clone, '--literal-pathspecs', ...DIFF, ...more, ...range, '--', ...paths])
   const patch = await diff([path])
-  if (!/^\+\+\+ \/dev\/null$/mu.test(patch)) return patch
-  const renamed = await renamedTo(io, clone, oid, head, path)
+  if (!/^deleted file mode /mu.test(patch)) return patch
+  const renamed = await renamedTo(io, clone, range, path)
   if (renamed === undefined) return patch
   const moved = await diff([path, renamed], '-M')
-  return /^@@ /mu.test(moved) ? moved : ''
+  return /^(?:@@ |Binary files )/mu.test(moved) ? moved : ''
 }
 
 async function viaApi(io: OutcomesIo, repo: string, head: string, c: CommentData) {
@@ -114,7 +120,7 @@ export async function changedSince(
 ): Promise<boolean> {
   const { oid, path } = c
   if (oid === null || path === null || head === '') return false
-  const patch = await patchOnce(io, { repo, oid, head, path }, () =>
+  const patch = await patchOnce(io, { repo, oid, head, path, left: c.left === true }, () =>
     fromClone(io, repo, [oid, head], note, (clone) => viaGit(io, clone, head, c)),
   )
   if (patch === undefined) return viaApi(io, repo, head, c)

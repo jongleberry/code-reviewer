@@ -44,8 +44,10 @@ from the review alone (`rejected`, `dismissed`, `open`, or `ignored` once the pu
 "A later commit changed the commented lines" is answered from the local clone when one is found
 (`--clones DIR`, else `CODE_REVIEWER_CLONE_ROOT`) with `git diff` of the file, taken literally, from
 the comment's commit to the pull request head, so the old side is numbered where the thread's lines
-are, even after a rebase. A head that rewound behind the comment's commit changed nothing. A file gone
-at the head that git sees renamed (`-M`) is followed to its new name, and a rename with no edit
+are, even after a rebase. A head that rewound behind the comment's commit changed nothing. A thread on
+deleted lines (the diff's left side) is numbered in the base, so its diff runs from where the comment's
+commit and the head meet. A file gone
+at the head, binary or empty files included, that git sees renamed (`-M`) is followed to its new name, and a rename with no edit or binary change
 changes nothing; a file deleted outright counts as changed. The compare API, used without a clone, can
 only compare from the merge base, so a rebased pull request is read less exactly there; it matches a
 renamed file by its old name (`previous_filename`). Unchanged context lines (the API sends three around each change) and lines inserted next to the thread

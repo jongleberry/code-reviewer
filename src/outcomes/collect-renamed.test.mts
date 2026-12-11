@@ -21,7 +21,7 @@ async function run(
 describe('changed lines across a rename, a rebase or a rewind', () => {
   describe('a file renamed since the comment', () => {
     const deleted =
-      'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ /dev/null\n@@ -1,20 +0,0 @@\n' +
+      'diff --git a/src/a.ts b/src/a.ts\ndeleted file mode 100644\n--- a/src/a.ts\n+++ /dev/null\n@@ -1,20 +0,0 @@\n' +
       '-x\n'.repeat(20)
     const renames = 'R090\0src/other.ts\0src/x.ts\0R095\0src/a.ts\0src/renamed.ts\0'
     const header =
@@ -47,6 +47,22 @@ describe('changed lines across a rename, a rebase or a rewind', () => {
       expect((await run({ git: clone('') }, gh)).found.rows[0]?.outcome).toBe('resolved')
     })
 
+    it('follows a binary file, which has no +++ line: unchanged is no change, edited is one', async () => {
+      const binary =
+        'diff --git a/src/a.ts b/src/a.ts\ndeleted file mode 100644\nBinary files a/src/a.ts and /dev/null differ\n'
+      const git = (moved: string) => async (args: string[]) => {
+        if (args.includes('--name-status')) return renames
+        if (args.includes('-M')) return header + moved
+        return args[2] === 'merge-base' ? OID : binary
+      }
+      const whole = fakeGh({
+        7: { reviews: [review(100)], threads: [thread({ id: 1, resolved: true, line: null })] },
+      })
+      expect((await run({ git: git('') }, whole)).found.rows[0]?.outcome).toBe('resolved')
+      const edited = 'Binary files a/src/a.ts and b/src/renamed.ts differ\n'
+      expect((await run({ git: git(edited) }, whole)).found.rows[0]?.outcome).toBe('fixed')
+    })
+
     it('counts a file deleted with no rename as changed', async () => {
       const git = async (args: string[]) =>
         args.includes('--name-status') ? '' : args[2] === 'merge-base' ? OID : deleted
@@ -68,6 +84,16 @@ describe('changed lines across a rename, a rebase or a rewind', () => {
       expect(await outcome(undefined)).toBe('resolved')
       expect(await outcome(undefined, null)).toBe('resolved')
     })
+  })
+
+  it('reads a thread on deleted lines from where the commits meet, as the base numbers them', async () => {
+    const calls: string[][] = []
+    const left = { ...thread({ id: 1, resolved: true }), diffSide: 'LEFT' }
+    const gh = fakeGh({ 7: { reviews: [review(100)], threads: [left] } })
+    const git = async (args: string[]) => (calls.push(args), '@@ -13 +12,0 @@\n-a\n')
+    expect((await run({ git }, gh)).found.rows[0]?.outcome).toBe('fixed')
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.slice(-3)).toEqual([`${OID}...${HEAD}`, '--', 'src/a.ts'])
   })
 
   it('reads nothing changed when the head rewound behind the comment', async () => {
