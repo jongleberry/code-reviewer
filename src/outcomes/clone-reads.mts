@@ -15,6 +15,8 @@ type Memo = {
   present: Map<string, Promise<boolean>>
   /** Clones whose fetch ran out of time: their origin is not answering, so the API is asked. */
   stalled: Set<string>
+  /** `repo oid...head path` to the clone's patch of that file, or undefined when the clone cannot say. */
+  patches: Map<string, Promise<string | undefined>>
 }
 const memos = new WeakMap<OutcomesIo, Memo>()
 
@@ -26,6 +28,7 @@ function memoOf(io: OutcomesIo): Memo {
     compare: new Map(),
     present: new Map(),
     stalled: new Set(),
+    patches: new Map(),
   }
   memos.set(io, memo)
   return memo
@@ -38,6 +41,17 @@ function once<T>(map: Map<string, Promise<T>>, key: string, load: () => Promise<
   map.set(key, loading)
   return loading
 }
+
+/**
+ * The clone's patch of `path` for `oid...head`, read (with its fetch and retry) at most once per run:
+ * every thread on one file and commit pair checks its own lines against the same patch.
+ */
+export const patchOnce = (
+  io: OutcomesIo,
+  key: { repo: string; oid: string; head: string; path: string },
+  load: () => Promise<string | undefined>,
+) =>
+  once(memoOf(io).patches, `${key.repo.toLowerCase()} ${key.oid}...${key.head} ${key.path}`, load)
 
 const cloneOf = (io: OutcomesIo, repo: string) =>
   once(memoOf(io).clones, repo.toLowerCase(), () => io.findClone(repo))

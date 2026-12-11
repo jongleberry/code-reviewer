@@ -64,6 +64,28 @@ describe('a clone that lacks the commented commit', () => {
     expect(found.problems).toEqual([])
   })
 
+  it('reads one patch for every thread on the same file and commit pair', async () => {
+    const gh = pull()
+    const calls: string[][] = []
+    const git = async (args: string[]) => (calls.push(args), TOUCHED)
+    const found = await collectOutcomes(OPTIONS, seeded(), io({ git }, gh))
+    expect(found.rows.map((row) => row.outcome)).toEqual(['fixed', 'fixed', 'fixed'])
+    expect(calls.filter((args) => args[3] === 'diff')).toHaveLength(1)
+  })
+
+  it('fetches once for threads on two files of the same commits, and reads each file once', async () => {
+    const threads = [
+      thread({ id: 1, resolved: true }),
+      thread({ id: 2, resolved: true, path: 'src/b.ts' }),
+    ]
+    const gh = fakeGh({ 7: { reviews: [review(100)], threads } })
+    const { git, calls } = clone(true)
+    const found = await collectOutcomes(OPTIONS, seeded(), io({ git }, gh))
+    expect(found.rows.map((row) => row.outcome)).toEqual(['fixed', 'fixed'])
+    expect(calls.filter((args) => args[2] === 'fetch')).toHaveLength(1)
+    expect(compares(gh)).toEqual([])
+  })
+
   it('when the fetch fails, notes it once and asks the API once for the shared commits', async () => {
     const gh = pull()
     const { git, calls } = clone(false)
@@ -84,6 +106,21 @@ describe('a clone that lacks the commented commit', () => {
     const fetchAt = calls.findIndex((args) => args.includes('fetch'))
     expect(calls.slice(fetchAt + 1).some((args) => args.includes('diff'))).toBe(true)
     expect(compares(gh)).toHaveLength(1)
+  })
+
+  it('does not fetch again for a second file when git still fails after the first fetch', async () => {
+    const threads = [
+      thread({ id: 1, resolved: true }),
+      thread({ id: 2, resolved: true, path: 'src/b.ts' }),
+    ]
+    const files = [
+      { filename: 'src/a.ts', patch: '@@ -12 +12 @@\n-a\n+b\n' },
+      { filename: 'src/b.ts', patch: '@@ -12 +12 @@\n-a\n+b\n' },
+    ]
+    const gh = fakeGh({ 7: { reviews: [review(100)], threads } }, { files })
+    const { git, calls } = clone(true, true)
+    await collectOutcomes(OPTIONS, seeded(), io({ git }, gh))
+    expect(calls.filter((args) => args[2] === 'fetch')).toHaveLength(1)
   })
 
   it('does not fetch when the clone has both commits and git fails for another reason', async () => {

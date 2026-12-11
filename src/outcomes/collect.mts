@@ -43,6 +43,8 @@ export type Collected = {
   checked: CheckedMap
   /** Pull requests whose read failed (`repo#pr: reason`); the bounded-collection notices are not here. */
   unread: string[]
+  /** `problems` less the pull requests that could not be read, which `unread` already names. */
+  warnings: string[]
   problems: string[]
 }
 
@@ -139,6 +141,7 @@ export async function collectOutcomes(
   const rows: OutcomeRow[] = []
   const misses: MissRow[] = []
   const unread: string[] = []
+  const notRead = new Set<string>()
   const moves = new Map<string, string>()
   for (const group of groups.slice(0, MAX_PULLS)) {
     const { repo, pr } = group[0] as TrackerRow
@@ -163,7 +166,9 @@ export async function collectOutcomes(
       misses.push(...(await findMisses(ctx, mine)))
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
-      problems.push(`${repo}#${pr} was not checked: ${reason}`)
+      const line = `${repo}#${pr} was not checked: ${reason}`
+      problems.push(line)
+      notRead.add(line)
       unread.push(`${repo}#${pr}: ${reason}`)
       // A failed read goes to the back too, so pull requests that cannot be read do not fill every run.
       read('UNREAD')
@@ -182,5 +187,6 @@ export async function collectOutcomes(
     checked,
     unread,
     problems,
+    warnings: problems.filter((problem) => !notRead.has(problem)),
   }
 }

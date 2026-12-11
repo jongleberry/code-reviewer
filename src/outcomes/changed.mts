@@ -1,5 +1,5 @@
 import { asRecord, asString } from '../tracker/json.mts'
-import { compareOf, fromClone, type Note } from './clone-reads.mts'
+import { compareOf, fromClone, patchOnce, type Note } from './clone-reads.mts'
 import type { CommentData, OutcomesIo } from './types.mts'
 
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/u
@@ -49,6 +49,7 @@ export const COMPARE_FILE_CAP = 300
  * answer is left to the API. The API does not yet match a renamed file to its old path (#422).
  */
 async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentData) {
+  const path = c.path as string
   const args = [
     '-C',
     clone,
@@ -63,13 +64,11 @@ async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentDat
     '--inter-hunk-context=0',
     `${c.oid}...${head}`,
     '--',
-    c.path,
-  ] as string[]
+    path,
+  ]
   const patch = await io.git(args)
-  if (/^\+\+\+ \/dev\/null$/mu.test(patch)) throw new Error(`${c.path} is gone at the head`)
-  // A comment on the file as a whole has no lines: any change to the file counts.
-  if (c.endLine === null) return patch.trim() !== ''
-  return patchTouches(patch, c.startLine as number, c.endLine)
+  if (/^\+\+\+ \/dev\/null$/mu.test(patch)) throw new Error(`${path} is gone at the head`)
+  return patch
 }
 
 async function viaApi(io: OutcomesIo, repo: string, head: string, c: CommentData) {
@@ -97,11 +96,15 @@ export async function changedSince(
   c: CommentData,
   note: Note,
 ): Promise<boolean> {
-  if (c.oid === null || c.path === null || head === '') return false
-  const local = await fromClone(io, repo, [c.oid, head], note, (clone) =>
-    viaGit(io, clone, head, c),
+  const { oid, path } = c
+  if (oid === null || path === null || head === '') return false
+  const patch = await patchOnce(io, { repo, oid, head, path }, () =>
+    fromClone(io, repo, [oid, head], note, (clone) => viaGit(io, clone, head, c)),
   )
-  return local ?? viaApi(io, repo, head, c)
+  if (patch === undefined) return viaApi(io, repo, head, c)
+  // A comment on the file as a whole has no lines: any change to the file counts.
+  if (c.endLine === null) return patch.trim() !== ''
+  return patchTouches(patch, c.startLine as number, c.endLine)
 }
 
 const SHA_RE = /\b[0-9a-f]{7,40}\b/giu

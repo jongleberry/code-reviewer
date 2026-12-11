@@ -27,6 +27,7 @@ describe('outcomesCommand', () => {
       behind: 0,
       settled: 0,
       unread: [],
+      warnings: [],
       byOutcome: {
         fixed: 1,
         disputed: 0,

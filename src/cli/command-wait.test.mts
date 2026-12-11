@@ -64,7 +64,7 @@ describe('the real GitHub reads', () => {
     const sweep = createWaitRun(fake.deps).sweep!
     const signal = new AbortController().signal
     fake.deps.exec.mockResolvedValueOnce('{"unread": []}')
-    expect(await sweep.owner('acme', signal, 'tok')).toEqual({ complete: true })
+    expect(await sweep.owner('acme', signal, 'tok')).toEqual({ complete: true, warnings: [] })
     expect(fake.deps.exec).toHaveBeenCalledWith(
       process.execPath,
       [expect.stringMatching(/bin[/\\]code-reviewer\.mts$/u), 'outcomes', '--owner', 'acme'],
@@ -78,19 +78,34 @@ describe('the real GitHub reads', () => {
     const fake = setup({ calls: [], stateDir: dir })
     const sweep = createWaitRun(fake.deps).sweep!
     fake.deps.exec.mockResolvedValueOnce(
-      JSON.stringify({ unread: ['acme/a#1: HTTP 502', 'acme/b#2: nope'] }),
+      JSON.stringify({
+        unread: ['acme/a#1: HTTP 502', 'acme/b#2: nope'],
+        warnings: ['could not fetch into /clones/c'],
+      }),
     )
-    await expect(sweep.owner('acme', new AbortController().signal, 'tok')).rejects.toThrow(
-      '2 pull request(s) could not be read: acme/a#1: HTTP 502; acme/b#2: nope',
-    )
+    expect(await sweep.owner('acme', new AbortController().signal, 'tok')).toEqual({
+      complete: true,
+      failure: '2 pull request(s) could not be read: acme/a#1: HTTP 502; acme/b#2: nope',
+      warnings: ['could not fetch into /clones/c'],
+    })
   })
 
-  it('reports a run the per-run cap cut short as not complete', async () => {
+  it('reports a run the per-run cap cut short as not complete, with its warnings', async () => {
     const fake = setup({ calls: [], stateDir: dir })
     const sweep = createWaitRun(fake.deps).sweep!
-    fake.deps.exec.mockResolvedValueOnce(JSON.stringify({ unread: [], notChecked: 3, behind: 3 }))
+    fake.deps.exec.mockResolvedValueOnce(
+      JSON.stringify({
+        unread: [],
+        notChecked: 3,
+        behind: 3,
+        warnings: ['acme/a#1 has more reviews'],
+      }),
+    )
     const signal = new AbortController().signal
-    expect(await sweep.owner('acme', signal, 'tok')).toEqual({ complete: false })
+    expect(await sweep.owner('acme', signal, 'tok')).toEqual({
+      complete: false,
+      warnings: ['acme/a#1 has more reviews'],
+    })
   })
 
   it('asks for the pull request state and the comment author as the owner', async () => {

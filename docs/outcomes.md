@@ -76,8 +76,9 @@ backticks, else null. `reactions` has `finding` (the comment) and `review` (the 
 machine-local and holds finding titles and paths: do not publish it.
 
 The command prints one JSON line on stdout (`pulls`, `findings`, `stored`, `candidateMisses`, `notChecked`, `behind` (those of them with no successful read this UTC day that covered all their reviews), `settled`,
-`unread` (the pull requests whose read failed, as `repo#pr: reason`), `byOutcome`);
-problems and the "N more pull requests not checked" line go to stderr.
+`unread` (the pull requests whose read failed, as `repo#pr: reason`), `warnings` (the problems that
+did not stop the run), `byOutcome`); the problems and the "N more pull requests not checked" line also go
+to stderr.
 
 ## Candidate misses
 
