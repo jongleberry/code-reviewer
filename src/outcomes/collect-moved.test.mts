@@ -57,7 +57,7 @@ describe('a repository GitHub moved', () => {
     expect(found.rows[0]).toMatchObject({ repo: 'acme/widgets', outcome: 'fixed' })
     expect(found.rows[0]?.key.startsWith('acme/widgets#7/')).toBe(true)
     expect(found.problems).toEqual([
-      'acme/widgets was moved to acme-labs/widgets; its pull requests were read under the new name.',
+      'acme/widgets was moved to acme-labs/widgets; its pull requests are read under the new name for the rest of this run.',
     ])
     // The old name is tried once; the second pull request goes straight to the new one.
     expect(sweep.runs.filter((name) => name === 'acme/widgets')).toHaveLength(1)

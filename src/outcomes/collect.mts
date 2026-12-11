@@ -78,7 +78,7 @@ async function readPull(
     if (!(error instanceof RepositoryMovedError)) throw error
     moves.set(repo.toLowerCase(), error.movedTo)
     problems.push(
-      `${repo} was moved to ${error.movedTo}; its pull requests were read under the new name.`,
+      `${repo} was moved to ${error.movedTo}; its pull requests are read under the new name for the rest of this run.`,
     )
     return { pull: await fetchAs(io, error.movedTo, pr), source: error.movedTo }
   }
