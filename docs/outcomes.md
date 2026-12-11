@@ -75,7 +75,7 @@ backticks, else null. `reactions` has `finding` (the comment) and `review` (the 
 `up`, `down`, and `other`, a count by GitHub's reaction name kept raw. Like the tracker, the file is
 machine-local and holds finding titles and paths: do not publish it.
 
-The command prints one JSON line on stdout (`pulls`, `findings`, `stored`, `candidateMisses`, `notChecked`, `behind` (those of them not read yet this UTC day), `settled`,
+The command prints one JSON line on stdout (`pulls`, `findings`, `stored`, `candidateMisses`, `notChecked`, `behind` (those of them with no successful read this UTC day that covered all their reviews), `settled`,
 `unread` (the pull requests whose read failed, as `repo#pr: reason`), `byOutcome`);
 problems and the "N more pull requests not checked" line go to stderr.
 

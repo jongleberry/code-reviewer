@@ -1,7 +1,14 @@
 import { RepositoryMovedError } from '../gh-cli/index.mts'
 import { foldRows, readRows } from '../tracker/store.mts'
 import type { TrackerIo, TrackerRow } from '../tracker/types.mts'
-import { checkedKey, readChecked, readOrder, settled, type CheckedMap } from './checked.mts'
+import {
+  checkedKey,
+  readChecked,
+  readOrder,
+  settled,
+  type Checked,
+  type CheckedMap,
+} from './checked.mts'
 import { classifyReview } from './classify.mts'
 import { fetchPull } from './fetch.mts'
 import { findMisses } from './misses.mts'
@@ -25,7 +32,10 @@ export type Collected = {
   pulls: number
   /** Pull requests left for a later run by the cap; a run with any is not a complete one. */
   notChecked: number
-  /** Of those, the ones not read yet this UTC day: a sweep is complete when there are none. */
+  /**
+   * Of those, the ones without a successful read this UTC day that covered all their reviews: a
+   * sweep is complete when there are none.
+   */
   behind: number
   /** Pull requests skipped as settled: merged or closed when last read, with no review posted since. */
   settled: number
@@ -52,6 +62,14 @@ function wanted(row: TrackerRow, options: CollectOptions, cutoff: number): boole
 
 const newest = (group: readonly TrackerRow[]) => group.map(postedAt).sort().at(-1) as string
 const oldest = (group: readonly TrackerRow[]) => group.map(postedAt).sort()[0] as string
+
+/** Whether `read` succeeded on the UTC day `today` and covered every review back to `from`. */
+const readToday = (read: Checked | undefined, from: string, today: string) =>
+  read !== undefined &&
+  read.at >= today &&
+  read.state !== 'UNREAD' &&
+  read.from !== undefined &&
+  read.from <= from
 const keyOf = (group: readonly TrackerRow[]) => {
   const { repo, pr } = group[0] as TrackerRow
   return checkedKey(repo, pr)
@@ -156,10 +174,10 @@ export async function collectOutcomes(
     misses,
     pulls: Math.min(groups.length, MAX_PULLS),
     notChecked: Math.max(groups.length - MAX_PULLS, 0),
-    behind: groups
-      .slice(MAX_PULLS)
-      .filter((group) => (last.get(keyOf(group))?.at ?? '') < now.toISOString().slice(0, 10))
-      .length,
+    behind: groups.slice(MAX_PULLS).filter((group) => {
+      const read = last.get(keyOf(group))
+      return !readToday(read, oldest(group), now.toISOString().slice(0, 10))
+    }).length,
     settled: all.length - open.length,
     checked,
     unread,

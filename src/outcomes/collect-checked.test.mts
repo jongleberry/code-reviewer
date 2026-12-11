@@ -93,7 +93,7 @@ describe('outcomes-checked.json', () => {
     expect(second.settled).toBe(0)
   })
 
-  it('counts as behind only the pull requests past the cap not yet read this UTC day', async () => {
+  it('counts as behind the pull requests past the cap with no full, successful read this UTC day', async () => {
     const rows = Array.from({ length: MAX_PULLS + 2 }, (_, index) =>
       posted({ pr: index + 1, postedAt: new Date(Date.UTC(2026, 5, 1, 0, index)).toISOString() }),
     )
@@ -105,6 +105,18 @@ describe('outcomes-checked.json', () => {
     // The next run reaches the two left over; the two it leaves were read today.
     const second = await collectOutcomes(OPTIONS, tracker, io({}, fakeGh(all)))
     expect(second).toMatchObject({ notChecked: 2, behind: 0 })
+    // A read today that failed, or that covered fewer reviews, does not count.
+    const left = [...first.checked.keys()].filter((key) => !second.checked.has(key))
+    const today = NOW.toISOString()
+    saveChecked(
+      tracker,
+      new Map([
+        [left[0] as string, { at: today, state: 'UNREAD', from: '2026-01-01T00:00:00.000Z' }],
+        [left[1] as string, { at: today, state: 'OPEN', from: '2026-06-09T00:00:00.000Z' }],
+      ]),
+    )
+    const third = await collectOutcomes(OPTIONS, tracker, io({}, fakeGh(all)))
+    expect(third.behind).toBe(2)
   })
 
   it('reads a missing, unreadable or malformed file as no reads', () => {
