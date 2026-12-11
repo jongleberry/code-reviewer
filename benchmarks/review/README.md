@@ -114,7 +114,7 @@ every new `apply merge`, and a rerun cannot clear it (pr-shepherd#949, fixed by 
 effort with no findings. Sonnet, Opus judge, 3 attempts per arm, one session: the correctness pillar at the effort reviews use
 (medium) finds it 0 of 3 without and 0 of 3 with the "Refuse and retry" line of `correctness.md`; at `--effort high`
 (an experiment, not comparable) 0 of 3 without and 3 of 3 with it. The line is kept on the owner's decision; at medium it did not
-help on this case, and no other case was measured for it. See [HISTORY.md](HISTORY.md).
+help on this case; no other positive case was measured, and the four correctness negatives only once each. See [HISTORY.md](HISTORY.md).
 
 Mined cases (8 real pull requests from `cases.json`):
 
