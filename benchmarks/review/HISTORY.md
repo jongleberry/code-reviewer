@@ -2,6 +2,48 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-11 (case added, run): a rule only an unquoted skill states (#438)
+
+Commit: `origin/main` at 377a1bd plus this case. Agent: Codex `gpt-6.1-terra` with `--reads-outside-checkout`,
+`--select --excerpts alongside`. Judge: Opus. Attempts: 3 per arm on `rules`, plus a 1-attempt pilot per arm on
+`correctness` and one Claude Sonnet pilot. Both arms ran in the same session from copied prompt directories (#437): the
+fix arm is `skills/review/references/pillars/` as merged; the control is the pre-#435 pillar files with the #435 lines
+removed from `_run.md`. Cost: Codex reports no dollars; the Claude pilot cost $0.14.
+No `results.json` rows: the attempts ran without `--record`, and `--score-only` returns before it records.
+
+- **Case added.** `rate-limit-keys-no-hash-tag`: a Valkey limiter passes a per-minute and a per-day key to one Lua script,
+  and the keys share no hash tag, so the script fails with `CROSSSLOT` on a cluster. The description says the store is a
+  single node today; the skill says to tag the keys anyway. `ratchet-backend:rate-limiting` is prose, so the context
+  file quotes none of it ("Not quoted: mostly prose. Read the full skill.") and a pillar gets the rule only by reading
+  the skill. Expected of `rules` at `medium`. The `correctness` pilots below ran while the case also expected it of
+  `correctness`; that label was dropped so `bench-verifier` counts one problem, not two.
+- **Results.**
+
+  | Run                                  | Fix arm (#435 line) | Control |
+  | ------------------------------------ | ------------------- | ------- |
+  | `rules`, Codex                       | 1 of 3              | 1 of 3  |
+  | `correctness`, Codex (pilot)         | 0 of 1              | 0 of 1  |
+  | `correctness`, Claude Sonnet (pilot) | 1 of 1              | n/a     |
+
+  A `--no-rules` control on `rules` (Codex, 3 attempts, run after the table) caught it 0 of 3, so the case meets the
+  keep rule in `AGENTS.md`. One of those attempts hung at startup and was re-run.
+
+  The misses reported a missing timeout on the limiter call, or a missing test, instead.
+
+- **What the run cannot show.** Whether any attempt read the skill. Three things blur it:
+  - The Codex harness runs with `--ephemeral`, so Codex keeps no session log. The raw output's `reads` list is
+    incomplete: two fix-arm attempts that clearly read the source list no reads at all.
+  - No hit cites a rule (`rules` is empty on every finding), and the Claude pilot loaded no skill. So the hits may come
+    from what the model already knows about Redis clusters, not from the skill.
+  - The control is not a no-skill arm. Codex has `ratchet-backend` installed in its own plugin cache, and one control
+    attempt found `rate-limiting/SKILL.md` there by searching for it, then caught the defect.
+  - The bench's `Full skill` path points at the Claude plugin cache. `bench` does not stage `rule-skills/` as a live
+    review does since #439, so this run tests the instruction, not the staged copy.
+- **Reading.** 1 of 3 against 1 of 3 is no effect at this sample, with the cause unknown. The #435 change stays on the
+  incident it came from; this case does not yet measure it. A clean measurement needs a Codex trace that records every
+  file read, a control without the skill in Codex's own plugin cache, and a defect the model does not know without the
+  skill.
+
 ## 2026-12-11 (cases added, run): deleting the tool's own data under a REVIEW.md trade-off policy
 
 Branch of #429, on main at `612eaae` plus #429's root `REVIEW.md`. `bench-verifier`, Sonnet verifier, Opus judge and
