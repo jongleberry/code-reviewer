@@ -7,7 +7,7 @@ const accountHome = vi.hoisted(() => vi.fn<() => string | undefined>(() => undef
 vi.mock('./account-home.mts', () => ({ accountConfigHome: accountHome }))
 
 import { appRunner, createGhAuth, splitRepo } from './auth.mts'
-import { AppNotInstalledError } from './app-auth.mts'
+import { AppNotInstalledError } from './app-errors.mts'
 import { runGh, type ExecFileText } from './exec.mts'
 
 const NO_CONFIG = '/nonexistent/code-reviewer'

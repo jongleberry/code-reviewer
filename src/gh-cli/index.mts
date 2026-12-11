@@ -6,7 +6,10 @@ export type { GitHubBodyLengthValidation } from './body-length.mts'
 export {
   AppAuthError,
   AppNotInstalledError,
+  RepositoryMovedError,
   isAppConfigFailure,
+} from './app-errors.mts'
+export {
   createAppIdentityProvider,
   createAppJwt,
   createInstallationTokenProvider,

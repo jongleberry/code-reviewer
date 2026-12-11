@@ -1,5 +1,7 @@
 import { createSign } from 'node:crypto'
 
+import { AppAuthError, AppNotInstalledError, RepositoryMovedError } from './app-errors.mts'
+
 /** GitHub App credentials; without them every call uses the local `gh` login. */
 export type AppConfig = {
   appId: string
@@ -16,47 +18,8 @@ export type AppAuthEnv = Record<string, string | undefined>
 /** Minimal `fetch` shape, injectable for tests. */
 export type FetchJson = (
   url: string,
-  init: { method: string; headers: Record<string, string> },
+  init: { method: string; headers: Record<string, string>; signal?: AbortSignal },
 ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
-
-export class AppAuthError extends Error {
-  readonly status: number | undefined
-  constructor(message: string, status?: number, options?: ErrorOptions) {
-    super(message, options)
-    this.name = 'AppAuthError'
-    this.status = status
-  }
-}
-
-/**
- * The App is configured but not installed for `owner` (or does not cover `repo`). A machine uses
- * the App or the `gh` login, never a mix, so this is an error and not a fallback.
- */
-export class AppNotInstalledError extends AppAuthError {
-  readonly owner: string
-  readonly repo: string | undefined
-  constructor(owner: string, repo: string | undefined, cause: unknown) {
-    const where = repo === undefined ? owner : `${owner}/${repo}`
-    super(
-      `The GitHub App is configured but not installed for ${where}. Install it for ${
-        repo === undefined ? 'that owner' : 'that repository'
-      }, or review ${where} from a machine with no App configured; the gh login is never used as a fallback.`,
-      404,
-    )
-    this.name = 'AppNotInstalledError'
-    this.owner = owner
-    this.repo = repo
-    this.cause = cause
-  }
-}
-
-/**
- * Whether an App failure is a configuration problem (bad key, token refused, not installed): any
- * `AppAuthError` except a GitHub 5xx. A 5xx or a network error is transient, not configuration.
- */
-export function isAppConfigFailure(error: unknown): error is AppAuthError {
-  return error instanceof AppAuthError && (error.status === undefined || error.status < 500)
-}
 
 function base64url(value: string | Buffer): string {
   return Buffer.from(value).toString('base64url')
@@ -79,6 +42,8 @@ type CachedToken = { token: string; expiresAt: number }
 export type TokenProvider = (owner: string, repo?: string) => Promise<string>
 
 const REFRESH_MARGIN_MS = 5 * 60 * 1000
+/** How long the optional moved-repository lookup may hold back a not-installed error. */
+export const MOVED_PROBE_MS = 5_000
 
 /** One App-JWT-authenticated GitHub request, shared by installation lookup, tokens, and identity. */
 async function callApp(
@@ -148,6 +113,44 @@ export function createInstallationTokenProvider(
   const cache = new Map<string, CachedToken>()
   const installations = new Map<string, string>()
   const call = (method: string, path: string) => callApp(config, fetchJson, now, method, path)
+  /**
+   * The name GitHub now gives `owner/repo`, when it redirects elsewhere. An App JWT cannot read a
+   * repository, so this read carries no credentials: a public repository answers, a private one
+   * does not, and any failure, or no answer within `MOVED_PROBE_MS` (which cancels the request),
+   * means the name is not known to have moved: the not-installed error must not wait on this.
+   */
+  const renamedTo = async (owner: string, repo: string): Promise<string | undefined> => {
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const deadline = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort()
+        resolve(undefined)
+      }, MOVED_PROBE_MS)
+    })
+    try {
+      return await Promise.race([readRename(owner, repo, controller.signal), deadline])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  const readRename = async (owner: string, repo: string, signal: AbortSignal) => {
+    try {
+      const response = await fetchJson(`${config.apiUrl}/repos/${owner}/${repo}`, {
+        method: 'GET',
+        headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' },
+        signal,
+      })
+      if (!response.ok) return undefined
+      const name = ((await response.json()) as Record<string, unknown>).full_name
+      if (typeof name !== 'string' || name.toLowerCase() === `${owner}/${repo}`.toLowerCase()) {
+        return undefined
+      }
+      return name
+    } catch {
+      return undefined
+    }
+  }
   const installationFor = async (owner: string, repo?: string): Promise<string> => {
     if (config.installationId !== undefined) return config.installationId
     const key = repo === undefined ? owner : `${owner}/${repo}`
@@ -158,6 +161,9 @@ export function createInstallationTokenProvider(
         return await call('GET', path)
       } catch (error) {
         if (error instanceof AppAuthError && error.status === 404) {
+          const movedTo = repo === undefined ? undefined : await renamedTo(owner, repo)
+          if (movedTo !== undefined)
+            throw new RepositoryMovedError(owner, repo as string, movedTo, error)
           throw new AppNotInstalledError(owner, repo, error)
         }
         throw error

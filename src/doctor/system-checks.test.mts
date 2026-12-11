@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { AppAuthError, AppNotInstalledError } from '../gh-cli/app-auth.mts'
+import { AppAuthError, AppNotInstalledError, RepositoryMovedError } from '../gh-cli/app-errors.mts'
 import type { AppConfig } from '../gh-cli/index.mts'
 import { fakeIo, notFound } from './doctor-fake-io.mts'
 import { PROBE_TIMEOUT_MS } from './probe.mts'
@@ -107,6 +107,20 @@ describe('github app and gh login', () => {
     })
     await authChecks({ io, flags: { repo: 'acme/w', offline: false } })
     expect(checkInstallation).toHaveBeenLastCalledWith('acme', 'w')
+  })
+
+  it('names the new repository, not an install, when the repository was moved', async () => {
+    const checkInstallation = async () => {
+      throw new RepositoryMovedError('acme', 'w', 'globex/w', undefined)
+    }
+    const { io } = fakeIo({ io: { loadApp: () => app, checkInstallation } })
+    const checks = await authChecks({ io, flags: { repo: 'acme/w', offline: false } })
+    expect(checks.find((c) => c.name === 'github-app-installation')).toEqual({
+      name: 'github-app-installation',
+      status: 'fail',
+      detail: 'acme/w was moved to globex/w',
+      fix: 'use globex/w instead of the old name',
+    })
   })
 
   it('passes the installation check, and reports other lookup failures as failed', async () => {

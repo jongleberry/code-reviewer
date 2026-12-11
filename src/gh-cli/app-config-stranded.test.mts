@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { AppAuthError } from './app-auth.mts'
+import { AppAuthError } from './app-errors.mts'
 import { assertNoStrandedApp, type AppConfigFs } from './app-config.mts'
 
 const ACCOUNT = '/home/acct/.config/code-reviewer'

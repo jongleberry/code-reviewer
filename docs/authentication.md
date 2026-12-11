@@ -39,6 +39,14 @@ fails the command the same way, still without a fallback. `code-reviewer auth --
 `installationError` and exits 1, and `doctor` fails the `github-app-installation` check. `run`
 reports it as a precondition failure.
 
+When a repository has no installation, the lookup asks GitHub, without credentials, what the name
+now points to. If GitHub moved the repository (a transfer or a rename), the error names the new
+repository instead of asking for an install: `jonathanong/no-mistakes was moved to
+jongleberry/no-mistakes`. A record made before the move, such as a review tracker row, still has the
+old name. It stays a not-installed configuration error and never falls back to the `gh` login. A
+private repository cannot be read without credentials, so a moved private repository is reported as
+not installed.
+
 One more configuration error stops the command before any work: an `app.*` file exists in the
 config home of the account that runs the process (`~/.config/code-reviewer`), but the process
 resolved another config home because `HOME` or `XDG_CONFIG_HOME` points elsewhere, and

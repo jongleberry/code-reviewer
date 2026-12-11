@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { AppAuthError } from './app-auth.mts'
+import { AppAuthError } from './app-errors.mts'
 import { loadAppConfig, realAppConfigFs, type AppConfigFs } from './app-config.mts'
 
 const PEM = '-----BEGIN PRIVATE KEY-----\nnot-a-real-key\n-----END PRIVATE KEY-----'

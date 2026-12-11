@@ -2,15 +2,19 @@ import { createVerify, generateKeyPairSync } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
-  AppAuthError,
-  AppNotInstalledError,
   createAppIdentityProvider,
   createAppJwt,
   createInstallationTokenProvider,
-  isAppConfigFailure,
+  MOVED_PROBE_MS,
   type AppConfig,
   type FetchJson,
 } from './app-auth.mts'
+import {
+  AppAuthError,
+  AppNotInstalledError,
+  RepositoryMovedError,
+  isAppConfigFailure,
+} from './app-errors.mts'
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -139,8 +143,74 @@ describe('createInstallationTokenProvider', () => {
       () => T0,
     )('acme', 'secret').catch((caught: unknown) => caught)
     expect(error).toBeInstanceOf(AppNotInstalledError)
+    expect(error).not.toBeInstanceOf(RepositoryMovedError)
     expect(error).toMatchObject({ owner: 'acme', repo: 'secret' })
-    expect(missing).toHaveBeenCalledOnce()
+    // The second call asks, with no credentials, whether the name moved.
+    expect(missing.mock.calls.map(([url, init]) => [url, init.headers.authorization])).toEqual([
+      ['https://api.test/repos/acme/secret/installation', expect.stringMatching(/^Bearer /u)],
+      ['https://api.test/repos/acme/secret', undefined],
+    ])
+  })
+
+  describe('a repository GitHub moved to another name', () => {
+    const lookup = (repoReply: () => Reply) =>
+      createInstallationTokenProvider(
+        CONFIG,
+        fakeFetch((url) =>
+          url.endsWith('/installation') ? { ok: false, status: 404 } : repoReply(),
+        ),
+        () => T0,
+      )('jonathanong', 'no-mistakes').catch((caught: unknown) => caught)
+
+    it('names the new repository instead of asking to install the App', async () => {
+      const error = await lookup(() => ({ body: { full_name: 'jongleberry/no-mistakes' } }))
+      expect(error).toBeInstanceOf(RepositoryMovedError)
+      expect(error).toBeInstanceOf(AppNotInstalledError)
+      expect(error).toMatchObject({ movedTo: 'jongleberry/no-mistakes', status: 404 })
+      expect((error as Error).message).toContain(
+        'jonathanong/no-mistakes was moved to jongleberry/no-mistakes',
+      )
+      expect((error as Error).message).not.toContain('Install it')
+    })
+
+    it('does not wait past its deadline on a lookup that never answers', async () => {
+      vi.useFakeTimers()
+      try {
+        const fetchJson = vi.fn<FetchJson>(async (url) =>
+          url.endsWith('/installation')
+            ? { ok: false, status: 404, json: async () => ({}) }
+            : new Promise(() => undefined),
+        )
+        const pending = createInstallationTokenProvider(
+          CONFIG,
+          fetchJson,
+          () => T0,
+        )('jonathanong', 'no-mistakes').catch((caught: unknown) => caught)
+        await vi.advanceTimersByTimeAsync(MOVED_PROBE_MS)
+        const error = await pending
+        expect(error).toBeInstanceOf(AppNotInstalledError)
+        expect(error).not.toBeInstanceOf(RepositoryMovedError)
+        // The stalled request itself is cancelled, not left open behind the error.
+        expect(fetchJson.mock.calls[1]?.[1].signal?.aborted).toBe(true)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('is plainly not installed when the name has not moved or the move cannot be read', async () => {
+      for (const reply of [
+        () => ({ body: { full_name: 'JonathanOng/No-Mistakes' } }),
+        () => ({ body: {} }),
+        () => ({ ok: false, status: 404 }),
+        () => {
+          throw new Error('network down')
+        },
+      ]) {
+        const error = await lookup(reply)
+        expect(error).toBeInstanceOf(AppNotInstalledError)
+        expect(error).not.toBeInstanceOf(RepositoryMovedError)
+      }
+    })
   })
 
   it('looks up each repository on its own, so an uncovered one is not hidden by a covered one', async () => {
