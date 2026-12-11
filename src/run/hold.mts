@@ -8,9 +8,6 @@ export type HoldFacts = {
   questions: number
   /** The kind and action of each flag the review raised; only `hold` flags hold it. */
   flags: Array<{ kind: string; action: FlagAction }>
-  files: number
-  /** Changed lines outside generated files. */
-  lines: number
   /** Places the diff or the conversation was cut short. */
   truncated: string[]
   /** Pillars, the evidence run or the verifier that failed or were blocked. */
@@ -26,24 +23,19 @@ export type Held = { rule: HoldRule | 'post-hold'; why: string }
 /** The held rules, and a note for each rule a person's earlier release skipped. */
 export type HoldDecision = { held: Held[]; released: string[] }
 
-/** Whether the change grew past `regrowth` times the files or lines of the released run. */
-function grewPast(facts: HoldFacts, size: { files: number; lines: number }, regrowth: number) {
-  return facts.files > size.files * regrowth || facts.lines > size.lines * regrowth
-}
-
 /**
  * The enabled rules that match, in a fixed order (an empty `held` means the review may be posted),
  * minus the rules a person released on this pull request (`released`, read from this
- * machine's own records). A released `large-change` holds again only past `regrowth` times the
- * released size; a cut-short diff counts as no size, so a released one stays released.
+ * machine's own records). The size of a change holds nothing: whether a large change needs a
+ * person is the verifier's call. Only a read that was cut short holds, since then the review did
+ * not see the whole change.
  */
 export function holdDecision(
   facts: HoldFacts,
   settings: RunSettings,
   released: Released = {},
 ): HoldDecision {
-  const { rules, largeChange } = settings
-  const overLimit = facts.files > largeChange.files || facts.lines > largeChange.lines
+  const { rules } = settings
   const flagged = facts.flags.filter((flag) => flag.action === 'hold')
   const checks: Array<[HoldRule, string | undefined]> = [
     [
@@ -56,14 +48,7 @@ export function holdDecision(
         ? `${flagged.length} flag(s): ${[...new Set(flagged.map((flag) => flag.kind))].join(', ')}`
         : undefined,
     ],
-    [
-      'large-change',
-      overLimit
-        ? `${facts.files} changed files and ${facts.lines} changed lines, over ${largeChange.files} files or ${largeChange.lines} lines`
-        : facts.truncated.length > 0
-          ? `cut short: ${facts.truncated.join('; ')}`
-          : undefined,
-    ],
+    ['cut-short', facts.truncated.length > 0 ? facts.truncated.join('; ') : undefined],
     ['partial-failure', facts.partial.length > 0 ? facts.partial.join('; ') : undefined],
     [
       'not-app-identity',
@@ -86,19 +71,7 @@ export function holdDecision(
       held.push({ rule, why })
       continue
     }
-    const at = release.head.slice(0, 12)
-    if (rule !== 'large-change') {
-      skipped.push(`${rule} released at ${at}`)
-    } else if (overLimit && grewPast(facts, release, largeChange.regrowth)) {
-      held.push({
-        rule,
-        why: `${why}; grew past ${largeChange.regrowth}x the ${release.files} files or ${release.lines} lines released at ${at}`,
-      })
-    } else {
-      skipped.push(
-        `large-change released at ${at} (${release.files} files, ${release.lines} lines); now ${facts.files} files, ${facts.lines} lines, within ${largeChange.regrowth}x`,
-      )
-    }
+    skipped.push(`${rule} released at ${release.head.slice(0, 12)}`)
   }
   return { held, released: skipped }
 }

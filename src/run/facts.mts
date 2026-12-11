@@ -5,7 +5,6 @@ import type { ReviewInput } from '../review/finding.mts'
 import { actionOf, type FlagAction } from '../review/flag.mts'
 import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
 import { readStackFile } from '../review/stack-file.mts'
-import { reviewableLines, type ChangedFile } from '../review/triggers.mts'
 import type { ReportData } from '../review/run/report.mts'
 
 /** What the finished run's files say about how far to trust the review. */
@@ -78,16 +77,5 @@ export function runFacts(out: string): RunFacts {
       input: totals.reduce((sum, model) => sum + model.inputTokens, 0),
       output: totals.reduce((sum, model) => sum + model.outputTokens, 0),
     },
-  }
-}
-
-/**
- * The size of the change: `files` counts files with changed lines that were not renamed, so a moved
- * file counts only through its changed lines in `lines`; a binary or mode-only change reports 0 lines.
- */
-export function changeFacts(files: readonly ChangedFile[]) {
-  return {
-    files: files.filter((file) => file.lines > 0 && file.renamed !== true).length,
-    lines: reviewableLines(files),
   }
 }

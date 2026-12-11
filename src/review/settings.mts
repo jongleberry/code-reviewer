@@ -134,7 +134,6 @@ export function resolveRun(configs: RepoConfigs, scope: string): RunSettings {
   )?.[1]?.run
   return {
     rules: { ...DEFAULT_RUN.rules, ...run?.rules },
-    largeChange: { ...DEFAULT_RUN.largeChange, ...run?.largeChange },
     removed: run?.removed ?? [],
   }
 }

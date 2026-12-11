@@ -10,32 +10,31 @@ function parsed(raw: unknown) {
 }
 
 describe('parseRun', () => {
-  it('reads rule switches and large-change limits', () => {
-    expect(
-      parsed({ rules: { 'not-app-identity': false }, largeChange: { files: 5, lines: 20 } }),
-    ).toEqual({
-      run: { rules: { 'not-app-identity': false }, largeChange: { files: 5, lines: 20 } },
+  it('reads rule switches', () => {
+    expect(parsed({ rules: { 'not-app-identity': false, 'cut-short': true } })).toEqual({
+      run: { rules: { 'not-app-identity': false, 'cut-short': true } },
       problems: [],
     })
   })
 
-  it('reads and validates the regrowth factor', () => {
-    expect(parsed({ largeChange: { regrowth: 2 } }).run?.largeChange).toEqual({ regrowth: 2 })
-    expect(parsed({ largeChange: { regrowth: 0.5 } }).problems).toEqual([
-      'acme.json run largeChange: "regrowth" must be a number of at least 1',
-    ])
-  })
-
-  it('accepts the removed risky-path settings without a problem, and names each', () => {
-    expect(parsed({ rules: { 'risky-change': false }, riskyPaths: ['*.tf'] })).toEqual({
+  it('accepts the removed settings without a problem, and names each', () => {
+    const stale = {
+      rules: { 'risky-change': false, 'large-change': true },
+      riskyPaths: ['*.tf'],
+      largeChange: { files: 500, lines: 10000 },
+    }
+    expect(parsed(stale)).toEqual({
       run: {
         rules: {},
-        largeChange: {},
-        removed: ['acme.json run rules.risky-change', 'acme.json run riskyPaths'],
+        removed: [
+          'acme.json run rules.risky-change',
+          'acme.json run rules.large-change',
+          'acme.json run riskyPaths',
+          'acme.json run largeChange',
+        ],
       },
       problems: [],
     })
-    expect(parsed({ rules: { 'risky-chnage': false } }).problems).toHaveLength(1)
   })
 
   it('has no run for an absent key', () => {
@@ -43,42 +42,25 @@ describe('parseRun', () => {
   })
 
   it('reports an unknown rule name, a non-boolean switch and an unknown key', () => {
-    const { problems } = parsed({ rules: { 'no-such-rule': true, 'large-change': 'no' }, extra: 1 })
+    const { problems } = parsed({ rules: { 'no-such-rule': true, 'cut-short': 'no' }, extra: 1 })
     expect(problems).toEqual([
       'acme.json run: unknown key "extra" ignored',
       'acme.json run rules: unknown key "no-such-rule" ignored',
-      'acme.json run rules: "large-change" must be true or false',
+      'acme.json run rules: "cut-short" must be true or false',
     ])
   })
 
-  it('reports a limit that is not a positive integer and an unknown limit', () => {
-    const { problems } = parsed({ largeChange: { files: 0, lines: 1.5, bytes: 1 } })
-    expect(problems).toEqual([
-      'acme.json run largeChange: unknown key "bytes" ignored',
-      'acme.json run largeChange: "files" must be a positive integer',
-      'acme.json run largeChange: "lines" must be a positive integer',
-    ])
-  })
-
-  it('reports a section or key of the wrong type', () => {
+  it('reports a section of the wrong type', () => {
     expect(parsed('x').problems).toEqual(['acme.json run: must be an object'])
-    expect(parsed({ rules: [], largeChange: 3 }).problems).toEqual([
-      'acme.json run rules: must be an object',
-      'acme.json run largeChange: must be an object',
-    ])
+    expect(parsed({ rules: [] }).problems).toEqual(['acme.json run rules: must be an object'])
   })
 })
 
 describe('run in a config file', () => {
   it('is read from machine files and ignored from the repository file', () => {
-    const text = JSON.stringify({ run: { rules: { 'large-change': false } } })
-    expect(parseRepoConfig(text, 'acme/a.json').run).toEqual({
-      rules: { 'large-change': false },
-      largeChange: {},
-    })
-    expect(parseRepoConfig(text, 'acme.json', 'owner').run?.rules).toEqual({
-      'large-change': false,
-    })
+    const text = JSON.stringify({ run: { rules: { 'cut-short': false } } })
+    expect(parseRepoConfig(text, 'acme/a.json').run).toEqual({ rules: { 'cut-short': false } })
+    expect(parseRepoConfig(text, 'acme.json', 'owner').run?.rules).toEqual({ 'cut-short': false })
     const target = parseRepoConfig(text, '.code-reviewer.json', 'target')
     expect(target.run).toBeUndefined()
     expect(target.problems).toEqual(['.code-reviewer.json: run settings are machine-only; ignored'])
@@ -88,7 +70,7 @@ describe('run in a config file', () => {
 describe('resolveRun', () => {
   const configs: RepoConfigs = {
     byOwner: new Map([
-      ['acme', parseRepoConfig('{"run":{"largeChange":{"files":10}}}', 'acme.json', 'owner')],
+      ['acme', parseRepoConfig('{"run":{"rules":{"cut-short":false}}}', 'acme.json', 'owner')],
     ]),
     byRepo: new Map([
       ['acme/a', parseRepoConfig('{"run":{"rules":{"not-app-identity":false}}}', 'acme/a.json')],
@@ -105,14 +87,16 @@ describe('resolveRun', () => {
   it('lets the repository file win over the owner file, for the whole key', () => {
     const run = resolveRun(configs, 'acme/a')
     expect(run.rules['not-app-identity']).toBe(false)
-    expect(run.largeChange).toEqual(DEFAULT_RUN.largeChange)
+    expect(run.rules['cut-short']).toBe(true)
   })
 
   it('uses the owner file for a repository without its own', () => {
-    expect(resolveRun(configs, 'acme/b').largeChange).toEqual({
-      files: 10,
-      lines: 1000,
-      regrowth: 1.5,
-    })
+    expect(resolveRun(configs, 'acme/b').rules['cut-short']).toBe(false)
+  })
+
+  it('carries the removed settings the chosen file sets', () => {
+    const stale = parseRepoConfig('{"run":{"riskyPaths":[]}}', 'acme/c.json')
+    const withStale = { ...configs, byRepo: new Map([['acme/c', stale]]) }
+    expect(resolveRun(withStale, 'acme/c').removed).toEqual(['acme/c.json run riskyPaths'])
   })
 })
