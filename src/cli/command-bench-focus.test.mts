@@ -23,6 +23,18 @@ describe('runReviewCommand bench-replies', () => {
   })
 })
 
+describe('runReviewCommand bench-learnings', () => {
+  it('forwards its arguments without parsing them', async () => {
+    const runLearningsBenchCli = vi.fn(async () => 5)
+    vi.doMock('../review/benchmark/learnings-cli.mts', () => ({ runLearningsBenchCli }))
+    await expect(
+      runReviewCommand(['bench-learnings', '--out', 'o'], {} as ReviewDeps),
+    ).resolves.toBe(5)
+    expect(runLearningsBenchCli).toHaveBeenCalledWith(['--out', 'o'])
+    vi.doUnmock('../review/benchmark/learnings-cli.mts')
+  })
+})
+
 describe('runReviewCommand bench-results', () => {
   it('forwards its arguments without parsing them', async () => {
     const runResultsCli = vi.fn(async () => 6)

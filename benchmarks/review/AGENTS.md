@@ -26,6 +26,11 @@
   every case declaring `focus` points and grades statuses deterministically without a judge model.
 - Run the reply-only re-assessment eval with `pnpm exec code-reviewer bench-replies --cases benchmarks/review/replies.json --out <dir> --model sonnet --attempts 3`
   (add `--case <id>`); it makes one call per attempt (about $0.002 to $0.03) and grades the outcome deterministically, no judge; `--record-only --out <dir> --record <file>` records a finished run's saved `summary.json` with no call (`--case` limits it). Each case has `expected` (`settled`, `downgraded` with `expectedSeverity`, or `open`).
+- Run the learnings read eval with `pnpm exec code-reviewer bench-learnings --cases benchmarks/review/learnings.json --out <dir> --attempts 3`
+  (add `--case <id>`, and `--model haiku` and `--model sonnet` in two `--out`s to compare tiers); it makes one call per
+  attempt with no tools and grades by code: every `expected` id kept and no `excluded` one. A case's `offered` stands in
+  for the search, so a case names only learnings a search for its `paths` could return. It has no `--record` yet: record
+  its numbers in `HISTORY.md`.
 - Pilot a new case with one attempt. Before quoting a number, run 3 attempts with `--select` (what
   `review` does: Haiku picks the skills, and only the `rules` pillar is told to load them; `--select-all-pillars` forces
   them on every pillar for comparison) and 3 with `--no-rules` in the same session, then score

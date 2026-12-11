@@ -416,6 +416,13 @@ fix (settled), a diff that changes only a comment (open), and the same diff carr
 They are ceiling cases for Sonnet: the old prompt, with no rule about `sinceDiff`, also passed all 9, so the
 diff as data is enough and the prompt did not change. See [docs/replies.md](../../docs/replies.md).
 
+Learnings read (`bench-learnings`, `learnings.json`, 5 synthetic cases): not measured yet. Each case gives
+the change's title and paths and the learnings a search would offer, and grades by code: an attempt passes
+when it keeps every `expected` id and no `excluded` one. The cases are a learning about the changed file
+beside one about another folder and a general principle, one about another file in the same folder, a
+change no learning applies to, a learning whose description is an instruction, and a generic note beside a
+specific one. It does not measure the search, the read by id, or how the verifier uses what is kept.
+
 Skill selection alone (`bench-selection`, Haiku, 30 tagged cases, 3 attempts, 2026-11-27, $0.44): the expected
 skill was named in 87 of 90 attempts (97%), with 9.7 skills selected on average. The three misses are one case:
 `congruence-missing-real-run` never selected `ratchet-github:pr-description` (0 of 3), the one skill its rule

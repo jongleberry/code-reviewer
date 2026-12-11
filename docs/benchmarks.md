@@ -670,6 +670,28 @@ pnpm exec code-reviewer bench-focus \
   staging and plugins, `--cache DIR` reuses a repo cache, and `--score-only` re-scores saved runs
   without calling any model.
 
+## Learnings read
+
+`bench-learnings` benchmarks the [learnings](configuration.md#learnings) step's model call on its
+own: the live prompt (`skills/review/references/learnings.md`), schema and id check, with no
+service, checkout or tools.
+
+```bash
+pnpm exec code-reviewer bench-learnings \
+  --cases benchmarks/review/learnings.json \
+  --out "$TMPDIR/review-learnings" --attempts 3
+```
+
+- **Case format.** Each case has `id`, the change's `title` and `paths`, `offered` (the learnings a
+  search would return, each `{ id, title, description, paths }`), and `expected` and `excluded` id
+  lists of offered learnings. A learning in neither list is not graded.
+- **Grading.** By code: an attempt passes when it keeps every `expected` id and no `excluded` one; a
+  failed call counts as a failure.
+- **Output and flags.** `summary.json` and `summary.md` list each attempt's kept, missed and wrongly
+  kept ids and its cost. `--case <id>` filters cases, `--attempts N` repeats each, `--prompts DIR`
+  reads another references directory, and `--model NAME` runs the step on that model instead of its
+  tier, to compare models. It does not record into `results.json` yet.
+
 ## Results record
 
 `benchmarks/review/results.json` holds each case's latest result, apart from the hand-written cases: a separate file keyed by case id,

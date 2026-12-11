@@ -10,9 +10,15 @@ that apply to the change, a `## Learnings` block in the verifier prompt that lis
 `learningUses` field in the verifier schema. With `learnings` unset, the default, the step does
 not run and the verifier prompt and schema are byte for byte what they were: every existing row
 stays comparable. The flag schema the verifier sees is
-unchanged; `learning-dispute` is a kind only code raises. No case covers the read step yet: its
-benchmark (a fixture store with expected and excluded learning ids, graded by code) comes next, and
-rows measured on a machine with `learnings` set are not comparable with earlier ones.
+unchanged; `learning-dispute` is a kind only code raises. Rows measured on a machine with `learnings`
+set are not comparable with earlier ones.
+
+Cases added, not run: `bench-learnings` and `learnings.json`, 5 synthetic cases for the read step's
+model call, graded by code (every `expected` id kept, no `excluded` one). The step's `small` default is
+provisional until a Haiku and Sonnet run on these cases. No case yet covers how the verifier uses a
+kept learning: the guard that keeps a blocking finding is covered by unit tests
+(`learnings-verify.test.mts`, `review-learnings-run.test.mts`), and a `bench-verifier` case with
+learnings needs that bench to take them, which follows.
 
 ## 2026-12-11 (prompt change, no run): long text posts with a warning; `--allow-long` and the `text-too-long` hold are removed (#322)
 
