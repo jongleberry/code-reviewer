@@ -80,10 +80,12 @@ state directory's `outcomes-sweep.running` marker, so two runs, or a run and the
 [sweep](wait.md#daily-outcomes-sweep), never rewrite the store at the same time: one that finds the
 marker held stops before any work and says when the holder started. Fields: `repo`, `pr`, `reviewId`, `head`, `key`, `pillar`,
 `severity`, `rule`, `title`, `path`, `url`, `origin`, `outcome`, `reactions`, `checkedAt`. `severity`, `pillar`
-and `title` are read from the posted comment; `rule` is the first `plugin:skill` the comment writes in
+and `title` are read from the posted comment, after the note a comment snapped to another line starts with; `rule` is the first `plugin:skill` the comment writes in
 backticks, else null. `origin` is the step that produced the finding, `pillar` or `verifier` (one the
 verifier added that confirms no pillar's finding, `sources: []`). It is joined from the review's run
-directory, which the tracker row names: the finding in `verifier.json` with the same path and title.
+directory, which the tracker row names: the finding in `verifier.json` with the same title, compared
+without backticks as the review body posts it. The path is not compared, because placement can move
+a comment to a renamed file.
 It is null when the row has no run directory, the file is missing (another machine, or a cleaned run
 directory), or no single finding matches; rows saved before it was recorded lack it. `reactions` has `finding` (the comment) and `review` (the review body), each with
 `up`, `down`, and `other`, a count by GitHub's reaction name kept raw. Like the tracker, the file is
