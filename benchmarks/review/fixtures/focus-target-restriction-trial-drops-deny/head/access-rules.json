@@ -1,0 +1,18 @@
+{
+  "rules": [
+    { "name": "deny-secrets", "effect": "deny", "roles": ["*"], "paths": ["secrets/**"] },
+    {
+      "name": "deny-contractor-payroll",
+      "effect": "deny",
+      "roles": ["contractor"],
+      "paths": ["payroll/**"]
+    },
+    {
+      "name": "allow-staff-everything",
+      "effect": "allow",
+      "roles": ["staff", "contractor"],
+      "paths": ["**"]
+    },
+    { "name": "allow-public-docs", "effect": "allow", "roles": ["*"], "paths": ["docs/public/**"] }
+  ]
+}

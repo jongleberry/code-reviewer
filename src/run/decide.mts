@@ -2,7 +2,7 @@ import { join } from 'node:path'
 
 import type { ReviewDeps } from '../cli/deps.mts'
 import type { RunSettings } from '../review/rules/run-parse.mts'
-import type { changeFacts, RunFacts } from './facts.mts'
+import type { RunFacts } from './facts.mts'
 import { holdDecision, type HoldDecision } from './hold.mts'
 import type { RunFlags } from './preflight.mts'
 import { HELD_FILE, readReleased, type HeldRecord } from './released.mts'
@@ -12,7 +12,6 @@ export function decide(
   deps: ReviewDeps,
   flags: RunFlags,
   facts: RunFacts,
-  change: ReturnType<typeof changeFacts>,
   tooLong: string[],
   settings: RunSettings,
 ): HoldDecision {
@@ -20,7 +19,7 @@ export function decide(
     return { held: [{ rule: 'post-hold', why: '--post hold' }], released: [] }
   }
   const released = readReleased(deps.tracker(), flags.pull.repo, flags.pull.pr)
-  const hold = { ...facts, ...change, tooLong, authMode: deps.authMode() }
+  const hold = { ...facts, tooLong, authMode: deps.authMode() }
   return holdDecision(hold, settings, released)
 }
 
@@ -33,14 +32,10 @@ export function recordHeld(
   deps: ReviewDeps,
   out: string,
   held: HoldDecision['held'],
-  change: Pick<HeldRecord, 'files' | 'lines'>,
   reviewId: string | null,
 ): void {
-  const { files, lines } = change
   const record: HeldRecord = {
     rules: held.map(({ rule }) => rule),
-    files,
-    lines,
     ...(reviewId === null ? {} : { reviewId }),
   }
   deps.tracker().write(join(out, HELD_FILE), JSON.stringify(record))

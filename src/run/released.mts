@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join, resolve } from 'node:path'
 
 import type { HoldRule } from '../review/rules/run-parse.mts'
-import { asNumber, asString, readJson } from '../tracker/json.mts'
+import { asString, readJson } from '../tracker/json.mts'
 import type { TrackerIo } from '../tracker/types.mts'
 
 /**
@@ -11,23 +11,22 @@ import type { TrackerIo } from '../tracker/types.mts'
  * an automatic post refuses long text anyway), so they are never carried.
  */
 export const CARRIED_RULES = [
-  'large-change',
-  'risky-change',
+  'cut-short',
   'not-app-identity',
 ] as const satisfies readonly HoldRule[]
 
 export type CarriedRule = (typeof CARRIED_RULES)[number]
 
-/** The run that was held and then posted by a person: its head and the size it was held at. */
-export type Release = { head: string; files: number; lines: number }
+/** The run that was held and then posted by a person. */
+export type Release = { head: string }
 
 export type Released = Partial<Record<CarriedRule, Release>>
 
 /** Written beside `review.json` when a run holds; `post` reads it to record a release. */
 export const HELD_FILE = 'held.json'
 
-/** What `held.json` holds: the rules the run held for and the size of its change. */
-export type HeldRecord = { rules: string[]; files: number; lines: number; reviewId?: string }
+/** What `held.json` holds: the rules the run held for. */
+export type HeldRecord = { rules: string[]; reviewId?: string }
 
 /** The append-only file of releases, in the tracker's state directory. */
 export const RELEASED_FILE = 'released.jsonl'
@@ -81,18 +80,14 @@ export function recordRelease(
   const rules = (Array.isArray(held.rules) ? held.rules : []).filter((rule: unknown) =>
     (CARRIED_RULES as readonly unknown[]).includes(rule),
   )
-  const files = asNumber(held.files)
-  const lines = asNumber(held.lines)
   const heldId = asString(held.reviewId)
   if (heldId === null || run.reviewId !== heldId) return
-  if (rules.length === 0 || files === null || lines === null) return
+  if (rules.length === 0) return
   const record: ReleaseRecord = {
     repo: run.repo,
     pr: run.pr,
     head: run.head,
     rules,
-    files,
-    lines,
     postedAt: io.now().toISOString(),
   }
   // Private: it holds paths and sizes of pull requests, so only this user reads it.
@@ -113,15 +108,13 @@ export function readReleased(io: TrackerIo, repo: string, pr: number): Released 
     const record = readJson(() => line, '')
     const postedAt = asString(record.postedAt)
     const head = asString(record.head)
-    const files = asNumber(record.files)
-    const lines = asNumber(record.lines)
     const rules = Array.isArray(record.rules) ? record.rules : []
-    if (postedAt === null || head === null || files === null || lines === null) continue
+    if (postedAt === null || head === null) continue
     if (record.pr !== pr || asString(record.repo)?.toLowerCase() !== repo.toLowerCase()) continue
     for (const rule of CARRIED_RULES) {
       if (!rules.includes(rule) || (at[rule] ?? '') > postedAt) continue
       at[rule] = postedAt
-      released[rule] = { head, files, lines }
+      released[rule] = { head }
     }
   }
   return released

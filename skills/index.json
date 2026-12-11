@@ -39,14 +39,14 @@
         "references/verifier.md",
         "references/web-references.md"
       ],
-      "version": "a7a066cb20d885b4"
+      "version": "186acfa818e9293d"
     },
     {
       "name": "review-loop",
       "files": [
         "SKILL.md"
       ],
-      "version": "0368cef3f3728468"
+      "version": "b29a1a8f75eedbc4"
     }
   ]
 }

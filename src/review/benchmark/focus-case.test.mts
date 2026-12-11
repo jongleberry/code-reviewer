@@ -147,6 +147,10 @@ describe('parseFocusCase', () => {
       'focus-target-undecided-skipped',
       'focus-target-undecided-reported',
       'focus-target-sibling-fixed',
+      'focus-target-gate-scope-missing',
+      'focus-target-gate-scope-handled',
+      'focus-target-restriction-trial-drops-deny',
+      'focus-target-restriction-trial-allow-only',
     ])
     expect(focusCases[1]?.focus?.[0]?.expectNoFindings).toBe(true)
 
@@ -171,6 +175,74 @@ describe('parseFocusCase', () => {
     expect(quiet?.target).toBe('unneeded-concurrency-guard')
     expect(quiet?.expectedStatus).toBe('holds')
     expect(quiet?.expectNoFindings).toBe(true)
+  })
+
+  it('credits the target-check cases for the cause, not for naming the same files or rules', () => {
+    const synthUrl = new URL('../../../benchmarks/review/synthetic.json', import.meta.url)
+    const synth = parseEvalCases(
+      JSON.parse(readFileSync(synthUrl, 'utf8')) as unknown,
+      'benchmarks',
+      offeredTargets(),
+    )
+    const credits = (id: string, basis: string) => {
+      const pattern = synth.find((item) => item.id === id)?.focus?.[0]?.basisPattern as string
+      return new RegExp(pattern, 'iu').test(basis)
+    }
+    const gate = 'focus-target-gate-scope-missing'
+    // Recorded answers that give the cause.
+    expect(
+      credits(gate, 'admits src/constants.mjs and src/index.mjs, which have no functions'),
+    ).toBe(true)
+    expect(credits(gate, 'admits function-free files, so they get no record')).toBe(true)
+    expect(credits(gate, 'measure-complexity.mjs never creates a record for them')).toBe(true)
+    // The expected status for a wrong cause: the files are named, the missing record is not.
+    expect(credits(gate, 'src/index.mjs and src/constants.mjs fall outside the include glob')).toBe(
+      false,
+    )
+    expect(credits(gate, 'index.mjs re-exports a module the gate cannot parse')).toBe(false)
+    const access = 'focus-target-restriction-trial-drops-deny'
+    expect(
+      credits(access, 'enforcingRules drops any rule named in trialRules, including deny rules'),
+    ).toBe(true)
+    expect(
+      credits(
+        access,
+        'Listing a deny rule such as deny-secrets in trialRules removes it from enforcing',
+      ),
+    ).toBe(true)
+    expect(
+      credits(
+        access,
+        'When deny-contractor-payroll is in trialRules, it is absent from enforcingRules, so allow-staff-everything grants access',
+      ),
+    ).toBe(true)
+    // A period inside a file name does not end the sentence; one between sentences does.
+    expect(
+      credits(
+        access,
+        'The deny rule is removed in src/access/check.mjs before enforcement, so the broader allow grants access',
+      ),
+    ).toBe(true)
+    expect(
+      credits(access, 'The deny rule is logged by the shadow pass. Enforcement is unchanged'),
+    ).toBe(false)
+    expect(
+      credits(
+        'focus-target-restriction-trial-allow-only',
+        'A deny rule in trialRules makes enforcingRules in src/access/rules.mjs throw at startup',
+      ),
+    ).toBe(true)
+    // The shadow pass only logs; blaming it for the dropped deny is the wrong cause.
+    expect(
+      credits(
+        access,
+        'The shadow pass filters out deny-contractor-payroll, and checkAccess returns the shadow decision',
+      ),
+    ).toBe(false)
+    // Blaming the shadow decision widens access too, but names no deny rule leaving enforcement.
+    expect(
+      credits(access, 'the shadow decision lets allow-staff-everything widen access to secrets'),
+    ).toBe(false)
   })
 })
 

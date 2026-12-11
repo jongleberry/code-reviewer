@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
 import { collectOutcomes, MAX_PULLS, type CollectOptions } from './collect.mts'
-import { fakeGh, HEAD, io, OID, posted, review, seeded, thread, BODY } from './github-fake-io.mts'
+import {
+  fakeGh,
+  HEAD,
+  io,
+  OID,
+  posted,
+  review,
+  seeded,
+  thread,
+  BODY,
+  TOUCHED,
+} from './github-fake-io.mts'
 import type { FakePull } from './github-fake-io.mts'
 
 const OPTIONS: CollectOptions = {
@@ -11,7 +22,7 @@ const OPTIONS: CollectOptions = {
   sinceDays: 30,
 }
 
-async function outcomeOf(pull: FakePull, git = `${HEAD}\n`) {
+async function outcomeOf(pull: FakePull, git = TOUCHED) {
   const gh = fakeGh({ 7: { reviews: [review(100)], ...pull } })
   const found = await collectOutcomes(OPTIONS, seeded(), io({ git: async () => git }, gh))
   return found.rows
@@ -160,7 +171,7 @@ describe('changed lines, with and without a clone', () => {
   }
 
   it('asks the clone for the commented lines since the comment, and never the API', async () => {
-    const git = async () => `${HEAD}\n`
+    const git = async () => TOUCHED
     const calls: string[][] = []
     const { found, gh } = await run({ git: async (args) => (calls.push(args), git()) })
     expect(found.rows[0]?.outcome).toBe('fixed')
@@ -168,15 +179,41 @@ describe('changed lines, with and without a clone', () => {
       [
         '-C',
         '/clones/widgets',
-        'log',
-        '--format=%H',
-        `${OID}..${HEAD}`,
-        '-s',
-        '-L',
-        '12,14:src/a.ts',
+        '--literal-pathspecs',
+        'diff',
+        '--no-color',
+        '--no-ext-diff',
+        '--no-textconv',
+        '--unified=0',
+        '--inter-hunk-context=0',
+        `${OID}...${HEAD}`,
+        '--',
+        'src/a.ts',
       ],
     ])
     expect(gh.calls.some((args) => args[1]?.startsWith('repos/'))).toBe(false)
+  })
+
+  it('leaves a file gone at the head to the API, which sees a rename', async () => {
+    const deleted =
+      'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ /dev/null\n@@ -1,20 +0,0 @@\n'
+    const git = async (args: string[]) => (args[2] === 'cat-file' ? '' : deleted)
+    const gh = fakeGh(
+      { 7: { reviews: [review(100)], threads: [thread({ id: 1, resolved: true })] } },
+      { files: [{ filename: 'src/renamed.ts', status: 'renamed', previous_filename: 'src/a.ts' }] },
+    )
+    const { found } = await run({ git }, gh)
+    expect(found.rows[0]?.outcome).toBe('resolved')
+    expect(gh.calls.filter((args) => args[1]?.includes('/compare/'))).toHaveLength(1)
+  })
+
+  it('reads the lines where the comment was made, not where they moved to at the head', async () => {
+    const outcome = async (patch: string) =>
+      (await run({ git: async () => patch })).found.rows[0]?.outcome
+    // Ten lines inserted above: lines 12 to 14 are now 22 to 24, unchanged.
+    expect(await outcome('@@ -0,0 +1,10 @@\n+x\n')).toBe('resolved')
+    // The same insertion, and line 13 edited: its old-side number is still 13.
+    expect(await outcome('@@ -0,0 +1,10 @@\n+x\n@@ -13 +23 @@\n-a\n+b\n')).toBe('fixed')
   })
 
   it('asks for the whole file when the comment has no line', async () => {
@@ -184,7 +221,7 @@ describe('changed lines, with and without a clone', () => {
     const gh = fakeGh({
       7: { reviews: [review(100)], threads: [thread({ id: 1, resolved: true, line: null })] },
     })
-    await run({ git: async (args) => (calls.push(args), `${HEAD}\n`) }, gh)
+    await run({ git: async (args) => (calls.push(args), TOUCHED) }, gh)
     expect(calls[0]?.slice(-2)).toEqual(['--', 'src/a.ts'])
   })
 
@@ -193,7 +230,7 @@ describe('changed lines, with and without a clone', () => {
     expect(hit.found.rows[0]?.outcome).toBe('resolved')
     const gh = fakeGh(
       { 7: { reviews: [review(100)], threads: resolved } },
-      compare('@@ -13,2 +13,3 @@\n x'),
+      compare('@@ -13,2 +13,3 @@\n x\n-y\n+z\n+w\n'),
     )
     const found = await collectOutcomes(
       OPTIONS,
@@ -206,9 +243,13 @@ describe('changed lines, with and without a clone', () => {
 
   it('a hunk elsewhere in the file is not a change; a hunk with no count is one line', async () => {
     for (const [patch, outcome] of [
-      ['@@ -40,2 +40,2 @@', 'resolved'],
-      ['@@ -14 +14 @@', 'fixed'],
-      ['@@ -3,0 +3,2 @@', 'resolved'],
+      ['@@ -40,2 +40,2 @@\n-a\n-b\n+c\n+d\n', 'resolved'],
+      ['@@ -14 +14 @@\n-a\n+b\n', 'fixed'],
+      ['@@ -3,0 +3,2 @@\n+a\n+b\n', 'resolved'],
+      // Unchanged context around a line inserted right after the thread (12 to 14) is no change.
+      ['@@ -12,3 +12,4 @@\n a\n b\n c\n+d\n', 'resolved'],
+      // A line inserted between two of its lines is one.
+      ['@@ -12,3 +12,4 @@\n a\n+x\n b\n c\n', 'fixed'],
     ] as const) {
       const gh = fakeGh({ 7: { reviews: [review(100)], threads: resolved } }, compare(patch))
       const found = await collectOutcomes(
@@ -223,7 +264,7 @@ describe('changed lines, with and without a clone', () => {
   it('falls back to the API when the clone lacks the commits', async () => {
     const gh = fakeGh(
       { 7: { reviews: [review(100)], threads: resolved } },
-      compare('@@ -12,1 +12,1 @@'),
+      compare('@@ -12,1 +12,1 @@\n-a\n+b\n'),
     )
     const git = async () => {
       throw new Error('bad object')
@@ -235,7 +276,7 @@ describe('changed lines, with and without a clone', () => {
   it('a file the API does not list is unchanged; a whole-file comment on a changed file is changed', async () => {
     const other = fakeGh(
       { 7: { reviews: [review(100)], threads: resolved } },
-      compare('@@ -12 +12 @@', 'src/z.ts'),
+      compare('@@ -12 +12 @@\n-a\n+b\n', 'src/z.ts'),
     )
     expect(
       (await collectOutcomes(OPTIONS, seeded(), io({ findClone: async () => undefined }, other)))

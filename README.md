@@ -43,7 +43,7 @@ systems, not to be the only reviewer.
   is a comment or a question.
 - **Short text.** Posted text leads with the defect and its consequence and does not narrate the
   review. Detail that only an agent fixing the issue needs sits in a collapsed section.
-- **When unsure, a human reads it first.** A large or risky change, a flag the verifier marks `hold` (a concern only a person can settle; a `notify` flag posts and tells a person), an open
+- **When unsure, a human reads it first.** A review that could not read the whole change, a flag the verifier marks `hold` (a concern only a person can settle; a `notify` flag posts and tells a person), an open
   question, or a partial failure holds the review instead of posting it.
 - **Fail closed, degrade gracefully.** A config problem stops the run before anything changes. A
   review whose checks all failed never approves. Without a GitHub App, the same features work

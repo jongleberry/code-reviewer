@@ -9,12 +9,7 @@ import type { ReviewDeps } from './deps.mts'
 const SHA = 'e'.repeat(40)
 const PULL = { repo: 'acme/widgets', pr: 4 }
 const INPUT = '/run/review.json'
-const HELD = JSON.stringify({
-  rules: ['large-change', 'flagged'],
-  files: 669,
-  lines: 9000,
-  reviewId: 'review-1',
-})
+const HELD = JSON.stringify({ rules: ['cut-short', 'flagged'], reviewId: 'review-1' })
 
 function fakeIo(): ReviewIo {
   const posted: Array<{ id: number; url: string; body: string; author: string }> = []
@@ -73,9 +68,7 @@ describe('a person posting a held run', () => {
         repo: 'acme/widgets',
         pr: 4,
         head: SHA,
-        rules: ['large-change'],
-        files: 669,
-        lines: 9000,
+        rules: ['cut-short'],
         postedAt: '2026-05-06T07:08:09.000Z',
       },
     ])
@@ -131,7 +124,7 @@ describe('a person posting a held run', () => {
     }
     deps.createIo = () => io
     await postAndRelease(values, PULL, deps)
-    expect(files.get('/state/released.jsonl')).toContain('"rules":["large-change"]')
+    expect(files.get('/state/released.jsonl')).toContain('"rules":["cut-short"]')
   })
 
   it.each([

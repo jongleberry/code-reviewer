@@ -96,6 +96,9 @@ each retried once, unless every candidate hit a usage limit), runs the verifier,
   `report.json`; `code-reviewer report --out DIR` renders it again, for a running document.
 - `skills.json`, `pillars/<pillar>.json`, `verifier.json`: the intermediate results.
 - `review-context.md`: the context the pillars read; absent when it was not built.
+- `rule-skills/<plugin>/<skill>/`: a copy of each selected rule skill's directory. Its `Full skill`
+  path in `review-context.md` points here, so a step on a harness that cannot read the installed
+  plugin (OpenCode, Grok) and has no Skill tool can still read the skill.
 
 The run prints one JSON line with the mode, verdict, finding counts, total cost, and file paths.
 Labels stay at processing. A `skip` plan closes the pull request through `skip` (a short skip
@@ -466,7 +469,7 @@ answered with why it stays, or linked to a follow-up issue.
   `reviewThreads` cannot be filtered on `isResolved` server-side. Older resolved or hidden threads
   are not read. If the walk reaches the cap with pages left, `context.json` records
   `unread.threads` (how many were not looked at, plus open threads whose review was not read, so
-  their author cannot be told) and `run` holds the review as `large-change`
+  their author cannot be told) and `run` holds the review as `cut-short`
   ("N older review threads were not read"): an open thread may have been missed.
 - **Reviews.** The newest 60 are read. The follow-up needs this reviewer's last real review (its SHA,
   verdict, effort, questions), so older pages are read back until one is found, up to

@@ -3,9 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { changeFacts, runFacts } from './facts.mts'
-import { DEFAULT_RUN } from '../review/rules/run-parse.mts'
-import { holdDecision } from './hold.mts'
+import { runFacts } from './facts.mts'
 import { stageRun, type RunOverrides } from './fixture-run.mts'
 
 const dirs: string[] = []
@@ -22,7 +20,7 @@ afterEach(() => {
 })
 
 describe('runFacts', () => {
-  it('reports a clean run with its questions, author and token totals', () => {
+  it('reports a clean run with its questions and token totals', () => {
     expect(facts()).toEqual({
       questions: 0,
       reviewId: expect.any(String),
@@ -30,7 +28,6 @@ describe('runFacts', () => {
       friction: [],
       partial: [],
       truncated: [],
-      author: 'octocat',
       tokens: { input: 150, output: 30 },
     })
   })
@@ -99,79 +96,5 @@ describe('runFacts', () => {
       "this reviewer's earlier review was not among the reviews read",
       'diff of stack member #4 was skipped',
     ])
-  })
-
-  it('has no author when the account is gone', () => {
-    expect(facts({ context: { author: null } }).author).toBeNull()
-  })
-})
-
-describe('changeFacts', () => {
-  const files = [
-    { path: 'src/auth/login.ts', lines: 30 },
-    { path: 'package.json', lines: 2 },
-    { path: 'pnpm-lock.yaml', lines: 900 },
-  ]
-
-  it('counts files and reviewable lines and lists the risky paths, not manifests', () => {
-    expect(changeFacts(files, 'octocat')).toEqual({
-      files: 3,
-      lines: 32,
-      riskyPaths: ['src/auth/login.ts'],
-    })
-  })
-
-  it('does not count pure renames toward files, and still lists their paths as risky', () => {
-    const moved = [
-      { path: 'src/auth/moved.ts', lines: 0, renamed: true },
-      { path: 'a.ts', lines: 4 },
-    ]
-    expect(changeFacts(moved, 'octocat')).toEqual({
-      files: 1,
-      lines: 4,
-      riskyPaths: ['src/auth/moved.ts'],
-    })
-  })
-
-  it('counts an edited rename by its lines only, and a non-rename edit as a file', () => {
-    const list = [
-      { path: 'moved.ts', lines: 6, renamed: true },
-      { path: 'edited.ts', lines: 4 },
-    ]
-    expect(changeFacts(list, 'octocat')).toMatchObject({ files: 1, lines: 10 })
-  })
-
-  it('holds a rename-only move of many files only when edits go over the file limit', () => {
-    const renames = Array.from({ length: 921 }, (_, i) => ({ path: `moved/f${i}.ts`, lines: 0 }))
-    const edits = (n: number) =>
-      Array.from({ length: n }, (_, i) => ({ path: `e${i}.ts`, lines: 1 }))
-    const held = (list: typeof renames) =>
-      holdDecision(
-        {
-          ...changeFacts(list, 'octocat'),
-          questions: 0,
-          flags: [],
-          truncated: [],
-          partial: [],
-          authMode: 'app',
-          tooLong: [],
-        },
-        DEFAULT_RUN,
-      ).held.map((h) => h.rule)
-    expect(held([...renames, ...edits(90)])).toEqual(['large-change'])
-    expect(held([...renames, ...edits(50)])).toEqual([])
-  })
-
-  it('does not count the workflow files a Dependabot pull request edits', () => {
-    const bump = [{ path: '.github/workflows/ci.yml', lines: 2 }, ...files]
-    expect(changeFacts(bump, 'octocat').riskyPaths).toEqual([
-      '.github/workflows/ci.yml',
-      'src/auth/login.ts',
-    ])
-    expect(changeFacts(bump, 'dependabot').riskyPaths).toEqual(['src/auth/login.ts'])
-  })
-
-  it('takes the configured globs in place of the defaults', () => {
-    expect(changeFacts(files, 'octocat', ['*.json']).riskyPaths).toEqual(['package.json'])
   })
 })

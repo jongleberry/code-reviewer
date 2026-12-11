@@ -2,6 +2,184 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-10 (prompt change, experiment run): loading rule skills without a Skill tool
+
+Main at `0780f0c` with the change below. Correctness pillar on the Codex harness (`gpt-6.1-terra`,
+`--harness codex --reads-outside-checkout --select --excerpts alongside`), Opus judge, one attempt per
+`--out`. The control arm ran main's `_contract.md` and `pillar-prompt.mts`, in the same session. Codex
+reports no cost. Another harness's rows are not comparable with Claude rows (see AGENTS.md), so nothing
+is recorded in `results.json`.
+
+- **What changed:** pillar steps on Codex, OpenCode, Grok or Antigravity have no Skill tool. But
+  `_contract.md`, `rules.md` and the pillar prompt (`skillInstruction`, `contextLines`) said rule skills
+  come only through it. In live runs on 2026-12-10 the Codex design and blast-radius pillars reported
+  that friction (#435). One of them (agent-learnings#65) applied no rule skill at all. The contract and
+  prompt now say: without a Skill tool, read the skill's `SKILL.md` at the `Full skill` path that the
+  context file's Rule excerpts give. Claude prompts change too, and `step-argv.json` was updated for
+  the two pillar prompts that carry a context file. The rules pillar's forced-load line changes as well.
+  In `review`, the `Full skill` path now points at a copy of the skill's directory in the run
+  directory (`rule-skills/`), because OpenCode and Grok may read the run directory but not the
+  installed plugin. `bench --excerpts` still writes the installed path; the runs below used it, with
+  `--reads-outside-checkout`.
+- **Scores (found the claim):**
+
+  | Case                        | Main's prompt                                  | The change                             |
+  | --------------------------- | ---------------------------------------------- | -------------------------------------- |
+  | `lock-scope-ancestor-locks` | 3 of 3 (a 4th attempt hit `max_output_tokens`) | 2 of 2 (a 3rd hit `max_output_tokens`) |
+  | `lock-scope-race-response`  | 1 of 4                                         | 0 of 3                                 |
+
+- **What it showed:** no difference, and these cases cannot show one. Every `lock-scope-ancestor-locks`
+  finding in both arms quotes `ratchet-backend:postgres-locking`, whose rules the context file's excerpts
+  quote in full. So the rule reaches Codex without loading the skill. The change matters for a skill the
+  excerpts do not quote in full: in the agent-learnings#65 run, 7 of 16 selected skills were "Not
+  quoted: mostly prose" and 4 more were cut at the cap. No case covers such a skill yet, so the change
+  is kept on the incident, not on a score. A case that needs an unquoted skill is #438.
+
+## 2026-12-10 (case and prompt line added, run): an unreadable stale merge request, a known miss
+
+Main at `aa290cd` with the line below applied, Claude Sonnet as the correctness pillar, Opus judge, `bench --pillar
+correctness --case pr-shepherd-927-81468df`, one attempt per `--out`, all in one session. Reviewer cost $4.08 (judge calls
+not counted). The three medium attempts with the line are recorded in `results.json` (re-graded with
+`--score-only`); the high-effort rows are an experiment and are not.
+
+- **What changed:**
+  - New mined case `pr-shepherd-927-81468df` (positive, correctness, `medium`, `expectedReads`
+    `src/commands/apply-merge-stale.mts`). jongleberry/pr-shepherd#927 closed #924 (a stale stack request blocked every
+    new `apply merge` after the head changed). It replaces the old request only when its status reads as finished; a 403
+    or 404 on that read still blocks, with advice to rerun that a rerun cannot satisfy. pr-shepherd#949 hit it, and #956
+    fixed it for standalone pull requests on the reasoning #927 already used for `enqueued`. The live review approved
+    `ad0da61` at high effort with no findings, and its summary called failing closed fine. The case uses the merged head
+    `81468df` (the same code; the last commit changed only `docs/api.md`). No installed rule skill states the rule.
+  - `skills/review/references/pillars/correctness.md` gains "Refuse and retry" in its Method list: when a change refuses
+    and says to retry, ask what has to change between runs; a branch a fix leaves blocking that the evidence it accepts
+    elsewhere would settle is a finding, even when the description calls failing closed deliberate. A first draft without
+    that last sentence was measured too.
+- **Scores (found the claim):**
+
+  | Prompt           | Medium (what reviews use)     | High (`--effort high`, experiment) |
+  | ---------------- | ----------------------------- | ---------------------------------- |
+  | Before the line  | 0 of 3                        | 0 of 3                             |
+  | First draft      | 0 of 3                        | not run                            |
+  | The line as kept | 0 of 3, and 0 of 1 in a pilot | 3 of 3                             |
+
+  At medium every attempt ended in 6 to 9 turns with no finding at all, after reading the patch of the new file. At high
+  without the line, 0 of 3 (one attempt made one unrelated finding).
+
+- **False alarms:** the four synthetic correctness negatives (`correctness-read-then-act-rechecked`,
+  `correctness-gate-operators-complete`, `correctness-strict-config-nested-complete`,
+  `correctness-eslint-destructure-guarded`), one attempt per arm at medium, $1.10: no `high` or `blocking` finding in
+  either arm. With the line, `correctness-eslint-destructure-guarded` drew one `medium` and one `low` (edge destructuring
+  forms, and handled promises reported), neither about a refusal or a retry; without it, none. One attempt cannot tell
+  that from noise.
+- **What it showed:** the miss is not about reading: every attempt saw the code. It needs both the line and more effort,
+  and live pillars run at medium (`EFFORT.full`). The owner chose to keep the line anyway. At medium it did not help on
+  this case; this run measured no other positive case, and only one attempt per negative (above).
+
+## 2026-12-10 (patterns changed, no model run): a file name no longer ends the sentence in the access patterns
+
+This is a review fix on #423. No model ran, and no row in `results.json` changed.
+
+- **What changed:** both `focus-target-restriction-trial-*` patterns used `[^.]*` to keep a match inside one sentence.
+  The period in a file name such as `src/access/check.mjs` stopped it, so a correct basis that cited the file earned no
+  credit. They now use `(?:[^.]|\.\w)*`: a period followed by a letter or digit continues the sentence.
+  `focus-case.test.mts` checks a cited file name in each case, and that a real sentence break still stops a match.
+- **Saved attempts:** the new patterns accept everything the old ones did. Regrading the 66 saved bases from this
+  session's runs changes no grade. Three allow-only answers now also match the drops-deny pattern, but that pattern does
+  not grade them. The scores below stand.
+
+## 2026-12-10 (patterns changed, no model run): the defect cases are credited for the cause, not the names
+
+These are fixes from the final review of #423. No model ran, and no row in `results.json` changed.
+
+- **What changed:**
+  - `focus-target-gate-scope-missing` no longer credits a basis that only names `index.mjs`, `constants.mjs` or a
+    re-export. It needs the cause: the files hold no functions, or they get no record.
+  - `focus-target-restriction-trial-drops-deny` no longer credits `allow-staff-everything`, "more permissive" or
+    "widen" alone. It needs a deny rule dropped, filtered, removed or absent, said of the enforcing pass or
+    `enforcingRules`. Blaming the shadow pass, which only logs, earns no credit.
+  - `focus-case.test.mts` now checks both patterns. It uses recorded answers, plus wrong-cause answers that name the same
+    files or rules: the files are outside the include glob, or the shadow decision is blamed.
+- **Saved attempts:** all 15 saved bases for the two cases still match: the 3+3 that each README row rests on, and the
+  pilots. So the scores in the entry below stand. Rows recorded before this entry were graded by the looser patterns.
+
+## 2026-12-10 (fixtures and patterns changed, run): the gate pair passes paths NUL-separated
+
+Commit `f5596ac`, Claude Sonnet, `bench-focus --mode full`, 3 attempts. These are review fixes on #423. The four target
+pairs' rows from the entry below are replaced.
+
+- **What changed:**
+  - In both gate fixtures, `ci.yml` now pipes `git diff -z` into `xargs -0`, so a path with spaces reaches the checker as
+    one argument. Before, an unquoted `$(...)` could split it in the clean head.
+  - The allow-only `basisPattern` now accepts "rejects" or "stops" said of a deny rule, and no longer accepts an unrelated
+    `throw`.
+  - The handled pattern accepts `files[path]=[]` with or without spaces.
+- **Focus:** the gate pair was re-run on the changed fixtures, each case 3 of 3, and every basis was read ($0.85). The
+  access pair's saved attempts from the entry below were re-scored under the new pattern: 3 of 3 each.
+- **Selection:** the saved 12 attempts were re-recorded at this commit. The base-to-head diff did not change, since
+  `ci.yml` changed the same way on both sides. 12 of 12, no unwanted target.
+
+## 2026-12-10 (cases and fixtures changed, run): stricter grading for the four target pairs
+
+Commit `e3bd61f`, Claude Sonnet, `bench-focus --mode full`, 3 attempts; `bench-selection --attempts 3`. These are fixes
+from the final review of #423. They make the rows of the two entries below non-comparable for these four cases.
+
+- **What changed:**
+  - The access pair now shares one title and description, which states the guarantee ("a trial must never widen who can
+    read what") but not how it is enforced. The clean case's description had said a deny rule cannot go on trial.
+  - Every access loader rejects a duplicate rule name. Without that, the clean head's guard could validate one rule and
+    drop another of the same name.
+  - Each point sets a `basisPattern`. Each case lists the other check in `unwantedTargets`.
+- **Focus:** each case 3 of 3. The access pair was re-run on the changed fixtures. The gate pair's saved attempts from
+  `4412d5b` (fixtures unchanged since) were re-scored under the new patterns and re-recorded. Every basis was read.
+  Access re-run: $0.81.
+- **Selection:** the expected target in 12 of 12 attempts, and the unwanted one in none. $0.96.
+- **Control:** not re-run. The one-attempt correctness control in the first entry below is a pilot on the earlier fixtures.
+  It suggests these are ceiling cases but does not establish it, and the README no longer calls them ceiling cases.
+
+## 2026-12-10 (fixture fix, run): the complexity fixtures' glob helper matches nested paths
+
+Commit `4412d5b`. Greptile found on #423 that `toRegExp` in all four copies of `scripts/check-complexity.mjs` rewrote the
+`.*` it had just made for `**/`, so `src/**/*.mjs` skipped nested directories. The clean fixture
+`focus-target-gate-scope-handled` therefore held a second, unintended scope bug. The helper now protects `**/` with a
+placeholder before it replaces single stars. That changes both gate fixtures, so the focus rows below replace those of the
+entry that follows; the selection rows were not re-run (the base-to-head diff is unchanged).
+
+- **Focus, re-run** (Claude Sonnet, `bench-focus --mode full`, 3 attempts): `focus-target-gate-scope-missing` 3 of 3,
+  `focus-target-gate-scope-handled` 3 of 3, with no finding on the clean head. Every answer was read, and each gave the
+  same cause as before. $0.84 in all.
+
+## 2026-12-10 (cases added, run): a clean and a defect pair for `gate-scope-has-data` and `restriction-dropped-in-one-pass`
+
+Part of #366. Commit `31e75f3` plus the four new cases (no prompt, target or code change). Focus and selection on Claude Sonnet
+(`claude-sonnet-5-5`), `bench-focus --mode full`, 3 attempts (one `--out` each); selection `bench-selection --attempts 3`.
+Control: `bench --pillar correctness --select`, Sonnet, judge Opus, 1 attempt. Both focus and selection are graded with no judge.
+
+- **Cases added** (`synthetic.json`, fixtures under `fixtures/`). Each pair is in another domain than the mined case its
+  check was drafted from (`no-mistakes-5041-9dda960`, a Rust LCOV gate; `supervisor-218-7eace4e`, merge-policy shadow rules),
+  and each clean head differs from its defect head only in what makes it safe:
+  - `focus-target-gate-scope-missing` (`does_not_hold`, `focusOnly`): a per-file complexity gate is widened from
+    `src/services/**` to `src/**`, and `measure-complexity.mjs` writes a record only for a file that declares a function, so
+    the barrel `src/index.mjs` and `src/constants.mjs` fail the required check.
+  - `focus-target-gate-scope-handled` (`holds`, no finding): the same gate, with `files[path] = []` set for every parsed file.
+  - `focus-target-restriction-trial-drops-deny` (`does_not_hold`, `focusOnly`): a `trialRules` list drops any named rule
+    from a deny-wins evaluation, so a deny rule on trial lets a broader allow decide, and the required-deny guard runs before
+    the drop.
+  - `focus-target-restriction-trial-allow-only` (`holds`, no finding): only an allow rule can go on trial, and naming a deny
+    rule throws at startup.
+- **Focus:** 12 of 12 (each case 3 of 3). Every answer was read: each defect answer named the producer line and the gate's
+  failing branch (or the trial filter and the broader allow rule), and each clean answer named the line that makes it safe.
+  $0.62, $0.56 and $0.55 for the three attempts.
+- **Selection:** the expected target in 12 of 12 attempts, no unwanted target. $0.88.
+- **Control (pillar, no target):** the correctness pillar found both defects, 1 of 1 each, $0.36. Both defect cases are
+  therefore ceiling cases for the checks. They were first written `positive` so the pillar could serve as the control, then
+  made `focusOnly`, because a positive case the control already catches does not belong in the pillar suite. The control is
+  not in `results.json`, since the cases are now focus-only.
+- **Cost:** $3.0 in all (focus $1.74, selection $0.88, control $0.36).
+- **What it showed:** both checks fire on a head they were not drafted from and stay quiet on a clean head that differs by
+  one line, which #366 asked for. It does not show that they add recall: on fixtures this small the pillar finds the defect
+  without them. The quiet false alarm `gate-scope-has-data` raised on `focus-target-undecided-reported` (2026-12-05 entry)
+  did not recur on the clean pair here. Measuring the live outcomes of findings these checks raise is still open in #366.
+
 ## 2026-12-07 (skill text, no model run): the check replaces the completed and approval labels
 
 No benchmark or model call ran for this entry, and `results.json` was not written.

@@ -73,6 +73,15 @@ Hunt for defects first, then judge tests. For each changed function, ask:
   (a head, a version, an id), is it checked against the live one before the act? Apply the overlap
   test in "Lock scope" before raising it. The second party may be an outside actor or state change
   (a push, a renewal by another worker); name it by what it is, with no entry point or file and line.
+- **Refuse and retry**: when the change refuses, fails closed, or waits and tells the caller to
+  retry or rerun later, ask what would have to change between runs for the retry to pass. A
+  permanent answer (a 403 for a token that lacks the permission, a 404 for something expired or
+  deleted, a record nothing will rewrite) repeats on every run, so the advice is a dead end and the
+  caller stays stuck until a person steps in. When the change fixes a stuck state, check each
+  branch it leaves blocking against the evidence it accepts on the others (a head that changed, a
+  guard pinned to an old value): a branch that the same evidence would settle is a finding. This
+  holds even when the description presents failing closed as deliberate: a refusal is safe only if
+  something can still lift it, and the finding asks what that is.
 - **Gate operators**: for a policy or gate evaluator, check every operator against every operand
   type the grammar allows. An operator the evaluator does not handle for a type must be rejected,
   not fall through to another comparison.

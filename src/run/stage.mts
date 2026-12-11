@@ -5,7 +5,7 @@ import { postCommand } from '../cli/command-post.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
 import { HeadMovedError, throwIfMoved } from '../review/head-moved.mts'
 import { resolveRun } from '../review/index.mts'
-import { changeFacts, runFacts } from './facts.mts'
+import { runFacts } from './facts.mts'
 import { holdAtCeiling, holdDiffTooLarge } from './ceiling-hold.mts'
 import { failedLine, notifyLines, reviewFields } from './stage-fields.mts'
 import { parkFailed } from './park.mts'
@@ -49,31 +49,24 @@ export async function finish(
   summary: Record<string, unknown>,
   requestProblems: readonly string[],
 ): Promise<RunLine> {
-  const { deps, flags, pre, signal, tree } = stage
+  const { deps, flags, pre, signal } = stage
   const { pull } = flags
   const input = join(out, 'review.json')
   const command = postText(pull, pre.headSha, out)
   try {
     const facts = runFacts(out)
-    const files = await deps.createPrepareIo(pull).files(tree.path)
     const values = { 'head-sha': pre.headSha, input }
     const preview = await postCommand({ ...values, 'dry-run': true }, pull, deps)
     const settings = resolveRun(deps.configs(), pull.repo)
-    const change = changeFacts(files, facts.author, settings.riskyPaths)
-    const { held, released } = decide(
-      deps,
-      stage.flags,
-      facts,
-      change,
-      preview.outcome.tooLong,
-      settings,
-    )
+    const { held, released } = decide(deps, stage.flags, facts, preview.outcome.tooLong, settings)
     signal.throwIfAborted()
     const fields = reviewFields(stage.base, summary, facts)
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
+    // Not in `attention`: a stale config key is not a reason to look at this review.
+    const removedKeys = settings.removed.map((key) => `${key}: removed setting, ignored; delete it`)
     if (held.length > 0) {
       const why = held.map(({ rule, why }) => `${rule}: ${why}`)
-      recordHeld(deps, out, held, change, facts.reviewId)
+      recordHeld(deps, out, held, facts.reviewId)
       const leftover = await release(pull, deps, 'hold', {
         reason: why.join('; '),
         headSha: pre.headSha,
@@ -86,7 +79,7 @@ export async function finish(
         released,
         explainPath: explain.path,
         postCommand: command,
-        problems: [...problems, ...extra],
+        problems: [...problems, ...extra, ...removedKeys],
         attention: [...new Set([...why, ...notifyLines(facts), ...problems, ...extra])],
       })
     }
@@ -113,7 +106,7 @@ export async function finish(
       reviewIds: outcome.reviewIds,
       explainPath: explain.path,
       postCommand: checkProblem === undefined ? null : command,
-      problems: [...problems, ...extra],
+      problems: [...problems, ...extra, ...removedKeys],
       attention: [
         ...new Set([...notifyLines(facts), ...problems, ...extra, ...worthALook(outcome)]),
       ],

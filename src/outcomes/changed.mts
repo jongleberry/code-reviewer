@@ -1,55 +1,107 @@
 import { asRecord, asString } from '../tracker/json.mts'
+import { compareOf, fromClone, type Note } from './clone-reads.mts'
 import type { CommentData, OutcomesIo } from './types.mts'
 
-const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+/gmu
+const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/u
 
-/** Whether any hunk of a unified `patch` touches the old-side lines `start` to `end`. */
+/**
+ * Whether a unified `patch` changes the old-side lines `start` to `end`: a deleted line in the
+ * range, or a line inserted between two of its lines. Context lines (the compare API sends three
+ * around each change) and insertions before or after the range change nothing in it.
+ */
 export function patchTouches(patch: string, start: number, end: number): boolean {
-  return [...patch.matchAll(HUNK_RE)].some((hunk) => {
-    const first = Number(hunk[1])
-    const last = first + Math.max(Number(hunk[2] ?? 1), 1) - 1
-    return first <= end && last >= start
-  })
+  // The old-side number of the next line of the current hunk; null outside a hunk.
+  let line: number | null = null
+  for (const text of patch.split('\n')) {
+    const hunk = HUNK_RE.exec(text)
+    if (hunk !== null) {
+      // `-14,0` holds no old line: what it inserts goes after line 14.
+      line = Number(hunk[1]) + (hunk[2] === '0' ? 1 : 0)
+    } else if (line === null || text.startsWith('\\')) {
+      // A file header, or "\ No newline at end of file".
+    } else if (text.startsWith('-')) {
+      if (line >= start && line <= end) return true
+      line += 1
+    } else if (text.startsWith('+')) {
+      // Inserted between old lines `line - 1` and `line`.
+      if (line > start && line <= end) return true
+    } else if (text.startsWith('diff ')) {
+      line = null
+    } else {
+      line += 1
+    }
+  }
+  return false
 }
 
+/**
+ * The most files GitHub's compare lists. A path absent from a list this long may be past the cap, so
+ * its absence says nothing.
+ */
+export const COMPARE_FILE_CAP = 300
+
+/**
+ * The file's diff from where the head and the comment's commit meet to the head (`oid...head`), the
+ * same comparison as the compare API's patch: a head that only rewound past the comment shows no
+ * change. Its old side is numbered at the comment's commit when the head builds on it, where the
+ * thread's lines are. (`git log -L` would read the lines at the head, where they may have moved.)
+ * A file gone at the head may only have been renamed, which a one-path diff cannot see, so that
+ * answer is left to the API. The API does not yet match a renamed file to its old path (#422).
+ */
 async function viaGit(io: OutcomesIo, clone: string, head: string, c: CommentData) {
-  const base = ['-C', clone, 'log', '--format=%H', `${c.oid}..${head}`]
-  // A comment on the file as a whole has no lines: any later commit to the file counts.
-  const tail =
-    c.endLine === null ? ['--', c.path] : ['-s', '-L', `${c.startLine},${c.endLine}:${c.path}`]
-  return (await io.git([...base, ...tail] as string[])).trim() !== ''
+  const args = [
+    '-C',
+    clone,
+    // A path, not a pattern: `routes/[id].ts` must not match `routes/i.ts`, whatever
+    // GIT_LITERAL_PATHSPECS says.
+    '--literal-pathspecs',
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    '--no-textconv',
+    '--unified=0',
+    '--inter-hunk-context=0',
+    `${c.oid}...${head}`,
+    '--',
+    c.path,
+  ] as string[]
+  const patch = await io.git(args)
+  if (/^\+\+\+ \/dev\/null$/mu.test(patch)) throw new Error(`${c.path} is gone at the head`)
+  // A comment on the file as a whole has no lines: any change to the file counts.
+  if (c.endLine === null) return patch.trim() !== ''
+  return patchTouches(patch, c.startLine as number, c.endLine)
 }
 
 async function viaApi(io: OutcomesIo, repo: string, head: string, c: CommentData) {
-  const [owner = '', name = ''] = repo.split('/')
-  const text = await io.run(owner, name)(['api', `repos/${repo}/compare/${c.oid}...${head}`])
+  const text = await compareOf(io, repo, c.oid as string, head)
   const files = asRecord(JSON.parse(text)).files
-  const file = (Array.isArray(files) ? files : []).map(asRecord).find((f) => f.filename === c.path)
-  if (file === undefined) return false
+  const list = (Array.isArray(files) ? files : []).map(asRecord)
+  const file = list.find((f) => f.filename === c.path)
+  if (file === undefined) {
+    if (list.length < COMPARE_FILE_CAP) return false
+    throw new Error(`the compare lists ${list.length} files, GitHub's limit, and not this one`)
+  }
   if (c.endLine === null) return true
   return patchTouches(asString(file.patch) ?? '', c.startLine as number, c.endLine)
 }
 
 /**
  * Whether a commit after the comment's own changed the commented lines: from the local clone when
- * there is one and it has both commits, else from the compare API. Rejects when neither can say.
+ * there is one, fetching the commits it lacks, else from the compare API. Rejects when neither can
+ * say, including when the compare is cut off at GitHub's file limit before the commented file.
  */
 export async function changedSince(
   io: OutcomesIo,
   repo: string,
   head: string,
   c: CommentData,
+  note: Note,
 ): Promise<boolean> {
   if (c.oid === null || c.path === null || head === '') return false
-  const clone = await io.findClone(repo)
-  if (clone !== undefined) {
-    try {
-      return await viaGit(io, clone, head, c)
-    } catch {
-      // The clone lacks one of the commits; the API still knows.
-    }
-  }
-  return viaApi(io, repo, head, c)
+  const local = await fromClone(io, repo, [c.oid, head], note, (clone) =>
+    viaGit(io, clone, head, c),
+  )
+  return local ?? viaApi(io, repo, head, c)
 }
 
 const SHA_RE = /\b[0-9a-f]{7,40}\b/giu
@@ -83,8 +135,7 @@ async function citedViaApi(
 ) {
   const [owner = '', name = ''] = repo.split('/')
   const run = io.run(owner, name)
-  const text = await run(['api', `repos/${repo}/compare/${c.oid}...${head}`])
-  const compared = asRecord(JSON.parse(text))
+  const compared = asRecord(JSON.parse(await compareOf(io, repo, c.oid as string, head)))
   const commits = (Array.isArray(compared.commits) ? compared.commits : [])
     .map((commit) => asString(asRecord(commit).sha) ?? '')
     .filter((sha) => shas.some((cited) => sha.startsWith(cited)))
@@ -108,16 +159,12 @@ export async function citedFixSince(
   head: string,
   c: CommentData,
   bodies: readonly string[],
+  note: Note,
 ): Promise<boolean> {
   const shas = citedShas(bodies)
   if (shas.length === 0 || c.oid === null || c.path === null || head === '') return false
-  const clone = await io.findClone(repo)
-  if (clone !== undefined) {
-    try {
-      return await citedViaGit(io, clone, head, c, shas)
-    } catch {
-      // The clone lacks one of the commits; the API still knows.
-    }
-  }
-  return citedViaApi(io, repo, head, c, shas)
+  const local = await fromClone(io, repo, [c.oid, head], note, (clone) =>
+    citedViaGit(io, clone, head, c, shas),
+  )
+  return local ?? citedViaApi(io, repo, head, c, shas)
 }

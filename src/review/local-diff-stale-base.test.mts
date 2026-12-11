@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { runGit } from '../gh-cli/index.mts'
-import { changeFacts } from '../run/facts.mts'
 import { localDiffBetween } from './local-diff.mts'
 import { createGhPrepareIo } from './prepare-io.mts'
 
@@ -86,7 +85,6 @@ describe('a pull request rebased onto a newer base branch than GitHub reports', 
       { path: 'feature.txt', lines: 3 },
       { path: 'moved-to.txt', lines: 1, renamed: true },
     ])
-    expect(changeFacts(files, 'dev')).toMatchObject({ files: 1, lines: 4 })
     const diff = await io.diff(dir)
     expect(diff).toContain('feature.txt')
     expect(diff).not.toContain('main-1.txt')

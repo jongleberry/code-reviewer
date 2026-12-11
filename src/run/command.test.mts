@@ -62,7 +62,7 @@ describe('runCommand posting', () => {
     const runDir = join(root, 'state', 'runs', 'acme', 'widgets', `4-${HEAD.slice(0, 12)}`)
     mkdirSync(join(root, 'state', 'runs', 'acme', 'widgets'), { recursive: true })
     mkdirSync(runDir)
-    writeFileSync(join(runDir, 'held.json'), JSON.stringify({ rules: ['large-change'] }))
+    writeFileSync(join(runDir, 'held.json'), JSON.stringify({ rules: ['cut-short'] }))
     const { code } = await run(setup())
     expect(code).toBe(0)
     expect(existsSync(join(root, 'state', 'released.jsonl'))).toBe(false)
@@ -224,33 +224,13 @@ describe('runCommand holding', () => {
     ).toBe(0)
   })
 
-  it('holds a large change and a risky one, with the paths in attention', async () => {
-    const files = [{ path: 'src/auth/login.ts', lines: 2000 }]
-    const { line } = await run(setup({ files }))
-    expect(line.held).toEqual(['large-change', 'risky-change'])
-    expect(line.attention.join(' ')).toContain('src/auth/login.ts')
-  })
-
   it('records what a held run held for, so a later post of it is a release', async () => {
-    const { line } = await run(setup({ files: [{ path: 'src/auth/login.ts', lines: 2000 }] }))
+    const context = { unread: { threads: 3, ownReview: false } }
+    const { line } = await run(setup({}, { overrides: { context } }))
     const read = (n: string) => JSON.parse(readFileSync(join(line.runDir as string, n), 'utf8'))
-    const rules = ['large-change', 'risky-change']
     const reviewId = read('review.json').reviewId
-    expect(read('held.json')).toEqual({ rules, files: 1, lines: 2000, reviewId })
+    expect(read('held.json')).toEqual({ rules: ['cut-short'], reviewId })
     expect(line.released).toEqual([])
-  })
-
-  it('does not hold a manifest and a workflow test, and holds a workflow file', async () => {
-    const quiet = [
-      { path: 'package.json', lines: 2 },
-      { path: '.github/workflows/__tests__/ci.test.mts', lines: 9 },
-    ]
-    expect((await run(setup({ files: quiet }))).code).toBe(0)
-    stdout.length = 0
-    const workflow = [{ path: '.github/workflows/ci.yml', lines: 3 }]
-    const { line } = await run(setup({ files: workflow, stateDir: join(root, 'other') }))
-    expect(line.held).toEqual(['risky-change'])
-    expect(line.attention).toEqual(['risky-change: touches .github/workflows/ci.yml'])
   })
 
   it('holds a failed pillar and a cut-short review, and lists them as problems', async () => {
@@ -260,7 +240,7 @@ describe('runCommand holding', () => {
     const { line } = await run(
       setup({}, { overrides: { report, context: { unread: { threads: 3, ownReview: false } } } }),
     )
-    expect(line.held).toEqual(['large-change', 'partial-failure'])
+    expect(line.held).toEqual(['cut-short', 'partial-failure'])
     expect(line.problems).toEqual([
       'pillar security failed',
       '3 older review threads were not read',

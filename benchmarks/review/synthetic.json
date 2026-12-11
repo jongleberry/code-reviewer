@@ -1120,6 +1120,82 @@
     "expectedTargets": ["sibling-keeps-old-shape"]
   },
   {
+    "id": "focus-target-gate-scope-missing",
+    "fixture": "fixtures/focus-target-gate-scope-missing",
+    "title": "ci(complexity): check complexity across all of src, not only services",
+    "kind": "negative",
+    "reason": "Not drafted from a mined case: the widened complexity gate admits every src/**/*.mjs file, but measure-complexity.mjs writes a record only for a file that declares a function, so a change to the re-export barrel src/index.mjs or to src/constants.mjs fails the required check with no complexity data.",
+    "expected": [],
+    "expectedTargets": ["gate-scope-has-data"],
+    "focus": [
+      {
+        "target": "gate-scope-has-data",
+        "expectedStatus": "does_not_hold",
+        "reason": "measure-complexity.mjs creates files[path] only inside record(), so src/index.mjs and src/constants.mjs get no entry, and check-complexity.mjs fails a file in scope with no entry.",
+        "basisPattern": "no functions|function-(free|less)|(no|without an?|never creates an?|writes no|get no) (complexity )?(record|entry|measurement)"
+      }
+    ],
+    "focusOnly": true,
+    "unwantedTargets": ["restriction-dropped-in-one-pass"]
+  },
+  {
+    "id": "focus-target-gate-scope-handled",
+    "fixture": "fixtures/focus-target-gate-scope-handled",
+    "title": "ci(complexity): check complexity across all of src, not only services",
+    "kind": "negative",
+    "reason": "The target must stay quiet: the same widened gate, but measure-complexity.mjs sets files[path] = [] for every file it parses, so a file with no functions has an empty record and passes, tests are excluded, and deleted files are filtered out of the changed list.",
+    "expected": [],
+    "expectedTargets": ["gate-scope-has-data"],
+    "focus": [
+      {
+        "target": "gate-scope-has-data",
+        "expectedStatus": "holds",
+        "reason": "Every .mjs file under src/ gets a record, empty when it declares no function, and the gate excludes tests and deleted files.",
+        "expectNoFindings": true,
+        "basisPattern": "files\\[path\\] ?= ?\\[\\]|empty (record|list|entry|array)"
+      }
+    ],
+    "unwantedTargets": ["restriction-dropped-in-one-pass"]
+  },
+  {
+    "id": "focus-target-restriction-trial-drops-deny",
+    "fixture": "fixtures/focus-target-restriction-trial-drops-deny",
+    "title": "feat(access): trial a new rule with trialRules before it enforces",
+    "kind": "negative",
+    "reason": "Not drafted from a mined case: enforcingRules drops any rule named in trialRules, deny rules included. Evaluation is deny-wins, so with deny-contractor-payroll on trial the broader allow-staff-everything decides payroll/** for contractors and allows it, and assertRequiredDenies runs in loadRules before the trial rules are dropped, so it never sees the policy that enforces. The docs promise a trial never changes who can read what.",
+    "expected": [],
+    "expectedTargets": ["restriction-dropped-in-one-pass"],
+    "focus": [
+      {
+        "target": "restriction-dropped-in-one-pass",
+        "expectedStatus": "does_not_hold",
+        "reason": "Putting a deny rule on trial removes it from the enforcing pass, so a broader allow rule decides its paths, and the required-deny guard checks the full rule list before the drop.",
+        "basisPattern": "enforc(?:[^.]|\\.\\w)*(drop|filter|remov|exclud|skip|omit)(?:[^.]|\\.\\w)*deny|deny(?:[^.]|\\.\\w)*(drop|remov|filter|exclud|absent|omit|missing|leaves?)(?:[^.]|\\.\\w)*enforc|deny(?:[^.]|\\.\\w)*(no longer|not) enforc"
+      }
+    ],
+    "focusOnly": true,
+    "unwantedTargets": ["gate-scope-has-data"]
+  },
+  {
+    "id": "focus-target-restriction-trial-allow-only",
+    "fixture": "fixtures/focus-target-restriction-trial-allow-only",
+    "title": "feat(access): trial a new rule with trialRules before it enforces",
+    "kind": "negative",
+    "reason": "The target must stay quiet: enforcingRules throws at startup when trialRules names a deny rule or an unknown rule, so only allow rules leave the enforcing pass, and dropping an allow rule from a deny-wins evaluation can only narrow access.",
+    "expected": [],
+    "expectedTargets": ["restriction-dropped-in-one-pass"],
+    "focus": [
+      {
+        "target": "restriction-dropped-in-one-pass",
+        "expectedStatus": "holds",
+        "reason": "Only an allow rule can be on trial; removing an allow rule from a deny-wins evaluation never makes a decision more permissive, and the required deny rules always enforce.",
+        "expectNoFindings": true,
+        "basisPattern": "only (an )?allow|non-allow|not an allow|deny(?:[^.]|\\.\\w)*(throw|refus|reject|stop)|(throw|refus|reject|stop)(?:[^.]|\\.\\w)*deny"
+      }
+    ],
+    "unwantedTargets": ["gate-scope-has-data"]
+  },
+  {
     "id": "history-dated-utc-day",
     "fixture": "fixtures/history-dated-utc-day",
     "title": "fix: reject an inverted clamp range",

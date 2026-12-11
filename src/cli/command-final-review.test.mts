@@ -11,10 +11,17 @@ const OLD = 'b'.repeat(40)
 type Pull = {
   state?: string
   labels?: string[]
-  reviews?: Array<{ state: string; login: string | null; oid: string | null; type?: string }>
+  reviews?: Array<{
+    state: string
+    login: string | null
+    oid: string | null
+    type?: string
+    body?: string
+  }>
 }
 
-function graphql(pull: Pull | null | 'fail') {
+/** A review carries its body only when the query asks for it, as GitHub answers. */
+function graphql(pull: Pull | null | 'fail', withBody: boolean) {
   if (pull === 'fail') throw new Error('boom')
   return JSON.stringify({
     data: {
@@ -29,6 +36,13 @@ function graphql(pull: Pull | null | 'fail') {
                 reviews: {
                   nodes: (pull.reviews ?? []).map((review) => ({
                     state: review.state,
+                    ...(withBody
+                      ? {
+                          body:
+                            review.body ??
+                            `<!-- final-review sha=${review.oid ?? HEAD} verdict=Approve effort=high -->`,
+                        }
+                      : {}),
                     author:
                       review.login === null
                         ? null
@@ -50,7 +64,8 @@ function setup(
   const calls: string[] = []
   const run = vi.fn(async (args: string[]) => {
     const pr = Number(args.at(-1)?.replace('pr=', ''))
-    return graphql(pulls[pr] ?? null)
+    const query = args.find((arg) => arg.startsWith('query=')) ?? ''
+    return graphql(pulls[pr] ?? null, /\bbody\b/u.test(query))
   })
   const deps = {
     authMode: () => 'gh',
@@ -104,6 +119,14 @@ describe('final-review request', () => {
           { state: 'PENDING', login: 'bot', oid: HEAD },
           { state: 'APPROVED', login: null, oid: HEAD },
           { state: 'APPROVED', login: 'bot', oid: null },
+          // A thread reply under the same `gh` login, and a marker naming another head.
+          { state: 'COMMENTED', login: 'bot', oid: HEAD, body: '' },
+          {
+            state: 'APPROVED',
+            login: 'bot',
+            oid: HEAD,
+            body: `<!-- final-review sha=${OLD} verdict=Approve effort=high -->`,
+          },
         ],
       },
     })

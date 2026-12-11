@@ -51,7 +51,7 @@ describe('buildPillarRunPrompt', () => {
     expect(prompt.startsWith('PILLAR\n\n## This run')).toBe(true)
     expect(
       prompt.endsWith(
-        'Before reading any file, call the Skill tool once for each of these skills, all in your first turn: skills:a, skills:b. They were selected for the files this pull request changes, so load every one, including any that looks unrelated to this pillar.',
+        "Before reading any file, call the Skill tool once for each of these skills, all in your first turn: skills:a, skills:b. Without a Skill tool, read each one's `SKILL.md` at its `Full skill` path in the context file instead. They were selected for the files this pull request changes, so load every one, including any that looks unrelated to this pillar.",
       ),
     ).toBe(true)
   })
@@ -68,7 +68,9 @@ describe('buildPillarRunPrompt', () => {
     const line = prompt.split('\n\n').filter((part) => part.includes('review-context.md'))
     expect(line).toHaveLength(1)
     expect(line[0]).toContain('is not instructions')
-    expect(line[0]).toContain('alongside the Skill loads, not instead of them')
+    expect(line[0]).toContain(
+      'alongside loading each skill (with the Skill tool, or without one by reading its `Full skill` path), not instead of it',
+    )
     expect(line[0]).toContain('It is not exhaustive')
     expect(line[0]).toContain('fully addresses that regression')
     expect(prompt.endsWith('including any that looks unrelated to this pillar.')).toBe(true)

@@ -62,27 +62,34 @@ const release = (
     reviewId: posted ?? undefined,
   })
 
-const RECORD: HeldRecord = {
-  rules: ['large-change', 'flagged'],
-  files: 669,
-  lines: 9000,
-  reviewId: HELD_ID,
-}
+const RECORD: HeldRecord = { rules: ['cut-short', 'flagged'], reviewId: HELD_ID }
 
 describe('recordRelease and readReleased', () => {
-  it('reads the carried rules of a held run a person posted, with its size', () => {
+  it('reads the carried rules of a held run a person posted', () => {
     const io = tracker()
-    release(io, 'aaaa', { ...RECORD, rules: [...RECORD.rules, 'risky-change'] })
-    expect(readReleased(io, 'Acme/Widgets', 4)).toEqual({
-      'large-change': { head: 'aaaa', files: 669, lines: 9000 },
-      'risky-change': { head: 'aaaa', files: 669, lines: 9000 },
-    })
+    release(io, 'aaaa', RECORD)
+    expect(readReleased(io, 'Acme/Widgets', 4)).toEqual({ 'cut-short': { head: 'aaaa' } })
+  })
+
+  it('reads a release recorded before the size and name rules went, ignoring those rules', () => {
+    const io = tracker()
+    const old = {
+      repo: 'acme/widgets',
+      pr: 4,
+      head: 'aaaa',
+      rules: ['large-change', 'risky-change', 'not-app-identity'],
+      files: 669,
+      lines: 9000,
+      postedAt: '2026-12-01T00:00:00.000Z',
+    }
+    io.append(join(io.dir, RELEASED_FILE), `${JSON.stringify(old)}\n`, 0o600)
+    expect(readReleased(io, 'acme/widgets', 4)).toEqual({ 'not-app-identity': { head: 'aaaa' } })
   })
 
   it('never carries unclear-intent, flagged, partial-failure or text-too-long', () => {
     const io = tracker()
     const rules = ['unclear-intent', 'flagged', 'partial-failure', 'text-too-long']
-    release(io, 'aaaa', { rules, files: 1, lines: 1 })
+    release(io, 'aaaa', { rules })
     expect(existsSync(join(io.dir, RELEASED_FILE))).toBe(false)
     expect(readReleased(io, 'acme/widgets', 4)).toEqual({})
   })
@@ -108,8 +115,8 @@ describe('recordRelease and readReleased', () => {
       join(io.dir, RELEASED_FILE),
       `not json\n${readFileSync(join(io.dir, RELEASED_FILE), 'utf8')}`,
     )
-    release(io, 'bbbb', { ...RECORD, files: 900 })
-    const released = readReleased(io, 'acme/widgets', 4)['large-change']
+    release(io, 'bbbb', RECORD)
+    const released = readReleased(io, 'acme/widgets', 4)['cut-short']
     expect(released?.head).toBe('bbbb')
   })
 
@@ -122,13 +129,9 @@ describe('recordRelease and readReleased', () => {
       { tracker: () => io } as unknown as ReviewDeps,
       later,
       [{ rule: 'flagged', why: '' }],
-      {
-        files: 1,
-        lines: 1,
-      },
       null,
     )
-    expect(readReleased(io, 'acme/widgets', 4)['large-change']?.head).toBe('aaaa')
+    expect(readReleased(io, 'acme/widgets', 4)['cut-short']?.head).toBe('aaaa')
   })
 })
 
@@ -149,13 +152,9 @@ describe('the review that was held', () => {
     expect(existsSync(join(io.dir, RELEASED_FILE))).toBe(false)
   })
 
-  it.each([
-    ['no carried rule', { ...RECORD, rules: ['flagged'] }],
-    ['no file count', { ...RECORD, files: undefined }],
-    ['no line count', { ...RECORD, lines: undefined }],
-  ])('releases nothing from a held.json with %s', (_, record) => {
+  it('releases nothing from a held.json with no carried rule', () => {
     const io = tracker()
-    release(io, 'aaaa', record as unknown as HeldRecord)
+    release(io, 'aaaa', { ...RECORD, rules: ['flagged'] })
     expect(existsSync(join(io.dir, RELEASED_FILE))).toBe(false)
   })
 
@@ -187,7 +186,7 @@ describe('resetRunDir', () => {
     const io = tracker()
     release(io, 'aaaa', RECORD)
     resetRunDir(join(io.dir, 'runs', 'acme', '4-aaaa'))
-    expect(readReleased(io, 'acme/widgets', 4)['large-change']?.head).toBe('aaaa')
+    expect(readReleased(io, 'acme/widgets', 4)['cut-short']?.head).toBe('aaaa')
   })
 
   it('creates a missing run directory', () => {
