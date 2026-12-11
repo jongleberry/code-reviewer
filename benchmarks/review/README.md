@@ -416,7 +416,9 @@ fix (settled), a diff that changes only a comment (open), and the same diff carr
 They are ceiling cases for Sonnet: the old prompt, with no rule about `sinceDiff`, also passed all 9, so the
 diff as data is enough and the prompt did not change. See [docs/replies.md](../../docs/replies.md).
 
-Learnings read (`bench-learnings`, `learnings.json`, 5 synthetic cases): not measured yet. Each case gives
+Learnings read (`bench-learnings`, `learnings.json`, 5 synthetic cases, 3 attempts per arm, 2026-12-11,
+commit 1a48358): Haiku 15 of 15 ($0.011), Sonnet 15 of 15 ($0.173). Both are at the ceiling: Haiku, the
+step's `small` default, is enough on these shapes, and the sample cannot show a small gap. Each case gives
 the change's title and paths and the learnings a search would offer, and grades by code: an attempt passes
 when it keeps every `expected` id and no `excluded` one. The cases are a learning about the changed file
 beside one about another folder and a general principle, one about another file in the same folder, a
