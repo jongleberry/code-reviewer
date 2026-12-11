@@ -43,7 +43,8 @@ When a repository has no installation, the lookup asks GitHub, without credentia
 now points to. If GitHub moved the repository (a transfer or a rename), the error names the new
 repository instead of asking for an install: `jonathanong/no-mistakes was moved to
 jongleberry/no-mistakes`. A record made before the move, such as a review tracker row, still has the
-old name. It stays a not-installed configuration error and never falls back to the `gh` login. A
+old name; the [outcomes](outcomes.md) sweep reads such rows under the new name. It stays a
+not-installed configuration error and never falls back to the `gh` login. A
 private repository cannot be read without credentials, so a moved private repository is reported as
 not installed.
 

@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+
+import { AppNotInstalledError, RepositoryMovedError } from '../gh-cli/index.mts'
+import { collectOutcomes, type CollectOptions } from './collect.mts'
+import { fakeGh, HEAD, io, OID, posted, review, seeded, thread } from './github-fake-io.mts'
+
+const OPTIONS: CollectOptions = {
+  repos: ['acme/widgets'],
+  owner: undefined,
+  pr: undefined,
+  sinceDays: 30,
+}
+
+const NOT_FOUND = new Error('HTTP 404')
+
+/** Two posted reviews under `acme/widgets`, a repository GitHub now names `acme-labs/widgets`. */
+function movedSweep(oldName: () => Error) {
+  const gh = fakeGh(
+    {
+      7: { reviews: [review(100)], threads: [thread({ id: 1, resolved: true })] },
+      8: { reviews: [review(101)] },
+    },
+    { files: [{ filename: 'src/a.ts', patch: '@@ -13,1 +13,1 @@\n-a\n+b\n' }] },
+  )
+  const runs: string[] = []
+  const clones: string[] = []
+  const fake = io(
+    {
+      run: (owner, name) => {
+        runs.push(`${owner}/${name}`)
+        // Like the App runner: the token lookup fails when a command runs, not when it is built.
+        return owner === 'acme'
+          ? async () => {
+              throw oldName()
+            }
+          : gh.run
+      },
+      findClone: async (repo) => (clones.push(repo), undefined),
+    },
+    gh,
+  )
+  const tracker = seeded(
+    posted(),
+    posted({ pr: 8, reviewId: 101, postedAt: '2026-06-08T12:00:00.000Z' }),
+  )
+  return { found: collectOutcomes(OPTIONS, tracker, fake), gh, runs, clones }
+}
+
+describe('a repository GitHub moved', () => {
+  it('reads its pull requests under the new name and keeps the recorded name in rows', async () => {
+    const sweep = movedSweep(
+      () => new RepositoryMovedError('acme', 'widgets', 'acme-labs/widgets', NOT_FOUND),
+    )
+    const found = await sweep.found
+    expect(found.unread).toEqual([])
+    expect(found.rows).toHaveLength(1)
+    expect(found.rows[0]).toMatchObject({ repo: 'acme/widgets', outcome: 'fixed' })
+    expect(found.rows[0]?.key.startsWith('acme/widgets#7/')).toBe(true)
+    expect(found.problems).toEqual([
+      'acme/widgets was moved to acme-labs/widgets; its pull requests are read under the new name for the rest of this run.',
+    ])
+    // The old name is tried once; the second pull request goes straight to the new one.
+    expect(sweep.runs.filter((name) => name === 'acme/widgets')).toHaveLength(1)
+    expect(sweep.clones).toEqual(['acme-labs/widgets'])
+    expect(sweep.gh.calls.every((args) => !args.includes('owner=acme'))).toBe(true)
+    expect(sweep.gh.calls).toContainEqual([
+      'api',
+      `repos/acme-labs/widgets/compare/${OID}...${HEAD}`,
+    ])
+  })
+
+  it('still fails a pull request when the App is not installed and the name did not move', async () => {
+    const sweep = movedSweep(() => new AppNotInstalledError('acme', 'widgets', NOT_FOUND))
+    const found = await sweep.found
+    expect(found.rows).toEqual([])
+    expect(found.unread).toHaveLength(2)
+    expect(found.unread[0]).toMatch(/^acme\/widgets#7: The GitHub App is configured but not/u)
+    expect(sweep.gh.calls).toEqual([])
+  })
+})

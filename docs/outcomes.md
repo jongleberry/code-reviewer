@@ -15,6 +15,12 @@ activity first; stderr says how many more were not checked, and a pull request c
 bound is named there too. A pull request that cannot be read is reported and skipped. Authentication
 is the same as every other command: the GitHub App, else the local `gh` login.
 
+A tracker row keeps the repository name it was recorded under. When the App reports that GitHub
+moved that repository ([authentication](authentication.md)), `outcomes` reads its pull requests
+under the new name for the rest of the run, and says so once on stderr. Rows and keys keep the
+recorded name, so they match rows stored before the move. A moved private repository cannot be
+recognized, so its pull requests are still reported as unread.
+
 ## Outcome classes
 
 | Outcome     | Meaning                                                                                                                             |
