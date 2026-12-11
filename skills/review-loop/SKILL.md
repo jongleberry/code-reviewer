@@ -281,8 +281,9 @@ never stops the poll; tell the human only when a failure outlasts that retry on 
 The durable record is `outcomes-sweep-<owner>.json` in the state directory: `day` is the last UTC day a sweep
 succeeded, `attemptAt` the last attempt, and `failedSince` the UTC day of the first failed attempt since the
 last success (absent after a success, and for an owner that has never succeeded until its first failure). A sweep failed on
-consecutive days when `failedSince` is before today (UTC) and `attemptAt` is today, so the latest attempt failed too;
-`doctor`'s `outcomes-sweep:<owner>` detail says `failing since <day>`.
+consecutive days when `failedSince` is before today (UTC) and `attemptAt` is today, so the latest attempt failed too,
+unless that attempt is still running: `doctor`'s `outcomes-sweep:<owner>` detail then says `in progress`. Otherwise it
+says `failing since <day>`.
 The digest is the day's `outcomes-DAY.md` in the state directory; no model runs.
 
 What the loop still does is read the digest. Its "Caught by others, not by us (candidates)" section lists threads other reviewers raised that we did not.
