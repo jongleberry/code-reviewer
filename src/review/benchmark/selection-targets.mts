@@ -70,12 +70,15 @@ export type TargetSelectionSummary = {
   unwantedSelections: number
 }
 
+const offeredAll = (offered: readonly string[] | undefined, names: readonly string[]) =>
+  offered !== undefined && names.every((name) => offered.includes(name))
+
 /** Scores target selection across one case's attempts. */
 export function scoreSelectionTargetCase(
   id: string,
   expected: readonly string[],
   unwanted: readonly string[],
-  choices: ReadonlyArray<SkillChoice | undefined>,
+  choices: ReadonlyArray<(SkillChoice & { offeredTargets?: string[] }) | undefined>,
 ): TargetCaseScore {
   const score: TargetCaseScore = {
     id,
@@ -89,7 +92,12 @@ export function scoreSelectionTargetCase(
     const attempt = index + 1
     if (choice === undefined) score.notRun.push(attempt)
     else if (choice.error !== undefined) score.errors.push(`attempt ${attempt}: ${choice.error}`)
-    else {
+    else if (!offeredAll(choice.offeredTargets, [...expected, ...unwanted])) {
+      // Saved against another target catalog (names renamed since): its picks mean something else.
+      score.errors.push(
+        `attempt ${attempt}: not offered every target this case names; run it again in a fresh --out`,
+      )
+    } else {
       const chosen = choice.targets ?? []
       const missed = expected.filter((name) => !chosen.includes(name))
       const bad = unwanted.filter((name) => chosen.includes(name))

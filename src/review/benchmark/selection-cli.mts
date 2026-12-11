@@ -83,8 +83,9 @@ async function runAll(
       exec: deps.exec,
       cwd: dir,
     })
-    // The saved attempt records its model, so `--record` knows what it measured.
-    const saved = { ...choice, model: options.model }
+    // The saved attempt records its model, so `--record` knows what it measured, and the target
+    // names it was offered, so `--score-only` never grades it against renamed targets.
+    const saved = { ...choice, model: options.model, offeredTargets: targets.map((t) => t.name) }
     deps.writeFile(rawPath(options.out, item.id, attempt), `${JSON.stringify(saved, null, 2)}\n`)
   })
 }

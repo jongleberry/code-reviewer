@@ -9,6 +9,19 @@ code. `reads` still counts only the plain reads it can trust, so a read through 
 not in `reads`. This answers whether an attempt opened a skill's `SKILL.md`. No prompt, grader or score changes; every
 row stays comparable.
 
+## 2026-12-11 (grader change, no run): plugin checks in `bench-focus` and `bench-selection --score-only` (#407)
+
+No run, no model call.
+
+- **`bench-focus`.** A focus point resolved from a plugin check now carries the check's `source` line, as a review passes it
+  (`review-focus.mts`). Before, the bench's focus prompt left out the line that says where the check is declared. The 17
+  plugin-check cases' `bench-focus` rows from before this entry are not comparable with later ones.
+- **`bench-selection`.** Each saved attempt now records `offeredTargets`, the target names it was offered. `--score-only`
+  grades an attempt's target picks only when it was offered every target the case expects or forbids. Otherwise the
+  attempt is an error ("not offered every target this case names"), not a hit. An attempt saved before this entry has no
+  list, so its target picks are not graded: run it again in a fresh `--out`. Skill selection is graded as before.
+  Target-selection rows rescored from saved attempts before this entry are not comparable.
+
 ## 2026-12-11 (case added, run): a rule only an unquoted skill states (#438)
 
 Commit: `origin/main` at 377a1bd plus this case. Agent: Codex `gpt-6.1-terra` with `--reads-outside-checkout`,

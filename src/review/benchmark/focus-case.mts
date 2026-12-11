@@ -7,6 +7,8 @@ export type FocusCasePoint = {
   point: string
   /** Set when `point` was resolved verbatim from a built-in target file instead of inline text. */
   target?: string
+  /** Where the target is declared, for a plugin check; the focus step shows it as a review does. */
+  source?: string
   expectedStatus: FocusStatus
   reason: string
   /** When true, the point passes only if the focus step also returned zero findings. */
@@ -43,7 +45,7 @@ function resolvePoint(
   entry: Json,
   here: string,
   targets: readonly ReviewTarget[] | undefined,
-): { point: string; target?: string } {
+): { point: string; target?: string; source?: string } {
   if (entry.point !== undefined && entry.target !== undefined) {
     throw new ReviewError(`${here}: set only one of point and target`)
   }
@@ -51,7 +53,11 @@ function resolvePoint(
     const name = nonEmpty(entry, 'target', here)
     const found = (targets ?? builtInTargets()).find((item) => item.name === name)
     if (found === undefined) throw new ReviewError(`${here}: unknown target "${name}"`)
-    return { point: found.point, target: found.name }
+    return {
+      point: found.point,
+      target: found.name,
+      ...(found.source === undefined ? {} : { source: found.source }),
+    }
   }
   return { point: nonEmpty(entry, 'point', here) }
 }

@@ -4,7 +4,11 @@ import type { TargetCaseScore } from './selection-targets.mts'
 import type { Measured, StepRow } from './results-write.mts'
 
 /** A saved selection attempt: the choice and the model it was made on. */
-export type SavedChoice = SkillChoice & { model?: string }
+export type SavedChoice = SkillChoice & {
+  model?: string
+  /** The target names the attempt was offered; absent in an attempt saved before they were kept. */
+  offeredTargets?: string[]
+}
 
 /**
  * The model the case's answered attempts record: that model, undefined when none recorded one, and

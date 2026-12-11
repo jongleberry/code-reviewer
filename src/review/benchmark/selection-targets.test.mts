@@ -11,8 +11,12 @@ import {
 } from './selection-targets.mts'
 
 const KNOWN = ['alpha', 'beta']
-const choice = (targets: string[] | undefined, error?: string): SkillChoice => ({
+const choice = (
+  targets: string[] | undefined,
+  error?: string,
+): SkillChoice & { offeredTargets: string[] } => ({
   selected: [],
+  offeredTargets: KNOWN,
   ...(targets === undefined ? {} : { targets }),
   ...(error === undefined ? {} : { error }),
   available: 1,
@@ -70,6 +74,19 @@ describe('scoreSelectionTargetCase and rendering', () => {
     const rendered = renderTargetSelection([s1]).join('\n')
     expect(rendered).toContain('## Target selection per case')
     expect(rendered).toContain('| c1 | alpha | beta | 1 of 3 | alpha x2 | beta x1 |')
+  })
+
+  it('does not grade an attempt saved against another target catalog', () => {
+    const plugin = 'ratchet-code:lint-rule-authoring:untraced-name-passes'
+    // Saved before #386: no offered list, and it picked the unwanted target under its bare name.
+    const { offeredTargets: _offered, ...old } = choice(['untraced-name-passes'])
+    const renamed = { ...choice(['alpha']), offeredTargets: ['alpha', 'untraced-name-passes'] }
+    const scored = scoreSelectionTargetCase('c2', ['alpha'], [plugin], [old, renamed])
+    expect(scored.attempts).toEqual([])
+    expect(scored.errors).toEqual([
+      'attempt 1: not offered every target this case names; run it again in a fresh --out',
+      'attempt 2: not offered every target this case names; run it again in a fresh --out',
+    ])
   })
 
   it('handles empty scores and zero scored attempts cleanly', () => {
