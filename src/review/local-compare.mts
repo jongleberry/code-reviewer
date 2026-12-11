@@ -1,34 +1,8 @@
 import type { RunTextCommand } from '../gh-cli/index.mts'
-import { changedFile } from './changed-file.mts'
 import { errorText } from './diff-unavailable.mts'
+import { parseNumstat } from './local-diff.mts'
 import type { SinceDiff } from './since-diff.mts'
 import { reviewableLines, sourceLines } from './triggers.mts'
-
-/** One file of `git diff --numstat -z -M`, in the compare API's shape. */
-type NumstatFile = { filename: string; status?: string; additions: number; deletions: number }
-
-const count = (text: string) => (text === '-' ? 0 : Number(text))
-
-/**
- * The files of `git diff --numstat -z -M`: `A\tD\tpath\0`, or for a rename `A\tD\t\0old\0new\0`.
- * A binary file counts `-` lines, read as 0, as the compare API counts it.
- */
-function parseNumstat(out: string): NumstatFile[] {
-  const parts = out.split('\0')
-  const files: NumstatFile[] = []
-  for (let at = 0; at < parts.length; at += 1) {
-    const match = /^(\d+|-)\t(\d+|-)\t(.*)$/su.exec(parts[at] as string)
-    if (match === null) continue
-    const lines = { additions: count(match[1] as string), deletions: count(match[2] as string) }
-    if (match[3] !== '') {
-      files.push({ filename: match[3] as string, ...lines })
-      continue
-    }
-    files.push({ filename: parts[at + 2] as string, status: 'renamed', ...lines })
-    at += 2
-  }
-  return files
-}
 
 /**
  * What the compare API says of `base...head`, from the clone at `tree`: the status from the merge
@@ -66,8 +40,8 @@ async function localCompare(
           ? 'behind'
           : 'diverged'
   const files = parseNumstat(
-    await git(['-C', tree, 'diff', '--numstat', '-z', '-M', `${base}...${head}`]),
-  ).map(changedFile)
+    await git(['-C', tree, 'diff', '--numstat', '-z', '-M', '--no-ext-diff', `${base}...${head}`]),
+  )
   return {
     status,
     paths: files.map((file) => file.path),
