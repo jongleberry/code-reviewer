@@ -13,6 +13,7 @@ import { withExtraPillars } from './extra-pillar-schema.mts'
 import { runPillars } from './pillars.mts'
 import { requireAnswer } from './require-answer.mts'
 import { REVIEW_VERIFIER_SCHEMA } from './verify.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -37,6 +38,7 @@ const command: ExtraPillarConfig = {
   source: { run: '/code-review low' },
 }
 const common = {
+  text: SHIPPED_RUN_TEXT,
   run: { out: '/o', sinceSha: null, hasRules: false },
   skills: [],
 }
@@ -108,6 +110,7 @@ function setup(exec: Exec, extra: ExtraPillarConfig[], models?: object) {
       mode: 'full' as const,
       jobs: 2,
       contract: 'CONTRACT',
+      runText: SHIPPED_RUN_TEXT,
       readPillar: (pillar: string) => `PILLAR ${pillar}`,
       skills: ['skills:documentation'],
       exec,

@@ -9,6 +9,7 @@ import {
   unchecked,
 } from './focus-prompt.mts'
 import { PILLAR_OUTPUT_SCHEMA } from './pillar-schema.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const pt = (point: string, origin: FocusPoint['origin'] = 'requester'): FocusPoint => ({
   point,
@@ -161,6 +162,7 @@ describe('unchecked', () => {
 
 describe('the focus prompt', () => {
   const input = {
+    text: SHIPPED_RUN_TEXT,
     run: { out: '/out', sinceSha: null, hasRules: false },
     skills: [],
   }

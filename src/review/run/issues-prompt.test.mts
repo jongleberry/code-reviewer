@@ -4,6 +4,7 @@ import type { IssueText } from '../issues.mts'
 import { buildPillarRunPrompt } from './pillar-prompt.mts'
 import { issuesLines } from './issues-prompt.mts'
 import { buildVerifierRunPrompt } from './verify.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const ISSUES: IssueText[] = [{ ref: 'acme/lib#2', state: 'open', title: 'Add retries', body: 'x' }]
 
@@ -43,7 +44,7 @@ describe('the linked issues block in the prompts', () => {
 
   it('tells only the verifier, since it performs the congruence pillar', () => {
     const withIssues = { ...run, issues: ISSUES }
-    const pillar = { contract: 'C', pillarText: 'P', skills: [] }
+    const pillar = { text: SHIPPED_RUN_TEXT, contract: 'C', pillarText: 'P', skills: [] }
     expect(buildPillarRunPrompt({ ...pillar, run: withIssues })).toBe(
       buildPillarRunPrompt({ ...pillar, run }),
     )

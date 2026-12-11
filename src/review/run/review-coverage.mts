@@ -6,6 +6,7 @@ import { throwIfStopped } from '../step-watch.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { runCoverage, type CoverageReport } from './coverage-step.mts'
 import type { RunDir } from './pillar-prompt.mts'
+import type { RunText } from './run-text.mts'
 import type { ReviewSteps } from './review-support.mts'
 import type { PillarResult } from './types.mts'
 
@@ -25,6 +26,7 @@ export async function addCoverage(
     judged: readonly PillarResult[]
     extraPillars: readonly string[]
     contract: string
+    runText: RunText
     readPillar(pillar: Pillar): string
     contextFile: string | undefined
     settings: object
@@ -44,6 +46,7 @@ export async function addCoverage(
     tree: input.tree,
     results: input.results,
     contract: input.contract,
+    runText: input.runText,
     readPrompt: () => input.readPillar(COVERAGE_PILLAR),
     contextFile: input.contextFile,
     settingsObject: input.settings,

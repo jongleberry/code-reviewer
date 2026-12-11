@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ExtraPillar } from '../pillar-name.mts'
 import { runPillars, type PillarsInput } from './pillars.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -35,6 +36,7 @@ async function run(
     mode: 'light',
     jobs: 1,
     contract: 'CONTRACT',
+    runText: SHIPPED_RUN_TEXT,
     readPillar: (pillar) => `PILLAR ${pillar}`,
     skills: [],
     exec,

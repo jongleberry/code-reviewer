@@ -7,6 +7,7 @@ import { ExecError, type Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { resolveModelPlan } from '../models.mts'
 import { runPillars, type PillarsInput } from './pillars.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -36,6 +37,7 @@ function setup(exec: Exec, overrides: Partial<PillarsInput> = {}) {
     mode: 'full',
     jobs: 2,
     contract: 'CONTRACT',
+    runText: SHIPPED_RUN_TEXT,
     readPillar: (pillar: Pillar) => `PILLAR ${pillar}`,
     skills: ['skills:documentation'],
     settings: { enabledPlugins: {} },

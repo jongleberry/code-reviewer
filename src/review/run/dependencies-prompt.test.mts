@@ -4,6 +4,7 @@ import type { Dependency } from '../dependency.mts'
 import { dependenciesLines } from './dependencies-prompt.mts'
 import { buildPillarRunPrompt } from './pillar-prompt.mts'
 import { buildVerifierRunPrompt } from './verify.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const KNOWN: Dependency[] = [
   { on: '#12', kind: 'pull', state: 'open', why: 'Named in the description.' },
@@ -28,7 +29,12 @@ describe('dependenciesLines', () => {
 
 describe('the dependencies block in the prompts', () => {
   const run = { out: '/run', sinceSha: null, hasRules: true }
-  const pillarInput = { contract: 'CONTRACT', pillarText: 'PILLAR', skills: [] }
+  const pillarInput = {
+    text: SHIPPED_RUN_TEXT,
+    contract: 'CONTRACT',
+    pillarText: 'PILLAR',
+    skills: [],
+  }
   const verifierInput = {
     verifierPrompt: 'VERIFIER',
     references: '/refs',

@@ -9,6 +9,7 @@ import { attemptPillar } from './pillar-attempts.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput, type PillarOutput } from './pillar-output.mts'
 import { pillarSystem, type RunDir } from './pillar-prompt.mts'
+import type { RunText } from './run-text.mts'
 import { buildFocusFacts } from './focus-facts.mts'
 import { renderFocusFacts } from './focus-facts-render.mts'
 import { buildNamedPrFacts, namedPullRequests } from './focus-named-prs.mts'
@@ -29,6 +30,8 @@ export type FocusInput = {
   refs?: Readonly<Record<string, string>> | undefined
   mode: 'light' | 'full'
   contract: string
+  /** The fixed sentences of the prompt, from the pillars directory's `_run.md`. */
+  runText: RunText
   settings?: object
   models?: StepModels | undefined
   analysis?: StepAnalysis | undefined
@@ -67,7 +70,7 @@ async function runFocusCall(input: FocusInput, points: readonly FocusPoint[]): P
   const facts = blocks.length === 0 ? undefined : blocks.join('\n\n')
   const request: StepRequest = {
     prompt: buildFocusPrompt(
-      { run: input.run, contextFile: input.contextFile, skills: [] },
+      { text: input.runText, run: input.run, contextFile: input.contextFile, skills: [] },
       points,
       facts,
     ),

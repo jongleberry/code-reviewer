@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { runPillars } from './pillars.mts'
 import { runReviewVerifier } from './verify-run.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -40,6 +41,7 @@ describe('analysis with rule plugin settings', () => {
       mode: 'full',
       jobs: 1,
       contract: 'C',
+      runText: SHIPPED_RUN_TEXT,
       readPillar: () => 'P',
       skills: [],
       settings,

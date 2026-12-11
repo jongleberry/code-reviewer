@@ -17,6 +17,7 @@ import { WEB_PILLARS, pillarCapabilities } from './pillar-capabilities.mts'
 import type { ExtraPillarConfig } from '../rules/pillars-parse.mts'
 import { buildExtraPillarPrompt } from './extra-pillar-prompt.mts'
 import { buildPillarRunPrompt, forcedSkills, pillarSystem, type RunDir } from './pillar-prompt.mts'
+import type { RunText } from './run-text.mts'
 import { referenceDomains, referencesBlock, type WebReferences } from './references-prompt.mts'
 import { attemptPillar } from './pillar-attempts.mts'
 import { delay, pool } from './pool.mts'
@@ -39,6 +40,8 @@ export type PillarsInput = {
   mode: 'light' | 'full'
   jobs: number
   contract: string
+  /** The fixed sentences of the prompt, from the pillars directory's `_run.md`. */
+  runText: RunText
   /** The text of a built-in pillar's prompt file. */
   readPillar(pillar: Pillar): string
   /** The configured pillars; one of them is built from its config, not read from a file. */
@@ -96,10 +99,11 @@ async function runOne(
     configured === undefined
       ? buildPillarRunPrompt({
           ...common,
+          text: input.runText,
           skills: forcedSkills(pillar, input.skills),
           pillarText: [input.readPillar(pillar), ...referencesBlock(web)].join('\n\n'),
         })
-      : buildExtraPillarPrompt(configured, { ...common, skills: [] })
+      : buildExtraPillarPrompt(configured, { ...common, text: input.runText, skills: [] })
   const request: StepRequest = {
     prompt,
     system: pillarSystem(input.contract),

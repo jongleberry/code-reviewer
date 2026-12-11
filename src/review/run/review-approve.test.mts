@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -85,6 +86,7 @@ describe('approveReview', () => {
       abort,
       exec,
       preview: vi.fn(async () => ({ warnings: [], reviews: [] })),
+      references: fileURLToPath(new URL('./fixtures/references', import.meta.url)),
     } as unknown as ReviewSteps
     const outcome = await runReview(steps, {
       repo: 'acme/widgets',

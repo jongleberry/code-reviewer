@@ -12,6 +12,7 @@ import { withExtraPillars } from './extra-pillar-schema.mts'
 import { addCoverage, withCarriedCoverage } from './review-coverage.mts'
 import type { PillarResult } from './types.mts'
 import { REVIEW_VERIFIER_SCHEMA } from './verify.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const fixture = fileURLToPath(new URL('./fixtures/coverage-pass', import.meta.url))
 const dirs: string[] = []
@@ -45,6 +46,7 @@ function input() {
     judged: [rules],
     extraPillars: ['guard'],
     contract: 'C',
+    runText: SHIPPED_RUN_TEXT,
     readPillar: () => 'COVERAGE',
     contextFile: undefined,
     settings: {},

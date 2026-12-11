@@ -265,6 +265,15 @@ runs `claude -p` on Sonnet with the tools `review` gives that pillar (`pillarCap
 `history` pillar. There is no other shell, network, or `gh`, so the reviewer cannot look up the
 revert. Each pillar run gets the shared `_contract.md` as its system prompt, as a review sends it.
 
+Everything a pillar run's prompt says that is not about the benchmark snapshot comes from the
+`--prompts` directory: the pillar file, `_contract.md`, and `_run.md`, which holds the context-file
+paragraph, the skill-load instruction and the `--excerpts` text (`bench-focus` reads `pillars/_run.md`
+under its `--prompts`). The code only fills in paths and skill names. So a control arm for a change to
+any of that text is a copy of the directory from the base branch, and both arms can run at the same
+time. A directory without a usable `_run.md` stops the run before any snapshot, naming the file and
+entry. The snapshot section (`buildPillarPrompt`: the case, the review date, the files to read) stays
+in code; a change to it needs a control run from the base branch's source.
+
 ### The guard step
 
 `--pillar guard` runs the [regression guard step](review.md#regression-guard) the way `review` does: the contract,

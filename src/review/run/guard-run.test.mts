@@ -11,6 +11,7 @@ import { runGuard } from './guard-run.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import type { PillarsInput } from './pillars.mts'
 import { runPillarsAndFocus } from './review-focus.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -44,6 +45,7 @@ function setup(overrides: Partial<PillarsInput> = {}) {
     mode: 'full',
     jobs: 1,
     contract: 'CONTRACT',
+    runText: SHIPPED_RUN_TEXT,
     readPillar: (pillar: Pillar) => `PILLAR TEXT ${pillar}`,
     skills: ['p:s'],
     exec: vi.fn(),

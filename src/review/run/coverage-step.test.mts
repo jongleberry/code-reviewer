@@ -9,6 +9,7 @@ import { COVERAGE_PILLAR } from '../coverage.mts'
 import { coveragePillarText, runCoverage, type CoverageInput } from './coverage-step.mts'
 import { coverageFilesBlock } from './coverage-prompt.mts'
 import type { PillarResult } from './types.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const fixture = fileURLToPath(new URL('./fixtures/coverage-pass', import.meta.url))
 const dirs: string[] = []
@@ -56,6 +57,7 @@ function setup(over: Partial<CoverageInput> = {}, exec?: Exec) {
     tree: join(out, 'tree'),
     results: [pillar(['src/s2.py'])],
     contract: 'CONTRACT',
+    runText: SHIPPED_RUN_TEXT,
     readPrompt: () => 'COVERAGE prompt text',
     contextFile: undefined,
     models: undefined,

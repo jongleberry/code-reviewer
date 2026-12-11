@@ -3,6 +3,7 @@ import { parseBenchEffort, savedEffort } from './effort-option.mts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
+import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
 const CASES = [
   {
@@ -26,6 +27,7 @@ const after = (args: string[], flag: string) => args[args.indexOf(flag) + 1] ?? 
 function setup() {
   const files = new Map([
     ['cases.json', JSON.stringify(CASES)],
+    ['prompts/_run.md', SHIPPED_RUN_MD],
     ['prompts/rules.md', 'R'],
     ['prompts/history.md', 'H'],
     ['/snap/p1/.review/pr.md', '# T'],
