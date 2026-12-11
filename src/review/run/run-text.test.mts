@@ -44,6 +44,15 @@ describe('parseRunText', () => {
   })
 })
 
+describe('parseRunText placeholders', () => {
+  it('names a placeholder the code does not fill, before anything runs', () => {
+    const extra = SHIPPED_RUN_MD.replace('{{excerpts}}', '{{excerpts}} {{repo}}')
+    expect(() => parseRunText(extra, 'f')).toThrow(
+      'f: entry "context" has {{repo}}, which the code does not fill',
+    )
+  })
+})
+
 describe('fillRunText', () => {
   it('fills the placeholders the caller gives', () => {
     const text = parseRunText(SHIPPED_RUN_MD, 'f')

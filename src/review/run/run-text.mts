@@ -19,6 +19,7 @@ export type RunTextKey = keyof typeof ENTRIES
 export type RunText = { file: string; entries: Record<RunTextKey, string> }
 
 const MARKER = /^<!-- text: ([a-z-]+) -->$/gmu
+const PLACEHOLDER = /\{\{([A-Za-z]+)\}\}/gu
 
 /**
  * Splits `_run.md` into its entries. A missing entry, an unknown one, or an entry without a
@@ -42,6 +43,11 @@ export function parseRunText(text: string, file: string): RunText {
         throw new Error(`${file}: entry "${name}" has no {{${placeholder}}}`)
       }
     }
+    for (const [whole, used] of entry.matchAll(PLACEHOLDER)) {
+      if (!placeholders.includes(used as string)) {
+        throw new Error(`${file}: entry "${name}" has ${whole}, which the code does not fill`)
+      }
+    }
   }
   return { file, entries: entries as Record<RunTextKey, string> }
 }
@@ -58,7 +64,7 @@ export function fillRunText(
   name: RunTextKey,
   values: Readonly<Record<string, string>> = {},
 ): string {
-  return text.entries[name].replaceAll(/\{\{([A-Za-z]+)\}\}/gu, (whole, key: string) => {
+  return text.entries[name].replaceAll(PLACEHOLDER, (whole, key: string) => {
     const value = values[key]
     if (value === undefined) throw new Error(`${text.file}: entry "${name}" uses ${whole}`)
     return value

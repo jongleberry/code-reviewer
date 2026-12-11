@@ -23,6 +23,7 @@ import { reviewSummary } from './review-summary.mts'
 import { webReferences, withReferenceDomains } from './references-prompt.mts'
 import { loadPluginTargets } from './plugin-targets.mts'
 import { chooseSkills } from './review-select.mts'
+import { readRunText, type RunText } from './run-text.mts'
 import { clearComplete, markComplete } from '../complete-file.mts'
 import {
   loadRulePlugins,
@@ -40,6 +41,7 @@ async function review(
   steps: ReviewSteps,
   options: ReviewOptions,
   closed: { value: boolean },
+  runText: RunText,
 ): Promise<ReviewResult> {
   const { out, tree } = options
   const prepared = await steps.prepare()
@@ -74,7 +76,7 @@ async function review(
   const run = runDir(out, plan.sinceSha, steps.rulePlugins, plan.sinceRewritten === true)
   const analysis = steps.analysis && (await buildAnalysis(await steps.analysis()))
   const harness = { tree, settings, models, exec: steps.exec, headSha }
-  const texts = pillarTexts(steps)
+  const texts = { ...pillarTexts(steps), runText }
   const ranPillars = await runPillarsAndFocus(
     {
       pillars: plan.pillars,
@@ -180,6 +182,8 @@ async function review(
 
 /** Runs a whole review headlessly, up to the review, preview and report files; nothing is posted and the labels stay at processing. A failure drops the claim without a requeue unless `skip` closed it. */
 export async function runReview(steps: ReviewSteps, options: ReviewOptions): Promise<ReviewResult> {
+  // A broken `_run.md` is a configuration problem: it stops the review before the claim.
+  const runText = readRunText(join(steps.references, 'pillars'))
   const claim = await steps.claim()
   if (!claim.claimed) return { ok: true, summary: { ...claim } }
   const closed = { value: false }
@@ -187,7 +191,7 @@ export async function runReview(steps: ReviewSteps, options: ReviewOptions): Pro
     // Inside the guard: a claim must be dropped when the output directory cannot be made.
     mkdirSync(options.out, { recursive: true })
     clearComplete(options.out)
-    return await review(steps, options, closed)
+    return await review(steps, options, closed, runText)
   } catch (error) {
     return { ok: false, summary: await failureSummary(error, closed.value ? undefined : steps) }
   }
