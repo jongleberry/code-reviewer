@@ -187,7 +187,7 @@ one win. It exits:
 
 - 0 `posted`: the review is posted. Say nothing in the session; the verdict and `reviewUrl` go in the document if you keep one. Raise `attention` (below) when it is set.
 - 10 `held`: the review is finished and not posted because a hold rule matched (a flag the reviewer raised,
-  an open question, a large or risky change, a partial failure, a non-App identity). Flag it to the human, one line
+  an open question, a large change, a partial failure, a non-App identity). Flag it to the human, one line
   with the pull request link, `attention` and `explainPath`, and wait: they read the explainer and, when they agree, post with
   the printed `postCommand`. Do not post a held review yourself, do not rerun it to change the
   answer, and do not use `--force` unless the human asks.

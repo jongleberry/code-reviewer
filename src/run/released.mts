@@ -12,7 +12,6 @@ import type { TrackerIo } from '../tracker/types.mts'
  */
 export const CARRIED_RULES = [
   'large-change',
-  'risky-change',
   'not-app-identity',
 ] as const satisfies readonly HoldRule[]
 

@@ -59,7 +59,7 @@ export async function finish(
     const values = { 'head-sha': pre.headSha, input }
     const preview = await postCommand({ ...values, 'dry-run': true }, pull, deps)
     const settings = resolveRun(deps.configs(), pull.repo)
-    const change = changeFacts(files, facts.author, settings.riskyPaths)
+    const change = changeFacts(files)
     const { held, released } = decide(
       deps,
       stage.flags,

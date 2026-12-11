@@ -72,10 +72,10 @@ const RECORD: HeldRecord = {
 describe('recordRelease and readReleased', () => {
   it('reads the carried rules of a held run a person posted, with its size', () => {
     const io = tracker()
+    // `risky-change` was a rule once; a release recorded then still reads.
     release(io, 'aaaa', { ...RECORD, rules: [...RECORD.rules, 'risky-change'] })
     expect(readReleased(io, 'Acme/Widgets', 4)).toEqual({
       'large-change': { head: 'aaaa', files: 669, lines: 9000 },
-      'risky-change': { head: 'aaaa', files: 669, lines: 9000 },
     })
   })
 

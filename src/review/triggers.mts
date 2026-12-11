@@ -139,9 +139,15 @@ export function isDocsOnly(paths: readonly string[]): boolean {
   return paths.length > 0 && paths.every(isDocPath)
 }
 
-/** True when every path is a test or a doc, so no runtime consumer can break. */
+/**
+ * True when every path is a test or a doc, so no runtime consumer can break. An instruction file
+ * changes what an agent does, so it counts as neither, even under a test directory.
+ */
 export function isTestOrDocsOnly(paths: readonly string[]): boolean {
-  return paths.length > 0 && paths.every((path) => isTestPath(path) || isDocPath(path))
+  return (
+    paths.length > 0 &&
+    paths.every((path) => !isInstructionFile(path) && (isTestPath(path) || isDocPath(path)))
+  )
 }
 
 /** Hand-written source: not generated, a test, or a doc (an instruction file is source). */
