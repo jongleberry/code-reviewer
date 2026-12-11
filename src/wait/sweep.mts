@@ -9,8 +9,12 @@ export const SWEEP_RETRY_MS = 60 * 60 * 1000
 
 /** What `wait` injects for the daily outcomes sweep. */
 export type Sweep = {
-  /** `outcomes --owner` for one owner, as a child process that `signal` kills; `token` is the running marker's, which lets the child skip taking it. */
-  owner(owner: string, signal: AbortSignal, token: string): Promise<void>
+  /**
+   * `outcomes --owner` for one owner, as a child process that `signal` kills; `token` is the running
+   * marker's, which lets the child skip taking it. `complete` is false when the per-run cap left pull
+   * requests for a later run.
+   */
+  owner(owner: string, signal: AbortSignal, token: string): Promise<{ complete: boolean }>
   /** `outcomes digest`: local, no network. */
   digest(): void
 }
@@ -42,7 +46,9 @@ export function readSweepRecord(text: string | undefined): SweepRecord {
 
 /**
  * Runs the sweep to its end, before the poll reads anything, for every owner whose last success is
- * before the current UTC day and that has not been tried within `SWEEP_RETRY_MS`. It is bounded by
+ * before the current UTC day and that has not been tried within `SWEEP_RETRY_MS`. An owner whose run
+ * left pull requests for a later run is not recorded as done for the day, so it resumes after
+ * `SWEEP_RETRY_MS`, and that attempt is not a failure either. It is bounded by
  * `timeoutMs`, which kills the `outcomes` child process. It records the owner's attempt first, so a failure is
  * not retried until an hour has passed, and takes `runningFile` (an exclusive create, see
  * `acquireLock`) so only one sweep or `outcomes` run writes the store at a time; when another holds it,
@@ -102,6 +108,8 @@ export async function runSweep(
   if (lock.token === undefined) return
   const { token } = lock
   const swept: string[] = []
+  /** Owners whose run was cut short by the per-run cap: neither a success nor a failure. */
+  const partial: string[] = []
   try {
     for (const owner of due) {
       try {
@@ -109,8 +117,8 @@ export async function runSweep(
         attemptedAt.set(owner, attemptTime)
         const { day, failedSince } = records.get(owner) as SweepRecord
         save(owner, day, failedSince ?? attemptTime.slice(0, 10))
-        await sweep.owner(owner, signal, token)
-        swept.push(owner)
+        const { complete } = await sweep.owner(owner, signal, token)
+        ;(complete ? swept : partial).push(owner)
       } catch (error) {
         problems.push(
           signal.aborted
@@ -125,6 +133,11 @@ export async function runSweep(
     // The day the sweep finished: one that ran across midnight is recorded on the new day.
     const finished = store.now().toISOString().slice(0, 10)
     for (const owner of swept) save(owner, finished)
+    // The rest of the backlog is read an hour later; the attempt counts as no failure.
+    for (const owner of partial) {
+      const { day, failedSince } = records.get(owner) as SweepRecord
+      save(owner, day, failedSince ?? undefined)
+    }
   } catch (error) {
     problems.push(`outcomes digest or sweep record failed: ${(error as Error).message}`)
   }

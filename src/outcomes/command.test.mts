@@ -24,6 +24,7 @@ describe('outcomesCommand', () => {
       stored: 2,
       candidateMisses: 0,
       notChecked: 0,
+      settled: 0,
       unread: [],
       byOutcome: {
         fixed: 1,

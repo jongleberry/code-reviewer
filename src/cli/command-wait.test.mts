@@ -64,7 +64,7 @@ describe('the real GitHub reads', () => {
     const sweep = createWaitRun(fake.deps).sweep!
     const signal = new AbortController().signal
     fake.deps.exec.mockResolvedValueOnce('{"unread": []}')
-    await sweep.owner('acme', signal, 'tok')
+    expect(await sweep.owner('acme', signal, 'tok')).toEqual({ complete: true })
     expect(fake.deps.exec).toHaveBeenCalledWith(
       process.execPath,
       [expect.stringMatching(/bin[/\\]code-reviewer\.mts$/u), 'outcomes', '--owner', 'acme'],
@@ -83,6 +83,14 @@ describe('the real GitHub reads', () => {
     await expect(sweep.owner('acme', new AbortController().signal, 'tok')).rejects.toThrow(
       '2 pull request(s) could not be read: acme/a#1: HTTP 502; acme/b#2: nope',
     )
+  })
+
+  it('reports a run the per-run cap cut short as not complete', async () => {
+    const fake = setup({ calls: [], stateDir: dir })
+    const sweep = createWaitRun(fake.deps).sweep!
+    fake.deps.exec.mockResolvedValueOnce(JSON.stringify({ unread: [], notChecked: 3 }))
+    const signal = new AbortController().signal
+    expect(await sweep.owner('acme', signal, 'tok')).toEqual({ complete: false })
   })
 
   it('asks for the pull request state and the comment author as the owner', async () => {

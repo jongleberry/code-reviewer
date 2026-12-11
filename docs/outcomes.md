@@ -10,9 +10,12 @@ what people did with it. It is read-only against GitHub and posts nothing.
 
 For each review the [tracker](tracker.md) shows as `posted` within `--since` days (default 30),
 `outcomes` reads the pull request once, as two paginated GraphQL call sets (its reviews, then its
-review threads), reading at most 5 pages of each. At most 50 pull requests are read per run, newest
-activity first; stderr says how many more were not checked, and a pull request cut short by the page
-bound is named there too. A pull request that cannot be read is reported and skipped. Authentication
+review threads), reading at most 5 pages of each. At most 50 pull requests are read per run: first
+those never read, then those read longest ago, then by newest activity, so a backlog is reached over
+several runs. `outcomes-checked.json` in the state directory records each pull request's last read
+and its state then. A pull request that was merged or closed at its last read, with no review posted
+since, is settled and is not read again (`settled` counts them). stderr says how many more were not
+checked, and a pull request cut short by the page bound is named there too. A pull request that cannot be read is reported and skipped. Authentication
 is the same as every other command: the GitHub App, else the local `gh` login.
 
 A tracker row keeps the repository name it was recorded under. When the App reports that GitHub
@@ -70,7 +73,7 @@ backticks, else null. `reactions` has `finding` (the comment) and `review` (the 
 `up`, `down`, and `other`, a count by GitHub's reaction name kept raw. Like the tracker, the file is
 machine-local and holds finding titles and paths: do not publish it.
 
-The command prints one JSON line on stdout (`pulls`, `findings`, `stored`, `candidateMisses`, `notChecked`,
+The command prints one JSON line on stdout (`pulls`, `findings`, `stored`, `candidateMisses`, `notChecked`, `settled`,
 `unread` (the pull requests whose read failed, as `repo#pr: reason`), `byOutcome`);
 problems and the "N more pull requests not checked" line go to stderr.
 
