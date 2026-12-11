@@ -170,8 +170,10 @@ is never released.
   was decided on. `post` takes the `reviewId` from the hidden marker of the review it read back from
   the pull request and records a release only when it equals the one in `held.json`. When a failed
   submission is recovered by finding another draft of the same head and part, that draft's marker
-  decides, so the held review's rules are not released for a review that never landed; a post that
-  could not be read back releases nothing. A replacement review that a `--force` re-run wrote beside an old `held.json`, another
+  decides, so the held review's rules are not released for a review that never landed. A split
+  review releases only when every part read back carries the held id. A post that could not be read
+  back releases nothing; running `post` again finds the review already posted and records the release
+  then. A replacement review that a `--force` re-run wrote beside an old `held.json`, another
   draft of the head, or a `held.json` from before this check releases nothing. A `jq` edit keeps the
   `reviewId`, so an edited copy of the held review still releases.
 - **The ledger is private.** `released.jsonl` is written with mode 0600, and an existing file is
