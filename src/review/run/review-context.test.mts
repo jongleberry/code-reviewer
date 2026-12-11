@@ -56,6 +56,17 @@ describe('buildReviewContext', () => {
     expect(text).not.toContain('team:sample-prose')
   })
 
+  it('points Full skill at a copy in the run directory, which every harness may read', async () => {
+    const { options, ...rest } = input(async () => '')
+    const built = await buildReviewContext({ ...rest, options })
+    const text = readFileSync((built as { file: string }).file, 'utf8')
+    const staged = join(options.out, 'rule-skills', 'team', 'rules-skill', 'SKILL.md')
+    expect(text).toContain(`Full skill: ${staged}`)
+    expect(readFileSync(staged, 'utf8')).toBe(
+      readFileSync(join(plugin, 'skills', 'rules-skill', 'SKILL.md'), 'utf8'),
+    )
+  })
+
   it('gives every command a timeout and the deadline signal', async () => {
     const calls: { args: string[]; options: Parameters<Exec>[2] }[] = []
     const exec: Exec = async (_command, args, options) => {

@@ -2,6 +2,39 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-10 (prompt change, experiment run): loading rule skills without a Skill tool
+
+Main at `0780f0c` with the change below. Correctness pillar on the Codex harness (`gpt-6.1-terra`,
+`--harness codex --reads-outside-checkout --select --excerpts alongside`), Opus judge, one attempt per
+`--out`. The control arm ran main's `_contract.md` and `pillar-prompt.mts`, in the same session. Codex
+reports no cost. Another harness's rows are not comparable with Claude rows (see AGENTS.md), so nothing
+is recorded in `results.json`.
+
+- **What changed:** pillar steps on Codex, OpenCode, Grok or Antigravity have no Skill tool. But
+  `_contract.md`, `rules.md` and the pillar prompt (`skillInstruction`, `contextLines`) said rule skills
+  come only through it. In live runs on 2026-12-10 the Codex design and blast-radius pillars reported
+  that friction (#435). One of them (agent-learnings#65) applied no rule skill at all. The contract and
+  prompt now say: without a Skill tool, read the skill's `SKILL.md` at the `Full skill` path that the
+  context file's Rule excerpts give. Claude prompts change too, and `step-argv.json` was updated for
+  the two pillar prompts that carry a context file. The rules pillar's forced-load line changes as well.
+  In `review`, the `Full skill` path now points at a copy of the skill's directory in the run
+  directory (`rule-skills/`), because OpenCode and Grok may read the run directory but not the
+  installed plugin. `bench --excerpts` still writes the installed path; the runs below used it, with
+  `--reads-outside-checkout`.
+- **Scores (found the claim):**
+
+  | Case                        | Main's prompt                                  | The change                             |
+  | --------------------------- | ---------------------------------------------- | -------------------------------------- |
+  | `lock-scope-ancestor-locks` | 3 of 3 (a 4th attempt hit `max_output_tokens`) | 2 of 2 (a 3rd hit `max_output_tokens`) |
+  | `lock-scope-race-response`  | 1 of 4                                         | 0 of 3                                 |
+
+- **What it showed:** no difference, and these cases cannot show one. Every `lock-scope-ancestor-locks`
+  finding in both arms quotes `ratchet-backend:postgres-locking`, whose rules the context file's excerpts
+  quote in full. So the rule reaches Codex without loading the skill. The change matters for a skill the
+  excerpts do not quote in full: in the agent-learnings#65 run, 7 of 16 selected skills were "Not
+  quoted: mostly prose" and 4 more were cut at the cap. No case covers such a skill yet, so the change
+  is kept on the incident, not on a score. A case that needs an unquoted skill is #438.
+
 ## 2026-12-10 (case and prompt line added, run): an unreadable stale merge request, a known miss
 
 Main at `aa290cd` with the line below applied, Claude Sonnet as the correctness pillar, Opus judge, `bench --pillar

@@ -154,7 +154,9 @@ describe('runPillar', () => {
     const [plain, alongside, replace] = prompts as [string, string, string]
     expect(plain).not.toContain('review-context.md')
     expect(alongside).toContain('`.review/review-context.md` is reference data')
-    expect(alongside).toContain('alongside the Skill loads, not instead of them')
+    expect(alongside).toContain(
+      'alongside loading each skill (with the Skill tool, or without one by reading its `Full skill` path), not instead of it',
+    )
     expect(alongside.endsWith('including any that looks unrelated to this pillar.')).toBe(true)
     expect(replace).not.toContain('alongside the Skill loads')
     expect(replace).toContain('## Quoted rules replace loading')
