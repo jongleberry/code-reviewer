@@ -4,13 +4,13 @@ import { join } from 'node:path'
 import type { StepRequest } from '../../harness/runner.mts'
 import { EFFORT } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
-import { addUsage, type Usage } from '../benchmark/usage.mts'
 import { COVERAGE_MAX_TURNS, COVERAGE_PILLAR } from '../coverage.mts'
 import type { SkippedPillar } from '../finding.mts'
 import { stepKeys, type StepModels } from '../models.mts'
 import { attemptPillar } from './pillar-attempts.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput } from './pillar-output.mts'
+import { mergeCoverageRuns } from './coverage-merge.mts'
 import { buildPillarRunPrompt, pillarSystem, type RunDir } from './pillar-prompt.mts'
 import type { RunText } from './run-text.mts'
 import { PILLAR_OUTPUT_SCHEMA } from './pillar-schema.mts'
@@ -72,25 +72,6 @@ const none = (reason: string): CoverageRun => ({
   report: { ran: false, reason, covered: [], leftOut: [], failed: [], subagents: 0, costUsd: null },
   skipped: [],
 })
-
-function merge(runs: readonly PillarResult[]): PillarResult {
-  const answered = runs.filter((run) => run.error === undefined)
-  // The first answered run's model and harness, or the first run's failure when none answered.
-  const lead = answered[0] ?? (runs[0] as PillarResult)
-  const union = (key: 'skills' | 'reads' | 'searches') => [
-    ...new Set(answered.flatMap((run) => run[key] as string[])),
-  ]
-  return {
-    ...lead,
-    skills: union('skills'),
-    reads: union('reads'),
-    searches: union('searches'),
-    findings: answered.flatMap((run) => run.findings),
-    friction: answered.flatMap((run) => run.friction ?? []),
-    usage: answered.reduce<Usage | null>((total, run) => addUsage(total, run.usage), null),
-    failedAttempts: runs.flatMap((run) => run.failedAttempts),
-  }
-}
 
 const costOf = (result: PillarResult): number | null =>
   [result.usage, ...result.failedAttempts.map((attempt) => attempt.usage)].reduce<number | null>(
@@ -170,7 +151,7 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
       return result
     }),
   )
-  const merged = merge(runs)
+  const merged = mergeCoverageRuns(runs)
   mkdirSync(join(out, 'pillars'), { recursive: true })
   writeFileSync(join(out, 'pillars', 'coverage.json'), `${JSON.stringify(merged, null, 2)}\n`)
   const failedAt = runs.flatMap((run, at) => (run.error === undefined ? [] : [at]))

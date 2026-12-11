@@ -7,7 +7,7 @@ import { unquoteGitPath } from '../sql-scan.mts'
 import { COVERAGE_PILLAR, FILES_PER_SUBAGENT } from '../coverage.mts'
 import { COVERAGE_SUBAGENTS } from '../rules/coverage-parse.mts'
 import { coveragePillarText } from '../run/coverage-step.mts'
-import type { PillarOutput } from '../run/pillar-output.mts'
+import { joinedCommands, type PillarOutput } from '../run/pillar-output.mts'
 import type { EvalCase, ExpectedFinding } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
 import { COMPARISON_PILLAR } from './pillar-applies.mts'
@@ -106,6 +106,7 @@ export async function runCoverageGroups<Output extends PillarOutput>(
     skills: union('skills'),
     reads: union('reads'),
     searches: union('searches'),
+    ...joinedCommands(outputs),
     usage: outputs.reduce<PillarOutput['usage'] | null>(
       (total, output) => addUsage(total, output.usage),
       null,

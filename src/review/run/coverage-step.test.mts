@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Exec } from '../benchmark/exec.mts'
 import { COVERAGE_PILLAR } from '../coverage.mts'
+import { resolveModelPlan } from '../models.mts'
 import { coveragePillarText, runCoverage, type CoverageInput } from './coverage-step.mts'
 import { coverageFilesBlock } from './coverage-prompt.mts'
 import type { PillarResult } from './types.mts'
@@ -203,6 +204,34 @@ describe('runCoverage', () => {
     expect(covered.report.covered).not.toContain('src/s2.py')
     expect(covered.report.covered).not.toContain('src/s3.py')
     expect(seen.length).toBeGreaterThan(0)
+  })
+
+  it('keeps the shell commands of subagents on Codex, in run order', async () => {
+    const codex = resolveModelPlan(undefined, {
+      coverage: [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
+    })
+    const command = (cmd: string) =>
+      JSON.stringify({
+        type: 'item.completed',
+        item: {
+          id: 'i',
+          type: 'command_execution',
+          command: cmd,
+          aggregated_output: '',
+          exit_code: 0,
+        },
+      })
+    let call = 0
+    const { input } = setup({ models: { plan: codex } }, async (_command, args) => {
+      call += 1
+      writeFileSync(args[args.indexOf('-o') + 1] as string, JSON.stringify({ findings: [] }))
+      return [
+        command(`rg -n run${call} src`),
+        JSON.stringify({ type: 'turn.completed', usage: {} }),
+      ].join('\n')
+    })
+    const covered = await runCoverage(input)
+    expect(covered.result?.commands).toEqual(['exit 0: rg -n run1 src', 'exit 0: rg -n run2 src'])
   })
 
   it('does not run when a pillar ran on a harness that records no reads', async () => {

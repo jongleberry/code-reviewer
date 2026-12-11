@@ -162,6 +162,24 @@ describe('runCoverageGroups', () => {
     expect(result.usage.turns).toBe(6)
   })
 
+  it('joins the shell commands of the groups that recorded them, in run order', async () => {
+    const recorded = [undefined, ['exit 0: cat a'], ['exit 0: cat b']]
+    let at = 0
+    const result = await runCoverageGroups(
+      'PROMPT',
+      [reviewed(1), reviewed(2), reviewed(3)],
+      async () => {
+        const commands = recorded[at]
+        at += 1
+        return { ...output('g', 1), ...(commands === undefined ? {} : { commands }) }
+      },
+    )
+    expect(result.commands).toEqual(['exit 0: cat a', 'exit 0: cat b'])
+    expect(
+      (await runCoverageGroups('PROMPT', [reviewed(1)], async () => output('g', 1))).commands,
+    ).toBeUndefined()
+  })
+
   it('runs the groups one after another, so --jobs holds', async () => {
     let running = 0
     let most = 0

@@ -49,13 +49,14 @@ export async function attemptPillar<T extends PillarOutput>(
       ran = run.ran
       reported = addUsage(run.failedUsage, run.reportedUsage)
       const parsed = input.parse(run)
-      const { findings, friction, skills, reads, searches, usage } = parsed
+      const { findings, friction, skills, reads, searches, commands, usage } = parsed
       const result = {
         pillar,
         model: run.ran.model,
         skills,
         reads,
         searches,
+        ...(commands === undefined ? {} : { commands }),
         findings,
         ...(friction.length === 0 ? {} : { friction }),
         usage,

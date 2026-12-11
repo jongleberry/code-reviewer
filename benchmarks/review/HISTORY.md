@@ -2,6 +2,13 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-11 (no run): Codex pillar outputs keep their command log (#443)
+
+No run. A Codex pillar attempt's saved output now has `commands`: every shell command it ran, in order, with its exit
+code. `reads` still counts only the plain reads it can trust, so a read through `rg` or a pipe shows in `commands` and
+not in `reads`. This answers whether an attempt opened a skill's `SKILL.md`. No prompt, grader or score changes; every
+row stays comparable.
+
 ## 2026-12-11 (case added, run): a rule only an unquoted skill states (#438)
 
 Commit: `origin/main` at 377a1bd plus this case. Agent: Codex `gpt-6.1-terra` with `--reads-outside-checkout`,

@@ -80,18 +80,20 @@ function unwrapped(command: string): string {
 export function codexTools(
   stdout: string,
   where: { cwd: string; addDirs: readonly string[] },
-): { reads: string[]; searches: string[] } {
+): { reads: string[]; searches: string[]; commands: string[] } {
   const reads = new Set<string>()
   const searches = new Set<string>()
+  const commands: string[] = []
   for (const { command, exitCode, output } of codexCommands(jsonEvents(stdout))) {
     const inner = unwrapped(command)
+    commands.push(`exit ${exitCode ?? '?'}: ${inner}`)
     const [first = ''] = inner.split(/\s+/u)
     if (SEARCHERS.has(first)) searches.add(inner)
     else if (exitCode === 0) {
       for (const path of readPaths(inner, output, where)) reads.add(path)
     }
   }
-  return { reads: [...reads], searches: [...searches] }
+  return { reads: [...reads], searches: [...searches], commands }
 }
 
 /** The commands that exited non-zero, one line each with the start of their output; empty when none failed. */

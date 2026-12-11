@@ -16,6 +16,8 @@ export type PillarResult = {
   /** Files the run opened and Grep or Glob patterns it ran, as the model named them; absent when it never answered, and in an older run. */
   reads?: string[]
   searches?: string[]
+  /** The shell commands the step ran, from a harness that records them (Codex); absent otherwise. */
+  commands?: string[]
   findings: Finding[]
   /** What the run reported about the reviewer itself; absent when nothing, the normal case. */
   friction?: Friction[]
