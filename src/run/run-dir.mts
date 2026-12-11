@@ -1,14 +1,13 @@
-import { realpathSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { readRows } from '../tracker/store.mts'
 
 import type { ReviewDeps } from '../cli/deps.mts'
 
 /**
  * Where a run keeps its files: the state directory outlives the temporary tree and a reboot. A
- * review under a changed description is keyed by the description's hash, and a description can be
- * restored on the same head, so it skips a directory a posted review already records and takes the
- * next `-2`, `-3`... The run resets its directory, and a posted review's report must stay.
+ * review under a changed description is keyed by the description's hash; `reserveRunDir` then
+ * takes a directory of its own under that name.
  */
 export function runDirFor(
   deps: ReviewDeps,
@@ -21,43 +20,27 @@ export function runDirFor(
   rerun?: string,
 ): string {
   const suffix = `${description === undefined ? '' : `-d${description.slice(0, 8)}`}${rerun === undefined ? '' : `-r${rerun}`}`
-  const tracker = deps.tracker()
-  const base = join(
-    tracker.dir,
+  return join(
+    deps.tracker().dir,
     'runs',
     repo.toLowerCase(),
     `${pr}-${headSha.slice(0, 12)}${suffix}`,
   )
-  if (description === undefined) return base
-  // Only a review of this head of this pull request can own one of its directories, so few paths
-  // are resolved, however many reviews the machine has posted.
-  const paths = readRows(tracker)
-    .rows.filter(
-      (row) =>
-        row.repo.toLowerCase() === repo.toLowerCase() &&
-        row.pr === pr &&
-        row.head === headSha &&
-        row.state === 'posted' &&
-        row.runDir !== null,
-    )
-    .map((row) => row.runDir as string)
-  const recorded = new Set([...new Set(paths)].map(sameDir))
-  let dir = base
-  for (let attempt = 2; recorded.has(sameDir(dir)); attempt += 1) dir = `${base}-${attempt}`
-  return dir
 }
 
 /**
- * One spelling for a directory however it was reached: the tracker records an absolute path, and
- * the state directory may be relative or reached through a symlink. A directory that does not
- * exist holds no posted review's files, so its resolved path is enough.
+ * Creates and returns the first of `base`, `base-2`, `base-3`... that does not exist yet. A
+ * description can be restored on the same head, and two runs can review it at once, so a run never
+ * reuses a directory: one that exists may hold a posted review's report and evidence, whatever the
+ * tracker says yet and however its path was recorded. `mkdir` with `recursive` returns undefined
+ * only when the directory already existed, and of two runs that race for one name, one creates it.
  */
-function sameDir(path: string): string {
-  try {
-    return realpathSync.native(path)
-  } catch {
-    return resolve(path)
+export function reserveRunDir(base: string): string {
+  let dir = base
+  for (let attempt = 2; mkdirSync(dir, { recursive: true }) === undefined; attempt += 1) {
+    dir = `${base}-${attempt}`
   }
+  return dir
 }
 
 /**
