@@ -12,7 +12,7 @@ import { parkFailed } from './park.mts'
 import { release, postText, worthALook, writeExplain } from './finish.mts'
 import { decide, recordHeld } from './decide.mts'
 import { resetRunDir } from './released.mts'
-import { runDirFor } from './run-dir.mts'
+import { reserveRunDir, runDirFor } from './run-dir.mts'
 import { RUN_EXIT, runLine, type RunLine } from './output.mts'
 import { requestedPoints } from './request-focus.mts'
 import type { Preflight, RunFlags } from './preflight.mts'
@@ -137,8 +137,10 @@ export async function finish(
 export async function reviewStage(stage: Stage): Promise<RunLine> {
   const { deps, flags, pre, tree, signal } = stage
   const { pull } = flags
-  const out = runDirFor(deps, pull.repo, pull.pr, pre.headSha, pre.description, pre.rerun)
-  resetRunDir(out)
+  const named = runDirFor(deps, pull.repo, pull.pr, pre.headSha, pre.description, pre.rerun)
+  // A head's own directory resets by design; a changed description's is new and empty.
+  const out = pre.description === undefined ? named : reserveRunDir(named)
+  if (pre.description === undefined) resetRunDir(out)
   const { names, labels } = pre
   const { focus, problems: requestProblems } = await requestedPoints(deps, pull, pre, flags.focus)
   const base = { ...stage.base, runDir: out }
