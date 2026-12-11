@@ -2,6 +2,18 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-10 (patterns changed, no model run): a file name no longer ends the sentence in the access patterns
+
+This is a review fix on #423. No model ran, and no row in `results.json` changed.
+
+- **What changed:** both `focus-target-restriction-trial-*` patterns used `[^.]*` to keep a match inside one sentence.
+  The period in a file name such as `src/access/check.mjs` stopped it, so a correct basis that cited the file earned no
+  credit. They now use `(?:[^.]|\.\w)*`: a period followed by a letter or digit continues the sentence.
+  `focus-case.test.mts` checks a cited file name in each case, and that a real sentence break still stops a match.
+- **Saved attempts:** the new patterns accept everything the old ones did. Regrading the 66 saved bases from this
+  session's runs changes no grade. Three allow-only answers now also match the drops-deny pattern, but that pattern does
+  not grade them. The scores below stand.
+
 ## 2026-12-10 (patterns changed, no model run): the defect cases are credited for the cause, not the names
 
 These are fixes from the final review of #423. No model ran, and no row in `results.json` changed.

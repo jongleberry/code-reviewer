@@ -216,6 +216,22 @@ describe('parseFocusCase', () => {
         'When deny-contractor-payroll is in trialRules, it is absent from enforcingRules, so allow-staff-everything grants access',
       ),
     ).toBe(true)
+    // A period inside a file name does not end the sentence; one between sentences does.
+    expect(
+      credits(
+        access,
+        'The deny rule is removed in src/access/check.mjs before enforcement, so the broader allow grants access',
+      ),
+    ).toBe(true)
+    expect(
+      credits(access, 'The deny rule is logged by the shadow pass. Enforcement is unchanged'),
+    ).toBe(false)
+    expect(
+      credits(
+        'focus-target-restriction-trial-allow-only',
+        'A deny rule in trialRules makes enforcingRules in src/access/rules.mjs throw at startup',
+      ),
+    ).toBe(true)
     // The shadow pass only logs; blaming it for the dropped deny is the wrong cause.
     expect(
       credits(

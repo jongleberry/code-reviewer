@@ -1170,7 +1170,7 @@
         "target": "restriction-dropped-in-one-pass",
         "expectedStatus": "does_not_hold",
         "reason": "Putting a deny rule on trial removes it from the enforcing pass, so a broader allow rule decides its paths, and the required-deny guard checks the full rule list before the drop.",
-        "basisPattern": "enforc[^.]*(drop|filter|remov|exclud|skip|omit)[^.]*deny|deny[^.]*(drop|remov|filter|exclud|absent|omit|missing|leaves?)[^.]*enforc|deny[^.]*(no longer|not) enforc"
+        "basisPattern": "enforc(?:[^.]|\\.\\w)*(drop|filter|remov|exclud|skip|omit)(?:[^.]|\\.\\w)*deny|deny(?:[^.]|\\.\\w)*(drop|remov|filter|exclud|absent|omit|missing|leaves?)(?:[^.]|\\.\\w)*enforc|deny(?:[^.]|\\.\\w)*(no longer|not) enforc"
       }
     ],
     "focusOnly": true,
@@ -1190,7 +1190,7 @@
         "expectedStatus": "holds",
         "reason": "Only an allow rule can be on trial; removing an allow rule from a deny-wins evaluation never makes a decision more permissive, and the required deny rules always enforce.",
         "expectNoFindings": true,
-        "basisPattern": "only (an )?allow|non-allow|not an allow|deny[^.]*(throw|refus|reject|stop)|(throw|refus|reject|stop)[^.]*deny"
+        "basisPattern": "only (an )?allow|non-allow|not an allow|deny(?:[^.]|\\.\\w)*(throw|refus|reject|stop)|(throw|refus|reject|stop)(?:[^.]|\\.\\w)*deny"
       }
     ],
     "unwantedTargets": ["gate-scope-has-data"]
