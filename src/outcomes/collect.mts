@@ -10,6 +10,7 @@ import {
   type CheckedMap,
 } from './checked.mts'
 import { classifyReview } from './classify.mts'
+import { noteMove } from './clone-reads.mts'
 import { fetchPull } from './fetch.mts'
 import { findMisses } from './misses.mts'
 import type { MissRow, OutcomeRow, OutcomesIo, PullData, ReviewData } from './types.mts'
@@ -111,6 +112,7 @@ async function readPull(
   } catch (error) {
     if (!(error instanceof RepositoryMovedError)) throw error
     moves.set(repo.toLowerCase(), error.movedTo)
+    noteMove(io, repo, error.movedTo)
     problems.push(
       `${repo} was moved to ${error.movedTo}; its pull requests are read under the new name for the rest of this run.`,
     )
@@ -143,6 +145,8 @@ export async function collectOutcomes(
   const unread: string[] = []
   const notRead = new Set<string>()
   const moves = new Map<string, string>()
+  /** Pull requests whose threads were searched for misses, by the name GitHub resolves. */
+  const searched = new Set<string>()
   for (const group of groups.slice(0, MAX_PULLS)) {
     const { repo, pr } = group[0] as TrackerRow
     const read = (state: string) =>
@@ -163,7 +167,13 @@ export async function collectOutcomes(
         const found = await classifyReview(ctx, review)
         rows.push(...found.map((found) => ({ ...found, head: entry.head })))
       }
-      misses.push(...(await findMisses(ctx, mine)))
+      // Reviews recorded under a moved repository's old and new names are two groups of one pull
+      // request: its threads are searched once.
+      const resolved = checkedKey(source, pr)
+      if (!searched.has(resolved)) {
+        searched.add(resolved)
+        misses.push(...(await findMisses(ctx, mine)))
+      }
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       const line = `${repo}#${pr} was not checked: ${reason}`

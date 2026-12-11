@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { AppNotInstalledError } from '../gh-cli/index.mts'
+import { AppNotInstalledError, RepositoryMovedError } from '../gh-cli/index.mts'
 import { runReviewCommand } from './command.mts'
 import type { ReviewDeps } from './deps.mts'
 
@@ -56,5 +56,33 @@ describe('code-reviewer auth --owner', () => {
     await expect(runReviewCommand([subcommand, ...flags], deps)).resolves.toBe(2)
     expect(err.join('')).toContain(missing.message)
     expect(work).not.toHaveBeenCalled()
+  })
+
+  it('lets outcomes past the check for a repository GitHub moved, checking the new name, and stops claim', async () => {
+    const moved = new RepositoryMovedError('acme', 'old', 'acme-labs/new', undefined)
+    const checked: string[] = []
+    const reached = new Error('outcomes reached its work')
+    const err: string[] = []
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => (err.push(String(chunk)), true))
+    const deps = {
+      authMode: () => 'app',
+      authIdentity: async () => ({}),
+      checkInstallation: async (owner: string, name?: string) => {
+        checked.push(`${owner}/${name}`)
+        if (owner === 'acme') throw moved
+      },
+      findClone: () => async () => undefined,
+      tracker: () => {
+        throw reached
+      },
+    } as unknown as ReviewDeps
+    await expect(runReviewCommand(['outcomes', '--repo', 'acme/old'], deps)).resolves.toBe(2)
+    expect(err.join('')).toContain(reached.message)
+    expect(checked).toEqual(['acme/old', 'acme-labs/new'])
+    err.length = 0
+    await expect(
+      runReviewCommand(['claim', '--repo', 'acme/old', '--pr', '1'], deps),
+    ).resolves.toBe(2)
+    expect(err.join('')).toContain(moved.message)
   })
 })

@@ -15,6 +15,8 @@ type Memo = {
   present: Map<string, Promise<boolean>>
   /** Clones whose fetch ran out of time: their origin is not answering, so the API is asked. */
   stalled: Set<string>
+  /** A moved repository's new name, lowercase, to the name it had: a clone's origin may still use it. */
+  movedFrom: Map<string, string>
   /** `repo oid...head path` to the clone's patch of that file, or undefined when the clone cannot say. */
   patches: Map<string, Promise<string | undefined>>
 }
@@ -28,6 +30,7 @@ function memoOf(io: OutcomesIo): Memo {
     compare: new Map(),
     present: new Map(),
     stalled: new Set(),
+    movedFrom: new Map(),
     patches: new Map(),
   }
   memos.set(io, memo)
@@ -57,8 +60,17 @@ export const patchOnce = (
     load,
   )
 
+/** Records that GitHub moved `from` to `to`, so a clone of `to` may be found under either name. */
+export function noteMove(io: OutcomesIo, from: string, to: string): void {
+  memoOf(io).movedFrom.set(to.toLowerCase(), from)
+}
+
 const cloneOf = (io: OutcomesIo, repo: string) =>
-  once(memoOf(io).clones, repo.toLowerCase(), () => io.findClone(repo))
+  once(memoOf(io).clones, repo.toLowerCase(), async () => {
+    // GitHub redirects the old remote URL, so many clones of a moved repository keep it.
+    const old = memoOf(io).movedFrom.get(repo.toLowerCase())
+    return (await io.findClone(repo)) ?? (old === undefined ? undefined : io.findClone(old))
+  })
 
 /** The compare of `oid...head`, read from the API at most once per run. */
 export const compareOf = (io: OutcomesIo, repo: string, oid: string, head: string) =>

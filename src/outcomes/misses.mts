@@ -69,7 +69,8 @@ export async function findMisses(
     rows.push({
       repo: ctx.repo,
       pr: ctx.pr,
-      key: `${ctx.repo}#${ctx.pr}/thread/${first.id}`,
+      // The name GitHub resolves: reviews recorded before and after a move share their threads.
+      key: `${ctx.source}#${ctx.pr}/thread/${first.id}`,
       path: first.path,
       line: first.endLine,
       reviewer: first.author,
