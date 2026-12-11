@@ -12,13 +12,14 @@ export type Sweep = {
   /**
    * `outcomes --owner` for one owner, as a child process that `signal` kills; `token` is the running
    * marker's, which lets the child skip taking it. `complete` is false when the per-run cap left pull
-   * requests for a later run; `warnings` are the run's problems that did not stop it.
+   * requests for a later run; `failure` says why the run failed though it ended (pull requests it could
+   * not read), and `warnings` are the run's other problems, reported either way.
    */
   owner(
     owner: string,
     signal: AbortSignal,
     token: string,
-  ): Promise<{ complete: boolean; warnings?: readonly string[] }>
+  ): Promise<{ complete: boolean; failure?: string; warnings?: readonly string[] }>
   /** `outcomes digest`: local, no network. */
   digest(): void
 }
@@ -133,8 +134,9 @@ export async function runSweep(
         attemptedAt.set(owner, attemptTime)
         const { day, failedSince } = records.get(owner) as SweepRecord
         save(owner, day, failedSince ?? attemptTime.slice(0, 10))
-        const { complete, warnings = [] } = await sweep.owner(owner, signal, token)
-        ;(complete ? swept : partial).push(owner)
+        const { complete, failure, warnings = [] } = await sweep.owner(owner, signal, token)
+        if (failure !== undefined) problems.push(`outcomes sweep for ${owner} failed: ${failure}`)
+        else (complete ? swept : partial).push(owner)
         problems.push(...warningLines(owner, warnings))
       } catch (error) {
         problems.push(

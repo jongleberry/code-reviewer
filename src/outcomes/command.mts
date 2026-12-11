@@ -38,7 +38,7 @@ export async function outcomesCommand(
   if (repos.length === 0 && values.owner === undefined) {
     throw new Error('outcomes needs --repo or --owner.')
   }
-  const { rows, misses, pulls, notChecked, behind, settled, checked, unread, problems } =
+  const { rows, misses, pulls, notChecked, behind, settled, checked, unread, problems, warnings } =
     await collectOutcomes(
       {
         repos,
@@ -69,8 +69,8 @@ export async function outcomesCommand(
       behind,
       settled,
       unread,
-      // The same problems stderr shows, for a sweep that reads only this line.
-      warnings: problems,
+      // The problems stderr shows, less those `unread` names, for a sweep that reads only this line.
+      warnings,
       byOutcome,
     },
     messages,

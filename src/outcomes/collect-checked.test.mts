@@ -87,6 +87,9 @@ describe('outcomes-checked.json', () => {
     const first = await collectOutcomes(OPTIONS, tracker, io({}, fakeGh({ 1: pull })))
     saveChecked(tracker, first.checked)
     expect(first.unread).toHaveLength(MAX_PULLS)
+    // The warnings leave out what `unread` already names.
+    expect(first.problems).toHaveLength(MAX_PULLS)
+    expect(first.warnings).toEqual([])
     expect(readChecked(tracker).get(`acme/widgets#${MAX_PULLS + 1}`)?.state).toBe('UNREAD')
     const second = await collectOutcomes(OPTIONS, tracker, io({}, fakeGh({ 1: pull })))
     expect(second.checked.get('acme/widgets#1')?.state).toBe('OPEN')

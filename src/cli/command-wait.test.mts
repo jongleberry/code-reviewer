@@ -78,11 +78,16 @@ describe('the real GitHub reads', () => {
     const fake = setup({ calls: [], stateDir: dir })
     const sweep = createWaitRun(fake.deps).sweep!
     fake.deps.exec.mockResolvedValueOnce(
-      JSON.stringify({ unread: ['acme/a#1: HTTP 502', 'acme/b#2: nope'] }),
+      JSON.stringify({
+        unread: ['acme/a#1: HTTP 502', 'acme/b#2: nope'],
+        warnings: ['could not fetch into /clones/c'],
+      }),
     )
-    await expect(sweep.owner('acme', new AbortController().signal, 'tok')).rejects.toThrow(
-      '2 pull request(s) could not be read: acme/a#1: HTTP 502; acme/b#2: nope',
-    )
+    expect(await sweep.owner('acme', new AbortController().signal, 'tok')).toEqual({
+      complete: true,
+      failure: '2 pull request(s) could not be read: acme/a#1: HTTP 502; acme/b#2: nope',
+      warnings: ['could not fetch into /clones/c'],
+    })
   })
 
   it('reports a run the per-run cap cut short as not complete, with its warnings', async () => {
