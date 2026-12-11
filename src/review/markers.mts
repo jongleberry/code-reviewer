@@ -57,3 +57,15 @@ export function marksReviewPart(
 ): boolean {
   return ID_MARKER_RE.exec(body)?.[1] === reviewId && marksPart(body, headSha, part)
 }
+
+/**
+ * The review id every confirmed part carries. Parts are matched by head and part number, so a
+ * recovery can confirm another draft's continuation; mixed ids name no review that landed whole.
+ */
+export function landedId(confirmed: ReadonlyArray<{ reviewId?: string }>): {
+  landedReviewId?: string
+} {
+  const ids = new Set(confirmed.map(({ reviewId }) => reviewId))
+  const [only] = ids
+  return ids.size === 1 && only !== undefined ? { landedReviewId: only } : {}
+}
