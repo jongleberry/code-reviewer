@@ -443,8 +443,7 @@ ordered list of `{harness, model}` candidates (a Codex or agy candidate also nee
 pillar uses `pillar.<name>`, else `pillars`, else the model the plan chose for it; `focus` uses itself, else `pillars`, else the `medium` tier; light reviews
 use only `verifier.light`. Since 2026-12-05 `verifier` defaults to the `medium` tier (Sonnet), like `verifier.light`; `verifier: large` puts a full review's verifier back on Opus. A step that is not set runs exactly as it would without this key, and
 a set key replaces only that key. The pillars' `explorer` subagent runs on the `small` tier: the model of its first `claude` candidate, else Haiku. It has no step of its own. The harnesses
-are `claude`, `grok`, `codex` and `agy`; a name that is not registered is a problem (`opencode` was removed
-on 2026-12-11). Selecting `grok`, `codex` or `agy` sends the pull request's diff and files to that provider.
+are `claude`, `grok`, `codex` and `agy`; a name that is not registered is a problem. Selecting `grok`, `codex` or `agy` sends the pull request's diff and files to that provider.
 A free model (an id ending `-free`) may not run `verifier`,
 `verifier.light` or `replies`, in any candidate. A tier carries its models into every step that defaults to it, so a free model first in `tiers.medium` reaches `verifier`, `verifier.light` and `replies`: that config must set `models.steps.verifier` (and `verifier.light` and `replies` under `models.steps`) to a tier name or a list of paid models. Without them the machine config is a problem that stops every command before any work, and the message names the step and the key to set. `pillar.history` and `evidence` need shell,
 which Grok, Codex and agy refuse, so a list with no Claude candidate for them is a problem (a
