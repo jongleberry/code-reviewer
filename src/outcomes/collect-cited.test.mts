@@ -42,9 +42,10 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
     const calls: string[][] = []
     const git = async (args: string[]) => (calls.push(args), clone(`${FIX}\n`)(args))
     await outcome([reply(`Fixed in ${FIX.slice(0, 7)}.`)], git)
-    expect(calls[1]).toEqual([
+    expect(calls.find((args) => args.includes('log'))).toEqual([
       '-C',
       '/clones/widgets',
+      '--literal-pathspecs',
       'log',
       '--format=%H',
       `${OID}..${HEAD}`,
@@ -93,6 +94,33 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
     expect(await run({ commits: [{ sha: FIX }] })).toBe('disputed')
   })
 
+  it('fixed: the cited commit edited the file under the name a later commit gave it', async () => {
+    const threads = [reply(`Fixed in ${FIX.slice(0, 7)}.`)]
+    // The clone: `src/a.ts` became `src/renamed.ts`, and only the new name's log lists the fix.
+    const git = async (args: string[]) => {
+      if (args.includes('--name-status')) return 'R095\0src/a.ts\0src/renamed.ts\0'
+      if (args.includes('diff')) return ''
+      return args.includes('src/renamed.ts') ? `${FIX}\n` : ''
+    }
+    expect(await outcome(threads, git)).toBe('fixed')
+    // The compare API: the range's rename entry names the file the cited commit edited.
+    const api = {
+      commits: [{ sha: FIX }],
+      files: [{ filename: 'src/renamed.ts', status: 'renamed', previous_filename: 'src/a.ts' }],
+    }
+    const gh = fakeGh({ 7: { reviews: [review(100)], threads } }, api)
+    const alone = io({ findClone: async () => undefined }, gh)
+    expect((await collectOutcomes(OPTIONS, seeded(), alone)).rows[0]?.outcome).toBe('fixed')
+    // A cited commit that only renamed the file, with no line changed, is no fix.
+    const renameOnly = {
+      ...api,
+      files: [{ ...api.files[0], changes: 0 }],
+    }
+    const moved = fakeGh({ 7: { reviews: [review(100)], threads } }, renameOnly)
+    const only = io({ findClone: async () => undefined }, moved)
+    expect((await collectOutcomes(OPTIONS, seeded(), only)).rows[0]?.outcome).toBe('disputed')
+  })
+
   it('falls back to the API when the clone cannot list the commits, and reports when nothing can', async () => {
     const threads = [reply(`Fixed in ${FIX}.`)]
     const api = {
@@ -117,6 +145,6 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
     const calls: string[][] = []
     const git = async (args: string[]) => (calls.push(args), '')
     await outcome([reply('Fixed, thanks.')], git)
-    expect(calls).toHaveLength(1)
+    expect(calls.filter((args) => args.includes('log'))).toEqual([])
   })
 })

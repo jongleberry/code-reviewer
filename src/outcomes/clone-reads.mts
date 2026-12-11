@@ -48,10 +48,14 @@ function once<T>(map: Map<string, Promise<T>>, key: string, load: () => Promise<
  */
 export const patchOnce = (
   io: OutcomesIo,
-  key: { repo: string; oid: string; head: string; path: string },
+  key: { repo: string; oid: string; head: string; path: string; left: boolean },
   load: () => Promise<string | undefined>,
 ) =>
-  once(memoOf(io).patches, `${key.repo.toLowerCase()} ${key.oid}...${key.head} ${key.path}`, load)
+  once(
+    memoOf(io).patches,
+    `${key.repo.toLowerCase()} ${key.oid}...${key.head} ${key.left ? 'left' : 'right'} ${key.path}`,
+    load,
+  )
 
 const cloneOf = (io: OutcomesIo, repo: string) =>
   once(memoOf(io).clones, repo.toLowerCase(), () => io.findClone(repo))

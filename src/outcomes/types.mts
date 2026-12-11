@@ -63,6 +63,8 @@ export type CommentData = {
   startLine: number | null
   endLine: number | null
   oid: string | null
+  /** Set when the thread is on the diff's left side (deleted lines), numbered in the base. */
+  left?: true
   reviewId: number | null
   reactions: Reactions
 }

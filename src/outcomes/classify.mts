@@ -1,6 +1,7 @@
 import { parseBodyFindings } from '../review/body-findings.mts'
 import { parseInlineHead } from '../review/finding-head.mts'
-import { changedSince, citedFixSince } from './changed.mts'
+import { changedSince } from './changed.mts'
+import { citedFixSince } from './cited.mts'
 import { noReactions } from './reactions.mts'
 import type {
   CommentData,

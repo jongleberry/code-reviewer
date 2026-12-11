@@ -22,7 +22,7 @@ const THREADS = `query($owner: String!, $name: String!, $number: Int!, $after: S
   repository(owner: $owner, name: $name) { pullRequest(number: $number) {
     reviewThreads(first: 50, after: $after) {
       pageInfo { hasNextPage endCursor }
-      nodes { isResolved isOutdated comments(first: 30) { nodes {
+      nodes { isResolved isOutdated diffSide comments(first: 30) { nodes {
         databaseId body url path line originalLine originalStartLine
         originalCommit { oid } author { login } ${REACTIONS}
         pullRequestReview { databaseId }
@@ -76,11 +76,14 @@ function comment(node: Json): CommentData {
   }
 }
 
-const thread = (node: Json): ThreadData => ({
-  resolved: node.isResolved === true,
-  outdated: node.isOutdated === true,
-  comments: list(asRecord(node.comments).nodes).map(comment),
-})
+const thread = (node: Json): ThreadData => {
+  const left = node.diffSide === 'LEFT' ? { left: true as const } : {}
+  return {
+    resolved: node.isResolved === true,
+    outdated: node.isOutdated === true,
+    comments: list(asRecord(node.comments).nodes).map((c) => ({ ...comment(c), ...left })),
+  }
+}
 
 const review = (node: Json): ReviewData => ({
   id: asNumber(node.databaseId) ?? 0,

@@ -104,7 +104,7 @@ describe('a clone that lacks the commented commit', () => {
     expect(found.rows.map((row) => row.outcome)).toEqual(['fixed', 'fixed', 'fixed'])
     // Git was asked again after the fetch, and only then the API.
     const fetchAt = calls.findIndex((args) => args.includes('fetch'))
-    expect(calls.slice(fetchAt + 1).some((args) => args.includes('diff'))).toBe(true)
+    expect(calls.slice(fetchAt + 1).some((args) => args[2] === 'merge-base')).toBe(true)
     expect(compares(gh)).toHaveLength(1)
   })
 
@@ -160,10 +160,8 @@ describe('a clone that lacks the commented commit', () => {
         if (held.has((args[4] as string).replace('^{commit}', ''))) return ''
         throw new Error('missing')
       }
-      const range = args.find((arg) => arg.includes('...')) as string
-      if (!range.split('...').every((sha) => held.has(sha))) {
-        throw new Error('bad object')
-      }
+      const shas = args.filter((arg) => /^[0-9a-f]{40}$/u.test(arg))
+      if (!shas.every((sha) => held.has(sha))) throw new Error('bad object')
       return TOUCHED
     }
     const found = await collectOutcomes(OPTIONS, seeded(), io({ git }, gh))
