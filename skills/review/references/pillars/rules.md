@@ -17,7 +17,8 @@ rule skills (see the contract), never from the pull request head.
 - **Shared rule skills**: the installed `no-mistakes-rules`, `ratchet-workflows`, `ratchet-github`, `ratchet-backend` and `ratchet-code` plugin skills (MUST NOT /
   SHOULD NOT lists by topic; design and procedure skills for testing, database and queues, CI,
   dependencies, language and API design). Load each one whose description matches the change with
-  the Skill tool; they are not staged in `rules/`.
+  the Skill tool, or without one by reading its `Full skill` path from the context file; they are
+  not staged in `rules/`.
 - **Dependencies**: when the change calls into or configures a dependency repository listed in
   the index, read that repository's instructions and skills and check the change against what
   they require of callers (contracts, naming, registration, call order, required options).

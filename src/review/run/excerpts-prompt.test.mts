@@ -26,7 +26,9 @@ describe('the replace arm in a real review prompt', () => {
   it('leaves the default and alongside prompts byte-identical', () => {
     const plain = buildPillarRunPrompt(input)
     expect(buildPillarRunPrompt({ ...input, excerpts: 'alongside' })).toBe(plain)
-    expect(plain).toContain('The excerpts are alongside the Skill loads, not instead of them.')
+    expect(plain).toContain(
+      'The excerpts are alongside loading each skill (with the Skill tool, or without one by reading its `Full skill` path), not instead of it.',
+    )
   })
 
   it('swaps the alongside sentence and ends with the block after the skill instruction', () => {
