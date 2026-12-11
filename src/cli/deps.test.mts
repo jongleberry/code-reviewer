@@ -207,6 +207,26 @@ describe('createDefaultDeps', () => {
     }
   })
 
+  it('builds the learnings client from the machine config and the token variable', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'deps-learnings-'))
+    try {
+      writeFileSync(join(dir, 'acme.json'), '{"learnings":{"url":"https://learn.example"}}')
+      const getAuth = vi.fn((): GhAuth => {
+        throw new Error('no auth needed')
+      })
+      const withToken = createDefaultDeps(getAuth, {
+        CODE_REVIEWER_CONFIG_DIR: dir,
+        AGENT_LEARNINGS_TOKEN: 't',
+      })
+      expect(withToken.learnings('acme/web')).toBeDefined()
+      expect(withToken.learnings('other/web')).toBeUndefined()
+      const without = createDefaultDeps(getAuth, { CODE_REVIEWER_CONFIG_DIR: dir })
+      expect(() => without.learnings('acme/web')).toThrow('AGENT_LEARNINGS_TOKEN is not set')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('reads a repository file once per repository', async () => {
     const run = vi.fn(async (args: string[]) => {
       if (args.at(-1)?.endsWith('/contents')) return '.code-reviewer.json\n'

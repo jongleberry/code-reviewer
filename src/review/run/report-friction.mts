@@ -1,6 +1,6 @@
 import { frictionRows, type FrictionRow } from '../friction.mts'
 import type { PillarResult } from './types.mts'
-import type { ReviewVerifierOutput } from './verify.mts'
+import type { ReviewVerifierOutput } from './verify-output.mts'
 
 /** What the model steps reported about the reviewer itself; never posted. Absent when none did, the normal case. */
 export type ReportFriction = { friction?: FrictionRow[] }

@@ -39,9 +39,11 @@ const targetConfig = vi.fn(async (_repo: string): Promise<TargetConfig> => ({
   problems: [],
 }))
 const guideReader = vi.fn(() => guide)
+const learnings = vi.fn<ReviewDeps['learnings']>()
 const deps = {
   configs,
   targetConfig,
+  learnings,
   guideReader,
   createIo: vi.fn(() => ({})),
   pluginInfo: vi.fn(async () => ({ enabled: [], installs: [] })),
@@ -211,6 +213,15 @@ describe('reviewCommand', () => {
       byRepo: new Map([['acme/widgets', { consumes: [], references: [reference], problems: [] }]]),
     })
     expect((await steps()).wired.webReferences).toEqual([reference])
+  })
+
+  it('hands the review the learnings client deps builds for the repository, and none without one', async () => {
+    expect((await steps()).wired).not.toHaveProperty('learnings')
+    vi.clearAllMocks()
+    const client = { search: vi.fn(), get: vi.fn() }
+    learnings.mockReturnValueOnce(client)
+    expect((await steps()).wired.learnings).toBe(client)
+    expect(learnings).toHaveBeenCalledWith('acme/widgets')
   })
 
   it('hands the review the pillars the config sets, and refuses before claiming when it leaves none', async () => {

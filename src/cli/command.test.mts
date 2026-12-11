@@ -90,6 +90,7 @@ function deps(io: ReviewIo, input = '{}', tracker = memoryTracker()): MockDeps {
     authIdentity: vi.fn(async () => ({})),
     configs: vi.fn(() => NO_CONFIGS),
     targetConfig: vi.fn(async () => ({ config: undefined, problems: [] })),
+    learnings: vi.fn(),
     createIo: vi.fn(() => io),
     createLabelIo: vi.fn(fakeLabelIo),
     createLoginLabelIo: vi.fn(fakeLabelIo),
@@ -354,7 +355,7 @@ describe('runReviewCommand', () => {
     await expect(runReviewCommand(['status', '--bogus'], d)).resolves.toBe(2)
     expect(err.join('')).toContain('code-reviewer: --repo and --pr are required.')
     expect(err.join('')).toContain(
-      'code-reviewer: give a subcommand: post, diff, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, replies, wait, or final-review.',
+      'code-reviewer: give a subcommand: post, diff, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, bench-learnings, replies, wait, or final-review.',
     )
   })
 

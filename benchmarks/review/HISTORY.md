@@ -2,6 +2,26 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-11 (prompt added, no run): learnings read and the verifier's learnings block (#347)
+
+No run. A machine that sets `learnings` gets a new `learnings` step (prompt
+`skills/review/references/learnings.md`, `small` tier, no tools) that keeps the saved learnings
+that apply to the change, a `## Learnings` block in the verifier prompt that lists them, and a
+`learningUses` field in the verifier schema. With `learnings` unset, the default, the step does
+not run and the verifier prompt and schema are byte for byte what they were: every existing row
+stays comparable. The flag schema the verifier sees is
+unchanged; `learning-dispute` is a kind only code raises. Rows measured on a machine with `learnings`
+set are not comparable with earlier ones.
+
+Cases added, not run: `bench-learnings` and `learnings.json`, 5 synthetic cases for the read step's
+model call, graded by code (every `expected` id kept, no `excluded` one). The step's `small` default is
+provisional until a Haiku and Sonnet run on these cases. A one-attempt pilot on the step's default
+tier (2026-12-11, $0.009) checked the harness path and the labels: every case gave its labelled
+result. It is a pilot, not a measurement; no rate is quoted from it. No case yet covers how the verifier uses a
+kept learning: the guard that keeps a blocking finding is covered by unit tests
+(`learnings-verify.test.mts`, `review-learnings-run.test.mts`), and a `bench-verifier` case with
+learnings needs that bench to take them, which follows.
+
 ## 2026-12-11 (prompt change, no run): long text posts with a warning; `--allow-long` and the `text-too-long` hold are removed (#322)
 
 No run, no model call.

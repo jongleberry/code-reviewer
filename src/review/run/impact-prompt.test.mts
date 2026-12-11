@@ -4,7 +4,8 @@ import { BASIS_MAX, readImpact } from '../impact.mts'
 import { parseReviewInput } from '../finding.mts'
 import { renderHeader } from '../render.mts'
 import { checkedImpact, impactLines, withImpact } from './impact-prompt.mts'
-import { REVIEW_VERIFIER_SCHEMA, buildVerifierRunPrompt, parseReviewVerifier } from './verify.mts'
+import { REVIEW_VERIFIER_SCHEMA, buildVerifierRunPrompt } from './verify.mts'
+import { parseReviewVerifier } from './verify-output.mts'
 import type { VerifierInput } from './verify.mts'
 
 const INPUT: VerifierInput = {

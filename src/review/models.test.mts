@@ -78,6 +78,7 @@ describe('modelTable', () => {
     expect(table['pillar.history']).toEqual([claude('haiku')])
     expect(Object.keys(table)).toEqual([
       'select',
+      'learnings',
       'pillars',
       'focus',
       'coverage',

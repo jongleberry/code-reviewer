@@ -1,7 +1,7 @@
 # Configuration
 
 No repository needs a config; every key has a default. Settings come from three layers, and for
-each top-level key (`labels`, `checkRun`, `consumes`, `evidence`, `analysis`, `references`, `rulePlugins`, `trustRepoConfig`, `pillars`, `targets`, `plan`, `models`, `limits`, `answers`, `coverage`, `followUps`, and `run`) the highest layer that sets it wins. `labels`
+each top-level key (`labels`, `checkRun`, `consumes`, `evidence`, `analysis`, `references`, `rulePlugins`, `trustRepoConfig`, `pillars`, `targets`, `plan`, `models`, `limits`, `answers`, `coverage`, `followUps`, `requestFocus`, `learnings`, and `run`) the highest layer that sets it wins. `labels`
 merge by label name.
 
 1. Machine config: files in `$CODE_REVIEWER_CONFIG_DIR`, else
@@ -248,6 +248,39 @@ is not an object with a boolean `enabled` is a configuration problem and stops t
 the file and key. `code-reviewer settings` prints the resolved value and its layer. It adds one model
 step only for a request that carries a list.
 
+## `learnings`
+
+Reads the notes an agent saved about the repository in an
+[agent-learnings](https://github.com/jongleberry/agent-learnings) service, and gives the verifier
+those that apply to the change.
+
+```yaml
+learnings:
+  url: https://learnings.example.com # https://, or http:// to 127.0.0.1 or localhost
+  tokenEnv: AGENT_LEARNINGS_TOKEN # default; the variable that holds the bearer token
+```
+
+It is off until configured and machine-only: a repository's own file cannot turn it on. The token is
+never in a config file. A value that is not an object, a `url` that is not `https://` (plain
+`http://` only to the loopback host), a `tokenEnv` that is not a variable name, or an unknown key is
+a configuration problem and stops the command, naming the file and key; so does a configured
+service whose token variable is unset or empty. `code-reviewer settings` prints the resolved value
+and its layer, never the token.
+
+Beside the pillars, the review sends the service the repository name and the changed paths, never
+the diff or the title, and reads the learnings of the default branch saved for those paths and
+their folders, searched with `countUsage: false`. One call on the `learnings` step of
+[`models`](#models) (default `small`, until a benchmark compares it with `medium`), with no tools,
+keeps the ones that apply. Only those are read in full, so the service counts a use only for a
+learning a review read. The candidates searched, the learnings kept and each one's length are
+bounded; the limits are in `src/learnings/client.mts` and `src/review/run/learnings-read.mts`. The verifier gets them as data with the
+rest of the context, and names in `learningUses` each learning that moved its decision on an input
+finding. A learning may lead it to drop a finding, but a `blocking` finding it drops, lowers or marks
+pre-existing for a learning stays at `blocking`, counted toward the verdict, and raises a `learning-dispute` flag with action `notify`, so a person
+settles it. `learnings.json` in the run directory and the report record what was offered, kept and
+why, and any failure; a failed read leaves the review without learnings and never stops it. The
+step's cost is in the report's cost and counts toward `limits.maxCostUsd`.
+
 ## `trustRepoConfig`
 
 ```yaml
@@ -439,7 +472,7 @@ models:
 Which harness and model each step runs on. `tiers` name `small`, `medium` and `large`, each an
 ordered list of `{harness, model}` candidates (a Codex or agy candidate also needs `readsOutsideCheckout: true`, accepting that it may read files outside the checkout, or it refuses every step); unset, they are Claude's `haiku`, `sonnet` and
 `opus`. `steps` maps a step to a tier name or to its own ordered list. The steps are `select`,
-`pillars`, `focus` (the [requester focus](review.md#requester-focus) step), `coverage` (the [coverage pass](review.md#coverage-pass), default `medium`), `followUp` (the [verifier's follow-up subagents](review.md#follow-up-rounds-from-the-verifier), default `medium`), `pillar.<name>` (for a built-in or a configured pillar, and `pillar.guard` for the [regression guard step](review.md#regression-guard)), `verifier`, `verifier.light`, `evidence` and `replies` (the [reply-only re-assessment](replies.md), default `medium`). A
+`learnings` (the [`learnings`](#learnings) read, default `small`), `pillars`, `focus` (the [requester focus](review.md#requester-focus) step), `coverage` (the [coverage pass](review.md#coverage-pass), default `medium`), `followUp` (the [verifier's follow-up subagents](review.md#follow-up-rounds-from-the-verifier), default `medium`), `pillar.<name>` (for a built-in or a configured pillar, and `pillar.guard` for the [regression guard step](review.md#regression-guard)), `verifier`, `verifier.light`, `evidence` and `replies` (the [reply-only re-assessment](replies.md), default `medium`). A
 pillar uses `pillar.<name>`, else `pillars`, else the model the plan chose for it; `focus` uses itself, else `pillars`, else the `medium` tier; light reviews
 use only `verifier.light`. Since 2026-12-05 `verifier` defaults to the `medium` tier (Sonnet), like `verifier.light`; `verifier: large` puts a full review's verifier back on Opus. A step that is not set runs exactly as it would without this key, and
 a set key replaces only that key. The pillars' `explorer` subagent runs on the `small` tier: the model of its first `claude` candidate, else Haiku. It has no step of its own. The harnesses

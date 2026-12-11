@@ -1,4 +1,5 @@
 import type { Usage } from '../benchmark/usage.mts'
+import type { LearningsReport } from './learnings-read.mts'
 import type { ModelTotals } from '../benchmark/usage-summary.mts'
 import type { Finding, SkippedPillar } from '../finding.mts'
 import type { FocusAnswer } from '../focus.mts'
@@ -24,7 +25,7 @@ import { ranRows, type RanRow } from './report-models.mts'
 import { markDropped, type ReportPillar } from './report-pillars.mts'
 import { reportStack, type ReportStack } from './stack-report.mts'
 import type { PillarResult, SkillChoice } from './types.mts'
-import type { ReviewVerifierOutput } from './verify.mts'
+import type { ReviewVerifierOutput } from './verify-output.mts'
 
 /** Everything `report.md` shows, saved as `report.json` so the Markdown can be rendered again. */
 export type ReportData = {
@@ -55,6 +56,7 @@ export type ReportData = {
   evidence?: EvidenceReport // absent when no evidence source is configured
   coverage?: CoverageReport // absent in a report written before the coverage pass, and for a skipped review
   followUps?: FollowUpReport // absent in a report written before follow-up rounds, and for a light or skipped review
+  learnings?: LearningsReport // absent unless the machine configures a learnings service
   stack?: ReportStack // absent for a pull request that is not in a stack
   push?: ReportPush // absent for a first review, or when the head did not move
   carried?: CarriedFile // absent when git found no commit already elsewhere and the base is fine
@@ -90,6 +92,7 @@ export type ReportInput = {
   evidence?: EvidenceReport | undefined
   coverage?: CoverageReport | undefined
   followUps?: FollowUpReport | undefined
+  learnings?: LearningsReport | undefined
   stack?: StackFile | undefined
   push?: PushFile | undefined
   carried?: CarriedFile | undefined
@@ -134,6 +137,7 @@ export function buildReport(input: ReportInput): ReportData {
     ...(input.evidence === undefined ? {} : { evidence: input.evidence }),
     ...(input.coverage === undefined ? {} : { coverage: input.coverage }),
     ...(input.followUps === undefined ? {} : { followUps: input.followUps }),
+    ...(input.learnings === undefined ? {} : { learnings: input.learnings }),
     ...(stack === undefined ? {} : { stack }),
     ...(input.push === undefined ? {} : { push: reportPush(input.push) }),
     ...(input.carried === undefined ? {} : { carried: input.carried }),
@@ -181,12 +185,7 @@ export function costBreakdown(data: ReportData) {
   const verifier = spent(data.verifier?.usage ?? null)
   const evidence = evidenceUsages(data.evidence).reduce((sum, usage) => sum + spent(usage), 0)
   const followUps = spent(data.followUps?.usage ?? null)
-  return {
-    selection,
-    pillars,
-    verifier,
-    evidence,
-    followUps,
-    total: selection + pillars + verifier + evidence + followUps,
-  }
+  const learnings = spent(data.learnings?.usage ?? null)
+  const total = selection + pillars + verifier + evidence + followUps + learnings
+  return { selection, pillars, verifier, evidence, followUps, learnings, total }
 }

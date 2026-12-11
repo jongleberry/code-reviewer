@@ -76,6 +76,7 @@ export async function reviewCommand(
   const limits = resolveLimits(deps.configs(), target.repo)
   const coverage = resolveCoverage(deps.configs(), target.repo)
   const followUps = resolveFollowUps(deps.configs(), target.repo)
+  const learnings = deps.learnings(target.repo)
   const tracker = deps.tracker()
   const startedAt = tracker.now().toISOString()
   // The label swap, check runs and skip review are the review's only GitHub writes besides `post`.
@@ -110,6 +111,8 @@ export async function reviewCommand(
       webReferences: resolveReferences(deps.configs(), target.repo, own).sources,
       // Machine config only, and off until set: it replies in other reviewers' threads.
       answers: resolveAnswers(deps.configs(), target.repo).enabled,
+      // Machine config only, and off until set: it sends the changed paths to the learnings service.
+      ...(learnings === undefined ? {} : { learnings }),
       // Machine config only, and on until switched off: it spends money on files no pillar opened.
       coverage: {
         enabled: coverage.enabled,

@@ -44,6 +44,7 @@ function fake() {
   const deps = {
     configs: () => NO_CONFIGS,
     targetConfig: async () => ({ config: undefined, problems: [] }),
+    learnings: () => undefined,
     authMode: () => 'gh' as const,
     authIdentity: async () => ({}),
     createLabelIo: () => labelIo,

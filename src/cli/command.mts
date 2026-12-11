@@ -27,7 +27,7 @@ const OUTCOMES_GIT_TIMEOUT_MS = 120_000
 export type { ReviewDeps } from './deps.mts'
 
 const SUBCOMMANDS =
-  'post, diff, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, replies, wait, or final-review'
+  'post, diff, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, bench-learnings, replies, wait, or final-review'
 
 function target(values: { repo?: string[] | undefined; pr?: string | undefined }): PullTarget {
   const repo = values.repo?.[0]

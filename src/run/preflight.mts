@@ -80,9 +80,9 @@ export function parseFlags(values: FlagValues): RunFlags {
 }
 
 /**
- * Fails fast, before any claim: the machine config and the repository's own file have no
- * problems, every configured rule plugin is enabled at user scope (where a headless run loads it),
- * and auth resolves (under the App: it is installed for the repository and its own login resolves).
+ * Fails fast, before any claim: the config files have no problems and a configured learnings
+ * service has its token, every configured rule plugin is enabled at user scope (where a headless
+ * run loads it), and auth resolves (under the App: installed for the repository, its login found).
  */
 export async function checkPreconditions(deps: ReviewDeps, repo: string): Promise<void> {
   // First, before any read: with the App configured, it must work for this repository. The gh
@@ -96,6 +96,7 @@ export async function checkPreconditions(deps: ReviewDeps, repo: string): Promis
   }
   const failure = async (): Promise<string | undefined> => {
     const target = await requireValidConfig(deps, repo)
+    deps.learnings(repo)
     const { installs } = await deps.pluginInfo()
     const { names } = resolveRulePlugins(deps.configs(), repo, target.config)
     const missing = unloadableRulePlugins(installs, names)
@@ -143,7 +144,6 @@ export async function preflight(
     deps.createLabelIo(pull).labels(),
   ])
   const { headSha } = status
-  const changed = status.descriptionChanged ? { description: status.description } : {}
   if (force) return { headSha, names, labels }
   // A changed description is requested again. A review covers its head only once its check
   // finished (as in `claim`): no check or an open one is reviewed again, an unreadable one is an error.
@@ -194,7 +194,7 @@ export async function preflight(
     headSha,
     names,
     labels,
-    ...changed,
+    ...(status.descriptionChanged ? { description: status.description } : {}),
     ...(sameHead ? { rerun: deps.tracker().now().getTime().toString(36) } : {}),
   }
 }

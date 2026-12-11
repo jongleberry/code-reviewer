@@ -1,4 +1,4 @@
-import type { ReviewVerifierOutput } from './verify.mts'
+import type { ReviewVerifierOutput } from './verify-output.mts'
 import type { Usage } from '../benchmark/usage.mts'
 import type { Finding } from '../finding.mts'
 import type { PillarResult } from './types.mts'

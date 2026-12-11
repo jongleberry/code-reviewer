@@ -46,6 +46,7 @@ export const DEFAULT_TIERS: Record<Tier, Candidate[]> = {
 /** The tier each step runs on when nothing sets it. A docs-only review also runs its pillars on `small`. */
 export const DEFAULT_STEPS: Record<string, Tier> = {
   select: 'small',
+  learnings: 'small',
   pillars: 'medium',
   focus: 'medium',
   coverage: 'medium',

@@ -11,6 +11,7 @@ import type { buildAnalysis } from './analysis-prompt.mts'
 import { withEarlier } from './earlier-run.mts'
 import { applyEvidence } from './evidence-step.mts'
 import type { FocusRun } from './focus-run.mts'
+import { learningsReport, type LearningsRead } from './learnings-read.mts'
 import type { WebReferences } from './references-prompt.mts'
 import { withCarriedCoverage } from './review-coverage.mts'
 import { flattenFindings } from './report.mts'
@@ -37,6 +38,8 @@ export type JudgeInput = {
   extraPillars: readonly string[]
   skipped: SkippedPillar[]
   focus: FocusRun | undefined
+  /** The learnings read, started beside the pillars; it resolves to none when no service is configured. */
+  learnings: Promise<LearningsRead | undefined>
   context: Built
   analysis: Analysis | undefined
   web: WebReferences | undefined
@@ -59,6 +62,7 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
     findings: flattenFindings(judged),
   })
   const extraPillars = withCarriedCoverage(input.extraPillars, findings)
+  const learned = await input.learnings
   const {
     output,
     report: followUps,
@@ -74,6 +78,7 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
       ...verifierContextFields(input.context),
       ...blocks,
       ...(input.focus === undefined ? {} : { focus: input.focus }),
+      ...(learned === undefined ? {} : { learnings: learned.kept }),
       analysis: input.analysis,
       ...(input.web === undefined ? {} : { web: input.web }),
     },
@@ -103,5 +108,6 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
     ...harness,
   })
   throwIfStopped(models.watch)
-  return { findings, output, skipped, evidence, verified, followUps }
+  const learnings = learned === undefined ? undefined : learningsReport(learned)
+  return { findings, output, skipped, evidence, verified, followUps, learnings }
 }

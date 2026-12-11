@@ -4,6 +4,7 @@ import type { Exec } from '../benchmark/exec.mts'
 import { DEFAULT_STEP_MODELS, runModelStep, tierOfPlanned, type StepModels } from '../models.mts'
 import type { Model } from '../plan.mts'
 import { keepUnanswered } from './body-carry.mts'
+import { keepBlockingAgainstLearnings, withLearnings } from './learnings-verify.mts'
 import { readOwnChangeLines } from '../own-change-prepare.mts'
 import { keepChangedCode } from './since-filter.mts'
 import { saveFailedSteps } from './failed-steps.mts'
@@ -17,13 +18,8 @@ import { checkedFollowUps, withFollowUps, type FollowUpAsked } from './follow-up
 import { withSplitProposal } from './split-prompt.mts'
 import { withRegressionPrevent } from './regression-prompt.mts'
 import { REVIEW_MAX_TURNS, RUN_TIMEOUT_MS } from './types.mts'
-import {
-  REVIEW_VERIFIER_SCHEMA,
-  buildVerifierRunPrompt,
-  parseReviewVerifier,
-  type ReviewVerifierOutput,
-  type VerifierInput,
-} from './verify.mts'
+import { REVIEW_VERIFIER_SCHEMA, buildVerifierRunPrompt, type VerifierInput } from './verify.mts'
+import { parseReviewVerifier, type ReviewVerifierOutput } from './verify-output.mts'
 
 /**
  * Runs the verifier once in the checkout with read-only tools and the Skill tool. `model` is the
@@ -60,15 +56,21 @@ export async function runReviewVerifier(
       maxTurns: REVIEW_MAX_TURNS,
       schema: withExtraPillars(
         withFollowUps(
-          withAnswers(
-            withRaisedBy(
-              withSplitProposal(
-                withRegressionPrevent(withImpact(REVIEW_VERIFIER_SCHEMA, impact), input.regression),
-                input.split,
+          withLearnings(
+            withAnswers(
+              withRaisedBy(
+                withSplitProposal(
+                  withRegressionPrevent(
+                    withImpact(REVIEW_VERIFIER_SCHEMA, impact),
+                    input.regression,
+                  ),
+                  input.split,
+                ),
+                input.restate,
               ),
-              input.restate,
+              input.answerable,
             ),
-            input.answerable,
+            input.learnings,
           ),
           open,
         ),
@@ -114,7 +116,11 @@ export async function runReviewVerifier(
     ran: run.ran,
   }
   // A body finding the verifier said nothing about stays as it was posted.
-  const kept = keepUnanswered(output, input.bodyFindings, input.findings)
+  const kept = keepUnanswered(
+    keepBlockingAgainstLearnings(output, run.structured, input.findings, input.learnings),
+    input.bodyFindings,
+    input.findings,
+  )
   // The carried findings follow the pillars' own in the input.
   const pillarCount = Math.min(
     input.findings.length,

@@ -85,6 +85,8 @@ each retried once, unless every candidate hit a usage limit), runs the verifier,
   table for selection, pillars (failed attempts included), and verifier, and a "Models" table with the harness and model each step ran on and how long it waited on rate limits. `report.md` is rendered from
   `report.json`; `code-reviewer report --out DIR` renders it again, for a running document.
 - `skills.json`, `pillars/<pillar>.json`, `verifier.json`: the intermediate results.
+- `learnings.json`: the [learnings](configuration.md#learnings) read, when a service is configured:
+  how many were offered, the ids kept and why, its cost, and any failure.
 - `review-context.md`: the context the pillars read; absent when it was not built.
 - `rule-skills/<plugin>/<skill>/`: a copy of each selected rule skill's directory. Its `Full skill`
   path in `review-context.md` points here, so a step on a harness that cannot read the installed
@@ -492,7 +494,9 @@ so a restated blocking item gives Request Changes. With no items the prompt and 
 The verifier may return `flags`: concerns only a person can settle, each `{ kind, action, concern, where? }`.
 `kind` is one of `architecture`, `acceptance-criteria`, `feature-sense`, `wrong-intent`, `design`,
 `trade-off`, `broken-workflow`, `safeguard-weakened`, `irreversible`, `new-service` and
-`rule-workaround`; their definitions are in `skills/review/references/verifier.md`. `irreversible`
+`rule-workaround`; their definitions are in `skills/review/references/verifier.md`. The verifier is
+never offered `learning-dispute`: code raises it, with action `notify`, for a `blocking` finding the
+verifier dropped, lowered or marked pre-existing because of a [learning](configuration.md#learnings). `irreversible`
 follows the data and its environment, not the operation: a destructive change to production data, or
 to data whose environment is unclear, is flagged; clearly named test databases or fixtures, local-only
 data and staging or other non-production data are not. An unintentional

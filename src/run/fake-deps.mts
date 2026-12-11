@@ -144,6 +144,7 @@ export function fakeDeps(options: FakeOptions) {
     ),
     configs: vi.fn(() => configs),
     targetConfig: vi.fn(async () => ({ config: undefined, problems: [] })),
+    learnings: vi.fn(),
     createIo: vi.fn(() => io),
     createLabelIo: forLabels,
     createLoginLabelIo: forLabels,

@@ -43,6 +43,7 @@ function makeDeps(configs: RepoConfigs, references: string, own?: RepoConfig): R
   return {
     configs: () => configs,
     targetConfig: async () => ({ config: own, problems: own?.problems ?? [] }),
+    learnings: () => undefined,
     tracker: () => ({ dir: '/state', now: () => new Date('2026-11-24T00:00:00Z') }),
     pluginInfo: async () => ({ enabled: [], installs: [] }),
     guideReader: () => async () => '',

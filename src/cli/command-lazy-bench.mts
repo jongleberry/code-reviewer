@@ -2,6 +2,8 @@ type Bench = (args: string[]) => Promise<number>
 
 /** Benchmarks loaded on first use, so the common commands do not import them. */
 const LAZY_BENCHES: Record<string, () => Promise<Bench>> = {
+  'bench-learnings': async () =>
+    (await import('../review/benchmark/learnings-cli.mts')).runLearningsBenchCli,
   'bench-replies': async () =>
     (await import('../review/benchmark/replies-cli.mts')).runRepliesBenchCli,
   'bench-results': async () => (await import('../review/benchmark/results-cli.mts')).runResultsCli,

@@ -5,7 +5,7 @@ import type { Finding } from '../finding.mts'
 import type { StackFile } from '../stack-file.mts'
 import { buildReport, type ReportInput } from './report.mts'
 import { renderReport } from './report-render.mts'
-import type { ReviewVerifierOutput } from './verify.mts'
+import type { ReviewVerifierOutput } from './verify-output.mts'
 
 const member = (number: number, title: string) => ({
   number,

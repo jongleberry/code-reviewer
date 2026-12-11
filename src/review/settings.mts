@@ -1,4 +1,5 @@
 import type { RepoConfig, RepoConfigs } from './rules/config.mts'
+import type { LearningsConfig } from './rules/learnings-parse.mts'
 import { DEFAULT_RUN, type RunSettings } from './rules/run-parse.mts'
 import type { TargetConfig } from './rules/target-config.mts'
 import type { CheckRunSettings, LabelNames } from './rules/settings-parse.mts'
@@ -113,6 +114,14 @@ export function resolveAnswers(
 ): { enabled: boolean; from: MachineLayer } {
   const { value, from } = machineSetting(configs, scope, 'answers')
   return { enabled: value?.enabled ?? false, from }
+}
+
+/** The learnings service a review reads from: none unless a machine layer configures one. */
+export function resolveLearnings(
+  configs: RepoConfigs,
+  scope: string,
+): { value: LearningsConfig | undefined; from: MachineLayer } {
+  return machineSetting(configs, scope, 'learnings')
 }
 
 /** Whether `run` turns the requester's explicit check list into focus points: off unless a machine layer enables it. */
