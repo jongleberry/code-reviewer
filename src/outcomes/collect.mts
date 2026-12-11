@@ -11,7 +11,7 @@ import {
 import { classifyReview } from './classify.mts'
 import { findMisses } from './misses.mts'
 import { readPull } from './read-pull.mts'
-import type { MissRow, OutcomeRow, OutcomesIo, PullData, ReviewData } from './types.mts'
+import type { MissRow, OutcomeRow, OutcomesIo, ReviewData } from './types.mts'
 
 export const DEFAULT_SINCE_DAYS = 30
 /** Pull requests checked per run; the rest are reported as not checked. */
