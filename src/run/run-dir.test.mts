@@ -60,6 +60,10 @@ describe('run directories', () => {
     expect(reserveRunDir(base)).toBe(`${base}-4`)
   })
 
+  it('throws a failure other than a name already taken', () => {
+    expect(() => reserveRunDir(join(root, 'x'.repeat(300)))).toThrow(/ENAMETOOLONG/u)
+  })
+
   it('keeps the posted report of a run that a slower run of the same description raced', () => {
     const { deps } = fakeDeps({ stateDir: root })
     const base = runDirFor(deps, 'Acme/Widgets', 4, HEAD, 'abcdef0123456789')

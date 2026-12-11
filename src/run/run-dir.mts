@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { readRows } from '../tracker/store.mts'
 
 import type { ReviewDeps } from '../cli/deps.mts'
@@ -32,15 +32,20 @@ export function runDirFor(
  * Creates and returns the first of `base`, `base-2`, `base-3`... that does not exist yet. A
  * description can be restored on the same head, and two runs can review it at once, so a run never
  * reuses a directory: one that exists may hold a posted review's report and evidence, whatever the
- * tracker says yet and however its path was recorded. `mkdir` with `recursive` returns undefined
- * only when the directory already existed, and of two runs that race for one name, one creates it.
+ * tracker says yet and however its path was recorded. The parent is made first; a plain `mkdir` of
+ * the name then fails with `EEXIST` for every run but the one that created it.
  */
 export function reserveRunDir(base: string): string {
-  let dir = base
-  for (let attempt = 2; mkdirSync(dir, { recursive: true }) === undefined; attempt += 1) {
-    dir = `${base}-${attempt}`
+  mkdirSync(dirname(base), { recursive: true })
+  for (let attempt = 1; ; attempt += 1) {
+    const dir = attempt === 1 ? base : `${base}-${attempt}`
+    try {
+      mkdirSync(dir)
+      return dir
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    }
   }
-  return dir
 }
 
 /**
