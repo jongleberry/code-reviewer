@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
+import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
 const item = (id: string, kind: 'positive' | 'negative', pillar = 'guard') => ({
   id,
@@ -24,6 +25,7 @@ const ARGS = ['--cases', 'cases.json', '--out', 'out', '--prompts', 'prompts']
 function setup(cases: unknown[]) {
   const files = new Map([
     ['cases.json', JSON.stringify(cases)],
+    ['prompts/_run.md', SHIPPED_RUN_MD],
     ['prompts/guard.md', 'G'],
   ])
   const prepared: string[] = []

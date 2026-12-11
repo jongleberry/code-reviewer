@@ -27,6 +27,19 @@ Those rows count findings, not summary claims: each shows `passed: 0` because th
   `irreversible` hold for this delete, so the stated case is at the ceiling: it shows the policy does no harm, not that it
   lifts a hold. The stated case raised a `trade-off` flag with `notify` in 4 of 4 policy attempts and 2 of 3 control attempts.
 
+## 2026-12-11 (prompt text moved to a file, no model run): `pillars/_run.md`
+
+No benchmark or model call ran for this entry, and `results.json` was not written. For #437.
+
+- **What changed.** The context-file paragraph, the skill-load instruction and the `--excerpts` text
+  of a pillar run now come from `skills/review/references/pillars/_run.md`, not from code
+  (`pillar-prompt.mts`, `excerpts-prompt.mts`). `review` reads it beside `_contract.md`, `bench` from
+  `--prompts`, and `bench-focus` from `<prompts>/pillars`. So a control arm for a change to that text is
+  a copied prompts directory, and both arms can run at the same time. The #435 measurement above had to
+  swap source files to get its control.
+- **No prompt text changed.** `step-argv.json` pins every live step's prompt by hash and is unchanged,
+  so no rows are non-comparable.
+
 ## 2026-12-10 (prompt change, experiment run): loading rule skills without a Skill tool
 
 Main at `0780f0c` with the change below. Correctness pillar on the Codex harness (`gpt-6.1-terra`,

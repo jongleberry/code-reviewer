@@ -14,6 +14,7 @@ import { excerptWriter } from './excerpts.mts'
 import type { RawResult } from './judge-all.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { runPillar } from './runner.mts'
+import { parseRunText, RUN_TEXT_FILE } from '../run/run-text.mts'
 import type { Options } from './score-all.mts'
 import { NO_RULES } from './rules.mts'
 import type { Snapshot } from './snapshot.mts'
@@ -27,6 +28,9 @@ export async function runAll(
 ): Promise<void> {
   const rawPath = (pillar: Pillar, id: string) => join(options.out, 'raw', pillar, `${id}.json`)
   if (options.scoreOnly) return
+  // A prompts directory without its `_run.md` stops the run before any snapshot or model call.
+  const runTextPath = join(options.prompts, RUN_TEXT_FILE)
+  const runText = parseRunText(deps.readFile(runTextPath), runTextPath)
   const { labels: plugins, settings } = await benchPlugins(
     deps.exec,
     deps.cwd(),
@@ -114,6 +118,7 @@ export async function runAll(
       const run = {
         pillar,
         pillarPrompt,
+        runText,
         ...(contract === '' ? {} : { system: contract }),
         model,
         maxTurns,

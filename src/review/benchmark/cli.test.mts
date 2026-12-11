@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
 import { ExecError } from './exec.mts'
+import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
 const SHA_A = 'a'.repeat(40)
 const SHA_B = 'b'.repeat(40)
@@ -45,7 +46,7 @@ function harness(
   exec: (cwd: string | undefined) => Promise<string> = async () => HIT,
   plugins: () => string = () => PLUGINS,
 ): Harness {
-  const store = new Map(Object.entries(files))
+  const store = new Map(Object.entries({ 'prompts/_run.md': SHIPPED_RUN_MD, ...files }))
   const logs: string[] = []
   const execCalls: Harness['execCalls'] = []
   const prepared: string[] = []

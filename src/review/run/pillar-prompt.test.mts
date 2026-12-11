@@ -9,6 +9,7 @@ import {
   pillarSystem,
 } from './pillar-prompt.mts'
 import { reviewDateLine } from './review-date.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const RUN = { out: '/run/out', sinceSha: null, hasRules: true }
 const NOW = new Date('2026-11-27T07:46:00Z')
@@ -44,7 +45,7 @@ describe('runFileLines', () => {
 })
 
 describe('buildPillarRunPrompt', () => {
-  const input = { pillarText: ' PILLAR ', run: RUN }
+  const input = { text: SHIPPED_RUN_TEXT, pillarText: ' PILLAR ', run: RUN }
 
   it('orders the pillar, the run section, and ends with the skill instruction, with no contract', () => {
     const prompt = buildPillarRunPrompt({ ...input, skills: ['skills:a', 'skills:b'] })
@@ -77,13 +78,13 @@ describe('buildPillarRunPrompt', () => {
   })
 
   it('adds no skill instruction when nothing was selected', () => {
-    expect(skillInstruction([])).toEqual([])
+    expect(skillInstruction(SHIPPED_RUN_TEXT, [])).toEqual([])
     expect(buildPillarRunPrompt({ ...input, skills: [] })).not.toContain('Skill tool')
   })
 })
 
 describe('the stack block in a pillar prompt', () => {
-  const input = { pillarText: 'PILLAR', skills: [] }
+  const input = { text: SHIPPED_RUN_TEXT, pillarText: 'PILLAR', skills: [] }
   const STACK = {
     members: [
       { number: 1, title: 'Base', headRef: 'a', baseRef: 'main', headSha: 's' },

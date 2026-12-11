@@ -9,6 +9,7 @@ import { resolveModelPlan } from '../models.mts'
 import { runFocus } from './focus-run.mts'
 import { runPillarsAndFocus } from './review-focus.mts'
 import type { PillarsInput } from './pillars.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -38,6 +39,7 @@ function setup(overrides: Partial<PillarsInput> = {}) {
     mode: 'full',
     jobs: 1,
     contract: 'CONTRACT',
+    runText: SHIPPED_RUN_TEXT,
     readPillar: (pillar: Pillar) => `PILLAR ${pillar}`,
     skills: [],
     exec: vi.fn(),

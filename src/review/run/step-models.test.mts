@@ -10,6 +10,7 @@ import { fallbackModels, limitedExec, modelsOf, noModels, rateLimit } from './fa
 import { runPillars } from './pillars.mts'
 import { selectSkills } from './select-skills.mts'
 import { runReviewVerifier } from './verify-run.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -96,6 +97,7 @@ describe('pillars', () => {
         mode: 'full' as const,
         jobs: 1,
         contract: 'C',
+        runText: SHIPPED_RUN_TEXT,
         readPillar: (pillar: string) => `PILLAR ${pillar}`,
         skills: [],
         models: fallbackModels(step),
@@ -270,6 +272,7 @@ describe('a step with no model to ask', () => {
       mode: 'full',
       jobs: 1,
       contract: 'C',
+      runText: SHIPPED_RUN_TEXT,
       readPillar: () => 'P',
       skills: [],
       models: noModels('pillars'),

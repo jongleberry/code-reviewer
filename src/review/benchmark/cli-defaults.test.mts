@@ -11,6 +11,7 @@ vi.mock('./snapshot.mts', async (importOriginal) => ({
 
 import { runReviewBenchCli } from './cli.mts'
 import { defaultExec, prepareSnapshot } from './snapshot.mts'
+import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -57,6 +58,7 @@ describe('runReviewBenchCli default dependencies', () => {
     ).rejects.toThrow()
     mkdirSync(prompts)
     writeFileSync(join(prompts, 'rules.md'), 'Rules prompt')
+    writeFileSync(join(prompts, '_run.md'), SHIPPED_RUN_MD)
 
     await expect(
       runReviewBenchCli([

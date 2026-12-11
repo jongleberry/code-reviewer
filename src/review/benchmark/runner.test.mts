@@ -6,6 +6,7 @@ import { pillarCapabilities } from '../run/pillar-capabilities.mts'
 import { PILLAR_OUTPUT_SCHEMA } from '../run/pillar-schema.mts'
 import type { EvalCase } from './cases.mts'
 import { buildPillarPrompt, runPillar } from './runner.mts'
+import { SHIPPED_RUN_TEXT } from '../run/shipped-run-text.mts'
 
 const PILLAR_TOOLS = 'Read,Grep,Glob,Agent,Skill'
 const PILLAR_TOOLS_NO_SKILLS = 'Read,Grep,Glob,Agent'
@@ -84,7 +85,13 @@ describe('runPillar', () => {
     const findings = await runPillar(
       item,
       '/snap',
-      { pillar: 'design', pillarPrompt: 'Prompt', model: 'opus', maxTurns: 5 },
+      {
+        pillar: 'design',
+        pillarPrompt: 'Prompt',
+        runText: SHIPPED_RUN_TEXT,
+        model: 'opus',
+        maxTurns: 5,
+      },
       exec,
     )
     expect(findings).toEqual({
@@ -121,7 +128,14 @@ describe('runPillar', () => {
     await runPillar(
       item,
       '/snap',
-      { pillar: 'design', pillarPrompt: 'Prompt', model: 'opus', maxTurns: 5, skills: false },
+      {
+        pillar: 'design',
+        pillarPrompt: 'Prompt',
+        runText: SHIPPED_RUN_TEXT,
+        model: 'opus',
+        maxTurns: 5,
+        skills: false,
+      },
       exec,
     )
     const [, args] = exec.mock.calls[0] as unknown as [string, string[]]
@@ -138,6 +152,7 @@ describe('runPillar', () => {
         {
           pillar: 'rules',
           pillarPrompt: 'P',
+          runText: SHIPPED_RUN_TEXT,
           model: 'opus',
           maxTurns: 5,
           selected: ['s:a'],
@@ -171,7 +186,14 @@ describe('runPillar', () => {
     await runPillar(
       item,
       '/snap',
-      { pillar: 'design', pillarPrompt: 'Prompt', model: 'opus', maxTurns: 5, settings },
+      {
+        pillar: 'design',
+        pillarPrompt: 'Prompt',
+        runText: SHIPPED_RUN_TEXT,
+        model: 'opus',
+        maxTurns: 5,
+        settings,
+      },
       exec,
     )
     const [, args] = exec.mock.calls[0] as unknown as [string, string[]]
@@ -184,7 +206,13 @@ describe('runPillar', () => {
     await runPillar(
       item,
       '/snap',
-      { pillar: 'history', pillarPrompt: 'Prompt', model: 'opus', maxTurns: 5 },
+      {
+        pillar: 'history',
+        pillarPrompt: 'Prompt',
+        runText: SHIPPED_RUN_TEXT,
+        model: 'opus',
+        maxTurns: 5,
+      },
       exec,
     )
     const [, args] = exec.mock.calls[0] as unknown as [string, string[]]

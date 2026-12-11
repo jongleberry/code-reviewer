@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
+import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
 const expected = (pillar: string) => [
   { pillar, severity: 'high', path: 'a.ts', lines: null, claim: 'c' },
@@ -24,6 +25,7 @@ const FORCED = 'call the Skill tool once for each of these skills'
 function harness() {
   const files = new Map([
     ['cases.json', JSON.stringify(CASES)],
+    ['prompts/_run.md', SHIPPED_RUN_MD],
     ['prompts/rules.md', 'RULES'],
     ['prompts/security.md', 'SECURITY'],
     ['/snap/p1/.review/pr.md', '# T'],
