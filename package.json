@@ -30,7 +30,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "code-reviewer": "link:.",
     "esbuild": "^0.28.2",
-    "eslint-plugin-no-mistakes": "^0.109.129",
+    "eslint-plugin-no-mistakes": "^0.109.130",
     "hook-harness": "^0.7.1",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
