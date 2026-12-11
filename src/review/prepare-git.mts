@@ -60,3 +60,22 @@ export async function commitSubjects(
     return undefined
   }
 }
+
+/** The messages of up to 100 non-merge commits in `baseSha..headSha`, newest first. */
+export async function commitMessagesIn(
+  git: RunTextCommand,
+  tree: string,
+  baseSha: string,
+  headSha: string,
+): Promise<string[]> {
+  const out = await git([
+    '-C',
+    tree,
+    'log',
+    '--no-merges',
+    '--max-count=100',
+    '--format=%B%x00',
+    `${baseSha}..${headSha}`,
+  ])
+  return out.split('\0').filter((message) => message.trim() !== '')
+}

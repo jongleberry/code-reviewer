@@ -64,7 +64,7 @@ export async function prepareSince(
       problems: [],
     }
   }
-  const since = await io.compare(context.reviewedSha, headSha, values.generatedPaths)
+  const since = await io.compare(context.reviewedSha, headSha, values.generatedPaths, options.tree)
   if (since.status !== 'ahead') {
     const own = await prepareOwnChange(io, write, {
       since,

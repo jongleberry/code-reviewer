@@ -14,10 +14,11 @@ import { inspectPush, type PushShas } from './push-inspect.mts'
 import { ownChange, type OwnChangeResult, type OwnChangeShas } from './own-change.mts'
 import type { PushInspection } from './push-types.mts'
 import { fetchPullCommits, type PullCommits } from './pull-commits.mts'
-import { commitSubjects, docGrep, fileAt, mergeBaseIn } from './prepare-git.mts'
+import { commitMessagesIn, commitSubjects, docGrep, fileAt, mergeBaseIn } from './prepare-git.mts'
 import type { PullTarget } from './target.mts'
 import type { ChangedFile } from './triggers.mts'
 import { changedFile, compareRange } from './changed-file.mts'
+import { localOrApiCompare } from './local-compare.mts'
 import type { SinceDiff } from './since-diff.mts'
 import { fetchDefaultBranch, fetchOpenPulls } from './stack-gh.mts'
 import type { StackMember } from './stack.mts'
@@ -37,7 +38,13 @@ export type PrepareIo = {
   /** The base branch's tip when it descends from the stale `baseRefOid`; else undefined. */
   base(tree?: string): Promise<string | undefined>
   conversation(): Promise<PrConversation>
-  compare(base: string, head: string, generatedPaths?: readonly string[]): Promise<SinceDiff>
+  /** What changed from `base` to `head`, from the clone at `tree` when it has both commits, else GitHub's compare API. */
+  compare(
+    base: string,
+    head: string,
+    generatedPaths?: readonly string[],
+    tree?: string,
+  ): Promise<SinceDiff>
   /** The patch from `base` to `head`: local git in `tree`, else the API; rejects when neither can (GitHub refuses a large diff). */
   compareDiff(base: string, head: string, tree?: string): Promise<string>
   /** The open pull requests and the default branch, for stack detection. */
@@ -113,8 +120,13 @@ export function createGhPrepareIo(
     },
     conversation: async () =>
       fetchConversation(target, run, { trusted: await io.trustedAuthors() }),
-    compare: (base, head, generatedPaths) =>
-      compareRange(run, compareUrl(base, head), generatedPaths),
+    compare: (base, head, generatedPaths, tree) =>
+      localOrApiCompare(
+        tree === undefined ? undefined : { git, tree, problems },
+        { base, head },
+        () => compareRange(run, compareUrl(base, head), generatedPaths),
+        generatedPaths,
+      ),
     async stackInput() {
       const [pulls, defaultBranch] = await Promise.all([
         fetchOpenPulls(run, target.repo),
@@ -143,18 +155,7 @@ export function createGhPrepareIo(
     carried: (tree, args) => inspectCarried(git, tree, args),
     linked: (refs) => lookupLinked(run, target.repo, refs),
     pullCommits: () => fetchPullCommits(run, target.repo, target.pr),
-    async commitMessages(tree, baseSha, headSha) {
-      const out = await git([
-        '-C',
-        tree,
-        'log',
-        '--no-merges',
-        '--max-count=100',
-        '--format=%B%x00',
-        `${baseSha}..${headSha}`,
-      ])
-      return out.split('\0').filter((message) => message.trim() !== '')
-    },
+    commitMessages: (tree, baseSha, headSha) => commitMessagesIn(git, tree, baseSha, headSha),
     async mergedPull(ref) {
       const [owner] = target.repo.split('/') as [string]
       const out = await run([
