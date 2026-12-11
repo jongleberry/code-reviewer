@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { buildPillarRunPrompt } from './pillar-prompt.mts'
 import { reviewDateLine } from './review-date.mts'
 import { buildVerifierRunPrompt } from './verify.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 // 07:46 UTC on the 27th is still the 26th in Pacific time.
 const MORNING_UTC = new Date('2026-11-27T07:46:00Z')
@@ -25,6 +26,7 @@ describe('reviewDateLine', () => {
 
   it('goes into the pillar and verifier prompts from the injected clock', () => {
     const pillar = buildPillarRunPrompt({
+      text: SHIPPED_RUN_TEXT,
       pillarText: 'P',
       run: RUN,
       skills: [],
@@ -40,7 +42,12 @@ describe('reviewDateLine', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-27T23:59:59Z'))
     try {
-      const pillar = buildPillarRunPrompt({ pillarText: 'P', run: RUN, skills: [] })
+      const pillar = buildPillarRunPrompt({
+        text: SHIPPED_RUN_TEXT,
+        pillarText: 'P',
+        run: RUN,
+        skills: [],
+      })
       expect(pillar).toContain('Review date (UTC): 2026-11-27.')
       expect(buildVerifierRunPrompt(VERIFIER)).toContain('Review date (UTC): 2026-11-27.')
     } finally {

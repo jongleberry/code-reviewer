@@ -17,6 +17,7 @@ import { readIssues } from '../issues.mts'
 import { readDocs } from '../related-docs-file.mts'
 import { readPushFile } from '../push-file.mts'
 import { readStackFile } from '../stack-file.mts'
+import { readRunText, type RunText } from './run-text.mts'
 import {
   pluginSettings,
   unloadableMessage,
@@ -136,12 +137,14 @@ export async function loadRulePlugins(
 /** The pillar contract and pillar files as the headless runs read them, for the configured rule plugins, and the pillars' start stagger. */
 export function pillarTexts(steps: ReviewSteps): {
   contract: string
+  runText: RunText
   readPillar: (pillar: Pillar) => string
   staggerMs: number | undefined
 } {
   const dir = join(steps.references, 'pillars')
   return {
     contract: renderRulePlugins(read(join(dir, '_contract.md')), steps.rulePlugins, true),
+    runText: readRunText(dir),
     readPillar: (pillar) => renderRulePlugins(read(join(dir, `${pillar}.md`)), steps.rulePlugins),
     staggerMs: steps.staggerMs,
   }

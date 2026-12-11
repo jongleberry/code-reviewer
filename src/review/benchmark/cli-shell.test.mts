@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
+import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
 const CASES = [
   {
@@ -21,6 +22,7 @@ const PILLAR = [...ARGS, '--pillar', 'correctness']
 function setup() {
   const files = new Map([
     ['cases.json', JSON.stringify(CASES)],
+    ['prompts/_run.md', SHIPPED_RUN_MD],
     ['prompts/correctness.md', 'C'],
     ['/snap/p1/.review/pr.md', '# T'],
   ])

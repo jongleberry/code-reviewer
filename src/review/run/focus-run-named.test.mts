@@ -8,6 +8,7 @@ import type { FocusPoint } from '../focus.mts'
 import { buildFocusPrompt } from './focus-prompt.mts'
 import { runFocus } from './focus-run.mts'
 import { runPillarsAndFocus } from './review-focus.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -57,6 +58,7 @@ function setup(points: FocusPoint[], exec: Exec, extra: { pr?: number } = {}) {
     headSha: HEAD,
     mode: 'full' as const,
     contract: 'CONTRACT',
+    runText: SHIPPED_RUN_TEXT,
     exec,
     ...extra,
   }
@@ -116,7 +118,7 @@ describe('runFocus with no point that names another pull request', () => {
     const { input, run } = setup(points, exec, pr === undefined ? {} : { pr })
     await runFocus(input)
     const expected = buildFocusPrompt(
-      { run, contextFile: undefined, skills: [] },
+      { text: SHIPPED_RUN_TEXT, run, contextFile: undefined, skills: [] },
       points,
       undefined,
     )

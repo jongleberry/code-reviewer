@@ -13,6 +13,7 @@ import { runEvidenceModel } from './evidence-run.mts'
 import { runPillars } from './pillars.mts'
 import { selectSkills } from './select-skills.mts'
 import { runReviewVerifier } from './verify-run.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const references = fileURLToPath(new URL('./fixtures/references', import.meta.url))
 const STAGED = fileURLToPath(new URL('../benchmark/fixtures/staged', import.meta.url))
@@ -95,6 +96,7 @@ it('runs every step with the exact claude call', async () => {
     tree: '/tree',
     run: { out, sinceSha: null, hasRules: true },
     contract: 'CONTRACT',
+    runText: SHIPPED_RUN_TEXT,
     readPillar: (p: string) => `PILLAR ${p}`,
     skills: ['skills:documentation'],
     jobs: 1,
@@ -310,7 +312,14 @@ it('runs every step with the exact claude call', async () => {
         runPillar(
           item,
           d,
-          { pillar: 'design', pillarPrompt: 'Prompt', model: 'opus', maxTurns: 5, ...extra },
+          {
+            pillar: 'design',
+            pillarPrompt: 'Prompt',
+            runText: SHIPPED_RUN_TEXT,
+            model: 'opus',
+            maxTurns: 5,
+            ...extra,
+          },
           exec,
         ),
       )

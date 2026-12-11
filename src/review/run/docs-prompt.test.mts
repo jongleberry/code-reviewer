@@ -8,6 +8,7 @@ import { docsLines } from './docs-prompt.mts'
 import { buildPillarRunPrompt } from './pillar-prompt.mts'
 import { runDir } from './review-support.mts'
 import { buildVerifierRunPrompt } from './verify.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const SECTION = '## Documentation that mentions what changed\n\n- `docs/a.md:3`: text\n'
 
@@ -60,7 +61,7 @@ describe('the documentation section in the prompts', () => {
     expect(verifier.indexOf(SECTION.trim())).toBeGreaterThan(0)
     expect(verifier.indexOf(SECTION.trim())).toBeLessThan(verifier.indexOf('## Pillar findings'))
     expect(verifier.replace(`\n\n${SECTION.trim()}`, '')).toBe(without)
-    const pillar = { contract: 'C', pillarText: 'P', skills: [] }
+    const pillar = { text: SHIPPED_RUN_TEXT, contract: 'C', pillarText: 'P', skills: [] }
     expect(buildPillarRunPrompt({ ...pillar, run })).toBe(
       buildPillarRunPrompt({ ...pillar, run: base }),
     )

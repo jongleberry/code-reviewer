@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
+import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
 const expected = [
   { pillar: 'correctness', severity: 'high', path: 'a.ts', lines: null, claim: 'c' },
@@ -22,6 +23,7 @@ const PILLAR = [...ARGS, '--pillar', 'correctness']
 function setup(failOn?: string) {
   const files = new Map([
     ['cases.json', JSON.stringify(CASES)],
+    ['prompts/_run.md', SHIPPED_RUN_MD],
     ['prompts/correctness.md', 'C'],
     ['/snap/p1/.review/pr.md', '# T'],
     ['/snap/p2/.review/pr.md', '# T'],
@@ -107,6 +109,17 @@ describe('runReviewBenchCli --only-path', () => {
       'case p2 changes none',
     )
     expect(h.prepared.map(([id]) => id)).toEqual(['p1'])
+    expect(h.staged).toEqual([])
+    expect(h.models).toEqual([])
+  })
+
+  it('stops before any snapshot or model call when the prompts directory has no usable _run.md', async () => {
+    const h = setup()
+    h.files.set('prompts/_run.md', '# no entries\n')
+    await expect(runReviewBenchCli(PILLAR, h.deps)).rejects.toThrow(
+      'prompts/_run.md: missing entry "skill-instruction"',
+    )
+    expect(h.prepared).toEqual([])
     expect(h.staged).toEqual([])
     expect(h.models).toEqual([])
   })

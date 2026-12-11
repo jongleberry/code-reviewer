@@ -16,6 +16,7 @@ import { benchPlugins } from './plugin-settings.mts'
 import { stageCaseRules } from './rules.mts'
 import { readRecord, RECORDED_MODEL } from './results-write.mts'
 import { recordFocusRun } from './results-focus.mts'
+import { parseRunText, RUN_TEXT_FILE } from '../run/run-text.mts'
 
 export type FocusBenchDeps = BenchDeps & {
   prepareFocus: typeof prepareFocusCase
@@ -66,6 +67,8 @@ async function runAll(
     deps.log(line),
   )
   const contract = deps.readFile(join(options.prompts, 'pillars', '_contract.md'))
+  const runTextPath = join(options.prompts, 'pillars', RUN_TEXT_FILE)
+  const runText = parseRunText(deps.readFile(runTextPath), runTextPath)
   const models = modelsFor(options.model)
   // The step runs on Sonnet unless `--model` names another; the saved result records which.
   const identity = {
@@ -96,6 +99,7 @@ async function runAll(
         ...(item.focusRefs === undefined ? {} : { refs: item.focusRefs }),
         mode: options.mode,
         contract,
+        runText,
         ...(settings === undefined ? {} : { settings }),
         ...(models === undefined ? {} : { models }),
         exec: deps.exec,

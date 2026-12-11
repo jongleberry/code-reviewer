@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { COVERAGE_MAX_TURNS } from '../coverage.mts'
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
+import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
 const DIFF = [
   'diff --git a/src/a.mts b/src/a.mts',
@@ -47,6 +48,7 @@ const after = (args: string[], flag: string) => args[args.indexOf(flag) + 1] ?? 
 function setup(cases: unknown[], diff = DIFF) {
   const files = new Map([
     ['cases.json', JSON.stringify(cases)],
+    ['prompts/_run.md', SHIPPED_RUN_MD],
     ['prompts/coverage.md', 'COVERAGE PROMPT'],
     ['prompts/correctness.md', 'CORRECTNESS PROMPT'],
   ])

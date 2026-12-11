@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { EvalCase } from './cases.mts'
 import { runPillar } from './runner.mts'
+import { SHIPPED_RUN_TEXT } from '../run/shipped-run-text.mts'
 
 const item: EvalCase = {
   id: 'c1',
@@ -25,7 +26,13 @@ const codexExec = () =>
     )
     return JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 3, output_tokens: 2 } })
   })
-const run = { pillar: 'design', pillarPrompt: 'P', model: 'gpt-x', maxTurns: 5 } as const
+const run = {
+  pillar: 'design',
+  pillarPrompt: 'P',
+  runText: SHIPPED_RUN_TEXT,
+  model: 'gpt-x',
+  maxTurns: 5,
+} as const
 
 describe('runPillar on another harness', () => {
   it('runs the pillar on that harness with its model and reports no cost', async () => {

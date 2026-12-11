@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
+import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
 const CASES = [
   {
@@ -21,6 +22,7 @@ const BASE = ['--cases', 'cases.json', '--out', 'out', '--prompts', 'prompts']
 function harness() {
   const files = new Map([
     ['cases.json', JSON.stringify(CASES)],
+    ['prompts/_run.md', SHIPPED_RUN_MD],
     ['prompts/rules.md', 'R'],
     ['prompts/security.md', 'S'],
     ['/snap/p1/.review/pr.md', '# T'],

@@ -18,6 +18,7 @@ import { RUN_TIMEOUT_MS, type PillarResult } from './types.mts'
 export async function runGuard(input: PillarsInput): Promise<PillarResult> {
   const request: StepRequest = {
     prompt: buildPillarRunPrompt({
+      text: input.runText,
       run: input.run,
       contextFile: input.contextFile,
       skills: [],

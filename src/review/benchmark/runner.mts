@@ -8,6 +8,7 @@ import { pillarCapabilities } from '../run/pillar-capabilities.mts'
 import { parsePillarOutput, type PillarOutput } from '../run/pillar-output.mts'
 import { excerptsLines } from '../run/excerpts-prompt.mts'
 import { contextLines, forcedSkills, skillInstruction } from '../run/pillar-prompt.mts'
+import type { RunText } from '../run/run-text.mts'
 import type { ExcerptsMode } from '../context/types.mts'
 import { EXCERPTS_FILE } from './excerpts.mts'
 import { reviewDateLine } from '../run/review-date.mts'
@@ -55,6 +56,8 @@ export function buildPillarPrompt(
 export type PillarRun = {
   pillar: Pillar
   pillarPrompt: string
+  /** The fixed prompt sentences, from `_run.md` in the `--prompts` directory. */
+  runText: RunText
   /** The pillar contract, sent as the system prompt as a review sends it; absent without one. */
   system?: string
   model: string
@@ -88,9 +91,12 @@ export async function runPillar(
 ): Promise<PillarOutput> {
   const prompt = [
     buildPillarPrompt(run.pillarPrompt, item, hasContextNotes(dir), hasRulesIndex(dir)),
-    ...(run.excerpts === undefined ? [] : contextLines(EXCERPTS_FILE, run.excerpts)),
-    ...skillInstruction(forcedSkills(run.pillar, run.selected ?? [], run.selectAllPillars)),
-    ...excerptsLines(run.excerpts, EXCERPTS_FILE),
+    ...(run.excerpts === undefined ? [] : contextLines(run.runText, EXCERPTS_FILE, run.excerpts)),
+    ...skillInstruction(
+      run.runText,
+      forcedSkills(run.pillar, run.selected ?? [], run.selectAllPillars),
+    ),
+    ...excerptsLines(run.runText, run.excerpts, EXCERPTS_FILE),
   ].join('\n\n')
   const result = await runFixedModel(
     {

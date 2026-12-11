@@ -4,6 +4,7 @@ import type { PushFile } from '../push-file.mts'
 import { mergeLines } from './merge-prompt.mts'
 import { buildPillarRunPrompt } from './pillar-prompt.mts'
 import { buildVerifierRunPrompt } from './verify.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const PUSH: PushFile = {
   kind: 'base-merges-only',
@@ -79,7 +80,12 @@ describe('mergeLines', () => {
 })
 
 describe('the merge block in the pillar and verifier prompts', () => {
-  const pillarInput = { contract: 'CONTRACT', pillarText: 'PILLAR', skills: [] }
+  const pillarInput = {
+    text: SHIPPED_RUN_TEXT,
+    contract: 'CONTRACT',
+    pillarText: 'PILLAR',
+    skills: [],
+  }
   const run = { out: '/run', sinceSha: null, hasRules: true }
   const verifierInput = {
     verifierPrompt: 'VERIFIER',

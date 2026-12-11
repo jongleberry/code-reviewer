@@ -8,6 +8,7 @@ import type { FocusRun } from '../run/focus-run.mts'
 import { checkFile, installOf } from '../run/plugin-install-fake-io.mts'
 import { runReviewFocusBenchCli, type FocusBenchDeps } from './focus-cli.mts'
 import { parseResults } from './results-record.mts'
+import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
 const SHA_A = 'a'.repeat(40)
 const SHA_B = 'b'.repeat(40)
@@ -71,6 +72,7 @@ function harness(
 ) {
   const store = new Map<string, string>([
     ['/prompts/pillars/_contract.md', '# Contract'],
+    ['/prompts/pillars/_run.md', SHIPPED_RUN_MD],
     [
       'cases.json',
       JSON.stringify([caseJson('f1', [POINT]), caseJson('f2', [HOSTILE]), caseJson('plain')]),
@@ -306,6 +308,7 @@ describe('runReviewFocusBenchCli', () => {
         calls: [],
       }))
       h.store.set(join(dir, 'pillars', '_contract.md'), '# Contract')
+      h.store.set(join(dir, 'pillars', '_run.md'), SHIPPED_RUN_MD)
       h.store.set(
         'target-cases.json',
         JSON.stringify([

@@ -12,6 +12,7 @@ import { attemptPillar } from './pillar-attempts.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput } from './pillar-output.mts'
 import { buildPillarRunPrompt, pillarSystem, type RunDir } from './pillar-prompt.mts'
+import type { RunText } from './run-text.mts'
 import { PILLAR_OUTPUT_SCHEMA } from './pillar-schema.mts'
 import { coverageFilesBlock } from './coverage-prompt.mts'
 import {
@@ -50,6 +51,8 @@ export type CoverageInput = {
   /** What the planned pillars returned. */
   results: readonly PillarResult[]
   contract: string
+  /** The fixed sentences of the prompt, from the pillars directory's `_run.md`. */
+  runText: RunText
   /** The text of `coverage.md`; read only when a subagent runs. */
   readPrompt(): string
   contextFile: string | undefined
@@ -103,6 +106,7 @@ export function coveragePillarText(prompt: string, files: readonly ReviewedFile[
 function request(input: CoverageInput, files: readonly ReviewedFile[]): StepRequest {
   return {
     prompt: buildPillarRunPrompt({
+      text: input.runText,
       run: input.run,
       contextFile: input.contextFile,
       skills: [],

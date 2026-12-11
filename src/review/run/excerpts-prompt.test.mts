@@ -2,19 +2,27 @@ import { describe, expect, it } from 'vitest'
 
 import { excerptsLines } from './excerpts-prompt.mts'
 import { buildPillarRunPrompt, contextLines } from './pillar-prompt.mts'
+import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
 const RUN = { out: '/run/out', sinceSha: null, hasRules: true }
 const FILE = '/run/out/review-context.md'
-const input = { contract: 'C', pillarText: 'P', run: RUN, skills: ['skills:a'], contextFile: FILE }
+const input = {
+  text: SHIPPED_RUN_TEXT,
+  contract: 'C',
+  pillarText: 'P',
+  run: RUN,
+  skills: ['skills:a'],
+  contextFile: FILE,
+}
 
 describe('excerptsLines', () => {
   it('adds nothing unless the mode is replace', () => {
-    expect(excerptsLines(undefined, FILE)).toEqual([])
-    expect(excerptsLines('alongside', FILE)).toEqual([])
+    expect(excerptsLines(SHIPPED_RUN_TEXT, undefined, FILE)).toEqual([])
+    expect(excerptsLines(SHIPPED_RUN_TEXT, 'alongside', FILE)).toEqual([])
   })
 
   it('tells the pillar not to load a skill quoted in full, overriding the earlier load lines', () => {
-    const text = excerptsLines('replace', FILE).join('\n')
+    const text = excerptsLines(SHIPPED_RUN_TEXT, 'replace', FILE).join('\n')
     expect(text).toContain(FILE)
     expect(text).toContain('already in front of you: do not load it')
     expect(text).toContain('overrides every earlier instruction to load')
@@ -37,12 +45,14 @@ describe('the replace arm in a real review prompt', () => {
     expect(prompt.indexOf('Before reading any file')).toBeLessThan(
       prompt.indexOf('## Quoted rules replace loading'),
     )
-    expect(prompt.endsWith(excerptsLines('replace', FILE).at(-1) as string)).toBe(true)
+    expect(prompt.endsWith(excerptsLines(SHIPPED_RUN_TEXT, 'replace', FILE).at(-1) as string)).toBe(
+      true,
+    )
   })
 
   it('adds no block without a context file', () => {
     const { contextFile: _file, ...bare } = input
     expect(buildPillarRunPrompt({ ...bare, excerpts: 'replace' })).toBe(buildPillarRunPrompt(bare))
-    expect(contextLines(undefined, 'replace')).toEqual([])
+    expect(contextLines(SHIPPED_RUN_TEXT, undefined, 'replace')).toEqual([])
   })
 })
