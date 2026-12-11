@@ -96,6 +96,9 @@ each retried once, unless every candidate hit a usage limit), runs the verifier,
   `report.json`; `code-reviewer report --out DIR` renders it again, for a running document.
 - `skills.json`, `pillars/<pillar>.json`, `verifier.json`: the intermediate results.
 - `review-context.md`: the context the pillars read; absent when it was not built.
+- `rule-skills/<plugin>/<skill>/`: a copy of each selected rule skill's directory. Its `Full skill`
+  path in `review-context.md` points here, so a step on a harness that cannot read the installed
+  plugin (OpenCode, Grok) and has no Skill tool can still read the skill.
 
 The run prints one JSON line with the mode, verdict, finding counts, total cost, and file paths.
 Labels stay at processing. A `skip` plan closes the pull request through `skip` (a short skip

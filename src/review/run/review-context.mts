@@ -12,6 +12,7 @@ import { renderContext } from '../context/render.mts'
 import { heldEvidence, type HeldEvidence } from './evidence-reuse.mts'
 import { CONTEXT_DEADLINE_MS, type SkillChoice } from './types.mts'
 import { listRuleSkillFiles } from './select-skills.mts'
+import { stageRuleSkills } from './stage-skills.mts'
 
 /** The file in the run directory. `context.md` is taken: `prepare` writes the description there. */
 export const CONTEXT_FILE = 'review-context.md'
@@ -97,8 +98,11 @@ export async function buildReviewContext(
     steps.exec(command, args, { ...opts, signal: controller.signal })
   try {
     const unreadable: string[] = []
-    const skills = listRuleSkillFiles(installs, steps.rulePlugins, unreadable).filter((skill) =>
-      skillChoice.selected.includes(skill.name),
+    const skills = stageRuleSkills(
+      listRuleSkillFiles(installs, steps.rulePlugins, unreadable).filter((skill) =>
+        skillChoice.selected.includes(skill.name),
+      ),
+      options.out,
     )
     // Only a follow-up reads this machine's earlier review, and only when the state directory is known.
     const followUp = typeof prepared.plan?.sinceSha === 'string' && steps.stateDir !== undefined

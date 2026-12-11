@@ -17,6 +17,10 @@ is recorded in `results.json`.
   prompt now say: without a Skill tool, read the skill's `SKILL.md` at the `Full skill` path that the
   context file's Rule excerpts give. Claude prompts change too, and `step-argv.json` was updated for
   the two pillar prompts that carry a context file. The rules pillar's forced-load line changes as well.
+  In `review`, the `Full skill` path now points at a copy of the skill's directory in the run
+  directory (`rule-skills/`), because OpenCode and Grok may read the run directory but not the
+  installed plugin. `bench --excerpts` still writes the installed path; the runs below used it, with
+  `--reads-outside-checkout`.
 - **Scores (found the claim):**
 
   | Case                        | Main's prompt                                  | The change                             |
