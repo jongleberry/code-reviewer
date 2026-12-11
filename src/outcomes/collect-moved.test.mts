@@ -92,7 +92,7 @@ describe('a repository GitHub moved', () => {
     expect(gh.calls.some((args) => args[1]?.includes('/compare/'))).toBe(false)
   })
 
-  it('searches a pull request reviewed before and after the move for misses once', async () => {
+  it('searches a pull request reviewed before and after the move for misses once, under one key whatever the case', async () => {
     const threads = [
       thread({ id: 9, author: 'coderabbitai[bot]', outdated: true, path: 'src/b.ts' }),
     ]
@@ -102,7 +102,7 @@ describe('a repository GitHub moved', () => {
         run: (owner, name) =>
           owner === 'acme'
             ? async () => {
-                throw new RepositoryMovedError('acme', name, 'acme-labs/widgets', NOT_FOUND)
+                throw new RepositoryMovedError('acme', name, 'Acme-Labs/Widgets', NOT_FOUND)
               }
             : gh.run,
       },
@@ -114,6 +114,41 @@ describe('a repository GitHub moved', () => {
     )
     const found = await collectOutcomes({ ...OPTIONS, repos: [] }, tracker, fake)
     expect(found.misses.map((miss) => miss.key)).toEqual(['acme-labs/widgets#7/thread/9'])
+  })
+
+  it('looks for an old-name clone even after a lookup under the new name found none', async () => {
+    const gh = fakeGh({
+      7: { reviews: [review(100)], threads: [thread({ id: 1, resolved: true })] },
+      8: {
+        reviews: [review(101)],
+        threads: [thread({ id: 2, resolved: true, review: 101, path: 'src/b.ts' })],
+      },
+    })
+    const looked: string[] = []
+    const fake = io(
+      {
+        run: (owner, name) =>
+          owner === 'acme'
+            ? async () => {
+                throw new RepositoryMovedError('acme', name, 'acme-labs/widgets', NOT_FOUND)
+              }
+            : gh.run,
+        findClone: async (repo) => (looked.push(repo), undefined),
+      },
+      gh,
+    )
+    // The pull request recorded under the new name is newer, so it is read first.
+    const tracker = seeded(
+      posted(),
+      posted({
+        repo: 'acme-labs/widgets',
+        pr: 8,
+        reviewId: 101,
+        postedAt: '2026-06-09T13:00:00.000Z',
+      }),
+    )
+    await collectOutcomes({ ...OPTIONS, repos: [] }, tracker, fake)
+    expect(looked).toEqual(['acme-labs/widgets', 'acme-labs/widgets', 'acme/widgets'])
   })
 
   it('still fails a pull request when the App is not installed and the name did not move', async () => {

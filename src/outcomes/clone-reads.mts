@@ -62,7 +62,10 @@ export const patchOnce = (
 
 /** Records that GitHub moved `from` to `to`, so a clone of `to` may be found under either name. */
 export function noteMove(io: OutcomesIo, from: string, to: string): void {
-  memoOf(io).movedFrom.set(to.toLowerCase(), from)
+  const memo = memoOf(io)
+  memo.movedFrom.set(to.toLowerCase(), from)
+  // A lookup under the new name before the move was known did not try the old one.
+  memo.clones.delete(to.toLowerCase())
 }
 
 const cloneOf = (io: OutcomesIo, repo: string) =>
