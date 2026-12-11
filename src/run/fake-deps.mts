@@ -29,7 +29,6 @@ export type FakeOptions = {
   ownerConfig?: unknown
   authMode?: 'app' | 'gh'
   loginError?: string
-  files?: Array<{ path: string; lines: number }>
   postFails?: boolean
   /** The post succeeds but the review list never shows it. */
   unconfirmed?: boolean
@@ -152,7 +151,6 @@ export function fakeDeps(options: FakeOptions) {
     createPrepareIo: vi.fn(
       () =>
         ({
-          files: async () => options.files ?? [],
           conversation: async () => options.conversation,
         }) as unknown as PrepareIo,
     ),

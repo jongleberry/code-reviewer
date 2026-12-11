@@ -62,7 +62,7 @@ describe('runCommand posting', () => {
     const runDir = join(root, 'state', 'runs', 'acme', 'widgets', `4-${HEAD.slice(0, 12)}`)
     mkdirSync(join(root, 'state', 'runs', 'acme', 'widgets'), { recursive: true })
     mkdirSync(runDir)
-    writeFileSync(join(runDir, 'held.json'), JSON.stringify({ rules: ['large-change'] }))
+    writeFileSync(join(runDir, 'held.json'), JSON.stringify({ rules: ['cut-short'] }))
     const { code } = await run(setup())
     expect(code).toBe(0)
     expect(existsSync(join(root, 'state', 'released.jsonl'))).toBe(false)
@@ -224,31 +224,13 @@ describe('runCommand holding', () => {
     ).toBe(0)
   })
 
-  it('holds a large change, with its size in attention', async () => {
-    const files = [{ path: 'src/auth/login.ts', lines: 2000 }]
-    const { line } = await run(setup({ files }))
-    expect(line.held).toEqual(['large-change'])
-    expect(line.attention.join(' ')).toContain('2000 changed lines')
-  })
-
   it('records what a held run held for, so a later post of it is a release', async () => {
-    const { line } = await run(setup({ files: [{ path: 'src/auth/login.ts', lines: 2000 }] }))
+    const context = { unread: { threads: 3, ownReview: false } }
+    const { line } = await run(setup({}, { overrides: { context } }))
     const read = (n: string) => JSON.parse(readFileSync(join(line.runDir as string, n), 'utf8'))
-    const rules = ['large-change']
     const reviewId = read('review.json').reviewId
-    expect(read('held.json')).toEqual({ rules, files: 1, lines: 2000, reviewId })
+    expect(read('held.json')).toEqual({ rules: ['cut-short'], reviewId })
     expect(line.released).toEqual([])
-  })
-
-  it('does not hold for what a path is named: a workflow, auth or a migration', async () => {
-    const files = [
-      { path: '.github/workflows/ci.yml', lines: 3 },
-      { path: 'src/auth/login.ts', lines: 3 },
-      { path: 'db/migrations/0001_init.sql', lines: 3 },
-    ]
-    const { code, line } = await run(setup({ files }))
-    expect(code).toBe(0)
-    expect(line.held).toEqual([])
   })
 
   it('holds a failed pillar and a cut-short review, and lists them as problems', async () => {
@@ -258,7 +240,7 @@ describe('runCommand holding', () => {
     const { line } = await run(
       setup({}, { overrides: { report, context: { unread: { threads: 3, ownReview: false } } } }),
     )
-    expect(line.held).toEqual(['large-change', 'partial-failure'])
+    expect(line.held).toEqual(['cut-short', 'partial-failure'])
     expect(line.problems).toEqual([
       'pillar security failed',
       '3 older review threads were not read',
