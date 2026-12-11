@@ -7,10 +7,28 @@ import {
   recordRuns,
   type Measured,
   type RecordDeps,
+  stampNow,
+  type RunStamp,
 } from './results-write.mts'
 
-/** What `bench-replies` saves in `summary.json`: the model it ran on and every graded attempt. */
-export type RepliesSaved = { model: string; scores: RepliesScore[] }
+/**
+ * What `bench-replies` saves in `summary.json`: the model it ran on, when it ran (absent when git
+ * could not name the commit, or in a summary saved before the stamp was kept), and every attempt.
+ */
+export type RepliesSaved = { model: string; ranAt?: RunStamp; scores: RepliesScore[] }
+
+/**
+ * The summary a live run saves: its model, its attempts, and when it ran, so recording it later
+ * keeps that date and commit. With no commit git can name, the stamp is left out.
+ */
+export async function repliesSaved(
+  model: string,
+  scores: RepliesScore[],
+  deps: RecordDeps,
+): Promise<RepliesSaved> {
+  const ranAt = await stampNow(deps).catch(() => undefined)
+  return { model, ...(ranAt === undefined ? {} : { ranAt }), scores }
+}
 
 /** One case's counts: attempts that passed of the attempts made, a failed call counting as a fail. */
 export function repliesMeasured(saved: RepliesSaved): Measured[] {
@@ -37,7 +55,32 @@ export async function recordRepliesRun(
   deps: RecordDeps,
 ): Promise<void> {
   const run = measuredRun('replies', 'arm', repliesMeasured(saved), out, deps.log)
-  await recordRuns(path, run === undefined ? [] : [run], deps)
+  await recordRuns(path, run === undefined ? [] : [run], deps, saved.ranAt)
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+
+/**
+ * A saved summary that can be recorded: its model, when it ran, and attempts each with a case id
+ * and a boolean pass. A hand-edited or older file stops the command instead of writing counts:
+ * one with no `ranAt` cannot say when it ran, and recording it as today would replace newer rows.
+ */
+function savedSummary(raw: unknown, file: string): RepliesSaved {
+  const fail = (what: string) => new Error(`bench-replies --record-only: ${file} ${what}.`)
+  if (!isRecord(raw) || typeof raw.model !== 'string') throw fail('has no model')
+  const { ranAt, scores } = raw
+  const stamped =
+    isRecord(ranAt) &&
+    /^\d{4}-\d{2}-\d{2}$/u.test(String(ranAt.date)) &&
+    /^[0-9a-f]{7,40}$/u.test(String(ranAt.commit))
+  if (!stamped)
+    throw fail('does not say when it ran (ranAt); record it from a live run with --record')
+  const valid = (score: unknown) =>
+    isRecord(score) && typeof score.caseId === 'string' && typeof score.pass === 'boolean'
+  if (!Array.isArray(scores) || !scores.every(valid))
+    throw fail('has scores without a case id and a boolean pass')
+  return raw as RepliesSaved
 }
 
 /** Records the `summary.json` a finished `bench-replies` run left in `out`, with no model call. */
@@ -51,7 +94,7 @@ export async function recordSavedReplies(
   const file = join(out, 'summary.json')
   if (!deps.exists(file))
     throw new Error(`bench-replies --record-only: no saved summary at ${file}.`)
-  const saved = JSON.parse(deps.readFile(file)) as RepliesSaved
+  const saved = savedSummary(JSON.parse(deps.readFile(file)) as unknown, file)
   // As a live `--case` run does: only the named cases are recorded.
   for (const id of cases)
     if (!saved.scores.some((score) => score.caseId === id))

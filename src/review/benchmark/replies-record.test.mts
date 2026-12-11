@@ -113,6 +113,47 @@ describe('bench-replies --record', () => {
     )
   })
 
+  it('records a saved run under the date and commit it ran on, not today and HEAD', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const h = harness('open')
+    await runRepliesBenchCli(['--cases', 'cases.json', '--out', 'o', '--case', CASE], h.bench)
+    const summary = JSON.parse(h.store.get('o/summary.json') as string)
+    expect(summary.ranAt).toEqual({ date: expect.any(String), commit: 'abc1234' })
+    h.store.set(
+      'o/summary.json',
+      JSON.stringify({ ...summary, ranAt: { date: '2026-01-02', commit: 'def5678' } }),
+    )
+    await runRepliesBenchCli(['--out', 'o', '--record', 'results.json', '--record-only'], h.bench)
+    expect(recorded(h.store).cases[CASE]?.replies?.['with-skills']).toMatchObject({
+      date: '2026-01-02',
+      commit: 'def5678',
+    })
+  })
+
+  it.each([
+    ['has no model', { ranAt: { date: '2026-01-02', commit: 'def5678' }, scores: [] }],
+    ['does not say when it ran', { model: 'sonnet', scores: [] }],
+    [
+      'does not say when it ran',
+      { model: 'sonnet', ranAt: { date: 'today', commit: 'HEAD' }, scores: [] },
+    ],
+    [
+      'has scores without a case id and a boolean pass',
+      {
+        model: 'sonnet',
+        ranAt: { date: '2026-01-02', commit: 'def5678' },
+        scores: [{ caseId: CASE, pass: 'false' }],
+      },
+    ],
+  ])('refuses a saved summary that %s', async (message, saved) => {
+    const h = harness('open')
+    h.store.set('o/summary.json', JSON.stringify(saved))
+    await expect(
+      runRepliesBenchCli(['--out', 'o', '--record', 'results.json', '--record-only'], h.bench),
+    ).rejects.toThrow(message)
+    expect(h.store.has('results.json')).toBe(false)
+  })
+
   it('refuses a flag that cannot apply to --record-only', async () => {
     const h = harness('open')
     const record = ['--out', 'o', '--record', 'results.json', '--record-only']

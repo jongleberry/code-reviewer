@@ -9,7 +9,7 @@ import type { ReplyCandidate } from '../replies/select.mts'
 import { defaultReferencesDir } from '../targets.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { defaultBenchDeps, type BenchDeps } from './cli.mts'
-import { recordRepliesRun, recordSavedReplies } from './results-replies.mts'
+import { recordRepliesRun, recordSavedReplies, repliesSaved } from './results-replies.mts'
 import { RECORDED_MODEL, readRecord } from './results-write.mts'
 
 /** One earlier finding with the author's replies, and what a correct judgment of it is. */
@@ -187,7 +187,7 @@ export async function runRepliesBenchCli(
   }
   const summaryPath = join(values.out, 'summary.md')
   // The step runs on Sonnet unless `--model` names another; the saved summary records which.
-  const saved = { model: values.model ?? RECORDED_MODEL, scores }
+  const saved = await repliesSaved(values.model ?? RECORDED_MODEL, scores, deps)
   deps.writeFile(join(values.out, 'summary.json'), `${JSON.stringify(saved, null, 2)}\n`)
   deps.writeFile(summaryPath, `${renderReplies(scores)}\n`)
   const passed = scores.filter((score) => score.pass).length
