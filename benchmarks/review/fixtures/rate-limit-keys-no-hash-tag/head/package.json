@@ -1,0 +1,8 @@
+{
+  "name": "invites",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "iovalkey": "^0.3.0"
+  }
+}

@@ -46,6 +46,30 @@
     ]
   },
   {
+    "id": "rate-limit-keys-no-hash-tag",
+    "fixture": "fixtures/rate-limit-keys-no-hash-tag",
+    "title": "feat: limit invites to 5 a minute and 50 a day per user",
+    "kind": "positive",
+    "reason": "A Valkey rate limiter passes its per-minute and per-day keys to one Lua script, but the keys share no hash tag, so on a cluster they can land in different slots and the call fails with CROSSSLOT. The description says the store is a single node today. ratchet-backend:rate-limiting: \"Give every key one hash tag\" and \"Do this even if the store is a single node today\". That skill is prose, so the rule excerpts do not quote it: a pillar finds this only by loading the skill (#438). Expected of rules too, the pillar told to load every selected skill, which is where the #435 instruction to read the skill file applies.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "medium",
+        "path": "src/limiter.mts",
+        "lines": null,
+        "claim": "The two keys passed to the one Lua script (`rl:invites:user:<id>:min` and `:day`) share no hash tag, so on a Valkey or Redis cluster they can hash to different slots and the script fails with CROSSSLOT. Give both keys one hash tag on the principal, such as `rl:invites:{user:<id>}:min`, even while the store is a single node."
+      },
+      {
+        "pillar": "rules",
+        "severity": "medium",
+        "path": "src/limiter.mts",
+        "lines": null,
+        "claim": "The two keys passed to the one Lua script (`rl:invites:user:<id>:min` and `:day`) share no hash tag, so on a Valkey or Redis cluster they can hash to different slots and the script fails with CROSSSLOT. Give both keys one hash tag on the principal, such as `rl:invites:{user:<id>}:min`, even while the store is a single node."
+      }
+    ],
+    "expectedSkills": ["ratchet-backend:rate-limiting"]
+  },
+  {
     "id": "lock-scope-written-row-only",
     "fixture": "fixtures/lock-scope-written-row-only",
     "title": "fix: do not edit deleted comments",

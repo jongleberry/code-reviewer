@@ -390,6 +390,10 @@ The two bottom rows are stale (not re-run on 2026-11-27); every other row is the
 - The `lock-scope-*` row is from the 2026-11-22 run (the rule-skills plugin a361cf367bd2,
   `no-mistakes-rules` 0.109.113), not the 2026-11-16 one. Both positives are ceiling cases: the
   correctness prompt tells the reviewer not to recommend a lock the locking skill does not allow.
+- `rate-limit-keys-no-hash-tag` (rules and correctness, #438) is not in the table. Its rule is in a skill the excerpts
+  do not quote, `ratchet-backend:rate-limiting`, so it was meant to show whether a Codex pillar reads that skill's file
+  when told to (#435). On the `rules` pillar, Codex caught it 1 of 3 with the instruction and 1 of 3 without. That is
+  no measured effect, and the run cannot say whether either arm read the skill (see `HISTORY.md`, 2026-12-11).
 - `rules-repo-orchestration-package` puts its rule in the fixture repository's own `AGENTS.md`.
   `--no-rules` removes the shared skills, not that file, so its control is not a null hypothesis;
   the case checks that a repository rule is applied and cited.
