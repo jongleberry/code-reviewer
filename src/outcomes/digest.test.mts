@@ -106,9 +106,26 @@ describe('renderDigest', () => {
     )
   })
 
+  it('splits the outcomes by origin, an unknown one counted apart', () => {
+    const text = renderDigest(
+      [
+        row('fixed', { origin: 'verifier' }),
+        row('disputed', { origin: 'verifier' }),
+        row('fixed', { origin: 'pillar' }),
+        row('fixed', { origin: null }),
+        row('fixed'),
+      ],
+      '2026-06-10',
+    )
+    expect(text).toContain('| origin | total |')
+    expect(text).toContain('| verifier | 2 | 1 | 1 |')
+    expect(text).toContain('| pillar | 1 | 1 | 0 |')
+    expect(text).toContain('| unknown | 2 | 2 | 0 |')
+  })
+
   it('says None for empty sections', () => {
     const empty = renderDigest([], '2026-06-10')
-    expect(empty.match(/None\./gu)).toHaveLength(6)
+    expect(empty.match(/None\./gu)).toHaveLength(7)
   })
 })
 

@@ -10,6 +10,7 @@ import {
 } from './checked.mts'
 import { classifyReview } from './classify.mts'
 import { findMisses } from './misses.mts'
+import { originOf, readOrigins } from './origin.mts'
 import { readPull } from './read-pull.mts'
 import type { MissRow, OutcomeRow, OutcomesIo, ReviewData } from './types.mts'
 
@@ -131,7 +132,14 @@ export async function collectOutcomes(
         }
         mine.push(review)
         const found = await classifyReview(ctx, review)
-        rows.push(...found.map((found) => ({ ...found, head: entry.head })))
+        const origins = readOrigins((path) => tracker.read(path), entry.runDir)
+        rows.push(
+          ...found.map((found) => ({
+            ...found,
+            head: entry.head,
+            origin: originOf(origins, found),
+          })),
+        )
       }
       // Reviews recorded under a moved repository's old and new names are two groups of one pull
       // request: its threads are searched once, by a group that has reviews of this reviewer on it.

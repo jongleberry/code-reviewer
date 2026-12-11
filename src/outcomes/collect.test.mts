@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { collectOutcomes, MAX_PULLS, type CollectOptions } from './collect.mts'
@@ -453,5 +454,22 @@ describe('which pull requests are read', () => {
     })
     expect(calls).toEqual([['acme', 'widgets']])
     expect(found.problems).toEqual(['tracker line 2 was skipped: it is not valid JSON.'])
+  })
+})
+
+describe('origin', () => {
+  it('joins each row to its finding in the run directory of its review', async () => {
+    const tracker = seeded(posted({ runDir: 'RUN' }))
+    const runDir = join(tracker.dir, 'run')
+    const withRun = seeded(posted({ runDir }))
+    withRun.write(
+      join(runDir, 'verifier.json'),
+      JSON.stringify({ findings: [{ path: 'src/a.ts', title: 'Missing check' }], sources: [[]] }),
+    )
+    const gh = fakeGh({ 7: { reviews: [review(100)], threads: [thread({ id: 1 })] } })
+    const found = await collectOutcomes(OPTIONS, withRun, io({ git: async () => TOUCHED }, gh))
+    expect(found.rows[0]?.origin).toBe('verifier')
+    const none = await collectOutcomes(OPTIONS, tracker, io({ git: async () => TOUCHED }, gh))
+    expect(none.rows[0]?.origin).toBeNull()
   })
 })
