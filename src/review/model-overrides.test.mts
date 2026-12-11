@@ -47,14 +47,14 @@ describe('parseModelOverrides', () => {
   })
 
   it('reads the other registered harnesses', () => {
-    expect(parseModelOverrides(['select=grok:g', 'pillar.design=opencode:a/b'])).toEqual({
+    expect(parseModelOverrides(['select=grok:g', 'pillar.design=grok:a/b'])).toEqual({
       select: [{ harness: 'grok', model: 'g' }],
-      'pillar.design': [{ harness: 'opencode', model: 'a/b' }],
+      'pillar.design': [{ harness: 'grok', model: 'a/b' }],
     })
   })
 
   it('rejects a free model for the verifier and a refused shell step', () => {
-    expect(() => parseModelOverrides(['verifier=opencode:opencode/big-pickle'])).toThrow(
+    expect(() => parseModelOverrides(['verifier=grok:grok-code-free'])).toThrow(
       '--model verifier: step "verifier" cannot use the free model',
     )
     expect(() => parseModelOverrides(['pillar.history=grok:g'])).toThrow(

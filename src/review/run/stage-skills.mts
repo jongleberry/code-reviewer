@@ -7,7 +7,7 @@ export const STAGED_SKILLS_DIR = 'rule-skills'
 /**
  * Copies each skill's directory (its `SKILL.md` and the reference files beside it) into
  * `out/rule-skills/<plugin>/<dir>` and returns the skills with `file` pointing at the copy. Every
- * harness may read the run directory, but OpenCode and Grok may not read the installed plugin, so
+ * harness may read the run directory, but Grok may not read the installed plugin, so
  * a step without a Skill tool reads the copy. A skill whose copy fails keeps its installed path.
  */
 export function stageRuleSkills<T extends { name: string; file: string }>(

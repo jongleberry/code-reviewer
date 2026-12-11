@@ -16,7 +16,6 @@ import { checkStateFor } from './review-settings.mts'
 import { createDefaultDeps, type ReviewDeps } from './deps.mts'
 import { explainCommand, trackerCommand } from './command-tracker.mts'
 import { runCommand, usageFailure } from '../run/command.mts'
-import { modelsCommand } from '../models/command.mts'
 import { digestCommand, lockedOutcomes } from '../outcomes/command.mts'
 import { assertSingleOwner } from './owners.mts'
 import { parse } from './parse.mts'
@@ -28,7 +27,7 @@ const OUTCOMES_GIT_TIMEOUT_MS = 120_000
 export type { ReviewDeps } from './deps.mts'
 
 const SUBCOMMANDS =
-  'post, diff, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, models, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, replies, wait, or final-review'
+  'post, diff, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, replies, wait, or final-review'
 
 function target(values: { repo?: string[] | undefined; pr?: string | undefined }): PullTarget {
   const repo = values.repo?.[0]
@@ -97,7 +96,6 @@ async function run(
     return 0
   }
   if (subcommand === 'doctor') return doctorCommand(values, deps)
-  if (subcommand === 'models') return modelsCommand(values, deps.exec)
   if (subcommand === 'report') {
     print(reportCommand(values))
     return 0

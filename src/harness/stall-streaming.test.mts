@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { harness as agy } from './agy.mts'
 import { harness as grok } from './grok.mts'
-import { harness as opencode } from './opencode.mts'
 import { READ_ONLY, type Harness, type HarnessRun } from './types.mts'
 
 const request: HarnessRun = {
@@ -19,7 +18,6 @@ const request: HarnessRun = {
 describe.each([
   ['agy', agy],
   ['grok', grok],
-  ['opencode', opencode],
 ] as const)('%s harness', (_name, harness: Harness) => {
   it('never gets a stall timeout: it prints only when the step ends, so a slow healthy run would be killed', async () => {
     const exec = vi.fn(async (_command: string, _args: string[], _options?: object) => '{}')

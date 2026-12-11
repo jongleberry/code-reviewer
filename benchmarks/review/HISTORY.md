@@ -38,6 +38,12 @@ No run, no model call.
   stayed unstamped and kept showing as missing under `--score-only` until it was deleted or run in a fresh `--out`.
   `bench-approval-check` was removed later that day (2026-12-06 entry above), so nothing is left to fix.
 
+## 2026-12-11 (no run): the OpenCode harness is removed (#436)
+
+No run. `opencode` is no longer a registered harness, so `bench --harness opencode` and `--model STEP=opencode:...`
+are rejected, and the `models` probe command is gone. The OpenCode rows below, such as the 2026-11-22 free-model
+pilot, stay as a record but cannot be re-run. No case, grader or prompt changed, so no other row is affected.
+
 ## 2026-12-11 (case added, run): a rule only an unquoted skill states (#438)
 
 Commit: `origin/main` at 377a1bd plus this case. Agent: Codex `gpt-6.1-terra` with `--reads-outside-checkout`,

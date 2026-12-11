@@ -37,8 +37,6 @@ export function parse(args: string[]) {
       day: { type: 'string' },
       offline: { type: 'boolean' },
       harness: { type: 'string' },
-      free: { type: 'boolean' },
-      probes: { type: 'string' },
       skill: { type: 'string', multiple: true },
       focus: { type: 'string' },
       timeout: { type: 'string' },

@@ -34,10 +34,10 @@ describe('parseModels', () => {
     )
   })
 
-  it('accepts grok and opencode on steps they can run', () => {
+  it('accepts grok on steps they can run', () => {
     const steps = {
       select: [{ harness: 'grok', model: 'g' }],
-      verifier: [{ harness: 'opencode', model: 'a/b' }],
+      verifier: [{ harness: 'grok', model: 'a/b' }],
     }
     expect(parse({ steps })).toEqual({ config: { steps }, problems: [] })
   })
@@ -55,7 +55,7 @@ describe('parseModels', () => {
   })
 
   it('ignores the whole key for a free verifier model or a history step no candidate can run', () => {
-    const free = parse({ steps: { replies: [{ harness: 'opencode', model: 'x/y-free' }] } })
+    const free = parse({ steps: { replies: [{ harness: 'grok', model: 'x/y-free' }] } })
     expect(free.config).toBeUndefined()
     expect(free.problems).toEqual([
       `${WHERE}: step "replies" cannot use the free model "x/y-free"; set models.steps.replies to a paid model; models ignored`,
@@ -66,7 +66,7 @@ describe('parseModels', () => {
   })
 
   it('names models.steps.verifier when a free model first in tiers.medium reaches the verifier', () => {
-    const free = { harness: 'opencode', model: 'x/y-free' }
+    const free = { harness: 'grok', model: 'x/y-free' }
     const bad = parse({ tiers: { medium: [free, claude('sonnet')] } })
     expect(bad.config).toBeUndefined()
     expect(bad.problems).toContain(
@@ -120,7 +120,7 @@ describe('parseModels', () => {
     [
       'an unknown harness',
       { tiers: { small: [{ harness: 'nope', model: 'a' }] } },
-      `${WHERE}.tiers.small[0]: "harness" must be one of claude, grok, opencode, codex`,
+      `${WHERE}.tiers.small[0]: "harness" must be one of claude, grok, codex`,
     ],
     [
       'a missing harness',

@@ -5,28 +5,28 @@ import { modelConfigProblems } from './models-check.mts'
 
 const claude = (model: string) => ({ harness: 'claude', model })
 const grok = (model: string) => ({ harness: 'grok', model })
-const opencode = (model: string) => ({ harness: 'opencode', model })
+const freeGrok = (model: string) => ({ harness: 'grok', model })
 
 describe('stepProblems', () => {
   it.each(['verifier', 'verifier.light', 'replies'])(
     'bars a free model, fallbacks included, from %s',
     (step) => {
       const problems = stepProblems(step, [
-        opencode('opencode/grok-code-free'),
-        opencode('anthropic/claude-sonnet'),
-        opencode('opencode/big-pickle'),
+        freeGrok('grok-code-free'),
+        freeGrok('anthropic/claude-sonnet'),
+        freeGrok('grok-code-free'),
       ])
       expect(problems).toEqual([
-        `step "${step}" cannot use the free model "opencode/grok-code-free"`,
-        `step "${step}" cannot use the free model "opencode/big-pickle"`,
+        `step "${step}" cannot use the free model "grok-code-free"`,
+        `step "${step}" cannot use the free model "grok-code-free"`,
       ])
     },
   )
 
   it('lets a free model run steps that do not judge or approve, and a paid one run the verifier', () => {
-    expect(stepProblems('select', [opencode('opencode/grok-code-free')])).toEqual([])
-    expect(stepProblems('pillar.design', [opencode('opencode/grok-code-free')])).toEqual([])
-    expect(stepProblems('verifier', [opencode('anthropic/claude-sonnet'), grok('grok-4')])).toEqual(
+    expect(stepProblems('select', [freeGrok('grok-code-free')])).toEqual([])
+    expect(stepProblems('pillar.design', [freeGrok('grok-code-free')])).toEqual([])
+    expect(stepProblems('verifier', [freeGrok('anthropic/claude-sonnet'), grok('grok-4')])).toEqual(
       [],
     )
   })
@@ -34,11 +34,10 @@ describe('stepProblems', () => {
   it.each(['pillar.history', 'evidence'])(
     'rejects %s when every candidate refuses shell, and names why',
     (step) => {
-      const [problem, ...rest] = stepProblems(step, [grok('grok-4'), opencode('a/b')])
+      const [problem, ...rest] = stepProblems(step, [grok('grok-4'), freeGrok('a/b')])
       expect(rest).toEqual([])
       expect(problem).toContain(`step "${step}" has no candidate that can run it`)
       expect(problem).toContain('grok cannot confine: shell prefixes')
-      expect(problem).toContain('opencode cannot confine: shell prefixes')
     },
   )
 
@@ -54,12 +53,12 @@ describe('stepProblems', () => {
 
 describe('modelConfigProblems', () => {
   it('finds a free model a tier carries into the verifier', () => {
-    const problems = modelConfigProblems({ tiers: { medium: [opencode('opencode/big-pickle')] } })
+    const problems = modelConfigProblems({ tiers: { medium: [freeGrok('grok-code-free')] } })
     expect(problems).toEqual([
-      'step "verifier" cannot use the free model "opencode/big-pickle"; set models.steps.verifier to a paid model',
-      'step "verifier.light" cannot use the free model "opencode/big-pickle"; set models.steps.verifier.light to a paid model',
+      'step "verifier" cannot use the free model "grok-code-free"; set models.steps.verifier to a paid model',
+      'step "verifier.light" cannot use the free model "grok-code-free"; set models.steps.verifier.light to a paid model',
       expect.stringContaining('step "evidence" has no candidate that can run it'),
-      'step "replies" cannot use the free model "opencode/big-pickle"; set models.steps.replies to a paid model',
+      'step "replies" cannot use the free model "grok-code-free"; set models.steps.replies to a paid model',
     ])
   })
 
@@ -80,8 +79,8 @@ describe('modelConfigProblems', () => {
     expect(modelConfigProblems({})).toEqual([])
     expect(
       modelConfigProblems({
-        tiers: { large: [opencode('anthropic/claude-opus'), claude('opus')] },
-        steps: { select: [opencode('opencode/grok-code-free')] },
+        tiers: { large: [freeGrok('anthropic/claude-opus'), claude('opus')] },
+        steps: { select: [freeGrok('grok-code-free')] },
       }),
     ).toEqual([])
   })

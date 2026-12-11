@@ -178,7 +178,7 @@ the `WebFetch` tool with one `WebFetch(domain:<host>)` allow rule per domain und
 other pillars are unchanged. These runs, like runs with a shell, pass `--setting-sources ''` so
 no user setting can widen the allow-list. With no references every prompt and flag is unchanged.
 
-Grok, OpenCode and Codex cannot confine a step to named web hosts (Codex's only web option,
+Grok and Codex cannot confine a step to named web hosts (Codex's only web option,
 `--search`, is open web search), so a candidate on one of them is refused for these three steps and
 the step runs on its next candidate. `claude` and `agy` confine the hosts. Give the correctness
 pillar, the security pillar and the verifier a `claude` or `agy` candidate when references are
@@ -443,14 +443,12 @@ ordered list of `{harness, model}` candidates (a Codex or agy candidate also nee
 pillar uses `pillar.<name>`, else `pillars`, else the model the plan chose for it; `focus` uses itself, else `pillars`, else the `medium` tier; light reviews
 use only `verifier.light`. Since 2026-12-05 `verifier` defaults to the `medium` tier (Sonnet), like `verifier.light`; `verifier: large` puts a full review's verifier back on Opus. A step that is not set runs exactly as it would without this key, and
 a set key replaces only that key. The pillars' `explorer` subagent runs on the `small` tier: the model of its first `claude` candidate, else Haiku. It has no step of its own. The harnesses
-are `claude`, `grok`, `opencode`, `codex` and `agy`; a name that is not registered is a problem. Selecting
-`grok`, `opencode`, `codex` or `agy` sends the pull request's diff and files to that provider. OpenCode at its free usage
-limit hangs until the step timeout and is then treated as rate limited, so the step moves on.
-A free OpenCode model (an id ending `-free`, or a known free id) may not run `verifier`,
+are `claude`, `grok`, `codex` and `agy`; a name that is not registered is a problem. Selecting `grok`, `codex` or `agy` sends the pull request's diff and files to that provider.
+A free model (an id ending `-free`) may not run `verifier`,
 `verifier.light` or `replies`, in any candidate. A tier carries its models into every step that defaults to it, so a free model first in `tiers.medium` reaches `verifier`, `verifier.light` and `replies`: that config must set `models.steps.verifier` (and `verifier.light` and `replies` under `models.steps`) to a tier name or a list of paid models. Without them the machine config is a problem that stops every command before any work, and the message names the step and the key to set. `pillar.history` and `evidence` need shell,
-which Grok, OpenCode, Codex and agy refuse, so a list with no Claude candidate for them is a problem (a
+which Grok, Codex and agy refuse, so a list with no Claude candidate for them is a problem (a
 `pillars` list reaches `pillar.history` unless that step is set). Web hosts come from [`references`](#references), which grant them to the correctness pillar,
-the security pillar and the verifier; `grok`, `opencode` and `codex` refuse them. They are not known
+the security pillar and the verifier; `grok` and `codex` refuse them. They are not known
 from the step name, so they are refused at run time and the step moves to its next candidate.
 
 A step tries its candidates in order. A rate limit or an overloaded API waits (the delay the

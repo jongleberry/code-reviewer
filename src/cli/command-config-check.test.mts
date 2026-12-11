@@ -48,13 +48,13 @@ describe('a configuration problem stops a command before it works', () => {
   it('claim, for a free model first in tiers.medium with no models.steps.verifier', async () => {
     const machine: string[] = []
     parseModels(
-      { tiers: { medium: [{ harness: 'opencode', model: 'opencode/big-pickle' }] } },
+      { tiers: { medium: [{ harness: 'grok', model: 'grok-code-free' }] } },
       'acme.json models',
       machine,
     )
     const { deps, labelIo } = fakeDeps('app', machine)
     await expect(runLoopCommand('claim', {}, () => pull, deps)).rejects.toThrow(
-      /^settings invalid: acme\.json models: step "verifier" cannot use the free model "opencode\/big-pickle"; set models\.steps\.verifier to a paid model/u,
+      /^settings invalid: acme\.json models: step "verifier" cannot use the free model "grok-code-free"; set models\.steps\.verifier to a paid model/u,
     )
     expect(claimReview).not.toHaveBeenCalled()
     expect(labelIo.add).not.toHaveBeenCalled()
