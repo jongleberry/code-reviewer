@@ -743,7 +743,10 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
   rules control (`bench-selection`, `bench-replies`) records under `with-skills`.
 - `passed` of `total` is the score as counts, summed over `attempts`: for a pillar, expected findings found (the verifier:
   expected problems its output raises); a case with none counts 1 of 1 when it has no false alarm (the verifier: no output
-  finding). `verdict` counts `expectedVerdict` passes and is absent when the case declares none. `date` is the UTC date of
+  finding). `verdict` counts `expectedVerdict` passes and is absent when the case declares none. `summary` (verifier only)
+  counts attempts whose `expectedSummary` claims were met and is absent when the case declares none; a flag-only or question
+  case keeps its planted finding, so its `passed` stays 0 when it passes and `summary` is its score. `bench-results` prints
+  both as `verdict p/t` and `summary p/t` after the finding count. `date` is the UTC date of
   recording and `commit` is `git rev-parse --short HEAD` then, so record right after the run. `judge` is the model that graded the
   run and is absent for a step graded with no judge (`focus`, `replies`, `selection*`), so the format needs no change for them.
 - A run replaces only the case, step and arm entries it measured. One `--out` holds one attempt, so a run whose date, commit,

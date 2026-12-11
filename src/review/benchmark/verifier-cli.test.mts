@@ -170,6 +170,29 @@ describe('runReviewVerifierBenchCli', () => {
     expect(h.logs).toContain('record: 2 saved result(s) in o')
   })
 
+  it('records a saved summary-claims grade apart from the finding count', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(async (command) =>
+      command === 'git'
+        ? 'abc1234\n'
+        : JSON.stringify({
+            structured_output: { summary: 's', findings: [{ ...FINDING, sources: [0, 1] }] },
+          }),
+    )
+    const args = [...BASE, '--prompts', 'refs', '--jobs', '1', '--case', 'p1', '--record', 'r.json']
+    await runReviewVerifierBenchCli(args, h.deps)
+    const saved = JSON.parse(h.store.get('o/raw/p1.json') as string) as { graded: object }
+    saved.graded = { ...saved.graded, summary: { must: [true], mustNot: [false], passed: true } }
+    h.store.set('o/raw/p1.json', JSON.stringify(saved))
+    await runReviewVerifierBenchCli([...BASE, '--score-only', '--record', 'r.json'], h.deps)
+    const record = JSON.parse(h.store.get('r.json') as string) as {
+      cases: { p1: { verifier: { 'with-skills': object } } }
+    }
+    expect(record.cases.p1.verifier['with-skills']).toMatchObject({
+      summary: { passed: 1, total: 1 },
+    })
+  })
+
   it('stamps a resumed output saved before model and arm were recorded, and records it', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness(async (command) =>

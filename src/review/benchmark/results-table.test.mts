@@ -78,6 +78,23 @@ describe('renderResultsTable', () => {
       '1/1 in 1 attempt, verdict 0/1, 2026-12-04 abc1234',
     )
   })
+
+  it('shows the summary claims apart from the finding count, and no ceiling when they failed', () => {
+    const counts = (summary: { passed: number; total: number }) => ({
+      caseId: 's',
+      attempts: 1,
+      passed: 1,
+      total: 1,
+      summary,
+    })
+    const mixed = mergeRuns(EMPTY_RECORD, [
+      run({ rows: [counts({ passed: 1, total: 1 })] }),
+      run({ arm: 'no-rules', rows: [counts({ passed: 0, total: 1 })] }),
+    ])
+    const table = renderResultsTable(mixed)
+    expect(table).toContain('1/1 in 1 attempt, summary 0/1, 2026-12-04 abc1234')
+    expect(table).not.toContain('ceiling')
+  })
 })
 
 describe('runResultsCli', () => {

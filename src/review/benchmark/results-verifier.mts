@@ -1,5 +1,6 @@
 import type { RoundsGrade } from './follow-up-rounds-grade.mts'
 import { roundsChecksRun, verifierArm } from './follow-up-rounds-record.mts'
+import type { SummaryGrade } from './expected-summary.mts'
 import type { VerdictGrade } from './expected-verdict.mts'
 import type { RunRow } from './results-record.mts'
 import { join } from 'node:path'
@@ -16,20 +17,27 @@ export type VerifierRow = {
   /** What the saved result records of its run; absent in a result saved before they were recorded. */
   model: string | undefined
   noRules: boolean | undefined
+  /** The judge's grade of a case's `expectedSummary`; absent for a case that declares none. */
+  summary?: SummaryGrade | undefined
   /** The follow-up rounds check of a case that declares one. */
   roundsGrade?: RoundsGrade | undefined
   /** The follow-up rounds the saved result was offered; absent when it had none. */
   followUpRounds?: number | undefined
 }
 
-/** Expected problems the output raises, or 1 of 1 for a case with none and no output finding. */
+/**
+ * Expected problems the output raises, or 1 of 1 for a case with none and no output finding. A
+ * case's verdict and summary claims are counted apart: a flag-only case keeps its planted finding,
+ * so its finding count says nothing of whether it passed.
+ */
 export function verifierCounts(row: VerifierRow): Omit<RunRow, 'caseId'> {
-  const { score, verdict } = row
+  const { score, verdict, summary } = row
   return {
     attempts: 1,
     passed: score.expected > 0 ? score.raisedOut : score.after === 0 ? 1 : 0,
     total: score.expected > 0 ? score.expected : 1,
     ...(verdict === undefined ? {} : { verdict: { passed: verdict.passed ? 1 : 0, total: 1 } }),
+    ...(summary === undefined ? {} : { summary: { passed: summary.passed ? 1 : 0, total: 1 } }),
   }
 }
 

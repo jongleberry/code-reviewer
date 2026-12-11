@@ -1,3 +1,4 @@
+import { SIDE_GRADES } from './results-counts.mts'
 import type { Entry, ResultsRecord } from './results-record.mts'
 
 /** The arms the suite compares first; any other arm follows, sorted. */
@@ -5,16 +6,20 @@ const FIRST_ARMS = ['with-skills', 'no-rules']
 
 function cell(entry: Entry | undefined): string {
   if (entry === undefined) return '-'
-  const verdict =
-    entry.verdict === undefined ? '' : `, verdict ${entry.verdict.passed}/${entry.verdict.total}`
-  return `${entry.passed}/${entry.total} in ${entry.attempts} attempt${entry.attempts === 1 ? '' : 's'}${verdict}, ${entry.date} ${entry.commit}`
+  const sides = SIDE_GRADES.map((grade) => {
+    const tally = entry[grade]
+    return tally === undefined ? '' : `, ${grade} ${tally.passed}/${tally.total}`
+  }).join('')
+  return `${entry.passed}/${entry.total} in ${entry.attempts} attempt${entry.attempts === 1 ? '' : 's'}${sides}, ${entry.date} ${entry.commit}`
 }
 
 const atTop = (entry: Entry | undefined): boolean =>
   entry !== undefined &&
   entry.total > 0 &&
   entry.passed === entry.total &&
-  (entry.verdict === undefined || entry.verdict.passed === entry.verdict.total)
+  SIDE_GRADES.every(
+    (grade) => entry[grade] === undefined || entry[grade].passed === entry[grade].total,
+  )
 
 /**
  * One row per case and step, the arms side by side. `ceiling` marks a row whose with-skills and
