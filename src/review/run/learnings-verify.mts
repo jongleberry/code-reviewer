@@ -101,14 +101,16 @@ export function keepBlockingAgainstLearnings<T extends Judged>(
     })
   const findings = output.findings.map((finding, at) => {
     // `sources` is parallel to `findings`, as the verifier output is validated.
-    const from = (output.sources[at] as number[]).find(blocking)
-    if (from === undefined) return finding
-    // Marked pre-existing, a finding no longer counts toward the verdict: that is a downgrade too.
-    const madeOld = finding.preExisting === true && input[from]?.preExisting !== true
-    if (finding.severity === 'blocking' && !madeOld) return finding
+    const inputs = (output.sources[at] as number[]).filter(blocking)
+    // Marked pre-existing, a finding no longer counts toward the verdict: a downgrade of any
+    // merged blocking input that was not pre-existing itself.
+    const current = inputs.find((index) => input[index]?.preExisting !== true)
+    const madeOld = finding.preExisting === true && current !== undefined
+    const from = madeOld ? current : inputs[0]
+    if (from === undefined || (finding.severity === 'blocking' && !madeOld)) return finding
     flag(finding, moved.get(from) as string)
-    const { preExisting: _old, ...current } = finding
-    return { ...(madeOld ? current : finding), severity: 'blocking' as const }
+    const { preExisting: _old, ...fresh } = finding
+    return { ...(madeOld ? fresh : finding), severity: 'blocking' as const }
   })
   const sources = [...output.sources]
   const dropped = new Map(output.dropped)

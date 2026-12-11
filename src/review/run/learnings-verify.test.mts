@@ -119,6 +119,15 @@ describe('keepBlockingAgainstLearnings', () => {
     }
   })
 
+  it('takes back the mark when any merged blocking input was current, whatever its order', () => {
+    const old: Finding = { ...finding('blocking'), preExisting: true }
+    const merged = [old, finding('blocking')]
+    const judged = output([old], [[0, 1]])
+    const kept = keepBlockingAgainstLearnings(judged, uses(['L1', [0, 1]]), merged, [LEARNING])
+    expect(kept.findings[0]?.preExisting).toBeUndefined()
+    expect(kept.flags).toHaveLength(1)
+  })
+
   it('leaves a blocking finding pre-existing when the pillar already said so', () => {
     const old: Finding = { ...finding('blocking'), preExisting: true }
     const judged = output([old], [[0]])
