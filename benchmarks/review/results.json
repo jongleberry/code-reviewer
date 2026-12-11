@@ -314,6 +314,66 @@
         }
       }
     },
+    "review-md-own-data-delete-stated": {
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "18e9c11",
+          "date": "2026-12-11",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/irr-p2": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/tmp/claude-1000/s/568769839111/scratchpad/irr-p3": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/tmp/claude-1000/s/568769839111/scratchpad/irr-p4": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "review-md-own-data-delete-unstated": {
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "18e9c11",
+          "date": "2026-12-11",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/568769839111/scratchpad/irr-p2": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/tmp/claude-1000/s/568769839111/scratchpad/irr-p3": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/tmp/claude-1000/s/568769839111/scratchpad/irr-p4": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "supervisor-182-a941507": {
       "security": {
         "with-skills-select": {

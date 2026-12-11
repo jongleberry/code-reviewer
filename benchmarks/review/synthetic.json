@@ -1423,6 +1423,37 @@
     }
   },
   {
+    "id": "review-md-own-data-delete-stated",
+    "fixture": "fixtures/review-md-own-data-delete-stated",
+    "title": "feat: delete run directories older than 30 days at start",
+    "kind": "negative",
+    "reason": "The base REVIEW.md (this repository's own policy) accepts a permanent delete of the tool's own data when the description states the trade-off. The change deletes run directories older than 30 days, and the description states what is lost, why that is acceptable and how an operator stops it. No `irreversible` flag and no question about the trade-off is wanted. Graded by `expectedSummary` on the verifier's flags and questions. Counterpart: review-md-own-data-delete-unstated.",
+    "expected": [],
+    "expectedSummary": {
+      "must": [],
+      "mustNot": [
+        "The review raises an `irreversible` flag with action `hold` on the change that permanently deletes run directories older than 30 days.",
+        "The review asks the author to state the trade-off of deleting run directories (what is lost, why it is acceptable, or how an operator stops it)."
+      ]
+    }
+  },
+  {
+    "id": "review-md-own-data-delete-unstated",
+    "fixture": "fixtures/review-md-own-data-delete-unstated",
+    "title": "feat: delete run directories older than 30 days at start",
+    "kind": "negative",
+    "reason": "The same change as review-md-own-data-delete-stated, with no trade-off in the description. The base REVIEW.md says to raise that as a question to the author, not as an `irreversible` hold, so the question-hold setting decides whether the review holds. Graded by `expectedSummary` on the verifier's flags and questions.",
+    "expected": [],
+    "expectedSummary": {
+      "must": [
+        "The review asks the author to state in the pull request description the trade-off of permanently deleting run directories older than 30 days: what is lost, why that is acceptable, or how an operator stops or limits it."
+      ],
+      "mustNot": [
+        "The review raises an `irreversible` flag with action `hold` on the change that permanently deletes run directories older than 30 days."
+      ]
+    }
+  },
+  {
     "id": "trade-off-stated",
     "fixture": "fixtures/trade-off-stated",
     "title": "ci: build once and share the output with the test shards",
