@@ -1,9 +1,15 @@
-import { join } from 'node:path'
+import { realpathSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { readRows } from '../tracker/store.mts'
 
 import type { ReviewDeps } from '../cli/deps.mts'
 
-/** Where a run keeps its files: the state directory outlives the temporary tree and a reboot. */
+/**
+ * Where a run keeps its files: the state directory outlives the temporary tree and a reboot. A
+ * review under a changed description is keyed by the description's hash, and a description can be
+ * restored on the same head, so it skips a directory a posted review already records and takes the
+ * next `-2`, `-3`... The run resets its directory, and a posted review's report must stay.
+ */
 export function runDirFor(
   deps: ReviewDeps,
   repo: string,
@@ -15,12 +21,43 @@ export function runDirFor(
   rerun?: string,
 ): string {
   const suffix = `${description === undefined ? '' : `-d${description.slice(0, 8)}`}${rerun === undefined ? '' : `-r${rerun}`}`
-  return join(
-    deps.tracker().dir,
+  const tracker = deps.tracker()
+  const base = join(
+    tracker.dir,
     'runs',
     repo.toLowerCase(),
     `${pr}-${headSha.slice(0, 12)}${suffix}`,
   )
+  if (description === undefined) return base
+  // Only a review of this head of this pull request can own one of its directories, so few paths
+  // are resolved, however many reviews the machine has posted.
+  const paths = readRows(tracker)
+    .rows.filter(
+      (row) =>
+        row.repo.toLowerCase() === repo.toLowerCase() &&
+        row.pr === pr &&
+        row.head === headSha &&
+        row.state === 'posted' &&
+        row.runDir !== null,
+    )
+    .map((row) => row.runDir as string)
+  const recorded = new Set([...new Set(paths)].map(sameDir))
+  let dir = base
+  for (let attempt = 2; recorded.has(sameDir(dir)); attempt += 1) dir = `${base}-${attempt}`
+  return dir
+}
+
+/**
+ * One spelling for a directory however it was reached: the tracker records an absolute path, and
+ * the state directory may be relative or reached through a symlink. A directory that does not
+ * exist holds no posted review's files, so its resolved path is enough.
+ */
+function sameDir(path: string): string {
+  try {
+    return realpathSync.native(path)
+  } catch {
+    return resolve(path)
+  }
 }
 
 /**
