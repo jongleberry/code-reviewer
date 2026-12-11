@@ -27,8 +27,17 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
+/** A test's owner step; one that returns nothing reads as a complete run. */
+type TestSweep = Partial<Omit<Sweep, 'owner'>> & {
+  owner?: (
+    owner: string,
+    signal: AbortSignal,
+    token: string,
+  ) => Promise<{ complete: boolean } | void>
+}
+
 function start(
-  sweep: Partial<Sweep> | undefined,
+  sweep: TestSweep | undefined,
   options: {
     calls?: Parameters<typeof setup>[0]['calls']
     owners?: string[]
@@ -40,7 +49,10 @@ function start(
   } = {},
 ) {
   const fake = setup({ calls: options.calls ?? [result([])], stateDir: dir, labels: [REQUESTED] })
-  const owner = vi.fn(sweep?.owner ?? (async () => undefined))
+  const owner = vi.fn(
+    async (name: string, signal: AbortSignal, token: string) =>
+      (await sweep?.owner?.(name, signal, token)) ?? { complete: true },
+  )
   const digest = vi.fn(sweep?.digest ?? (() => undefined))
   if (sweep !== undefined) fake.run.sweep = { owner, digest }
   const { failRead, from } = options
@@ -172,6 +184,18 @@ describe('wait: the daily outcomes sweep', () => {
     await run.go()
     expect(run.owner).toHaveBeenCalledOnce()
     expect(record().day).toBe(today())
+  })
+
+  it('records no day and no failure when the cap left pull requests, and resumes in an hour', async () => {
+    writeFileSync(file(), JSON.stringify({ day: '2020-01-01', attemptAt: ago(86_400_000) }))
+    const run = start({ owner: async () => ({ complete: false }) })
+    const out = await run.go()
+    expect(run.owner).toHaveBeenCalledOnce()
+    expect(record()).toMatchObject({ day: '2020-01-01', failedSince: null })
+    expect(out.problems).toEqual([])
+    const soon = start({})
+    await soon.go()
+    expect(soon.owner).not.toHaveBeenCalled()
   })
 
   it('does not retry within the hour', async () => {

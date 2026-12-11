@@ -1,6 +1,14 @@
 import { RepositoryMovedError } from '../gh-cli/index.mts'
 import { foldRows, readRows } from '../tracker/store.mts'
 import type { TrackerIo, TrackerRow } from '../tracker/types.mts'
+import {
+  checkedKey,
+  readChecked,
+  readOrder,
+  settled,
+  type Checked,
+  type CheckedMap,
+} from './checked.mts'
 import { classifyReview } from './classify.mts'
 import { fetchPull } from './fetch.mts'
 import { findMisses } from './misses.mts'
@@ -22,7 +30,17 @@ export type Collected = {
   rows: OutcomeRow[]
   misses: MissRow[]
   pulls: number
+  /** Pull requests left for a later run by the cap; a run with any is not a complete one. */
   notChecked: number
+  /**
+   * Of those, the ones without a successful read this UTC day that covered all their reviews: a
+   * sweep is complete when there are none.
+   */
+  behind: number
+  /** Pull requests skipped as settled: merged or closed when last read, with no review posted since. */
+  settled: number
+  /** This run's reads, for `outcomes-checked.json`. */
+  checked: CheckedMap
   /** Pull requests whose read failed (`repo#pr: reason`); the bounded-collection notices are not here. */
   unread: string[]
   problems: string[]
@@ -42,15 +60,29 @@ function wanted(row: TrackerRow, options: CollectOptions, cutoff: number): boole
   )
 }
 
-/** Posted reviews of the window, grouped by pull request, newest activity first. */
+const newest = (group: readonly TrackerRow[]) => group.map(postedAt).sort().at(-1) as string
+const oldest = (group: readonly TrackerRow[]) => group.map(postedAt).sort()[0] as string
+
+/** Whether `read` succeeded on the UTC day `today` and covered every review back to `from`. */
+const readToday = (read: Checked | undefined, from: string, today: string) =>
+  read !== undefined &&
+  read.at >= today &&
+  read.state !== 'UNREAD' &&
+  read.from !== undefined &&
+  read.from <= from
+const keyOf = (group: readonly TrackerRow[]) => {
+  const { repo, pr } = group[0] as TrackerRow
+  return checkedKey(repo, pr)
+}
+
+/** Posted reviews of the window, grouped by pull request. */
 function groupByPull(rows: readonly TrackerRow[]): TrackerRow[][] {
   const groups = new Map<string, TrackerRow[]>()
   for (const row of rows) {
-    const key = `${row.repo.toLowerCase()}#${row.pr}`
+    const key = checkedKey(row.repo, row.pr)
     groups.set(key, [...(groups.get(key) ?? []), row])
   }
-  const newest = (group: TrackerRow[]) => group.map(postedAt).sort().at(-1) as string
-  return [...groups.values()].sort((a, b) => newest(b).localeCompare(newest(a)))
+  return [...groups.values()]
 }
 
 const fetchAs = (io: OutcomesIo, repo: string, pr: number) => {
@@ -84,7 +116,11 @@ async function readPull(
   }
 }
 
-/** Reads GitHub for every posted review in the tracker that matches, and classifies its findings. */
+/**
+ * Reads GitHub for every posted review in the tracker that matches, and classifies its findings. A
+ * pull request settled at its last read is skipped; the rest are read in `readOrder`, at most
+ * `MAX_PULLS` a run, so a backlog is reached over several runs instead of the same newest ones.
+ */
 export async function collectOutcomes(
   options: CollectOptions,
   tracker: TrackerIo,
@@ -93,15 +129,24 @@ export async function collectOutcomes(
   const now = tracker.now()
   const cutoff = now.getTime() - options.sinceDays * DAY_MS
   const { rows: tracked, problems } = readRows(tracker)
-  const groups = groupByPull(foldRows(tracked).filter((row) => wanted(row, options, cutoff)))
+  const last = readChecked(tracker)
+  const all = groupByPull(foldRows(tracked).filter((row) => wanted(row, options, cutoff)))
+  const open = all.filter(
+    (group) => !settled(last.get(keyOf(group)), { oldest: oldest(group), newest: newest(group) }),
+  )
+  const groups = readOrder(open, (group) => last.get(keyOf(group)), newest)
+  const checked: CheckedMap = new Map()
   const rows: OutcomeRow[] = []
   const misses: MissRow[] = []
   const unread: string[] = []
   const moves = new Map<string, string>()
   for (const group of groups.slice(0, MAX_PULLS)) {
     const { repo, pr } = group[0] as TrackerRow
+    const read = (state: string) =>
+      checked.set(checkedKey(repo, pr), { at: now.toISOString(), state, from: oldest(group) })
     try {
       const { pull, source } = await readPull(io, repo, pr, moves, problems)
+      read(pull.state)
       if (pull.truncated) problems.push(`${repo}#${pr} has more reviews or threads than were read.`)
       const ctx = { repo, source, pr, pull, io, now: now.toISOString(), problems }
       const mine: ReviewData[] = []
@@ -120,6 +165,8 @@ export async function collectOutcomes(
       const reason = error instanceof Error ? error.message : String(error)
       problems.push(`${repo}#${pr} was not checked: ${reason}`)
       unread.push(`${repo}#${pr}: ${reason}`)
+      // A failed read goes to the back too, so pull requests that cannot be read do not fill every run.
+      read('UNREAD')
     }
   }
   return {
@@ -127,6 +174,12 @@ export async function collectOutcomes(
     misses,
     pulls: Math.min(groups.length, MAX_PULLS),
     notChecked: Math.max(groups.length - MAX_PULLS, 0),
+    behind: groups.slice(MAX_PULLS).filter((group) => {
+      const read = last.get(keyOf(group))
+      return !readToday(read, oldest(group), now.toISOString().slice(0, 10))
+    }).length,
+    settled: all.length - open.length,
+    checked,
     unread,
     problems,
   }
