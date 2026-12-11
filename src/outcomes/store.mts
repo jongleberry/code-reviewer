@@ -63,9 +63,20 @@ export function readMisses(io: TrackerIo): MissRow[] {
   })
 }
 
+/**
+ * A miss key with its repository part in lowercase, as keys are now written: a row saved under the
+ * recorded spelling then merges with the same thread's new row instead of standing beside it.
+ */
+function lowerKey(key: string): string {
+  const at = key.indexOf('#')
+  return `${key.slice(0, at).toLowerCase()}${key.slice(at)}`
+}
+
 /** Merges `rows` into the file by key, like `saveOutcomes`. */
 export function saveMisses(io: TrackerIo, rows: readonly MissRow[]): MissRow[] {
-  const merged = new Map(readMisses(io).map((row) => [row.key, row]))
+  const merged = new Map(
+    readMisses(io).map((row) => [lowerKey(row.key), { ...row, key: lowerKey(row.key) }]),
+  )
   for (const row of rows) merged.set(row.key, row)
   const all = [...merged.values()]
   io.write(join(io.dir, MISSES_FILE), all.map((row) => `${JSON.stringify(row)}\n`).join(''))

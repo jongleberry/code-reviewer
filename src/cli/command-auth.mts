@@ -1,4 +1,9 @@
-import { AppNotInstalledError, isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
+import {
+  AppNotInstalledError,
+  isAppConfigFailure,
+  RepositoryMovedError,
+  splitRepo,
+} from '../gh-cli/index.mts'
 import type { ReviewDeps } from './deps.mts'
 import { parseOwners } from './owners.mts'
 
@@ -43,16 +48,34 @@ export async function authCommand(
 
 type Scope = { owner?: string | undefined; repo?: string[] | undefined }
 
+/** Checks the App for `owner/name`, or once for where GitHub moved it when `follow` is set. */
+async function checkFollowing(
+  deps: ReviewDeps,
+  owner: string,
+  name: string | undefined,
+  follow: boolean,
+): Promise<void> {
+  try {
+    await deps.checkInstallation(owner, name)
+  } catch (error: unknown) {
+    if (!follow || !(error instanceof RepositoryMovedError)) throw error
+    const moved = splitRepo(error.movedTo)
+    await deps.checkInstallation(moved.owner, moved.name)
+  }
+}
+
 /**
  * With the App configured, fails before any other work when it cannot act for the repositories or
  * owner in scope (and, when `identity`, cannot look up its own login): a configuration error, never
  * a fallback to the `gh` login. A transient GitHub failure is rethrown as it is. A no-op under the
- * `gh` login.
+ * `gh` login. With `followMoves`, a repository GitHub moved is checked under its new name instead:
+ * `outcomes` keeps the recorded name for its tracker rows and reads GitHub under the new one.
  */
 export async function requireApp(
   values: Scope,
   deps: ReviewDeps,
   identity: boolean,
+  followMoves = false,
 ): Promise<void> {
   if (deps.authMode() !== 'app') return
   const scopes = new Map<string, [string, string | undefined]>()
@@ -63,7 +86,7 @@ export async function requireApp(
   for (const owner of parseOwners(values.owner)) scopes.set(owner, [owner, undefined])
   for (const [owner, name] of scopes.values()) {
     try {
-      await deps.checkInstallation(owner, name)
+      await checkFollowing(deps, owner, name, followMoves)
     } catch (error: unknown) {
       if (error instanceof AppNotInstalledError) throw error
       if (isAppConfigFailure(error)) {

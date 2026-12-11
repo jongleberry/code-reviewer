@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { AppAuthError, AppNotInstalledError } from '../gh-cli/index.mts'
+import { AppAuthError, AppNotInstalledError, RepositoryMovedError } from '../gh-cli/index.mts'
 import { authCommand, requireApp } from './command-auth.mts'
 import type { ReviewDeps } from './deps.mts'
 
@@ -94,6 +94,16 @@ describe('requireApp', () => {
       ['a', undefined],
       ['b', undefined],
     ])
+  })
+
+  it('checks a moved repository under its new name only when asked to follow moves', async () => {
+    const moved = new RepositoryMovedError('acme', 'old', 'acme-labs/new', undefined)
+    const { deps, check } = machine('app', async (owner) => {
+      if (owner === 'acme') throw moved
+    })
+    await expect(requireApp({ repo: ['acme/old'] }, deps, false)).rejects.toBe(moved)
+    await expect(requireApp({ repo: ['acme/old'] }, deps, false, true)).resolves.toBeUndefined()
+    expect(check.mock.calls.at(-1)).toEqual(['acme-labs', 'new'])
   })
 
   it('rethrows the not-installed error itself', async () => {

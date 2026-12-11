@@ -63,7 +63,7 @@ async function run(
   if (subcommand === undefined) throw new Error(`give a subcommand: ${SUBCOMMANDS}.`)
   if (subcommand !== 'queue' && subcommand !== 'wait') assertSingleOwner(values.owner)
   if (!digest && NEEDS_APP.has(subcommand)) {
-    await requireApp(values, deps, NEEDS_IDENTITY.has(subcommand))
+    await requireApp(values, deps, NEEDS_IDENTITY.has(subcommand), subcommand === 'outcomes')
   }
   if (subcommand === 'plugins') {
     const result = checkPlugins(await deps.listPlugins(), values.require ?? [])
