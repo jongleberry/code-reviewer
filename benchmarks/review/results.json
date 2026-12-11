@@ -327,20 +327,36 @@
             "/tmp/claude-1000/s/568769839111/scratchpad/irr-p2": {
               "attempts": 1,
               "passed": 0,
-              "total": 1
+              "total": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              }
             },
             "/tmp/claude-1000/s/568769839111/scratchpad/irr-p3": {
               "attempts": 1,
               "passed": 0,
-              "total": 1
+              "total": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              }
             },
             "/tmp/claude-1000/s/568769839111/scratchpad/irr-p4": {
               "attempts": 1,
               "passed": 0,
-              "total": 1
+              "total": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              }
             }
           },
-          "total": 3
+          "total": 3,
+          "summary": {
+            "passed": 3,
+            "total": 3
+          }
         }
       }
     },
@@ -357,20 +373,36 @@
             "/tmp/claude-1000/s/568769839111/scratchpad/irr-p2": {
               "attempts": 1,
               "passed": 0,
-              "total": 1
+              "total": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              }
             },
             "/tmp/claude-1000/s/568769839111/scratchpad/irr-p3": {
               "attempts": 1,
               "passed": 0,
-              "total": 1
+              "total": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              }
             },
             "/tmp/claude-1000/s/568769839111/scratchpad/irr-p4": {
               "attempts": 1,
               "passed": 0,
-              "total": 1
+              "total": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              }
             }
           },
-          "total": 3
+          "total": 3,
+          "summary": {
+            "passed": 3,
+            "total": 3
+          }
         }
       }
     },

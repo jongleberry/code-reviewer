@@ -2,6 +2,19 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-11 (record format, no run): `results.json` keeps the summary-claims grade (#441)
+
+No model ran. `bench-verifier --record` now writes `summary: { passed, total }` beside `verdict` for a case that declares
+`expectedSummary`, and `bench-results` prints it as `summary p/t`. Before, only the finding count was recorded, so a
+flag-only or question case, whose planted `low` finding is often rightly kept, showed 0 passes even when it passed.
+
+- **Rows backfilled.** The two such rows already recorded, `review-md-own-data-delete-stated` and `-unstated` (verifier,
+  with skills, `18e9c11`), were given `summary` from the grades saved in their three outputs, keeping their date and
+  commit: 3 of 3 each, with the finding count still 0 of 3. This matches the 4 of 4 reported in #429, which included a
+  fourth, unrecorded attempt.
+- **Comparable.** No score changes. A verifier row recorded before this entry has no `summary`; that means it was not
+  recorded, not that the claims failed.
+
 ## 2026-12-11 (cases tagged, run): three mined cases become rule evals (#350)
 
 Commit `05dc77f` (main) plus the tags. Reviewer: Claude Sonnet (`claude-sonnet-5-5`); judge: Opus. `rules` pillar,

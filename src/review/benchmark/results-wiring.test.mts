@@ -281,6 +281,15 @@ describe('bench-verifier --record', () => {
     expect(verifierCounts({ ...row(), verdict: missed }).verdict).toEqual({ passed: 0, total: 1 })
   })
 
+  it('counts the summary claims apart from a planted finding the verifier rightly kept', () => {
+    const met = { must: [true], mustNot: [false], passed: true }
+    const kept = row({ score: { expected: 0, after: 1 }, summary: met })
+    expect(verifierCounts(kept)).toMatchObject({ passed: 0, summary: { passed: 1, total: 1 } })
+    const unmet = { ...met, passed: false }
+    expect(verifierCounts(row({ summary: unmet })).summary).toEqual({ passed: 0, total: 1 })
+    expect(verifierCounts(row())).not.toHaveProperty('summary')
+  })
+
   it('records the model and arm the saved results name', async () => {
     const { files, deps } = setup({})
     await recordVerifierRun('results.json', [row({ noRules: true })], options, deps)

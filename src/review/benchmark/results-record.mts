@@ -1,15 +1,7 @@
 import { ReviewError } from '../finding.mts'
+import { SIDE_GRADES, fail, isObject, parseCounts, totals, type Counts } from './results-counts.mts'
 import { isCalendarDate } from './results-date.mts'
 import { child, put } from './results-keys.mts'
-
-/** A tally of graded attempts: `passed` of `total` units over `attempts` attempts. */
-export type Counts = {
-  attempts: number
-  passed: number
-  total: number
-  /** The `expectedVerdict` passes; absent when the case declares no verdict. */
-  verdict?: { passed: number; total: number }
-}
 
 /** The latest result of one case, step and arm. `runs` holds each `--out` that was recorded into it. */
 export type Entry = Counts & {
@@ -44,31 +36,6 @@ export type RecordedRun = {
 
 export const EMPTY_RECORD: ResultsRecord = { version: 1, cases: {} }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const isCount = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 0
-
-function fail(file: string, key: string, problem: string): never {
-  throw new ReviewError(`${file}: ${key} ${problem}`)
-}
-
-function parseCounts(value: unknown, file: string, key: string): Counts {
-  if (!isObject(value)) return fail(file, key, 'must be an object')
-  const { attempts, passed, total, verdict } = value
-  if (!isCount(attempts) || attempts < 1)
-    fail(file, `${key}.attempts`, 'must be a positive integer')
-  if (!isCount(passed)) fail(file, `${key}.passed`, 'must be a non-negative integer')
-  if (!isCount(total) || passed > total)
-    fail(file, `${key}.total`, 'must be an integer of at least passed')
-  if (verdict === undefined) return { attempts, passed, total }
-  if (!isObject(verdict) || !isCount(verdict.passed) || !isCount(verdict.total))
-    return fail(file, `${key}.verdict`, 'must be { passed, total } of non-negative integers')
-  if (verdict.passed > verdict.total) fail(file, `${key}.verdict`, 'has more passed than total')
-  return { attempts, passed, total, verdict: { passed: verdict.passed, total: verdict.total } }
-}
-
 function parseEntry(value: unknown, file: string, key: string): Entry {
   const counts = parseCounts(value, file, key)
   const { date, commit, model, judge, runs } = value as Record<string, unknown>
@@ -89,8 +56,10 @@ function parseEntry(value: unknown, file: string, key: string): Entry {
     sum.attempts !== counts.attempts ||
     sum.passed !== counts.passed ||
     sum.total !== counts.total ||
-    sum.verdict?.passed !== counts.verdict?.passed ||
-    sum.verdict?.total !== counts.verdict?.total
+    SIDE_GRADES.some(
+      (grade) =>
+        sum[grade]?.passed !== counts[grade]?.passed || sum[grade]?.total !== counts[grade]?.total,
+    )
   )
     fail(file, `${key}`, 'has counts that differ from the sum of its runs')
   return { ...counts, date, commit, model, ...(judge === undefined ? {} : { judge }), runs: parsed }
@@ -120,24 +89,6 @@ export function parseResults(text: string, file: string): ResultsRecord {
     }
   }
   return { version: 1, cases }
-}
-
-/** Sums tallies; the verdict counts are kept only when some run has them. */
-export function totals(parts: readonly Counts[]): Counts {
-  const verdicts = parts.flatMap((part) => part.verdict ?? [])
-  return {
-    attempts: parts.reduce((sum, part) => sum + part.attempts, 0),
-    passed: parts.reduce((sum, part) => sum + part.passed, 0),
-    total: parts.reduce((sum, part) => sum + part.total, 0),
-    ...(verdicts.length === 0
-      ? {}
-      : {
-          verdict: {
-            passed: verdicts.reduce((sum, part) => sum + part.passed, 0),
-            total: verdicts.reduce((sum, part) => sum + part.total, 0),
-          },
-        }),
-  }
 }
 
 /**

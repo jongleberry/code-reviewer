@@ -68,7 +68,14 @@ describe('mergeRuns', () => {
 
   it('adds attempts of the same date, commit, model and judge, each --out once', () => {
     const row = (passed: number) => [
-      { caseId: 'case-a', attempts: 1, passed, total: 2, verdict: { passed: 1, total: 1 } },
+      {
+        caseId: 'case-a',
+        attempts: 1,
+        passed,
+        total: 2,
+        verdict: { passed: 1, total: 1 },
+        summary: { passed: passed === 2 ? 1 : 0, total: 1 },
+      },
     ]
     let record = mergeRuns(EMPTY_RECORD, [run({ out: 'a', rows: row(2) })])
     record = mergeRuns(record, [run({ out: 'b', rows: row(1) })])
@@ -78,6 +85,7 @@ describe('mergeRuns', () => {
       passed: 5,
       total: 6,
       verdict: { passed: 3, total: 3 },
+      summary: { passed: 2, total: 3 },
     })
     // Recording `b` again replaces its counts instead of counting it twice.
     record = mergeRuns(record, [run({ out: 'b', rows: row(0) })])
@@ -160,6 +168,9 @@ describe('serializeResults and parseResults', () => {
     ['date value', (e: Json) => (e.date = '2026-13-01'), 'with-skills.date'],
     ['date day', (e: Json) => (e.date = '2026-02-30'), 'with-skills.date'],
     ['verdict sum', (e: Json) => (e.verdict = { passed: 1, total: 1 }), 'differ from the sum'],
+    ['summary', (e: Json) => (e.summary = { passed: 2, total: 1 }), 'with-skills.summary'],
+    ['summary shape', (e: Json) => (e.summary = true), 'with-skills.summary'],
+    ['summary sum', (e: Json) => (e.summary = { passed: 1, total: 1 }), 'differ from the sum'],
     ['run', (e: Json) => Object.assign(e, { runs: { a: 3 } }), 'runs.a must be an object'],
   ])('rejects a bad %s, naming the file and key', (_name, edit, message) => {
     const record = good()

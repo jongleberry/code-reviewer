@@ -86,6 +86,7 @@ export function scoreAll(
       collect?.({
         score,
         verdict,
+        summary: raw.graded.summary,
         harness: raw.harness,
         model: raw.model,
         noRules: raw.noRules,
