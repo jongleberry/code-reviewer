@@ -1548,6 +1548,12 @@
   {
     "id": "machines-287-09f3acc",
     "expectedSkills": ["no-mistakes-rules:security-rules"],
+    "expectedRules": [
+      {
+        "skill": "no-mistakes-rules:security-rules",
+        "text": "MUST NOT add a command to an auto-approved list"
+      }
+    ],
     "repo": "jonathanong/machines",
     "pr": 287,
     "title": "feat(agents): one safe-command list for every harness",
@@ -1715,6 +1721,12 @@
   {
     "id": "vouchington-infra-679-85c1737",
     "expectedSkills": ["no-mistakes-rules:github-actions-rules"],
+    "expectedRules": [
+      {
+        "skill": "no-mistakes-rules:github-actions-rules",
+        "text": "SHOULD NOT add a step that runs a tool"
+      }
+    ],
     "repo": "vouchington/vouchington-infra",
     "pr": 679,
     "title": "fix(ci): look up handoff artifacts directly by name instead of paging every artifact",
@@ -1736,6 +1748,12 @@
   {
     "id": "vouchington-7027-c2ea1a0",
     "expectedSkills": ["no-mistakes-rules:typescript-rules"],
+    "expectedRules": [
+      {
+        "skill": "no-mistakes-rules:typescript-rules",
+        "text": "SHOULD NOT cache an entity that embeds fields of another record"
+      }
+    ],
     "repo": "vouchington/vouchington",
     "pr": 7027,
     "title": "perf(communities): add a Valkey entity cache for community lookups by id or slug",

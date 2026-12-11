@@ -18,6 +18,8 @@ while `cases.json` keeps the pillar each case was mined under.
     tool ... to a job that neither sets that tool up nor runs on an image that provides it").
   - `vouchington-7027-c2ea1a0`: `no-mistakes-rules:typescript-rules` ("SHOULD NOT cache an entity that embeds fields
     of another record without evicting it on every write path").
+    Each case also gives that rule line's opening words in `expectedRules`. `bench-context` (no model call) finds all three
+    present in the full skill text.
 - **Selection.** The expected skill in 9 of 9 attempts.
 - **Pillar, with skills against no rules.**
 
@@ -49,8 +51,8 @@ reports no dollars; the judge's cost is not reported. Not recorded in `results.j
   `rate-limiting/SKILL.md`. The fix arm read it at the `Full skill` path, in the Claude plugin cache. The control arm
   searched for it, in Codex's own plugin cache (`~/.codex/plugins`) or in the Claude cache, and read it there. The hash-tag
   rule is in that file in plain words, including the "a single node today" situation the case describes.
-- **Reading.** The #435 line works: every fix attempt loaded the skill it names. It shows no effect here because the
-  control loads the skill too, and because reading the rule is not the bottleneck: 4 of the 6 attempts read it and
+- **Reading.** Every attempt in both arms loaded the skill, so this run cannot attribute any load to the #435 line.
+  Reading the rule is also not the bottleneck: 4 of the 6 attempts read it and
   reported only a missing timeout. This case therefore measures whether Codex applies a prose rule it has read, not
   whether it loads one. A no-skill control still needs a Codex home without the ratchet plugins (#443, gap 2), and
   `bench` still points `Full skill` at the plugin cache instead of a staged copy (gap 3).
