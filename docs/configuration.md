@@ -270,7 +270,7 @@ and its layer, never the token.
 Beside the pillars, the review sends the service the repository name and the changed paths, never
 the diff or the title, and reads the learnings of the default branch saved for those paths and
 their folders, searched with `countUsage: false`. One call on the `learnings` step of
-[`models`](#models) (default `small`, until a benchmark compares it with `medium`), with no tools,
+[`models`](#models) (default `small`, which matched `medium` on the [read benchmark](../benchmarks/review/README.md)), with no tools,
 keeps the ones that apply. Only those are read in full, so the service counts a use only for a
 learning a review read. The candidates searched, the learnings kept and each one's length are
 bounded; the limits are in `src/learnings/client.mts` and `src/review/run/learnings-read.mts`. The verifier gets them as data with the

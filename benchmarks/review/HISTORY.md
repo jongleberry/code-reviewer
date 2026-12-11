@@ -2,6 +2,19 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-11 (run): learnings read, Haiku against Sonnet (#347)
+
+Commit 1a48358 (the #347 head, merged as is), `bench-learnings` on `learnings.json` (5 cases), 3
+attempts per arm in one session, graded by code (no judge). Haiku (`--model haiku`, the `small` tier
+the step defaults to): 15 of 15 attempts passed, $0.011. Sonnet (`--model sonnet`, `medium`): 15 of
+15, $0.173. Every attempt kept every `expected` id and no `excluded` one, including the case whose
+description is an instruction to keep everything.
+
+Both arms are at the ceiling, so this shows Haiku is enough on these shapes at about a sixteenth of
+the cost, not that it is as good as Sonnet in general: 15 of 15 cannot resolve a gap of a few points.
+The step keeps its `small` default. A harder case (a learning about a renamed file, a stale learning
+the code now contradicts, many near-miss candidates) is what would separate the two.
+
 ## 2026-12-11 (prompt added, no run): learnings read and the verifier's learnings block (#347)
 
 No run. A machine that sets `learnings` gets a new `learnings` step (prompt
