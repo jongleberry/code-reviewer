@@ -137,14 +137,6 @@ afterEach(() => {
 })
 
 describe('runReviewCommand', () => {
-  it('routes models to its command, which names the supported harnesses on a bad one', async () => {
-    const { err } = capture()
-    await expect(runReviewCommand(['models', '--harness', 'claude'], deps(fakeIo()))).resolves.toBe(
-      2,
-    )
-    expect(err.join('')).toContain('--harness opencode')
-  })
-
   it('routes context to its command, which needs a repository, pull request and tree', async () => {
     const { err } = capture()
     await expect(runReviewCommand(['context', '--repo', 'o/r'], deps(fakeIo()))).resolves.toBe(2)

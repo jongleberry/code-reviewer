@@ -58,7 +58,7 @@ fakes.picky = {
   describeFailure: (error) => ({ message: (error as Error).message, usage: null }),
 }
 
-/** Refuses any shell grant before it starts, the way the Grok and OpenCode adapters do. */
+/** Refuses any shell grant before it starts, the way the Grok adapter does. */
 fakes.strict = {
   ...(fakes.steady as Harness),
   name: 'strict',

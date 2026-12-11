@@ -16,7 +16,6 @@ import { checkStateFor } from './review-settings.mts'
 import { createDefaultDeps, type ReviewDeps } from './deps.mts'
 import { explainCommand, trackerCommand } from './command-tracker.mts'
 import { runCommand, usageFailure } from '../run/command.mts'
-import { modelsCommand } from '../models/command.mts'
 import { digestCommand, lockedOutcomes } from '../outcomes/command.mts'
 import { assertSingleOwner } from './owners.mts'
 import { parse } from './parse.mts'
@@ -97,7 +96,6 @@ async function run(
     return 0
   }
   if (subcommand === 'doctor') return doctorCommand(values, deps)
-  if (subcommand === 'models') return modelsCommand(values, deps.exec)
   if (subcommand === 'report') {
     print(reportCommand(values))
     return 0

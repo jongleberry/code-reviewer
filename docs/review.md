@@ -9,7 +9,7 @@ Every model call is one headless step run through a harness adapter in `src/harn
 asks for capabilities (read-only file tools, skills, an explorer subagent, shell limited to command
 prefixes, web fetch limited to hosts, or no tools), and the adapter turns them into the CLI's flags
 and reads its output. Each step's harness and model come from [`models`](configuration.md#models)
-and `--model`, which may name `claude`, `grok`, `opencode`, `codex` or `agy`. Selecting Grok, OpenCode, Codex or Antigravity sends the
+and `--model`, which may name `claude`, `grok`, `codex` or `agy`. Selecting Grok, Codex or Antigravity sends the
 pull request's diff and files to that provider, so name them only where that is acceptable.
 
 Grok (`src/harness/grok.mts`) is a second adapter, run as `grok -p`. It runs read-only steps: file
@@ -17,17 +17,7 @@ reads and searches, or no tools, with Grok's subagents, web search and MCP gatew
 user's Claude and Cursor skills, rules, hooks and MCP servers not loaded. It refuses a step that
 needs shell prefixes or web hosts, because it cannot confine them, before starting anything.
 
-OpenCode (`src/harness/opencode.mts`) is a third, run as `opencode run --format json --pure`. It
-runs read-only steps: file reads and searches, or no tools. It confines the step with a deny-all
-permission config in `OPENCODE_CONFIG_CONTENT` that allows only the read tools (plus reads in
-`addDirs`, through an `external_directory` rule), so the user's shell and MCP tools are gone, and it refuses shell prefixes and web hosts before starting anything. It
-has no schema flag, so the prompt asks for one JSON object and the reply is checked for the
-schema's required keys. It ignores `explorer`, `skills`, `settings`, `transcript` and
-`maxTurns`, so the turn limit is not enforced. At its free usage limit OpenCode prints nothing and hangs, so
-the step ends at its timeout; the adapter reads the limit from the error log and reports the
-failure as a rate limit too long to wait out, and the step moves to its next candidate.
-
-Codex (`src/harness/codex.mts`) is a fourth, run as `codex exec --json` in its `read-only` sandbox with
+Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` in its `read-only` sandbox with
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so no write access, user config or rules
 are loaded, and web search is off. The schema goes in through `--output-schema` and the answer is
 read from the `-o` file. Codex reads files through its one shell tool, so it refuses no-tools steps
@@ -39,7 +29,7 @@ govern its own review. The schema is rewritten for Codex's strict structured out
 property required, optional ones also accepting null, no extra properties) and the nulls are
 dropped from the answer. Codex's read-only sandbox reads the whole disk, and no supported flag
 limits that to the checkout and run directory, so a diff could steer a step to read a file outside
-them and send it to the provider. Unlike Claude, Grok and OpenCode, which bound reads to the
+them and send it to the provider. Unlike Claude and Grok, which bound reads to the
 checkout and `addDirs`, Codex refuses every step unless its candidate in `models` sets
 `readsOutsideCheckout: true`, which only machine config may do. It ignores `explorer`, `skills`,
 `settings` and `maxTurns`, and reports no cost. A usage-limit message is classified as
@@ -51,7 +41,7 @@ Codex, and no real rate-limit or sign-in failure has been captured, so those cla
 assumed. `gpt-6-luna` at `low` effort answered without reading the file in 2 of 3 small runs; at
 `medium`, and `gpt-6.2-sol` at either effort, read it in 3 of 3.
 
-agy (`src/harness/agy.mts`), Google's Antigravity CLI, is a fifth, run as `agy -p --output-format json`
+agy (`src/harness/agy.mts`), Google's Antigravity CLI, is a fourth, run as `agy -p --output-format json`
 with `--mode plan`, `--sandbox`, `--disable-slash-commands` and the schema in `--json-schema`. Plan is
 the most restrictive of agy's modes (`accept-edits` and `auto` edit or run unprompted), and neither
 `--mode auto` nor `--dangerously-skip-permissions` is ever passed. The step's effort goes to `--effort`
@@ -66,7 +56,7 @@ classified as an auth failure, so the step moves to its next candidate. No run h
 the adapter, so agy's output shape and the read access of plan mode are assumed.
 
 Config rejects what it can know from the step's key: the `pillar.history` and `evidence` steps need
-shell, so a list in which every candidate is Grok, OpenCode, Codex or agy is a problem, and no free model
+shell, so a list in which every candidate is Grok, Codex or agy is a problem, and no free model
 (`isFreeModel`, a naming heuristic) may run `verifier`, `verifier.light` or `replies`. The web
 hosts the correctness and security pillars and the verifier get depend on `references`, so those are
 checked at run time: when an adapter refuses a step, the runner moves to the next candidate, and
@@ -98,7 +88,7 @@ each retried once, unless every candidate hit a usage limit), runs the verifier,
 - `review-context.md`: the context the pillars read; absent when it was not built.
 - `rule-skills/<plugin>/<skill>/`: a copy of each selected rule skill's directory. Its `Full skill`
   path in `review-context.md` points here, so a step on a harness that cannot read the installed
-  plugin (OpenCode, Grok) and has no Skill tool can still read the skill.
+  plugin (Grok) and has no Skill tool can still read the skill.
 
 The run prints one JSON line with the mode, verdict, finding counts, total cost, and file paths.
 Labels stay at processing. A `skip` plan closes the pull request through `skip` (a short skip
@@ -273,7 +263,7 @@ everything but what the subagents find: no model chooses where to look.
   recorded relative to it and a file in the run directory by its absolute path (the patches are there); a file anywhere
   else is not. A pipe, chain, redirect, search (`rg`, `grep`), `git show` or any other command counts nothing, so a file
   Codex read in another way is only counted as unread and the pass runs more. A harness records reads
-  when its adapter says so (`recordsReads`): Claude and Codex do; agy, Grok and OpenCode record nothing, so their lists
+  when its adapter says so (`recordsReads`): Claude and Codex do; agy and Grok record nothing, so their lists
   say nothing about what was opened and a full review with a pillar on one of them skips the pass, with that reason.
 - **Opened.** A changed file counts as opened when a planned pillar read it in the checkout, or read the patch `prepare`
   wrote for it (`diff/NNNN.patch`, or `since/NNNN.patch` in a follow-up, which is what the pillars review). Paths are

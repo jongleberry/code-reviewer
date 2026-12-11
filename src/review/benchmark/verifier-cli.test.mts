@@ -433,11 +433,11 @@ describe('runReviewVerifierBenchCli --harness', () => {
     const calls: string[] = []
     const h = harness(async (command) => {
       calls.push(command)
-      throw new Error('opencode down')
+      throw new Error('grok down')
     })
     const args = [...BASE, '--prompts', 'refs', '--case', 'p1', '--no-rules']
-    await runReviewVerifierBenchCli([...args, '--harness', 'opencode', '--model', 'm'], h.deps)
-    expect(calls).toEqual(['opencode'])
+    await runReviewVerifierBenchCli([...args, '--harness', 'grok', '--model', 'm'], h.deps)
+    expect(calls).toEqual(['grok'])
     expect(h.store.get('o/summary.md')).toContain('- p1:')
   })
 

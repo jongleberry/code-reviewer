@@ -104,8 +104,7 @@ describe('runReviewBenchCli --harness', () => {
       (e) => e,
     )
     expect(error.message).toContain('--harness')
-    for (const name of ['claude', 'codex', 'grok', 'opencode'])
-      expect(error.message).toContain(name)
+    for (const name of ['claude', 'codex', 'grok', 'grok']) expect(error.message).toContain(name)
     expect(h.calls).toEqual([])
   })
 
