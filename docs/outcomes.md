@@ -43,8 +43,12 @@ from the review alone (`rejected`, `dismissed`, `open`, or `ignored` once the pu
 
 "A later commit changed the commented lines" is answered from the local clone when one is found
 (`--clones DIR`, else `CODE_REVIEWER_CLONE_ROOT`) with `git diff` of the file, taken literally, from
-the merge base of the comment's commit and the pull request head to the head. After a rebase, the
-merge base's line numbers can differ from the comment's (#422). Unchanged context lines (the API sends three around each change) and lines inserted next to the thread
+the comment's commit to the pull request head, so the old side is numbered where the thread's lines
+are, even after a rebase. A head that rewound behind the comment's commit changed nothing. A file gone
+at the head that git sees renamed (`-M`) is followed to its new name, and a rename with no edit
+changes nothing; a file deleted outright counts as changed. The compare API, used without a clone, can
+only compare from the merge base, so a rebased pull request is read less exactly there; it matches a
+renamed file by its old name (`previous_filename`). Unchanged context lines (the API sends three around each change) and lines inserted next to the thread
 do not count; lines inserted between two of its lines do. When the clone lacks either commit (an
 earlier head a force-push replaced, say), they are fetched into it by SHA, once per run, with no tags,
 no submodule refs and no `FETCH_HEAD`, and git is asked again. The diff ignores textconv and inter-hunk context settings. Each git call of `outcomes` is killed after two minutes, and after a fetch is killed the run fetches nothing more into that clone. Without a clone,

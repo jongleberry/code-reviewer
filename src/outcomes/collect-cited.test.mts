@@ -42,7 +42,7 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
     const calls: string[][] = []
     const git = async (args: string[]) => (calls.push(args), clone(`${FIX}\n`)(args))
     await outcome([reply(`Fixed in ${FIX.slice(0, 7)}.`)], git)
-    expect(calls[1]).toEqual([
+    expect(calls.find((args) => args[2] === 'log')).toEqual([
       '-C',
       '/clones/widgets',
       'log',
@@ -117,6 +117,6 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
     const calls: string[][] = []
     const git = async (args: string[]) => (calls.push(args), '')
     await outcome([reply('Fixed, thanks.')], git)
-    expect(calls).toHaveLength(1)
+    expect(calls.filter((args) => args[2] === 'log')).toEqual([])
   })
 })
