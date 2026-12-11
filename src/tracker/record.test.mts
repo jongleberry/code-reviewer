@@ -165,7 +165,6 @@ describe('recordPosted', () => {
     downgraded: 'self-review' as const,
     warnings: [],
     textWarnings: [],
-    tooLong: [],
     dismissed: [],
   }
   const finding = (severity: 'blocking' | 'low') => ({
@@ -220,7 +219,6 @@ describe('recordPosted', () => {
         confirmed: false,
         warnings: [],
         textWarnings: [],
-        tooLong: [],
         dismissed: [],
       },
     })

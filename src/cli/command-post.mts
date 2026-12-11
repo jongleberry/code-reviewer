@@ -52,7 +52,6 @@ export type PreparedPost = {
   dryRun: boolean
   /** Path to the review input JSON when posting from a run directory. */
   inputPath?: string
-  allowLong?: boolean
   textLimits?: TextLimits
   author?: string
 }
@@ -64,10 +63,9 @@ export type PreparedPost = {
  * every review part is posted, so a partial post never reads as finished.
  */
 export async function postPreparedReview(args: PreparedPost): Promise<PostResult> {
-  const { pull, deps, io, headSha, input, dryRun, inputPath, allowLong, textLimits, author } = args
+  const { pull, deps, io, headSha, input, dryRun, inputPath, textLimits, author } = args
   const outcome = await postFinalReview(io, input, headSha, {
     dryRun,
-    ...(allowLong === undefined ? {} : { allowLong }),
     ...(textLimits === undefined ? {} : { textLimits }),
     ...(author === undefined ? {} : { author }),
   })

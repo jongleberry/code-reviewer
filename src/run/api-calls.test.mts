@@ -132,8 +132,8 @@ describe('GitHub calls in one run of a new pull request (the model steps left ou
     expect(JSON.parse(stdout.join('')).outcome).toBe('posted')
     expect(replayed.calls.filter((call) => call.credential === 'user token')).toEqual([])
     expect(count(replayed, 'graphql viewer')).toBe(0)
-    // The head and labels are read together 7 times.
-    expect(count(replayed, 'pr view --json headRefOid,labels,title,body')).toBe(7)
+    // The head and labels are read together 6 times.
+    expect(count(replayed, 'pr view --json headRefOid,labels,title,body')).toBe(6)
     expect(count(replayed, 'GET pulls/N')).toBe(3)
     // The file list is read once for the head, and the post reuses the review list it checked.
     expect(count(replayed, 'GET pulls/N/files')).toBe(1)
@@ -141,7 +141,7 @@ describe('GitHub calls in one run of a new pull request (the model steps left ou
     const pools = (pool: string) => replayed.calls.filter((call) => call.pool === pool).length
     expect({ rest: pools('REST'), graphql: pools('GraphQL'), jwt: pools('App JWT') }).toEqual({
       rest: 24,
-      graphql: 9,
+      graphql: 8,
       jwt: 3,
     })
   })

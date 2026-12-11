@@ -152,9 +152,9 @@ requests changes; otherwise a high finding or any open question comments; otherw
 
 `post` renders and posts the review:
 
-- Posted text is checked: bodies over 1,200 characters and inline comments over 800 warn, review
-  narration (the verifier, a pillar, tool names, praise) warns, and text over three times a target
-  is refused unless `--allow-long` is passed. Shorten the finding in `review.json` instead.
+- Posted text is checked: bodies over 1,200 characters and inline comments over 800 warn, and
+  review narration (the verifier, a pillar, tool names, praise) warns. Nothing is refused for
+  length, so shorten a long finding in `review.json` before posting.
 
 - The top line is `[Approve]`, `[Request Changes]`, or `[Comment]`. The review is posted
   as `APPROVE`, `REQUEST_CHANGES`, or `COMMENT` to match the verdict. GitHub refuses approve and

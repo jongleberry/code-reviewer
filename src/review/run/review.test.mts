@@ -135,7 +135,6 @@ function setup(
       verdict: 'Comment',
       event: 'COMMENT',
       warnings: [],
-      tooLong: [],
       reviews: [{ event: 'COMMENT', commit_id: SHA, body: 'Body.', comments: [] }],
     })) as never,
     plugins: vi.fn(async () => ({

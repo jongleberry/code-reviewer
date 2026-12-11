@@ -10,7 +10,6 @@ const CLEAN: HoldFacts = {
   truncated: [],
   partial: [],
   authMode: 'app',
-  tooLong: [],
 }
 
 const names = (facts: Partial<HoldFacts>, settings = DEFAULT_RUN) =>
@@ -67,10 +66,6 @@ describe('holdDecision', () => {
     expect(names({ authMode: 'gh' })).toEqual(['not-app-identity'])
   })
 
-  it('holds on posted text the post would refuse', () => {
-    expect(names({ tooLong: ['body'] })).toEqual(['text-too-long'])
-  })
-
   it('lists every matching rule in a fixed order', () => {
     expect(names({ authMode: 'gh', questions: 1, truncated: ['diff skipped'] })).toEqual([
       'unclear-intent',
@@ -121,20 +116,17 @@ describe('holdDecision', () => {
         'unclear-intent': at,
         flagged: at,
         'partial-failure': at,
-        'text-too-long': at,
       } as Released
       const facts = {
         ...CLEAN,
         questions: 1,
         flags: [hold('design')],
         partial: ['pillar x failed'],
-        tooLong: ['body'],
       }
       expect(holdDecision(facts, DEFAULT_RUN, wrong).held.map((held) => held.rule)).toEqual([
         'unclear-intent',
         'flagged',
         'partial-failure',
-        'text-too-long',
       ])
     })
   })

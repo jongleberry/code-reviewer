@@ -277,24 +277,18 @@ describe('postFinalReview posted text', () => {
       expect.stringContaining('inline comment on a.ts:1 is'),
       expect.stringContaining('findings[0].body narrates the review'),
     ])
-    expect(outcome.tooLong).toEqual([])
     expect(io.postReview).toHaveBeenCalledOnce()
   })
 
-  it('refuses text over three times a target before posting, unless allowed', async () => {
+  it('posts text far over its target with a warning', async () => {
     const io = fakeIo()
-    const huge = wordy('x'.repeat(2500))
-    await expect(postFinalReview(io, huge, SHA)).rejects.toThrow(/allow-long/u)
-    expect(io.postReview).not.toHaveBeenCalled()
-    const allowed = await postFinalReview(io, huge, SHA, { allowLong: true })
-    expect(allowed.tooLong).toHaveLength(1)
+    const outcome = await postFinalReview(io, wordy('x'.repeat(2500)), SHA)
+    expect(outcome.warnings).toEqual([expect.stringContaining('over its 800 target')])
     expect(io.postReview).toHaveBeenCalledOnce()
   })
 
-  it('reports, but does not refuse, text over three times a target on a dry run', async () => {
+  it('applies custom targets on a dry run', async () => {
     const io = fakeIo()
-    const outcome = await postFinalReview(io, wordy('x'.repeat(2500)), SHA, { dryRun: true })
-    expect(outcome.tooLong).toHaveLength(1)
     const custom = await postFinalReview(io, wordy('x'.repeat(50)), SHA, {
       dryRun: true,
       textLimits: { bodyTarget: 1200, inlineTarget: 10 },

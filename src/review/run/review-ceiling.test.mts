@@ -76,7 +76,7 @@ async function run(options: { ceilingUsd?: number; evidence?: boolean }) {
       return { headSha: 'd'.repeat(40), plan: PLAN }
     },
     abort: vi.fn(async () => undefined),
-    preview: async () => ({ verdict: 'Comment', warnings: [], tooLong: [], reviews: [] }),
+    preview: async () => ({ verdict: 'Comment', warnings: [], reviews: [] }),
     plugins: async () => ({
       enabled: [],
       installs: [{ name: 'ratchet-workflows', installPath: fixture('plugins/skills') }],

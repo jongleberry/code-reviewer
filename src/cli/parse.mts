@@ -11,7 +11,6 @@ export function parse(args: string[]) {
       'head-sha': { type: 'string' },
       input: { type: 'string' },
       'dry-run': { type: 'boolean' },
-      'allow-long': { type: 'boolean' },
       'body-target': { type: 'string' },
       'inline-target': { type: 'string' },
       owner: { type: 'string' },

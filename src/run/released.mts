@@ -6,9 +6,8 @@ import { asString, readJson } from '../tracker/json.mts'
 import type { TrackerIo } from '../tracker/types.mts'
 
 /**
- * The rules a release carries to later heads. `unclear-intent`, `flagged`, `partial-failure` and
- * `text-too-long` describe one run's content (a new question, flag, failure or long text is new;
- * an automatic post refuses long text anyway), so they are never carried.
+ * The rules a release carries to later heads. `unclear-intent`, `flagged` and `partial-failure`
+ * describe one run's content (a new question, flag or failure is new), so they are never carried.
  */
 export const CARRIED_RULES = [
   'cut-short',

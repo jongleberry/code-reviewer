@@ -72,7 +72,7 @@ async function run(options: {
       return { headSha: 'd'.repeat(40), plan: PLAN }
     },
     abort: vi.fn(async () => undefined),
-    preview: async () => ({ verdict: 'Comment', warnings: [], tooLong: [], reviews: [] }),
+    preview: async () => ({ verdict: 'Comment', warnings: [], reviews: [] }),
     plugins: async () => ({ enabled: [], installs: [] }),
     evidence: async () => ({ sources: [], readGuide: async () => 'guide' }),
     rulePlugins: [],

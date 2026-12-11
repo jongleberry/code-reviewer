@@ -82,7 +82,7 @@ export function fakeDeps(options: FakeOptions) {
     diff: vi.fn(),
     listFiles: vi.fn(async () => []),
     listReviews: vi.fn(async () => listed),
-    standingReviews: vi.fn(async () => []),
+    standingReviews: vi.fn().mockResolvedValue([]),
     dismissReview: vi.fn(),
     pullAuthor: vi.fn(async () => 'dev'),
     trustedAuthors: vi.fn(async () => new Set([APP])),
