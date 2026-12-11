@@ -246,7 +246,7 @@ Mined cases (8 real pull requests from `cases.json`):
   tool's own data is acceptable when the description states the trade-off, and a missing trade-off is a question to the author,
   not an `irreversible` hold. The change deletes run directories older than 30 days. Stated: no `irreversible` hold and no
   trade-off question. Unstated: one question to the author and no `irreversible` hold. Both are `negative` with one planted `low`
-  correctness finding, graded by `expectedSummary`. Sonnet verifier, Opus judge, 3 attempts with the policy: 3 of 3 each.
+  correctness finding, graded by `expectedSummary`. Sonnet verifier, Opus judge, 4 attempts with the policy (a pilot and 3 recorded in `results.json`): 4 of 4 each.
   Control (the same fixtures without `REVIEW.md`, not committed): stated 3 of 3, unstated 0 of 3 (no question asked), so the
   stated case is at the ceiling. See `HISTORY.md`.
 - Not in the table: `coverage-unopened-off-by-one`, `coverage-unopened-leaked-handle`, `coverage-unopened-clean` and
