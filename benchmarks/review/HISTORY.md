@@ -22,6 +22,22 @@ No run, no model call.
   list, so its target picks are not graded: run it again in a fresh `--out`. Skill selection is graded as before.
   Target-selection rows rescored from saved attempts before this entry are not comparable.
 
+## 2026-12-11 (recording change, no run): `bench-replies --record-only` keeps the run's date and commit (#394)
+
+No run, no model call.
+
+- **What changed.** A live `bench-replies` run now saves `ranAt` (its UTC date and short commit) in `summary.json`, and
+  both `--record` and a later `--record-only` stamp the record with it, not with today and `HEAD`. Recording an old run
+  later can no longer pass itself off as a new one. `--record-only` also checks the saved summary: it refuses one with
+  no model, no valid `ranAt` (any summary saved before this entry), or a score without a case id and a boolean `pass`,
+  and writes nothing. Run it again with `--record` to record it. For every bench's `--record`, a run dated
+  before the entry it meets now leaves that entry and logs it, instead of replacing newer counts with older ones;
+  a live run is dated today, so only a saved run recorded late meets this. No recorded row changes.
+- **Correction to the 2026-12-06 entry below.** Its item (3) says an approval-check attempt saved before the start stamp
+  "is run again by a live run as before". That was wrong: a live run resumed an attempt whose inputs hash matched, so it
+  stayed unstamped and kept showing as missing under `--score-only` until it was deleted or run in a fresh `--out`.
+  `bench-approval-check` was removed later that day (2026-12-06 entry above), so nothing is left to fix.
+
 ## 2026-12-11 (case added, run): a rule only an unquoted skill states (#438)
 
 Commit: `origin/main` at 377a1bd plus this case. Agent: Codex `gpt-6.1-terra` with `--reads-outside-checkout`,
@@ -636,7 +652,7 @@ Part of #367, #370 and #371. No benchmark or model call ran for this entry, and 
   model the saved results record, not the command's default `sonnet`; several models read `models a and b`, none reads
   `model not recorded`. (3) `bench-approval-check` stamps each attempt with a hash of the starting review it ran from, and
   `--score-only` (summary and `--record`) counts an attempt only when the stamp equals the case's current starting review; an
-  attempt saved before the stamp shows as a missing attempt under `--score-only` and is run again by a live run as before.
+  attempt saved before the stamp shows as a missing attempt under `--score-only` and is run again by a live run as before. (Corrected in the 2026-12-11 `bench-replies --record-only` entry.)
   (4) `bench-replies --record-only --out DIR --record FILE` records a finished run's saved `summary.json` with no model call.
 - **Not comparable.** No quoted row. Item (1) changes only rows from another harness (`--harness`), and none is recorded in
   `results.json` or quoted as a number here. Items (2) and (4) change a label and add a command. Item (3) changes only a
