@@ -472,8 +472,15 @@ describe('runReviewFocusBenchCli plugin checks', () => {
         deps,
       ),
     ).resolves.toBe(0)
+    // As a review does, the focus step is told where the plugin check is declared.
     expect(ran[0]).toMatchObject({
-      points: [{ point: 'Plugin check text.', origin: `target:${target}` }],
+      points: [
+        {
+          point: 'Plugin check text.',
+          origin: `target:${target}`,
+          source: expect.stringMatching(/lint-rule-authoring \(.*a\.md\)$/u),
+        },
+      ],
     })
   })
 })

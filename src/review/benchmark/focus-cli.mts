@@ -88,6 +88,7 @@ async function runAll(
       const points: FocusPoint[] = item.focus.map((entry) => ({
         point: entry.point,
         origin: entry.target === undefined ? 'requester' : `target:${entry.target}`,
+        ...(entry.source === undefined ? {} : { source: entry.source }),
       }))
       const done = await deps.runFocus({
         points,
