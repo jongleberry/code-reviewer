@@ -15,7 +15,9 @@ set are not comparable with earlier ones.
 
 Cases added, not run: `bench-learnings` and `learnings.json`, 5 synthetic cases for the read step's
 model call, graded by code (every `expected` id kept, no `excluded` one). The step's `small` default is
-provisional until a Haiku and Sonnet run on these cases. No case yet covers how the verifier uses a
+provisional until a Haiku and Sonnet run on these cases. A one-attempt pilot on the step's default
+tier (2026-12-11, $0.009) checked the harness path and the labels: every case gave its labelled
+result. It is a pilot, not a measurement; no rate is quoted from it. No case yet covers how the verifier uses a
 kept learning: the guard that keeps a blocking finding is covered by unit tests
 (`learnings-verify.test.mts`, `review-learnings-run.test.mts`), and a `bench-verifier` case with
 learnings needs that bench to take them, which follows.
