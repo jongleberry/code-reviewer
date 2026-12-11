@@ -144,14 +144,23 @@ export function totals(parts: readonly Counts[]): Counts {
  * Merges runs into a copy of the record, replacing only the case, step and arm entries they
  * measured. A run with the same date, commit, model and judge as the entry it meets adds its
  * counts to that entry under its `out`, so three one-attempt directories make "3 of 3"; recording
- * an `out` again replaces its counts instead of adding them twice. Any other run replaces the entry.
+ * an `out` again replaces its counts instead of adding them twice. A run dated before the entry (a
+ * saved run recorded late) leaves it, and its key is added to `kept`. Any other run replaces it.
  */
-export function mergeRuns(record: ResultsRecord, runs: readonly RecordedRun[]): ResultsRecord {
+export function mergeRuns(
+  record: ResultsRecord,
+  runs: readonly RecordedRun[],
+  kept: string[] = [],
+): ResultsRecord {
   const next = structuredClone(record)
   for (const run of runs) {
     for (const { caseId, ...counts } of run.rows) {
       const arms = child(child(next.cases, caseId), run.step)
       const old = Object.hasOwn(arms, run.arm) ? arms[run.arm] : undefined
+      if (old !== undefined && run.date < old.date) {
+        kept.push(`${caseId} ${run.step} ${run.arm} (${old.date})`)
+        continue
+      }
       const same =
         old !== undefined &&
         old.date === run.date &&

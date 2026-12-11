@@ -30,7 +30,9 @@ No run, no model call.
   both `--record` and a later `--record-only` stamp the record with it, not with today and `HEAD`. Recording an old run
   later can no longer pass itself off as a new one. `--record-only` also checks the saved summary: it refuses one with
   no model, no valid `ranAt` (any summary saved before this entry), or a score without a case id and a boolean `pass`,
-  and writes nothing. Run it again with `--record` to record it. No recorded row changes.
+  and writes nothing. Run it again with `--record` to record it. For every bench's `--record`, a run dated
+  before the entry it meets now leaves that entry and logs it, instead of replacing newer counts with older ones;
+  a live run is dated today, so only a saved run recorded late meets this. No recorded row changes.
 - **Correction to the 2026-12-06 entry below.** Its item (3) says an approval-check attempt saved before the start stamp
   "is run again by a live run as before". That was wrong: a live run resumed an attempt whose inputs hash matched, so it
   stayed unstamped and kept showing as missing under `--score-only` until it was deleted or run in a fresh `--out`.

@@ -128,6 +128,19 @@ describe('bench-replies --record', () => {
       date: '2026-01-02',
       commit: 'def5678',
     })
+    // Recorded after a newer one, an older saved run keeps the newer entry and says so.
+    h.store.set(
+      'o/summary.json',
+      JSON.stringify({ ...summary, ranAt: { date: '2026-01-01', commit: 'aaa1111' } }),
+    )
+    await runRepliesBenchCli(['--out', 'o', '--record', 'results.json', '--record-only'], h.bench)
+    expect(recorded(h.store).cases[CASE]?.replies?.['with-skills']).toMatchObject({
+      date: '2026-01-02',
+      commit: 'def5678',
+    })
+    expect(h.logs).toContain(
+      `record: kept ${CASE} replies with-skills (2026-01-02), recorded after this run`,
+    )
   })
 
   it.each([
@@ -136,6 +149,14 @@ describe('bench-replies --record', () => {
     [
       'does not say when it ran',
       { model: 'sonnet', ranAt: { date: 'today', commit: 'HEAD' }, scores: [] },
+    ],
+    [
+      'does not say when it ran',
+      { model: 'sonnet', ranAt: { date: '2026-02-30', commit: 'def5678' }, scores: [] },
+    ],
+    [
+      'does not say when it ran',
+      { model: 'sonnet', ranAt: { date: '2026-01-02', commit: 1234567 }, scores: [] },
     ],
     [
       'has scores without a case id and a boolean pass',

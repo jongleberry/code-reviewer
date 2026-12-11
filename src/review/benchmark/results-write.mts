@@ -32,12 +32,6 @@ export function readRecord(
 /** A run before the date and commit are known; `recordRuns` adds both. */
 export type PendingRun = Omit<RecordedRun, 'date' | 'commit'>
 
-/**
- * Merges the runs into the record file, stamped with today's UTC date and `git rev-parse
- * --short HEAD`. The commit is resolved first so nothing is awaited between reading the file and
- * writing it, and the write goes through a temporary file and a rename. Two commands recording
- * into one file at once can still lose an update in that short window; there is no lock.
- */
 /** When a run was made: its UTC date and the short commit it ran on. */
 export type RunStamp = { date: string; commit: string }
 
@@ -48,6 +42,13 @@ export async function stampNow(deps: RecordDeps): Promise<RunStamp> {
   return { date, commit }
 }
 
+/**
+ * Merges the runs into the record file, stamped with `stamp` (a saved run's own date and commit)
+ * or, when absent, today's UTC date and `git rev-parse --short HEAD`. The commit is resolved first
+ * so nothing is awaited between reading the file and writing it, and the write goes through a
+ * temporary file and a rename. Two commands recording into one file at once can still lose an
+ * update in that short window; there is no lock. An entry newer than the run is kept, and logged.
+ */
 export async function recordRuns(
   path: string,
   runs: readonly PendingRun[],
@@ -62,7 +63,9 @@ export async function recordRuns(
   }
   const { date, commit } = stamp ?? (await stampNow(deps))
   const stamped = measured.map((run) => ({ ...run, date, commit }))
-  const text = serializeResults(mergeRuns(readRecord(path, deps), stamped))
+  const kept: string[] = []
+  const text = serializeResults(mergeRuns(readRecord(path, deps), stamped, kept))
+  for (const entry of kept) deps.log(`record: kept ${entry}, recorded after this run`)
   if (deps.rename === undefined) deps.writeFile(path, text)
   else {
     const temporary = `${path}.${process.pid}.tmp`

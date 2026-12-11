@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 
 import type { RepliesScore } from './replies-cli.mts'
+import { isCalendarDate } from './results-date.mts'
 import {
   measuredRun,
   readRecord,
@@ -72,8 +73,10 @@ function savedSummary(raw: unknown, file: string): RepliesSaved {
   const { ranAt, scores } = raw
   const stamped =
     isRecord(ranAt) &&
-    /^\d{4}-\d{2}-\d{2}$/u.test(String(ranAt.date)) &&
-    /^[0-9a-f]{7,40}$/u.test(String(ranAt.commit))
+    typeof ranAt.date === 'string' &&
+    isCalendarDate(ranAt.date) &&
+    typeof ranAt.commit === 'string' &&
+    /^[0-9a-f]{7,40}$/u.test(ranAt.commit)
   if (!stamped)
     throw fail('does not say when it ran (ranAt); record it from a live run with --record')
   const valid = (score: unknown) =>
