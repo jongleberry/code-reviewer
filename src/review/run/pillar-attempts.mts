@@ -1,11 +1,10 @@
 import {
   describeStepFailure,
-  StalledStepFailure,
+  ExhaustedStepFailure,
   type StepRan,
   type StepRequest,
   type StepRun,
 } from '../../harness/runner.mts'
-import { allUsageLimited } from '../../harness/usage-limit.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { addUsage, type Usage } from '../benchmark/usage.mts'
 import {
@@ -78,10 +77,7 @@ export async function attemptPillar<T extends PillarOutput>(
       ran = failedRun ?? ran
       // A run that answered but failed validation still cost what its result event says.
       failedAttempts.push({ error: message, usage: usage ?? reported })
-      // The runner already retried the stall and exhausted the candidate list.
-      if (error instanceof StalledStepFailure) break
-      // Every candidate hit its usage limit; another attempt would fail the same way.
-      if (failedRun !== undefined && allUsageLimited(failedRun)) break
+      if (error instanceof ExhaustedStepFailure) break
     }
   }
   const error = (failedAttempts.at(-1) as FailedAttempt).error

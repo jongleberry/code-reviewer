@@ -214,6 +214,35 @@ describe('runEvidenceModel', () => {
     expect(run).toMatchObject({ output: ANSWER })
   })
 
+  it('keeps a stalled fallback from turning into a quota-only retry', async () => {
+    const plan = resolveModelPlan({
+      steps: {
+        evidence: [
+          { harness: 'claude', model: 'sonnet' },
+          { harness: 'claude', model: 'opus' },
+        ],
+      },
+    })
+    const exec = vi.fn(async (_command: string, args: string[]) => {
+      if (args[args.indexOf('--model') + 1] === 'sonnet') {
+        throw new ExecError(
+          'limited',
+          1,
+          JSON.stringify({
+            type: 'result',
+            is_error: true,
+            api_error: 'usage_limit_reached',
+          }),
+          null,
+        )
+      }
+      throw new StallError('stalled', null, '', { killed: true })
+    })
+    const run = await runEvidenceModel(INPUT, { ...OPTIONS, exec, models: { plan } })
+    expect(exec).toHaveBeenCalledTimes(3)
+    expect(run.ran).toMatchObject({ model: 'opus', failure: 'timeout' })
+  })
+
   it('stops after the runner retries a stalled candidate once', async () => {
     const exec = vi.fn(async () => {
       throw new StallError('stalled', null, '', { killed: true })

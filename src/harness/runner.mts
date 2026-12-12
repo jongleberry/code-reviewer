@@ -56,8 +56,8 @@ export class StepFailure extends Error {
   }
 }
 
-/** Every remaining candidate stalled twice. */
-export class StalledStepFailure extends StepFailure {}
+/** Every candidate stalled twice or hit its usage limit. */
+export class ExhaustedStepFailure extends StepFailure {}
 
 /** The message and usage to record for a failed step, whichever harness ran it. */
 export function describeStepFailure(error: unknown): {
@@ -114,7 +114,7 @@ export type StepRun = HarnessResult & { ran: StepRan; failedUsage: Usage | null 
 
 /**
  * A stall retries once per candidate. Rate limits and overload retry within the shared wait
- * budget. Both move on after exhaustion. Usage includes every attempt.
+ * budget. Both move on after exhaustion.
  */
 export async function runStep(
   request: StepRequest,
@@ -122,6 +122,7 @@ export async function runStep(
   exec: Exec,
   runtime: StepRuntime = realRuntime(),
 ): Promise<StepRun> {
+  let exhausted = true
   let waitedMs = 0
   const stalls = runtime.stalls ?? new Map<Candidate, number>()
   let failedUsage: Usage | null = null
@@ -130,8 +131,7 @@ export async function runStep(
   for (const [position, candidate] of candidates.entries()) {
     const adapter = harnessNamed(candidate.harness) as Harness
     const last = position === candidates.length - 1
-    let backoffs = 0
-    for (;;) {
+    for (let backoffs = 0; ;) {
       const ran: StepRan = {
         harness: candidate.harness,
         model: candidate.model,
@@ -166,11 +166,11 @@ export async function runStep(
           continue
         }
         const kind = stalled ? 'timeout' : harnessFailureKind(error, failure)
+        if (!stalled && kind !== 'usage_limit') exhausted = false
         const moveOn =
           waits || failure.kind === 'auth' || error instanceof HarnessRefusal || kind !== undefined
         if (!moveOn || last) {
-          const exhausted = candidates.every((item) => stalls.get(item) === 2)
-          const Failure = exhausted ? StalledStepFailure : StepFailure
+          const Failure = exhausted ? ExhaustedStepFailure : StepFailure
           throw new Failure(
             message,
             failedUsage,
