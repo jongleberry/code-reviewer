@@ -2,6 +2,12 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-12 (capability change, no run) Disable the inherited Claude advisor (#471)
+
+Headless Claude steps clear the user’s advisor model so concurrent reviews do not compete for advisor calls.
+Earlier rows where a Claude reviewer, verifier, selector, checker or judge had an advisor available are no longer
+comparable with advisor-free runs. Rows that already ran without an advisor remain comparable.
+
 ## 2026-12-11 (record format, no run): `results.json` keeps the summary-claims grade (#441)
 
 No model ran. `bench-verifier --record` now writes `summary: { passed, total }` beside `verdict` for a case that declares

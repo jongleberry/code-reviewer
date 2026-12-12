@@ -82,6 +82,9 @@ export function claudeArgs(request: HarnessRun): string[] {
     ...(request.system === undefined ? [] : ['--append-system-prompt', request.system]),
     '--model',
     request.model,
+    // Clear the user's advisorModel. Its internal rate limits never reach runStep.
+    '--advisor',
+    '',
     '--output-format',
     ...(request.transcript === true ? ['stream-json', '--verbose'] : ['json']),
     '--json-schema',

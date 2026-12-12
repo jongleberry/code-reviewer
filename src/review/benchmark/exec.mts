@@ -39,6 +39,9 @@ export class ExecError extends Error {
   }
 }
 
+/** The inactivity watchdog killed the child before the overall deadline. */
+export class StallError extends ExecError {}
+
 /** Runs a binary; a failure reports the exit code and output tails, never the (long) arguments. */
 export const defaultExec: Exec = async (command, args, options = {}) => {
   let stalled = false
@@ -72,7 +75,8 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
       tail(failure.stderr),
     ]
     const message = parts.filter((part) => part.length > 0).join('\n')
-    throw new ExecError(message, failure.code, failure.stdout, error)
+    const Failure = stalled ? StallError : ExecError
+    throw new Failure(message, failure.code, failure.stdout, error)
   } finally {
     stopWatching()
   }

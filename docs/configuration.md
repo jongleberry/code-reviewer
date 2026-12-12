@@ -558,10 +558,11 @@ spent. `run` holds it for a human (see [Unattended runs](run.md#when-the-cost-ce
 `--max-cost USD` on `review` and `run` sets the ceiling for that run and beats the config. A
 value that is not a number above 0 is a usage error.
 
-`stallTimeoutSeconds` is off unless set: with it absent, a hung run waits for `runTimeoutSeconds`.
-When set, a pillar, verifier, evidence run whose process writes nothing to
-stdout or stderr for that long is killed the way a timeout kills it, fails as a timeout, and the
-step goes on to its next candidate at once. The failure message says it stalled (`no output for N
+With `stallTimeoutSeconds` unset, a hung run waits for `runTimeoutSeconds`.
+When a pillar, verifier or evidence process writes nothing to stdout or stderr for the configured
+interval, the runner kills it and retries the same candidate once without waiting. A second stall
+on that candidate counts as a timeout and moves the step to the next candidate, if any.
+The failure message says it stalled (`no output for N
 seconds`) so it can be told from a run that hit `runTimeoutSeconds`. It applies only to harnesses
 that print while they work (Claude with its transcript output, and Codex), never to a harness that
 prints once at the end. It must be less than `runTimeoutSeconds` (the built-in 1800 when unset);

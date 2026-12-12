@@ -31,12 +31,17 @@ describe('candidatesFor', () => {
   })
 
   it('takes the most specific set key, a tier name or its own list', () => {
+    const fallback = {
+      harness: 'codex',
+      model: 'gpt-6.1-terra',
+      readsOutsideCheckout: true,
+    } as const
     const plan = resolveModelPlan({
-      steps: { pillars: 'large', 'pillar.design': [claude('x'), claude('y')] },
+      steps: { pillars: 'large', 'pillar.design': [claude('sonnet'), fallback] },
     })
     expect(candidatesFor(plan, ['pillar.design', 'pillars'], 'medium')).toEqual([
-      claude('x'),
-      claude('y'),
+      claude('sonnet'),
+      fallback,
     ])
     expect(candidatesFor(plan, ['pillar.rules', 'pillars'], 'medium')).toEqual([claude('opus')])
   })
