@@ -27,7 +27,27 @@ async function citedViaGit(
   const args = ['-C', clone, '--literal-pathspecs', 'log', '--format=%H', `${c.oid}..${head}`]
   args.push('--', ...paths)
   const touched = (await io.git(args as string[])).split('\n').map((line) => line.trim())
-  return shas.some((sha) => touched.some((hash) => hash !== '' && hash.startsWith(sha)))
+  for (const hash of touched) {
+    if (!shas.some((sha) => hash.startsWith(sha))) continue
+    // Inspect the whole commit so a path filter cannot hide one side of a rename.
+    // Only identical blobs count as renames. Similarity can score reordered lines as R100.
+    const diff = [
+      'diff-tree',
+      '--no-commit-id',
+      '--root',
+      '--diff-merges=first-parent',
+      '-M100%',
+      '-r',
+    ]
+    const commitArgs = ['-C', clone, ...diff, '--name-status', '-z', hash]
+    const fields = (await io.git(commitArgs)).split('\0').values()
+    for (const status of fields) {
+      if (status.startsWith('R')) fields.next() // Skip the old name.
+      const name = fields.next().value
+      if (status !== 'R100' && paths.some((path) => path === name)) return true
+    }
+  }
+  return false
 }
 
 /** The new name of `path` in a compare API file list, when the range renamed it. */
