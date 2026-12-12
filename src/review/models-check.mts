@@ -8,7 +8,10 @@ import { stepProblems } from './step-check.mts'
  */
 export function modelConfigProblems(config: ModelConfig): string[] {
   const plan = resolveModelPlan(config)
-  const found = [...new Set(STEP_NAMES)].flatMap((step) =>
+  // The service and its models can come from different machine files.
+  const steps = new Set(STEP_NAMES)
+  steps.delete('learnings')
+  const found = [...steps].flatMap((step) =>
     stepProblems(
       step,
       candidatesFor(plan, stepKeys(step), (DEFAULT_STEPS[step] ?? DEFAULT_STEPS.pillars) as Tier),
@@ -17,4 +20,10 @@ export function modelConfigProblems(config: ModelConfig): string[] {
     ),
   )
   return [...new Set(found)]
+}
+
+/** Check the optional step only where both settings apply. */
+export function learningsProblems(config: ModelConfig, file: string): string[] {
+  const list = candidatesFor(resolveModelPlan(config), ['learnings'], 'small')
+  return stepProblems('learnings', list).map((problem) => `${file} models: ${problem}`)
 }

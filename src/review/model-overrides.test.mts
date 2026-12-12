@@ -13,8 +13,10 @@ describe('parseModelOverrides', () => {
   })
 
   it('marks a candidate readsOutsideCheckout only by a +outside suffix on the model', () => {
-    expect(parseModelOverrides(['select=agy:gemini-4-hydrogen+outside', 'select=agy:b'])).toEqual({
-      select: [
+    expect(
+      parseModelOverrides(['verifier=agy:gemini-4-hydrogen+outside', 'verifier=agy:b']),
+    ).toEqual({
+      verifier: [
         { harness: 'agy', model: 'gemini-4-hydrogen', readsOutsideCheckout: true },
         { harness: 'agy', model: 'b' },
       ],

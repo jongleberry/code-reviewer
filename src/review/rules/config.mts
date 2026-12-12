@@ -16,6 +16,7 @@ import type { LearningsConfig } from './learnings-parse.mts'
 import type { CoverageConfig } from './coverage-parse.mts'
 import type { FollowUpsConfig } from './follow-ups-parse.mts'
 import type { RequestFocusConfig } from './request-focus-parse.mts'
+import { learningsProblems } from '../models-check.mts'
 import type { ModelConfig } from '../models.mts'
 import { defaultReferencesDir, targetNamesIn } from '../targets.mts'
 import { consumesList } from './consumes-parse.mts'
@@ -137,6 +138,7 @@ export function parseRepoConfig(
     problems.push(`${file}: "consumes" is repo-level only; ignored`)
   }
   const machine = parseMachineKeys(scope, raw, file, problems)
+  if (machine.models && machine.learnings) problems.push(...learningsProblems(machine.models, file))
   const pillars = parsePillars(raw.pillars, `${file} pillars`, problems)
   const targets = parseTargets(raw.targets, `${file} targets`, problems, knownTargets)
   const plan = parsePlan(scope, raw.plan, `${file} plan`, problems)
@@ -170,7 +172,8 @@ export function loadRepoConfigs(dir: string, referencesDir = defaultReferencesDi
   const files = listConfigFiles(dir)
   if (files.length === 0) return { byRepo, byOwner, problems }
   const knownTargets = targetNamesIn(referencesDir)
-  for (const [key, group] of groupConfigFiles(files)) {
+  const groups = groupConfigFiles(files)
+  for (const [key, group] of groups) {
     if (group.length > 1) {
       problems.push(conflictProblem(group))
       continue
@@ -180,6 +183,15 @@ export function loadRepoConfigs(dir: string, referencesDir = defaultReferencesDi
     const config = parseRepoConfig(readFileSync(join(dir, file), 'utf8'), file, scope, knownTargets)
     problems.push(...config.problems)
     ;(scope === 'repo' ? byRepo : byOwner).set(key, config)
+  }
+  for (const [key, repo] of byRepo) {
+    const owner = byOwner.get(key.split('/')[0] as string)
+    const file = groups.get(key)?.[0] as string
+    if (repo.models && !repo.learnings && owner?.learnings) {
+      problems.push(...learningsProblems(repo.models, file))
+    } else if (repo.learnings && !repo.models && owner?.models && !owner.learnings) {
+      problems.push(...learningsProblems(owner.models, file))
+    }
   }
   return { byRepo, byOwner, problems }
 }
