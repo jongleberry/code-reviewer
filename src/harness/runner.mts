@@ -24,6 +24,8 @@ export type StepRan = {
 
 /** What a step does around its model calls; tests inject `sleep` and `now`. */
 export type StepRuntime = {
+  /** Shared only across attempts of a single pillar or evidence step. */
+  stalls?: Map<Candidate, number>
   /** Total time one call may spend waiting on rate limits and overload, across its candidates. */
   maxWaitSeconds: number
   sleep: (ms: number) => Promise<void>
@@ -54,7 +56,7 @@ export class StepFailure extends Error {
   }
 }
 
-/** Retrying the whole step would restart a candidate that already stalled twice. */
+/** Every remaining candidate stalled twice. */
 export class StalledStepFailure extends StepFailure {}
 
 /** The message and usage to record for a failed step, whichever harness ran it. */
@@ -112,8 +114,7 @@ export type StepRun = HarnessResult & { ran: StepRan; failedUsage: Usage | null 
 
 /**
  * A stall retries once per candidate. Rate limits and overload retry within the shared wait
- * budget. Exhausting either retry policy, auth errors, refusals and harness failures move on.
- * A model answer that fails validation ends the step. Usage includes every attempt.
+ * budget. Both move on after exhaustion. Usage includes every attempt.
  */
 export async function runStep(
   request: StepRequest,
@@ -122,15 +123,13 @@ export async function runStep(
   runtime: StepRuntime = realRuntime(),
 ): Promise<StepRun> {
   let waitedMs = 0
-  let exhaustedStall = false
-  // What attempts that were retried or fell back to another candidate reported; it still cost.
+  const stalls = runtime.stalls ?? new Map<Candidate, number>()
   let failedUsage: Usage | null = null
   const skipped: SkippedCandidate[] = []
   const budgetMs = runtime.maxWaitSeconds * 1000
   for (const [position, candidate] of candidates.entries()) {
     const adapter = harnessNamed(candidate.harness) as Harness
     const last = position === candidates.length - 1
-    let retriedStall = false
     let backoffs = 0
     for (;;) {
       const ran: StepRan = {
@@ -146,11 +145,11 @@ export async function runStep(
         const { message, usage } = adapter.describeFailure(error)
         failedUsage = addUsage(failedUsage, usage)
         const stalled = error instanceof StallError
-        if (stalled && !retriedStall) {
-          retriedStall = true
-          continue
+        if (stalled) {
+          const count = (stalls.get(candidate) ?? 0) + 1
+          stalls.set(candidate, count)
+          if (count === 1) continue
         }
-        if (stalled) exhaustedStall = true
         // Partial output from a killed process can mention an unrelated API error.
         const failure = stalled ? { kind: 'other' as const } : adapter.classifyFailure(error)
         const wait =
@@ -170,7 +169,8 @@ export async function runStep(
         const moveOn =
           waits || failure.kind === 'auth' || error instanceof HarnessRefusal || kind !== undefined
         if (!moveOn || last) {
-          const Failure = exhaustedStall ? StalledStepFailure : StepFailure
+          const exhausted = candidates.every((item) => stalls.get(item) === 2)
+          const Failure = exhausted ? StalledStepFailure : StepFailure
           throw new Failure(
             message,
             failedUsage,

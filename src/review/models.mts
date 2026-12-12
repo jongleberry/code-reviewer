@@ -142,6 +142,7 @@ export function runModelStep(
   step: { keys: readonly string[]; fallback: Tier },
   asked: StepRequest,
   exec: Exec,
+  stalls = new Map<Candidate, number>(),
 ): Promise<StepRun> {
   const timeoutMs =
     step.keys[0] === 'select' ? models.limits?.selectTimeoutMs : models.limits?.runTimeoutMs
@@ -154,8 +155,10 @@ export function runModelStep(
     ...(stallTimeoutMs === undefined ? {} : { stallTimeoutMs }),
     ...(hosts.length === 0 ? {} : { referenceDomains: hosts }),
   }
-  const runtime = { ...realRuntime(models.plan.retry.maxWaitSeconds), ...models.clock }
-  const candidates = candidatesFor(models.plan, step.keys, step.fallback)
+  const runtime = { ...realRuntime(models.plan.retry.maxWaitSeconds), ...models.clock, stalls }
+  const candidates = candidatesFor(models.plan, step.keys, step.fallback).filter(
+    (candidate) => stalls.get(candidate) !== 2,
+  )
   const { watch } = models
   if (watch === undefined || candidates.length === 0)
     return runStep(request, candidates, exec, runtime)

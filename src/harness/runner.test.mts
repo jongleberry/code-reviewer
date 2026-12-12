@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import { ExecError, StallError, type Exec } from '../review/benchmark/exec.mts'
 import {
-  StalledStepFailure,
   StepFailure,
   describeStepFailure,
   realRuntime,
@@ -73,12 +72,6 @@ describe('runStep', () => {
     expect(seen).toEqual(['a', 'a', 'a', 'b', 'b'])
     expect(sleeps).toEqual([5000])
     expect(run.ran).toEqual({ ...B, waitedMs: 5000, skipped: [{ ...A, why: 'timeout' }] })
-  })
-
-  it('keeps the exhausted stall when a fallback fails for another reason', async () => {
-    const stall = new StallError('claude stalled', null, '', { killed: true })
-    const { exec } = fakeExec({ a: [stall, stall], b: [apiError(401)] })
-    await expect(runStep(REQUEST, [A, B], exec)).rejects.toBeInstanceOf(StalledStepFailure)
   })
 
   it('waits out a rate limit with a doubling, capped backoff and retries the same candidate', async () => {

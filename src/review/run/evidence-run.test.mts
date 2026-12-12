@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { StallError, ExecError } from '../benchmark/exec.mts'
+import { resolveModelPlan } from '../models.mts'
 import type { Finding } from '../finding.mts'
 import type { EvidenceSource } from '../rules/evidence-parse.mts'
 import { claudeTools } from '../../harness/claude-args.mts'
@@ -189,6 +190,28 @@ describe('runEvidenceModel', () => {
     expect(exec).toHaveBeenCalledTimes(2)
     expect(run).toMatchObject({ error: 'Evidence run did not print JSON.' })
     expect(run.failedAttempts).toHaveLength(2)
+  })
+
+  it('retries a crashed fallback without restarting the stalled candidate', async () => {
+    const plan = resolveModelPlan({
+      steps: {
+        evidence: [
+          { harness: 'claude', model: 'sonnet' },
+          { harness: 'claude', model: 'opus' },
+        ],
+      },
+    })
+    const seen: string[] = []
+    const exec = async (_command: string, args: string[]) => {
+      const model = args[args.indexOf('--model') + 1] as string
+      seen.push(model)
+      if (model === 'sonnet') throw new StallError('stalled', null, '', { killed: true })
+      if (seen.length === 3) throw new ExecError('crash', 1, '', null)
+      return result(ANSWER)
+    }
+    const run = await runEvidenceModel(INPUT, { ...OPTIONS, exec, models: { plan } })
+    expect(seen).toEqual(['sonnet', 'sonnet', 'opus', 'opus'])
+    expect(run).toMatchObject({ output: ANSWER })
   })
 
   it('stops after the runner retries a stalled candidate once', async () => {

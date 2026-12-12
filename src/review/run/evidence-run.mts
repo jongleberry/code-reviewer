@@ -9,7 +9,7 @@ import { EFFORT } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { addUsage, type Usage } from '../benchmark/usage.mts'
 import type { Finding } from '../finding.mts'
-import { DEFAULT_STEP_MODELS, runModelStep, type StepModels } from '../models.mts'
+import { DEFAULT_STEP_MODELS, runModelStep, type Candidate, type StepModels } from '../models.mts'
 import type { EvidenceSource } from '../rules/evidence-parse.mts'
 import { EVIDENCE_OUTPUT_SCHEMA, validateEvidenceOutput } from './evidence-schema.mts'
 import type { EvidenceOutput } from './evidence-types.mts'
@@ -114,6 +114,7 @@ export async function runEvidenceModel(
   }
   const step = { keys: ['evidence'], fallback: 'medium' } as const
   const failedAttempts: FailedAttempt[] = []
+  const stalls = new Map<Candidate, number>()
   let ran: StepRan | undefined
   for (let attempt = 0; attempt < 2; attempt += 1) {
     let reported: Usage | null = null
@@ -123,6 +124,7 @@ export async function runEvidenceModel(
         step,
         request,
         options.exec,
+        stalls,
       )
       ran = run.ran
       reported = addUsage(run.failedUsage, run.reportedUsage)
