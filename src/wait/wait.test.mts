@@ -94,7 +94,11 @@ describe('wait: request label events', () => {
     event: Partial<HarnessEvent>
     rest: Omit<Setup, 'calls' | 'stateDir'>
   }> = [
-    { name: 'this reviewer sent', event: { sender: { login: 'reviewer[bot]' } }, rest: {} },
+    {
+      name: 'this reviewer’s request already in progress',
+      event: { sender: { login: APP } },
+      rest: { labels: [REQUESTED, 'final-review:in-progress'] },
+    },
     { name: 'an issue', event: { issue: { number: 4 } }, rest: {} },
     { name: 'a closed pull request', event: {}, rest: { open: false } },
     { name: 'a pull request with no request label any more', event: {}, rest: { labels: [] } },

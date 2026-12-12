@@ -79,12 +79,10 @@ async function handle(
   }
   // A label that is already on fires no event when added again, so drop it first.
   if (labelOn) await io.remove(requested)
-  // Under the `gh` login this reviewer's own login labels, and `wait` drops its own label events
-  // unless a record lets one through. A null head: the event's head is the one to review.
-  const record = deps.authMode() === 'gh'
-  if (record) writeRequeue(deps.tracker(), target, null)
+  // Either identity can appear as the sender in wait. A request accepts the live head.
+  writeRequeue(deps.tracker(), target, null)
   await io.add([requested]).catch((error: unknown) => {
-    if (record) clearRequeue(deps.tracker(), target)
+    clearRequeue(deps.tracker(), target)
     throw error
   })
   const outcome = labelOn ? 're-requested' : 'requested'

@@ -8,6 +8,7 @@ import {
   REQUESTED,
   APP,
   HEAD,
+  marker,
   labelEvent,
   repo,
   result,
@@ -43,10 +44,22 @@ describe('wait: this reviewer own request label', () => {
     expect(takeRequeue(fake.deps.tracker(), PULL)).toBe(false)
   })
 
-  it('is dropped without a record', async () => {
-    const out = await start({ labels: [REQUESTED], calls: [result([own()])] }).go()
-    expect(out).toMatchObject({ outcome: 'timeout', requests: [] })
-    expect(out.dropped).toEqual({ 'own label change': 1 })
+  it('checks the live head for a request from another machine using the same App', async () => {
+    const out = await start({
+      labels: [REQUESTED],
+      calls: [result([{ ...own(), headSha: OLD }])],
+    }).go()
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
+    expect(out.dropped).toEqual({})
+  })
+
+  it.each([
+    { labels: [], reviews: [], reason: 'no request label' },
+    { labels: [REQUESTED], reviews: [marker('Approve')], reason: 'head already handled' },
+  ])('rejects an own event without a record for $reason', async ({ labels, reviews, reason }) => {
+    const out = await start({ labels, reviews, calls: [result([own()])] }).go()
+    expect(out.requests).toEqual([])
+    expect(out.dropped).toEqual({ [reason]: 1 })
   })
 
   it('is dropped when the record is older than an hour, and the record is deleted', async () => {
@@ -65,16 +78,6 @@ describe('wait: this reviewer own request label', () => {
     writeRequeue(fake.deps.tracker(), PULL, undefined)
     const out = await fake.go()
     expect(out.requests).toHaveLength(1)
-    expect(out.dropped).toEqual({ 'own label change': 1 })
-  })
-
-  it('does not open the way for another pull request', async () => {
-    const fake = start({
-      labels: [REQUESTED],
-      calls: [result([labelEvent(5, { sender: { login: APP } })])],
-    })
-    writeRequeue(fake.deps.tracker(), PULL, undefined)
-    const out = await fake.go()
     expect(out.dropped).toEqual({ 'own label change': 1 })
   })
 

@@ -86,8 +86,8 @@ export const isRequestEvent = (event: HarnessEvent, labels: ReadonlySet<string>)
   event.label != null && labels.has(event.label.toLowerCase())
 
 /**
- * One entry per pull request at its newest head, for the request label events that survive: not
- * this reviewer's own, not an issue, the pull request open or merged (a closed one is not), the request label still on it (the
+ * One entry per pull request at its newest head, for the request label events that survive:
+ * not an issue, the pull request open or merged (a closed one is not), the request label still on it (the
  * label is the truth, events replay), and the head not already reviewed, held or in progress
  * (`preflight`, the check `run` makes first).
  */
@@ -97,15 +97,20 @@ export async function handleRequests(
   batch: Batch,
 ): Promise<void> {
   const newest = new Map<string, { pull: PullTarget; headSha: string | null }>()
+  const seenOwn = new Set<string>()
   for (const event of events) {
     if (event.issue !== undefined && event.issue !== null) drop(batch, 'issue')
     else {
-      // This reviewer's own request label is dropped unless it recorded the requeue (a head that
-      // kept moving, `abort --requeue`); the record lets one event through, once.
+      // Another machine can use the same identity. With no local record, vet the live
+      // request below. A local requeue can still veto a head it just gave up on.
       const own = isTrustedAuthor(event.sender?.login, ctx.own)
-      const pulls = pullsOf(event).filter(
-        (pull) => !own || takeRequeue(ctx.deps.tracker(), pull, event.headSha),
-      )
+      const pulls = pullsOf(event).filter((pull) => {
+        if (!own) return true
+        const id = `${key(pull)}@${event.headSha ?? ''}`
+        if (seenOwn.has(id)) return false
+        seenOwn.add(id)
+        return takeRequeue(ctx.deps.tracker(), pull, event.headSha, 'check')
+      })
       if (own && pulls.length === 0) drop(batch, 'own label change')
       for (const pull of pulls) {
         newest.delete(key(pull))

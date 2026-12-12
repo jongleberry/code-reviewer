@@ -2,8 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { takeRequeue } from '../review/requeue-record.mts'
 import { NO_CONFIGS } from '../review/rules/config.mts'
-import { REQUESTED, labelEvent, result, setup } from '../wait/wait-fake-io.mts'
+import { APP, repo, REQUESTED, labelEvent, result, setup } from '../wait/wait-fake-io.mts'
 import { wait } from '../wait/wait.mts'
 import { runReviewCommand } from './command.mts'
 import type { ReviewDeps } from './deps.mts'
@@ -37,12 +38,13 @@ const graphql = (labelOn: boolean) =>
 
 /** `final-review request` and the `wait` that follows it share one state directory. */
 function start(options: { labelOn: boolean; mode: 'gh' | 'app'; addFails?: boolean }) {
+  const login = options.mode === 'app' ? APP : 'reviewer'
   const fake = setup({
     stateDir: dir,
     labels: [REQUESTED],
-    calls: [result([labelEvent(4, { sender: { login: 'reviewer' } })])],
+    calls: [result([labelEvent(4, { sender: { login } })])],
   })
-  fake.waitOptions.own = new Set(['reviewer'])
+  fake.waitOptions.own = new Set([login])
   const add = vi.fn(async () => {
     if (options.addFails === true) throw new Error('HTTP 500')
   })
@@ -54,7 +56,7 @@ function start(options: { labelOn: boolean; mode: 'gh' | 'app'; addFails?: boole
     targetConfig: async () => ({ config: undefined, problems: [] }),
     tracker: fake.deps.tracker,
     runner: () => async () => graphql(options.labelOn),
-    createIo: () => ({ trustedAuthors: async () => new Set(['reviewer']) }),
+    createIo: () => ({ trustedAuthors: async () => new Set([login]) }),
     createLoginLabelIo: () => ({ add, remove: async () => undefined }),
   } as unknown as ReviewDeps
   return { deps, add, waits: () => wait(fake.waitOptions, fake.deps, fake.run) }
@@ -73,28 +75,25 @@ describe('final-review request and the wait handler', () => {
     },
   )
 
-  it('leaves no record when the label call fails, so the event is dropped', async () => {
-    const { deps, waits } = start({ labelOn: false, mode: 'gh', addFails: true })
-    await expect(
-      runReviewCommand(['final-review', 'request', 'acme/widgets#4'], deps),
-    ).resolves.toBe(1)
-    const out = await waits()
-    expect(out.requests).toEqual([])
-    expect(out.dropped).toEqual({ 'own label change': 1 })
-  })
-
-  it('writes no record under App auth, where the gh login is not the reviewer', async () => {
+  it('records an App request before wait consumes the bot event', async () => {
     const { deps, waits } = start({ labelOn: false, mode: 'app' })
     await runReviewCommand(['final-review', 'request', 'acme/widgets#4'], deps)
-    expect((await waits()).dropped).toEqual({ 'own label change': 1 })
+    const tracker = deps.tracker()
+    expect(takeRequeue({ ...tracker, write: vi.fn() }, { repo, pr: 4 })).toBe(true)
+    const out = await waits()
+    expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }] })
+    expect(out.dropped).toEqual({})
+    expect(takeRequeue(tracker, { repo, pr: 4 })).toBe(false)
   })
-})
 
-describe('final-review request failing under App auth', () => {
-  it('reports the failure without a record to clear', async () => {
-    const { deps } = start({ labelOn: false, mode: 'app', addFails: true })
-    await expect(
-      runReviewCommand(['final-review', 'request', 'acme/widgets#4'], deps),
-    ).resolves.toBe(1)
-  })
+  it.each(['gh', 'app'] as const)(
+    'clears the record when adding the label fails under %s',
+    async (mode) => {
+      const { deps } = start({ labelOn: false, mode, addFails: true })
+      await expect(
+        runReviewCommand(['final-review', 'request', 'acme/widgets#4'], deps),
+      ).resolves.toBe(1)
+      expect(takeRequeue(deps.tracker(), { repo, pr: 4 })).toBe(false)
+    },
+  )
 })
