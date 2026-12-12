@@ -29,25 +29,23 @@ export function clearRequeue(store: TrackerIo, pull: PullTarget) {
 }
 
 /**
- * Only an absent record uses the caller’s missing-record policy. A record is read once, and
- * one older than `REQUEUE_RECORD_MAX_AGE_MS` or unreadable never lets an event through. When both
- * the record and the caller know a head and they are the same, the head did not move since the
- * requeue gave up on it, so the event is not a new request.
+ * Consume a local requeue once. A fresh record vetoes the head it gave up on.
+ * Without a fresh record, wait can still check the request but cannot assume auto-posting.
  */
 export function takeRequeue(
   store: TrackerIo,
   pull: PullTarget,
   currentHead?: string | null,
-  missing: 'drop' | 'check' = 'drop',
-): boolean {
+  missing: false | 'hold' = false,
+): boolean | 'hold' {
   const text = store.read(recordPath(store, pull))
-  if (text === undefined || text === '') return missing === 'check'
+  if (text === undefined || text === '') return missing
   clearRequeue(store, pull)
   try {
     const { at, head } = JSON.parse(text) as { at: string; head: string | null }
-    if (head !== null && currentHead != null && head === currentHead) return false
-    return store.now().getTime() - Date.parse(at) <= REQUEUE_RECORD_MAX_AGE_MS
+    if (!(store.now().getTime() - Date.parse(at) <= REQUEUE_RECORD_MAX_AGE_MS)) return missing
+    return head === null || currentHead == null || head !== currentHead
   } catch {
-    return false
+    return missing
   }
 }

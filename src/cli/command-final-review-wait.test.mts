@@ -83,6 +83,7 @@ describe('final-review request and the wait handler', () => {
     const out = await waits()
     expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }] })
     expect(out.dropped).toEqual({})
+    expect(out.requests[0]?.post).toBeUndefined()
     expect(takeRequeue(tracker, { repo, pr: 4 })).toBe(false)
   })
 

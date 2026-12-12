@@ -4,7 +4,16 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { parkRequest, parkedRequests } from '../review/park-record.mts'
-import { HEAD, REQUESTED, labelEvent, repo, result, setup, type Setup } from './wait-fake-io.mts'
+import {
+  APP,
+  HEAD,
+  REQUESTED,
+  labelEvent,
+  repo,
+  result,
+  setup,
+  type Setup,
+} from './wait-fake-io.mts'
 import { wait } from './wait.mts'
 
 let dir: string
@@ -53,8 +62,11 @@ describe('wait: requests parked for a usage limit', () => {
   })
 
   it('stay parked before their time, whatever the polls bring', async () => {
-    const fake = start({ labels: [REQUESTED], calls: [result([])] })
-    parkRequest(fake.deps.tracker(), PULL, at(HOUR))
+    const fake = start({
+      labels: [REQUESTED],
+      calls: [result([labelEvent(4, { sender: { login: APP } })])],
+    })
+    parkRequest(fake.deps.tracker(), PULL, at(HOUR), 'hold')
     expect(await fake.go()).toMatchObject({ outcome: 'timeout', requests: [] })
   })
 

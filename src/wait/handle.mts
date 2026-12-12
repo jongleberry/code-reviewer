@@ -1,6 +1,7 @@
 import type { ReviewDeps } from '../cli/deps.mts'
 import type { RepliesLine } from '../cli/command-replies-line.mts'
 import type { PullTarget } from '../review/index.mts'
+import { parkedRequests } from '../review/park-record.mts'
 import { takeRequeue } from '../review/requeue-record.mts'
 import { isTrustedAuthor, type TrustedAuthors } from '../review/trust.mts'
 import { preflight } from '../run/preflight.mts'
@@ -96,25 +97,38 @@ export async function handleRequests(
   ctx: HandleContext,
   batch: Batch,
 ): Promise<void> {
-  const newest = new Map<string, { pull: PullTarget; headSha: string | null }>()
+  const newest = new Map<string, Parcel>()
   const seenOwn = new Set<string>()
+  let parked: Set<string> | undefined
   for (const event of events) {
     if (event.issue !== undefined && event.issue !== null) drop(batch, 'issue')
     else {
       // Another machine can use the same identity. With no local record, vet the live
       // request below. A local requeue can still veto a head it just gave up on.
       const own = isTrustedAuthor(event.sender?.login, ctx.own)
-      const pulls = pullsOf(event).filter((pull) => {
-        if (!own) return true
-        const id = `${key(pull)}@${event.headSha ?? ''}`
-        if (seenOwn.has(id)) return false
-        seenOwn.add(id)
-        return takeRequeue(ctx.deps.tracker(), pull, event.headSha, 'check')
-      })
-      if (own && pulls.length === 0) drop(batch, 'own label change')
-      for (const pull of pulls) {
+      for (const pull of pullsOf(event)) {
+        const parcel: Parcel = { pull, headSha: event.headSha ?? null }
+        if (own) {
+          const id = `${key(pull)}@${parcel.headSha ?? ''}`
+          const record =
+            !seenOwn.has(id) && takeRequeue(ctx.deps.tracker(), pull, parcel.headSha, 'hold')
+          seenOwn.add(id)
+          if (record === false) {
+            drop(batch, 'own label change')
+            continue
+          }
+          // A shared App can restore a parked request. Only its machine knows the post mode.
+          if (record === 'hold') {
+            parked ??= new Set(parkedRequests(ctx.deps.tracker()).map(key))
+            if (parked.has(key(pull))) {
+              drop(batch, 'parked')
+              continue
+            }
+            parcel.post = 'hold'
+          }
+        }
         newest.delete(key(pull))
-        newest.set(key(pull), { pull, headSha: event.headSha ?? null })
+        newest.set(key(pull), parcel)
       }
     }
   }

@@ -49,7 +49,7 @@ describe('wait: this reviewer own request label', () => {
       labels: [REQUESTED],
       calls: [result([{ ...own(), headSha: OLD }])],
     }).go()
-    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD, post: 'hold' }])
     expect(out.dropped).toEqual({})
   })
 
@@ -62,19 +62,27 @@ describe('wait: this reviewer own request label', () => {
     expect(out.dropped).toEqual({ [reason]: 1 })
   })
 
-  it('is dropped when the record is older than an hour, and the record is deleted', async () => {
+  it('checks the live request after a local record expires', async () => {
     const fake = start({ labels: [REQUESTED], calls: [result([own()])] })
     const tracker = fake.deps.tracker()
     const old = { ...tracker, now: () => new Date(Date.now() - REQUEUE_RECORD_MAX_AGE_MS - 60_000) }
     writeRequeue(old, PULL, OLD)
     const out = await fake.go()
-    expect(out.dropped).toEqual({ 'own label change': 1 })
-    expect(out.requests).toEqual([])
+    expect(out.dropped).toEqual({})
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD, post: 'hold' }])
     expect(tracker.read(join(tracker.dir, 'requeue-acme-widgets-4.json'))).toBe('')
   })
 
   it('is dropped again once the record was consumed', async () => {
-    const fake = start({ labels: [REQUESTED], calls: [result([own(), own()])] })
+    const fake = start({
+      labels: [REQUESTED],
+      calls: [
+        result([
+          { ...own(), headSha: null },
+          { ...own(), headSha: null },
+        ]),
+      ],
+    })
     writeRequeue(fake.deps.tracker(), PULL, undefined)
     const out = await fake.go()
     expect(out.requests).toHaveLength(1)
