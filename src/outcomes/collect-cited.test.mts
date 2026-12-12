@@ -116,6 +116,15 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
     const move = async (args: string[]) =>
       args.includes('diff-tree') ? 'M\0other.ts\0R100\0src/a.ts\0src/renamed.ts\0' : git(args)
     expect(await outcome(threads, move)).toBe('disputed')
+    // Reordering lines can score R100 even though the blobs differ. A later rename hides the
+    // intermediate name, so only the deletion of the original path identifies this edit.
+    const reordered = async (args: string[]) => {
+      if (!args.includes('diff-tree')) return git(args)
+      return args.includes('-M100%')
+        ? 'A\0intermediate.ts\0D\0src/a.ts\0'
+        : 'R100\0src/a.ts\0intermediate.ts\0'
+    }
+    expect(await outcome(threads, reordered)).toBe('fixed')
     const renameOnly = {
       ...api,
       files: [{ ...api.files[0], changes: 0 }],
