@@ -17,7 +17,7 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
 
   /** The clone: the line diff is empty (the commented lines are untouched); the file log lists `touching`. */
   const clone = (touching: string) => async (args: string[]) =>
-    args.includes('diff') ? '' : touching
+    args.includes('diff-tree') ? 'M\0src/a.ts\0' : args.includes('diff') ? '' : touching
 
   async function outcome(
     threads: ReturnType<typeof thread>[],
@@ -98,6 +98,7 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
     const threads = [reply(`Fixed in ${FIX.slice(0, 7)}.`)]
     // The clone: `src/a.ts` became `src/renamed.ts`, and only the new name's log lists the fix.
     const git = async (args: string[]) => {
+      if (args.includes('diff-tree')) return 'M\0src/renamed.ts\0'
       if (args.includes('--name-status')) return 'R095\0src/a.ts\0src/renamed.ts\0'
       if (args.includes('diff')) return ''
       return args.includes('src/renamed.ts') ? `${FIX}\n` : ''
@@ -112,6 +113,9 @@ describe('a fix elsewhere in the file, cited by a reply', () => {
     const alone = io({ findClone: async () => undefined }, gh)
     expect((await collectOutcomes(OPTIONS, seeded(), alone)).rows[0]?.outcome).toBe('fixed')
     // A cited commit that only renamed the file, with no line changed, is no fix.
+    const move = async (args: string[]) =>
+      args.includes('diff-tree') ? 'M\0other.ts\0R100\0src/a.ts\0src/renamed.ts\0' : git(args)
+    expect(await outcome(threads, move)).toBe('disputed')
     const renameOnly = {
       ...api,
       files: [{ ...api.files[0], changes: 0 }],
