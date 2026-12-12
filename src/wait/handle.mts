@@ -2,7 +2,7 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import type { RepliesLine } from '../cli/command-replies-line.mts'
 import type { PullTarget } from '../review/index.mts'
 import { parkedRequests } from '../review/park-record.mts'
-import { takeRequeue } from '../review/requeue-record.mts'
+import { consumeLoginRequest, takeRequeue } from '../review/requeue-record.mts'
 import { isTrustedAuthor, type TrustedAuthors } from '../review/trust.mts'
 import { preflight } from '../run/preflight.mts'
 import type { HarnessEvent } from './harness.mts'
@@ -97,7 +97,7 @@ export async function handleRequests(
   ctx: HandleContext,
   batch: Batch,
 ): Promise<void> {
-  // There is one requeue record per PR. Only the newest event may consume it.
+  // Consume login requests before grouping. A later App restoration can be in this poll.
   const newest = new Map<string, Parcel>()
   const own = new Set<string>()
   for (const event of events) {
@@ -110,7 +110,10 @@ export async function handleRequests(
       if (isTrustedAuthor(event.sender?.login, ctx.own)) {
         if (own.has(id)) drop(batch, 'own label change')
         own.add(id)
-      } else own.delete(id)
+      } else {
+        consumeLoginRequest(ctx.deps.tracker(), pull)
+        own.delete(id)
+      }
       newest.delete(id)
       newest.set(id, { pull, headSha: event.headSha ?? null })
     }

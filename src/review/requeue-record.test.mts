@@ -4,6 +4,7 @@ import { fileStore } from './requeue-fake-io.mts'
 import {
   REQUEUE_RECORD_MAX_AGE_MS,
   clearRequeue,
+  consumeLoginRequest,
   takeRequeue,
   writeRequeue,
 } from './requeue-record.mts'
@@ -49,6 +50,8 @@ describe('requeue record', () => {
     writeRequeue(store, PULL, HEAD)
     const [path] = [...store.files.keys()] as [string]
     store.files.set(path, '{not json')
+    consumeLoginRequest(store, PULL)
+    expect(store.files.get(path)).toBe('{not json')
     expect(takeRequeue(store, PULL)).toBe(false)
     expect(store.files.get(path)).toBe('')
   })

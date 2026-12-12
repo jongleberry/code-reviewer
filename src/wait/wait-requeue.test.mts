@@ -44,6 +44,18 @@ describe('wait: this reviewer own request label', () => {
     expect(takeRequeue(fake.deps.tracker(), PULL)).toBe(false)
   })
 
+  it('consumes the login request before a bot restoration in the same poll', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([labelEvent(4), own()])] })
+    writeRequeue(fake.deps.tracker(), PULL, null, 'login')
+    expect((await fake.go()).requests).toEqual([{ repo, pr: 4, headSha: HEAD, post: 'hold' }])
+  })
+
+  it('keeps the same-head veto for a bot requeue after an unrelated login event', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([labelEvent(4), own()])] })
+    writeRequeue(fake.deps.tracker(), PULL, HEAD)
+    expect((await fake.go()).requests).toEqual([])
+  })
+
   it('checks the live head for a request from another machine using the same App', async () => {
     const out = await start({
       labels: [REQUESTED],
@@ -78,7 +90,7 @@ describe('wait: this reviewer own request label', () => {
       labels: [REQUESTED],
       calls: [result([{ ...own(), headSha: OLD }, own()])],
     })
-    writeRequeue(fake.deps.tracker(), PULL, null)
+    writeRequeue(fake.deps.tracker(), PULL, null, 'login')
     expect((await fake.go()).requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
   })
 

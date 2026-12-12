@@ -38,11 +38,11 @@ const graphql = (labelOn: boolean) =>
 
 /** `final-review request` and the `wait` that follows it share one state directory. */
 function start(options: { labelOn: boolean; mode: 'gh' | 'app'; addFails?: boolean }) {
-  const login = options.mode === 'app' ? APP : 'reviewer'
+  const login = options.mode === 'app' ? APP : 'requester'
   const fake = setup({
     stateDir: dir,
     labels: [REQUESTED],
-    calls: [result([labelEvent(4, { sender: { login } })])],
+    calls: [result([labelEvent(4, { sender: { login: 'requester' } })])],
   })
   fake.waitOptions.own = new Set([login])
   const add = vi.fn(async () => {
@@ -75,7 +75,7 @@ describe('final-review request and the wait handler', () => {
     },
   )
 
-  it('records an App request before wait consumes the bot event', async () => {
+  it('consumes the gh login event under App auth before a later bot restoration', async () => {
     const { deps, waits } = start({ labelOn: false, mode: 'app' })
     await runReviewCommand(['final-review', 'request', 'acme/widgets#4'], deps)
     const tracker = deps.tracker()
@@ -84,7 +84,13 @@ describe('final-review request and the wait handler', () => {
     expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }] })
     expect(out.dropped).toEqual({})
     expect(out.requests[0]?.post).toBeUndefined()
-    expect(takeRequeue(tracker, { repo, pr: 4 })).toBe(false)
+    const restored = setup({
+      stateDir: dir,
+      labels: [REQUESTED],
+      calls: [result([labelEvent(4, { sender: { login: APP } })])],
+    })
+    const next = await wait(restored.waitOptions, restored.deps, restored.run)
+    expect(next.requests).toMatchObject([{ repo, pr: 4, post: 'hold' }])
   })
 
   it.each(['gh', 'app'] as const)(

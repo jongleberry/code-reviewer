@@ -25,9 +25,10 @@ It reads each pull request once (GraphQL: state, head, labels and reviews), then
 
 The label is written through the issues labels endpoint, so a label the repository has not
 defined is created, and as the local `gh` login even when reviews use the GitHub App: the person
-or orchestrator is the requester, as with a manual `gh api` call. Under a `gh` login that is the
-reviewer's own identity, `wait` drops its own label events, so `request` first writes the same
-one-use record `abort --requeue` writes (and clears it if the label call fails). Under App auth
+or orchestrator is the requester, as with a manual `gh api` call.
+Before adding the label, `request` writes a one-use record in either auth mode and clears it if
+the call fails. [`wait`](wait.md#request-labels) consumes the record on the login event even when
+the reviewer posts as the App. Under App auth
 only a review by the App itself counts as the bot's review, never a user whose login matches its
 slug. A bad configuration file for a repository stops the command (`settings invalid:`).
 

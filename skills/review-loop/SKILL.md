@@ -128,7 +128,7 @@ It reads each owner's request label from the machine config; pass `--label NAME`
 that overrides it. Start it again after each exit, with no cursor to pass.
 
 - `requests: [{repo, pr, headSha, post?}]`: one per pull request at its current head, already checked: open
-  (or merged: see Post-merge reviews), request label present, head not reviewed, held or in progress. Review each as in Step 3; when `post` is `"hold"` (a request parked for a usage limit), run it with `--post hold`.
+  (or merged: see Post-merge reviews), request label present, head not reviewed, held or in progress. Review each as in Step 3; when `post` is `"hold"` (a parked hold or a possible restoration from another machine), run it with `--post hold`.
 - `attention`: a `replies` run (an author's reply in a thread this reviewer started) that was held
   (10) or failed (12, 13), with its `reason`, `attention` and `applyCommand`. Flag it to the human,
   and do not apply a held result yourself. Applied and no-op runs are only counted in `handled`:
@@ -140,7 +140,7 @@ that overrides it. Start it again after each exit, with no cursor to pass.
 - `timedOut`: check `problems` for an outcomes sweep failure that keeps recurring (see Daily digest), say nothing for the timeout itself, and start it again.
 
 `problems` lists reads that failed; a request listed with one is still returned, and `run` checks it
-again. A `could not check the reply` entry means a read in the reply checks failed and no `replies` run started: say nothing, as the reply is counted under `dropped` as `reply check failed`. Your own label changes never reach you, except the one request label a `run` or `abort --requeue` recorded on purpose (a requeue record in the state directory, used once and valid for `REQUEUE_RECORD_MAX_AGE_MS`); a request `run` parked for a usage limit comes back in `requests` once its `parkedUntil` has passed; CodeRabbit replies never reach you.
+again. A `could not check the reply` entry means a read in the reply checks failed and no `replies` run started: say nothing, as the reply is counted under `dropped` as `reply check failed`. A request from your own identity can reach you after `wait` checks the live label and head. Honor `post: "hold"` even when there is no local parked record. A locally parked request comes back once its `parkedUntil` has passed. CodeRabbit replies never reach you.
 
 **Fallbacks**, when `wait` itself cannot run:
 

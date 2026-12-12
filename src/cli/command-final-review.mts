@@ -79,8 +79,8 @@ async function handle(
   }
   // A label that is already on fires no event when added again, so drop it first.
   if (labelOn) await io.remove(requested)
-  // Either identity can appear as the sender in wait. A request accepts the live head.
-  writeRequeue(deps.tracker(), target, null)
+  // The login event must consume this record even when wait runs as the App.
+  writeRequeue(deps.tracker(), target, null, 'login')
   await io.add([requested]).catch((error: unknown) => {
     clearRequeue(deps.tracker(), target)
     throw error

@@ -37,14 +37,24 @@ meanwhile is dropped. Nothing is returned before the time.
 
 ## Request labels
 
-A `labeled` event with a request label (each owner's `labels.requested`, plus any `--label`) is
-dropped when this reviewer sent it (unless it recorded a requeue for that pull request: a head that kept moving, or `abort --requeue`; the record, kept in the state directory until `REQUEUE_RECORD_MAX_AGE_MS` passes, lets exactly one such event through, and only while the head differs from the one it gave up on), when it is for an issue, when the pull request is closed without merging (a merged one that still carries the request label is kept), when
+`wait` checks the current head and labels for each request, including a request from the reviewer's
+own identity. `final-review request` labels as the local `gh` login even under App auth. Its event
+consumes the local record and the review can post normally.
+
+A request from the reviewer's own identity without a fresh local record could be a parked review
+restored on another machine. Only that machine knows whether the review needs approval.
+`wait` returns such a request with `post: "hold"` so a person must approve the post.
+A locally parked request waits for its saved retry time and keeps its saved mode. A fresh
+`abort --requeue` record still rejects the head the reviewer gave up on.
+
+`wait` drops a request label event for an issue or a pull request closed without merging.
+It also drops the event when
 the request label is no longer on it (events replay for a day, so the label is the truth), or when
 `run`'s own first check would decline the head: already reviewed, in progress, held, or stopped at
 the cost ceiling (`preflight`, see [Unattended runs](run.md)). Like `run`, that check clears the
 request label of a head that was already reviewed (one whose title or description changed since the
 review is not: it passes). What is left is `requests: [{repo, pr,
-headSha}]`, one per pull request at its current head. Start `run` for each.
+headSha, post?}]`, one per pull request at its current head. Start `run` for each.
 
 ## Replies in this reviewer's threads
 
@@ -133,4 +143,4 @@ and the digest both succeeded. A failure is one line in `problems` (`outcomes sw
 older than a day.
 
 Only one `wait` should run per cursor name and set of owners. A `--ignore-sender` replaces the
-default list; this reviewer's own login is always ignored for comments, and for request label events too except the one a requeue record lets through (see above).
+default list; this reviewer's own login is always ignored for comments. Request labels follow the [request checks](#request-labels).

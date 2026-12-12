@@ -2,6 +2,12 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-12 (no run) Request labels under App auth (#474)
+
+Local request records now mark the login as their source. The review loop guidance explains
+when `wait` returns a hold for a possible restoration from another machine. No benchmark rows
+lose comparability because the benchmarks do not dispatch requests through `wait`.
+
 ## 2026-12-11 (record format, no run): `results.json` keeps the summary-claims grade (#441)
 
 No model ran. `bench-verifier --record` now writes `summary: { passed, total }` beside `verdict` for a case that declares

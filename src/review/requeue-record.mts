@@ -18,14 +18,29 @@ export function writeRequeue(
   store: TrackerIo,
   pull: PullTarget,
   headSha: string | null | undefined,
+  source?: 'login',
 ) {
-  const record = { head: headSha ?? null, at: store.now().toISOString() }
+  const record = { head: headSha ?? null, at: store.now().toISOString(), source }
   store.write(recordPath(store, pull), JSON.stringify(record))
 }
 
 /** Forgets the record, as when the label step it announced failed. */
 export function clearRequeue(store: TrackerIo, pull: PullTarget) {
   store.write(recordPath(store, pull), '')
+}
+
+// Only final-review request uses the login. A different sender must leave an
+// abort --requeue record for the reviewer's own event, even in the same poll.
+export function consumeLoginRequest(store: TrackerIo, pull: PullTarget): void {
+  const text = store.read(recordPath(store, pull))
+  if (!text) return
+  let record: { source?: string } | null
+  try {
+    record = JSON.parse(text) as { source?: string } | null
+  } catch {
+    return
+  }
+  if (record?.source === 'login') clearRequeue(store, pull)
 }
 
 /**
