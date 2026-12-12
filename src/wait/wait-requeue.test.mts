@@ -73,6 +73,15 @@ describe('wait: this reviewer own request label', () => {
     expect(tracker.read(join(tracker.dir, 'requeue-acme-widgets-4.json'))).toBe('')
   })
 
+  it('uses the local record for the newest request when two heads arrive together', async () => {
+    const fake = start({
+      labels: [REQUESTED],
+      calls: [result([{ ...own(), headSha: OLD }, own()])],
+    })
+    writeRequeue(fake.deps.tracker(), PULL, null)
+    expect((await fake.go()).requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
+  })
+
   it('is dropped again once the record was consumed', async () => {
     const fake = start({
       labels: [REQUESTED],

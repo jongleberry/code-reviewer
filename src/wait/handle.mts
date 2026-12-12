@@ -97,39 +97,38 @@ export async function handleRequests(
   ctx: HandleContext,
   batch: Batch,
 ): Promise<void> {
+  // There is one requeue record per PR. Only the newest event may consume it.
   const newest = new Map<string, Parcel>()
-  const seenOwn = new Set<string>()
-  let parked: Set<string> | undefined
+  const own = new Set<string>()
   for (const event of events) {
-    if (event.issue !== undefined && event.issue !== null) drop(batch, 'issue')
-    else {
-      // Another machine can use the same identity. With no local record, vet the live
-      // request below. A local requeue can still veto a head it just gave up on.
-      const own = isTrustedAuthor(event.sender?.login, ctx.own)
-      for (const pull of pullsOf(event)) {
-        const parcel: Parcel = { pull, headSha: event.headSha ?? null }
-        if (own) {
-          const id = `${key(pull)}@${parcel.headSha ?? ''}`
-          const record =
-            !seenOwn.has(id) && takeRequeue(ctx.deps.tracker(), pull, parcel.headSha, 'hold')
-          seenOwn.add(id)
-          if (record === false) {
-            drop(batch, 'own label change')
-            continue
-          }
-          // A shared App can restore a parked request. Only its machine knows the post mode.
-          if (record === 'hold') {
-            parked ??= new Set(parkedRequests(ctx.deps.tracker()).map(key))
-            if (parked.has(key(pull))) {
-              drop(batch, 'parked')
-              continue
-            }
-            parcel.post = 'hold'
-          }
-        }
-        newest.delete(key(pull))
-        newest.set(key(pull), parcel)
-      }
+    if (event.issue != null) {
+      drop(batch, 'issue')
+      continue
+    }
+    for (const pull of pullsOf(event)) {
+      const id = key(pull)
+      if (isTrustedAuthor(event.sender?.login, ctx.own)) {
+        if (own.has(id)) drop(batch, 'own label change')
+        own.add(id)
+      } else own.delete(id)
+      newest.delete(id)
+      newest.set(id, { pull, headSha: event.headSha ?? null })
+    }
+  }
+  let parked: Set<string> | undefined
+  for (const [id, parcel] of newest) {
+    if (!own.has(id)) continue
+    const record = takeRequeue(ctx.deps.tracker(), parcel.pull, parcel.headSha, 'hold')
+    if (record === false) {
+      drop(batch, 'own label change')
+      newest.delete(id)
+    } else if (record === 'hold') {
+      // A shared App can restore a parked request. Only its machine knows the post mode.
+      parked ??= new Set(parkedRequests(ctx.deps.tracker()).map(key))
+      if (parked.has(id)) {
+        drop(batch, 'parked')
+        newest.delete(id)
+      } else parcel.post = 'hold'
     }
   }
   await vetRequests(newest, ctx, batch)
