@@ -79,8 +79,8 @@ async function handle(
   }
   // A label that is already on fires no event when added again, so drop it first.
   if (labelOn) await io.remove(requested)
-  // The login event must consume this record even when wait runs as the App.
-  writeRequeue(deps.tracker(), target, null, 'login')
+  // Only under App auth can the requester's login differ from the reviewer.
+  writeRequeue(deps.tracker(), target, null, deps.authMode() === 'app' ? 'login' : undefined)
   await io.add([requested]).catch((error: unknown) => {
     clearRequeue(deps.tracker(), target)
     throw error

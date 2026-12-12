@@ -42,7 +42,12 @@ function start(options: { labelOn: boolean; mode: 'gh' | 'app'; addFails?: boole
   const fake = setup({
     stateDir: dir,
     labels: [REQUESTED],
-    calls: [result([labelEvent(4, { sender: { login: 'requester' } })])],
+    calls: [
+      result([
+        ...(options.labelOn ? [labelEvent(4)] : []),
+        labelEvent(4, { sender: { login: 'requester' } }),
+      ]),
+    ],
   })
   fake.waitOptions.own = new Set([login])
   const add = vi.fn(async () => {
@@ -64,7 +69,7 @@ function start(options: { labelOn: boolean; mode: 'gh' | 'app'; addFails?: boole
 
 describe('final-review request and the wait handler', () => {
   it.each([false, true])(
-    'lets the reviewer own label event through, once (label already on: %s)',
+    'keeps automatic posting for the gh requester (older label from another user: %s)',
     async (labelOn) => {
       const { deps, waits } = start({ labelOn, mode: 'gh' })
       await expect(
@@ -72,6 +77,7 @@ describe('final-review request and the wait handler', () => {
       ).resolves.toBe(0)
       const out = await waits()
       expect(out).toMatchObject({ outcome: 'work', requests: [{ repo: 'acme/widgets', pr: 4 }] })
+      expect(out.requests[0]?.post).toBeUndefined()
     },
   )
 

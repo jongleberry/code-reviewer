@@ -4,7 +4,7 @@ Newest first. Every measured run and every change to what is measured gets an en
 
 ## 2026-12-12 (no run) Request labels under App auth (#474)
 
-Local request records now mark the login as their source. The review loop guidance explains
+Under App auth, local request records now mark the login as their source. The review loop guidance explains
 when `wait` returns a hold for a possible restoration from another machine. No benchmark rows
 lose comparability because the benchmarks do not dispatch requests through `wait`.
 
