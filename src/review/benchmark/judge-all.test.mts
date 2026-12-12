@@ -72,6 +72,7 @@ describe('judgeAll', () => {
     for (const [, args] of judgeCalls) {
       expect(args).toContain('--strict-mcp-config')
       expect(JSON.parse(args[args.indexOf('--settings') + 1] as string)).toEqual({
+        advisorModel: '',
         enabledPlugins: { 'skills@m': false },
       })
     }

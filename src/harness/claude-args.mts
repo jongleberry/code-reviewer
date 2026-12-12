@@ -68,7 +68,9 @@ export function isolationArgs(settings?: object, isolated = false): string[] {
     '--strict-mcp-config',
     '--setting-sources',
     isolated ? '' : 'user',
-    ...(settings === undefined ? [] : ['--settings', JSON.stringify(settings)]),
+    // Clear the inherited advisor without requiring newer CLIs' --advisor flag.
+    '--settings',
+    JSON.stringify({ ...settings, advisorModel: '' }),
   ]
 }
 
@@ -82,9 +84,6 @@ export function claudeArgs(request: HarnessRun): string[] {
     ...(request.system === undefined ? [] : ['--append-system-prompt', request.system]),
     '--model',
     request.model,
-    // Clear the user's advisorModel. Its internal rate limits never reach runStep.
-    '--advisor',
-    '',
     '--output-format',
     ...(request.transcript === true ? ['stream-json', '--verbose'] : ['json']),
     '--json-schema',

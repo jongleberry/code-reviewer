@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { ExecError } from '../benchmark/exec.mts'
+import { StallError, ExecError } from '../benchmark/exec.mts'
 import type { Finding } from '../finding.mts'
 import type { EvidenceSource } from '../rules/evidence-parse.mts'
 import { claudeTools } from '../../harness/claude-args.mts'
@@ -154,7 +154,7 @@ describe('runEvidenceModel', () => {
     )
     expect(flag('--permission-mode')).toBe('dontAsk')
     expect(args).toContain('--strict-mcp-config')
-    expect(flag('--settings')).toBe('{"enabledPlugins":{}}')
+    expect(flag('--settings')).toBe('{"enabledPlugins":{},"advisorModel":""}')
     expect(args).not.toContain('--agents')
     expect(options.cwd).toBe('/tree')
     expect(options.env).toEqual({ AWS_PROFILE: 'secret-profile', DD_SITE: 'eu' })
@@ -189,6 +189,15 @@ describe('runEvidenceModel', () => {
     expect(exec).toHaveBeenCalledTimes(2)
     expect(run).toMatchObject({ error: 'Evidence run did not print JSON.' })
     expect(run.failedAttempts).toHaveLength(2)
+  })
+
+  it('stops after the runner retries a stalled candidate once', async () => {
+    const exec = vi.fn(async () => {
+      throw new StallError('stalled', null, '', { killed: true })
+    })
+    const run = await runEvidenceModel(INPUT, { ...OPTIONS, exec })
+    expect(exec).toHaveBeenCalledTimes(2)
+    expect(run).toMatchObject({ error: 'stalled' })
   })
 
   it('does not retry a run whose candidates hit a usage limit', async () => {

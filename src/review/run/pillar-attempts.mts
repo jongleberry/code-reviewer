@@ -1,5 +1,6 @@
 import {
   describeStepFailure,
+  StalledStepFailure,
   type StepRan,
   type StepRequest,
   type StepRun,
@@ -69,6 +70,8 @@ export async function attemptPillar<T extends PillarOutput>(
       ran = failedRun ?? ran
       // A run that answered but failed validation still cost what its result event says.
       failedAttempts.push({ error: message, usage: usage ?? reported })
+      // The runner already retried the stall and exhausted the candidate list.
+      if (error instanceof StalledStepFailure) break
       // Every candidate hit its usage limit; another attempt would fail the same way.
       if (failedRun !== undefined && allUsageLimited(failedRun)) break
     }

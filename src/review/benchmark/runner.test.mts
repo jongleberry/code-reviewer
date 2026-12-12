@@ -198,7 +198,10 @@ describe('runPillar', () => {
     )
     const [, args] = exec.mock.calls[0] as unknown as [string, string[]]
     expect(args[args.indexOf('--tools') + 1]).toBe(PILLAR_TOOLS)
-    expect(JSON.parse(args[args.indexOf('--settings') + 1] as string)).toEqual(settings)
+    expect(JSON.parse(args[args.indexOf('--settings') + 1] as string)).toEqual({
+      ...settings,
+      advisorModel: '',
+    })
   })
 
   it('gives the history pillar the git history tools `review` gives it', async () => {

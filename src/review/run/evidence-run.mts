@@ -1,4 +1,9 @@
-import { describeStepFailure, type StepRan, type StepRequest } from '../../harness/runner.mts'
+import {
+  describeStepFailure,
+  StalledStepFailure,
+  type StepRan,
+  type StepRequest,
+} from '../../harness/runner.mts'
 import { allUsageLimited } from '../../harness/usage-limit.mts'
 import { EFFORT } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
@@ -127,6 +132,8 @@ export async function runEvidenceModel(
       const { message, usage, ran: failedRun } = describeStepFailure(error)
       ran = failedRun ?? ran
       failedAttempts.push({ error: message, usage: usage ?? reported })
+      // The runner already retried the stall and exhausted the candidate list.
+      if (error instanceof StalledStepFailure) break
       // Every candidate hit its usage limit; another attempt would fail the same way.
       if (failedRun !== undefined && allUsageLimited(failedRun)) break
     }
