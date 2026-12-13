@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { probeArgs, readProfile } from './codex-profile.mts'
+import { probeArgs, reviewProfile } from './codex-profile.mts'
 import { inlineContext } from './codex-context.mts'
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
@@ -38,7 +38,7 @@ export const harness: Harness = {
       const view = request.can.files
         ? request
         : { cwd: mkdtempSync(join(dir, 'empty-')), addDirs: [] }
-      const profile = readProfile(view)
+      const profile = await reviewProfile(view, exec)
       const args = codexArgs(
         stdin === undefined ? request : { ...request, prompt: '-' },
         files,

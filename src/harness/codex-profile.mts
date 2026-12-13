@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, delimiter, dirname, join, resolve } from 'node:path'
+import { basename, delimiter, join, resolve } from 'node:path'
 
+import type { Exec } from '../review/benchmark/exec.mts'
+import { analysisShim, reviewerTool } from './codex-tool.mts'
 import type { HarnessRun } from './types.mts'
 
 // Git needs its repository format to interpret reftable refs and SHA-256 objects.
@@ -92,76 +94,22 @@ export function probeArgs(profile: string[], cwd: string, schema: string): strin
   const verify = existsSync(join(cwd, '.git'))
     ? ' && git rev-parse HEAD && git cat-file -e HEAD'
     : ''
-  // A missing host install is optional. A tool hidden by the sandbox is a profile failure.
-  const tool = verify && analysisShim() ? ' && no-mistakes --version >/dev/null' : ''
-  return [...profile, 'sandbox', '--', '/bin/sh', '-c', check + verify + tool, 'probe', schema]
-}
-
-function analysisShim(): string | undefined {
-  return (process.env.PATH ?? '')
-    .split(delimiter)
-    .filter((dir) => dir.startsWith('/'))
-    .map((dir) => join(dir, 'no-mistakes'))
-    .find((file) => existsSync(file) && statSync(file).isFile())
-}
-
-// pnpm records the absolute entry point at the end of its shell shim.
-// Only accept the per-package global layout, never a shared global directory.
-function reviewerTool(): string[] {
-  const shim = analysisShim()
-  if (!shim) return []
-  const real = realpathSync(shim)
-  const stat = lstatSync(real)
-  const files = [shim, real]
-  // Skip native binaries.
-  if (stat.size > 65536) return files
-  const home = dirname(dirname(real))
-  const target = readFileSync(real, 'utf8').match(/^# cmd-shim-target=(.+)$/mu)?.[1]
-  if (!target || !existsSync(target)) return files
-  const install = resolve(target, '../../../..')
-  if (
-    target !== join(install, 'node_modules/no-mistakes/bin/no-mistakes.js') ||
-    dirname(install) !== join(home, 'global/v11') ||
-    !/^[a-f0-9]{64}$/u.test(basename(install)) ||
-    dirname(realpathSync(install)) !== dirname(install)
-  )
-    return files
-  // Mounting the target under the install as well breaks bubblewrap when
-  // node_modules/no-mistakes is a relative symlink into the virtual store.
-  files.push(install)
-  const entry = realpathSync(target)
-  const pkg = dirname(dirname(entry))
-  const store = join(home, 'store/v11/links') + '/'
-  if (entry !== target && (!pkg.startsWith(store) || basename(pkg) !== 'no-mistakes')) return files
-  files.push(entry, pkg)
-  // pnpm links the platform binary beside the JS package.
-  const modules = dirname(pkg)
-  for (const name of readdirSync(modules)) {
-    if (!name.startsWith('no-mistakes-' + process.platform + '-' + process.arch)) continue
-    const native = join(modules, name)
-    if (!existsSync(native)) continue
-    const resolved = realpathSync(native)
-    if (resolved.startsWith(store) && basename(resolved) === name) files.push(native, resolved)
-  }
-  return files
+  return [...profile, 'sandbox', '--', '/bin/sh', '-c', check + verify, 'probe', schema]
 }
 
 /** Codex translates the same named profile to bubblewrap on Linux and Seatbelt on macOS. */
-export function readProfile(request: Pick<HarnessRun, 'cwd' | 'addDirs'>): string[] {
+type View = Pick<HarnessRun, 'cwd' | 'addDirs' | 'env' | 'timeoutMs'>
+
+function profileRoots(request: View, path: string[]): Set<string> {
   const cwd = resolve(request.cwd ?? process.cwd())
-  const path = (process.env.PATH ?? '').split(delimiter)
   const codex = path.map((dir) => join(dir, 'codex')).find(existsSync)
-  const installs = join(
-    process.env.MISE_DATA_DIR ?? join(homedir(), '.local/share/mise'),
-    'installs',
-  )
+  const installs = miseInstalls()
   const inputs = (request.addDirs ?? []).map((dir) => resolve(dir))
-  const roots = new Set([
+  return new Set([
     ':minimal',
     ...inputs,
     ...worktreeFiles(cwd, inputs),
     process.execPath,
-    ...reviewerTool(),
     ...(codex ? [realpathSync(codex)] : []),
     ...path.flatMap((dir) => {
       const active = resolve(dir)
@@ -172,6 +120,48 @@ export function readProfile(request: Pick<HarnessRun, 'cwd' | 'addDirs'>): strin
       return [root, realpathSync(root)]
     }),
   ])
+}
+
+function miseInstalls(): string {
+  return join(process.env.MISE_DATA_DIR ?? join(homedir(), '.local/share/mise'), 'installs')
+}
+
+function searchPath(request: View): string[] {
+  return (request.env?.PATH ?? process.env.PATH ?? '').split(delimiter)
+}
+
+export function readProfile(request: View): string[] {
+  return permissions(profileRoots(request, searchPath(request)))
+}
+
+// Keep the mandatory isolation probe on the final profile, even after a tool failure.
+export async function reviewProfile(request: View, exec: Exec): Promise<string[]> {
+  const cwd = resolve(request.cwd ?? process.cwd())
+  const path = searchPath(request)
+  const roots = profileRoots(request, path)
+  if (!existsSync(join(cwd, '.git'))) return permissions(roots)
+  const shim = analysisShim(path, cwd)
+  if (!shim) return permissions(roots)
+  try {
+    const files = reviewerTool(shim)
+    if (files.length === 0 && !shim.startsWith(miseInstalls() + '/')) {
+      process.emitWarning('Unsupported no-mistakes installation. Continuing with text search.')
+      return permissions(roots)
+    }
+    const candidate = permissions(new Set([...roots, ...files]))
+    await exec('codex', [...candidate, 'sandbox', '--', shim, '--version'], {
+      cwd,
+      ...(request.env && { env: request.env }),
+      timeoutMs: Math.min(10000, request.timeoutMs ?? 10000),
+    })
+    return candidate
+  } catch {
+    process.emitWarning('Codex could not run no-mistakes. Continuing with text search.')
+    return permissions(roots)
+  }
+}
+
+function permissions(roots: Set<string>): string[] {
   const entries = [...roots].map((root) => JSON.stringify(root) + '="read"')
   return [
     '-c',

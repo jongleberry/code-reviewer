@@ -396,7 +396,7 @@ describe('a system prompt', () => {
     const { exec, sent } = echo()
     // The codex output is not the fake's JSON, so the step fails; what it was sent is what matters.
     await runStep(
-      { ...REQUEST, system: 'SYS' },
+      { ...REQUEST, system: 'SYS', cwd: '/snap' },
       [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }],
       exec,
       fakeRuntime(0).runtime,
