@@ -36,6 +36,13 @@ it('bounds Linux importer queries outside no-mistakes and scopes the cache to th
     writeFileSync(join(tools, 'no-mistakes'), '#!/bin/sh\necho "$XDG_CACHE_HOME|$*"\n', {
       mode: 0o700,
     })
+    writeFileSync(
+      join(tools, 'timeout'),
+      '#!/bin/sh\nprintf "%s|%s|" "$1" "$2"\nshift\nexec "$@"\n',
+      {
+        mode: 0o700,
+      },
+    )
     const path = `${tools}:/usr/bin:/bin`
     await harness.run(request({ env: { PATH: path } }), async (_, args, options) => {
       const dir = dirname(after(args, '-o'))
@@ -45,9 +52,11 @@ it('bounds Linux importer queries outside no-mistakes and scopes the cache to th
       })
       const run = (...argv: string[]) =>
         execFileSync('no-mistakes', argv, { env: options?.env, encoding: 'utf8' }).trim()
-      expect(run('importers', 'a.ts')).toBe(`${dir}/cache|--timeout 0 importers a.ts`)
+      expect(run('importers', 'a.ts')).toBe(
+        `30s|no-mistakes|${dir}/cache|--timeout 0 importers a.ts`,
+      )
       expect(run('--jobs', '2', 'importers', '--', '--timeout')).toBe(
-        `${dir}/cache|--timeout 0 --jobs 2 importers -- --timeout`,
+        `30s|no-mistakes|${dir}/cache|--timeout 0 --jobs 2 importers -- --timeout`,
       )
       expect(run('importers', 'a.ts', '--timeout=5')).toBe('|importers a.ts --timeout=5')
       expect(run('resolve', 'a.ts')).toBe('|resolve a.ts')
