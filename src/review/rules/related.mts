@@ -44,6 +44,7 @@ function contentLines(diff: string): Line[] {
 
 // Only added versions can pin a snapshot. A lockfile can put the package key in context.
 function dependencyVersions(diff: string): Map<string, { path: string; version: string }> {
+  const resolved = new Map<string, { path: string; version: string }>()
   const versions = new Map<string, { path: string; version: string }>()
   let path = ''
   let key: string | undefined
@@ -66,13 +67,16 @@ function dependencyVersions(diff: string): Map<string, { path: string; version: 
     const pair = locator ?? entry
     const name = value ? key : pair?.[1]
     const version = value?.[1] ?? pair?.[2]
-    if (line.startsWith('+') && name && version) versions.set(name, { path, version })
+    if (line.startsWith('+') && name && version) {
+      const target = value || locator ? resolved : versions
+      target.set(name, { path, version })
+    }
     if (!value && !text.startsWith('specifier:'))
-      key = /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)(?:@[^"']*)?["']?:\s*\{?$/u.exec(
+      key = /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)(?:@.*)?["']?:\s*\{?$/u.exec(
         text,
       )?.[1]
   }
-  return versions
+  return new Map([...versions, ...resolved])
 }
 
 /**
@@ -94,14 +98,16 @@ export async function findRelated(
     if (room <= 0 && !configured.has(candidate.name)) continue
     if (candidate.name === exclude) continue
     const packages: string[] = []
-    let tags: string[] | undefined
+    const named: string[] = []
+    const releases = new Set<string>()
     let where: string | undefined
     for (const name of await packageNames(candidate.reader)) {
       const bump = versions.get(name)
       if (bump) {
         packages.push(name)
         where = bump.path
-        tags = [name + '@' + bump.version, 'v' + bump.version]
+        named.push(name + '@' + bump.version)
+        releases.add('v' + bump.version)
         continue
       }
       const spec = new RegExp(`['"]${escape(name)}(?:/[^'"]*)?['"]`, 'u')
@@ -115,7 +121,12 @@ export async function findRelated(
     if (action !== undefined) where ??= action.path
     if (where === undefined) continue
     if (!configured.has(candidate.name)) room--
-    related.push({ name: candidate.name, packages, where, ...(tags && { tags }) })
+    related.push({
+      name: candidate.name,
+      packages,
+      where,
+      ...(named.length && { tags: [...named, ...releases] }),
+    })
   }
   return related
 }

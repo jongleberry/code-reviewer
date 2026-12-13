@@ -150,7 +150,7 @@ it('pins a configured dependency once using the resolved Yarn version', async ()
   const result = await stage(
     [
       'diff --git a/yarn.lock b/yarn.lock',
-      ' "@orchard/pear@^1.0.0":',
+      ' "@orchard/pear@^1.0.0", "@orchard/pear@^1.1.0":',
       '-  version "1.1.0"',
       '+  version "1.2.0"',
     ].join('\n'),

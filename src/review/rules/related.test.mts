@@ -87,3 +87,24 @@ describe('findRelated', () => {
     expect(related.map((item) => item.name)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4'])
   })
 })
+
+it('keeps all workspace tag candidates and prefers resolved versions over manifest ranges', async () => {
+  const diff = [
+    'diff --git a/package-lock.json b/package-lock.json',
+    '     "node_modules/@orchard/pear": {',
+    '+      "version": "1.2.3",',
+    'diff --git a/package.json b/package.json',
+    '+  "@orchard/pear": "^1.2.0",',
+    '+  "plum": "2.0.0"',
+  ].join('\n')
+  const hits = await findRelated(
+    [
+      candidate('fruit', {
+        'packages/pear/package.json': pkg('@orchard/pear'),
+        'packages/plum/package.json': pkg('plum'),
+      }),
+    ],
+    diff,
+  )
+  expect(hits[0]?.tags).toEqual(['@orchard/pear@1.2.3', 'plum@2.0.0', 'v1.2.3', 'v2.0.0'])
+})
