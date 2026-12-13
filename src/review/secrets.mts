@@ -9,7 +9,9 @@ export class PossibleSecret extends ReviewError {
 const CREDENTIALS = [
   /gh[pousr]_\w{30,}|github_pat_\w{22,}|(?:AKIA|ASIA)[A-Z0-9]{16}/giu,
   /sk-(?:proj-)?[\w-]{20,}|(?:sk|rk)_(?:live|test)_\w{16,}|xox[baprs]-[\w-]{10,}/giu,
-  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/giu,
+  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\sa-z0-9+/=]+-----END [A-Z0-9 ]*PRIVATE KEY-----/giu,
+  // A quoted header may have no footer. Consume only adjacent key data in that case.
+  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----(?:[ \t]*\r?\n[ \t]*[a-z0-9+/]+={0,2}(?=\r?$)|[ \t]+[a-z0-9+/]{16,}={0,2})*/gimu,
   /(?:api[_-]?key|password|secret|token)["'`]?\s*[:=]\s*["'`]?[\w.+/=-]{12,}/giu,
   /Authorization:\s*["'`]?Bearer\s+["'`]?[\w.+/=-]{12,}/giu,
   // Quoting or a non-letter distinguishes a standalone value from "Bearer authentication".

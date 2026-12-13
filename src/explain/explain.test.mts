@@ -14,6 +14,29 @@ function headings(text: string): string[] {
 }
 
 describe('explainRun', () => {
+  it.each(['', '\n-----END PRIVATE KEY-----'])(
+    'keeps later findings after a key with footer %j',
+    (footer) => {
+      const header = '-----BEGIN ' + 'PRIVATE KEY-----'
+      const data = 'A'.repeat(64)
+      const summary = header + '\n' + data + footer + '\n\nKeep this explanation.'
+      const dir = resolve(FIXTURES, 'full')
+      const file = resolve(dir, 'review.json')
+      const review = JSON.parse(io.read(file) as string)
+      const text = explainRun(
+        {
+          ...io,
+          read: (path) => (path === file ? JSON.stringify({ ...review, summary }) : io.read(path)),
+        },
+        dir,
+      )
+      expect(text).toContain('[REDACTED]\n\nKeep this explanation.')
+      expect(text).not.toContain(data)
+      expect(text).not.toContain('PRIVATE KEY-----')
+      expect(text).toContain('### 1. Must fix: The cache key ignores the tenant')
+    },
+  )
+
   it('explains a full review in the order a reader needs it', () => {
     expect(headings(explain('full'))).toEqual([
       '# acme/widgets#4: Cache widget lookups',
