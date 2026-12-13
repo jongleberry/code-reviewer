@@ -329,13 +329,13 @@ describe('codex classifyFailure', () => {
         const incoming = 'i'.repeat(64_991)
         writeFileSync(index, incoming)
         const exec = fakeExec('{"answer":4}', command(`cat ${index}`, 0, incoming))
-        const result = await harness.run(
-          request({ prompt: `Read \`${index}\``, transcript: true, addDirs: [dir], contextFile }),
-          exec,
-        )
+        const prompt = `Read \`${index}\``
+        const input = request({ prompt, transcript: true, addDirs: [dir], contextFile })
+        const result = await harness.run(input, exec)
         const options = exec.mock.calls[0]?.[2]
         expect(options).toMatchObject({ stdin: expect.stringContaining(text) })
-        expect(options).toMatchObject({ stdin: expect.stringContaining(index) })
+        const split = `in parts under 40,000 bytes per command: ${JSON.stringify([index])}`
+        expect(options).toMatchObject({ stdin: expect.stringContaining(split) })
         expect(options).toMatchObject({ stdin: expect.not.stringContaining(incoming) })
         expect(result.truncatedReviewInput).toBe(true)
       } finally {
