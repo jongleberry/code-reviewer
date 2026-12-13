@@ -37,7 +37,7 @@ function fakeChild() {
     reject = fail
   })
   const kill = vi.fn((signal = 'SIGTERM') => {
-    reject(Object.assign(new Error('killed'), { stdout: output, stderr: '', signal }))
+    reject(Object.assign(new Error('killed'), { stdout: output, stderr: '', killed: true, signal }))
     return true
   })
   spawn.mockReturnValueOnce(Object.assign(promise, { child: { stdout, stderr, kill } }))
@@ -62,6 +62,14 @@ it('lets Claude exit normally during the grace period', async () => {
   expect(child.kill).not.toHaveBeenCalled()
   expect(result.ran).toEqual({ ...candidate, waitedMs: 0 })
   expect(result.structured).toEqual({ ok: true })
+})
+
+it('keeps the answer when execFile reaches its deadline during grace', async () => {
+  const child = fakeChild()
+  const run = runStep({ ...request, timeoutMs: 500 }, [candidate], defaultExec)
+  child.stdout.write(JSON.stringify(answer) + '\n')
+  child.kill('SIGTERM')
+  expect(await run).toMatchObject({ structured: { ok: true }, ran: { killedAfterResult: true } })
 })
 
 it('keeps a completed answer when Claude hangs through the exit grace period', async () => {

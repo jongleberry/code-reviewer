@@ -49,7 +49,6 @@ export class StallError extends ExecError {}
 export const defaultExec: Exec = async (command, args, options = {}) => {
   const { isFinal } = options
   let grace: NodeJS.Timeout | undefined
-  let killedAfterResult = false
   let stalled = false
   let stopWatching = () => {}
   try {
@@ -77,7 +76,7 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
         stopWatching()
         // Allow normal CLI teardown, but bound it even if cleanup keeps writing.
         grace = setTimeout(() => {
-          killedAfterResult = child.kill('SIGKILL')
+          child.kill('SIGKILL')
           // A descendant may still hold the other end of either pipe open.
           child.stdout!.destroy()
           child.stderr!.destroy()
@@ -89,8 +88,20 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
     return stdout
   } catch (error) {
     // execFile errors carry the captured output as strings (empty when the binary never ran).
-    const failure = error as { code?: unknown; stdout: string; stderr: string; signal?: string }
-    if (killedAfterResult && failure.signal === 'SIGKILL') {
+    const failure = error as {
+      code?: unknown
+      stdout: string
+      stderr: string
+      signal?: string
+      killed?: boolean
+    }
+    // execFile's own deadline can send SIGTERM before the grace timer fires.
+    if (
+      grace !== undefined &&
+      failure.killed &&
+      !options.signal?.aborted &&
+      (failure.signal === 'SIGKILL' || failure.signal === 'SIGTERM')
+    ) {
       options.onKillAfterResult?.()
       return failure.stdout
     }
