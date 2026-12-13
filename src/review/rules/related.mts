@@ -46,7 +46,8 @@ function contentLines(diff: string): Line[] {
 function dependencyVersions(diff: string): Map<string, { path: string; version: string }> {
   const nested = new Map<string, { path: string; version: string }>()
   const resolved = new Map<string, { path: string; version: string }>()
-  const versions = new Map<string, { path: string; version: string }>()
+  const requested = new Map<string, { path: string; version: string }>()
+  const pinned = new Map<string, { path: string; version: string }>()
   let path = ''
   let transitive = false
   let key: string | undefined
@@ -70,8 +71,11 @@ function dependencyVersions(diff: string): Map<string, { path: string; version: 
     const name = value ? key : pair?.[1]
     const version = value?.[1] ?? pair?.[2]
     if (line.startsWith('+') && name && version) {
-      const target = value && transitive ? nested : value || locator ? resolved : versions
-      target.set(name, { path, version })
+      const hit = { path, version }
+      if (value && transitive) nested.set(name, hit)
+      else if (value || locator) resolved.set(name, hit)
+      else if (PACKAGE_JSON.test(path) && !/[~^]/u.test(text)) pinned.set(name, hit)
+      else requested.set(name, hit)
     }
     if (!value && !text.startsWith('specifier:')) {
       transitive = /node_modules\/.*\/node_modules\//u.test(text)
@@ -80,7 +84,7 @@ function dependencyVersions(diff: string): Map<string, { path: string; version: 
       )?.[1]
     }
   }
-  return new Map([...nested, ...versions, ...resolved])
+  return new Map([...requested, ...nested, ...resolved, ...pinned])
 }
 
 /**

@@ -110,3 +110,14 @@ it('keeps all workspace tag candidates and prefers resolved versions over manife
   )
   expect(hits[0]?.tags).toEqual(['@orchard/pear@1.2.3', 'plum@2.0.0', 'v1.2.3', 'v2.0.0'])
 })
+
+it('prefers a nested npm install over its requested range in a lockfile-only bump', async () => {
+  const diff = [
+    'diff --git a/package-lock.json b/package-lock.json',
+    '+        "plum": "^2.0.0",',
+    '+    "node_modules/basket/node_modules/plum": {',
+    '+      "version": "2.1.3",',
+  ].join('\n')
+  const hits = await findRelated([candidate('fruit', { 'package.json': pkg('plum') })], diff)
+  expect(hits[0]?.tags).toEqual(['plum@2.1.3', 'v2.1.3'])
+})
