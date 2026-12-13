@@ -12,6 +12,7 @@ export type { SkippedCandidate }
 
 /** Which harness and model ran a step, and how long it waited out rate limits first. */
 export type StepRan = {
+  killedAfterResult?: true
   harness: string
   model: string
   waitedMs: number
@@ -112,10 +113,7 @@ function forAdapter(request: StepRequest, adapter: Harness, candidate: Candidate
 /** A step's result: `usage` counts every attempt, `failedUsage` only the ones that failed. */
 export type StepRun = HarnessResult & { ran: StepRan; failedUsage: Usage | null }
 
-/**
- * A stall retries once per candidate. Rate limits and overload retry within the shared wait
- * budget. Both move on after exhaustion.
- */
+/** Stalls retry once per candidate. Rate limits and overload share a wait budget across candidates. */
 export async function runStep(
   request: StepRequest,
   candidates: readonly Candidate[],
@@ -140,6 +138,7 @@ export async function runStep(
       }
       try {
         const result = await adapter.run(forAdapter(request, adapter, candidate), exec)
+        if (result.killedAfterResult) ran.killedAfterResult = true
         return { ...result, usage: addUsage(failedUsage, result.usage) as Usage, ran, failedUsage }
       } catch (error) {
         const { message, usage } = adapter.describeFailure(error)

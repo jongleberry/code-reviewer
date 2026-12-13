@@ -2,6 +2,11 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-12 (runner change, no run) Keep completed Claude answers
+
+A streamed Claude step records `ran.killedAfterResult` when the CLI needs terminating after its answer.
+Completed rows remain comparable. Earlier timeouts after an answer may now yield a scored row.
+
 ## 2026-12-12 (capability change, no run) Disable the inherited Claude advisor (#471)
 
 Headless Claude steps clear the user’s advisor model so concurrent reviews do not compete for advisor calls.

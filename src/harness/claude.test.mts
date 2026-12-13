@@ -65,7 +65,13 @@ describe('claude harness run', () => {
         '--add-dir',
         '/out',
       ],
-      { cwd: '/tree', timeoutMs: 5000, env: { TOKEN: 't' } },
+      {
+        isFinal: expect.any(Function),
+        onKillAfterResult: expect.any(Function),
+        cwd: '/tree',
+        timeoutMs: 5000,
+        env: { TOKEN: 't' },
+      },
     ])
   })
 
@@ -184,6 +190,8 @@ describe('claude harness stall timeout', () => {
 
   it('passes it on a transcript step, whose stream-json output prints as the step works', async () => {
     expect(await stallOf({ transcript: true, stallTimeoutMs: 90_000 })).toStrictEqual({
+      isFinal: expect.any(Function),
+      onKillAfterResult: expect.any(Function),
       stallTimeoutMs: 90_000,
     })
   })
@@ -193,6 +201,6 @@ describe('claude harness stall timeout', () => {
   })
 
   it('passes none when the request has none', async () => {
-    expect(await stallOf({ transcript: true })).toStrictEqual(undefined)
+    expect(await stallOf({ transcript: true })).not.toHaveProperty('stallTimeoutMs')
   })
 })

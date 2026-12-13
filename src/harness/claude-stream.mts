@@ -4,6 +4,16 @@ import type { HarnessResult } from './types.mts'
 import { parseUsage, resultEvent } from './claude-usage.mts'
 import { isObject, jsonEvents, jsonLines } from './json.mts'
 
+export function isFinalResult(line: string): boolean {
+  const event = resultEvent(line)
+  return (
+    event !== undefined &&
+    event.parent_tool_use_id == null &&
+    event.is_error !== true &&
+    isObject(event.structured_output)
+  )
+}
+
 type Part = {
   type?: unknown
   name?: unknown

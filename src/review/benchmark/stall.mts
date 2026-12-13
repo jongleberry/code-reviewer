@@ -24,5 +24,9 @@ export function watchStall(
   child.stdout?.on('data', restart)
   child.stderr?.on('data', restart)
   start()
-  return () => clearTimeout(timer)
+  return () => {
+    child.stdout?.off('data', restart)
+    child.stderr?.off('data', restart)
+    clearTimeout(timer)
+  }
 }

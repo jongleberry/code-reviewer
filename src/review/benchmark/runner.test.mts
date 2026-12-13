@@ -120,7 +120,11 @@ describe('runPillar', () => {
         transcript: true,
       }),
     )
-    expect(options).toEqual({ cwd: '/snap' })
+    expect(options).toEqual({
+      isFinal: expect.any(Function),
+      onKillAfterResult: expect.any(Function),
+      cwd: '/snap',
+    })
   })
 
   it('drops the Skill tool for a control run', async () => {

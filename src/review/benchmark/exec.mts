@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { promisify } from 'node:util'
 
 import { watchStall } from './stall.mts'
@@ -13,6 +14,8 @@ export type Exec = (
     timeoutMs?: number
     /** Kills the child, as `timeoutMs` does, when it writes nothing to stdout or stderr for this long. */
     stallTimeoutMs?: number
+    isFinal?: (line: string) => boolean
+    onKillAfterResult?: () => void
     env?: Record<string, string>
     /** Kills the child and rejects when aborted. */
     signal?: AbortSignal
@@ -44,6 +47,9 @@ export class StallError extends ExecError {}
 
 /** Runs a binary; a failure reports the exit code and output tails, never the (long) arguments. */
 export const defaultExec: Exec = async (command, args, options = {}) => {
+  const { isFinal } = options
+  let grace: NodeJS.Timeout | undefined
+  let killedAfterResult = false
   let stalled = false
   let stopWatching = () => {}
   try {
@@ -62,11 +68,32 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
         stalled = true
       })
     }
+    if (isFinal !== undefined) {
+      const child = running.child
+      const lines = createInterface({ input: child.stdout! })
+      const check = (line: string) => {
+        if (stalled || !isFinal(line)) return
+        lines.off('line', check)
+        stopWatching()
+        // Allow normal CLI teardown, but bound it even if cleanup keeps writing.
+        grace = setTimeout(() => {
+          killedAfterResult = child.kill('SIGKILL')
+          // A descendant may still hold the other end of either pipe open.
+          child.stdout!.destroy()
+          child.stderr!.destroy()
+        }, 2_000)
+      }
+      lines.on('line', check)
+    }
     const { stdout } = await running
     return stdout
   } catch (error) {
     // execFile errors carry the captured output as strings (empty when the binary never ran).
-    const failure = error as { code?: unknown; stdout: string; stderr: string }
+    const failure = error as { code?: unknown; stdout: string; stderr: string; signal?: string }
+    if (killedAfterResult && failure.signal === 'SIGKILL') {
+      options.onKillAfterResult?.()
+      return failure.stdout
+    }
     const parts = [
       stalled
         ? `${command} stalled: no output for ${String((options.stallTimeoutMs as number) / 1000)} seconds`
@@ -78,6 +105,7 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
     const Failure = stalled ? StallError : ExecError
     throw new Failure(message, failure.code, failure.stdout, error)
   } finally {
+    clearTimeout(grace)
     stopWatching()
   }
 }
