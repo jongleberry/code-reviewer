@@ -21,7 +21,13 @@ needs enforced shell prefixes or required web hosts. It omits optional web refer
 Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` with the reviewer permission profile,
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so user config and rules are skipped
 and web search is off. The checkout stays read-only. Steps with file access can write
-only to a private mise state directory that the harness removes after the step. The schema goes in through `--output-schema` and the answer is
+only to private mise state and, on Linux, a no-mistakes cache. The harness removes both after the step.
+On Linux the importer wrapper adds a deadline and calls the installed launcher. It routes
+native commands to the platform binary and handles package-only commands such as
+`planning-impact` in JavaScript. The profile probes the installation and grants read access
+to the npm package directory or the package-specific pnpm install and linked packages.
+For standalone Linux installations it grants only the resolved executable.
+The schema goes in through `--output-schema` and the answer is
 read from the `-o` file. Codex runs no-tools steps only when the candidate also sets
 `noToolsShell: true`. Its offline shell remains available in a private empty working directory
 with only the toolchain. The step records
