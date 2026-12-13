@@ -1,6 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-
 import { clearLinkedCode } from '../rules/linked-code.mts'
 import { DEFAULT_STEP_MODELS } from '../models.mts'
 import { throwIfStopped } from '../step-watch.mts'
@@ -89,6 +88,7 @@ async function review(
       ...texts,
       skills: skillChoice.selected,
       skillFiles: context.skillFiles,
+      repositoryRulesIncomplete: prepared.rules?.repositoryRulesIncomplete,
       analysis,
       contextFile: context.file,
       ...(web === undefined ? {} : { web }),

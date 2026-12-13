@@ -3,7 +3,11 @@ import type { EvidenceReport } from './evidence-types.mts'
 import type { PillarResult, SkillChoice } from './types.mts'
 
 /** Which harness and model ran a step, and how long it waited on rate limits first. */
-export type RanRow = StepRan & { step: string }
+export type RanRow = StepRan & {
+  step: string
+  /** Only present in saved reports from older runs. */
+  partialRules?: true
+}
 
 /** One row per step that ran, in review order; a step whose record is absent (an older run) has none. */
 export function ranRows(input: {
@@ -25,7 +29,7 @@ export function ranRows(input: {
 
 function limitations(
   row: Pick<
-    StepRan,
+    RanRow,
     | 'toolsUnenforced'
     | 'webOmitted'
     | 'shellPrefixesUnenforced'

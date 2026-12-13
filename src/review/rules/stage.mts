@@ -40,6 +40,7 @@ export type StageResult = {
   /** Files written, relative to `out`. */
   written: string[]
   warnings?: string[]
+  repositoryRulesIncomplete?: true
   digest: string
   related: string[]
   /** Repositories configured as consuming what this change touches. */
@@ -52,11 +53,12 @@ export type StageResult = {
 /** What `prepare` reports of the staged rules: the linked repositories, the checks and what is missing. */
 export type RuleSummary = Pick<
   StageResult,
-  'related' | 'consumers' | 'checks' | 'missing' | 'warnings'
+  'related' | 'consumers' | 'checks' | 'missing' | 'warnings' | 'repositoryRulesIncomplete'
 >
 
 export const ruleSummary = (stage: StageResult): RuleSummary => ({
   related: stage.related,
+  ...(stage.repositoryRulesIncomplete && { repositoryRulesIncomplete: true }),
   consumers: stage.consumers,
   checks: stage.checks,
   missing: stage.missing,
@@ -148,25 +150,24 @@ async function stageLinks(
  */
 export async function stageRuleSources(out: string, input: StageInput): Promise<StageResult> {
   const files: Files = new Map()
-  const missing = [...input.missing]
-  if (input.repo === undefined) missing.unshift('This repository: not staged (no --tree)')
+  const repositoryFailures: string[] = []
+  if (input.repo === undefined) repositoryFailures.push('This repository: not staged (no --tree)')
   let repo: { label: string; staged: Staged } | undefined
   let checks: StaticCheck[] = []
   if (input.repo !== undefined) {
-    const all = await listAll(input.repo.reader, 'This repository', missing)
+    const all = await listAll(input.repo.reader, 'This repository', repositoryFailures)
     const skills = skillPaths(all)
-    const paths = [
-      ...instructionPaths(all, input.changedPaths),
-      ...policyPaths(all),
-      ...skills,
-      ...referencePaths(all, skills),
-    ]
+    const required = [...instructionPaths(all, input.changedPaths), ...policyPaths(all)]
+    const paths = [...required, ...skills, ...referencePaths(all, skills)]
     checks = detectStaticChecks(all)
-    repo = {
-      label: input.repo.refLabel,
-      staged: classify(await copy(files, input.repo.reader, 'repo', paths)),
+    const staged = await copy(files, input.repo.reader, 'repo', paths)
+    for (const path of required) {
+      if (!staged.has(`repo/${path}`))
+        repositoryFailures.push(`This repository: could not read ${path}`)
     }
+    repo = { label: input.repo.refLabel, staged: classify(staged) }
   }
+  const missing = [...repositoryFailures, ...input.missing]
   clearStagedRules(out)
   const warnings: string[] = []
   const { deps, consumers } = await stageLinks(out, warnings, files, input, missing)
@@ -188,6 +189,7 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
   }
   return {
     written,
+    ...(repositoryFailures.length && { repositoryRulesIncomplete: true }),
     ...(warnings.length && { warnings }),
     digest: hash.digest('hex'),
     related: deps.map((dep) => dep.name),

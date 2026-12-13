@@ -48,6 +48,7 @@ export type PillarsInput = {
   /** The configured pillars; one of them is built from its config, not read from a file. */
   extra?: readonly ExtraPillarConfig[]
   skills: readonly string[]
+  repositoryRulesIncomplete?: true | undefined
   skillFiles?: readonly string[] | undefined
   settings?: object
   /** The harness and model of each pillar; the default tiers when absent. */
@@ -110,7 +111,12 @@ async function runOne(
   const request: StepRequest = {
     ...ruleSkillPrompt(input.run.out),
     ...(pillar === 'rules' && {
-      rules: { out: input.run.out, skills: input.skillFiles ?? [], selected: input.skills.length },
+      rules: {
+        out: input.run.out,
+        repositoryRulesIncomplete: input.repositoryRulesIncomplete,
+        skills: input.skillFiles ?? [],
+        selected: input.skills.length,
+      },
     }),
     prompt: prompt(web),
     offlinePrompt: prompt,

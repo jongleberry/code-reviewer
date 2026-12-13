@@ -282,8 +282,8 @@ describe('codex classifyFailure', () => {
       [40_000, false, false],
       [43_856, true, false],
       [51_200, true, false],
-      [100_000, true, false],
-      [100_001, false, true],
+      [300_000, true, false],
+      [300_001, false, true],
     ] as const)(
       'delivers a %i-byte context and checks a repeat cat',
       async (size, inline, warn) => {
@@ -322,7 +322,7 @@ describe('codex classifyFailure', () => {
       const dir = mkdtempSync(join(tmpdir(), 'context-'))
       try {
         const contextFile = join(dir, 'review-context.md')
-        const text = 'c'.repeat(54_000)
+        const text = 'c'.repeat(254_000)
         writeFileSync(contextFile, text)
         mkdirSync(join(dir, 'incoming'))
         const index = join(dir, 'incoming', 'INDEX.md')
