@@ -68,9 +68,11 @@ A reply on a pull request that carries the in-progress label is not dropped: it 
 again on every poll, up to 60 polls (about five minutes), then dropped as `in progress too long`. A
 wait that returns while one still waits lists it in `problems`; a crash loses it.
 
-Otherwise `wait` runs [`replies --post auto`](replies.md) in this process. A held (10) or failed
-(12, 13) result, or any result that carries `attention` lines (a write that failed, a claim that
-was not released), goes to `attention` with its `reason`, `attention` lines and `applyCommand`; an
+Otherwise `wait` runs [`replies --post auto`](replies.md) in a child process using the current
+checkout's CLI. After a pull, the next reply uses the updated code without restarting `wait`.
+
+A held (10) or failed (12, 13) result, or any result that carries `attention` lines (a write that
+failed, a claim that was not released), goes to `attention` with its `reason`, `attention` lines and `applyCommand`; an
 applied or no-op result without them is only counted in `handled` and does not wake the session.
 
 ## State and failures
