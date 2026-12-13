@@ -76,6 +76,11 @@ const ISSUE_BODY_CHARS = 1500
 function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1)}…`
 }
+
+export function issueExcerpt(body: string): string {
+  return clip(body, ISSUE_BODY_CHARS)
+}
+
 /** The replies on a finding's thread from anyone but this reviewer, so a follow-up sees an acknowledgement. */
 function repliesOf(
   thread: ReviewThread,
@@ -158,7 +163,7 @@ export function buildFollowUpContext(
       issues: pull.closingIssuesReferences.nodes.map((issue) => ({
         number: issue.number,
         title: issue.title,
-        body: clip(issue.body, ISSUE_BODY_CHARS),
+        body: issueExcerpt(issue.body),
       })),
     },
     headSha: pull.headRefOid,

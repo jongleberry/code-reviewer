@@ -13,10 +13,12 @@ so there is no benchmark case. A trimmed CLI event tests the detector without a 
 Claude steps now require a fresh answer after all dispatched agents finish. Earlier rows that
 kept an answer while an agent was running are no longer comparable. Other rows remain comparable.
 
-## 2026-12-12 (live review, no run) Preserve long descriptions (#482)
+## 2026-12-12 (live review, no run) Preserve long descriptions and closing issues (#482)
 
-When the live digest cuts a description, it points to the full text in `description.md`.
-Benchmark cases already supply the full description. All rows remain comparable.
+When the live digest cuts a PR description or closing issue, it points to the full text in
+`description.md` or `issue-<number>.md`. If the path is occupied, the digest includes the full
+text inline. Benchmark cases already supply full descriptions and do not stage closing issues.
+All rows remain comparable.
 
 ## 2026-12-12 (live review, no run) Show focus and coverage the skill index (#443)
 
