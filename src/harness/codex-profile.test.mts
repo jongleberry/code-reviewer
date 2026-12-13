@@ -89,7 +89,11 @@ it.each(['pnpm', 'mise', 'missing', 'shared', 'outside', 'directory', 'binary'])
       expect(granted(install)).toBe(kind === 'pnpm' || kind === 'outside')
       for (const path of [entry, pkg, native]) expect(granted(path)).toBe(kind === 'pnpm')
       for (const path of [home, bin, global, store]) expect(granted(path)).toBe(false)
-      expect(probeArgs(profile, cwd, 'schema').join(' ')).toContain('no-mistakes --version')
+      const checksTool = () =>
+        probeArgs(profile, cwd, 'schema').join(' ').includes('no-mistakes --version')
+      expect(checksTool()).toBe(false)
+      mkdirSync(join(cwd, '.git'))
+      expect(checksTool()).toBe(kind !== 'missing' && kind !== 'directory')
     } finally {
       vi.unstubAllEnvs()
       rmSync(root, { recursive: true, force: true })

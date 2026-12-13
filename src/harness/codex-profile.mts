@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 
@@ -87,25 +87,31 @@ function worktreeFiles(cwd: string, inputs: string[]): string[] {
 }
 
 export function probeArgs(profile: string[], cwd: string, schema: string): string[] {
-  const check = 'test -r . && ! test -w . && ! test -r "$1" && no-mistakes --version >/dev/null'
+  const check = 'test -r . && ! test -w . && ! test -r "$1"'
   // Fixture snapshots and isolated no-tools steps have no repository.
   const verify = existsSync(join(cwd, '.git'))
     ? ' && git rev-parse HEAD && git cat-file -e HEAD'
     : ''
-  return [...profile, 'sandbox', '--', '/bin/sh', '-c', check + verify, 'probe', schema]
+  // A missing host install is optional. A tool hidden by the sandbox is a profile failure.
+  const tool = verify && analysisShim() ? ' && no-mistakes --version >/dev/null' : ''
+  return [...profile, 'sandbox', '--', '/bin/sh', '-c', check + verify + tool, 'probe', schema]
+}
+
+function analysisShim(): string | undefined {
+  return (process.env.PATH ?? '')
+    .split(delimiter)
+    .filter((dir) => dir.startsWith('/'))
+    .map((dir) => join(dir, 'no-mistakes'))
+    .find((file) => existsSync(file) && statSync(file).isFile())
 }
 
 // pnpm records the absolute entry point at the end of its shell shim.
 // Only accept the per-package global layout, never a shared global directory.
-function reviewerTool(path: string[]): string[] {
-  const shim = path
-    .filter((dir) => dir.startsWith('/'))
-    .map((dir) => join(dir, 'no-mistakes'))
-    .find(existsSync)
+function reviewerTool(): string[] {
+  const shim = analysisShim()
   if (!shim) return []
   const real = realpathSync(shim)
   const stat = lstatSync(real)
-  if (!stat.isFile()) return []
   const files = [shim, real]
   // Skip native binaries.
   if (stat.size > 65536) return files
@@ -155,7 +161,7 @@ export function readProfile(request: Pick<HarnessRun, 'cwd' | 'addDirs'>): strin
     ...inputs,
     ...worktreeFiles(cwd, inputs),
     process.execPath,
-    ...reviewerTool(path),
+    ...reviewerTool(),
     ...(codex ? [realpathSync(codex)] : []),
     ...path.flatMap((dir) => {
       const active = resolve(dir)
