@@ -99,11 +99,10 @@ export async function buildReviewContext(
   try {
     const unreadable: string[] = []
     const skills = stageRuleSkills(
-      listRuleSkillFiles(installs, steps.rulePlugins, unreadable).filter((skill) =>
-        skillChoice.selected.includes(skill.name),
-      ),
+      listRuleSkillFiles(installs, steps.rulePlugins, unreadable),
       options.out,
-    )
+      skillChoice.selected,
+    ).filter((skill) => skillChoice.selected.includes(skill.name))
     // Only a follow-up reads this machine's earlier review, and only when the state directory is known.
     const followUp = typeof prepared.plan?.sinceSha === 'string' && steps.stateDir !== undefined
     const built = await Promise.race([

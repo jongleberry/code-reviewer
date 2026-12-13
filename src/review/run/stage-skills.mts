@@ -1,8 +1,10 @@
-import { cpSync } from 'node:fs'
+import { cpSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
-/** Where the selected rule skills are copied in the run directory. */
+/** Where the configured rule skills are copied in the run directory. */
 export const STAGED_SKILLS_DIR = 'rule-skills'
+
+export const ruleSkillIndex = (out: string) => join(out, STAGED_SKILLS_DIR, 'INDEX.md')
 
 /**
  * Copies each skill's directory (its `SKILL.md` and the reference files beside it) into
@@ -13,8 +15,11 @@ export const STAGED_SKILLS_DIR = 'rule-skills'
 export function stageRuleSkills<T extends { name: string; file: string }>(
   skills: readonly T[],
   out: string,
+  selected: readonly string[],
 ): T[] {
-  return skills.map((skill) => {
+  rmSync(join(out, STAGED_SKILLS_DIR), { recursive: true, force: true })
+  const entries: string[] = []
+  const staged = skills.map((skill) => {
     const plugin = skill.name.split(':')[0] as string
     const source = dirname(skill.file)
     const target = join(out, STAGED_SKILLS_DIR, plugin, basename(source))
@@ -23,6 +28,11 @@ export function stageRuleSkills<T extends { name: string; file: string }>(
     } catch {
       return skill
     }
-    return { ...skill, file: join(target, basename(skill.file)) }
+    const file = join(target, basename(skill.file))
+    const marker = selected.includes(skill.name) ? ' (selected)' : ''
+    entries.push(`- ${skill.name}${marker}: ${file}`)
+    return { ...skill, file }
   })
+  if (entries.length > 0) writeFileSync(ruleSkillIndex(out), entries.join('\n') + '\n')
+  return staged
 }

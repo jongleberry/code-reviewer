@@ -2,6 +2,14 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-12 (live review, no run) Index all configured rule skills (#443)
+
+Live pillars without a Skill tool now get a run-local index for skills outside selection.
+Claude prompts and benchmark staging are unchanged. All benchmark rows remain comparable.
+No benchmark case can show this, because `bench` does not stage `rule-skills/`. The unit test
+`lets Codex find an unselected skill required by AGENTS.md without changing Claude inputs` in
+`src/review/run/pillars.test.mts` covers it.
+
 ## 2026-12-12 (runner change, no run) Keep completed Claude answers
 
 Claude steps using JSON or stream JSON record `ran.killedAfterResult` when the CLI needs terminating
