@@ -128,7 +128,9 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
       root = posix.dirname(root)
     }
     if (!change.range) return { note: name + ': missing head lockfile' }
-    const version = exact(change.range.replace(/^(?:[~^=]|>=)\s*/u, ''))
+    const version = /^(?:~>?|\^|>=|=)?\s*(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?:\+[\w.-]+)?$/u.exec(
+      change.range.trim(),
+    )?.[1]
     if (!version)
       return { note: name + ': no head lockfile, cannot pin manifest range ' + change.range }
     return version === change.range

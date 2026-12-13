@@ -292,3 +292,15 @@ it('resolves sibling lockfiles independently for the same package', async () => 
   })
   expect(hits[0]?.tags).toEqual(['pear@1.0.0', 'pear@1.1.0', 'v1.0.0', 'v1.1.0'])
 })
+
+it.each(['^1.3.0+build.7', '~>1.3.0', '  >= 1.3.0 '])(
+  'labels the inclusive bound of %s without a lockfile',
+  async (spec) => {
+    const hits = await findRelated(
+      [candidate('fruit', { 'package.json': pkg('pear') })],
+      range.replace('^1.3.0', spec),
+    )
+    expect(hits[0]?.tags).toEqual(['pear@1.3.0', 'v1.3.0'])
+    expect(hits[0]?.notes).toEqual(['pear: no head lockfile, using manifest range ' + spec])
+  },
+)
