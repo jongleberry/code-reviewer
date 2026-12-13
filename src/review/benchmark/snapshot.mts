@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { isFixtureCase, type EvalCase, type RepoCase } from './cases.mts'
@@ -78,7 +78,15 @@ export async function prepareSnapshot(
   workRoot: string,
   exec: Exec = defaultExec,
   onlyPath?: readonly string[],
+  harness?: string,
 ): Promise<Snapshot> {
   if (isFixtureCase(item)) return prepareFixtureSnapshot(item, workRoot, exec, onlyPath)
-  return prepareRepoSnapshot(item, cacheRoot, workRoot, exec, onlyPath)
+  const snapshot = await prepareRepoSnapshot(item, cacheRoot, workRoot, exec, onlyPath)
+  if (harness === 'codex') {
+    // Copy only objects reachable from this case's head and base. The shared cache can
+    // contain later fixes and must stay outside the shell's filesystem view.
+    await exec('git', ['-C', snapshot.dir, 'repack', '-a', '-q'])
+    unlinkSync(join(snapshot.dir, '.git', 'objects', 'info', 'alternates'))
+  }
+  return snapshot
 }

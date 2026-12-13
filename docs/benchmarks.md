@@ -317,6 +317,10 @@ can be measured there. Only the pillar agent moves: the judge (`--judge`), selec
 and the verifier stay on Claude. `--model` is then that harness's own model id and is required.
 It is still one candidate with no fallback and the default wait budget.
 
+Codex repository snapshots copy the Git history reachable from the case's head and base into
+the checkout. This uses extra disk space per case but keeps later fixes in the shared cache
+outside the sandbox. Codex verifier results from before this change are recomputed on resume.
+
 `--reads-outside-checkout` sets `readsOutsideCheckout` on that candidate, which the Codex adapter
 requires; `--harness codex` does not imply it. `bench` checks every pillar's capabilities against
 the adapter before any snapshot or model call and stops naming the flag or the pillar: without the

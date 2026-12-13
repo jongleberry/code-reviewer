@@ -1,4 +1,3 @@
-import { objectAccess } from './snapshot-cache.mts'
 import { describeStepFailure } from '../../harness/runner.mts'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -103,7 +102,7 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
         item,
         dir,
         input,
-        { ...run, ...objectAccess(item, options.findingsFrom, run.harness) },
+        run,
         options.followUpRounds,
         deps.exec,
         citable,

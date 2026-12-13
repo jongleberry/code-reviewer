@@ -145,7 +145,7 @@ export async function runVerifier(
     rounds?.open === true,
   )
   const { structured, usage, skills } = await runFixedModel(
-    { ...request, cwd: dir, ...(run.addDirs && { addDirs: run.addDirs }) },
+    { ...request, cwd: dir },
     exec,
     ...(run.harness === undefined
       ? []

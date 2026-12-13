@@ -103,7 +103,6 @@ export function countSavedFindings(
 }
 
 export type VerifierRun = {
-  addDirs?: string[]
   verifierPrompt: string
   model: string
   maxTurns: number
@@ -128,6 +127,7 @@ export function verifierRunInputs(
 ): string {
   const payload = JSON.stringify({
     ...caseRevision(item),
+    ...(run.harness === 'codex' && { isolatedGitHistory: true }),
     input,
     run,
     rules,
