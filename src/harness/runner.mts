@@ -148,6 +148,10 @@ export async function runStep(
         const moveOn =
           waits || failure.kind === 'auth' || error instanceof HarnessRefusal || kind !== undefined
         if (!moveOn || last) {
+          if (error instanceof HarnessRefusal) {
+            delete ran.webOmitted
+            delete ran.shellPrefixesUnenforced
+          }
           const Failure = exhausted ? ExhaustedStepFailure : StepFailure
           throw new Failure(
             message,

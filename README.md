@@ -54,15 +54,13 @@ systems, not to be the only reviewer.
   touch, and that anything granting commands, network or plugins is set only on the reviewer's
   machine.
 - **Not tied to one agent harness.** Every model step is a separate headless run behind a harness
-  adapter, and no built-in prompt calls a harness's own reviewer. Claude Code is the adapter that
-  exists and the one the benchmarks measure.
+  adapter, and no built-in prompt calls a harness's own reviewer. The benchmarks measure Claude Code.
+  The Codex adapter [ran a small read-only step](docs/review.md) with `codex-cli 0.171.0`.
 
 ## Direction
 
 Agreed and not built yet. Nothing below works today.
 
-- **A real Codex run.** The Codex adapter exists but has never been run against the real CLI: its
-  flags come from `codex-cli 0.171.0` help output and its output shapes are assumed.
 - **Shared context.** The pillars read rule excerpts, the history of the changed lines and linked
   regressions ([Shared context](docs/context.md)), but still load skills (the `rules` pillar every selected one, the others as they choose). A one-attempt pilot of
   skipping fully quoted skills kept recall and cut turns but not cost, and the pillar sometimes

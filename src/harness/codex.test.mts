@@ -272,6 +272,16 @@ describe('codex classifyFailure', () => {
       fixture('codex-ok.jsonl'),
     ].join('\n')
 
+    it('flags oversized review input without crediting reads when a command fails', () => {
+      const log = [
+        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(50_000)),
+        command('cat src/harness/fixtures/codex-ok.jsonl', 1, fixture('codex-ok.jsonl')),
+      ].join('\n')
+      const tools = codexTools(log, { cwd: process.cwd(), addDirs: [] })
+      expect(tools.truncatedReviewInput).toBe(true)
+      expect(tools.reads).toEqual([])
+    })
+
     it('flags large unmarked output even when the event retains the entire read', () => {
       const log = fixture('codex-large-read.jsonl')
       const where = { cwd: process.cwd(), addDirs: [] }
