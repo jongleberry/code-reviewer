@@ -1,4 +1,4 @@
-import { mkdirSync, unlinkSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { isFixtureCase, type EvalCase, type RepoCase } from './cases.mts'
@@ -7,6 +7,7 @@ import { cacheDirOf, ensureCache, fetchCommits } from './snapshot-cache.mts'
 import { onlyPathDiff } from './only-path.mts'
 import { writeContext, writeRelatedDocs, type Snapshot } from './snapshot-context.mts'
 import { prepareFixtureSnapshot } from './snapshot-fixture.mts'
+import { shareHistory } from './snapshot-objects.mts'
 import { buildTree } from './snapshot-tree.mts'
 
 export { defaultExec, ExecError, type Exec } from './exec.mts'
@@ -82,11 +83,6 @@ export async function prepareSnapshot(
 ): Promise<Snapshot> {
   if (isFixtureCase(item)) return prepareFixtureSnapshot(item, workRoot, exec, onlyPath)
   const snapshot = await prepareRepoSnapshot(item, cacheRoot, workRoot, exec, onlyPath)
-  if (harness === 'codex') {
-    // Copy only objects reachable from this case's head and base. The shared cache can
-    // contain later fixes and must stay outside the shell's filesystem view.
-    await exec('git', ['-C', snapshot.dir, 'repack', '-a', '-q'])
-    unlinkSync(join(snapshot.dir, '.git', 'objects', 'info', 'alternates'))
-  }
+  if (harness === 'codex') await shareHistory(snapshot.dir, cacheDirOf(cacheRoot, item.repo), exec)
   return snapshot
 }

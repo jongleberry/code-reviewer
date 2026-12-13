@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, symlinkSync, mkdtempSync, realpathSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it, expect, vi } from 'vitest'
@@ -14,9 +14,13 @@ it('grants a linked checkout its own index and Git objects only with a matching 
     const dir = join(common, 'worktrees', 'one')
     const file = join(cwd, '.git')
     const objects = join(common, 'objects')
-    const bin = join(root, 'installs', 'tool', 'bin')
+    const tool = join(root, 'installs', 'tool')
+    const install = join(tool, '1.2')
+    const alias = join(tool, '1')
+    const bin = join(install, 'bin')
     for (const path of [cwd, dir, objects, bin]) mkdirSync(path, { recursive: true })
-    vi.stubEnv('PATH', bin)
+    symlinkSync(install, alias)
+    vi.stubEnv('PATH', [join(alias, 'bin'), tool].join(':'))
     vi.stubEnv('MISE_DATA_DIR', root)
     writeFileSync(file, 'gitdir: /not-a-worktree')
     expect(readProfile({ cwd }).join(' ')).not.toContain(common)
@@ -27,8 +31,17 @@ it('grants a linked checkout its own index and Git objects only with a matching 
     writeFileSync(join(dir, 'gitdir'), file)
     writeFileSync(join(bin, 'codex'), '')
     const profile = readProfile({ cwd, addDirs: [join(root, 'run"dir')] }).join(' ')
-    for (const path of [cwd, dir, objects, bin, join(bin, 'codex'), join(root, 'run"dir')])
+    for (const path of [
+      cwd,
+      dir,
+      objects,
+      install,
+      alias,
+      join(bin, 'codex'),
+      join(root, 'run"dir'),
+    ])
       expect(profile).toContain(JSON.stringify(path) + '="read"')
+    expect(profile).not.toContain(JSON.stringify(tool))
     expect(profile).not.toContain(JSON.stringify(common))
     vi.stubEnv('PATH', undefined)
     expect(readProfile({ cwd }).join(' ')).not.toContain(bin)

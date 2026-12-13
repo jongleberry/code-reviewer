@@ -39,7 +39,14 @@ export function readProfile(request: Pick<HarnessRun, 'cwd' | 'addDirs'>): strin
     ...worktreeFiles(cwd),
     process.execPath,
     ...(codex ? [realpathSync(codex)] : []),
-    ...path.filter((dir) => dir.startsWith(installs + '/') && existsSync(dir)),
+    ...path.flatMap((dir) => {
+      const active = resolve(dir)
+      if (!active.startsWith(installs + '/') || !existsSync(active)) return []
+      const [tool, version] = active.slice(installs.length + 1).split('/')
+      if (!tool || !version) return []
+      const root = join(installs, tool, version)
+      return [root, realpathSync(root)]
+    }),
   ])
   const entries = [...roots].map((root) => JSON.stringify(root) + '="read"')
   return [

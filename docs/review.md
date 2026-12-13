@@ -27,7 +27,7 @@ with only the toolchain. The step records
 `toolsUnenforced: true` in `ran`, and the Models table in `report.md` shows “No-tools restriction
 unenforced” under Limitations. Codex refuses steps requiring strict shell prefixes or web access. For steps with files, the profile grants read access to the checkout,
 its Git metadata, the run directory and any bundled verifier references. It includes Codex's
-`:minimal` system dependencies, the Codex and Node executables and activated mise tool directories
+`:minimal` system dependencies, the Codex and Node executables and activated mise tools’ full installation directories
 on `PATH`. Activate the tools before starting the reviewer. A shim alone does not expose its install.
 
 Codex enforces the profile with bubblewrap on Linux and sandbox-exec on macOS. Before each model

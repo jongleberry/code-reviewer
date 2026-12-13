@@ -13,6 +13,7 @@ export type Exec = (
     /** Require a successful probe with this binary before sending it the prompt. */
     checkArgs?: string[]
     stdin?: string
+    stdinBytes?: Buffer
     timeoutMs?: number
     /** Kills the child, as `timeoutMs` does, when it writes nothing to stdout or stderr for this long. */
     stallTimeoutMs?: number
@@ -50,7 +51,7 @@ export class StallError extends ExecError {}
 /** Runs a binary; a failure reports the exit code and output tails, never the (long) arguments. */
 export const defaultExec: Exec = async (command, args, options = {}) => {
   if (options.checkArgs) {
-    const { checkArgs, stdin: _stdin, ...probe } = options
+    const { checkArgs, stdin: _stdin, stdinBytes: _bytes, ...probe } = options
     await defaultExec(command, checkArgs, {
       ...probe,
       timeoutMs: Math.min(10000, options.timeoutMs ?? 10000),
@@ -71,7 +72,7 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
       ?.on('error', (error) => {
         inputError = error
       })
-      .end(options.stdin)
+      .end(options.stdinBytes ?? options.stdin)
     if (options.stallTimeoutMs !== undefined || options.isFinal !== undefined) {
       watcher = watchStall(running.child, options.stallTimeoutMs, options.isFinal)
     }
