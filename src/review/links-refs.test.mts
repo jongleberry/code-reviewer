@@ -13,13 +13,42 @@ const SELF = { repo: 'acme/widgets', number: 9 }
 describe('extractRefs', () => {
   it('resolves repository names without borrowing the local issue number', () => {
     const text = 'Orbit #7, Mirage #8, see #4, fixes #5, Widgets #6, Comet #1 and nova/tools#2'
-    expect(extractRefs(text, SELF, ['acme/orbit', 'nova/comet'])).toEqual([
+    expect(
+      extractRefs(
+        text,
+        SELF,
+        new Map([
+          ['orbit', 'acme/orbit'],
+          ['comet', 'nova/comet'],
+        ]),
+      ),
+    ).toEqual([
       { repo: 'acme/orbit', number: 7 },
       { repo: 'acme/widgets', number: 4 },
       { repo: 'acme/widgets', number: 5 },
       { repo: 'acme/widgets', number: 6 },
       { repo: 'nova/comet', number: 1 },
       { repo: 'nova/tools', number: 2 },
+    ])
+  })
+
+  it('keeps capitalized verbs local and follows repository aliases and dot names', () => {
+    const text = 'Addresses #5, Tracks #6, .orbit #7, oldname #8'
+    expect(repositoryCandidates(text, SELF, 8)).toEqual(['acme/.orbit', 'acme/oldname'])
+    expect(
+      extractRefs(
+        text,
+        SELF,
+        new Map([
+          ['.orbit', 'acme/.orbit'],
+          ['oldname', 'acme/newname'],
+        ]),
+      ),
+    ).toEqual([
+      { repo: SELF.repo, number: 5 },
+      { repo: SELF.repo, number: 6 },
+      { repo: 'acme/.orbit', number: 7 },
+      { repo: 'acme/newname', number: 8 },
     ])
   })
 

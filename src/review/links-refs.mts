@@ -36,10 +36,10 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 }
 
 const PROSE =
-  /^(?:see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
+  /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
 function precedingName(text: string, index: number, self: Ref): string | undefined {
-  const word = /(?:^|[^#\w./-])([\w][\w.-]{0,99})[ \t]+$/u.exec(text.slice(0, index))?.[1]
+  const word = /(?:^|[^#\w./-])((?=[\w.-]*\w)[\w.-]{1,100})[ \t]+$/u.exec(text.slice(0, index))?.[1]
   if (!word || PROSE.test(word) || word.toLowerCase() === self.repo.split('/')[1]?.toLowerCase())
     return undefined
   return word
@@ -89,15 +89,17 @@ function unique(refs: readonly Ref[], skip: (ref: Ref) => boolean): Ref[] {
 }
 
 /** Every pull request or issue the text names, in order, once, without the pull request itself. */
-export function extractRefs(body: string, self: Ref, repositories: readonly string[] = []): Ref[] {
+export function extractRefs(
+  body: string,
+  self: Ref,
+  repositories: ReadonlyMap<string, string> = new Map(),
+): Ref[] {
   const text = withoutCode(body)
   const refs = hitsOf(text, self.repo).flatMap(({ index, ref }) => {
     if (text[index] !== '#') return [ref]
     const name = precedingName(text, index, self)
     if (!name) return [ref]
-    const repo = repositories.find((candidate) =>
-      candidate.toLowerCase().endsWith(`/${name.toLowerCase()}`),
-    )
+    const repo = repositories.get(name.toLowerCase())
     if (repo) return [{ ...ref, repo }]
     // An unconfirmed proper name or slug is ambiguous. Keep ordinary lowercase prose local.
     return /[A-Z0-9_.-]/u.test(name) ? [] : [ref]

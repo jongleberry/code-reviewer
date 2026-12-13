@@ -61,7 +61,7 @@ export type PrepareIo = {
   pullCommits(): Promise<PullCommits>
   /** The merged pull request whose head branch is `ref`, if GitHub knows one. */
   mergedPull(ref: string): Promise<number | undefined>
-  repositories(candidates: readonly string[]): Promise<string[]>
+  repositories(candidates: readonly string[]): Promise<Map<string, string>>
   /** The state of pull requests and issues this one names, in one lookup; never rejects. */
   linked(refs: readonly Ref[]): Promise<LinkedLookup>
   /** The full messages of the pull request's own commits, from local history in `tree`. */

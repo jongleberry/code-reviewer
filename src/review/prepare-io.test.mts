@@ -343,11 +343,13 @@ describe('createGhPrepareIo', () => {
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce('invalid')
     const { io } = setup(run)
-    expect(await io.repositories(['acme/Orbit', 'nova/Orbit'])).toEqual(['nova/orbit'])
+    expect(await io.repositories(['acme/Orbit', 'nova/Orbit'])).toEqual(
+      new Map([['orbit', 'nova/orbit']]),
+    )
     expect(run.mock.calls[0]?.[0].at(-1)).toContain('r1: repository(owner: "nova", name: "Orbit")')
-    expect(await io.repositories(['acme/Orbit'])).toEqual(['acme/orbit'])
-    expect(await io.repositories(['acme/Orbit'])).toEqual([])
-    expect(await io.repositories(['acme/Orbit'])).toEqual([])
+    expect(await io.repositories(['acme/old'])).toEqual(new Map([['old', 'acme/orbit']]))
+    expect(await io.repositories(['acme/old'])).toEqual(new Map())
+    expect(await io.repositories(['acme/old'])).toEqual(new Map())
   })
 
   it('reads full commit messages in the range, without merges, split on NUL', async () => {

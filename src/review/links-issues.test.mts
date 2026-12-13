@@ -18,7 +18,7 @@ const issue = (extra: Partial<Linked> = {}): Linked => ({
 function setup(found: Map<string, Linked> = new Map(), problems: string[] = []) {
   const linked = vi.fn(async (_refs: unknown) => ({ found, problems }))
   const write = vi.fn()
-  const repositories = vi.fn<PrepareIo['repositories']>().mockResolvedValue([])
+  const repositories = vi.fn<PrepareIo['repositories']>().mockResolvedValue(new Map())
   const io = {
     repositories,
     linked,
@@ -35,7 +35,12 @@ function setup(found: Map<string, Linked> = new Map(), problems: string[] = []) 
 describe('prepareIssues', () => {
   it('only fetches confirmed repository names and ordinary local references', async () => {
     const { repositories, linked, run } = setup()
-    repositories.mockResolvedValue(['acme/orbit', 'nova/comet'])
+    repositories.mockResolvedValue(
+      new Map([
+        ['orbit', 'acme/orbit'],
+        ['comet', 'nova/comet'],
+      ]),
+    )
     await run('Orbit #1, Comet #2, Mirage #3, see #5 and nova/tools#6')
     expect(repositories).toHaveBeenCalledWith([
       'acme/Orbit',

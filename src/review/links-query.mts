@@ -111,7 +111,8 @@ export async function lookupLinked(
 export async function lookupRepositories(
   run: RunTextCommand,
   candidates: readonly string[],
-): Promise<string[]> {
+): Promise<Map<string, string>> {
+  const found = new Map<string, string>()
   const fields = candidates.map((candidate, index) => {
     const [owner, name] = split(candidate)
     return `r${index}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { nameWithOwner }`
@@ -122,11 +123,16 @@ export async function lookupRepositories(
   } catch (error) {
     out = partial(error)
   }
-  if (!out) return []
+  if (!out) return found
   try {
     const { data } = JSON.parse(out) as { data?: Record<string, { nameWithOwner: string } | null> }
-    return candidates.flatMap((_, index) => data?.[`r${index}`]?.nameWithOwner ?? [])
+    candidates.forEach((candidate, index) => {
+      const name = split(candidate)[1].toLowerCase()
+      const canonical = data?.[`r${index}`]?.nameWithOwner
+      if (canonical && !found.has(name)) found.set(name, canonical)
+    })
+    return found
   } catch {
-    return []
+    return found
   }
 }

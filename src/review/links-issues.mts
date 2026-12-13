@@ -33,7 +33,9 @@ export async function prepareIssues(
     pull.closingIssuesReferences.nodes.map((issue) => refKey({ repo, number: issue.number })),
   )
   const candidates = repositoryCandidates(pull.body, io.self, MAX_REPOSITORY_PROBES)
-  const repositories = candidates.length ? await io.repositories(candidates) : []
+  const repositories = candidates.length
+    ? await io.repositories(candidates)
+    : new Map<string, string>()
   const refs: Ref[] = extractRefs(pull.body, io.self, repositories)
     .filter((ref) => !closing.has(refKey(ref)))
     .slice(0, MAX_ISSUES)
