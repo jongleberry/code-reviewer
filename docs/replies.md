@@ -11,7 +11,8 @@ reads no code, apart from the diff of a moved head (see below). It prints one JS
 Only GitHub, until the head moved. It acts on the newest review by this
 reviewer's identity. It does nothing while the pull request carries a request, in-progress or held label, when
 the author is the reviewer's own identity, or when no finding thread has a reply by the pull request
-author after this reviewer last spoke in it. A new author reply counts whether the author resolves
+author after this reviewer last spoke in it. If the latest full review approved the current head with no findings, the command leaves old threads
+alone. An approval with non-blocking findings still allows replies. A new author reply counts whether the author resolves
 the thread before or after replying. If the reviewer answers “Still open”, the finding still counts
 toward the verdict until a new review supersedes that judgment. On resolved threads, the JSON output lists new replies from
 other people or on other reviewers’ threads under `dropped` with a reason, even on a noop.
