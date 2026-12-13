@@ -97,7 +97,7 @@ describe('postCommand answers', () => {
     fake.readFile = () =>
       JSON.stringify({
         ...REVIEW,
-        summary: 'Bearer authentication',
+        summary: 'Bearer authentication. The YAML field `token:` documentation is outdated.',
         answers: [{ thread: 'PRT_1', body: 'ghp_' + 'a'.repeat(36), at: 'src/a.ts:3' }],
       })
     const result = await postCommand(values, PULL, fake)
