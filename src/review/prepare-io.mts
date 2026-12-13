@@ -22,8 +22,8 @@ import { fetchPullCommits, type PullCommits } from './pull-commits.mts'
 import * as localGit from './prepare-git.mts'
 import type { PullTarget } from './target.mts'
 import type { ChangedFile } from './triggers.mts'
-import { changedFile, compareRange } from './changed-file.mts'
-import { localOrApiCompare } from './local-compare.mts'
+import { changedFile } from './changed-file.mts'
+import { comparisonReads } from './prepare-compare.mts'
 import type { SinceDiff } from './since-diff.mts'
 import { fetchDefaultBranch, fetchOpenPulls } from './stack-gh.mts'
 import type { StackMember } from './stack.mts'
@@ -103,8 +103,6 @@ export function createGhPrepareIo(
   shared: SharedReads = {},
 ): PrepareIo {
   const io = createGhReviewIo(target, run, identity, shared)
-  const compareUrl = (base: string, head: string) =>
-    `repos/${target.repo}/compare/${base}...${head}`
   const local = pullReads(target, run, git)
   const problems = new Set<string>()
   const github = () => io.diff()
@@ -131,13 +129,7 @@ export function createGhPrepareIo(
     },
     conversation: async () =>
       fetchConversation(target, run, { trusted: await io.trustedAuthors() }),
-    compare: (base, head, generatedPaths, tree) =>
-      localOrApiCompare(
-        tree === undefined ? undefined : { git, tree, problems },
-        { base, head },
-        () => compareRange(run, compareUrl(base, head), generatedPaths),
-        generatedPaths,
-      ),
+    ...comparisonReads(target.repo, run, git, problems),
     async stackInput() {
       const [pulls, defaultBranch] = await Promise.all([
         fetchOpenPulls(run, target.repo),
@@ -151,14 +143,6 @@ export function createGhPrepareIo(
         tree,
         [baseSha, member.headSha],
         () => run(['pr', 'diff', String(member.number), '-R', target.repo, '--color', 'never']),
-        problems,
-      ),
-    compareDiff: (base, head, tree) =>
-      localOrApiDiff(
-        git,
-        tree,
-        [base, head],
-        () => run(['api', compareUrl(base, head), '-H', 'Accept: application/vnd.github.diff']),
         problems,
       ),
     push: (tree, shas) => inspectPush(git, tree, shas),
