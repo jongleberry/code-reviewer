@@ -103,6 +103,21 @@ describe('reportCheckRun', () => {
         args.includes('--method') ? 'https://example.test/check/9\n' : found,
       )
 
+    it('completes the App check without a review link matching the entropy detector', async () => {
+      const url =
+        'https://github.com/Azure/azure-sdk-for-python/pull/34875#pullrequestreview-1234567890'
+      const run = lookupThen(LOOKUP(7))
+      const { result } = report(postedStep('Approve', [url]), {
+        run,
+        appLogin: async () => 'my-app[bot]',
+      })
+      await expect(result).resolves.toMatchObject({ status: 'completed' })
+      expect(lastArgs(run)).toContain('PATCH')
+      expect(fields(run)).toContain('conclusion=success')
+      expect(fields(run)).toContain('output[summary]=Review posted. See the pull request.')
+      expect(lastArgs(run).join(' ')).not.toContain(url)
+    })
+
     it('looks the run up by name and head, and patches the newest one of this App', async () => {
       const run = lookupThen(`${LOOKUP(11, 'other-app')}${LOOKUP(7)}${LOOKUP(8)}`)
       const { result } = report(postedStep('Approve', ['https://r/1', 'https://r/2']), {

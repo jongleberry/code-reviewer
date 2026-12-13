@@ -1,4 +1,4 @@
-import { checkDraft } from './secrets.mts'
+import { checkDraft, maskSecrets } from './secrets.mts'
 import type { GhAuth, RunTextCommand } from '../gh-cli/index.mts'
 import type { Verdict } from './render.mts'
 import { findCheckRun, type FoundCheckRun } from './check-run-find.mts'
@@ -46,10 +46,19 @@ export const STARTED: CheckRunStep = {
 }
 
 export function postedStep(verdict: Verdict, urls: readonly string[]): CheckRunStep {
+  const summary = urls.join('\n')
+  // A review has already landed. Retrying a flagged link would leave its check pending forever.
+  if (maskSecrets(summary) !== summary) {
+    return {
+      conclusion: CONCLUSIONS[verdict],
+      title: verdict,
+      summary: 'Review posted. See the pull request.',
+    }
+  }
   return {
     conclusion: CONCLUSIONS[verdict],
     title: verdict,
-    summary: urls.join('\n'),
+    summary,
     ...(urls[0] === undefined ? {} : { url: urls[0] }),
   }
 }
