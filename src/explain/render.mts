@@ -1,3 +1,4 @@
+import { maskSecrets } from '../review/secrets.mts'
 import type { Severity } from '../review/finding.mts'
 import type { ExplainFinding, ExplainQuestion, Explained } from './load.mts'
 import type { ExplainFlag } from './notes.mts'
@@ -116,6 +117,10 @@ function checked(run: Explained): string[] {
 
 /** A Markdown explainer for a reader who has not read the code, built only from the run's files. */
 export function renderExplained(run: Explained): string {
+  return maskSecrets(renderMarkdown(run))
+}
+
+function renderMarkdown(run: Explained): string {
   const name = run.repo === null || run.pr === null ? 'Pull request' : `${run.repo}#${run.pr}`
   const sorted = ORDER.flatMap((severity) =>
     run.findings.filter((entry) => entry.severity === severity),

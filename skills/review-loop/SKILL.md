@@ -201,6 +201,11 @@ Leave the run files alone.
   with the pull request link, `attention` and `explainPath`, and wait: they read the explainer and, when they agree, post with
   the printed `postCommand`. Do not post a held review yourself, do not rerun it to change the
   answer, and do not use `--force` unless the human asks.
+  For `possible-secret`, tell the human to inspect `explainPath` privately and remove the suspected
+  secret from `runDir/review.json`, including any affected answers. The explainer masks matches.
+  Editing it does not change the draft. `postCommand` refuses unchanged matching text.
+  Never paste or attach the run files. For a reply hold, point the human to the local masked
+  judgments file named in `reason`. It is for private inspection only. A retry judges replies anew.
   A hold with `held: ["cost-ceiling"]` means the review hit the cost ceiling and produced nothing: tell
   the human `reason` and `costUsd`; do not retry or `--force` it until they raise the ceiling.
   A hold with `held: ["diff-too-large"]` means no diff could be read (above GitHub's 300 files, and
@@ -242,7 +247,8 @@ A held post-merge review is flagged to the human like any held review.
 ## Step 4 - Explain, then ask before posting
 
 This step is the manual path. A run that `run` posted needs none of it, and one it held needs only
-the human's reading of `explainPath`.
+the human's reading of `explainPath`. For `possible-secret`, follow the private inspection steps
+above and skip the document and inline sharing instructions below.
 
 The human has to understand each verdict and check that their rules were applied, so give them
 `code-reviewer explain --run "$run"`: plain Markdown built from the run's files (what the change

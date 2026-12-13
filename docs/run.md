@@ -116,8 +116,8 @@ confirm. Warnings about the wording itself (text over its length target, narrati
 `attention`; they are in `post`'s own output.
 
 `explainPath` is a Markdown file `run` always writes with the output of `explain`, for posted and
-held runs alike, so the review can be read or attached to a document. `run` talks to no document
-service.
+held runs alike. Inspect it privately before sharing it. For a possible secret, keep all run
+files private. `run` talks to no document service.
 
 ## Hold rules
 
@@ -154,6 +154,19 @@ posted by a human, after reading the document at `explainPath`, with the printed
 (`code-reviewer post ... --input RUNDIR/review.json`), which clears the held and request labels
 along with the in-progress one. Running that command again for a review already posted is a no-op
 ([posting](posting.md#read-back)). `run --force` reviews the head again.
+
+### Possible secrets
+
+When `held` contains `possible-secret`, keep the run directory private. Do not paste its contents
+in chat or attach them to a document. Open `explainPath` locally. The explainer masks matches
+with `[REDACTED]`, but the original draft and other run files may still contain the value.
+Inspect `runDir/review.json` privately, including findings and thread answers. Remove the
+suspected secret from the draft and check the edited text before running `postCommand`.
+Editing the explainer has no effect. The command scans again and refuses unchanged matching text.
+
+For a held reply, open the local `held-replies-*.json` file named in the hold message. It keeps
+thread IDs and judgments with matches masked. This file is for inspection only. Running
+`replies` again generates new judgments.
 
 ### Released holds
 
