@@ -334,6 +334,37 @@ describe('createGhPrepareIo', () => {
     expect(run).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps other names when a repository lookup fails', async () => {
+    const stdout = JSON.stringify({
+      data: { r0: null, r1: { nameWithOwner: 'nova/orbit' }, r2: null },
+    })
+    const run = vi
+      .fn<(_args: readonly string[]) => Promise<string>>()
+      .mockRejectedValueOnce(Object.assign(new Error('partial'), { stdout }))
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          data: {
+            r0: { nameWithOwner: 'acme/orbit' },
+            r1: null,
+            r2: { nameWithOwner: 'nova/old' },
+          },
+        }),
+      )
+    const { io } = setup(run)
+    expect(await io.repositories(['acme/Comet', 'nova/Orbit', 'luna/Orbit'])).toEqual({
+      found: new Map([
+        ['comet', null],
+        ['orbit', 'nova/orbit'],
+      ]),
+      problems: ['Repository lookup failed for acme/Comet.'],
+    })
+    expect(run.mock.calls[0]?.[0].at(-1)).toContain('r1: repository(owner: "nova", name: "Orbit")')
+    expect(await io.repositories(['acme/old', 'acme/absent', 'nova/old'])).toEqual({
+      found: new Map([['old', 'acme/orbit']]),
+      problems: [],
+    })
+  })
+
   it('reads full commit messages in the range, without merges, split on NUL', async () => {
     const { io, git } = setup()
     git.mockResolvedValue('one\n\nbody\0two\n\0\n')

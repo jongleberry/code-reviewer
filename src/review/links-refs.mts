@@ -35,7 +35,39 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
   return hits.sort((left, right) => left.index - right.index)
 }
 
-const refsOf = (text: string, selfRepo: string) => hitsOf(text, selfRepo).map(({ ref }) => ref)
+const PROSE =
+  /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
+
+function precedingName(text: string, index: number, self: Ref): string | undefined {
+  const word = /(?:^|[^#\w./-])((?=[\w.-]*\w)[\w.-]{1,100})[ \t]+$/u.exec(text.slice(0, index))?.[1]
+  if (
+    !word ||
+    PROSE.test(word.replace(/^[.]{3,}/u, '')) ||
+    word.toLowerCase() === self.repo.split('/')[1]?.toLowerCase()
+  )
+    return undefined
+  return word
+}
+
+/** Probe the reviewed owner first, then owners named elsewhere in the description. */
+export function repositoryCandidates(body: string, self: Ref, limit: number): string[] {
+  const text = withoutCode(body)
+  const hits = hitsOf(text, self.repo)
+  const owners = new Set(
+    [self.repo, ...hits.map(({ ref }) => ref.repo)].map((repo) => repo.split('/')[0]),
+  )
+  const candidates = new Set<string>()
+  for (const { index } of hits) {
+    if (text[index] !== '#') continue
+    const name = precedingName(text, index, self)
+    if (!name) continue
+    for (const owner of owners) {
+      candidates.add(`${owner}/${name}`)
+      if (candidates.size >= limit) return [...candidates]
+    }
+  }
+  return [...candidates]
+}
 
 /** How far back from a reference its precondition phrase may start, within one sentence. */
 const GOVERNS = 80
@@ -61,8 +93,23 @@ function unique(refs: readonly Ref[], skip: (ref: Ref) => boolean): Ref[] {
 }
 
 /** Every pull request or issue the text names, in order, once, without the pull request itself. */
-export function extractRefs(text: string, self: Ref): Ref[] {
-  return unique(refsOf(withoutCode(text), self.repo), (ref) => refKey(ref) === refKey(self))
+export function extractRefs(
+  body: string,
+  self: Ref,
+  repositories: ReadonlyMap<string, string | null> = new Map(),
+): Ref[] {
+  const text = withoutCode(body)
+  const refs = hitsOf(text, self.repo).flatMap(({ index, ref }) => {
+    if (text[index] !== '#') return [ref]
+    const name = precedingName(text, index, self)
+    if (!name) return [ref]
+    const repo = repositories.get(name.toLowerCase())
+    if (repo === null) return []
+    if (repo) return [{ ...ref, repo }]
+    // An unconfirmed proper name or slug is ambiguous. Keep ordinary lowercase prose local.
+    return /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
+  })
+  return unique(refs, (ref) => refKey(ref) === refKey(self))
 }
 
 /**

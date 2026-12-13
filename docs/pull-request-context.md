@@ -88,14 +88,25 @@ informational: it never changes the verdict.
 
 ## Linked issues
 
-`context.md` quotes the issues a pull request closes. `prepare` also reads the other
-issues the description refers to (`See #4`, `owner/repo#9`, an issue URL; at most eight, each body
-cut to 1500 characters) with one GraphQL call, quotes them in `context.md` as "Referenced issue …
-(untrusted)", and writes `issues.json` only when it read any. The verifier performs the congruence
-pillar and is told to hold the change to what each issue asks. A pull request, an issue that cannot
-be read, and an issue in a private repository named from a public one are left out, the last two
-with a note in `problems`. Issue text is untrusted data. A pull request that links no issue gets
-no extra context or prompt text.
+`context.md` quotes the issues a pull request closes. For other issues in the description,
+`prepare` treats bare `#N` references and common phrases such as `see #4` and `fixes #4` as local.
+An explicit reference such as `owner/repo#9` or a GitHub issue URL identifies its own repository.
+
+For shorthand such as `Orbit #7`, an extra GraphQL call checks candidate repositories in one
+batch, up to [`MAX_REPOSITORY_PROBES`](../src/review/links-issues.mts) owner/name pairs.
+The reviewed owner takes priority, followed by owners named in explicit issue or pull request
+references in the description. Only a confirmed miss advances to the next owner. The first
+match wins. A failed or malformed lookup leaves that name unresolved and records a problem,
+so a lower-priority repository or a local issue cannot supply unrelated context.
+
+Without a match, `prepare` skips capitalized names and names containing digits, dots, hyphens
+or underscores. It treats plain lowercase words as prose and keeps the issue local.
+
+One GraphQL call fetches the selected issues, subject to the
+[issue and body limits](../src/review/links-issues.mts). `prepare` quotes them as untrusted
+text in `context.md` and writes `issues.json` only when it read an issue. The verifier checks
+the change against what each issue asks. Pull requests are omitted. Unreadable issues and
+private issues linked from a public repository are omitted with a note in `problems`.
 
 ## Documentation the change may leave stale
 

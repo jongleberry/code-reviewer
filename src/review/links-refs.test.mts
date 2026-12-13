@@ -1,10 +1,65 @@
 import { describe, expect, it } from 'vitest'
 
-import { dependencyRefs, extractRefs, refKey, refName } from './links-refs.mts'
+import {
+  repositoryCandidates,
+  dependencyRefs,
+  extractRefs,
+  refKey,
+  refName,
+} from './links-refs.mts'
 
 const SELF = { repo: 'acme/widgets', number: 9 }
 
 describe('extractRefs', () => {
+  it('resolves repository names without borrowing the local issue number', () => {
+    const text = 'Orbit #7, Mirage #8, see #4, fixes #5, Widgets #6, Comet #1 and nova/tools#2'
+    expect(
+      extractRefs(
+        text,
+        SELF,
+        new Map([
+          ['orbit', 'acme/orbit'],
+          ['comet', 'nova/comet'],
+        ]),
+      ),
+    ).toEqual([
+      { repo: 'acme/orbit', number: 7 },
+      { repo: 'acme/widgets', number: 4 },
+      { repo: 'acme/widgets', number: 5 },
+      { repo: 'acme/widgets', number: 6 },
+      { repo: 'nova/comet', number: 1 },
+      { repo: 'nova/tools', number: 2 },
+    ])
+  })
+
+  it('keeps capitalized verbs local and follows repository aliases and dot names', () => {
+    const text = 'Background ...see #4, Addresses #5, Tracks #6, .orbit #7, oldname #8'
+    expect(repositoryCandidates(text, SELF, 8)).toEqual(['acme/.orbit', 'acme/oldname'])
+    expect(
+      extractRefs(
+        text,
+        SELF,
+        new Map([
+          ['.orbit', 'acme/.orbit'],
+          ['oldname', 'acme/newname'],
+        ]),
+      ),
+    ).toEqual([
+      { repo: SELF.repo, number: 4 },
+      { repo: SELF.repo, number: 5 },
+      { repo: SELF.repo, number: 6 },
+      { repo: 'acme/.orbit', number: 7 },
+      { repo: 'acme/newname', number: 8 },
+    ])
+  })
+
+  it('bounds repository probes and skips code and duplicate names', () => {
+    expect(repositoryCandidates('`Ghost #1` Orbit #2 Orbit #3 Comet #4 Star #5', SELF, 2)).toEqual([
+      'acme/Orbit',
+      'acme/Comet',
+    ])
+  })
+
   it('reads local, cross-repository and URL references in order, once each', () => {
     const text =
       'See #4, acme/lib#12 and https://github.com/other/svc/pull/7. Again #4 and acme/lib#12.'
