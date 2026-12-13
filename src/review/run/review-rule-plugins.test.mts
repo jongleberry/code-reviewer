@@ -4,10 +4,13 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { stageRuleSources, ruleSummary } from '../rules/stage.mts'
+import type { RuleReader } from '../rules/reader.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import type { PluginInfo } from '../plugins.mts'
 import type { ReviewPlan } from '../plan.mts'
 import { resolveModelPlan } from '../models.mts'
+import { rerenderReport } from './report-file.mts'
 import { runReview, type ReviewSteps } from './review.mts'
 import { DEFAULT_RULE_PLUGINS } from '../plugins.mts'
 
@@ -45,6 +48,12 @@ async function run(
   plugins: PluginInfo,
   models?: ReviewSteps['models'],
   selected = ['ratchet-workflows:documentation'],
+  reader: RuleReader = {
+    label: 'base',
+    list: async () => ['src/AGENTS.md', '.no-mistakes/rules/test.yml'],
+    read: async (path) =>
+      path === 'src/AGENTS.md' ? 'Keep exports typed.'.padEnd(38_230) : 'policy: sample',
+  },
 ) {
   const out = mkdtempSync(join(tmpdir(), 'review-rules-'))
   dirs.push(out)
@@ -90,22 +99,18 @@ async function run(
   const steps = {
     claim: async () => ({ claimed: true }),
     prepare: async () => {
-      mkdirSync(join(out, 'rules', 'repo', '.no-mistakes', 'rules'), { recursive: true })
-      writeFileSync(
-        join(out, 'rules', 'repo', '.no-mistakes', 'rules', 'test.yml'),
-        'policy: sample',
-      )
-      mkdirSync(join(out, 'rules', 'repo', 'src'), { recursive: true })
-      writeFileSync(join(out, 'rules', 'INDEX.md'), '- repo/src/AGENTS.md')
-      writeFileSync(
-        join(out, 'rules', 'repo', 'src', 'AGENTS.md'),
-        'Keep exports typed.'.padEnd(38_230),
-      )
+      const staged = await stageRuleSources(out, {
+        changedPaths: ['src/a.ts'],
+        diff: '',
+        repo: { reader, refLabel: 'base' },
+        related: [],
+        missing: [],
+      })
       mkdirSync(join(out, 'diff'), { recursive: true })
       writeFileSync(join(out, 'diff', 'INDEX.md'), '- a.ts')
       writeFileSync(join(out, 'diff.patch'), 'diff --git a/a.ts b/a.ts\n+x\n')
       writeFileSync(join(out, 'context.json'), JSON.stringify({ title: 'T' }))
-      return { headSha: 'd'.repeat(40), plan: PLAN }
+      return { headSha: 'd'.repeat(40), plan: PLAN, rules: ruleSummary(staged) }
     },
     abort,
     preview: async () => ({ verdict: 'Approve', reviews: [] }),
@@ -132,6 +137,49 @@ const systemOf = (args: string[]) => args[args.indexOf('--append-system-prompt')
 const settingsOf = (args: string[]) => args[args.indexOf('--settings') + 1]
 
 describe('runReview models', () => {
+  it.each(['listing', 'AGENTS.md', '.no-mistakes/rules/check.yml'])(
+    'skips Codex when staging fails for %s',
+    async (failure) => {
+      const plan = resolveModelPlan(undefined, {
+        'pillar.rules': [
+          { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true },
+          { harness: 'claude', model: 'sonnet' },
+        ],
+      })
+      const { out, codexCalls, seen } = await run(
+        ['ratchet-workflows'],
+        WITH_SKILLS,
+        { plan },
+        undefined,
+        {
+          label: 'base',
+          list: async () => {
+            if (failure === 'listing') throw new Error('listing failed')
+            return ['REVIEW.md', failure]
+          },
+          read: async (path) => (path === failure ? undefined : 'Present rule'),
+        },
+      )
+      expect(codexCalls).toBe(0)
+      expect(pillarCalls(seen)).toHaveLength(1)
+      expect(readFileSync(join(out, 'report.md'), 'utf8')).toContain(
+        'rules: skipped codex gpt-x: refused (repository rules could not be staged)',
+      )
+    },
+  )
+
+  it('preserves the partial rules warning when regenerating a saved report', async () => {
+    const { out } = await run(['ratchet-workflows'], WITH_SKILLS)
+    const saved = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'))
+    const ran = [
+      { step: 'rules', harness: 'codex', model: 'gpt-x', waitedMs: 0, partialRules: true },
+    ]
+    writeFileSync(join(out, 'report.json'), JSON.stringify({ ...saved, ran }))
+    expect(readFileSync(rerenderReport(out), 'utf8')).toContain(
+      '| rules | codex | gpt-x | 0s | Partial rules in prompt |',
+    )
+  })
+
   // Staged skill sizes from no-mistakes #6773, plus 38,244 bytes of repository rules.
   const broad = [
     1862, 5847, 1288, 7718, 4427, 5728, 10788, 3391, 8323, 2624, 9641, 6797, 3690, 5493,

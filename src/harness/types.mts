@@ -37,7 +37,12 @@ export type HarnessRun = {
   /** Staged reference data shared by review pillars and the verifier. */
   contextFile?: string | undefined
   /** Only the rules pillar needs verbatim repository instructions and selected skills. */
-  rules?: { out: string; skills: readonly string[]; selected: number }
+  rules?: {
+    out: string
+    repositoryRulesIncomplete?: true | undefined
+    skills: readonly string[]
+    selected: number
+  }
   /**
    * Text every step of a review shares, such as the pillar contract. Claude gets it as an appended
    * system prompt, which its prompt cache keeps apart from the user turn, so steps whose prompts
