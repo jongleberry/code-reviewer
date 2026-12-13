@@ -8,22 +8,20 @@ import { declaredLinks } from './declared.mts'
 import { renderIndex, type Staged } from './index-render.mts'
 import { stageClone, type Clone } from './linked-code.mts'
 import type { RuleReader } from './reader.mts'
-import { findRelated, MAX_RELATED, type Related } from './related.mts'
+import { findRelated, type Related } from './related.mts'
 import { classify, clearStagedRules, copy, listAll, type Files } from './stage-files.mts'
 import { checkTools, detectStaticChecks, type StaticCheck } from './static-checks.mts'
 
 export type StageInput = {
   changedPaths: readonly string[]
   diff: string
+  readHead?: RuleReader['read']
   repo?: { reader: RuleReader; refLabel: string }
   /** The reviewed repository's `owner/name`, when known. */
   repoId?: string
   /** The reviewer's per-repository configs; none when omitted. */
   configs?: RepoConfigs
-  /**
-   * Candidate repositories; only those the diff uses or the configs link to this change are
-   * staged. `repo` is `owner/name` when the origin is known.
-   */
+  /** Candidate clones with `owner/name` when the origin is known. */
   related: {
     name: string
     repo?: string
@@ -98,7 +96,7 @@ async function stageLinked(
   return { name: item.name, heading: title, label: item.refLabel, code, staged }
 }
 
-/** Configured dependencies first, then those the diff imports, then configured consumers. */
+/** Configured dependencies first, then packages the diff imports or bumps, then configured consumers. */
 async function stageLinks(
   out: string,
   warnings: string[],
@@ -114,14 +112,21 @@ async function stageLinks(
     diff: input.diff,
   })
   missing.push(...links.missing)
+  const configured = new Set(links.deps.map((link) => link.name))
+  const hits = await findRelated(input.related, input.diff, {
+    configured,
+    readHead: input.readHead,
+  })
   const selected = new Map<string, Item>()
   const find = async (name: string) => {
     const cached = selected.get(name)
+    const { pin, notes } = hits.find((hit) => hit.name === name) ?? {}
     if (cached) return cached
     const item = input.related.find((candidate) => candidate.name === name) as Item
-    const source = item.clone
-      ? { ...item, ...(await stageClone(out, name, item.clone, warnings)) }
-      : item
+    if (notes) warnings.push(...notes)
+    if (!item.clone) return item
+    const snapshot = await stageClone(out, name, item.clone, warnings, pin)
+    const source = { ...item, ...snapshot }
     selected.set(name, source)
     return source
   }
@@ -129,9 +134,8 @@ async function stageLinks(
   for (const link of links.deps) {
     deps.push(await stageLinked(files, await find(link.name), 'deps', link.heading, missing))
   }
-  const rest = input.related.filter((item) => !deps.some((dep) => dep.name === item.name))
-  const room = Math.max(0, MAX_RELATED - deps.length)
-  for (const hit of await findRelated(rest, input.diff, '', room)) {
+  for (const hit of hits) {
+    if (configured.has(hit.name)) continue
     deps.push(await stageLinked(files, await find(hit.name), 'deps', heading(hit), missing))
   }
   const consumers: Dep[] = []
@@ -143,11 +147,7 @@ async function stageLinks(
   return { deps, consumers }
 }
 
-/**
- * Copies the rule sources for a change into `<out>/rules/` and writes `INDEX.md`: this repository's
- * instructions and skills and the rules of the repositories it depends on or
- * that consume it.
- */
+/** Write the applicable rules and linked snapshots to the run's rules index. */
 export async function stageRuleSources(out: string, input: StageInput): Promise<StageResult> {
   const files: Files = new Map()
   const repositoryFailures: string[] = []

@@ -393,10 +393,15 @@ describe('createGhPrepareIo', () => {
     const git = vi.fn(async (_args: readonly string[]) => '')
     const run = vi.fn(async (_args: readonly string[]) => '')
     const io = createGhPrepareIo(target, run, git, async () => undefined, '/default', '/nowhere')
-    const explicit = await io.ruleSources({ clones: '/nowhere', tree: '/t', baseSha: 'abcdef012' })
+    const explicit = await io.ruleSources({
+      headSha: 'abc',
+      clones: '/nowhere',
+      tree: '/t',
+      baseSha: 'abcdef012',
+    })
     expect(explicit.repo?.refLabel).toBe('base abcdef0')
     expect(explicit.related).toEqual([])
-    const fallback = await io.ruleSources({ baseSha: 'abcdef012' })
+    const fallback = await io.ruleSources({ headSha: 'abc', baseSha: 'abcdef012' })
     expect(fallback.related).toEqual([])
   })
 
@@ -416,10 +421,34 @@ describe('createGhPrepareIo', () => {
       return ''
     })
     const io = createGhPrepareIo(target, run, git, async () => undefined, undefined, '/nowhere')
-    const viaTree = await io.ruleSources({ tree: '/t', baseSha: 'abcdef012' })
+    const viaTree = await io.ruleSources({ headSha: 'abc', tree: '/t', baseSha: 'abcdef012' })
     expect(git).toHaveBeenCalledWith(['-C', '/t', 'show', 'origin/main:.code-reviewer.json'])
     expect(viaTree.configs?.byRepo.get('o/r')?.consumes.map((c) => c.repo)).toEqual(['o/lib'])
-    const viaApi = await io.ruleSources({ baseSha: 'abcdef012' })
+    const viaApi = await io.ruleSources({ headSha: 'abc', baseSha: 'abcdef012' })
     expect(viaApi.configs?.byRepo.get('o/r')?.consumes.map((c) => c.repo)).toEqual(['o/api'])
   })
+})
+
+it('reads lockfiles at the reviewed SHA and distinguishes absence from failed reads', async () => {
+  const { io, git, run } = setup()
+  const args = { baseSha: 'base', headSha: 'tip' }
+  const local = await io.ruleSources({ ...args, tree: '/tree' })
+  expect(await local.readHead!('yarn.lock')).toBeUndefined()
+  git.mockResolvedValueOnce('pnpm-lock.yaml').mockResolvedValueOnce('locked')
+  expect(await local.readHead!('pnpm-lock.yaml')).toBe('locked')
+  expect(git).toHaveBeenLastCalledWith(['-C', '/tree', 'show', 'tip:pnpm-lock.yaml'])
+  const remote = await io.ruleSources(args)
+  run
+    .mockResolvedValueOnce('lock')
+    .mockRejectedValueOnce(new Error('HTTP 404'))
+    .mockRejectedValueOnce(new Error('HTTP 503'))
+  expect(await remote.readHead!('my app/yarn.lock')).toBe('lock')
+  expect(run).toHaveBeenLastCalledWith([
+    'api',
+    '-H',
+    'Accept: application/vnd.github.raw+json',
+    'repos/o/r/contents/my%20app/yarn.lock?ref=tip',
+  ])
+  expect(await remote.readHead!('package-lock.json')).toBeUndefined()
+  await expect(remote.readHead!('pnpm-lock.yaml')).rejects.toThrow()
 })

@@ -16,6 +16,7 @@ import { clearLinkedCode, stageClone } from './linked-code.mts'
 import { cloneCandidates } from './sources.mts'
 import { ruleSummary, stageRuleSources } from './stage.mts'
 
+const snapshotGit = vi.hoisted(() => vi.fn<(args: string[]) => Promise<string>>())
 const extract = vi.hoisted(() => vi.fn<(args: string[]) => Promise<string>>())
 vi.mock('../../gh-cli/index.mts', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../gh-cli/index.mts')>()
@@ -23,7 +24,9 @@ vi.mock('../../gh-cli/index.mts', async (importOriginal) => {
     ...original,
     createCommandRunner: (...args: Parameters<typeof original.createCommandRunner>) => {
       const run = original.createCommandRunner(...args)
-      return args[0] === 'tar' ? extract.mockImplementation(run) : run
+      return args[0] === 'tar'
+        ? extract.mockImplementation(run)
+        : snapshotGit.mockImplementation(run)
     },
   }
 })
@@ -33,7 +36,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-async function fixture() {
+async function fixture(manifest?: string) {
   const root = mkdtempSync(join(tmpdir(), 'linked repo-'))
   dirs.push(root)
   const origin = join(root, 'acme', 'lib')
@@ -50,9 +53,13 @@ async function fixture() {
     return (await git('rev-parse', 'HEAD')).trim()
   }
   await runGit(['init', '-q', '-b', 'trunk', origin])
+  if (manifest) {
+    mkdirSync(join(origin, manifest), { recursive: true })
+    writeFileSync(join(origin, manifest, 'package.json'), '{"name":"@orchard/pear"}')
+  }
   const old = await commit('old')
   await runGit(['clone', '-q', origin, dir])
-  await runGit(['clone', '-q', origin, join(clones, 'unused')])
+  if (!manifest) await runGit(['clone', '-q', origin, join(clones, 'unused')])
   await runGit(['-C', dir, 'switch', '-qc', 'topic'])
   writeFileSync(join(dir, 'caller.ts'), 'uncommitted')
   symlinkSync(dir, join(origin, 'external'))
@@ -83,18 +90,70 @@ async function fixture() {
     byOwner: new Map(),
     problems: [],
   }
-  const stage = () =>
+  const stage = (diff = '', lock?: string) =>
     stageRuleSources(out, {
       related,
       repoId: 'acme/app',
       configs,
-      diff: '',
+      readHead: async (path) => (path === 'pnpm-lock.yaml' ? lock : undefined),
+      diff,
       changedPaths: ['a'],
       missing: [],
     })
   const read = (file: string) => readFileSync(join(out, 'rules', file), 'utf8')
-  return { stage, read, origin, dir, out, name, latest, old, tree: join('linked', name, 'tree') }
+  return {
+    related,
+    stage,
+    read,
+    origin,
+    dir,
+    out,
+    name,
+    latest,
+    old,
+    tree: join('linked', name, 'tree'),
+  }
 }
+
+it.each([
+  ['package.json', '-  "@orchard/pear": "1.1.0"\n+  "@orchard/pear": "1.2.0"', 'v1.2.0', '.'],
+  [
+    'pnpm-lock.yaml',
+    " importers:\n   .:\n     dependencies:\n       '@orchard/pear':\n+        version: 1.2.0",
+    '@orchard/pear@1.2.0',
+    'libs/pear',
+  ],
+  [
+    'package-lock.json',
+    '     "node_modules/@orchard/pear": {\n-      "version": "1.1.0",\n+      "version": "1.2.0",',
+    '',
+    'libs/pear',
+  ],
+])('stages the dependency bumped only in %s', async (file, patch, tag, manifest) => {
+  const { related, origin, name, old, latest, tree, read, out, dir } = await fixture(manifest)
+  if (tag) await runGit(['-C', origin, 'tag', tag, old])
+  const result = await stageRuleSources(out, {
+    related,
+    changedPaths: [file],
+    readHead: async (path) => {
+      if (path !== (file === 'package.json' ? 'pnpm-lock.yaml' : file)) return undefined
+      return path === 'pnpm-lock.yaml'
+        ? 'importers: {".": {dependencies: {"@orchard/pear": {version: 1.2.0}}}}'
+        : '{"packages":{"":{"dependencies":{"@orchard/pear":"1.2.0"}},"node_modules/@orchard/pear":{"version":"1.2.0"}}}'
+    },
+    diff: `diff --git a/${file} b/${file}\n${patch}`,
+    missing: [],
+  })
+  expect(result.related).toEqual([name])
+  if (!tag) expect(result.warnings).toEqual(['@orchard/pear: version not pinned (no-tag)'])
+  expect(read('INDEX.md')).toContain(
+    tag ? `tag ${tag} at ${old}` : `default branch origin/trunk at ${latest}`,
+  )
+  expect(read('INDEX.md')).toContain(tree)
+  expect(read('INDEX.md')).not.toContain(dir)
+  expect(read(join(tree, 'caller.ts'))).toBe(tag ? 'old' : 'new')
+  expect(read(join('deps', name, 'AGENTS.md'))).toBe(tag ? 'old' : 'new')
+})
 
 it('pins a selected dependency and consumer to the fetched default ref without touching the working tree', async () => {
   const { stage, read, dir, out, name, latest, old, tree } = await fixture()
@@ -219,4 +278,46 @@ it.each([
   const snapshot = await stageClone(out, name, { dir, ref: 'origin/trunk' }, warnings)
   expect(snapshot.codeHint).toBe('unavailable')
   expect(warnings[0]).toContain(message)
+})
+
+it('keeps untrusted manifest and lockfile values out of warnings and the rules index', async () => {
+  const { stage, read, tree } = await fixture('.')
+  const diff =
+    'diff --git a/package.json b/package.json\n+  "@orchard/pear": "^1.3.0 untrusted-manifest"'
+  for (const lock of [
+    undefined,
+    'importers: {".": {dependencies: {"@orchard/pear": {version: "1.3.0 untrusted-lock"}}}}',
+  ]) {
+    const result = await stage(diff, lock)
+    expect(result.warnings).toEqual([
+      expect.stringMatching(/^@orchard\/pear: version not pinned \([a-z-]+\)$/u),
+    ])
+    expect(read('INDEX.md')).not.toContain('untrusted')
+    expect(read('INDEX.md')).toContain('version not pinned')
+    expect(read(join(tree, 'caller.ts'))).toBe('new')
+  }
+})
+
+it.each([
+  ['found', undefined],
+  ['missing', 'no-tag'],
+  ['lookup failed', 'lookup-failed'],
+  ['fetch failed', 'lookup-failed'],
+] as const)('reports the release tag outcome when %s', async (scenario, reason) => {
+  const { dir, origin, old, latest, out, name } = await fixture()
+  if (scenario === 'found') await runGit(['-C', origin, 'tag', 'v1.2.0', old])
+  if (scenario === 'lookup failed') await runGit(['-C', dir, 'remote', 'remove', 'origin'])
+  if (scenario === 'fetch failed')
+    snapshotGit.mockResolvedValueOnce('f'.repeat(40) + '\trefs/tags/v1.2.0\n')
+  const warnings: string[] = []
+  const snapshot = await stageClone(out, name, { dir, ref: 'origin/trunk' }, warnings, {
+    name: 'pear',
+    tags: ['v1.2.0'],
+  })
+  expect(warnings.filter((message) => message.startsWith('pear:'))).toEqual(
+    reason ? ['pear: version not pinned (' + reason + ')'] : [],
+  )
+  if (scenario === 'found') expect(snapshot.refLabel).toBe('tag v1.2.0 at ' + old)
+  if (scenario === 'missing')
+    expect(snapshot.refLabel).toBe('default branch origin/trunk at ' + latest)
 })

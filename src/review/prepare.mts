@@ -149,6 +149,7 @@ export async function prepareReview(
   const plan = stack === undefined ? planned : { ...planned, stack: summarizeStack(stack) }
   write(join(options.out, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`)
   const sources = await io.ruleSources({
+    headSha,
     ...(options.clones === undefined ? {} : { clones: options.clones }),
     ...(options.tree === undefined ? {} : { tree: options.tree }),
     baseSha: context.baseSha,

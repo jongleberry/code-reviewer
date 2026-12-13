@@ -1,11 +1,19 @@
+import { posix } from 'node:path'
+import { headVersion, type Change } from './head-version.mts'
 import type { RuleReader } from './reader.mts'
 
 export type Candidate = { name: string; reader: RuleReader; codeHint: string }
-export type Related = { name: string; packages: string[]; where: string }
+export type Related = {
+  name: string
+  packages: string[]
+  where: string
+  pin?: { name: string; tags: string[] }
+  notes?: string[]
+}
 
-export const MAX_RELATED = 5
+const MAX_RELATED = 5
 
-const PACKAGE_JSON = /^(?:packages\/[^/]+\/)?package\.json$/u
+const PACKAGE_JSON = /(?:^|\/)package\.json$/u
 const FILE_HEADER = /^diff --git (?:"a\/.*"|a\/.*) (?:"b\/(.*)"|b\/(.*))$/u
 
 function escape(text: string): string {
@@ -18,7 +26,7 @@ async function packageNames(reader: RuleReader): Promise<string[]> {
   for (const path of files.filter((file) => PACKAGE_JSON.test(file))) {
     try {
       const { name } = JSON.parse((await reader.read(path)) ?? '') as { name?: unknown }
-      if (typeof name === 'string' && name.length > 0) names.push(name)
+      if (typeof name === 'string' && /^(?:@[\w.-]+\/)?[\w.-]+$/u.test(name)) names.push(name)
     } catch {
       // A missing or malformed package.json names nothing.
     }
@@ -42,24 +50,104 @@ function contentLines(diff: string): Line[] {
   return lines
 }
 
+// The patch identifies packages and projects only. Never render its values as policy.
+function dependencyChanges(diff: string): Map<string, Change> {
+  const changes = new Map<string, Change>()
+  let path = ''
+  let key: string | undefined
+  let project: string | undefined
+  let importers = false
+  for (const line of diff.split('\n')) {
+    const header = FILE_HEADER.exec(line)
+    if (header) path = (header[1] ?? header[2]) as string
+    if (!/^[+ ]/u.test(line)) {
+      if (!line.startsWith('-')) {
+        key = project = undefined
+        importers = false
+      }
+      continue
+    }
+    if (!/(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u.test(path)) continue
+    const raw = line.slice(1)
+    const text = raw.trim()
+    const manifest = PACKAGE_JSON.test(path)
+    if (path.endsWith('pnpm-lock.yaml')) {
+      if (/^\S/u.test(raw)) importers = text === 'importers:'
+      if (!importers) project = undefined
+      else if (/^  \S/u.test(raw))
+        project = posix.join(posix.dirname(path), text.slice(0, -1).replace(/["']/gu, ''))
+    }
+    const value = /^["']?version["']?:?\s+["']?\d/u.test(text)
+    if (!value && !text.startsWith('specifier:')) {
+      key = /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)(?:@.*)?["']?:\s*\{?$/u.exec(
+        text,
+      )?.[1]
+      if (path.endsWith('package-lock.json')) {
+        const install = /^"((?:.*\/)?)node_modules\/[^"]+":/u.exec(text)
+        project = install
+          ? posix.join(posix.dirname(path), (install[1] as string).slice(0, -1))
+          : undefined
+      }
+    }
+    if (!line.startsWith('+')) continue
+    const entry = /^["']?\/?(@?[\w.-]+(?:\/[\w.-]+)?)(?:["']?:\s*["']?[~^<>=\s]*|@)\d/u.exec(text)
+    const name = value ? key : entry?.[1]
+    if (!name) continue
+    const change = changes.get(name) ?? {
+      projects: new Set<string>(),
+      locks: new Set<string>(),
+      manifest: false,
+    }
+    if (manifest) {
+      change.manifest = true
+      change.projects.add(posix.dirname(path))
+    } else {
+      change.locks.add(path)
+      if (project !== undefined && !project.split('/').includes('node_modules'))
+        change.projects.add(project)
+    }
+    changes.set(name, change)
+  }
+  return changes
+}
+
 /**
- * Candidate repositories whose published packages the diff imports (a quoted module specifier) or
+ * Candidate repositories whose published packages the diff imports or bumps, or
  * whose `owner/name` a workflow `uses:`; at most five, in candidate order.
  */
 export async function findRelated(
   candidates: readonly Candidate[],
   diff: string,
-  exclude = '',
-  max = MAX_RELATED,
+  {
+    exclude,
+    configured = new Set<string>(),
+    readHead = async () => undefined,
+  }: {
+    exclude?: string
+    configured?: Set<string>
+    readHead?: RuleReader['read'] | undefined
+  } = {},
 ): Promise<Related[]> {
   const lines = contentLines(diff)
+  const versions = dependencyChanges(diff)
+  const resolve = headVersion(readHead)
   const related: Related[] = []
+  let room = MAX_RELATED - configured.size
   for (const candidate of candidates) {
-    if (related.length >= max) break
+    if (room <= 0 && !configured.has(candidate.name)) continue
     if (candidate.name === exclude) continue
     const packages: string[] = []
+    const notes: string[] = []
+    const changed: string[] = []
+    let pin: Related['pin']
     let where: string | undefined
     for (const name of await packageNames(candidate.reader)) {
+      if (versions.has(name)) {
+        packages.push(name)
+        changed.push(name)
+        where = 'dependency change'
+        continue
+      }
       const spec = new RegExp(`['"]${escape(name)}(?:/[^'"]*)?['"]`, 'u')
       const hit = lines.find((line) => spec.test(line.text))
       if (hit === undefined) continue
@@ -69,7 +157,23 @@ export async function findRelated(
     const uses = new RegExp(`uses:\\s*['"]?[\\w.-]+/${escape(candidate.name)}(?:[/@'"\\s]|$)`, 'u')
     const action = lines.find((line) => uses.test(line.text))
     if (action !== undefined) where ??= action.path
-    if (where !== undefined) related.push({ name: candidate.name, packages, where })
+    if (where === undefined) continue
+    if (!configured.has(candidate.name)) room--
+    for (const name of changed) {
+      if (changed.length > 1) notes.push(name + ': version not pinned (multiple-packages)')
+      else {
+        const result = await resolve(name, versions.get(name) as Change)
+        if ('note' in result) notes.push(result.note)
+        else pin = { name, tags: [name + '@' + result.version, 'v' + result.version] }
+      }
+    }
+    related.push({
+      name: candidate.name,
+      packages,
+      where,
+      ...(notes.length && { notes }),
+      ...(pin && { pin }),
+    })
   }
   return related
 }

@@ -52,7 +52,7 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   numbered diff, per-file patches, the follow-up context digest, the diff since the last review,
   and plan.json to --out without model calls, plus rules/INDEX.md: the rule sources for the change
   (this repository's AGENTS.md and skills at the base when --tree is given; the rules of cloned repositories
-  the diff imports, or that the reviewer's configs link to the
+  whose packages the diff imports or bumps, or that the reviewer's configs link to the
   change as consumed or as consumers) read from --clones DIR (or CODE_REVIEWER_CLONE_ROOT). abort drops in-progress (--requeue asks again).
   review runs claim, prepare, a Haiku skill and target selection, the planned pillars (--jobs at a time,
   default 3, each retried once, plus the focus step when --focus points or selected built-in targets apply), and the verifier with headless claude runs, then writes

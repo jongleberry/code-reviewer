@@ -111,44 +111,62 @@ async function exportCode(dir: string, sha: string, dest: string): Promise<void>
   }
 }
 
-/** Resolve the remote HEAD only for selected clones. Keep the rules and code on one commit. */
+const fetchFlags = [
+  '--no-tags',
+  '--no-prune',
+  '--no-prune-tags',
+  '--refmap=',
+  '--no-recurse-submodules',
+  '--no-write-fetch-head',
+]
+
+/** Keep the rules and code on one commit without writing tags into the user's clone. */
 export async function stageClone(
   out: string,
   name: string,
   clone: Clone,
   warnings: string[],
+  pin?: { name: string; tags: string[] },
 ): Promise<Snapshot> {
   const { dir } = clone
+  const tags = pin?.tags ?? []
   let ref = clone.ref
   let stale = false
+  let tag: string | undefined
+  const fetch = async (source: string) => git(['-C', dir, 'fetch', ...fetchFlags, 'origin', source])
+  let object: string | undefined
   try {
-    const head = await git(['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD'])
-    const branch = /^ref: refs\/heads\/(.+)\tHEAD$/mu.exec(head)?.[1]
-    if (!branch) throw new Error('No default branch')
-    ref = 'origin/' + branch
-    await git([
-      '-C',
-      dir,
-      'fetch',
-      '--no-tags',
-      '--no-prune',
-      '--no-prune-tags',
-      '--refmap=',
-      '--no-recurse-submodules',
-      '--no-write-fetch-head',
-      'origin',
-      `+refs/heads/${branch}:refs/remotes/${ref}`,
-    ])
+    const patterns = tags.map((name) => 'refs/tags/' + name)
+    const head = await git(['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD', ...patterns])
+    const refs = new Map(
+      Array.from(head.matchAll(/^([a-f0-9]+)\trefs\/tags\/(.+)$/gmu), (m) => [m[2], m[1]]),
+    )
+    tag = tags.find((name) => refs.has(name))
+    if (tag) {
+      object = refs.get(tag) as string
+      await fetch(object)
+    } else {
+      const branch = /^ref: refs\/heads\/(.+)\tHEAD$/mu.exec(head)?.[1]
+      if (!branch) throw new Error('No default branch')
+      ref = 'origin/' + branch
+      await fetch(`+refs/heads/${branch}:refs/remotes/${ref}`)
+    }
   } catch {
     stale = true
+    object = undefined
+    tag = undefined
   }
+  if (pin && !tag)
+    warnings.push(`${pin.name}: version not pinned (${stale ? 'lookup-failed' : 'no-tag'})`)
   const code = 'linked/' + name + '/tree'
   const dest = resolve(out, 'rules', code)
   let sha: string
   try {
     // HEAD alone could be a developer's topic branch. Never present it as the default.
-    if (!ref.startsWith('origin/')) throw new Error('No local default ref')
-    sha = (await git(['-C', dir, 'rev-parse', '--verify', `refs/remotes/${ref}^{commit}`])).trim()
+    if (!object && !ref.startsWith('origin/')) throw new Error('No local default ref')
+    sha = (
+      await git(['-C', dir, 'rev-parse', '--verify', `${object ?? 'refs/remotes/' + ref}^{commit}`])
+    ).trim()
   } catch {
     warnings.push(
       `${name}: could not resolve the default branch after fetch. No linked code or rules available.`,
@@ -165,14 +183,15 @@ export async function stageClone(
   }
   if (stale)
     warnings.push(`${name}: fetch failed. Using local ${ref} at ${sha}, which may be stale.`)
-  const source = { reader: gitReader(dir, sha, git), refLabel: `default branch ${ref} at ${sha}` }
+  const label = tag ? 'tag ' + tag : 'default branch ' + ref
+  const source = { reader: gitReader(dir, sha, git), refLabel: `${label} at ${sha}` }
   try {
     await exportCode(dir, sha, dest)
     return { ...source, codeHint: JSON.stringify(code + '/') }
   } catch (error) {
     rmSync(dest, { recursive: true, force: true })
     warnings.push(
-      `${name}: could not export ${ref} at ${sha}: ${String(error)}. Linked code unavailable.`,
+      `${name}: could not export ${tag ?? ref} at ${sha}: ${String(error)}. Linked code unavailable.`,
     )
     return { ...source, codeHint: 'unavailable' }
   }

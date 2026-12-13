@@ -83,7 +83,202 @@ describe('findRelated', () => {
       candidate('empty', { 'package.json': pkg('') }),
       candidate('missing', { 'package.json': undefined }),
     ]
-    const related = await findRelated([...bad, ...many], diff, 'self')
+    const related = await findRelated([...bad, ...many], diff, { exclude: 'self' })
     expect(related.map((item) => item.name)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4'])
   })
+})
+
+const manifest = (path: string) =>
+  `diff --git a/${path} b/${path}\n-  "pear": "^1.2.0"\n+  "pear": "^1.3.0"`
+const range = manifest('package.json')
+const site = manifest('apps/site/package.json')
+const pnpm = 'diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml\n'
+const direct =
+  'importers:\n  .:\n    dependencies:\n      pear:\n        version: 1.5.0(peer@1.0.0)\n'
+const workspace = '  apps/site:\n    devDependencies:\n      pear: 1.6.0\n'
+const lockOnly =
+  pnpm +
+  ' importers:\n   .:\n     dependencies:\n       pear:\n-        version: 1.2.0\n+        version: 1.5.0\n snapshots:\n+  pear@1.4.0: {}'
+const npm = 'diff --git a/package-lock.json b/package-lock.json\n'
+const install = '     "apps/site/node_modules/pear": {\n+      "version": "1.6.0"'
+const intermediate =
+  '{"packages":{"node_modules/pear":{"version":"1.4.0"},"apps/node_modules/pear":{"version":"1.5.0"}}}'
+const own =
+  '{"packages":{"apps/site":{"dependencies":{"pear":"^1"}},"apps/site/node_modules/pear":{"version":"1.6.0"}}}'
+
+async function selection(diff: string, files: Record<string, string | undefined>) {
+  const hits = await findRelated([candidate('fruit', { 'package.json': pkg('pear') })], diff, {
+    readHead: async (file) => files[file],
+  })
+  return hits[0]
+}
+
+it.each([
+  ['unchanged lock', range, { 'pnpm-lock.yaml': direct }, '1.5.0'],
+  ['workspace', site, { 'pnpm-lock.yaml': direct + workspace }, '1.6.0'],
+  [
+    'direct before transitive',
+    lockOnly,
+    { 'pnpm-lock.yaml': direct + 'snapshots:\n  pear@1.4.0: {}' },
+    '1.5.0',
+  ],
+  ['npm workspace', site, { 'package-lock.json': own }, '1.6.0'],
+  [
+    'direct and nested npm installs',
+    npm +
+      install +
+      '\n' +
+      install.replace('apps/site', 'node_modules/basket').replace('1.6.0', '1.7.0'),
+    { 'package-lock.json': own },
+    '1.6.0',
+  ],
+  ['npm lock only', npm + install, { 'package-lock.json': own }, '1.6.0'],
+  ['manifest and lock', range + '\n' + lockOnly, { 'pnpm-lock.yaml': direct }, '1.5.0'],
+] as const)('pins the changed importer for %s', async (_, diff, files, version) => {
+  expect((await selection(diff, files))?.pin?.tags).toEqual(['pear@' + version, 'v' + version])
+})
+
+it.each([
+  [
+    'pnpm hunk without an importer',
+    pnpm + '@@ -14,3 +14,3 @@\n       pear:\n+        version: 1.5.0',
+    { 'pnpm-lock.yaml': direct + workspace },
+  ],
+  [
+    'invalid importer path',
+    lockOnly.replace('   .:', '   ../other:'),
+    { 'pnpm-lock.yaml': direct },
+  ],
+  ['no lockfile', range, {}],
+  ['missing head lock', lockOnly, {}],
+  ['npm install without importer', npm + install, { 'package-lock.json': intermediate }],
+  [
+    'nested install',
+    npm + install.replace('apps/site', 'node_modules/basket'),
+    { 'package-lock.json': own },
+  ],
+  ['Yarn range', range, { 'yarn.lock': 'pear@^1.3.0:\n  version "1.5.0"' }],
+  ['several lockfiles in one project', range, { 'pnpm-lock.yaml': direct, 'yarn.lock': 'text' }],
+  [
+    'two changed locks',
+    npm + '     "packages": {\n' + install + '\n' + pnpm + '+  pear@1.4.0: {}',
+    { 'package-lock.json': own, 'pnpm-lock.yaml': direct },
+  ],
+  ['no matching importer', site, { 'pnpm-lock.yaml': direct }],
+  ['intermediate and root installs', site, { 'package-lock.json': intermediate }],
+  ['multiple projects', site + '\n' + range, { 'pnpm-lock.yaml': direct + workspace }],
+  [
+    'different project lock',
+    manifest('one/package.json') +
+      '\n' +
+      pnpm.replaceAll('pnpm-lock.yaml', 'two/pnpm-lock.yaml') +
+      '+  pear@1.4.0: {}',
+    { 'one/pnpm-lock.yaml': direct, 'two/pnpm-lock.yaml': direct },
+  ],
+  ['multiple locks', range, { 'pnpm-lock.yaml': direct, 'package-lock.json': own }],
+  [
+    'two importer versions',
+    range,
+    { 'pnpm-lock.yaml': direct + '    devDependencies:\n      pear: 1.7.0' },
+  ],
+  [
+    'snapshot only',
+    pnpm + '+  pear@1.4.0: {}',
+    { 'pnpm-lock.yaml': direct + 'snapshots:\n  pear@1.4.0: {}' },
+  ],
+  ['legacy npm', range, { 'package-lock.json': '{"dependencies":{"pear":{"version":"1.5.0"}}}' }],
+  [
+    'Yarn',
+    'diff --git a/yarn.lock b/yarn.lock\n pear@^1.0.0:\n+  version "1.2.0"',
+    { 'yarn.lock': 'pear@^1.0.0:\n  version "1.2.0"' },
+  ],
+  ['bad lock', range, { 'package-lock.json': '{' }],
+  [
+    'untrusted value',
+    range,
+    { 'pnpm-lock.yaml': direct.replace('1.5.0(peer@1.0.0)', '1.5.0 untrusted') },
+  ],
+] as const)('declines to pin for %s', async (_, diff, files) => {
+  const hit = await selection(diff, files)
+  expect(hit?.pin?.tags).toBeUndefined()
+  expect(hit?.notes).toEqual([expect.stringMatching(/^pear: version not pinned \([a-z-]+\)$/u)])
+})
+
+it('does not pick a release for one of several changed packages in a single clone', async () => {
+  const fruit = candidate('fruit', {
+    'package.json': pkg('pear'),
+    'packages/apple/package.json': pkg('apple'),
+  })
+  const [hit] = await findRelated([fruit], range + '\n+ "apple": "2.0.0"')
+  expect(hit?.pin).toBeUndefined()
+  expect(hit?.notes).toEqual([
+    'pear: version not pinned (multiple-packages)',
+    'apple: version not pinned (multiple-packages)',
+  ])
+})
+
+it('selects a dependency without a head reader but cannot pin it', async () => {
+  const [hit] = await findRelated([candidate('fruit', { 'package.json': pkg('pear') })], range)
+  expect(hit?.notes).toEqual(['pear: version not pinned (missing-lockfile)'])
+})
+
+it('shares the parsed head lock across independent dependency repositories', async () => {
+  const files: string[] = []
+  const hits = await findRelated(
+    [
+      candidate('tree', { 'package.json': pkg('pear') }),
+      candidate('vine', { 'package.json': pkg('grape') }),
+    ],
+    range + '\n+  "grape": "2.0.0"\n+}',
+    {
+      readHead: async (file) => {
+        files.push(file)
+        return file === 'pnpm-lock.yaml' ? direct + '      grape: 2.0.0' : undefined
+      },
+    },
+  )
+  expect(hits.map((hit) => hit.pin?.tags)).toEqual([
+    ['pear@1.5.0', 'v1.5.0'],
+    ['grape@2.0.0', 'v2.0.0'],
+  ])
+  expect(files.filter((file) => file === 'pnpm-lock.yaml')).toHaveLength(1)
+})
+
+it.each([
+  ['plain', 'dependencies', undefined, true],
+  ['dev', 'devDependencies', 'pear', true],
+  ['legacy peer', 'peerDependencies', undefined, false],
+  ['optional', 'optionalDependencies', undefined, false],
+  ['aliased', 'dependencies', 'plum', false],
+  ['aliased peer', 'peerDependencies', 'plum', false],
+  ['transitive', 'dependencies', undefined, false],
+] as const)(
+  'checks the npm importer and install identity for %s',
+  async (kind, section, name, eligible) => {
+    const lock = JSON.stringify({
+      packages: {
+        'apps/site': { [section]: { [kind === 'transitive' ? 'basket' : 'pear']: '^1.0.0' } },
+        'apps/site/node_modules/pear': { name, version: '1.6.0' },
+      },
+    })
+    for (const diff of [site, npm + install]) {
+      const hit = await selection(diff, { 'package-lock.json': lock })
+      if (eligible) expect(hit?.pin?.tags).toEqual(['pear@1.6.0', 'v1.6.0'])
+      else {
+        expect(hit?.pin).toBeUndefined()
+        expect(hit?.notes).toEqual(['pear: version not pinned (no-direct-version)'])
+      }
+    }
+  },
+)
+
+it.each([
+  ['peer', direct.replace('dependencies:', 'peerDependencies:')],
+  ['optional', direct.replace('dependencies:', 'optionalDependencies:')],
+  ['alias', direct.replace('version:', 'name: plum\n        version:')],
+  ['multiple versions', direct + '    devDependencies:\n      pear: 1.6.0'],
+])('declines a pnpm %s entry', async (_, lock) => {
+  const hit = await selection(range, { 'pnpm-lock.yaml': lock })
+  expect(hit?.pin).toBeUndefined()
+  expect(hit?.notes).toEqual(['pear: version not pinned (no-direct-version)'])
 })

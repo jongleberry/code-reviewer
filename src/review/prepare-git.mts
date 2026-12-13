@@ -79,3 +79,31 @@ export async function commitMessagesIn(
   ])
   return out.split('\0').filter((message) => message.trim() !== '')
 }
+
+/** Only a confirmed missing file reads as absent. Other failures propagate to the caller. */
+export async function headFile(
+  git: RunTextCommand,
+  run: RunTextCommand,
+  repo: string,
+  tree: string | undefined,
+  sha: string,
+  path: string,
+): Promise<string | undefined> {
+  if (tree !== undefined) {
+    const found = await git(['-C', tree, 'ls-tree', '--name-only', sha, '--', ':(literal)' + path])
+    if (!found) return undefined
+    return git(['-C', tree, 'show', sha + ':' + path])
+  }
+  const encoded = path.split('/').map(encodeURIComponent).join('/')
+  try {
+    return await run([
+      'api',
+      '-H',
+      'Accept: application/vnd.github.raw+json',
+      `repos/${repo}/contents/${encoded}?ref=${sha}`,
+    ])
+  } catch (error) {
+    if (error instanceof Error && /\b404\b/u.test(error.message)) return undefined
+    throw error
+  }
+}
