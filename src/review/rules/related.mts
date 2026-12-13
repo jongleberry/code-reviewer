@@ -55,21 +55,20 @@ function dependencyChanges(diff: string): Map<string, Change> {
   let path = ''
   let key: string | undefined
   let project: string | undefined
-  let importers = false
+  let importers: boolean | undefined
   for (const line of diff.split('\n')) {
     const header = FILE_HEADER.exec(line)
     if (header) path = (header[1] ?? header[2]) as string
     if (!/^[+ ]/u.test(line)) {
       if (!line.startsWith('-')) {
         key = project = undefined
-        importers = false
+        importers = undefined
       }
       continue
     }
     if (!/(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u.test(path)) continue
     const raw = line.slice(1)
     const text = raw.trim()
-
     if (path.endsWith('pnpm-lock.yaml')) {
       if (/^\S/u.test(raw)) importers = text === 'importers:'
       if (!importers) project = undefined
@@ -104,6 +103,7 @@ function dependencyChanges(diff: string): Map<string, Change> {
     } else {
       change.locks.add(path)
       if (
+        importers !== false &&
         project === undefined &&
         path.endsWith('pnpm-lock.yaml') &&
         (value || /^      \S/u.test(raw))

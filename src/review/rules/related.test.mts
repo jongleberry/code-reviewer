@@ -115,6 +115,15 @@ async function selection(diff: string, files: Record<string, string | undefined>
 
 it.each([
   ['unchanged lock', range, { 'pnpm-lock.yaml': direct }, '1.5.0'],
+  [
+    'transitive snapshot alongside a manifest bump',
+    range + '\n' + pnpm + ' snapshots:\n   parent@1.0.0:\n     dependencies:\n+      pear: 1.5.0',
+    {
+      'pnpm-lock.yaml':
+        direct + workspace + 'snapshots:\n  parent@1.0.0:\n    dependencies:\n      pear: 1.5.0',
+    },
+    '1.5.0',
+  ],
   ['workspace', site, { 'pnpm-lock.yaml': direct + workspace }, '1.6.0'],
   [
     'direct before transitive',
