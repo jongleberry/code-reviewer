@@ -3,7 +3,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 const SHELL_SYNTAX = /[|&;<>$`(){}\\!~#\n\r]/u
 const GLOB = /[[\]*?]/u
-const WORD = /\s*(?:'([^']*)'|"([^"]*)"|([^\s'"]+))(?=\s|$)/uy
+const WORD = /\s*(?:'([^']*)'|"([^"]*)"|([^\s'"]+))/uy
 const LINE_RANGE = /^([1-9]\d*)(?:,(\d+))?p$/u
 const COUNT = /^\d+$/u
 const NUMBERED = /^\s*\d+\t/u
@@ -21,7 +21,11 @@ function words(command: string, allowGlob = false): string[] | undefined {
     WORD.lastIndex = at
     const match = WORD.exec(text)
     if (match === null) return undefined
-    found.push(match[1] ?? match[2] ?? (match[3] as string))
+    const part = match[1] ?? match[2] ?? (match[3] as string)
+    if (match[3] === undefined && GLOB.test(part)) return undefined
+    if (at === 0 || /^\s/u.test(match[0])) found.push(part)
+    else if (allowGlob) found[found.length - 1] += part
+    else return undefined
   }
   return found
 }
@@ -124,11 +128,7 @@ function directParent(path: string, root: string): boolean {
 
 const linesOf = (text: string): string[] => text.replace(/\n$/u, '').split('\n')
 
-/**
- * The lines of a regular file under `root`, undefined for anything else. The checkout is untrusted,
- * so a symlink (the file, or a directory on its way, that leads elsewhere), a FIFO or device, and a
- * file over `MAX_BYTES` are refused before any byte is read.
- */
+/** Read only regular files up to MAX_BYTES with no symlinks below the root. */
 function content(path: string, root: string): string[] | undefined {
   try {
     const info = lstatSync(path)

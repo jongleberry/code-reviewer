@@ -93,14 +93,19 @@ describe('codex reads from command output', () => {
   })
 
   it('flags 149,019 bytes across 25 skills even with a short, unmarked event', () => {
-    const run = join(root, 'run')
+    const run = join(root, 'review output')
+    const location = { cwd: where.cwd, addDirs: [run] }
     for (let i = 0; i < 25; i++) {
       const dir = join(run, 'rule-skills', 'group', String(i))
       mkdirSync(dir, { recursive: true })
       writeFileSync(join(dir, 'SKILL.md'), 'x'.repeat(i < 19 ? 5961 : 5960))
     }
     const log = readFileSync(new URL('./fixtures/codex-skill-glob.jsonl', import.meta.url), 'utf8')
-    const result = codexTools(log.replace('cat rule-skills', `cat ${run}/rule-skills`), where)
+    const result = codexTools(log, { cwd: run, addDirs: [run] })
+    const prefix = event(`cat '${run}/rule-skills'/*/*/SKILL.md`, 'short')
+    expect(codexTools(prefix, location).truncatedReviewInput).toBe(true)
+    const literal = event(`cat '${run}/rule-skills/*/*/SKILL.md'`, 'short')
+    expect(codexTools(literal, location).truncatedReviewInput).toBeUndefined()
     expect(result.truncatedReviewInput).toBe(true)
     expect(result.reads).toEqual([])
     expect(result.commandOutputBytes).toEqual([58])
