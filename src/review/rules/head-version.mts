@@ -10,7 +10,7 @@ export type Change = {
 }
 type Resolution = { version?: string; note?: string }
 type Lock = (name: string, workspace: string, change: Change) => string | undefined
-type Package = { version?: string }
+type Package = { version?: string; dependencies?: Record<string, Package> }
 
 function exact(value: unknown): string | undefined {
   return typeof value === 'string'
@@ -23,7 +23,19 @@ function npm(text: string): Lock {
     packages?: Record<string, Package>
     dependencies: Record<string, Package>
   }
-  if (!packages) return (name) => exact(dependencies[name]?.version)
+  if (!packages)
+    return (name, _, change) => {
+      if (change.range) return exact(dependencies[name]?.version)
+      const pending = [dependencies]
+      for (const group of pending) {
+        const version = exact(group[name]?.version)
+        if (version && change.versions.has(version)) return version
+        for (const item of Object.values(group)) {
+          if (item.dependencies) pending.push(item.dependencies)
+        }
+      }
+      return undefined
+    }
   return (name, workspace, change) => {
     const key = 'node_modules/' + name
     const path = change.range ? posix.join(workspace, key) : change.installed
@@ -116,7 +128,9 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
       root = posix.dirname(root)
     }
     if (!change.range) return { note: name + ': missing head lockfile' }
-    const version = /[0-9]+\.[0-9]+\.[0-9]+(?:-[\w.-]+)?/u.exec(change.range)![0]
+    const version = exact(change.range.replace(/^(?:[~^=]|>=)\s*/u, ''))
+    if (!version)
+      return { note: name + ': no head lockfile, cannot pin manifest range ' + change.range }
     return version === change.range
       ? { version }
       : { version, note: name + ': no head lockfile, using manifest range ' + change.range }

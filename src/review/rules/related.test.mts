@@ -192,6 +192,13 @@ it.each([
     'packages: {/pear@1.5.0: {}}',
     '1.5.0',
   ],
+  [
+    'nested npm v1',
+    'diff --git a/package-lock.json b/package-lock.json\n         "pear": {\n+          "version": "2.0.0"',
+    'package-lock.json',
+    '{"dependencies":{"pear":{"version":"1.0.0"},"fruit":{"dependencies":{"pear":{"version":"2.0.0"}}}}}',
+    '2.0.0',
+  ],
   ['unchanged pnpm lock', range, 'pnpm-lock.yaml', direct, '1.5.0'],
   [
     'unchanged npm lock',
@@ -237,6 +244,19 @@ it.each([
     'pnpm-lock.yaml',
     direct,
     'unresolved in head pnpm-lock.yaml',
+  ],
+  [range.replace('^1.3.0', '>2.0.0'), '', '', 'no head lockfile, cannot pin manifest range >2.0.0'],
+  [
+    range,
+    'package-lock.json',
+    '{"dependencies":{"other":{"version":"1.0.0"}}}',
+    'unresolved in head package-lock.json',
+  ],
+  [
+    'diff --git a/package-lock.json b/package-lock.json\n     "pear": {\n+      "version": "1.5.0"',
+    'package-lock.json',
+    '{"dependencies":{"pear":{"version":"1.0.0"}}}',
+    'unresolved in head package-lock.json',
   ],
   [range, 'pnpm-lock.yaml', snapshots, 'unresolved in head pnpm-lock.yaml'],
   [range, 'package-lock.json', '{"packages":{}}', 'unresolved in head package-lock.json'],

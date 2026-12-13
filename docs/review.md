@@ -139,8 +139,9 @@ If every pillar fails, the review fails closed instead of approving unchecked co
 A version change in `package.json`, `pnpm-lock.yaml`, `package-lock.json` or `yarn.lock` can
 select a dependency even when the diff has no import. Preparation reads the lockfile at the
 reviewed head, including when only a manifest range changed. For pnpm, the workspace importer's
-resolution takes precedence over transitive snapshots. Without a lockfile, preparation uses the
-manifest version and notes any range fallback in the index. If a lockfile is unreadable or has no
+resolution takes precedence over transitive snapshots. Without a lockfile, preparation uses an
+exact manifest version or the inclusive lower bound of a simple range such as `^1.3.0`. The index
+notes the fallback. For a range such as `>2.0.0` it reports that no version could be pinned. If a lockfile is unreadable or has no
 matching resolution, the index reports that and preparation skips tag selection for the package.
 
 For a package named `@orchard/pear`
