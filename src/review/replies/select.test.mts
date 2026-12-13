@@ -178,6 +178,19 @@ describe('planReplies', () => {
     })
   })
 
+  it('keeps a confirmed blocker standing without judging the same reply twice', () => {
+    const confirmed = thread('T1', [comment('dev', 'Done'), comment(BOT, replyMarker('open'))], {
+      isResolved: true,
+    })
+    confirmed.comments.nodes[0]!.body = FINDING.replace('high', 'blocking')
+    const next = thread('T2', [comment('dev', 'Fixed')])
+    const plan = planned(pull({ reviewThreads: { nodes: [confirmed, next] } }))
+    expect(plan.candidates.map((item) => item.thread)).toEqual(['T2'])
+    expect(plan.standing).toContainEqual(
+      expect.objectContaining({ thread: 'T1', severity: 'blocking' }),
+    )
+  })
+
   it('keeps an author reply when the author resolves the thread afterwards', () => {
     const answered = thread('T1', [comment('dev', 'Fixed')])
     answered.isResolved = true

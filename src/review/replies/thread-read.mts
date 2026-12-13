@@ -64,7 +64,7 @@ export function newReplies(
 
 export type Dropped = { thread: string; why: string }
 
-/** Only a fresh author reply brings a resolved finding back into the verdict. */
+/** Only fresh replies are judged. An explicit open judgment still counts toward the verdict. */
 export function resolvedReplies(
   pull: PrConversation,
   own: PrReview[],
@@ -86,7 +86,12 @@ export function resolvedReplies(
     for (let i = 0; i < ignored; i++) {
       dropped.push({ thread: thread.id, why: 'reply on a resolved thread ignored' })
     }
-    if (replies.length > 0 && finding !== undefined) {
+    // GitHub can still show the thread as resolved after we answered "Still open".
+    const lastOwn = thread.comments.nodes.findLast((comment) =>
+      isTrustedAuthor(comment.author?.login, trusted),
+    )
+    const stillOpen = lastOwn !== undefined && parseReplyMarker(lastOwn.body)?.state === 'open'
+    if (finding !== undefined && (replies.length > 0 || stillOpen)) {
       findings.push(finding)
       resolved.set(thread.id, replies)
     }
