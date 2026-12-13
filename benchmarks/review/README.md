@@ -402,6 +402,8 @@ The two bottom rows are stale (not re-run on 2026-11-27); every other row is the
   do not quote, `ratchet-backend:rate-limiting`, so it was meant to show whether a Codex pillar reads that skill's file
   when told to (#435). On the `rules` pillar, Codex caught it 1 of 3 with the instruction and 1 of 3 without. That is
   no measured effect, and the run cannot say whether either arm read the skill (2026-12-11).
+- **Codex scores before #515** are not comparable with later runs if they used shell tools or if
+  the old output limit cut off staged context that now fits.
 - `rules-repo-orchestration-package` puts its rule in the fixture repository's own `AGENTS.md`.
   `--no-rules` removes the shared skills, not that file, so its control is not a null hypothesis;
   the case checks that a repository rule is applied and cited.
