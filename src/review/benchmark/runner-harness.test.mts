@@ -81,7 +81,7 @@ describe('runPillar on another harness', () => {
     const [command, args = [], options] = exec.mock.calls[0] ?? []
     expect(command).toBe('codex')
     expect(after(args, '-m')).toBe('gpt-x')
-    expect(options).toStrictEqual({ cwd: '/snap' })
+    expect(options).toMatchObject({ cwd: '/snap', checkArgs: expect.arrayContaining(['sandbox']) })
     expect(output.findings).toEqual([{ pillar: 'design', severity: 'low', title: 'T', body: 'B' }])
     expect(output.skills).toEqual([])
     expect(output.usage.costUsd).toBeNull()

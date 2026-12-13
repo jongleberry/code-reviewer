@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import fs, {
+  readdirSync,
+  existsSync,
+  statSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -61,6 +70,109 @@ function gitVerb([command, args]: Call): string {
 }
 
 describe('prepareSnapshot', () => {
+  it('gives Codex snapshot history without later commits in the same cache', async () => {
+    const cache = join(root, 'cache')
+    const repo = join(cache, 'acme__widgets.git')
+    const work = join(root, 'work')
+    const git = (dir: string, ...args: string[]) => defaultExec('git', ['-C', dir, ...args])
+    await defaultExec('git', ['init', '-q', '--bare', repo])
+    const tree = (await git(repo, 'mktree')).trim()
+    const commit = async (...parents: string[]) =>
+      (
+        await git(
+          repo,
+          '-c',
+          'user.name=Fixture',
+          '-c',
+          'user.email=fixture@example.test',
+          'commit-tree',
+          tree,
+          '-m',
+          'test',
+          ...parents,
+        )
+      ).trim()
+    const baseSha = await commit()
+    const middle = await commit('-p', baseSha)
+    const headSha = await commit('-p', middle)
+    const later = await commit('-p', headSha)
+    await git(repo, 'update-ref', 'refs/heads/later', later)
+    const exec: Exec = async (command, args, options) => {
+      if (command === 'gh') return JSON.stringify({ body: '', baseRefName: 'main' })
+      if (args.includes('fetch')) return ''
+      // Reproduce the multi-pack output of pack.packSizeLimit with tiny real packs.
+      if (args.includes('pack-objects')) {
+        const ids = (options?.stdin ?? '').trim().split('\n')
+        return (
+          await Promise.all(ids.map((id) => defaultExec(command, args, { stdin: id + '\n' })))
+        ).join('')
+      }
+      return defaultExec(command, args, options)
+    }
+    const pack = async (revisions: string) => {
+      const hash = await defaultExec(
+        'git',
+        ['-C', repo, 'pack-objects', '--revs', 'objects/pack/pack'],
+        { stdin: revisions },
+      )
+      return 'pack-' + hash.trim() + '.pack'
+    }
+    const shared = await pack(baseSha + '\n')
+    await pack(later + '\n^' + baseSha + '\n')
+    const snapshot = await prepareSnapshot(
+      { ...item, baseSha, headSha },
+      cache,
+      work,
+      exec,
+      undefined,
+      'codex',
+    )
+    const source = statSync(join(repo, 'objects', 'pack', shared))
+    const linked = statSync(join(snapshot.dir, '.git', 'objects', 'pack', shared))
+    expect(linked.ino).toBe(source.ino)
+    expect(linked.dev).toBe(source.dev)
+    expect((await git(snapshot.dir, 'rev-list', 'HEAD')).trim().split('\n')).toEqual([
+      headSha,
+      middle,
+      baseSha,
+    ])
+    await expect(git(snapshot.dir, 'cat-file', '-e', later)).rejects.toThrow(ExecError)
+    const again = await prepareSnapshot(
+      { ...item, id: 'repeat', baseSha, headSha },
+      cache,
+      work,
+      exec,
+      undefined,
+      'codex',
+    )
+    expect((await git(again.dir, 'rev-list', '--count', 'HEAD')).trim()).toBe('3')
+    await expect(git(again.dir, 'cat-file', '-e', later)).rejects.toThrow(ExecError)
+    const filtered = join(repo, 'snapshot-packs')
+    const packs = readdirSync(filtered).filter((file) => file.endsWith('.pack'))
+    expect(packs).toHaveLength(2)
+    for (const packName of packs) {
+      for (const { dir } of [snapshot, again]) {
+        expect(statSync(join(dir, '.git', 'objects', 'pack', packName)).ino).toBe(
+          statSync(join(filtered, packName)).ino,
+        )
+      }
+    }
+    using link = vi.spyOn(fs, 'linkSync')
+    link.mockImplementation(() => {
+      throw Object.assign(new Error('unsupported'), { code: 'ENOTSUP' })
+    })
+    const newer = await prepareSnapshot(
+      { ...item, id: 'newer', baseSha, headSha: later },
+      cache,
+      work,
+      exec,
+      undefined,
+      'codex',
+    )
+    expect((await git(newer.dir, 'rev-list', '--count', 'HEAD')).trim()).toBe('4')
+    expect(statSync(join(newer.dir, '.git', 'objects', 'pack', shared)).ino).not.toBe(source.ino)
+  })
+
   it('fetches the two commits into a bare cache, builds a checkout, and writes context files', async () => {
     const calls: Call[] = []
     const cache = join(root, 'cache')

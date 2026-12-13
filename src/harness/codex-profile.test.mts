@@ -1,0 +1,227 @@
+import {
+  readFileSync,
+  mkdirSync,
+  symlinkSync,
+  mkdtempSync,
+  realpathSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { it, expect, vi } from 'vitest'
+
+import { defaultExec } from '../review/benchmark/exec.mts'
+import { probeArgs, readProfile } from './codex-profile.mts'
+
+it('grants activated mise installations and explicit run inputs', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-')))
+  try {
+    const cwd = join(root, 'checkout')
+    const tool = join(root, 'installs', 'tool')
+    const install = join(tool, '1.2')
+    const alias = join(tool, '1')
+    const bin = join(install, 'bin')
+    for (const path of [cwd, bin]) mkdirSync(path, { recursive: true })
+    symlinkSync(install, alias)
+    vi.stubEnv('PATH', [join(alias, 'bin'), tool].join(':'))
+    vi.stubEnv('MISE_DATA_DIR', root)
+    writeFileSync(join(bin, 'codex'), '')
+    const profile = readProfile({ cwd, addDirs: [join(root, 'run"dir')] }).join(' ')
+    for (const path of [cwd, install, alias, join(bin, 'codex'), join(root, 'run"dir')])
+      expect(profile).toContain(JSON.stringify(path) + '="read"')
+    expect(profile).not.toContain(JSON.stringify(tool))
+
+    vi.stubEnv('PATH', undefined)
+    expect(readProfile({ cwd }).join(' ')).not.toContain(bin)
+  } finally {
+    vi.unstubAllEnvs()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+const layouts = [
+  'clone',
+  'separate',
+  'linked',
+  'bare',
+  'relative',
+  'sha256',
+  'submodule',
+  ...(process.env.CHECK_CODEX_GIT === '1' ? ['reftable'] : []),
+]
+
+it.each(layouts)(
+  'discovers Git metadata, validates backlinks and checks HEAD for a real %s checkout',
+  async (kind) => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-git-')))
+    try {
+      const source = join(root, 'source')
+      const git = async (dir: string, ...args: string[]) =>
+        (await defaultExec('git', ['-C', dir, ...args])).trim()
+      await git(
+        root,
+        'init',
+        '-q',
+        ...(kind === 'sha256' ? ['--object-format=sha256'] : []),
+        ...(kind === 'reftable' ? ['--ref-format=reftable'] : []),
+        source,
+      )
+      writeFileSync(join(source, 'tracked'), 'before\n')
+      if (kind === 'separate') {
+        symlinkSync('tracked', join(source, 'alias'))
+        symlinkSync('../private', join(source, 'outside'))
+      }
+      await git(source, 'add', '.')
+      await git(
+        source,
+        '-c',
+        'user.name=Fixture',
+        '-c',
+        'user.email=fixture@example.test',
+        '-c',
+        'commit.gpgsign=false',
+        'commit',
+        '-q',
+        '--allow-empty',
+        '-m',
+        'initial',
+      )
+      const parent = join(root, 'parent')
+      const cwd = kind === 'submodule' ? join(parent, 'module') : join(root, 'checkout')
+      const checkoutOnly = readProfile({ cwd })
+      if (kind === 'clone') {
+        await git(root, 'clone', '-q', source, cwd)
+      } else if (kind === 'separate') {
+        await git(root, 'clone', '--separate-git-dir=' + parent, source, cwd)
+        await git(cwd, 'config', 'core.worktree', cwd)
+      } else if (kind === 'submodule') {
+        await git(root, 'init', '-q', parent)
+        await git(
+          parent,
+          '-c',
+          'protocol.file.allow=always',
+          'submodule',
+          'add',
+          '-q',
+          source,
+          'module',
+        )
+      } else {
+        if (kind === 'bare') await git(root, 'clone', '--bare', source, parent)
+        await git(
+          kind === 'bare' ? parent : source,
+          '-c',
+          'worktree.useRelativePaths=' + String(kind === 'relative'),
+          'worktree',
+          'add',
+          '--detach',
+          cwd,
+          'HEAD',
+        )
+      }
+      const dir = await git(cwd, 'rev-parse', '--absolute-git-dir')
+      const common = await git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir')
+      if (kind === 'linked' || kind === 'clone') await git(cwd, 'update-index', '--split-index')
+      writeFileSync(join(cwd, 'tracked'), 'after\n')
+      const run = join(root, 'run')
+      mkdirSync(run)
+      const profile = readProfile({ cwd, addDirs: [run] })
+      if (kind === 'linked' || kind === 'clone') {
+        const index = await git(cwd, 'rev-parse', '--shared-index-path')
+        expect(index).toContain('sharedindex.')
+        expect(profile.join(' ')).toContain(JSON.stringify(resolve(cwd, index)))
+      }
+      for (const input of ['/', root, dir, join(common, 'objects')]) {
+        expect(() => readProfile({ cwd, addDirs: [input] })).toThrow(
+          'overlaps private Git metadata',
+        )
+      }
+      if (kind === 'clone') expect(profile.join(' ')).not.toContain(JSON.stringify(cwd))
+      expect(profile.join(' ')).not.toContain(JSON.stringify(dir) + '="read"')
+      expect(profile.join(' ')).toContain(JSON.stringify(join(dir, 'HEAD')) + '="read"')
+      const sibling = join(common, 'worktrees', 'other', 'index')
+      if (dir !== common) {
+        await git(cwd, 'worktree', 'add', '--detach', join(root, 'other'), 'HEAD')
+        expect(readFileSync(sibling).length).toBeGreaterThan(0)
+        expect(profile.join(' ')).not.toContain(JSON.stringify(common))
+        for (const name of ['objects', 'refs'])
+          expect(profile.join(' ')).toContain(JSON.stringify(join(common, name)) + '="read"')
+      }
+      const args = probeArgs(profile, cwd, join(root, 'private'))
+      expect(args.join(' ')).toContain('git rev-parse HEAD')
+      if (process.env.CHECK_CODEX_GIT === '1') {
+        if (kind === 'relative')
+          expect(readFileSync(join(dir, 'gitdir'), 'utf8')).toMatch(/^\.\.\//u)
+        writeFileSync(join(root, 'private'), 'outside')
+        expect((await defaultExec('codex', args, { cwd })).trim()).toBe(
+          await git(source, 'rev-parse', 'HEAD'),
+        )
+        if (dir !== common) {
+          const read = [...profile, 'sandbox', '--', '/bin/cat', sibling]
+          await expect(defaultExec('codex', read, { cwd })).rejects.toThrow()
+        }
+        if (kind === 'clone') {
+          const shared = join(root, 'shared')
+          await git(root, 'clone', '--shared', source, shared)
+          await git(shared, 'cat-file', '-e', 'HEAD')
+          const borrowed = probeArgs(readProfile({ cwd: shared }), shared, join(root, 'private'))
+          await expect(defaultExec('codex', borrowed, { cwd: shared })).rejects.toThrow()
+        } else {
+          const missing = probeArgs(checkoutOnly, cwd, join(root, 'private'))
+          await expect(defaultExec('codex', missing, { cwd })).rejects.toThrow()
+        }
+      }
+      const token = 'synthetic-config-marker'
+      await git(cwd, 'config', 'http.https://example.test/.extraHeader', 'Authorization: ' + token)
+      await git(cwd, 'config', 'remote.fixture.url', 'https://user:' + token + '@example.test/repo')
+      const privateFiles = []
+      for (const root of new Set([dir, common])) {
+        mkdirSync(join(root, 'hooks'), { recursive: true })
+        for (const name of ['config.worktree', 'credentials', 'hooks/pre-commit']) {
+          const file = join(root, name)
+          writeFileSync(file, '# ' + token)
+          privateFiles.push(file)
+        }
+      }
+      privateFiles.push(join(common, 'config'))
+      const restricted = readProfile({ cwd, addDirs: [run] })
+      for (const file of privateFiles) {
+        expect(readFileSync(file, 'utf8')).toContain(token)
+        expect(restricted.join(' ')).not.toContain(JSON.stringify(file))
+      }
+      if (process.env.CHECK_CODEX_GIT === '1') {
+        const sandbox = (...args: string[]) =>
+          defaultExec('codex', [...restricted, 'sandbox', '--', ...args], { cwd })
+        await sandbox(
+          'sh',
+          '-c',
+          'for file do if test -r "$file"; then exit 1; fi; done',
+          'check',
+          ...privateFiles,
+        )
+        if (kind === 'separate') {
+          expect(await sandbox('cat', 'alias')).toBe('after\n')
+          await expect(sandbox('cat', 'outside')).rejects.toThrow()
+        }
+        if (kind !== 'sha256' && kind !== 'reftable') {
+          expect(await sandbox('git', 'log', '-1', '--format=%s')).toBe('initial\n')
+          expect(await sandbox('git', 'diff')).toContain('+after')
+          expect(await sandbox('git', 'show', 'HEAD:tracked')).toBe('before\n')
+          expect(await sandbox('git', 'status', '--short')).toBe(' M tracked\n')
+        }
+      }
+      if (kind === 'clone') {
+        symlinkSync('tracked', join(cwd, 'alias'))
+        expect(() => readProfile({ cwd })).toThrow('separate Git directory')
+        return
+      }
+      if (kind === 'submodule' || kind === 'separate')
+        await git(cwd, 'config', 'core.worktree', source)
+      else writeFileSync(join(dir, 'gitdir'), join(source, '.git'))
+      expect(() => readProfile({ cwd })).toThrow('does not point back')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  },
+)

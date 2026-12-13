@@ -55,8 +55,8 @@ The whole build has one deadline (60 seconds, [`limits.contextDeadlineSeconds`](
 review goes on and `report.md` says under "Pillars" that the context was not built and why. A
 review never fails because of context.
 
-Every harness is given the run directory: Claude and Grok add it with `--add-dir`,
-Codex through its read-only sandbox, which reads outside the tree without `--add-dir`, and agy with `--add-dir`.
+For steps that read context, the Codex permission profile explicitly grants read-only access
+to the run directory alongside the checkout. Claude, Grok and agy use `--add-dir`.
 
 ## Rule excerpts
 

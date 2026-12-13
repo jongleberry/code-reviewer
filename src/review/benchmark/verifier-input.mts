@@ -127,6 +127,7 @@ export function verifierRunInputs(
 ): string {
   const payload = JSON.stringify({
     ...caseRevision(item),
+    ...(run.harness === 'codex' && { isolatedGitHistory: true }),
     input,
     run,
     rules,

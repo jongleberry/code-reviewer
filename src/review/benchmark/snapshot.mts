@@ -7,6 +7,7 @@ import { cacheDirOf, ensureCache, fetchCommits } from './snapshot-cache.mts'
 import { onlyPathDiff } from './only-path.mts'
 import { writeContext, writeRelatedDocs, type Snapshot } from './snapshot-context.mts'
 import { prepareFixtureSnapshot } from './snapshot-fixture.mts'
+import { shareHistory } from './snapshot-objects.mts'
 import { buildTree } from './snapshot-tree.mts'
 
 export { defaultExec, ExecError, type Exec } from './exec.mts'
@@ -78,7 +79,10 @@ export async function prepareSnapshot(
   workRoot: string,
   exec: Exec = defaultExec,
   onlyPath?: readonly string[],
+  harness?: string,
 ): Promise<Snapshot> {
   if (isFixtureCase(item)) return prepareFixtureSnapshot(item, workRoot, exec, onlyPath)
-  return prepareRepoSnapshot(item, cacheRoot, workRoot, exec, onlyPath)
+  const snapshot = await prepareRepoSnapshot(item, cacheRoot, workRoot, exec, onlyPath)
+  if (harness === 'codex') await shareHistory(snapshot.dir, cacheDirOf(cacheRoot, item.repo), exec)
+  return snapshot
 }

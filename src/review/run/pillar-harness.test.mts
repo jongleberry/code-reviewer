@@ -72,7 +72,7 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
     const exec = vi.fn(async (command: string, args: string[]) => {
       expect(command).toBe(harness)
       if (command === 'codex') {
-        expect(after(args, '-s')).toBe('read-only')
+        expect(args).toContain('default_permissions="reviewer"')
         expect(args).toContain('web_search="disabled"')
         expect(args.at(-1)).toBe('Review')
         const strict = JSON.parse(readFileSync(after(args, '--output-schema'), 'utf8'))
@@ -153,6 +153,7 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
     const sandboxed = harness === 'codex' && ['history', 'evidence'].includes(step)
     expect(result.ran.shellPrefixesUnenforced).toBe(sandboxed ? true : undefined)
     expect(result.ran.toolsUnenforced).toBe(harness === 'codex' && !can.files ? true : undefined)
+    expect(result.ran.readsConfined).toBe(harness === 'codex' ? true : undefined)
     expect(result.ran.webOmitted).toBe(offline ? true : undefined)
     if (step === 'correctness')
       expect(parsePillarOutput(result, step).findings).toEqual([{ ...finding, pillar: step }])

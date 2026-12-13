@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { splitRepo, type RunTextCommand } from '../gh-cli/index.mts'
@@ -50,7 +50,7 @@ export type TreeArgs = {
  * checkout fails.
  */
 export async function checkoutHead(args: TreeArgs): Promise<Tree> {
-  const base = mkdtempSync(join(args.tmp, 'code-reviewer-run-'))
+  const base = realpathSync(mkdtempSync(join(args.tmp, 'code-reviewer-run-')))
   const path = join(base, 'tree')
   const { git, headSha } = args
   const cleanup = () => rmSync(base, { recursive: true, force: true })
@@ -80,9 +80,12 @@ export async function checkoutHead(args: TreeArgs): Promise<Tree> {
       '--quiet',
       '--filter=blob:none',
       '--no-checkout',
+      // Keep the checkout mount intact (including symlinks) without mounting Git config.
+      '--separate-git-dir=' + join(base, 'git'),
       args.remote(args.repo),
       path,
     ])
+    await git(['-C', path, 'config', 'core.worktree', path])
     await git(['-C', path, 'fetch', '--quiet', 'origin', headSha])
     await git(['-C', path, 'checkout', '--quiet', '--detach', headSha])
     return { path, kind: 'clone', remove: async () => cleanup() }

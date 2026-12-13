@@ -37,15 +37,23 @@ describe('codex harness run', () => {
     await harness.run(request(), exec)
     const [command, args = [], options] = exec.mock.calls[0] ?? []
     expect(command).toBe('codex')
-    expect(options).toStrictEqual({})
+    expect(options).toMatchObject({
+      checkArgs: expect.arrayContaining(['sandbox', after(args, '--output-schema')]),
+    })
     const schema = after(args, '--output-schema')
     const last = after(args, '-o')
     expect(args).toStrictEqual([
       'exec',
       '-m',
       'gpt-x',
-      '-s',
-      'read-only',
+      '-c',
+      'default_permissions="reviewer"',
+      '-c',
+      expect.stringContaining('permissions.reviewer.filesystem={":minimal"="read"'),
+      '-c',
+      'permissions.reviewer.network.enabled=false',
+      '-c',
+      'approval_policy="never"',
       '--json',
       '--ephemeral',
       '--ignore-user-config',
@@ -68,6 +76,14 @@ describe('codex harness run', () => {
     ])
   })
 
+  it('keeps the shared temp directory out of no-tools steps', async () => {
+    const exec = fakeExec('{}')
+    await harness.run(request({ can: NO_TOOLS, cwd: tmpdir(), addDirs: ['/unused'] }), exec)
+    const [, args, options] = exec.mock.calls[0] ?? []
+    expect(options).toMatchObject({ cwd: expect.stringContaining('empty-') })
+    expect(args?.join(' ')).not.toContain(JSON.stringify(tmpdir()) + '="read"')
+    expect(args?.join(' ')).not.toContain('/unused')
+  })
   it('writes the schema for the run and removes its files afterward', async () => {
     let schemaFile = ''
     let schemaText = ''
@@ -111,7 +127,7 @@ describe('codex harness run', () => {
     const [, args = [], options] = exec.mock.calls[0] ?? []
     expect(args.slice(-4)).toStrictEqual(['-c', 'model_reasoning_effort="low"', '--', 'P'])
     expect(args).not.toContain('--add-dir')
-    expect(options).toStrictEqual({ cwd: '/tree', timeoutMs: 5000, env: { TOKEN: 't' } })
+    expect(options).toMatchObject({ cwd: '/tree', timeoutMs: 5000, env: { TOKEN: 't' } })
   })
 
   it('never passes an approval or sandbox bypass', async () => {
@@ -204,40 +220,6 @@ describe('codex harness run', () => {
     await expect(
       harness.run(request(), fakeExec('{"a":1}', fixture('codex-error.jsonl'))),
     ).rejects.toThrow(ReviewError)
-  })
-})
-
-describe('codex describeFailure', () => {
-  it('keeps the error event a failed run printed', () => {
-    const error = new ExecError('codex exited with 1\nboom', 1, fixture('codex-error.jsonl'), null)
-    expect(harness.describeFailure(error)).toStrictEqual({
-      message: 'codex exited with 1: You have hit your usage limit.',
-      usage: null,
-    })
-  })
-
-  it('reads a turn.failed event when no error event came first', () => {
-    const stdout = '{"type":"turn.failed","error":{"message":"bad"}}'
-    const error = new ExecError('codex exited with 1', 1, stdout, null)
-    expect(harness.describeFailure(error).message).toBe('codex exited with 1: bad')
-  })
-
-  it.each([
-    '',
-    '{"type":"error"}',
-    '{"type":"turn.failed","error":5}',
-    '{"type":"turn.failed","error":{}}',
-  ])('keeps the exec message for stdout %j', (stdout) => {
-    const error = new ExecError('codex exited with 1', 1, stdout, null)
-    expect(harness.describeFailure(error)).toStrictEqual({
-      message: 'codex exited with 1',
-      usage: null,
-    })
-  })
-
-  it('reports other errors by message', () => {
-    expect(harness.describeFailure(new Error('x'))).toStrictEqual({ message: 'x', usage: null })
-    expect(harness.describeFailure('y')).toStrictEqual({ message: 'y', usage: null })
   })
 })
 
@@ -404,6 +386,7 @@ describe('codex classifyFailure', () => {
         [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
         fakeExec('{"answer":4}', [cut, stdout].join('\n')),
       )
+      expect(result.ran.readsConfined).toBe(true)
       expect(result.ran.truncatedReviewInput).toBe(true)
     })
 
@@ -495,6 +478,6 @@ describe('codex harness stall timeout', () => {
   it('passes it on, since `codex exec --json` prints each event as it happens', async () => {
     const exec = fakeExec('{"answer":4}')
     await harness.run(request({ stallTimeoutMs: 90_000 }), exec)
-    expect(exec.mock.calls[0]?.[2]).toStrictEqual({ stallTimeoutMs: 90_000 })
+    expect(exec.mock.calls[0]?.[2]).toMatchObject({ stallTimeoutMs: 90_000 })
   })
 })

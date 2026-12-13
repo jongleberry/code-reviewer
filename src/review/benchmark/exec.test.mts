@@ -1,3 +1,5 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -5,6 +7,22 @@ import { harnessFailureKind } from '../../harness/failure-kind.mts'
 import { ExecError, StallError, defaultExec } from './exec.mts'
 
 describe('defaultExec', () => {
+  it('runs the probe before the command and refuses a failed probe', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'exec-probe-'))
+    try {
+      const marker = join(dir, 'ran')
+      const args = ['-e', "require('node:fs').writeFileSync(process.argv[1], 'ran')", marker]
+      await expect(
+        defaultExec('node', args, { checkArgs: ['-e', 'process.exitCode=1'], timeoutMs: 5000 }),
+      ).rejects.toThrow(ExecError)
+      expect(existsSync(marker)).toBe(false)
+      expect(await defaultExec('node', args, { checkArgs: ['-p', '41'] })).toBe('')
+      expect(existsSync(marker)).toBe(true)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('resolves stdout and honors the working directory', async () => {
     const stdout = await defaultExec('node', ['-e', 'process.stdout.write(process.cwd())'], {
       cwd: tmpdir(),

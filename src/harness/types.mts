@@ -84,6 +84,7 @@ export type HarnessRun = {
 }
 
 export type HarnessResult = {
+  readsConfined?: boolean
   killedAfterResult?: true
   truncatedReviewInput?: true
   /** The JSON the step returned; undefined when it returned none. */
