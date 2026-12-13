@@ -124,12 +124,6 @@ it.each([
   ],
   ['npm workspace', site, { 'package-lock.json': own }, '1.6.0'],
   [
-    'direct npm peer',
-    npm + install,
-    { 'package-lock.json': own.replace('dependencies', 'peerDependencies') },
-    '1.6.0',
-  ],
-  [
     'direct and nested npm installs',
     npm +
       install +
@@ -248,4 +242,43 @@ it('shares the parsed head lock across independent dependency repositories', asy
     ['grape@2.0.0', 'v2.0.0'],
   ])
   expect(files.filter((file) => file === 'pnpm-lock.yaml')).toHaveLength(1)
+})
+
+it.each([
+  ['plain', 'dependencies', undefined, true],
+  ['dev', 'devDependencies', 'pear', true],
+  ['legacy peer', 'peerDependencies', undefined, false],
+  ['optional', 'optionalDependencies', undefined, false],
+  ['aliased', 'dependencies', 'plum', false],
+  ['aliased peer', 'peerDependencies', 'plum', false],
+  ['transitive', 'dependencies', undefined, false],
+] as const)(
+  'checks the npm importer and install identity for %s',
+  async (kind, section, name, eligible) => {
+    const lock = JSON.stringify({
+      packages: {
+        'apps/site': { [section]: { [kind === 'transitive' ? 'basket' : 'pear']: '^1.0.0' } },
+        'apps/site/node_modules/pear': { name, version: '1.6.0' },
+      },
+    })
+    for (const diff of [site, npm + install]) {
+      const hit = await selection(diff, { 'package-lock.json': lock })
+      if (eligible) expect(hit?.pin?.tags).toEqual(['pear@1.6.0', 'v1.6.0'])
+      else {
+        expect(hit?.pin).toBeUndefined()
+        expect(hit?.notes).toEqual(['pear: version not pinned (no-direct-version)'])
+      }
+    }
+  },
+)
+
+it.each([
+  ['peer', direct.replace('dependencies:', 'peerDependencies:')],
+  ['optional', direct.replace('dependencies:', 'optionalDependencies:')],
+  ['alias', direct.replace('version:', 'name: plum\n        version:')],
+  ['multiple versions', direct + '    devDependencies:\n      pear: 1.6.0'],
+])('declines a pnpm %s entry', async (_, lock) => {
+  const hit = await selection(range, { 'pnpm-lock.yaml': lock })
+  expect(hit?.pin).toBeUndefined()
+  expect(hit?.notes).toEqual(['pear: version not pinned (no-direct-version)'])
 })

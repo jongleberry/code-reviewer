@@ -80,7 +80,7 @@ export async function commitMessagesIn(
   return out.split('\0').filter((message) => message.trim() !== '')
 }
 
-/** Only a confirmed missing file permits falling back to a manifest range. */
+/** Only a confirmed missing file reads as absent. Other failures propagate to the caller. */
 export async function headFile(
   git: RunTextCommand,
   run: RunTextCommand,

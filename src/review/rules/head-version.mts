@@ -2,30 +2,32 @@ import { posix } from 'node:path'
 import { parseYamlConfig } from './yaml-config.mts'
 
 export type Change = { projects: Set<string>; locks: Set<string>; manifest: boolean }
-type Entry = { version?: string }
-type Importer = Record<string, Record<string, Entry | string>>
+type Entry = { name?: string; version?: string }
+type Importer = Partial<Record<'dependencies' | 'devDependencies', Record<string, Entry | string>>>
 type Lock = { importers?: Record<string, Importer>; packages?: Record<string, Importer & Entry> }
-const sections = ['dependencies', 'devDependencies', 'optionalDependencies']
+const sections = ['dependencies', 'devDependencies'] as const
 
-function direct(lock: Lock, file: string, project: string, name: string, manifest: boolean) {
+function versionOf(entry: Entry | string, name: string) {
+  if (typeof entry === 'string') return entry
+  if (entry.name !== undefined && entry.name !== name) return undefined
+  return entry.version
+}
+
+function direct(lock: Lock, file: string, project: string, name: string) {
   const workspace = posix.relative(posix.dirname(file), project)
   if (file.endsWith('package-lock.json')) {
     const packages = lock.packages
-    // For a lock-only bump the install path alone does not prove this is a project.
-    if (
-      !manifest &&
-      ![...sections, 'peerDependencies'].some(
-        (key) => packages?.[workspace]?.[key]?.[name] !== undefined,
-      )
-    )
+    const importer = packages?.[workspace]
+    if (!sections.some((section) => typeof importer?.[section]?.[name] === 'string'))
       return undefined
-    return packages?.[posix.join(workspace, 'node_modules', name)]?.version
+    const installed = packages?.[posix.join(workspace, 'node_modules', name)]
+    return installed && versionOf(installed, name)
   }
   const importer = lock.importers?.[workspace || '.']
   const versions = new Set<string | undefined>()
   for (const section of sections) {
     const entry = importer?.[section]?.[name]
-    if (entry !== undefined) versions.add(typeof entry === 'string' ? entry : entry.version)
+    if (entry !== undefined) versions.add(versionOf(entry, name))
   }
   return versions.size === 1 ? [...versions][0] : undefined
 }
@@ -72,7 +74,7 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
       if (files.size !== 1) return skip('ambiguous-lockfile')
       const lock = cache.get(file)
       if (!lock) return skip('missing-lockfile')
-      const value = direct(lock, file, project, name, change.manifest)
+      const value = direct(lock, file, project, name)
       const version =
         typeof value === 'string' &&
         /^(\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?)(?:\([^\s]+\))*$/u.exec(value)?.[1]

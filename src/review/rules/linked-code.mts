@@ -127,7 +127,6 @@ export async function stageClone(
   clone: Clone,
   warnings: string[],
   pin?: { name: string; tags: string[] },
-  tree: 'tree' | 'consumer-tree' = 'tree',
 ): Promise<Snapshot> {
   const { dir } = clone
   const tags = pin?.tags ?? []
@@ -157,8 +156,9 @@ export async function stageClone(
     object = undefined
     tag = undefined
   }
-  if (pin && !tag) warnings.push(pin.name + ': version not pinned (no-tag)')
-  const code = 'linked/' + name + '/' + tree
+  if (pin && !tag)
+    warnings.push(`${pin.name}: version not pinned (${stale ? 'lookup-failed' : 'no-tag'})`)
+  const code = 'linked/' + name + '/tree'
   const dest = resolve(out, 'rules', code)
   let sha: string
   try {
@@ -183,10 +183,8 @@ export async function stageClone(
   }
   if (stale)
     warnings.push(`${name}: fetch failed. Using local ${ref} at ${sha}, which may be stale.`)
-  const source = {
-    reader: gitReader(dir, sha, git),
-    refLabel: `${tag ? 'tag ' + tag : 'default branch ' + ref} at ${sha}`,
-  }
+  const label = tag ? 'tag ' + tag : 'default branch ' + ref
+  const source = { reader: gitReader(dir, sha, git), refLabel: `${label} at ${sha}` }
   try {
     await exportCode(dir, sha, dest)
     return { ...source, codeHint: JSON.stringify(code + '/') }
