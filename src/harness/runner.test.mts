@@ -100,6 +100,15 @@ describe('runStep', () => {
     expect(seen).toEqual([])
   })
 
+  it('keeps the auth class without exposing a no-tools error or inventing an exit code', async () => {
+    const candidate = { harness: 'codex', model: 'm', readsOutsideCheckout: true as const }
+    await expect(
+      runStep({ ...REQUEST, can: NO_TOOLS }, [candidate], async () => {
+        throw new Error('unauthorized: private detail')
+      }),
+    ).rejects.toMatchObject({ message: 'codex failed (auth)' })
+  })
+
   it('runs the first candidate and records it with no wait', async () => {
     const { exec, seen } = fakeExec({})
     const { runtime, sleeps } = fakeRuntime(600)

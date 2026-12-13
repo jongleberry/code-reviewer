@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ExecError, type Exec } from '../benchmark/exec.mts'
 import { ranRows, renderRan } from './report-models.mts'
+import { CEILING_REACHED, createStepWatch } from '../step-watch.mts'
 import { resolveModelPlan } from '../models.mts'
 import { DEFAULT_RULE_PLUGINS, type PluginInstall } from '../plugins.mts'
 import {
@@ -188,6 +189,16 @@ describe('selectSkills', () => {
     const choice = await selectSkills({ ...base, models: { plan }, exec })
     expect(choice.selected).toEqual(['ratchet-workflows:documentation'])
     expect(choice.error).toBeUndefined()
+  })
+
+  it('keeps the first model when the cost ceiling prevents the retry from starting', async () => {
+    const plan = resolveModelPlan({ steps: { select: [{ harness: 'claude', model: 'haiku' }] } })
+    const watch = createStepWatch({ now: () => 0, ceilingUsd: 0.01 })
+    const exec = vi.fn(async () => answer('invalid'))
+    const choice = await selectSkills({ ...base, models: { plan, watch }, exec })
+    expect(exec).toHaveBeenCalledOnce()
+    expect(choice.error).toContain(CEILING_REACHED)
+    expect(choice.ran).toEqual({ harness: 'claude', model: 'haiku', waitedMs: 0 })
   })
 
   it('shows the first selection pass and its skipped candidates when Claude wins the retry', async () => {
