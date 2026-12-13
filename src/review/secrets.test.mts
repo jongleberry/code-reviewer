@@ -47,6 +47,8 @@ it.each([
   ['backticks', `\`${changed}\``, `\`${changed}\``],
   ['line number', changed + ':12', changed + ':12'],
   ['line anchor', changed + '#L12', changed + '#L12'],
+  ['rendered range', `\`${changed}:12-18\``, `\`${changed}:12-18\``],
+  ['anchor range', `\`${changed}#L12-L18\``, `\`${changed}#L12-L18\``],
   ['sentence', changed + '.', changed + '.'],
   ['Unicode', 'café/' + changed, 'café/' + changed],
   ['quoted spaces', `\`my files/${changed}:12\``, `\`my files/${changed}:12\``],
