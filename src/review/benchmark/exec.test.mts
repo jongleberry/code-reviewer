@@ -18,6 +18,20 @@ describe('defaultExec', () => {
     expect(await defaultExec('node', ['-e', read], { timeoutMs: 20_000 })).toBe('closed')
   })
 
+  it('sends the full prompt and closes stdin', async () => {
+    const stdin = 'é'.repeat(100_000)
+    expect(await defaultExec('node', ['-e', 'process.stdin.pipe(process.stdout)'], { stdin })).toBe(
+      stdin,
+    )
+  })
+
+  it('rejects an incomplete write even when the child exits successfully', async () => {
+    const stdin = 'x'.repeat(4 * 1024 * 1024)
+    await expect(defaultExec('node', ['-e', 'process.exit(0)'], { stdin })).rejects.toThrow(
+      'failed to read stdin',
+    )
+  })
+
   it('adds env to the child only', async () => {
     const read = ['-e', 'process.stdout.write(process.env.EVIDENCE_TEST_VAR ?? "unset")']
     expect(await defaultExec('node', read, { env: { EVIDENCE_TEST_VAR: 'set' } })).toBe('set')

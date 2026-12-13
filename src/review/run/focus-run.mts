@@ -84,6 +84,7 @@ async function runFocusCall(input: FocusInput, points: readonly FocusPoint[]): P
     cwd: input.tree,
     timeoutMs: RUN_TIMEOUT_MS,
     effort: EFFORT[input.mode],
+    contextFile: input.contextFile,
     addDirs: [input.run.out],
     transcript: true,
     analysis: input.analysis,

@@ -126,7 +126,7 @@ function directParent(path: string, root: string): boolean {
   return realpathSync(dirname(path)) === join(realpathSync(root), relative(root, dirname(path)))
 }
 
-const STARTUP_WARNING = /^(?:Failed to create stream fd: Operation not permitted\r?\n)+/u
+export const STARTUP_WARNING = /^(?:Failed to create stream fd: Operation not permitted\r?\n)+/u
 const linesOf = (text: string): string[] => text.replace(/\n$/u, '').split('\n')
 
 /** Read only regular files up to MAX_BYTES with no symlinks below the root. */
@@ -173,7 +173,7 @@ export function readPaths(
 const REVIEW_INPUT =
   /(?:^|[\s/'"])(?:review-context\.md\b|rule-skills\b|stack\/\d+\/|merges\/|incoming\/|range-diff\.txt\b|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
 // Events omit max_output_tokens. Use the measured default even when we request more.
-const MODEL_OUTPUT_BYTES = 40_000
+export const MODEL_OUTPUT_BYTES = 40_000
 export const CUT_MARKER = /…\d+ tokens truncated…/u
 
 /** An uncertain read can warrant a warning even when it cannot count toward coverage. */

@@ -103,6 +103,7 @@ function request(input: CoverageInput, files: readonly ReviewedFile[]): StepRequ
     cwd: input.tree,
     timeoutMs: RUN_TIMEOUT_MS,
     effort: EFFORT[input.mode],
+    contextFile: input.contextFile,
     addDirs: [input.run.out],
     transcript: true,
     ...(input.settingsObject === undefined ? {} : { settings: input.settingsObject }),

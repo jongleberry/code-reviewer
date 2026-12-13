@@ -81,6 +81,7 @@ export async function runReviewVerifier(
       cwd: options.tree,
       timeoutMs: RUN_TIMEOUT_MS,
       effort: EFFORT[options.mode],
+      contextFile: input.contextFile,
       addDirs: [input.run.out, input.references],
       transcript: true,
       analysis: input.analysis,

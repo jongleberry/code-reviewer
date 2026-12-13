@@ -118,6 +118,7 @@ async function runOne(
     cwd: input.tree,
     timeoutMs: RUN_TIMEOUT_MS,
     effort: EFFORT[input.mode],
+    contextFile: input.contextFile,
     addDirs: [input.run.out],
     transcript: true,
     // A configured pillar runs with the same read-only tools as a built-in one, no shell.

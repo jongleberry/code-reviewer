@@ -72,6 +72,12 @@ by a glob or list in the run directory exceed 40,000 bytes in total. Codex can i
 request for larger outputs. Its events omit the limit each call used, so the warning uses
 the measured default.
 
+For Codex pillars and the verifier, the harness sends `review-context.md` in the user
+prompt through stdin when the file exceeds 40,000 bytes and fits the requested
+100,000-byte limit. The model then has the whole file before any command runs.
+A verified repeat read of that same content skips the size warning. Other inputs
+and larger context files still use the default cutoff.
+
 Each Codex pillar in `pillars/<step>.json` and `report.json` records two arrays in the same
 order as `commands`. `commandOutputBytes` counts UTF-8 bytes and `commandOutputCutMarker`
 records whether the logged output contains an elision such as `…5392 tokens truncated…`.

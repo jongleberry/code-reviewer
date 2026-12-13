@@ -1,6 +1,7 @@
 import { ExecError } from '../review/benchmark/exec.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
+import { suppliedInPrompt, type CommandLocation } from './codex-context.mts'
 import { CUT_MARKER, readPaths, reviewInputCut } from './codex-reads.mts'
 import { isObject, jsonEvents } from './json.mts'
 
@@ -81,7 +82,7 @@ function unwrapped(command: string): string {
  */
 export function codexTools(
   stdout: string,
-  where: { cwd: string; addDirs: readonly string[] },
+  where: CommandLocation,
 ): {
   reads: string[]
   searches: string[]
@@ -109,6 +110,8 @@ export function codexTools(
     if (!search || PRINTS_FILE.test(inner)) {
       const read = exitCode === 0 ? readPaths(inner, output, where) : undefined
       for (const path of read?.paths ?? []) reads.add(path)
+      if (!marker && read && !read.truncated && suppliedInPrompt(where, read.paths, output))
+        continue
       if (reviewInputCut(inner, marker, bytes, read?.truncated, where)) {
         truncatedReviewInput = true
       }

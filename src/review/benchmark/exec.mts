@@ -10,6 +10,7 @@ export type Exec = (
   /** `env` is added to this process's environment for the child only. */
   options?: {
     cwd?: string
+    stdin?: string
     timeoutMs?: number
     /** Kills the child, as `timeoutMs` does, when it writes nothing to stdout or stderr for this long. */
     stallTimeoutMs?: number
@@ -56,15 +57,21 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,
     })
-    // No caller feeds a child input, and one that reads it (`codex exec`) waits while the pipe is open.
-    running.child.stdin?.end()
+    let inputError: Error | undefined
+    running.child.stdin
+      ?.on('error', (error) => {
+        inputError = error
+      })
+      .end(options.stdin)
     if (options.stallTimeoutMs !== undefined || options.isFinal !== undefined) {
       watcher = watchStall(running.child, options.stallTimeoutMs, options.isFinal)
     }
     const { stdout } = await running
+    if (inputError) throw new ExecError(`${command} failed to read stdin`, null, stdout, inputError)
     if (watcher?.state === 'terminating') options.onKillAfterResult?.()
     return stdout
   } catch (error) {
+    if (error instanceof ExecError) throw error
     // execFile errors carry the captured output as strings (empty when the binary never ran).
     const failure = error as {
       code?: unknown

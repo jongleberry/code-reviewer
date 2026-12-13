@@ -162,6 +162,27 @@ describe('codex reads from command output', () => {
     expect(reads('cat src/b.ts', text('a', 8))).toStrictEqual([])
   })
 
+  it('still warns for different content or a second input when context was supplied', () => {
+    const path = join(root, 'run', 'review-context.md')
+    const patch = join(root, 'run', 'diff.patch')
+    const text = 'x'.repeat(43_856)
+    const location = { ...where, context: { path, text } }
+    writeFileSync(path, text)
+    writeFileSync(patch, text)
+    expect(codexTools(event(`cat ${patch}`, text), location).truncatedReviewInput).toBe(true)
+    expect(
+      codexTools(event(`cat ${path} ${patch}`, text + '\n' + text), location).truncatedReviewInput,
+    ).toBe(true)
+    expect(
+      codexTools(event(`cat ${path}`, text.slice(0, 500)), location).truncatedReviewInput,
+    ).toBe(true)
+    writeFileSync(path, text + 'changed')
+    expect(codexTools(event(`cat ${path}`, text), location).truncatedReviewInput).toBe(true)
+    expect(codexTools(event(`cat ${path}`, text + 'changed'), location).truncatedReviewInput).toBe(
+      true,
+    )
+  })
+
   it('checks the file after shell startup diagnostics and still logs all bytes', () => {
     const warning = 'Failed to create stream fd: Operation not permitted\n'
     const output = warning.repeat(2) + text('context', 3)

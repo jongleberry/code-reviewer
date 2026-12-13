@@ -1,4 +1,6 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ExecError } from '../review/benchmark/exec.mts'
@@ -275,6 +277,43 @@ describe('codex classifyFailure', () => {
       command('/bin/bash -lc "git show main:src/a.ts"', 128, 'fatal: not a git repository'),
       fixture('codex-ok.jsonl'),
     ].join('\n')
+
+    it.each([
+      [40_000, false, false],
+      [43_856, true, false],
+      [51_200, true, false],
+      [100_000, true, false],
+      [100_001, false, true],
+    ] as const)(
+      'delivers a %i-byte context and checks a repeat cat',
+      async (size, inline, warn) => {
+        const dir = mkdtempSync(join(tmpdir(), 'context-'))
+        try {
+          const contextFile = join(dir, 'review-context.md')
+          const text = 'é'.repeat(Math.floor(size / 2)) + 'x'.repeat(size % 2)
+          writeFileSync(contextFile, text)
+          const exec = fakeExec('{"answer":4}', command(`cat ${contextFile}`, 0, text))
+          const result = await harness.run(
+            request({ transcript: true, addDirs: [dir], contextFile }),
+            exec,
+          )
+          const [, args = [], options] = exec.mock.calls[0] ?? []
+          if (inline) {
+            expect(args.at(-1)).toBe('-')
+            expect(options).toMatchObject({
+              stdin: expect.stringContaining(JSON.stringify({ path: contextFile, text })),
+            })
+          } else {
+            expect(args.at(-1)).toBe('P')
+            expect(options).not.toHaveProperty('stdin')
+          }
+          expect(result.commandOutputBytes).toEqual([size])
+          expect(result.truncatedReviewInput === true).toBe(warn)
+        } finally {
+          rmSync(dir, { recursive: true, force: true })
+        }
+      },
+    )
 
     it('accepts a full 40,000-byte command even with many lines', () => {
       const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(20_000))
