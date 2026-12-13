@@ -44,6 +44,9 @@ it('grants activated mise installations and explicit run inputs', () => {
 
 it.each([
   ['ast-grep', 'cargo'],
+  ['ast-grep', 'macOS'],
+  ['ast-grep', 'checkout'],
+  ['ast-grep', 'linked'],
   ['sg', 'cargo'],
   ['ast-grep', 'pnpm'],
   ['ast-grep', 'missing'],
@@ -56,13 +59,24 @@ it.each([
     const file = join(bin, name)
     const install = join(root, 'global/v11', 'a'.repeat(64))
     const pkg = join(install, 'node_modules/@ast-grep/cli')
+    const libc = join(root, 'store/v11/links/lib/node_modules/detect-libc')
+    const nativeName = 'cli-' + process.platform + '-' + process.arch
+    const native = join(root, 'store/v11/links/native/node_modules/@ast-grep', nativeName)
     mkdirSync(bin)
     mkdirSync(cwd)
     await defaultExec('git', ['-C', cwd, 'init', '-q'])
     if (layout === 'pnpm') {
       mkdirSync(pkg, { recursive: true })
+      for (const dir of [libc, native]) mkdirSync(dir, { recursive: true })
+      symlinkSync(libc, join(pkg, '../../detect-libc'))
+      symlinkSync(native, join(pkg, '..', nativeName))
       writeFileSync(join(pkg, name), '')
       writeFileSync(file, '# cmd-shim-target=' + join(pkg, name), { mode: 0o755 })
+    } else if (layout === 'checkout' || layout === 'linked') {
+      writeFileSync(join(cwd, name), Buffer.from('7f454c46', 'hex'), { mode: 0o755 })
+      if (layout === 'linked') symlinkSync(join(cwd, name), file)
+    } else if (layout === 'macOS') {
+      writeFileSync(file, Buffer.from('cffaedfe', 'hex'), { mode: 0o755 })
     } else if (layout !== 'missing') {
       writeFileSync(file, layout === 'cargo' ? Buffer.from('7f454c46', 'hex') : 'unknown', {
         mode: 0o755,
@@ -70,11 +84,15 @@ it.each([
     }
     const dependency = join(bin, 'ast-grep')
     if (name === 'sg') writeFileSync(dependency, Buffer.from('7f454c46', 'hex'), { mode: 0o755 })
-    const view = { cwd, env: { PATH: bin }, can: { ...READ_ONLY, shell: [name + ' scan'] } }
+    const view = {
+      cwd,
+      env: { PATH: layout === 'checkout' ? '.' : bin },
+      can: { ...READ_ONLY, shell: [name + ' scan'] },
+    }
     const warn = vi.spyOn(process, 'emitWarning').mockImplementation(() => {})
     const exec = vi.fn(async () => 'ast-grep 1')
     const { profile } = await reviewProfile(view, exec)
-    if (layout === 'missing' || layout === 'unknown') {
+    if (['missing', 'unknown', 'checkout', 'linked'].includes(layout)) {
       expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(name))
       expect(exec).not.toHaveBeenCalled()
       expect(profile).toEqual(readProfile(view))
@@ -89,7 +107,8 @@ it.each([
       )
       expect(profile.join(' ')).toContain(`"${file}"="read"`)
       expect(profile.join(' ')).not.toContain(`"${bin}"=`)
-      expect(profile.join(' ').includes(`"${pkg}"="read"`)).toBe(layout === 'pnpm')
+      for (const path of [pkg, libc, native])
+        expect(profile.join(' ').includes(`"${path}"="read"`)).toBe(layout === 'pnpm')
     }
   } finally {
     vi.restoreAllMocks()
