@@ -5,7 +5,6 @@ import type { PlanValues } from './plan-settings.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import type { SinceDiff } from './since-diff.mts'
 import type { OwnChange } from './own-change.mts'
-import { prepareSql } from './sql-prepare.mts'
 import { reviewableLines, sourceLines } from './triggers.mts'
 import { writeDiff, type Write } from './write-diff.mts'
 
@@ -36,7 +35,6 @@ export async function prepareOwnChange(
     tree: string | undefined
     out: string
     values: PlanValues
-    rules: string | undefined
     /** `reviewedBaseSha` is the base tip the posted review used, from this machine's record of it; undefined when none is known. */
     shas: {
       reviewedSha: string
@@ -55,12 +53,12 @@ export async function prepareOwnChange(
       : await io.ownChange(tree, { ...rest, reviewedBaseSha })
   const renames = 'change' in result ? result.change.files.filter((file) => file.renamed) : []
   if (renames.length > 0) {
-    // One rename-free reading for every reader: the thresholds, the line filter and the SQL scan.
+    // The thresholds and line filter must agree on renames.
     const names = renames.map((file) => file.path)
     return { since: { ...since, rewritten: true, renames: names }, written: [], problems: [] }
   }
   return 'change' in result
-    ? measured(io, write, { ...args, tree, change: result.change })
+    ? measured(write, { ...args, change: result.change })
     : {
         since: { ...since, rewritten: true as const, unavailable: result.problem },
         written: [],
@@ -68,26 +66,16 @@ export async function prepareOwnChange(
       }
 }
 
-async function measured(
-  io: PrepareIo,
+function measured(
   write: Write,
   args: {
     since: SinceDiff
-    tree: string
     out: string
     values: PlanValues
-    rules: string | undefined
     change: OwnChange
   },
-): Promise<{ since: SinceDiff; written: string[]; problems: string[] }> {
-  const { since, tree, out, values, change } = args
-  const sql = await prepareSql(io, {
-    values,
-    rules: args.rules,
-    tree,
-    patch: change.patch,
-    base: change.tree,
-  })
+): { since: SinceDiff; written: string[]; problems: string[] } {
+  const { since, out, values, change } = args
   write(join(out, OWN_CHANGE_LINES_FILE), change.zeroContext)
   return {
     since: {
@@ -96,7 +84,6 @@ async function measured(
       paths: change.files.map((file) => file.path),
       lines: reviewableLines(change.files, values.generatedPaths),
       sourceLines: sourceLines(change.files, values.generatedPaths),
-      ...sql,
     },
     written: [...writeDiff(out, 'since', change.patch, write), OWN_CHANGE_LINES_FILE],
     problems: [],

@@ -1,4 +1,4 @@
-# SQL by construction. The reviewer intersects each match's lines with the changed lines of a diff.
+# Select judges whether these matches are relevant to the change.
 # A tagged template: sql`...`, db.sql`...`, Prisma.sql`...`.
 id: sql-tagged-template
 language: Tsx

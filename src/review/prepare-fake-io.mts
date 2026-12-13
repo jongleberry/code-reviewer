@@ -133,9 +133,6 @@ export function fakeIo({
       complete: true,
     })),
     commitMessages: vi.fn<PrepareIo['commitMessages']>().mockResolvedValue([]),
-    astGrep: vi.fn<PrepareIo['astGrep']>().mockResolvedValue('[]'),
     docGrep: vi.fn<PrepareIo['docGrep']>().mockResolvedValue(''),
-    mergeBase: vi.fn<PrepareIo['mergeBase']>().mockResolvedValue(BASE),
-    fileAt: vi.fn<PrepareIo['fileAt']>().mockResolvedValue(undefined),
   } satisfies PrepareIo
 }

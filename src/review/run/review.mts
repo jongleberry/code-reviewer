@@ -22,7 +22,6 @@ import { buildReviewContext, reportFields } from './review-context.mts'
 import { buildReviewInput } from './review-input.mts'
 import { reviewSummary } from './review-summary.mts'
 import { webReferences, withReferenceDomains } from './references-prompt.mts'
-import { loadPluginTargets } from './plugin-targets.mts'
 import { chooseSkills } from './review-select.mts'
 import { readRunText, type RunText } from './run-text.mts'
 import { runDir } from './run-dir.mts'
@@ -45,33 +44,21 @@ async function review(
   runText: RunText,
 ): Promise<ReviewResult> {
   const { out, tree } = options
-  const prepared = await steps.prepare()
-  const { plan, headSha } = prepared
-  const [title, { mode }] = [titleOf(out), plan]
-  const base = { repo: options.repo, pr: options.pr, title, headSha, effort: plan.effort }
-  if (mode === 'skip') return skipReview(steps, plan, { ...base, mode }, out, closed, options.focus)
-  if (mode === 'approve') return approveReview(steps, plan, { ...base, mode }, out, options.focus)
+  const initial = await steps.prepare()
+  const { headSha, plan: initialPlan } = initial
+  const title = titleOf(out)
+  const base = { repo: options.repo, pr: options.pr, title, headSha, effort: initialPlan.effort }
+  if (initialPlan.mode === 'skip')
+    return skipReview(steps, initialPlan, { ...base, mode: 'skip' }, out, closed, options.focus)
+  if (initialPlan.mode === 'approve')
+    return approveReview(steps, initialPlan, { ...base, mode: 'approve' }, out, options.focus)
   const { settings, skills, installs } = await loadRulePlugins(steps)
   const web = webReferences(steps.references, steps.webReferences)
   const models = withReferenceDomains(steps.models ?? DEFAULT_STEP_MODELS, web)
-  // With every check switched off there is nothing to offer, so the declarations are not read.
-  const declared =
-    mode === 'full' && steps.targets?.disabled !== 'all'
-      ? loadPluginTargets(installs, steps.rulePlugins)
-      : undefined
-  const picked = {
-    out,
-    tree,
-    title,
-    plan,
-    skills,
-    settings,
-    models,
-    ...(declared === undefined
-      ? {}
-      : { pluginTargets: declared.targets, ignoredTargets: declared.ignored }),
-  }
-  const skillChoice = await chooseSkills(steps, picked)
+  const picked = { out, tree, title, skills, settings, models, installs }
+  const { prepared, skillChoice, declared } = await chooseSkills(steps, picked, initial)
+  const { plan } = prepared
+  const mode = plan.mode === 'full' ? 'full' : initialPlan.mode
   const learningsRead = startLearnings(steps, { ...picked, ...base, baseSha: prepared.baseSha })
   const context = await buildReviewContext({ steps, options, prepared, installs, skillChoice })
   const run = runDir(out, prepared, steps.rulePlugins)
@@ -148,6 +135,7 @@ async function review(
   writeFileSync(join(out, 'preview.md'), renderPreview(outcome))
   const data: ReportData = buildReport({
     ...base,
+    effort: plan.effort,
     mode,
     reasons: plan.reasons,
     verdict: deriveVerdict(verified, output.questions),

@@ -58,11 +58,7 @@ export function followUp(input: PlanInput, reviewedSha: string, reasons: string[
         : 'New commits change more than half the pull request:',
     )
   }
-  const { followUpSourceLines, generatedPaths, sqlInCode } = input.values ?? DEFAULT_PLAN_VALUES
-  const code = sqlInCode ? (since.sqlInCode ?? []) : []
-  if (code.length > 0) {
-    return escalate(`${changes} SQL in ${code.slice(0, 3).join(', ')}:`)
-  }
+  const { followUpSourceLines, generatedPaths } = input.values ?? DEFAULT_PLAN_VALUES
   const sourceLines = since.sourceLines ?? since.lines
   const source = since.paths.filter((path) => isSourcePath(path, generatedPaths))
   if (source.length > 0 && sourceLines > followUpSourceLines) {

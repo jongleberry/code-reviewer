@@ -17,10 +17,6 @@ export type PlanInput = {
   paths: string[]
   /** Changed lines outside generated files (lockfiles, build output, snapshots) in the whole pull request. */
   reviewableLines: number
-  /** Hand-written source files whose changed lines are SQL (`pathsChangingSql`); absent when none or not checked. */
-  sqlInCode?: string[]
-  /** Why the SQL check was not run (ast-grep missing, no checkout); the plan says so when it settles light. */
-  sqlSkipped?: string
   context: FollowUpContext
   requested?: Effort
   since?: SinceDiff
@@ -87,10 +83,6 @@ export function planReview(input: PlanInput): ReviewPlan {
       reasons.push('Small pull request, but no light pillar is enabled: full review.')
       choice = fuller
     }
-  }
-  const sqlSkipped = input.sqlSkipped ?? input.since?.sqlSkipped
-  if (choice.mode === 'light' && sqlSkipped !== undefined) {
-    reasons.push(`SQL detection was skipped because ${sqlSkipped}.`)
   }
   const { mode, effort, sinceSha } = choice
   if (choice.mode === 'skip' || choice.mode === 'approve') {

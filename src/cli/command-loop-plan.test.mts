@@ -37,7 +37,6 @@ describe('prepare plan values', () => {
       out: '/o',
       earlier: expect.any(Function),
       reviewedBase: expect.any(Function),
-      sqlRules: expect.stringMatching(/ast-rules\/sql\/sgconfig.yml$/),
       pillars: { disabled: [], extra: [] },
       values: {
         securityPaths: ['infra/**'],

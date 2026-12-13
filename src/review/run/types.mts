@@ -35,6 +35,7 @@ export type PillarResult = {
 
 /** What the skill-selection call decided, saved as `skills.json`. */
 export type SkillChoice = {
+  sqlEffort?: 'high' | 'keep'
   selected: string[]
   /** Targeted checks (built in, or `<plugin>:<skill>:<name>`) selected for the focus step; absent when no targets were offered. */
   targets?: string[]

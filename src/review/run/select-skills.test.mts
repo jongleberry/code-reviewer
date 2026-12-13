@@ -83,6 +83,38 @@ describe('selectSkills', () => {
   const skills = listRuleSkills(INSTALLS, DEFAULT_RULE_PLUGINS)
   const base = { title: 'Add widget', index: '- a.ts', skills, cwd: '/tree' }
 
+  it('asks for effort even without rule plugins or targets', async () => {
+    const exec = vi
+      .fn<Exec>()
+      .mockResolvedValue(
+        JSON.stringify({ type: 'result', structured_output: { sqlEffort: 'keep' } }),
+      )
+    const choice = await selectSkills({
+      ...base,
+      rulePlugins: [],
+      skills: [],
+      sql: { rules: '/rules/sgconfig.yml', patch: '/out/diff.patch' },
+      exec,
+    })
+    expect(choice.sqlEffort).toBe('keep')
+    const prompt = exec.mock.calls[0]![1][1]
+    expect(prompt).toContain(
+      "When unsure, run ast-grep scan --config '/rules/sgconfig.yml' -- on the changed files",
+    )
+    expect(prompt).toContain('builds or alters SQL in code')
+    expect(prompt).toContain('Choose high effort')
+    expect(buildSelectionPrompt(base.title, base.index, skills)).not.toContain('SQL in code')
+  })
+
+  it('rejects a missing SQL decision when requested', async () => {
+    const choice = await selectSkills({
+      ...base,
+      sql: { rules: '/rules.yml', patch: '/out/diff.patch' },
+      exec: async () => answer([]),
+    })
+    expect(choice.error).toBe('No SQL effort returned.')
+  })
+
   it('asks Haiku with no tools and keeps only offered names, once each', async () => {
     const exec = vi.fn(async () =>
       answer(['ratchet-workflows:documentation', 'made:up', 'ratchet-workflows:documentation', 7]),

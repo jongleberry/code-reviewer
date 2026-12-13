@@ -52,7 +52,7 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
   this machine's tracker and not overwritten by a later run of the head; unknown means full) onto
   the new fork point (`git merge-tree --write-tree`) and diffs the result against the head, so what
   the base changed drops out. A change that passes the thresholds of an ordinary follow-up (at most
-  half the pull request, at most `plan.followUpSourceLines` lines of source, no SQL in code) is a
+  half the pull request, at most `plan.followUpSourceLines` lines of source) is a
   follow-up with `sinceSha` the reviewed head and `sinceRewritten` set: `since/` holds that change,
   not `sinceSha..head`. A rename in that difference is a full review ("The rewritten push renames files"). A conflict, an old git or a missing commit is a `problems` entry and a full
   review, and a change over a threshold is a full review; `reasons` says which. Unlike
@@ -120,7 +120,7 @@ full mode only.
   still performs congruence). An instruction file is `SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, or an `.md` under a `skills/`, `agents/`, `plugins/` or `.claude/` directory at any depth: it changes what an agent does, so it is reviewed as code. It never triggers the security pillar by its name.
 - **Follow-up that changes source**: when the new commits change hand-written source (not tests, docs or generated files) in more than `plan.followUpSourceLines` lines (default 100), the follow-up is a full review at high effort, not a light one.
 - **SQL**: a pull request that changes (outside tests and generated files) a `.sql` file, a path under `migrations/`, or a path matching `plan.sqlPaths` is a full review, never a docs-only or small light one.
-- **SQL in source**: when ast-grep (rules in `ast-rules/sql/`, run by `prepare`) finds that a hand-written, non-test JavaScript or TypeScript file's changed lines (added or removed) are SQL by construction, the pull request is a full review at high effort even when small, and a follow-up whose new commits change such lines is a full review too (`plan.sqlInCode`, default on). SQL by construction is a template tagged `sql`, the first argument of `.query(` or `.execute(`, a Kysely `selectFrom`, `insertInto`, `updateTable` or `deleteFrom` call, or a literal that is an upper-case statement. The reviewer parses no source. Other languages are not checked; `plan.sqlPaths` marks them by path. When ast-grep is missing or fails, the check is skipped and the plan records the reason.
+- **SQL in source**. With `plan.sqlInCode` on (the default), select decides whether a light change builds or alters SQL in code. When unsure, run `ast-grep scan --config <rules> -- <changed files>` with the supplied SQL config and judge matches against the diff. Choose high effort for a SQL change, including in a follow-up.
 - **Test- or docs-only**: blast-radius is skipped.
 - **Security trigger**, any changed non-doc path that matches:
   - auth, session, token, permission, crypto, secret, password, credential, OAuth, or JWT names;

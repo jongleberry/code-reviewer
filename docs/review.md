@@ -446,6 +446,14 @@ with YAML frontmatter (`name` in kebab-case and `when`, one sentence naming the 
 applies to) and a single-paragraph body of at most 500 characters. A rule skill in an installed rule plugin can
 declare checks of its own in the same shape; see [Declaring a check in a skill](#declaring-a-check-in-a-skill).
 
+With [`plan.sqlInCode`](configuration.md#plan) enabled, select checks a light first review or
+follow-up for changes that build or alter SQL in code. A first review under a light author rule,
+a description-only update and a merge-only or history-only push keep their existing plan.
+Select uses the follow-up diff when there is one. If unsure, it runs ast-grep on the changed files
+and judges the matches in context. This decision runs even with no rule plugins.
+When select chooses high effort, review replaces `plan.json` with a full plan and selects skills
+and targets again on the whole change. Both calls count toward the cost.
+
 Targeted checks run only in `full` reviews: `light` and `skip` reviews never offer or run them
 (requester `--focus` points still run in `light` reviews, and at the full plan's effort: at low effort the step can return the points of a large change unexamined). When any built-in target is enabled for
 the repository (see [`targets`](configuration.md#targets)), the selection step (`selectSkills`) is
@@ -824,7 +832,7 @@ in that directory rewrote the file, so it counts as not recorded) onto the new f
 diffs that tree against the head. The result is written as `since.patch` and `since/` (read as
 "what changed since the reviewed commit"), with a zero-context copy in `since-lines.patch` that the
 filter above reads in place of `git diff -U0 sinceSha head`. The plan applies the same thresholds as
-an ordinary follow-up (at most half the pull request, `followUpSourceLines`, no SQL in code); within
+an ordinary follow-up (at most half the pull request, `followUpSourceLines`); within
 them it is a light follow-up with `plan.sinceRewritten` set, and above them, or when git cannot
 compute it (a conflict because the rebase resolved one, git older than 2.40, a commit missing from the
 checkout, no record of the base the posted review used, as when another machine posted it or a held
@@ -832,7 +840,7 @@ rerun overwrote its run directory, or a rename in the own diff), it is a full re
 Code the branch kept from a former base (a retarget) is new against the recorded base, so it is in the
 follow-up and counts toward the thresholds. A rename (or any change the rename-aware and the rename-unaware readings of the diff would count
 differently) is not read as a follow-up: the plan is full with "The rewritten push renames files", so the
-thresholds, the line filter and the SQL scan never disagree. The
+thresholds and the line filter agree. The
 follow-up does not review what came in from the base, which the `rebase-same-change` push does. The
 earlier review it reads is the posted review's head, not a newer held one.
 
@@ -890,7 +898,7 @@ The empty `advisorModel` clears the advisor from your Claude settings for this r
 pillars can hit the advisor’s rate limit even when Claude returns a successful result, so the
 runner cannot detect and retry those calls.
 
-A run that has a shell (the history pillar and the evidence run) or a web tool (see `references`) passes `--setting-sources ''`
+A run that has a shell (select when checking SQL, the history pillar and the evidence run) or a web tool (see `references`) passes `--setting-sources ''`
 instead, so no settings file is loaded. User settings can allow commands of their own, or allow
 every sandboxed command, and either would widen the run's allow-list. Such a run can execute its
 listed prefixes and the read-only commands Claude Code always permits (`echo`, `ls`, `git log` and

@@ -9,7 +9,8 @@ import { planAuthor } from './author-commits.mts'
 import type { Effort } from './finding.mts'
 import type { PillarSettings } from './pillars-settings.mts'
 import { DEFAULT_PLAN_VALUES, type PlanValues } from './plan-settings.mts'
-import { planReview } from './plan.mts'
+import { activeAuthorReview } from './mode.mts'
+import { planReview, type PlanInput } from './plan.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import { ruleSummary, stageRuleSources } from './rules/stage.mts'
 import { summarizeStack } from './stack.mts'
@@ -44,8 +45,6 @@ export type PrepareOptions = {
   reviewedBase?: (headSha: string) => string | undefined
   /** `--force`: plan as if the description had not changed. */
   force?: boolean
-  /** The ast-grep project (`sgconfig.yml`) of the SQL-in-code rules; absent means the check is not run. */
-  sqlRules?: string
 }
 
 /**
@@ -84,8 +83,8 @@ export async function prepareReview(
   )
   write(join(options.out, 'context.json'), `${JSON.stringify(context, null, 2)}\n`)
   written.push('context.md', 'context.json', ...linkedIssues.written)
-  const compared = await prepareSince(io, options, write, { context, headSha, patch })
-  const { since, sql } = compared
+  const compared = await prepareSince(io, options, write, { context, headSha })
+  const { since } = compared
   written.push(...compared.written)
   const docs = await prepareDocs(io, options.out, write, options.tree, paths)
   written.push(...docs.written)
@@ -121,10 +120,9 @@ export async function prepareReview(
   })
   written.push(...links.written)
   const author = await planAuthor(io, conversation.author, values.authors, headSha)
-  const planned = planReview({
+  const input: PlanInput = {
     paths,
     reviewableLines: reviewableLines(files, values.generatedPaths),
-    ...sql,
     context,
     ...author,
     ...(options.requested === undefined ? {} : { requested: options.requested }),
@@ -135,7 +133,8 @@ export async function prepareReview(
     ...(history === undefined ? {} : { history }),
     ...(options.pillars === undefined ? {} : { pillars: options.pillars }),
     values,
-  })
+  }
+  const planned = planReview(input)
   const problems = [
     ...(problem === undefined ? [] : [problem]),
     ...compared.problems,
@@ -167,6 +166,20 @@ export async function prepareReview(
     files: paths.length,
     lines: context.lines,
     mode: plan.mode,
+    ...(values.sqlInCode &&
+    plan.mode === 'light' &&
+    plan.push === undefined &&
+    (plan.sinceSha !== null ? !plan.upToDate : activeAuthorReview(input) !== 'light')
+      ? {
+          highEffortForSql() {
+            const full = planReview({ ...input, requested: 'high' })
+            full.reasons.unshift(
+              'Select found that the change builds or alters SQL in code: high effort.',
+            )
+            return plan.stack === undefined ? full : { ...full, stack: plan.stack }
+          },
+        }
+      : {}),
     plan,
     ...(problems.length === 0 ? {} : { problems }),
     ...(push === undefined ? {} : { push: pushSummary(push) }),

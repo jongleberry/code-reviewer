@@ -114,11 +114,6 @@ export function chooseMode(input: PlanInput, reasons: string[]): ModeChoice {
     reasons.push(`The pull request changes SQL (${sql.slice(0, 3).join(', ')}): high effort.`)
     return full('high')
   }
-  const code = values.sqlInCode ? (input.sqlInCode ?? []) : []
-  if (code.length > 0) {
-    reasons.push(`The pull request changes SQL in ${code.slice(0, 3).join(', ')}: high effort.`)
-    return full('high')
-  }
   if (isTestOrDocsOnly(input.paths)) {
     reasons.push('Only docs and tests changed: light review.')
     return light(null)

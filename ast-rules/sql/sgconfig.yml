@@ -1,4 +1,4 @@
-# ast-grep project for the SQL-in-code check (src/review/sql-scan.mts). Every JS and TS extension
+# Select uses this project to investigate possible SQL changes. Every JS and TS extension
 # is parsed with the tsx grammar, which accepts all of them.
 ruleDirs:
   - rules
