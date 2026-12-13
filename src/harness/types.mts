@@ -90,6 +90,8 @@ export type HarnessResult = {
    * what it opened; set only by an adapter whose model reads through a shell (Codex), with `transcript`.
    */
   commands?: string[]
+  /** UTF-8 byte lengths of Codex aggregated_output, in commands order. */
+  commandOutputBytes?: number[]
   usage: Usage
   /** The usage the step itself reported at its end; null when it reported none. A step that rejects the answer records this. */
   reportedUsage: Usage | null

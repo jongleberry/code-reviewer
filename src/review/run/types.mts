@@ -18,6 +18,8 @@ export type PillarResult = {
   searches?: string[]
   /** The shell commands the step ran, from a harness that records them (Codex); absent otherwise. */
   commands?: string[]
+  /** UTF-8 byte lengths of Codex aggregated_output, in commands order. */
+  commandOutputBytes?: number[]
   findings: Finding[]
   /** What the run reported about the reviewer itself; absent when nothing, the normal case. */
   friction?: Friction[]

@@ -67,6 +67,10 @@ The Models table in `report.md` shows omitted web references and unenforced shel
 Notes below the table identify those limitations on skipped attempts.
 The Limitations column also shows “Review input possibly truncated” when Codex
 may have seen only part of a staged file or diff (`ran.truncatedReviewInput`).
+For full-file reads with `cat` or `nl`, the reviewer also checks whether the files named
+by a glob or list in the run directory total at least 40,000 bytes. Each Codex pillar
+records the UTF-8 byte counts of the logged outputs in `commandOutputBytes`, in the same
+order as `commands`. Codex may show the model less than it logs.
 
 Codex runs history in its offline read-only sandbox. It can run command evidence there
 only when no source in the evidence run sets an environment variable.
