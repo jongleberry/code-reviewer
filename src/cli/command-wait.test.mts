@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,11 +8,11 @@ import { REQUESTED, result, setup } from '../wait/wait-fake-io.mts'
 import { Precondition } from '../run/preflight.mts'
 import { AppNotInstalledError } from '../gh-cli/index.mts'
 import { line } from './command-replies-line.mts'
-import { repliesLine } from './command-replies.mts'
+import { ExecError } from '../review/benchmark/exec.mts'
 import { runReviewCommand } from './command.mts'
 import { createWaitRun, parseTimeout, runWaitCommand } from './command-wait.mts'
 
-vi.mock('./command-replies.mts', () => ({ repliesLine: vi.fn() }))
+const entry = expect.stringMatching(/bin[/\\]code-reviewer\.mts$/u)
 
 let dir: string
 let out: string[]
@@ -48,18 +48,41 @@ describe('parseTimeout', () => {
 })
 
 describe('the real GitHub reads', () => {
-  it('runs replies as `replies --post auto`', async () => {
-    const fake = setup({ calls: [], stateDir: dir })
-    const run = createWaitRun(fake.deps)
-    vi.mocked(repliesLine).mockResolvedValueOnce(line({ exitCode: 11 }))
-    expect(await run.replies({ repo: 'acme/widgets', pr: 4 })).toMatchObject({ exitCode: 11 })
-    expect(repliesLine).toHaveBeenCalledWith(
-      { repo: ['acme/widgets'], pr: '4', post: 'auto' },
-      fake.deps,
-    )
+  it.each([
+    line({ exitCode: 0, outcome: 'applied' }),
+    line({ exitCode: 10, outcome: 'held', applyCommand: 'apply' }),
+    line({ exitCode: 11 }),
+    line({ exitCode: 12, outcome: 'error', reason: 'bad config' }),
+    line({ exitCode: 13, outcome: 'error', reason: 'failed' }),
+  ])('runs replies in a child and preserves exit $exitCode', async (answer) => {
+    const { deps } = setup({ calls: [], stateDir: dir })
+    const stdout = JSON.stringify(answer)
+    if (answer.exitCode === 0) deps.exec.mockResolvedValueOnce(stdout)
+    else deps.exec.mockRejectedValueOnce(new ExecError('exit', answer.exitCode, stdout, undefined))
+    const result = await createWaitRun(deps).replies({ repo: 'acme/widgets', pr: 4 })
+    expect(deps.exec).toHaveBeenCalledWith(process.execPath, [
+      entry,
+      'replies',
+      '--repo',
+      'acme/widgets',
+      '--pr',
+      '4',
+      '--post',
+      'auto',
+    ])
+    expect(result).toEqual(answer)
   })
 
-  it('sweeps an owner by running `outcomes --owner` as a child the signal kills, and writes the digest locally', async () => {
+  it.each([
+    new ExecError('spawn failed', 'ENOENT', '', undefined),
+    new ExecError('unexpected exit', 1, JSON.stringify(line({ exitCode: 11 })), undefined),
+  ])('propagates a child failure without a matching reply line: $message', async (error) => {
+    const { deps } = setup({ calls: [], stateDir: dir })
+    deps.exec.mockRejectedValueOnce(error)
+    await expect(createWaitRun(deps).replies({ repo: 'acme/widgets', pr: 4 })).rejects.toBe(error)
+  })
+
+  it('sweeps an owner by running `outcomes --owner` as a child the signal kills, and runs the digest in a child', async () => {
     const fake = setup({ calls: [], stateDir: dir })
     const sweep = createWaitRun(fake.deps).sweep!
     const signal = new AbortController().signal
@@ -70,8 +93,8 @@ describe('the real GitHub reads', () => {
       [expect.stringMatching(/bin[/\\]code-reviewer\.mts$/u), 'outcomes', '--owner', 'acme'],
       { signal, env: { CODE_REVIEWER_SWEEP_TOKEN: 'tok' } },
     )
-    sweep.digest()
-    expect(readdirSync(dir).some((name) => /^outcomes-.*\.md$/u.test(name))).toBe(true)
+    await sweep.digest()
+    expect(fake.deps.exec).toHaveBeenLastCalledWith(process.execPath, [entry, 'outcomes', 'digest'])
   })
 
   it('fails an owner whose sweep could not read some pull requests, though outcomes exited 0', async () => {
