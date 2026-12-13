@@ -1,8 +1,8 @@
 import { isFreeModel } from '../harness/free-model.mts'
 import { harnessNamed } from '../harness/registry.mts'
 import { HarnessRefusal } from '../harness/refusal.mts'
-import { NO_TOOLS, READ_ONLY, type Capabilities, type Candidate } from '../harness/types.mts'
-import { HISTORY_COMMANDS } from './run/pillar-capabilities.mts'
+import { NO_TOOLS, type Capabilities, type Candidate } from '../harness/types.mts'
+import { evidenceCapabilities, pillarCapabilities } from './run/pillar-capabilities.mts'
 
 /** Steps whose model must be one the owner pays for: a free model never judges findings or approves. */
 const NO_FREE_STEPS: readonly string[] = ['verifier', 'verifier.light', 'replies']
@@ -11,8 +11,8 @@ const NO_FREE_STEPS: readonly string[] = ['verifier', 'verifier.light', 'replies
 const FIXED: Readonly<Record<string, Capabilities>> = {
   select: NO_TOOLS,
   learnings: NO_TOOLS,
-  'pillar.history': { ...READ_ONLY, shell: HISTORY_COMMANDS },
-  evidence: { ...READ_ONLY, shell: ['configured command'] },
+  'pillar.history': pillarCapabilities('history'),
+  evidence: evidenceCapabilities(['configured command']),
 }
 
 function refusal(candidate: Candidate, step: string, can: Capabilities): string | undefined {

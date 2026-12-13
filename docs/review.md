@@ -22,7 +22,7 @@ Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` in its `r
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so no write access, user config or rules
 are loaded, and web search is off. The schema goes in through `--output-schema` and the answer is
 read from the `-o` file. Codex reads files through its one shell tool, so it refuses no-tools steps
-and required shell or web grants. The sandbox already reads the run directory, so
+and steps requiring strict shell prefixes or web access. The sandbox already reads the run directory, so
 `addDirs` is not passed (Codex's `--add-dir` grants write access). `project_doc_max_bytes=0` stops
 Codex loading the checkout's `AGENTS.md`, so a pull request cannot change the instructions that
 govern its own review. The schema is rewritten for Codex's strict structured outputs (every
@@ -55,14 +55,20 @@ classified as an auth failure, so the step moves to its next candidate.
 | --------------------------------------------------- | -------------------------- | ------- | -------------------------- | ------- |
 | Rules, design, blast-radius, guard, focus, coverage | Yes                        | Yes     | Yes                        | Yes     |
 | Correctness, security, verifier                     | With configured references | Offline | With configured references | Offline |
-| History and evidence with required commands         | Yes                        | Refused | Refused                    | Refused |
-| No-tools steps such as selection and replies        | Yes                        | Refused | Refused                    | Yes     |
+| History and evidence with required commands         | Yes                        | Offline | Refused                    | Refused |
+| Selection, learnings and replies                    | Yes                        | Refused | Refused                    | Yes     |
 
 When [references](configuration.md#references) are configured, Codex and Grok omit the web
 instructions and run with web search disabled. The step records `webOmitted: true` in the
 `ran` array of `report.json`. A fallback candidate gets its own grants and prompt.
-A read-only sandbox cannot enforce the history or evidence command allowlist, so these
-steps still need a compatible candidate. Config also bars free models from `verifier`,
+
+Codex runs history and command evidence in its read-only sandbox with networking disabled.
+It cannot restrict the shell to the requested prefixes, so the step records
+`shellPrefixesUnenforced: true` in `ran`. Use Claude for sources that need network access
+or prefix enforcement. [agy mounts project folders read-write](https://antigravity.google/docs/sandbox/),
+and Grok has no shell, so both refuse these steps.
+
+Config also bars free models from `verifier`,
 `verifier.light` and `replies`.
 
 [`run`](run.md) is the unattended path. `review` runs one pull request end to end with headless `claude -p` calls and stops before

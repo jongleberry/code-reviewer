@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 
+import { NO_TOOLS } from '../../harness/types.mts'
 import { HARNESS_NAMES } from '../../harness/registry.mts'
 import { HarnessRefusal } from '../../harness/refusal.mts'
 import { runStep } from '../../harness/runner.mts'
@@ -18,6 +19,9 @@ import { PILLAR_OUTPUT_SCHEMA } from './pillar-schema.mts'
 import { EVIDENCE_OUTPUT_SCHEMA } from './evidence-schema.mts'
 import { FOCUS_OUTPUT_SCHEMA } from './focus-prompt.mts'
 import { REVIEW_VERIFIER_SCHEMA } from './verify-schema.mts'
+import { SKILL_SELECTION_SCHEMA } from './select-prompt.mts'
+import { LEARNINGS_SCHEMA } from './learnings-read.mts'
+import { REPLIES_SCHEMA } from '../replies/judge.mts'
 
 const domains = ['docs.example.org']
 const steps = [
@@ -26,18 +30,26 @@ const steps = [
     can: pillarCapabilities(step, true, domains),
     schema: step === FOCUS_PILLAR ? FOCUS_OUTPUT_SCHEMA : PILLAR_OUTPUT_SCHEMA,
   })),
-  { step: 'evidence', can: evidenceCapabilities(['pnpm test']), schema: EVIDENCE_OUTPUT_SCHEMA },
+  { step: 'selection', can: NO_TOOLS, schema: SKILL_SELECTION_SCHEMA },
+  { step: 'learnings', can: NO_TOOLS, schema: LEARNINGS_SCHEMA },
+  { step: 'replies', can: NO_TOOLS, schema: REPLIES_SCHEMA },
+  { step: 'evidence', can: evidenceCapabilities(['git diff']), schema: EVIDENCE_OUTPUT_SCHEMA },
   { step: 'verifier', can: verifierCapabilities(domains), schema: REVIEW_VERIFIER_SCHEMA },
 ]
 
-// These adapters cannot restrict commands to git log/show or configured evidence prefixes.
+// Grok has no shell. agy mounts project folders read-write. Neither can enforce prefixes.
+// Codex and agy cannot turn off all tools for a text-only step.
 const refusals = new Map([
   ['grok/history', 'shell prefixes'],
   ['grok/evidence', 'shell prefixes'],
-  ['codex/history', 'shell prefixes'],
   ['agy/history', 'shell prefixes'],
-  ['codex/evidence', 'shell prefixes'],
   ['agy/evidence', 'shell prefixes'],
+  ['codex/selection', 'no-tools steps'],
+  ['codex/learnings', 'no-tools steps'],
+  ['codex/replies', 'no-tools steps'],
+  ['agy/selection', 'no-tools steps'],
+  ['agy/learnings', 'no-tools steps'],
+  ['agy/replies', 'no-tools steps'],
 ])
 
 const finding = {
@@ -101,7 +113,7 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
         })
       }
       const tools = after(args, '--tools').split(',')
-      expect(tools).toContain('Read')
+      expect(tools.includes('Read')).toBe(can.files)
       expect(tools.includes('Skill')).toBe(can.skills)
       for (const prefix of can.shell)
         expect(after(args, '--allowedTools')).toContain(`Bash(${prefix}:*)`)
@@ -112,6 +124,9 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
     const run = runStep(
       {
         label: step,
+        ...(step === 'history'
+          ? { analysis: { commands: ['graph dependents'], section: 'Optional analysis' } }
+          : {}),
         can,
         schema,
         maxTurns: 4,
@@ -136,6 +151,8 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
     expect(exec).toHaveBeenCalledTimes(1)
     const offline =
       ['codex', 'grok'].includes(harness) && ['correctness', 'security', 'verifier'].includes(step)
+    const sandboxed = harness === 'codex' && ['history', 'evidence'].includes(step)
+    expect(result.ran.shellPrefixesUnenforced).toBe(sandboxed ? true : undefined)
     expect(result.ran.webOmitted).toBe(offline ? true : undefined)
     if (step === 'correctness')
       expect(parsePillarOutput(result, step).findings).toEqual([{ ...finding, pillar: step }])

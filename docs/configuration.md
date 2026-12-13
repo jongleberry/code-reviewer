@@ -107,8 +107,9 @@ evidence:
 - `guide`: how to query the source. `{ "repo", "path" }` is read from that repository's clone under
   the clone root at its remote default branch (never the working tree, never a pull request);
   `{ "file" }` is a path on this machine, `~/` allowed.
-- `commands`: command prefixes of at least two words, each allowed as `Bash(<prefix>:*)`; beyond
-  them the run has only the read-only commands Claude Code always permits. Grant read-only prefixes: a prefix is only as safe as the CLI's subcommand.
+- `commands` lists read-only command prefixes of at least two words. Claude grants each as
+  `Bash(<prefix>:*)` in addition to its built-in read-only commands. Codex runs offline in its
+  read-only sandbox and cannot enforce prefixes. Use Claude for remote sources.
 - `paths` (optional): repository paths the source's results are a function of, each a file or a
   directory with a trailing `/`, relative to the repository root and without `.` or `..`. A bad
   value is a problem and drops the source, like the other fields. Declare it only when the result
@@ -478,11 +479,10 @@ use only `verifier.light`. Since 2026-12-05 `verifier` defaults to the `medium` 
 a set key replaces only that key. The pillars' `explorer` subagent runs on the `small` tier: the model of its first `claude` candidate, else Haiku. It has no step of its own. The harnesses
 are `claude`, `grok`, `codex` and `agy`; a name that is not registered is a problem. Selecting `grok`, `codex` or `agy` sends the pull request's diff and files to that provider.
 A free model (an id ending `-free`) may not run `verifier`,
-`verifier.light` or `replies`, in any candidate. A tier carries its models into every step that defaults to it, so a free model first in `tiers.medium` reaches `verifier`, `verifier.light` and `replies`: that config must set `models.steps.verifier` (and `verifier.light` and `replies` under `models.steps`) to a tier name or a list of paid models. Without them the machine config is a problem that stops every command before any work, and the message names the step and the key to set. `pillar.history` and `evidence` need shell,
-which Grok, Codex and agy refuse, so a list with no Claude candidate for them is a problem (a
-`pillars` list reaches `pillar.history` unless that step is set). Web hosts come from [`references`](#references), which grant them to the correctness pillar,
-the security pillar and the verifier; `grok` and `codex` refuse them. They are not known
-from the step name, so they are refused at run time and the step moves to its next candidate.
+`verifier.light` or `replies`, in any candidate. A tier carries its models into every step that defaults to it, so a free model first in `tiers.medium` reaches `verifier`, `verifier.light` and `replies`: that config must set `models.steps.verifier` (and `verifier.light` and `replies` under `models.steps`) to a tier name or a list of paid models. Without them the machine config is a problem that stops every command before any work, and the message names the step and the key to set. `pillar.history` and `evidence` need Claude or a Codex candidate with
+`readsOutsideCheckout: true`. A `pillars` list reaches history unless that step is set.
+For correctness, security and verifier, Grok and Codex omit optional [references](#references)
+and [record the omission](review.md#running-a-review).
 
 `select` and, when a learnings service is configured, `learnings` each need at least one
 candidate that accepts a request without tools. Claude and Grok accept these requests.

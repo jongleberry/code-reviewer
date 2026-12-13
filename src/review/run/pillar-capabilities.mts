@@ -6,7 +6,7 @@ import type { Pillar } from '../pillar-name.mts'
 export const WEB_PILLARS: readonly Pillar[] = ['correctness', 'security']
 
 /** The history pillar reads git history through the shell, and nothing else. */
-export const HISTORY_COMMANDS: readonly string[] = ['git log', 'git show']
+const HISTORY_COMMANDS: readonly string[] = ['git log', 'git show']
 
 /**
  * What a pillar run may do, shared by `review` and `bench` so a bench run grants exactly what a
@@ -22,7 +22,8 @@ export function pillarCapabilities(
 ): Capabilities {
   // The guard step reads and searches the tree itself; it never loads a rule skill.
   const base = { ...READ_ONLY, explorer: true, skills: skills && pillar !== GUARD_PILLAR, shell }
-  if (pillar === 'history') return { ...base, shell: [...HISTORY_COMMANDS, ...shell] }
+  if (pillar === 'history')
+    return { ...base, shell: [...HISTORY_COMMANDS, ...shell], readOnlyShell: shell.length === 0 }
   // Only the correctness and security pillars look things up on the web.
   return WEB_PILLARS.includes(pillar) ? { ...base, web: domains } : base
 }
@@ -30,9 +31,9 @@ export function pillarCapabilities(
 /** The verifier reads files and may load rule skills, but dispatch nothing. */
 export const SKILL_READER: Capabilities = { ...READ_ONLY, skills: true }
 
-/** The evidence run reads files and runs only the configured command prefixes. */
+/** The evidence run requests the configured read-only commands. */
 export function evidenceCapabilities(prefixes: readonly string[]): Capabilities {
-  return { ...READ_ONLY, shell: prefixes }
+  return { ...READ_ONLY, shell: prefixes, readOnlyShell: true }
 }
 
 export function verifierCapabilities(web: readonly string[]): Capabilities {

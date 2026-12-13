@@ -2,6 +2,7 @@ import { StallError, type Exec } from '../review/benchmark/exec.mts'
 import { addUsage, type Usage } from '../review/benchmark/usage.mts'
 import { harness as claude } from './claude.mts'
 import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
+import { forAdapter } from './for-adapter.mts'
 import { HarnessRefusal } from './refusal.mts'
 import { harnessNamed } from './registry.mts'
 import { skippedCandidate, type SkippedCandidate } from './skipped.mts'
@@ -17,6 +18,7 @@ export type StepRan = {
   model: string
   waitedMs: number
   webOmitted?: true
+  shellPrefixesUnenforced?: true
   /** Candidates tried before this one, in order; omitted when the first candidate ran. */
   skipped?: SkippedCandidate[]
   /** Set only on a failed step whose failure is the harness's; `usageLimit` then says when it resets. */
@@ -82,39 +84,6 @@ export type StepRequest = Omit<HarnessRun, 'model'> & {
   offlinePrompt?: () => string
 }
 
-/** Prepare optional web and analysis grants separately for each candidate. */
-function forAdapter(request: StepRequest, adapter: Harness, candidate: Candidate): HarnessRun {
-  const { model, readsOutsideCheckout: reads } = candidate
-  const { analysis, system, offlinePrompt, ...base } = request
-  const unsystemed =
-    adapter.offline && offlinePrompt && base.can.web.length > 0
-      ? { ...base, prompt: offlinePrompt(), can: { ...base.can, web: [] } }
-      : base
-  const plain: HarnessRun = {
-    ...unsystemed,
-    ...(system === undefined
-      ? {}
-      : adapter.takesSystem
-        ? { system }
-        : { prompt: `${system}\n\n${unsystemed.prompt}` }),
-    model,
-    ...(reads === true ? { readsOutsideCheckout: true } : {}),
-  }
-  if (analysis === undefined) return plain
-  const granted: HarnessRun = {
-    ...plain,
-    prompt: `${plain.prompt}\n\n${analysis.section}`,
-    can: { ...plain.can, shell: [...plain.can.shell, ...analysis.commands] },
-  }
-  try {
-    adapter.assertCan?.(granted)
-  } catch {
-    // `assertCan` throws nothing but a refusal.
-    return plain
-  }
-  return granted
-}
-
 /** A step's result: `usage` counts every attempt, `failedUsage` only the ones that failed. */
 export type StepRun = HarnessResult & { ran: StepRan; failedUsage: Usage | null }
 
@@ -144,6 +113,8 @@ export async function runStep(
       try {
         const prepared = forAdapter(request, adapter, candidate)
         if (request.can.web.length > 0 && prepared.can.web.length === 0) ran.webOmitted = true
+        if (adapter.sandboxedShell && prepared.can.readOnlyShell && prepared.can.shell.length > 0)
+          ran.shellPrefixesUnenforced = true
         const result = await adapter.run(prepared, exec)
         if (result.killedAfterResult) ran.killedAfterResult = true
         return { ...result, usage: addUsage(failedUsage, result.usage) as Usage, ran, failedUsage }

@@ -21,19 +21,21 @@ remote-tracking ref beside a topic checkout. `src/review/rules/linked-code.test.
 covers that case with real Git. `src/review/run/review-checks.test.mts` checks run-directory
 access, cleanup and friction. No model ran.
 
-## 2026-12-12 (capabilities, no run) Optional web references on Codex and Grok
+## 2026-12-12 (capabilities, no run) Offline reviews on Codex and Grok
 
 Correctness, security and verifier now run without web instructions on Codex and Grok when
 references are configured. Those runs cannot be compared with earlier runs that fell back to
-another harness or skipped the step. No recorded benchmark rows change comparability because
-the benchmark requests already omit web references. No model ran.
+another harness or skipped the step. Benchmark requests already omit references.
+
+Codex can now run history and command evidence in its offline read-only sandbox without
+enforcing prefixes. Codex history rows are new and cannot be compared with history on
+other harnesses. Earlier Codex history requests were refused. No model ran.
 
 ## 2026-12-12 (capability change, no run) Disable the inherited Claude advisor (#471)
 
 Headless Claude steps clear the user’s advisor model so concurrent reviews do not compete for advisor calls.
 Earlier rows where a Claude reviewer, verifier, selector, checker or judge had an advisor available are no longer
 comparable with advisor-free runs. Rows that already ran without an advisor remain comparable.
-
 
 ## 2026-12-11 (record format, no run): `results.json` keeps the summary-claims grade (#441)
 

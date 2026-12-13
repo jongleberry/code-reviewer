@@ -51,6 +51,15 @@ describe('stepProblems', () => {
     },
   )
 
+  it.each(['pillar.history', 'evidence'])(
+    'accepts %s on an opted-in Codex candidate alone',
+    (step) => {
+      const candidate = { harness: 'codex', model: 'gpt-x' }
+      expect(stepProblems(step, [candidate])).toHaveLength(1)
+      expect(stepProblems(step, [{ ...candidate, readsOutsideCheckout: true }])).toEqual([])
+    },
+  )
+
   it('accepts a shell step when any candidate can run it, in any position', () => {
     expect(stepProblems('pillar.history', [grok('grok-4'), claude('haiku')])).toEqual([])
     expect(stepProblems('evidence', [claude('sonnet'), grok('grok-4')])).toEqual([])

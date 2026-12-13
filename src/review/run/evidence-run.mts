@@ -80,8 +80,8 @@ export type EvidenceRun =
   | { error: string; failedAttempts: FailedAttempt[]; ran?: StepRan }
 
 /**
- * Runs the evidence step once in the checkout, retrying once like a pillar. The run may read files
- * and run only the sources' command prefixes; `dontAsk` denies everything else.
+ * Runs the evidence step in the checkout, retrying once like a pillar. Claude enforces
+ * the source prefixes. Codex confines the commands to its offline read-only sandbox.
  */
 export async function runEvidenceModel(
   input: EvidenceRunInput,

@@ -24,6 +24,7 @@ export const harness: Harness = {
   name: 'codex',
   recordsReads: true,
   offline: true,
+  sandboxedShell: true,
   assertCan: assertCodexCan,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
     assertCodexCan(request)
