@@ -174,10 +174,13 @@ describe('runReview models', () => {
     const ran = [
       { step: 'rules', harness: 'codex', model: 'gpt-x', waitedMs: 0, partialRules: true },
     ]
+    saved.pillars[0].inlinedSkills = []
     writeFileSync(join(out, 'report.json'), JSON.stringify({ ...saved, ran }))
-    expect(readFileSync(rerenderReport(out), 'utf8')).toContain(
-      '| rules | codex | gpt-x | 0s | Partial rules in prompt |',
+    const markdown = readFileSync(rerenderReport(out), 'utf8')
+    expect(markdown).toContain(
+      'Skills inlined: none\n\nSkills omitted: ratchet-workflows:documentation',
     )
+    expect(markdown).toContain('| rules | codex | gpt-x | 0s | Partial rules in prompt |')
   })
 
   // Staged skill sizes from no-mistakes #6773, plus 38,244 bytes of repository rules.
