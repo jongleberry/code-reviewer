@@ -52,10 +52,11 @@ the head moved. With both `readsOutsideCheckout: true` and `noToolsShell: true`,
 [`verifier.md`](../skills/review/references/verifier.md) verbatim and puts every finding and reply in one
 delimited data block. Each finding comes back as:
 
-- `settled`: a reply shows it is not a defect, or gives what the finding itself asked for.
-- `downgraded`: a valid acknowledgement lowers the severity (a breaking change, blocking to medium).
-- `open`: anything else, including a reply that argues without evidence, promises a later fix, or
-  claims something about the code the finding does not confirm.
+- `settled` when the author shows a fix or a sound rebuttal. A fix can include supplying a
+  requested explanation. For a non-blocking finding, a reason to leave the code as is or a link
+  to a follow-up issue also suffices.
+- `downgraded` when a valid acknowledgement lowers the severity of a breaking change from blocking to medium.
+- `open` for anything else, including a promise alone or an unverifiable claim about the code.
 
 Code checks the answer: an unknown or repeated thread, a missing reason, or a downgrade that does not lower
 the severity leaves the finding open, and a failed call leaves every finding open and posts nothing. The

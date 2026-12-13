@@ -15,6 +15,8 @@ export const RULE_SOURCE = 'skills/review/references/verifier.md'
 const RULE_START = 'An incompatible change to a public API'
 const WHY_CHARS = 200
 
+const MODEL_OUTCOMES = [...REPLY_STATES, 'follow-up', 'reason'] as const
+
 export const REPLIES_SCHEMA = {
   type: 'object',
   required: ['judgments'],
@@ -28,7 +30,7 @@ export const REPLIES_SCHEMA = {
         additionalProperties: false,
         properties: {
           thread: { type: 'string' },
-          outcome: { type: 'string', enum: [...REPLY_STATES] },
+          outcome: { type: 'string', enum: MODEL_OUTCOMES },
           severity: { type: 'string', enum: [...SEVERITIES] },
           why: { type: 'string' },
         },
@@ -63,10 +65,12 @@ export function breakingChangeRule(references: string): string | undefined {
 export function buildRepliesPrompt(rule: string, candidates: readonly ReplyCandidate[]): string {
   return [
     "You re-assess earlier code review findings against the pull request author's newer replies. You have no tools and no access to the code: you read only the text below.",
-    'For each finding decide one outcome:',
-    '- `settled`: a reply shows the finding is not a defect, or gives what the finding itself asks for (an explanation, a declaration, an acknowledgement). The reply must say what shows it; a claim about the code that the finding text does not already confirm cannot be checked here, so it does not settle anything.',
-    "- `downgraded`: a reply is a valid acknowledgement that, under the rule quoted below, lowers the severity but keeps the finding. Give the new `severity`, strictly lower than the finding's.",
-    '- `open`: anything else. A reply that disagrees, promises a fix, asks a question, or argues without evidence leaves the finding open. When unsure, answer `open`.',
+    'Classify each reply by what it supplies. A fix or sound rebuttal settles any finding. A linked follow-up issue or a reason to leave the change as is also settles a non-blocking finding (high, medium or low), even if the requested work is deferred. Neither alone settles a blocking finding. Return one outcome per thread:',
+    '- `settled`: the supplied evidence shows a fix or supports a rebuttal that disproves the finding. Providing the explanation or declaration the finding requested counts as a fix. Check code claims against the finding or sinceDiff when present.',
+    "- `downgraded`: an acknowledgement under the breaking-change rule below lowers the severity but keeps the finding. Give the new `severity`, strictly lower than the finding's.",
+    '- `follow-up`: the author links a follow-up issue for this work (including a reference like #561). Use this even if they also explain the deferral.',
+    '- `reason`: the author explains why the change stays as is, without disproving the finding.',
+    '- `open`: no answer, bare disagreement, an unverifiable code claim, a question or a promise alone. When unsure, answer `open`.',
     'Always give `why` as one short plain sentence for the author, no mentions, no markdown.',
     `The rule for breaking changes, quoted verbatim from [verifier.md](${RULE_SOURCE}):`,
     rule
@@ -109,12 +113,15 @@ export function checkedJudgments(raw: unknown, candidates: readonly ReplyCandida
       why,
     })
     const found = given.find((item) => item !== null && item.thread === candidate.thread)
-    const outcome = REPLY_STATES.find((state) => state === found?.outcome)
+    const outcome = MODEL_OUTCOMES.find((state) => state === found?.outcome)
     const why = oneLine(found?.why)
     if (found === undefined || outcome === undefined) return open('No judgment was returned.')
     if (outcome === 'open') return open(why === '' ? 'The reply does not settle it.' : why)
     if (why === '') return open('The judgment gave no reason.')
     if (outcome === 'settled') return { ...open(why), outcome }
+    if (outcome === 'follow-up' || outcome === 'reason') {
+      return candidate.severity === 'blocking' ? open(why) : { ...open(why), outcome: 'settled' }
+    }
     const lowered = SEVERITIES.find((severity) => severity === found.severity)
     if (lowered === undefined || rank(lowered) <= rank(candidate.severity)) {
       return open('The reply does not lower the severity.')

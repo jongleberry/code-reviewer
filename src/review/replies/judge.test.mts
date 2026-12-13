@@ -67,6 +67,20 @@ describe('buildRepliesPrompt', () => {
 describe('checkedJudgments', () => {
   const candidates = [candidate('T1'), candidate('T2'), candidate('T3', 'high')]
 
+  it.each([
+    ['blocking', 'settled', 'The diff restores the option.', 'settled'],
+    ['blocking', 'follow-up', 'Tracked in #561.', 'open'],
+    ['blocking', 'reason', 'Maintaining both options costs too much.', 'open'],
+    ['blocking', 'open', 'No answer.', 'open'],
+    ['medium', 'settled', 'The diff restores the option.', 'settled'],
+    ['medium', 'follow-up', 'Tracked in #561.', 'settled'],
+    ['medium', 'reason', 'Maintaining both options costs too much.', 'settled'],
+    ['medium', 'open', 'No answer.', 'open'],
+  ] as const)('%s finding with %s (%s) becomes %s', (severity, outcome, why, expected) => {
+    const [result] = checkedJudgments([{ thread: 'T1', outcome, why }], [candidate('T1', severity)])
+    expect(result).toMatchObject({ outcome: expected, why })
+  })
+
   it('accepts settled, a real downgrade and open, one per thread', () => {
     const result = checkedJudgments(
       [
