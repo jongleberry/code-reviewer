@@ -99,12 +99,39 @@ describe('reassess', () => {
     })
   })
 
-  it('keeps a legacy Comment when the reply settles only an unrelated finding', () => {
+  it('approves a legacy Comment when the high finding stays open', () => {
+    const old = plan({ posted: 'Comment', standing: [standing('T1', 'high')] })
+    const judgments = [judged('T1', 'open', 'high')]
+    const result = reassess(old, judgments)
+    expect(result).toMatchObject({
+      before: 'Comment',
+      after: 'Approve',
+      changes: true,
+      remaining: [standing('T1', 'high')],
+    })
+    expect(replyReviewInput(old, result, judgments).summary).toContain('current verdict policy')
+  })
+
+  it('approves a legacy Comment when the high finding drops to medium', () => {
+    const old = plan({ posted: 'Comment', standing: [standing('T1', 'high')] })
+    expect(reassess(old, [judged('T1', 'downgraded', 'medium')])).toMatchObject({
+      before: 'Comment',
+      after: 'Approve',
+      changes: true,
+      remaining: [standing('T1', 'medium')],
+    })
+  })
+
+  it('approves a legacy Comment when the reply settles only an unrelated finding', () => {
     const old = plan({
       posted: 'Comment',
       standing: [standing('T1', 'high'), standing('T2', 'low')],
     })
-    expect(reassess(old, [judged('T2', 'settled')]).refused).toContain('full review')
+    expect(reassess(old, [judged('T2', 'settled')])).toMatchObject({
+      changes: true,
+      after: 'Approve',
+      remaining: [standing('T1', 'high')],
+    })
   })
 
   it('keeps a legacy Comment when a product question could also explain it', () => {
@@ -117,7 +144,7 @@ describe('reassess', () => {
   })
 
   it('refuses to turn a Comment into an Approve when nothing in the findings explains the Comment', () => {
-    const comment = plan({ posted: 'Comment', standing: [] })
+    const comment = plan({ posted: 'Comment', standing: [standing('T1', 'medium')] })
     expect(reassess(comment, [])).toMatchObject({
       before: 'Approve',
       after: 'Approve',
