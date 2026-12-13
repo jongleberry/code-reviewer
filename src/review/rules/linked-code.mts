@@ -4,13 +4,14 @@ import { join, resolve } from 'node:path'
 import { createCommandRunner } from '../../gh-cli/index.mts'
 import { gitReader, type RuleReader } from './reader.mts'
 
+const timeoutMs = 30_000
 const git = createCommandRunner(
   'git',
   undefined,
   (env) => ({ ...env, GIT_TERMINAL_PROMPT: '0' }),
-  30000,
+  timeoutMs,
 )
-const tar = createCommandRunner('tar', undefined, undefined, 30000)
+const tar = createCommandRunner('tar', undefined, undefined, timeoutMs)
 
 export type Clone = { dir: string; ref: string }
 type Snapshot = { reader: RuleReader; refLabel: string; codeHint: string }
@@ -22,18 +23,91 @@ export function clearLinkedCode(out: string): void {
     rmSync(join(rules, 'linked'), { recursive: true, force: true })
 }
 
+// Anchor directory filters so source modules such as src/edge_index/build survive.
+const excludedDirectories = [
+  'build',
+  'dist',
+  'target',
+  'out',
+  'coverage',
+  'node_modules',
+  'vendor',
+  'third_party',
+  'fixtures',
+  '__fixtures__',
+  'test-cases',
+  'snapshots',
+  '__snapshots__',
+  'tests/common/snapshots',
+]
+const binaryPatterns = [
+  '*.exe',
+  '*.dll',
+  '*.so',
+  '*.dylib',
+  '*.wasm',
+  '*.bin',
+  '*.jar',
+  '*.zip',
+  '*.gz',
+  '*.png',
+  '*.jpg',
+  '*.pdf',
+  '*.mp4',
+]
+
+const exclusions = [
+  ...['', 'packages/*/', 'crates/*/', 'apps/*/'].flatMap((root) =>
+    excludedDirectories.map((dir) => `:(exclude,glob,top)${root}${dir}/**`),
+  ),
+  ...binaryPatterns.map((pattern) => ':(exclude,glob,top)**/' + pattern),
+]
+
+// Recursive readdir can descend through directory links before we unlink them.
+function removeLinks(dir: string): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isSymbolicLink()) unlinkSync(path)
+    else if (entry.isDirectory()) removeLinks(path)
+  }
+}
+
+function exportFailure(step: string, error: unknown): string {
+  if (error instanceof Error) {
+    if ('killed' in error && error.killed) return `${step} timed out after ${timeoutMs} ms`
+    if ('code' in error && typeof error.code === 'number')
+      return `${step} exited with code ${error.code}`
+    if ('code' in error && typeof error.code === 'string') return `${step} failed (${error.code})`
+  }
+  return `${step} failed: ${String(error).slice(0, 200)}`
+}
+
 async function exportCode(dir: string, sha: string, dest: string): Promise<void> {
-  mkdirSync(dest, { recursive: true })
   const archive = join(dest, '..', 'snapshot.tar')
+  let step = 'create destination'
   try {
-    await git(['-C', dir, 'archive', '--format=tar', '--output', archive, sha])
+    mkdirSync(dest, { recursive: true })
+    step = 'git archive'
+    await git([
+      '-C',
+      dir,
+      'archive',
+      '--format=tar',
+      '--output',
+      archive,
+      sha,
+      '--',
+      '.',
+      ...exclusions,
+    ])
+    step = 'tar'
     await tar(['-xf', archive, '--no-same-owner', '-C', dest])
-    // A workspace grant must not expose the target of a tracked link outside the copy.
-    for (const entry of readdirSync(dest, { recursive: true, withFileTypes: true })) {
-      if (entry.isSymbolicLink()) unlinkSync(join(entry.parentPath, entry.name))
-    }
+    step = 'remove symlinks'
+    removeLinks(dest)
+  } catch (error) {
+    throw new Error(exportFailure(step, error), { cause: error })
   } finally {
-    rmSync(archive, { force: true })
+    if (lstatSync(archive, { throwIfNoEntry: false })?.isFile()) rmSync(archive, { force: true })
   }
 }
 
@@ -95,9 +169,11 @@ export async function stageClone(
   try {
     await exportCode(dir, sha, dest)
     return { ...source, codeHint: JSON.stringify(code + '/') }
-  } catch {
+  } catch (error) {
     rmSync(dest, { recursive: true, force: true })
-    warnings.push(`${name}: could not export ${ref} at ${sha}. Linked code unavailable.`)
+    warnings.push(
+      `${name}: could not export ${ref} at ${sha}: ${String(error)}. Linked code unavailable.`,
+    )
     return { ...source, codeHint: 'unavailable' }
   }
 }
