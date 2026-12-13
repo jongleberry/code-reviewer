@@ -32,9 +32,13 @@ on `PATH`. Activate the tools before starting the reviewer. A shim alone does no
 
 Codex enforces the profile with bubblewrap on Linux and sandbox-exec on macOS. Before each model
 call, `codex sandbox` must see a readable, non-writable checkout and fail to see the private step
-schema. A failed probe stops that candidate. Successful Codex steps record `readsConfined: true`
+schema. In a Git checkout it must also resolve HEAD and read its commit object.
+A failed probe stops that candidate. Successful Codex steps record `readsConfined: true`
 in `report.json` under `ran`. Run `node --test scripts/check-codex-reads.mts` with Codex installed
-to check direct and symlink reads without calling a model. Linux was tested with Codex 0.177.3.
+to check direct and symlink reads without calling a model. To exercise the probe on real clones,
+worktrees and a submodule, run
+`CHECK_CODEX_GIT=1 pnpm exec vitest run src/harness/codex-profile.test.mts` with Git 2.48 or newer.
+Linux was tested with Codex 0.177.3.
 
 `project_doc_max_bytes=0` stops
 Codex loading the checkout's `AGENTS.md`, so a pull request cannot change the instructions that

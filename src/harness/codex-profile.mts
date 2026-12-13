@@ -1,26 +1,50 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 
 import type { HarnessRun } from './types.mts'
 
-/** A detached checkout needs its own index and the shared object store, not the parent clone. */
+// Let Git resolve both relative and absolute metadata paths. External metadata
+// must point back to this checkout before it can enter the shell's read profile.
 function worktreeFiles(cwd: string): string[] {
   const file = join(cwd, '.git')
-  if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) return []
-  const match = /^gitdir: (\/.+)\/worktrees\/([^/]+)$/u.exec(readFileSync(file, 'utf8').trim())
-  if (!match) return []
-  const common = match[1] as string
-  const dir = join(common, 'worktrees', match[2] as string)
-  const backlink = join(dir, 'gitdir')
-  if (!lstatSync(backlink, { throwIfNoEntry: false })?.isFile()) return []
-  if (readFileSync(backlink, 'utf8').trim() !== realpathSync(file)) return []
-  return [
-    dir,
-    ...['objects', 'refs', 'packed-refs', 'shallow']
-      .map((name) => join(common, name))
-      .filter(existsSync),
-  ]
+  if (!existsSync(file)) return []
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-C', cwd, ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trimEnd()
+  const [dir, common] = git(
+    'rev-parse',
+    '--path-format=absolute',
+    '--absolute-git-dir',
+    '--git-common-dir',
+  ).split('\n') as [string, string]
+  if (dir === common) {
+    if (dir === join(realpathSync(cwd), '.git')) return [dir]
+    // A submodule stores its backlink in the module's own config.
+    const worktree = git('config', '--local', '--get', 'core.worktree')
+    if (resolve(dir, worktree) === realpathSync(cwd)) return [dir]
+  } else {
+    const backlink = join(dir, 'gitdir')
+    if (
+      lstatSync(backlink, { throwIfNoEntry: false })?.isFile() &&
+      resolve(dir, readFileSync(backlink, 'utf8').trimEnd()) === realpathSync(file)
+    ) {
+      return [dir, common]
+    }
+  }
+  throw new Error('Git metadata does not point back to this checkout')
+}
+
+export function probeArgs(profile: string[], cwd: string, schema: string): string[] {
+  const check = 'test -r . && ! test -w . && ! test -r "$1"'
+  // Fixture snapshots and isolated no-tools steps have no repository.
+  const verify = existsSync(join(cwd, '.git'))
+    ? ' && git rev-parse HEAD && git cat-file -e HEAD'
+    : ''
+  return [...profile, 'sandbox', '--', '/bin/sh', '-c', check + verify, 'probe', schema]
 }
 
 /** Codex translates the same named profile to bubblewrap on Linux and Seatbelt on macOS. */

@@ -1,48 +1,37 @@
-import { mkdirSync, symlinkSync, mkdtempSync, realpathSync, writeFileSync, rmSync } from 'node:fs'
+import {
+  readFileSync,
+  mkdirSync,
+  symlinkSync,
+  mkdtempSync,
+  realpathSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it, expect, vi } from 'vitest'
 
 import { defaultExec } from '../review/benchmark/exec.mts'
-import { readProfile } from './codex-profile.mts'
+import { probeArgs, readProfile } from './codex-profile.mts'
 
-it('grants a linked checkout its own index and Git objects only with a matching backlink', () => {
+it('grants activated mise installations and explicit run inputs', () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-')))
   try {
-    const common = join(root, 'repo', '.git')
     const cwd = join(root, 'checkout')
-    const dir = join(common, 'worktrees', 'one')
-    const file = join(cwd, '.git')
-    const objects = join(common, 'objects')
     const tool = join(root, 'installs', 'tool')
     const install = join(tool, '1.2')
     const alias = join(tool, '1')
     const bin = join(install, 'bin')
-    for (const path of [cwd, dir, objects, bin]) mkdirSync(path, { recursive: true })
+    for (const path of [cwd, bin]) mkdirSync(path, { recursive: true })
     symlinkSync(install, alias)
     vi.stubEnv('PATH', [join(alias, 'bin'), tool].join(':'))
     vi.stubEnv('MISE_DATA_DIR', root)
-    writeFileSync(file, 'gitdir: /not-a-worktree')
-    expect(readProfile({ cwd }).join(' ')).not.toContain(common)
-    writeFileSync(file, 'gitdir: ' + dir)
-    expect(readProfile({ cwd }).join(' ')).not.toContain(common)
-    writeFileSync(join(dir, 'gitdir'), 'other')
-    expect(readProfile({ cwd }).join(' ')).not.toContain(common)
-    writeFileSync(join(dir, 'gitdir'), file)
     writeFileSync(join(bin, 'codex'), '')
     const profile = readProfile({ cwd, addDirs: [join(root, 'run"dir')] }).join(' ')
-    for (const path of [
-      cwd,
-      dir,
-      objects,
-      install,
-      alias,
-      join(bin, 'codex'),
-      join(root, 'run"dir'),
-    ])
+    for (const path of [cwd, install, alias, join(bin, 'codex'), join(root, 'run"dir')])
       expect(profile).toContain(JSON.stringify(path) + '="read"')
     expect(profile).not.toContain(JSON.stringify(tool))
-    expect(profile).not.toContain(JSON.stringify(common))
+
     vi.stubEnv('PATH', undefined)
     expect(readProfile({ cwd }).join(' ')).not.toContain(bin)
   } finally {
@@ -51,35 +40,84 @@ it('grants a linked checkout its own index and Git objects only with a matching 
   }
 })
 
-it('grants a real linked checkout its Git metadata when the common repository is bare', async () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'bare-profile-')))
-  try {
-    const common = join(root, 'project.git')
-    const cwd = join(root, 'checkout')
-    const git = (...args: string[]) => defaultExec('git', ['-C', common, ...args])
-    await defaultExec('git', ['init', '--quiet', '--bare', common])
-    const tree = (await git('mktree')).trim()
-    const head = (
+it.each(['clone', 'linked', 'bare', 'relative', 'submodule'])(
+  'discovers Git metadata and checks HEAD for a real %s checkout',
+  async (kind) => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-git-')))
+    try {
+      const source = join(root, 'source')
+      const git = async (dir: string, ...args: string[]) =>
+        (await defaultExec('git', ['-C', dir, ...args])).trim()
+      await git(root, 'init', '-q', source)
       await git(
+        source,
         '-c',
         'user.name=Fixture',
         '-c',
         'user.email=fixture@example.test',
-        'commit-tree',
-        tree,
+        '-c',
+        'commit.gpgsign=false',
+        'commit',
+        '-q',
+        '--allow-empty',
         '-m',
         'initial',
       )
-    ).trim()
-    await git('worktree', 'add', '--detach', cwd, head)
-    const dir = (await defaultExec('git', ['-C', cwd, 'rev-parse', '--absolute-git-dir'])).trim()
-    const profile = readProfile({ cwd }).join(' ')
-    for (const path of [dir, join(common, 'objects'), join(common, 'refs')])
-      expect(profile).toContain(JSON.stringify(path) + '="read"')
-    expect(profile).not.toContain(JSON.stringify(common))
-    writeFileSync(join(dir, 'gitdir'), join(root, 'other', '.git'))
-    expect(readProfile({ cwd }).join(' ')).not.toContain(common)
-  } finally {
-    rmSync(root, { recursive: true, force: true })
-  }
-})
+      const parent = join(root, 'parent')
+      const cwd = kind === 'submodule' ? join(parent, 'module') : join(root, 'checkout')
+      const checkoutOnly = readProfile({ cwd })
+      if (kind === 'clone') {
+        await git(root, 'clone', '-q', source, cwd)
+      } else if (kind === 'submodule') {
+        await git(root, 'init', '-q', parent)
+        await git(
+          parent,
+          '-c',
+          'protocol.file.allow=always',
+          'submodule',
+          'add',
+          '-q',
+          source,
+          'module',
+        )
+      } else {
+        if (kind === 'bare') await git(root, 'clone', '--bare', source, parent)
+        await git(
+          kind === 'bare' ? parent : source,
+          '-c',
+          'worktree.useRelativePaths=' + String(kind === 'relative'),
+          'worktree',
+          'add',
+          '--detach',
+          cwd,
+          'HEAD',
+        )
+      }
+      const dir = await git(cwd, 'rev-parse', '--absolute-git-dir')
+      const common = await git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir')
+      const profile = readProfile({ cwd })
+      for (const path of [dir, common])
+        expect(profile.join(' ')).toContain(JSON.stringify(path) + '="read"')
+      const args = probeArgs(profile, cwd, join(root, 'private'))
+      expect(args.join(' ')).toContain('git rev-parse HEAD')
+      if (process.env.CHECK_CODEX_GIT === '1') {
+        if (kind === 'relative')
+          expect(readFileSync(join(dir, 'gitdir'), 'utf8')).toMatch(/^\.\.\//u)
+        writeFileSync(join(root, 'private'), 'outside')
+        expect((await defaultExec('codex', args, { cwd })).trim()).toBe(
+          await git(source, 'rev-parse', 'HEAD'),
+        )
+        if (kind !== 'clone') {
+          const missing = probeArgs(checkoutOnly, cwd, join(root, 'private'))
+          await expect(defaultExec('codex', missing, { cwd })).rejects.toThrow()
+        }
+      }
+      if (kind === 'clone') return
+      if (kind === 'submodule') await git(cwd, 'config', 'core.worktree', source)
+      else writeFileSync(join(dir, 'gitdir'), join(source, '.git'))
+      expect(() => readProfile({ cwd })).toThrow('does not point back')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  },
+)

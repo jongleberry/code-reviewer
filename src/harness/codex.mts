@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { readProfile } from './codex-profile.mts'
+import { probeArgs, readProfile } from './codex-profile.mts'
 import { inlineContext } from './codex-context.mts'
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
@@ -46,16 +46,7 @@ export const harness: Harness = {
       )
       const stdout = await exec(BINARY, args, {
         // The parent can read the schema. A shell that can see it ignored the profile.
-        checkArgs: [
-          ...profile,
-          'sandbox',
-          '--',
-          '/bin/sh',
-          '-c',
-          'test -r . && ! test -w . && ! test -r "$1"',
-          'probe',
-          files.schema,
-        ],
+        checkArgs: probeArgs(profile, view.cwd ?? process.cwd(), files.schema),
         ...(stdin === undefined ? {} : { stdin }),
         ...(view.cwd === undefined ? {} : { cwd: view.cwd }),
         ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
