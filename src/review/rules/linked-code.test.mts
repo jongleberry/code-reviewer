@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import { runGit } from '../../gh-cli/index.mts'
 import { parseRepoConfig } from './config.mts'
-import { clearLinkedCode, stageClone } from './linked-code.mts'
+import { clearLinkedCode, exportFailure, stageClone } from './linked-code.mts'
 import { cloneCandidates } from './sources.mts'
 import { ruleSummary, stageRuleSources } from './stage.mts'
 
@@ -44,6 +44,13 @@ async function fixture() {
   await runGit(['-C', dir, 'switch', '-qc', 'topic'])
   writeFileSync(join(dir, 'caller.ts'), 'uncommitted')
   symlinkSync(dir, join(origin, 'external'))
+  symlinkSync('.', join(origin, 'root-alias'))
+  for (const path of ['fixtures', 'pkg/dist', 'pkg/vendor', 'pkg/test-cases']) {
+    mkdirSync(join(origin, path), { recursive: true })
+    writeFileSync(join(origin, path, 'ignored.ts'), 'ignored')
+  }
+  writeFileSync(join(origin, 'pkg/app.wasm'), 'binary')
+  writeFileSync(join(origin, 'pkg/app.ts'), 'source')
   const latest = await commit('new')
   const related = await cloneCandidates(clones, runGit, 'acme/app')
   const consumes = (repo: string) =>
@@ -106,6 +113,21 @@ it('pins a selected dependency and consumer to the fetched default ref without t
   expect(existsSync(join(out, 'rules', 'linked'))).toBe(false)
 })
 
+it('keeps nested source and skips bulky paths and directory aliases', async () => {
+  const { stage, read, out, tree } = await fixture()
+  await stage()
+  expect(read(join(tree, 'pkg/app.ts'))).toBe('source')
+  for (const path of [
+    'fixtures/ignored.ts',
+    'pkg/dist/ignored.ts',
+    'pkg/vendor/ignored.ts',
+    'pkg/test-cases/ignored.ts',
+    'pkg/app.wasm',
+    'root-alias',
+  ])
+    expect(existsSync(join(out, 'rules', tree, path)), path).toBe(false)
+})
+
 it('reports fallback to the local remote-tracking ref once and cleans up only the copy', async () => {
   const { stage, read, origin, old, tree, out, dir } = await fixture()
   rmSync(origin, { recursive: true })
@@ -158,7 +180,18 @@ it('cleans a failed export and still offers the pinned rules', async () => {
   mkdirSync(join(dest, 'snapshot.tar'))
   const snapshot = await stageClone(out, name, { dir, ref: 'origin/trunk' }, warnings)
   expect(snapshot.codeHint).toBe('unavailable')
-  expect(warnings[0]).toContain('could not export')
+  expect(warnings[0]).toMatch(/could not export .*git archive exited with code \d+/u)
   expect(await snapshot.reader.read('AGENTS.md')).toBe('new')
   expect(existsSync(join(dest, 'tree'))).toBe(false)
+})
+
+it('distinguishes a timeout from filesystem and unexpected export failures', () => {
+  expect(exportFailure('tar', Object.assign(new Error(), { killed: true }))).toBe(
+    'tar timed out after 30000 ms',
+  )
+  expect(exportFailure('remove symlinks', Object.assign(new Error(), { code: 'ENOENT' }))).toBe(
+    'remove symlinks failed (ENOENT)',
+  )
+  expect(exportFailure('tar', new Error('unexpected'))).toContain('unexpected')
+  expect(exportFailure('tar', 'unknown')).toContain('unknown')
 })
