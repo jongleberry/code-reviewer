@@ -61,11 +61,12 @@ describe('run reading the post outcome', () => {
         }),
       },
       ...(rule === 'cut-short' && { context: { unread: { threads: 2, ownReview: false } } }),
-      ...(rule === 'partial-failure' && {
-        report: {
+      report: {
+        friction: [{ step: 'verifier', kind: 'other', what: 'Note ' + token }],
+        ...(rule === 'partial-failure' && {
           pillars: [{ pillar: 'security', error: 'failed', failedAttempts: [], findings: [] }],
-        },
-      }),
+        }),
+      },
     }
     const fake = setup({ authMode: rule === 'not-app-identity' ? 'gh' : 'app' }, { overrides })
     if (rule === 'post-hold') vi.mocked(fake.io.listFiles).mockRejectedValue(new Error('offline'))
@@ -80,6 +81,7 @@ describe('run reading the post outcome', () => {
       rule === 'automatic' ? ['possible-secret'] : [rule, 'possible-secret'],
     )
     expect(line.attention.join(' ')).toContain('Keep the draft private')
+    expect(line.friction[0]?.what).toBe('Note [REDACTED]')
     expect(JSON.stringify(line)).not.toContain(token)
     const explain = readFileSync(line.explainPath!, 'utf8')
     expect(explain).toContain('Possible secret in review 1 body')
