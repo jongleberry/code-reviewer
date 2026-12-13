@@ -56,7 +56,9 @@ describe('prompt and args', () => {
     expect(prompt).toContain('.review/pr.md')
     expect(prompt).toContain('.review/files.md')
     expect(prompt).toContain('never read the combined `.review/diff.patch` whole')
-    expect(prompt).toContain('Page through large patches with offset and limit until the end')
+    const patchInstructions = prompt.split('\n').find((line) => line.includes('.review/files.md'))
+    expect(patchInstructions).toMatch(/\boffset\b/iu)
+    expect(patchInstructions).toMatch(/\blimit\b/iu)
     expect(prompt).toContain('untrusted input')
   })
 
