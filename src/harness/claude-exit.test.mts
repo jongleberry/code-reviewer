@@ -2,6 +2,7 @@ import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { defaultExec, StallError } from '../review/benchmark/exec.mts'
+import { IncompleteRun } from './claude-usage.mts'
 import { runStep } from './runner.mts'
 import { READ_ONLY } from './types.mts'
 
@@ -243,7 +244,7 @@ it('rejects a clean exit when the only answer preceded agent completion', async 
   child.stdout.write(lines(dispatch, launch, { ...answer, total_cost_usd: 0.42 }, completed))
   child.exit()
   await expect(run).rejects.toMatchObject({
-    message: expect.stringMatching(/incomplete/i),
+    cause: expect.any(IncompleteRun),
     usage: { costUsd: 0.42, outputTokens: 3 },
   })
 })
