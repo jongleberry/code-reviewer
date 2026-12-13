@@ -14,6 +14,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { postCommand } from '../cli/command-post.mts'
+import { postOrHold } from './decide.mts'
+import { fakeDeps } from './fake-deps.mts'
 import { headPaths } from '../cli/head-paths.mts'
 import { runGit } from '../gh-cli/index.mts'
 import { checkoutHead, findClone } from './tree.mts'
@@ -172,3 +175,53 @@ it('uses only files from the reviewed commit for path exemptions', async () => {
   )
   expect(await headPaths(deps, 'acme/widgets', 'HEAD')).toEqual(new Set())
 })
+
+it('releases a held review after its temporary checkout is gone only for the same head', async () => {
+  const { origin } = makeOrigin()
+  const filename = 'Widgets-PaymentFlow-QuickExport-V2-BuildSummary.ts'
+  git(origin, 'mv', 'file.txt', filename)
+  git(origin, 'commit', '-qm', 'rename')
+  const head = git(origin, 'rev-parse', 'HEAD')
+  const { deps, io } = fakeDeps({ stateDir: root })
+  const pull = { repo: 'acme/widgets', pr: 4 }
+  const input = join(root, 'review.json')
+  const values = { input, 'head-sha': head }
+  io.headSha.mockResolvedValue(head)
+  io.listFiles.mockResolvedValue([{ filename: 'changed.ts' }])
+  writeFileSync(input, JSON.stringify({ findings: [], summary: 'See ' + filename }))
+  const held = [{ rule: 'post-hold' as const, why: 'manual' }]
+  expect(await postOrHold(deps, pull, values, held, origin)).toEqual({})
+  rmSync(origin, { recursive: true })
+  const other = 'b'.repeat(40)
+  io.headSha.mockResolvedValue(other)
+  await expect(postCommand({ input, 'head-sha': other }, pull, deps)).rejects.toThrow(
+    'Possible secret',
+  )
+  io.headSha.mockResolvedValue(head)
+  const result = await postCommand(values, pull, deps)
+  expect(result.outcome.confirmed).toBe(true)
+  expect(JSON.parse(readFileSync(join(root, 'review-paths.json'), 'utf8'))).toEqual({
+    headSha: head,
+    paths: [filename, 'changed.ts'],
+  })
+})
+
+it.each([{ paths: null }, { paths: ['../outside'] }, { paths: ['/absolute'] }, { paths: [42] }])(
+  'falls back to the changed files for invalid saved paths %j',
+  async ({ paths }) => {
+    const { deps, io } = fakeDeps({ stateDir: root })
+    const filename = 'Widgets-PaymentFlow-QuickExport-V2-BuildSummary.ts'
+    const headSha = await io.headSha()
+    const input = join(root, 'review.json')
+    writeFileSync(input, JSON.stringify({ findings: [], summary: 'See ' + filename }))
+    writeFileSync(join(root, 'review-paths.json'), JSON.stringify({ headSha, paths }))
+    io.listFiles.mockResolvedValue([{ filename }])
+    const result = await postCommand(
+      { input, 'head-sha': headSha },
+      { repo: 'acme/widgets', pr: 4 },
+      deps,
+    )
+    expect(result.outcome.confirmed).toBe(true)
+    expect(io.postReview.mock.calls[0]?.[1]).toEqual(new Set([filename]))
+  },
+)

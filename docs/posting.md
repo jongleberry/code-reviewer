@@ -21,7 +21,9 @@ random identifiers. Inspect local review files privately.
 For reviews and replies, the entropy check ignores an exact match for a changed filename or a
 file in the locally available head commit. A line reference such as `:12` or `#L12` is ignored
 when comparing paths. Credential patterns still apply inside filenames.
-The release command includes `--clones DIR` when `run` used a clone root so `post` can read the same commit.
+When a review is held, `run` saves the head SHA and repository-relative paths in `review-paths.json`
+beside `review.json`. This lets `post` check the same paths after the temporary checkout is gone.
+If the SHA differs or the path list is invalid, only the current changed files qualify.
 
 ## Verdict and questions
 

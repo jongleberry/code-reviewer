@@ -9,7 +9,7 @@ import {
   type ReviewInput,
   type ReviewIo,
 } from '../review/index.mts'
-import { headPaths } from './head-paths.mts'
+import { postPaths } from './head-paths.mts'
 import { checkReview } from '../review/draft.mts'
 import { resolveAnswers } from '../review/settings.mts'
 import { actionable } from '../review/render.mts'
@@ -142,7 +142,7 @@ export async function postCommand(
   values: PostCommandValues,
   pull: PullTarget,
   deps: ReviewDeps,
-  tree?: string,
+  paths?: Set<string>,
 ): Promise<PostResult> {
   if (values['head-sha'] === undefined || values.input === undefined) {
     throw new Error('post needs --head-sha and --input.')
@@ -154,7 +154,7 @@ export async function postCommand(
     pull,
     deps,
     io: deps.createIo(pull),
-    paths: await headPaths(deps, pull.repo, headSha, tree, values.clones),
+    paths: paths ?? (await postPaths(deps, pull.repo, headSha, values.input, values.clones)),
     headSha,
     input,
     dryRun: values['dry-run'] === true,

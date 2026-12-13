@@ -41,8 +41,11 @@ it.each([
 })
 
 const changed = 'src/Widgets/PaymentFlow/QuickExport-V2/BuildSummary'
+const scoped = 'packages/@scope/' + changed + '.ts'
 const credential = 'src/ghp_' + 'x'.repeat(36)
 it.each([
+  ['scoped package', scoped, scoped],
+  ['unknown scope', 'other/' + scoped, 'other/packages/@' + mask + '.ts'],
   ['changed file', changed, changed],
   ['backticks', `\`${changed}\``, `\`${changed}\``],
   ['line number', changed + ':12', changed + ':12'],
@@ -60,6 +63,9 @@ it.each([
   ['different extension', changed + '.other', mask + '.other'],
 ])('checks repository paths for %s', (_, input, expected) => {
   expect(
-    maskSecrets(input, new Set([changed, credential, 'café/' + changed, 'my files/' + changed])),
+    maskSecrets(
+      input,
+      new Set([changed, credential, scoped, 'café/' + changed, 'my files/' + changed]),
+    ),
   ).toBe(expected)
 })

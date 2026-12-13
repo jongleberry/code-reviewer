@@ -60,5 +60,10 @@ it.each([true, false])('checks reply paths with changed files available: %s', as
   else fake.io.listFiles.mockRejectedValue(new Error('offline'))
   const line = await run(fake)
   expect(line.outcome).toBe(available ? 'applied' : 'held')
+  if (available)
+    expect(fake.deps.createAnswerIo).toHaveBeenCalledWith(
+      { repo: 'acme/widgets', pr: 4 },
+      new Set([filename]),
+    )
   expect(fake.reply).toHaveBeenCalledTimes(available ? 1 : 0)
 })
