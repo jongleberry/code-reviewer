@@ -13,9 +13,20 @@ import {
 } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 
-export function analysisShim(path: string[], cwd: string): string | undefined {
+const reviewerTools = ['no-mistakes', 'ast-grep', 'sg'] as const
+type Tool = (typeof reviewerTools)[number]
+
+export function stepTools(commands: readonly string[]): readonly Tool[] {
+  const names = new Set(commands.map((command) => command.split(/\s/u, 1)[0]))
+  // Cargo's sg delegates to ast-grep. Probe the dependency first.
+  if (names.has('sg')) names.add('ast-grep')
+  const requested = reviewerTools.filter((name) => names.has(name))
+  return requested.length ? requested : ['no-mistakes']
+}
+
+export function analysisShim(name: Tool, path: string[], cwd: string): string | undefined {
   for (const dir of path) {
-    const file = resolve(cwd, dir, 'no-mistakes')
+    const file = resolve(cwd, dir, name)
     try {
       accessSync(file, constants.X_OK)
       if (statSync(file).isFile()) return file
@@ -42,13 +53,17 @@ function isElf(file: string): boolean {
 export function reviewerTool(shim: string): { launcher: string; files: string[] } {
   const unsupported = { launcher: shim, files: [] }
   const real = realpathSync(shim)
-  // npm links prefix/bin/no-mistakes into its own package. Dependencies live
+  const name = basename(shim)
+  const isNoMistakes = name === 'no-mistakes'
+  const packageName = isNoMistakes ? name : '@ast-grep/cli'
+  const executable = isNoMistakes ? 'bin/no-mistakes.js' : name
+  // npm links prefix/bin/<name> into its own package. Dependencies live
   // under that package, so never grant the shared lib/node_modules directory.
   const prefix = dirname(dirname(shim))
-  const npm = join(prefix, 'lib/node_modules/no-mistakes')
-  if (shim === join(prefix, 'bin/no-mistakes') && real === join(npm, 'bin/no-mistakes.js'))
+  const npm = join(prefix, 'lib/node_modules', packageName)
+  if (isNoMistakes && shim === join(prefix, 'bin', name) && real === join(npm, executable))
     return { launcher: real, files: [npm] }
-  if (isElf(real)) return { launcher: real, files: [real] }
+  if (isElf(real)) return { launcher: isNoMistakes ? real : shim, files: [shim, real] }
   // pnpm records the absolute entry point at the end of its shell shim.
   // Only accept the per-package global layout, never a shared global directory.
   const stat = lstatSync(real)
@@ -58,7 +73,7 @@ export function reviewerTool(shim: string): { launcher: string; files: string[] 
   if (!target || !existsSync(target)) return unsupported
   const install = resolve(target, '../../../..')
   if (
-    target !== join(install, 'node_modules/no-mistakes/bin/no-mistakes.js') ||
+    target !== join(install, 'node_modules', packageName, executable) ||
     dirname(install) !== join(home, 'global/v11') ||
     !/^[a-f0-9]{64}$/u.test(basename(install)) ||
     dirname(realpathSync(install)) !== dirname(install)
@@ -67,11 +82,12 @@ export function reviewerTool(shim: string): { launcher: string; files: string[] 
   // Mounting the target under the install as well breaks bubblewrap when
   // node_modules/no-mistakes is a relative symlink into the virtual store.
   const entry = realpathSync(target)
-  const pkg = dirname(dirname(entry))
+  const pkg = isNoMistakes ? dirname(dirname(entry)) : dirname(entry)
   const store = join(home, 'store/v11/links') + '/'
-  if (entry !== target && (!pkg.startsWith(store) || basename(pkg) !== 'no-mistakes'))
+  if (entry !== target && (!pkg.startsWith(store) || !pkg.endsWith('/' + packageName)))
     return unsupported
   const files = [shim, real, install, entry, pkg]
+  if (!isNoMistakes) return { launcher: shim, files }
   // pnpm links the platform binary beside the JS package.
   const modules = dirname(pkg)
   for (const name of readdirSync(modules)) {

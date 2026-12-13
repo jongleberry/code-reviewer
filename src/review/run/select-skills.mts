@@ -137,7 +137,8 @@ async function selectOnce(
       {
         prompt,
         label: 'Skill selection',
-        maxTurns: 3,
+        // Allow a retry between reading the patch, scanning and answering.
+        maxTurns: input.sql === undefined ? 3 : 4,
         schema,
         ...(input.sql === undefined
           ? { can: NO_TOOLS }

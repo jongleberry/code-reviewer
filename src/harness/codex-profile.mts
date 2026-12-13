@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { basename, delimiter, join, resolve } from 'node:path'
 
 import type { Exec } from '../review/benchmark/exec.mts'
-import { analysisShim, reviewerTool } from './codex-tool.mts'
+import { analysisShim, reviewerTool, stepTools } from './codex-tool.mts'
 import type { HarnessRun } from './types.mts'
 
 // Git needs its repository format to interpret reftable refs and SHA-256 objects.
@@ -98,7 +98,8 @@ export function probeArgs(profile: string[], cwd: string, schema: string): strin
 }
 
 /** Codex translates the same named profile to bubblewrap on Linux and Seatbelt on macOS. */
-type View = Pick<HarnessRun, 'cwd' | 'addDirs' | 'env' | 'timeoutMs'>
+type View = Pick<HarnessRun, 'cwd' | 'addDirs' | 'env' | 'timeoutMs'> &
+  Partial<Pick<HarnessRun, 'can'>>
 
 function profileRoots(request: View, path: string[]): Set<string> {
   const cwd = resolve(request.cwd ?? process.cwd())
@@ -145,27 +146,34 @@ export async function reviewProfile(
   const path = searchPath(request)
   const roots = profileRoots(request, path)
   for (const tool of tools) roots.add(tool)
-  const fallback = { profile: permissions(roots, scratch) }
-  if (!existsSync(join(cwd, '.git'))) return fallback
-  const shim = analysisShim(path, cwd)
-  if (!shim) return fallback
-  try {
-    const { files, launcher } = reviewerTool(shim)
-    if (files.length === 0 && !shim.startsWith(miseInstalls() + '/')) {
-      process.emitWarning('Unsupported no-mistakes installation. Continuing with text search.')
-      return fallback
+  let launcher: string | undefined
+  if (existsSync(join(cwd, '.git'))) {
+    for (const name of stepTools(request.can?.shell ?? [])) {
+      const shim = analysisShim(name, path, cwd)
+      if (!shim) {
+        process.emitWarning(`Codex could not find ${name} on PATH. Continuing with text search.`)
+        continue
+      }
+      try {
+        const tool = reviewerTool(shim)
+        if (!tool.files.length && !shim.startsWith(miseInstalls() + '/')) {
+          process.emitWarning(`Unsupported ${name} installation. Continuing with text search.`)
+          continue
+        }
+        const candidate = permissions(new Set([...roots, ...tool.files]), scratch)
+        await exec('codex', [...candidate, 'sandbox', '--', tool.launcher, '--version'], {
+          cwd,
+          ...(request.env && { env: request.env }),
+          timeoutMs: Math.min(10000, request.timeoutMs ?? 10000),
+        })
+        for (const file of tool.files) roots.add(file)
+        if (name === 'no-mistakes') launcher = tool.launcher
+      } catch {
+        process.emitWarning(`Codex could not run ${name}. Continuing with text search.`)
+      }
     }
-    const candidate = permissions(new Set([...roots, ...files]), scratch)
-    await exec('codex', [...candidate, 'sandbox', '--', launcher, '--version'], {
-      cwd,
-      ...(request.env && { env: request.env }),
-      timeoutMs: Math.min(10000, request.timeoutMs ?? 10000),
-    })
-    return { profile: candidate, launcher }
-  } catch {
-    process.emitWarning('Codex could not run no-mistakes. Continuing with text search.')
-    return fallback
   }
+  return { profile: permissions(roots, scratch), ...(launcher && { launcher }) }
 }
 
 function permissions(roots: Set<string>, scratch: string[] = []): string[] {

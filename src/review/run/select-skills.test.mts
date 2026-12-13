@@ -97,6 +97,8 @@ describe('selectSkills', () => {
       exec,
     })
     expect(choice.sqlEffort).toBe('keep')
+    const args = exec.mock.calls[0]![1]
+    expect(args[args.indexOf('--max-turns') + 1]).toBe('4')
     const prompt = exec.mock.calls[0]![1][1]
     expect(prompt).toContain(
       "When unsure, run ast-grep scan --config '/rules/sgconfig.yml' -- on the changed files",
