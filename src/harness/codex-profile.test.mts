@@ -40,6 +40,63 @@ it('grants activated mise installations and explicit run inputs', () => {
   }
 })
 
+it.each(['pnpm', 'mise', 'missing', 'shared', 'outside', 'directory', 'binary'])(
+  'limits no-mistakes reads for %s',
+  (kind) => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-tools-')))
+    try {
+      const cwd = join(root, 'checkout')
+      const home = join(root, 'pnpm')
+      const mise = join(root, 'installs/no-mistakes/1')
+      const bin = join(kind === 'mise' ? mise : home, 'bin')
+      const shim = join(bin, 'no-mistakes')
+      const real = join(bin, 'shim')
+      const global = join(home, 'global/v11')
+      const install = kind === 'shared' ? global : join(global, 'a'.repeat(64))
+      const active = kind === 'pnpm' ? join(global, 'active') : install
+      const modules = join(install, 'node_modules')
+      const store = join(home, 'store/v11/links')
+      const linked = join(kind === 'outside' ? root : store, 'js/node_modules')
+      const pkg = join(linked, 'no-mistakes')
+      const name = 'no-mistakes-' + process.platform + '-' + process.arch
+      const native = join(store, 'binary/node_modules', name)
+      const entry = join(pkg, 'bin/no-mistakes.js')
+      for (const dir of [cwd, bin, join(active, 'node_modules'), join(pkg, 'bin'), native])
+        mkdirSync(dir, { recursive: true })
+      if (kind === 'pnpm') symlinkSync(active, install)
+      symlinkSync(pkg, join(modules, 'no-mistakes'))
+      symlinkSync(native, join(linked, name))
+      symlinkSync(join(root, 'absent'), join(linked, name + '-missing'))
+      symlinkSync(home, join(linked, name + '-outside'))
+      writeFileSync(entry, '')
+      if (kind === 'directory') mkdirSync(real)
+      else if (kind === 'binary') writeFileSync(real, Buffer.alloc(65537))
+      else if (kind !== 'missing')
+        writeFileSync(
+          real,
+          kind === 'mise'
+            ? ''
+            : '# cmd-shim-target=' + join(modules, 'no-mistakes/bin/no-mistakes.js') + '\n',
+        )
+      if (kind !== 'missing') symlinkSync(real, shim)
+      vi.stubEnv('PATH', bin)
+      vi.stubEnv('MISE_DATA_DIR', root)
+      const profile = readProfile({ cwd })
+      const granted = (path: string) => profile.join(' ').includes(JSON.stringify(path) + '="read"')
+      expect(granted(shim)).toBe(kind !== 'missing' && kind !== 'directory')
+      expect(granted(real)).toBe(kind !== 'missing' && kind !== 'directory')
+      expect(granted(mise)).toBe(kind === 'mise')
+      expect(granted(install)).toBe(kind === 'pnpm' || kind === 'outside')
+      for (const path of [entry, pkg, native]) expect(granted(path)).toBe(kind === 'pnpm')
+      for (const path of [home, bin, global, store]) expect(granted(path)).toBe(false)
+      expect(probeArgs(profile, cwd, 'schema').join(' ')).toContain('no-mistakes --version')
+    } finally {
+      vi.unstubAllEnvs()
+      rmSync(root, { recursive: true, force: true })
+    }
+  },
+)
+
 const layouts = [
   'clone',
   'separate',

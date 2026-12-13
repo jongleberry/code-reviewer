@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, delimiter, join, resolve } from 'node:path'
+import { basename, delimiter, dirname, join, resolve } from 'node:path'
 
 import type { HarnessRun } from './types.mts'
 
@@ -87,12 +87,57 @@ function worktreeFiles(cwd: string, inputs: string[]): string[] {
 }
 
 export function probeArgs(profile: string[], cwd: string, schema: string): string[] {
-  const check = 'test -r . && ! test -w . && ! test -r "$1"'
+  const check = 'test -r . && ! test -w . && ! test -r "$1" && no-mistakes --version >/dev/null'
   // Fixture snapshots and isolated no-tools steps have no repository.
   const verify = existsSync(join(cwd, '.git'))
     ? ' && git rev-parse HEAD && git cat-file -e HEAD'
     : ''
   return [...profile, 'sandbox', '--', '/bin/sh', '-c', check + verify, 'probe', schema]
+}
+
+// pnpm records the absolute entry point at the end of its shell shim.
+// Only accept the per-package global layout, never a shared global directory.
+function reviewerTool(path: string[]): string[] {
+  const shim = path
+    .filter((dir) => dir.startsWith('/'))
+    .map((dir) => join(dir, 'no-mistakes'))
+    .find(existsSync)
+  if (!shim) return []
+  const real = realpathSync(shim)
+  const stat = lstatSync(real)
+  if (!stat.isFile()) return []
+  const files = [shim, real]
+  // Skip native binaries.
+  if (stat.size > 65536) return files
+  const home = dirname(dirname(real))
+  const target = readFileSync(real, 'utf8').match(/^# cmd-shim-target=(.+)$/mu)?.[1]
+  if (!target || !existsSync(target)) return files
+  const install = resolve(target, '../../../..')
+  if (
+    target !== join(install, 'node_modules/no-mistakes/bin/no-mistakes.js') ||
+    dirname(install) !== join(home, 'global/v11') ||
+    !/^[a-f0-9]{64}$/u.test(basename(install)) ||
+    dirname(realpathSync(install)) !== dirname(install)
+  )
+    return files
+  // Mounting the target under the install as well breaks bubblewrap when
+  // node_modules/no-mistakes is a relative symlink into the virtual store.
+  files.push(install)
+  const entry = realpathSync(target)
+  const pkg = dirname(dirname(entry))
+  const store = join(home, 'store/v11/links') + '/'
+  if (entry !== target && (!pkg.startsWith(store) || basename(pkg) !== 'no-mistakes')) return files
+  files.push(entry, pkg)
+  // pnpm links the platform binary beside the JS package.
+  const modules = dirname(pkg)
+  for (const name of readdirSync(modules)) {
+    if (!name.startsWith('no-mistakes-' + process.platform + '-' + process.arch)) continue
+    const native = join(modules, name)
+    if (!existsSync(native)) continue
+    const resolved = realpathSync(native)
+    if (resolved.startsWith(store) && basename(resolved) === name) files.push(native, resolved)
+  }
+  return files
 }
 
 /** Codex translates the same named profile to bubblewrap on Linux and Seatbelt on macOS. */
@@ -110,6 +155,7 @@ export function readProfile(request: Pick<HarnessRun, 'cwd' | 'addDirs'>): strin
     ...inputs,
     ...worktreeFiles(cwd, inputs),
     process.execPath,
+    ...reviewerTool(path),
     ...(codex ? [realpathSync(codex)] : []),
     ...path.flatMap((dir) => {
       const active = resolve(dir)
