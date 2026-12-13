@@ -40,7 +40,11 @@ const PROSE =
 
 function precedingName(text: string, index: number, self: Ref): string | undefined {
   const word = /(?:^|[^#\w./-])((?=[\w.-]*\w)[\w.-]{1,100})[ \t]+$/u.exec(text.slice(0, index))?.[1]
-  if (!word || PROSE.test(word) || word.toLowerCase() === self.repo.split('/')[1]?.toLowerCase())
+  if (
+    !word ||
+    PROSE.test(word.replace(/^[.]{3,}/u, '')) ||
+    word.toLowerCase() === self.repo.split('/')[1]?.toLowerCase()
+  )
     return undefined
   return word
 }

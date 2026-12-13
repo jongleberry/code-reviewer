@@ -33,7 +33,7 @@ describe('extractRefs', () => {
   })
 
   it('keeps capitalized verbs local and follows repository aliases and dot names', () => {
-    const text = 'Addresses #5, Tracks #6, .orbit #7, oldname #8'
+    const text = 'Background ...see #4, Addresses #5, Tracks #6, .orbit #7, oldname #8'
     expect(repositoryCandidates(text, SELF, 8)).toEqual(['acme/.orbit', 'acme/oldname'])
     expect(
       extractRefs(
@@ -45,6 +45,7 @@ describe('extractRefs', () => {
         ]),
       ),
     ).toEqual([
+      { repo: SELF.repo, number: 4 },
       { repo: SELF.repo, number: 5 },
       { repo: SELF.repo, number: 6 },
       { repo: 'acme/.orbit', number: 7 },
