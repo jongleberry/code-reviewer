@@ -7,7 +7,15 @@ const footer = '-----END PRIVATE KEY-----'
 const line = 'ABcd12+/'.repeat(8)
 const mask = '[REDACTED]'
 
+const embedded = 'AKIA' + '0123456789ABCDEF'
+
 it.each([
+  ['overlapping token', embedded + 'ghijklmnopqrstuvWXYZ', mask],
+  [
+    'key containing a credential',
+    [header, embedded + 'A'.repeat(44), line, footer].join('\n'),
+    mask,
+  ],
   ['complete key', [header, line, 'YWJj', footer, 'Details'].join('\n'), mask + '\nDetails'],
   ['MIME wrapping', [header, 'A'.repeat(76), 'YQ==', footer].join('\n'), mask],
   ['rewrapped key', [header, 'B'.repeat(48), 'YWJj', footer].join('\n'), mask],

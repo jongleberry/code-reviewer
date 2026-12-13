@@ -54,9 +54,24 @@ const MASK = '[REDACTED]'
 
 /** Use the same matches for the posting decision and the private inspection copies. */
 export function maskSecrets(text: string): string {
-  let safe = text
-  for (const pattern of CREDENTIALS) safe = safe.replaceAll(pattern, MASK)
-  return safe.replaceAll(/[\w+/=-]{32,}/gu, (token) => (randomToken(token) ? MASK : token))
+  // Match the original text so a shorter credential cannot split a key or high-entropy token.
+  const spans: { start: number; end: number }[] = []
+  for (const pattern of CREDENTIALS) {
+    for (const match of text.matchAll(pattern)) {
+      spans.push({ start: match.index, end: match.index + match[0].length })
+    }
+  }
+  for (const match of text.matchAll(/[\w+/=-]{32,}/gu)) {
+    if (randomToken(match[0]))
+      spans.push({ start: match.index, end: match.index + match[0].length })
+  }
+  let safe = ''
+  let cursor = 0
+  for (const { start, end } of spans.sort((a, b) => a.start - b.start)) {
+    if (start >= cursor) safe += text.slice(cursor, start) + MASK
+    cursor = Math.max(cursor, end)
+  }
+  return safe + text.slice(cursor)
 }
 
 // Only fixed labels and positions go into the public error. Masked context stays local.

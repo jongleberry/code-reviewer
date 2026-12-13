@@ -4,6 +4,7 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { parseReviewInput, type PullTarget } from '../review/index.mts'
 import { postCommand, type PostResult } from '../cli/command-post.mts'
 import { PossibleSecret } from '../review/secrets.mts'
+import { renderFindingBody } from '../review/render.mts'
 import { checkUnposted } from '../review/draft.mts'
 import { resolveAnswers } from '../review/settings.mts'
 import type { RunSettings } from '../review/rules/run-parse.mts'
@@ -62,12 +63,19 @@ export async function postOrHold(
     const files = await deps
       .createIo(pull)
       .listFiles(head)
-      .catch(() => [])
+      .catch(() => undefined)
     // Placement can change before release. Body-only rendering drops suggestions.
-    const suggestions = input.findings.flatMap(({ suggestion }, i) =>
+    const extra = input.findings.flatMap(({ suggestion }, i) =>
       suggestion === undefined ? [] : [{ source: `finding ${i + 1} suggestion`, text: suggestion }],
     )
-    checkUnposted(input, head, files, suggestions)
+    // A body block can be truncated where an inline comment would keep the entire finding.
+    if (files === undefined) {
+      input.findings.forEach((finding, i) => {
+        if (finding.path !== undefined && finding.line !== undefined)
+          extra.push({ source: `possible inline ${i + 1}`, text: renderFindingBody(finding) })
+      })
+    }
+    checkUnposted(input, head, files ?? [], extra)
     return {}
   } catch (error) {
     if (!(error instanceof PossibleSecret)) throw error

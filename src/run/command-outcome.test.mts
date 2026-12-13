@@ -154,6 +154,31 @@ describe('run reading the post outcome', () => {
     },
   )
 
+  it('scans the untruncated inline body when placement is unavailable', async () => {
+    const token = 'ghp_' + 'a'.repeat(36)
+    const review = {
+      findings: [
+        {
+          pillar: 'design',
+          severity: 'low',
+          title: 'Guard',
+          body: 'x '.repeat(33000) + 'tail ' + token,
+          path: 'a.ts',
+          line: 1,
+        },
+        { pillar: 'design', severity: 'low', title: 'General', body: 'No location.' },
+      ],
+    }
+    const fake = setup({}, { overrides: { review } })
+    vi.mocked(fake.io.listFiles).mockRejectedValue(new Error('offline'))
+    const { lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
+    expect(lines[0]!.held).toContain('possible-secret')
+    const explain = readFileSync(lines[0]!.explainPath!, 'utf8')
+    expect(explain).toContain('tail [REDACTED]')
+    expect(explain).not.toContain(token)
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+
   it('carries the confirmed review ids', async () => {
     const fake = setup()
     const { code, lines } = await runWith(fake, stdout)
