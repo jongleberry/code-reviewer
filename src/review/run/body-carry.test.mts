@@ -125,13 +125,14 @@ describe('keepUnanswered', () => {
     expect(kept.sources).toEqual([[0], [1], [2]])
   })
 
-  it('stops an open high finding from becoming an Approve (jongleberry/no-mistakes#4683)', () => {
+  it('keeps an open high finding without withholding approval (jongleberry/no-mistakes#4683)', () => {
     // The verifier run of that review: one new low finding from index 0, `dropped: []`, and the
     // earlier high finding with no thread (index 1) neither kept nor dropped.
     const output = { findings: [found()], sources: [[0]], dropped: new Map<number, string>() }
     expect(deriveVerdict(output.findings, [])).toBe('Approve')
     const kept = keepUnanswered(output, { sha: null, first: 1, count: 1 }, input)
-    expect(deriveVerdict(kept.findings, [])).toBe('Comment')
+    expect(kept.findings).toContainEqual(input[1])
+    expect(deriveVerdict(kept.findings, [])).toBe('Approve')
   })
 })
 

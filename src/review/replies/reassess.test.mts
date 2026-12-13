@@ -89,6 +89,33 @@ describe('reassess', () => {
     expect(result.remaining).toEqual([])
   })
 
+  it('approves a legacy Comment when the author settles its high finding on the same head', () => {
+    const old = plan({ posted: 'Comment', standing: [standing('T1', 'high')] })
+    expect(reassess(old, [judged('T1', 'settled')])).toMatchObject({
+      before: 'Comment',
+      after: 'Approve',
+      changes: true,
+      remaining: [],
+    })
+  })
+
+  it('keeps a legacy Comment when the reply settles only an unrelated finding', () => {
+    const old = plan({
+      posted: 'Comment',
+      standing: [standing('T1', 'high'), standing('T2', 'low')],
+    })
+    expect(reassess(old, [judged('T2', 'settled')]).refused).toContain('full review')
+  })
+
+  it('keeps a legacy Comment when a product question could also explain it', () => {
+    const old = plan({
+      posted: 'Comment',
+      standing: [standing('T1', 'high')],
+      questions: [{ question: 'When?', askOf: 'product', why: 'Rollout timing' }],
+    })
+    expect(reassess(old, [judged('T1', 'settled')]).refused).toContain('full review')
+  })
+
   it('refuses to turn a Comment into an Approve when nothing in the findings explains the Comment', () => {
     const comment = plan({ posted: 'Comment', standing: [] })
     expect(reassess(comment, [])).toMatchObject({
@@ -99,13 +126,13 @@ describe('reassess', () => {
     })
   })
 
-  it('a blocking finding lowered to medium gives Approve, to high gives Comment', () => {
+  it('a blocking finding lowered to medium or high gives Approve', () => {
     expect(reassess(plan(), [judged('T1', 'downgraded', 'medium')])).toMatchObject({
       after: 'Approve',
       changes: true,
     })
     expect(reassess(plan(), [judged('T1', 'downgraded', 'high')])).toMatchObject({
-      after: 'Comment',
+      after: 'Approve',
       changes: true,
     })
   })

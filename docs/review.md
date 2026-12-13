@@ -347,8 +347,8 @@ a round of questions the verifier sends to fresh subagents inside one full revie
   answer so far as quoted JSON, marked untrusted: a lead to check, not a fact. Its output replaces the earlier one.
 - **The limit.** `followUps.rounds` (machine config, default 1, 0 switches it off, at most 3) is the number of rounds after the
   first call, enforced in code. The last call is not offered `followUps`, and its prompt says what the answers did not settle,
-  and the tree cannot, is a question to the author under step 9. The verdict is derived as always: an open question gives
-  Comment.
+  and the tree cannot, is a question to the author under step 9. The verdict is derived as always: an open author question gives
+  Comment unless a finding blocks.
 - **Failure degrades.** A subagent that fails, or returns no answer, is not retried: the verifier is told that entry has no
   answer, and one `follow-up` entry per failure is listed under `skipped` (it does not change the verdict). The verifier's own
   second call is the verifier step: if it fails, the review fails as a verifier failure does.
@@ -464,6 +464,12 @@ the class of mistake; over 160 characters it warns like any over-long posted tex
 comment or body finding); `report.md` shows them as plain lines. With neither, no section is
 rendered. Another reviewer's credit stays visible, after the section.
 
+## Blocking findings
+
+A verified bug, wrong output, security risk or data-loss risk blocks when it affects running code
+on a path someone takes and the pull request introduces it or makes it reachable. An easy fix
+does not lower severity. Suspicion alone and unchanged gaps on the base branch do not block.
+
 ## Breaking changes
 
 An incompatible change to a public API, CLI (exit codes included), config shape or published
@@ -473,7 +479,7 @@ the description; "pre-1.0, we will bump a minor" counts). Then it is `medium`, a
 moves the same finding from `blocking` to `medium`, so the verdict can go from Request Changes to
 Approve. A behavior change that is not incompatible (a new output, an added option) stays `medium`.
 The definition and examples are in `skills/review/references/pillars/congruence.md`. The reviewer
-asks the author, through the finding, rather than holding the review for a person. A title or description problem stays `medium` at most. The exception is a stated outcome the diff shows to be false or reversed (the description says it fixes X and the diff does not fix X or makes X worse): that is rated by the contract's stated-purpose rule (`high`, or `blocking` when its four conditions hold) whatever the diff size, and a behavior change the description leaves out stays `medium`. These are prompt rules with no code check; the verdict comes from the severity. How a
+asks the author, through the finding, rather than holding the review for a person. A title or description problem stays `medium` at most. The exception is a stated outcome the diff shows to be false or reversed (the description says it fixes X and the diff does not fix X or makes X worse): that is rated by the contract's stated-purpose rule (`high`, or `blocking` when the three conditions above hold) whatever the diff size, and a behavior change the description leaves out stays `medium`. These are prompt rules with no code check; the verdict comes from the severity. How a
 reply reaches the verifier is in [context](context.md#past-reviews).
 
 ## Pre-existing defects (FYI)
@@ -482,8 +488,7 @@ A pillar that comes across a defect or rule violation on the base branch, in cod
 pull request neither introduced nor made reachable reports it with `preExisting: true` on the
 finding instead of dropping it. The verifier checks it against the base with local git, keeps at
 most five, and clears the mark when the diff touches the code. A marked finding is an FYI: the
-verdict, the finding counts, the tracker counts and the inline comments ignore it, so a
-pre-existing `high` never turns an Approve into a Comment. The posted review lists each as one
+verdict, the finding counts, the tracker counts and the inline comments ignore it. The posted review lists each as one
 line under "FYI — pre-existing, not part of this review", after the findings, with the finding's
 body collapsed under a "Why" summary (cut at 600 characters) so the author can see the reason, and
 shows at most five (the renderer drops the rest and prints "and N more"). One line after the items

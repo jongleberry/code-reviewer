@@ -11,6 +11,18 @@ describe('parseInlineHead', () => {
     })
   })
 
+  it('preserves a custom pillar named non-blocking in old and new headings', () => {
+    expect(parseInlineHead('**[blocking · non-blocking]** Old')).toEqual({
+      severity: 'blocking',
+      pillar: 'non-blocking',
+      title: 'Old',
+    })
+    const body = '<details><summary>[high · non-blocking · non-blocking] New</summary>Why</details>'
+    expect(parseBodyBlocks(body)).toEqual([
+      { severity: 'high', pillar: 'non-blocking', title: 'New', text: 'Why' },
+    ])
+  })
+
   it('reads the earlier form, with the pillar in a sub line', () => {
     expect(parseInlineHead('**[high]** A title\n\n<sub>blast-radius</sub>\n\nBody')).toEqual({
       severity: 'high',

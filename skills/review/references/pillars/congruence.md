@@ -77,8 +77,8 @@ Breaking, with examples:
 Not breaking, even where a run's exit code changes:
 
 - A wrong report. When the input is fine and the change newly reports it (a false positive), the
-  defect is the report: declaring it would not make it right. Report it under correctness on the
-  normal scale and ask for the fix, not for a declaration.
+  defect is the report: declaring it would not make it right. A verified false positive introduced on a path someone takes
+  is a blocking correctness finding even if the author acknowledges the report.
 - A fixed wrong report. When an input failed only because the tool reported it wrongly, and the
   change stops that report, the run that now passes is the bug fix.
 - A change the repository's own rules class as not breaking. When the description names a change
@@ -106,11 +106,6 @@ A follow-up review applies the same rule to the same finding: once the author ha
 rate it `medium` (the verdict can go from Request Changes to Approve), and when the break is
 declared or acknowledged on the first read, rate it `medium` at once. A finding is one finding, not a
 new one per round.
-
-Fit to the four blocking conditions: the change is in code that runs, callers who upgrade take the
-path, and this change introduces it. The fourth holds while the break is undeclared: whether to
-ship it, and how to announce it, is a decision, and the acknowledgement is that decision. Once it
-is made, no decision is left and the finding is `medium`.
 
 The finding body is short and asks the author for one of two things: declare it in the description
 (mark the pull request breaking and say what changes for callers), or acknowledge it, by replying on

@@ -43,15 +43,18 @@ export type Reassessment = {
 
 /**
  * Derives the verdict again from the findings that remain, with the verifier's rules
- * (`deriveVerdict`). It never raises a verdict: it changes only when the verdict derived from the
- * findings as they stood equals the posted one, which shows nothing outside these findings (a
- * thread resolved since) lowered it, and the new one is strictly lower.
+ * (`deriveVerdict`). Only lower the posted verdict when the original findings explain it,
+ * including a high finding that caused Comment under the previous policy.
  */
 export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reassessment {
   const byThread = new Map(judgments.map((judgment) => [judgment.thread, judgment]))
+  let settledHigh = false
   const remaining = plan.standing.flatMap((item): StandingFinding[] => {
     const judged = item.thread === null ? undefined : byThread.get(item.thread)
-    if (judged?.outcome === 'settled') return []
+    if (judged?.outcome === 'settled') {
+      if (item.severity === 'high') settledHigh = true
+      return []
+    }
     return [judged?.outcome === 'downgraded' ? { ...item, severity: judged.severity } : item]
   })
   if (headMoved(plan)) {
@@ -76,7 +79,14 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       refused: `${plan.unreadThreads} older review threads were not read, so the verdict is kept; a follow-up review reads them`,
     }
   }
-  const before = deriveVerdict(plan.standing.map(asFinding), plan.questions)
+  const original = deriveVerdict(plan.standing.map(asFinding), plan.questions)
+  // Product questions also gave Comment under the old policy. A high alone must explain it.
+  const legacyHigh =
+    plan.posted === 'Comment' &&
+    original === 'Approve' &&
+    plan.questions.length === 0 &&
+    settledHigh
+  const before = legacyHigh ? plan.posted : original
   const after = deriveVerdict(remaining.map(asFinding), plan.questions)
   const lower = (verdict: Verdict) => STRICTNESS.indexOf(verdict) < STRICTNESS.indexOf(plan.posted)
   const base = { before, after, remaining }

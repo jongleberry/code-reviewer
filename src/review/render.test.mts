@@ -21,10 +21,10 @@ function f(overrides: Partial<Finding> = {}): Finding {
 const SHA = 'a'.repeat(40)
 
 describe('verdict and tags', () => {
-  it('derives the verdict from the worst severity', () => {
+  it('approves high findings without author questions and requests changes for blockers', () => {
     expect(deriveVerdict([], [])).toBe('Approve')
     expect(deriveVerdict([f({ severity: 'medium' })], [])).toBe('Approve')
-    expect(deriveVerdict([f({ severity: 'high' }), f()], [])).toBe('Comment')
+    expect(deriveVerdict([f({ severity: 'high' })], [])).toBe('Approve')
     expect(deriveVerdict([f({ severity: 'high' }), f({ severity: 'blocking' })], [])).toBe(
       'Request Changes',
     )
@@ -32,11 +32,14 @@ describe('verdict and tags', () => {
 
   it('makes an open question a Comment, but never softens a blocking finding', () => {
     const ask = [{ question: 'Q?', askOf: 'author' as const, why: 'W' }]
+    expect(deriveVerdict([], [{ question: 'Q?', askOf: 'product', why: 'W' }])).toBe('Approve')
     expect(deriveVerdict([], ask)).toBe('Comment')
     expect(deriveVerdict([f({ severity: 'low' })], ask)).toBe('Comment')
     expect(deriveVerdict([f({ severity: 'blocking' })], ask)).toBe('Request Changes')
-    expect(severityTag('high')).toBe('[high]')
-    expect(findingTag(f({ severity: 'medium', pillar: 'design' }))).toBe('[medium · design]')
+    expect(severityTag('high')).toBe('[high · non-blocking]')
+    expect(findingTag(f({ severity: 'medium', pillar: 'design' }))).toBe(
+      '[medium · non-blocking · design]',
+    )
   })
 
   it('formats the marker with a dashed verdict', () => {
@@ -63,10 +66,10 @@ describe('locationText', () => {
 
 describe('finding bodies', () => {
   it('keeps short bodies inline', () => {
-    expect(renderFindingBody(f())).toBe('**[low · rules]** Title\n\nBody')
+    expect(renderFindingBody(f())).toBe('**[low · non-blocking · rules]** Title\n\nBody')
     const prevent = 'an oxlint rule banning x'
     expect(renderFindingBody(f({ prevent }))).toBe(
-      `**[low · rules]** Title\n\nBody\n\n<details><summary>For the fix</summary>\n\n**Prevent:** ${prevent}\n\n</details>`,
+      `**[low · non-blocking · rules]** Title\n\nBody\n\n<details><summary>For the fix</summary>\n\n**Prevent:** ${prevent}\n\n</details>`,
     )
     expect(renderBodyFinding(f({ prevent }))).toContain(
       `Body\n\n<details><summary>For the fix</summary>\n\n**Prevent:** ${prevent}\n\n</details>\n\n</details>`,
@@ -84,10 +87,10 @@ describe('finding bodies', () => {
 
   it('renders body findings with and without a location', () => {
     expect(renderBodyFinding(f())).toBe(
-      '<details><summary>[low · rules] Title</summary>\n\nBody\n\n</details>',
+      '<details><summary>[low · non-blocking · rules] Title</summary>\n\nBody\n\n</details>',
     )
     expect(renderBodyFinding(f({ path: 'a.ts', line: 3 }))).toContain(
-      '<summary>[low · rules] Title (a.ts:3)</summary>',
+      '<summary>[low · non-blocking · rules] Title (a.ts:3)</summary>',
     )
   })
 })
@@ -121,12 +124,12 @@ describe('renderHeader', () => {
     )
   })
 
-  it('omits the ask for other verdicts, no findings, and FYI items only', () => {
+  it('asks for resolution only on approvals with actionable findings', () => {
     expect(renderHeader(input(), SHA)).not.toContain(RESOLVE_NOTE)
     expect(renderHeader(input({ findings: [f({ preExisting: true })] }), SHA)).not.toContain(
       RESOLVE_NOTE,
     )
-    expect(renderHeader(input({ findings: [f({ severity: 'high' })] }), SHA)).not.toContain(
+    expect(renderHeader(input({ findings: [f({ severity: 'high' })] }), SHA)).toContain(
       RESOLVE_NOTE,
     )
     expect(renderHeader(input({ findings: [f({ severity: 'blocking' })] }), SHA)).not.toContain(
@@ -174,11 +177,11 @@ describe('renderHeader', () => {
       }),
       SHA,
     )
-    expect(out).toContain('- **[blocking]** Also open\n- **[high]** Open — `b.ts:2`')
+    expect(out).toContain('- **[blocking]** Also open\n- **[high · non-blocking]** Open — `b.ts:2`')
     expect(out).not.toContain('Inline')
   })
 
-  it('renders open questions and lets them set the verdict', () => {
+  it('renders product questions without withholding approval', () => {
     const out = renderHeader(
       input({
         questions: [
@@ -187,7 +190,7 @@ describe('renderHeader', () => {
       }),
       SHA,
     )
-    expect(out).toContain('## [Comment] Code review')
+    expect(out).toContain('## [Approve] Code review')
     expect(out).toContain(
       '### Questions\n\n- **Product:** Is the old client gone?\n  Why it matters: It sets the rollout.',
     )

@@ -22,7 +22,7 @@ export function actionable(findings: readonly Finding[]): Finding[] {
 }
 
 /**
- * Top-down: a blocking finding requests changes; else a high finding or an open question
+ * Top-down: a blocking finding requests changes; else an open author question
  * comments; else approve. A failed pillar changes none of this: it is listed as skipped, and a
  * review where every pillar failed never reaches a verdict. A finding marked pre-existing is an
  * FYI and is ignored here.
@@ -30,18 +30,21 @@ export function actionable(findings: readonly Finding[]): Finding[] {
 export function deriveVerdict(all: readonly Finding[], questions: readonly Question[]): Verdict {
   const findings = actionable(all)
   if (findings.some((finding) => finding.severity === 'blocking')) return 'Request Changes'
-  if (findings.some((finding) => finding.severity === 'high')) return 'Comment'
-  if (questions.length > 0) return 'Comment'
+  if (questions.some((question) => question.askOf === 'author')) return 'Comment'
   return 'Approve'
 }
 
+function severityLabel(severity: Severity): string {
+  return severity === 'blocking' ? severity : `${severity} · non-blocking`
+}
+
 export function severityTag(severity: Severity): string {
-  return `[${severity}]`
+  return `[${severityLabel(severity)}]`
 }
 
 /** The tag that heads a finding in the posted text: its severity and its pillar. */
 export function findingTag(finding: Finding): string {
-  return `[${finding.severity} · ${finding.pillar}]`
+  return `[${severityLabel(finding.severity)} · ${finding.pillar}]`
 }
 
 export function locationText(finding: Finding): string {

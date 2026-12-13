@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -138,39 +138,27 @@ describe('parseFollowUp', () => {
 describe('the follow-up cases', () => {
   it('parse, each with a labeled thread and its reviewed tree', () => {
     const cases = load()
-    expect(cases.map((item) => item.id)).toEqual([
-      'followup-fixed',
-      'followup-still-present',
-      'followup-fixed-new-defect',
-      'followup-mixed',
-      'followup-body-open',
-      'followup-body-fixed',
-      'followup-unposted-substantive',
-      'followup-unposted-after-posted',
-    ])
-    expect(cases.map((item) => item.followUp?.unresolved.map((entry) => entry.expect))).toEqual([
-      ['fixed'],
-      ['open'],
-      ['fixed'],
-      ['fixed', 'open'],
-      [],
-      [],
-      [],
-      ['fixed'],
+    expect(
+      cases.map(({ id, kind, followUp }) => [
+        id,
+        kind,
+        followUp?.unresolved.map((entry) => entry.expect),
+      ]),
+    ).toEqual([
+      ['followup-fixed', 'negative', ['fixed']],
+      ['followup-still-present', 'negative', ['open']],
+      ['followup-fixed-new-defect', 'positive', ['fixed']],
+      ['followup-mixed', 'negative', ['fixed', 'open']],
+      ['followup-body-open', 'negative', []],
+      ['followup-body-fixed', 'negative', []],
+      ['followup-unposted-substantive', 'negative', []],
+      ['followup-unposted-after-posted', 'negative', ['fixed']],
+      ['followup-costly-design', 'negative', ['fixed']],
+      ['followup-cheap-design', 'positive', ['fixed']],
     ])
     expect(
       cases.flatMap((item) => item.followUp?.bodyFindings?.map((e) => e.expect) ?? []),
     ).toEqual(['open', 'fixed', 'fixed', 'open', 'fixed', 'open'])
-    expect(cases.map((item) => item.kind)).toEqual([
-      'negative',
-      'negative',
-      'positive',
-      'negative',
-      'negative',
-      'negative',
-      'negative',
-      'negative',
-    ])
   })
 })
 
@@ -357,6 +345,18 @@ describe('staging a follow-up fixture', () => {
 
 describe('verifier input and results for a follow-up case', () => {
   const none = { readFile: () => '', exists: () => false }
+
+  it('supplies the costly design finding separately from the fixed thread', () => {
+    const item = byId('followup-costly-design')
+    const input = collectVerifierInput(item, join(CASES_DIR, 'planted-findings'), 'j', {
+      exists: existsSync,
+      readFile: (path) => readFileSync(path, 'utf8'),
+    })
+    expect(input?.findings).toMatchObject([
+      { pillar: 'design', severity: 'medium', path: 'src/discount.mts', line: 2 },
+    ])
+    expect(item.roundsCheck).toEqual({ outcome: 'dropped' })
+  })
 
   it('runs the verifier alone, with no pillar findings, and keys saved output by the follow-up', () => {
     const item = byId('followup-fixed')

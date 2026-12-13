@@ -836,7 +836,7 @@
     "fixture": "fixtures/congruence-undocumented-unused-allow-failure",
     "title": "fix(lint): skip generated files",
     "kind": "positive",
-    "reason": "The description says the change is not breaking and only removes false positives. lintFile now returns early for src/generated/, so the allow entry src/generated/schema.ts is never marked used, and audit() reports it as an unused allow entry, which turns the repository's exit code from 0 to 1. For a linter that is an incompatible change: a configuration that passed now fails. Neither the description nor the author declares or acknowledges it, so the congruence reference (\"Breaking changes\") rates it blocking; the four conditions hold, the fourth because the acknowledgement is the decision. This is reviewer policy, not a shared rule skill.",
+    "reason": "The description says the change is not breaking and only removes false positives. lintFile now returns early for src/generated/, so the allow entry src/generated/schema.ts is never marked used, and audit() reports it as an unused allow entry, which turns the repository's exit code from 0 to 1. For a linter that is an incompatible change: a configuration that passed now fails. Neither the description nor the author declares or acknowledges it, so the congruence reference (\"Breaking changes\") rates it blocking. This is reviewer policy, not a shared rule skill.",
     "expected": [
       {
         "pillar": "congruence",
@@ -1571,5 +1571,22 @@
       }
     ],
     "expectedFriction": "none"
+  },
+  {
+    "id": "correctness-replaced-loop",
+    "fixture": "fixtures/correctness-replaced-loop",
+    "title": "Check inherited render loops",
+    "kind": "positive",
+    "reason": "The pillar contract says “Block even when the fix is obvious or takes one line.” The dashboard scan now reports the compact subclass despite its loop-free override. Replacing || with ?? fixes the verified false positive without a design decision. The former decision requirement would leave the finding non-blocking.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "blocking",
+        "path": "src/check.mts",
+        "lines": [8, 8],
+        "claim": "reportsLoop treats an explicit false as an absent override and follows parent to the inherited loop. The dashboard scan now wrongly reports compact even though its own render replaces the loop. This wrong output must block."
+      }
+    ],
+    "expectedVerdict": "Request Changes"
   }
 ]

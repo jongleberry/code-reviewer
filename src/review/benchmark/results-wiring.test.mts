@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
+import { pillarCounts } from './results-pillar.mts'
 import { parseResults } from './results-record.mts'
 import {
   recordVerifierRun,
@@ -27,7 +28,7 @@ const caseJson = (id: string, kind: 'positive' | 'negative') => ({
     kind === 'positive'
       ? [{ pillar: 'security', severity: 'high', path: 'src/a.ts', lines: [5, 6], claim: 'c' }]
       : [],
-  ...(kind === 'positive' ? { expectedVerdict: 'Comment' } : {}),
+  ...(kind === 'positive' ? { expectedVerdict: 'Approve' } : {}),
 })
 
 const SAVED = { model: 'sonnet', skillTool: true }
@@ -91,6 +92,17 @@ describe('bench --record', () => {
   const normal = () => ({
     p1: { findings: [HIT], ...SAVED },
     n1: { findings: [], ...SAVED },
+  })
+
+  it('records a missed verdict separately from a matched finding', () => {
+    expect(
+      pillarCounts({
+        expected: 1,
+        matched: 1,
+        falseAlarms: 0,
+        verdict: { expected: ['Request Changes'], computed: 'Approve', passed: false },
+      }),
+    ).toMatchObject({ passed: 1, verdict: { passed: 0, total: 1 } })
   })
 
   it('records each case with the date, commit, model and verdict passes', async () => {

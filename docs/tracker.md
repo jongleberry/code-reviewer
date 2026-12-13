@@ -36,8 +36,8 @@ same way. The harness version is not recorded: only a stream-json run prints it,
 timed out or printed nothing has none.
 
 `explain` prints a Markdown explainer for someone who has not read the code: what the pull request
-does, the verdict and why it is that verdict in plain words (a blocking finding: Request Changes; a
-high finding or an open question: Comment; otherwise Approve), the event it was posted as when that
+does, the verdict and why it is that verdict in plain words (a blocking finding: Request Changes; an
+open question for the author: Comment; otherwise Approve), the event it was posted as when that
 differs from the verdict (read from the tracker's `posted` row), each open question with who is asked
 and why it matters, each finding (claim, where, why it matters and what
 would fix it, most severe first), what was and was not checked, and the cost. It

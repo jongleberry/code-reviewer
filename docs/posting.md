@@ -7,7 +7,8 @@ one compact JSON line, as `run` does, so a caller can read it a line at a time.
 ## Verdict and questions
 
 The verdict is derived, never chosen, top-down: a verified `blocking` finding gives Request Changes;
-otherwise a `high` finding or an open question gives Comment; otherwise Approve. A failed pillar is
+otherwise an open question for the author gives Comment. All other reviews get Approve,
+including those with high, medium or low findings or questions for product. A failed pillar is
 listed as skipped and changes none of this, and a review where every pillar failed fails instead.
 The verifier may return `questions` (`question`, `askOf` `author` or `product`, and a required
 `why`: what the answer changes). A question is for something the code and context cannot settle,

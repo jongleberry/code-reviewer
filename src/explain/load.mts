@@ -12,6 +12,7 @@ import { asNumber, asRecord, asString, readJson, type Json } from '../tracker/js
 
 export type ExplainFinding = {
   severity: Severity
+  preExisting: boolean
   title: string
   body: string
   path: string | null
@@ -132,6 +133,11 @@ export function loadRun(
   const skipped = listOf(review.skipped ?? report.skipped)
   const recorded = [review.questions, report.questions].find(Array.isArray) ?? []
   const questions = (recorded as unknown[]).flatMap(questionOf)
+  const verdictQuestions = questions.map(({ text, askOf }) => ({
+    question: text,
+    askOf: askOf ?? ('author' as const),
+    why: '',
+  }))
   return {
     repo: asString(report.repo) ?? fallback.repo ?? null,
     pr: asNumber(report.pr) ?? fallback.pr ?? null,
@@ -143,18 +149,14 @@ export function loadRun(
     summary: asString(review.summary) ?? asString(report.summary) ?? '',
     verdict:
       asString(report.verdict) ??
-      (Object.keys(review).length === 0
-        ? null
-        : deriveVerdict(
-            findings,
-            questions.map((item) => ({ question: item.text, askOf: 'author', why: '' })),
-          )),
+      (Object.keys(review).length === 0 ? null : deriveVerdict(findings, verdictQuestions)),
     skipReason: asString(report.skipReason) ?? asString(plan.skipReason),
     findings: findings.map((finding, index) => {
       const note = notes.get(findingId(index))
       const fixed = stack?.fixedLater.find((entry) => entry.finding === index)
       return {
         severity: finding.severity,
+        preExisting: finding.preExisting === true,
         title: finding.title,
         body: finding.body,
         path: finding.path ?? null,

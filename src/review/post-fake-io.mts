@@ -44,3 +44,12 @@ export function input(severity?: 'blocking' | 'high' | 'low'): ReviewInput {
         : [{ pillar: 'rules', severity, title: 'T', body: 'B', path: 'a.ts', line: 1 }],
   }
 }
+
+export function withQuestion(): ReviewInput {
+  return {
+    ...input('high'),
+    questions: [
+      { question: 'Is v1 still used?', askOf: 'author', why: 'Removal could break clients.' },
+    ],
+  }
+}

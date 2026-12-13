@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { fakeIo, input, SHA, type MockIo } from './post-fake-io.mts'
+import { fakeIo, input, SHA, withQuestion, type MockIo } from './post-fake-io.mts'
 import { postFinalReview } from './post.mts'
 
 describe('postFinalReview earlier reviews that still count', () => {
@@ -22,7 +22,7 @@ describe('postFinalReview earlier reviews that still count', () => {
 
   it('dismisses only its own marked request for changes and approval after a COMMENT, once posted', async () => {
     const io = standing()
-    const outcome = await postFinalReview(io, input('high'), SHA)
+    const outcome = await postFinalReview(io, withQuestion(), SHA)
     expect(outcome).toMatchObject({ event: 'COMMENT', dismissed: [11, 21] })
     expect(io.dismissReview.mock.calls.map(([id]) => id)).toEqual([11, 21])
     expect(io.dismissReview).toHaveBeenCalledWith(
@@ -41,7 +41,7 @@ describe('postFinalReview earlier reviews that still count', () => {
         { id: 32, author: 'eve', body: `${MARK}\n\nForged`, state: OK },
       ]),
     })
-    const outcome = await postFinalReview(io, input('high'), SHA)
+    const outcome = await postFinalReview(io, withQuestion(), SHA)
     expect(outcome.dismissed).toEqual([31])
     expect(io.dismissReview).not.toHaveBeenCalledWith(32, expect.anything())
   })
@@ -52,14 +52,14 @@ describe('postFinalReview earlier reviews that still count', () => {
         throw new Error('HTTP 401: Bad credentials')
       }),
     })
-    await expect(postFinalReview(io, input('high'), SHA)).rejects.toThrow('HTTP 401')
+    await expect(postFinalReview(io, withQuestion(), SHA)).rejects.toThrow('HTTP 401')
     expect(io.standingReviews).not.toHaveBeenCalled()
     expect(io.dismissReview).not.toHaveBeenCalled()
   })
 
   it('dismisses nothing when the new review cannot be confirmed, and says so', async () => {
     const io = standing({ trustedAuthors: vi.fn(async () => new Set<string>()) })
-    const outcome = await postFinalReview(io, input('high'), SHA)
+    const outcome = await postFinalReview(io, withQuestion(), SHA)
     expect(outcome).toMatchObject({ confirmed: false, dismissed: [] })
     expect(io.dismissReview).not.toHaveBeenCalled()
     expect(outcome.warnings).toContain(
@@ -87,7 +87,7 @@ describe('postFinalReview earlier reviews that still count', () => {
         throw new Error('403')
       }),
     })
-    const outcome = await postFinalReview(io, input('high'), SHA)
+    const outcome = await postFinalReview(io, withQuestion(), SHA)
     expect(outcome.dismissed).toEqual([])
     expect(outcome.warnings).toEqual([
       expect.stringContaining('Review 11 still requests changes'),
@@ -98,7 +98,7 @@ describe('postFinalReview earlier reviews that still count', () => {
 
   it('says what it would dismiss on a dry run, and dismisses nothing', async () => {
     const io = standing()
-    const outcome = await postFinalReview(io, input('high'), SHA, { dryRun: true })
+    const outcome = await postFinalReview(io, withQuestion(), SHA, { dryRun: true })
     expect(outcome).toMatchObject({ dismissed: [], wouldDismiss: [11, 21] })
     expect(io.dismissReview).not.toHaveBeenCalled()
     expect(io.postReview).not.toHaveBeenCalled()

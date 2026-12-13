@@ -64,8 +64,8 @@ describe('verdict', () => {
   })
 
   it('still counts a normal finding next to one', () => {
-    const findings = [f({ severity: 'high', preExisting: true }), f({ severity: 'high' })]
-    expect(deriveVerdict(findings, [])).toBe('Comment')
+    const findings = [f({ severity: 'high', preExisting: true }), f({ severity: 'blocking' })]
+    expect(deriveVerdict(findings, [])).toBe('Request Changes')
   })
 
   it('leaves them out of the counts', () => {
@@ -89,7 +89,7 @@ describe('FYI section', () => {
       f({ title: 'normal' }),
     ])
     expect(section).toBe(
-      `${PRE_EXISTING_HEADING}\n\n- \`src/a.ts:3\` — bad thing\n  <details><summary>Why</summary>\n\n  B\n\n  </details>\n- minor\n  <details><summary>Why</summary>\n\n  B\n\n  </details>\n\n${PRE_EXISTING_ASK}`,
+      `${PRE_EXISTING_HEADING}\n\n- **[non-blocking]** \`src/a.ts:3\` — bad thing\n  <details><summary>Why</summary>\n\n  B\n\n  </details>\n- **[non-blocking]** minor\n  <details><summary>Why</summary>\n\n  B\n\n  </details>\n\n${PRE_EXISTING_ASK}`,
     )
   })
 
@@ -98,7 +98,7 @@ describe('FYI section', () => {
       f({ body: 'first\n\nsecond </details> end', preExisting: true }),
     ])
     expect(section).toBe(
-      `${PRE_EXISTING_HEADING}\n\n- T\n  <details><summary>Why</summary>\n\n  first\n\n  second &lt;/details> end\n\n  </details>\n\n${PRE_EXISTING_ASK}`,
+      `${PRE_EXISTING_HEADING}\n\n- **[non-blocking]** T\n  <details><summary>Why</summary>\n\n  first\n\n  second &lt;/details> end\n\n  </details>\n\n${PRE_EXISTING_ASK}`,
     )
   })
 
@@ -118,12 +118,12 @@ describe('FYI section', () => {
 
   it('shows just the line when there is no reason', () => {
     const [section] = preExistingSection([f({ body: ' ', preExisting: true })])
-    expect(section).toBe(`${PRE_EXISTING_HEADING}\n\n- T\n\n${PRE_EXISTING_ASK}`)
+    expect(section).toBe(`${PRE_EXISTING_HEADING}\n\n- **[non-blocking]** T\n\n${PRE_EXISTING_ASK}`)
   })
 
   it('clips a long title to one short line', () => {
     const [section] = preExistingSection([f({ title: 'x'.repeat(300), preExisting: true })])
-    expect(section?.split('\n')).toContain(`- ${'x'.repeat(119)}…`)
+    expect(section?.split('\n')).toContain(`- **[non-blocking]** ${'x'.repeat(119)}…`)
   })
 
   it('caps the list and counts the rest', () => {
@@ -152,7 +152,9 @@ describe('buildReviews', () => {
     expect(review?.comments).toHaveLength(1)
     expect(review?.comments[0]?.body).toContain('new')
     expect(review?.body).toContain('[Approve]')
-    expect(review?.body).toContain(`${PRE_EXISTING_HEADING}\n\n- \`src/a.ts:2\` — old\n  <details>`)
+    expect(review?.body).toContain(
+      `${PRE_EXISTING_HEADING}\n\n- **[non-blocking]** \`src/a.ts:2\` — old\n  <details>`,
+    )
     expect(review?.body.indexOf('Code review')).toBeLessThan(
       review?.body.indexOf(PRE_EXISTING_HEADING) ?? -1,
     )

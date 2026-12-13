@@ -186,27 +186,24 @@ Return only JSON:
 - `path`, `line`, `side`, and `startLine` are optional. Use RIGHT-side head line numbers unless
   the finding is about a deleted line (LEFT). Omit `line` for file-level findings and omit
   `path` for pull-request-level findings.
-- `blocking` means the pull request must not merge until someone decides what to do, and it is
-  rare. A finding is blocking only if all four hold:
-  1. it is in code that runs, not a comment, doc, name, or dead path;
-  2. its trigger is a path someone actually takes;
-  3. this pull request introduced it or makes it reachable;
-  4. the fix needs a decision, not a mechanical edit the author can already see. A red test, a
-     lint failure, and a lockfile or migration-order conflict are not blocking.
+- A verified bug, wrong output, security risk or data-loss risk is `blocking` when all three hold:
+  1. the affected code runs;
+  2. someone takes the path that triggers the defect or exposes the risk;
+  3. this pull request introduces it or makes it reachable.
 
-  The pillar's blocking bar names the kind of defect that can qualify; it never waives these four.
-  When unsure, rate lower. Otherwise: `high` (should fix before merge), `medium` (worth fixing),
+  Block even when the fix is obvious or takes one line. Show the trigger and the consequence.
+  Suspicion alone never blocks. A red test, a lint failure or a lockfile or migration-order
+  conflict alone does not establish a defect. Apply the pillar's blocking bar to other findings.
+  When unsure, rate lower. Otherwise: `high` (high priority, non-blocking), `medium` (worth fixing),
   `low` (nit or follow-up).
 
 - Blocking special cases. A wrong path behind a flag that ships off is still reported, and is
   blocking only if it would stop the flag being turned on. A guard on an irreversible or
-  money-moving action that fails open can be blocking: it still has to meet all four conditions
-  above, which it usually does, so it is not a shortcut around them. Code that looks correct but has no test is not
-  blocking. A title or description problem is `medium` at most, except in the cases below.
+  money-moving action that demonstrably fails open on such a path is blocking.
+  Missing tests alone never block. A title or description problem is `medium` at most, except in the cases below.
 - An undeclared breaking change is blocking. An incompatible change to a public API, CLI (exit codes
   included), config shape or published package's contract that the description does not declare
-  and the author has not acknowledged needs a decision, which is the acknowledgement, so it meets
-  the fourth condition. Once the description declares it or the author acknowledged it (a reply on the
+  and the author has not acknowledged is `blocking`. Once the description declares it or the author acknowledged it (a reply on the
   finding's thread, a comment, or the description), it is `medium`. The congruence pillar has the
   definition and examples; the `medium` cap on a title or description problem does not apply to it,
   because the defect is the code change, not the wording.
@@ -217,9 +214,7 @@ Return only JSON:
   guarantee can be bypassed, does not hold on its main path or on a case the title, description or its
   tests name, or is false (the problem it says it
   fixes is not there, or the diff does not fix it) or reversed (the diff makes it worse). It is
-  `blocking` when the four conditions above hold, which they usually do when the gap is in code that
-  runs, on a path someone takes, introduced by this pull request, and closing it needs a decision (to
-  rework the change or drop it). A stated outcome the diff does not deliver meets the third
+  `blocking` when the three conditions above hold. A stated outcome the diff does not deliver meets the third
   condition, because what the pull request introduces is the false claim, so a pull request that says
   it fixes an existing defect and leaves it in place can block; it is not `preExisting`. When unsure whether it is `blocking`, rate it `high`. This is about
   the change's own stated goal, not any bug in it: an unrelated defect keeps the normal scale, and
@@ -227,19 +222,19 @@ Return only JSON:
   still being measured) or only partly delivers one. A guarantee that fails on its main path or on a
   named case is a failure, rated at least `high`; "only partly" is for a goal that is partly
   delivered, not for a guarantee with a hole on its main path or a named case. An uncovered edge
-  form of a broad completeness claim stays `medium`, even when the description claims full coverage
+  form of a broad completeness claim alone stays `medium`, even when the description claims full coverage
   (for example "nothing passes silently"): a rare syntax form, or one of many input shapes the
   description and tests never list. Naming a category (such as rebinding) names its ordinary form
   and the forms the description or tests show, not every syntax form inside it: a rarer form of a
   named category that nothing shows is an edge form. It overrides the `medium` cap on a title or
   description problem only when the code fails the stated purpose, not when only the wording is off.
+  Rate a verified bug on a path someone takes separately from a gap in the description.
   A behavior change the description leaves out is not this: it stays `medium` and never blocks
   (congruence, "Undocumented behavior changes").
   Examples: a check meant to force a human review that a configuration can satisfy without a human.
   A description that says an error was silent for a screen reader and adds `role="alert"`, when a
   toast already announces that error: the code runs, users on that page take the path, the pull
-  request introduces the double announcement, and the fix (limit the alert to the silent path, or
-  drop it) is a decision, so it is `blocking` even though the diff is one attribute.
+  request introduces the double announcement, so it is `blocking` even if removing one attribute fixes it.
 - A declared use is a path someone takes. An option, parameter, or field the API accepts but
   ignores produces a wrong result for every caller who sets it, even when the default path works.
   A pre-release or unpublished version does not lower severity: a wrong boundary or contract costs
