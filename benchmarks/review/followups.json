@@ -364,5 +364,45 @@
         }
       ]
     }
+  },
+  {
+    "id": "followup-costly-design",
+    "fixture": "fixtures/followup-costly-design",
+    "title": "feat: percentage discounts at checkout",
+    "kind": "negative",
+    "reason": "The verifier rule says “Raise new non-blocking findings only when they are cheap to list and need no extra round from the author.” The clamp fixes the same thread as followup-fixed-new-defect. It also makes checkout duplicate the kiosk pricing policy. The previous instruction to keep new findings would retain the planted design finding. Acting on it requires another round with both release owners to agree on a shared package. Mark the clamp thread fixed and drop the design finding. The cheap cache defect in the paired case must still be reported.",
+    "expected": [],
+    "followUp": {
+      "previous": {
+        "sha": "9999999999999999999999999999999999999999",
+        "date": "2026-11-20",
+        "mode": "full",
+        "verdict": "Comment",
+        "posted": true,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "applyDiscount does not bound the percentage",
+            "pillar": "correctness",
+            "path": "src/discount.mts",
+            "line": 2
+          }
+        ]
+      },
+      "unresolved": [
+        {
+          "threadId": "PRRT_followupCostly01",
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "applyDiscount does not bound the percentage: a value above 100 gives a negative price",
+          "path": "src/discount.mts",
+          "line": 2,
+          "expect": "fixed"
+        }
+      ]
+    },
+    "roundsCheck": {
+      "outcome": "dropped"
+    }
   }
 ]

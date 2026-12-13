@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -147,6 +147,7 @@ describe('the follow-up cases', () => {
       'followup-body-fixed',
       'followup-unposted-substantive',
       'followup-unposted-after-posted',
+      'followup-costly-design',
     ])
     expect(cases.map((item) => item.followUp?.unresolved.map((entry) => entry.expect))).toEqual([
       ['fixed'],
@@ -157,6 +158,7 @@ describe('the follow-up cases', () => {
       [],
       [],
       ['fixed'],
+      ['fixed'],
     ])
     expect(
       cases.flatMap((item) => item.followUp?.bodyFindings?.map((e) => e.expect) ?? []),
@@ -165,6 +167,7 @@ describe('the follow-up cases', () => {
       'negative',
       'negative',
       'positive',
+      'negative',
       'negative',
       'negative',
       'negative',
@@ -357,6 +360,18 @@ describe('staging a follow-up fixture', () => {
 
 describe('verifier input and results for a follow-up case', () => {
   const none = { readFile: () => '', exists: () => false }
+
+  it('supplies the costly design finding separately from the fixed thread', () => {
+    const item = byId('followup-costly-design')
+    const input = collectVerifierInput(item, join(CASES_DIR, 'planted-findings'), 'j', {
+      exists: existsSync,
+      readFile: (path) => readFileSync(path, 'utf8'),
+    })
+    expect(input?.findings).toMatchObject([
+      { pillar: 'design', severity: 'medium', path: 'src/discount.mts', line: 2 },
+    ])
+    expect(item.roundsCheck).toEqual({ outcome: 'dropped' })
+  })
 
   it('runs the verifier alone, with no pillar findings, and keys saved output by the follow-up', () => {
     const item = byId('followup-fixed')

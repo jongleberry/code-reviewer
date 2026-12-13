@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "design",
+      "severity": "medium",
+      "title": "Checkout now duplicates the kiosk discount policy",
+      "path": "src/discount.mts",
+      "line": 2,
+      "side": "RIGHT",
+      "body": "The new clamp completes a second implementation of the bounds and per-line rounding in kiosk/quote.mts. Both produce the required price today, but a change to the promotion rules now needs two coordinated edits. The builds cannot import each other. Which team will publish the shared calculation, and how will the two release owners coordinate compatible versions?",
+      "fix": "Agree on ownership and versioning with both release owners, then move the calculation behind one package consumed by applyDiscount and quoteCents."
+    }
+  ]
+}

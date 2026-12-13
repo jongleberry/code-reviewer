@@ -10,10 +10,12 @@ All `bench-verifier` rows using the changed prompt (including `followup-*` and `
 are non-comparable. All `bench` pillar rows using the shared severity contract are also
 non-comparable, including verdict grades for high findings without blockers.
 
-The owner chose to ship without a benchmark while evals are paused. No benchmark ran.
-`followup-fixed-new-defect` rewards a cheap finding, but the previous prompt already passed it.
-[Issue #511](https://github.com/jongleberry/code-reviewer/issues/511) tracks the contrasting
-case where a new non-blocking finding would cost the author another round.
+The owner chose to ship without running benchmarks while evals are paused.
+`followup-costly-design` (new, **not run**) pairs with `followup-fixed-new-defect`.
+Both require closing the percentage-bound thread. The earlier instruction to keep new findings
+would retain a valid design concern that needs a decision from two release owners. The new case
+requires dropping that planted finding and reporting nothing new. The paired case still requires
+the cheap cache defect. The prompt comparison remains unmeasured.
 
 `src/review/render.test.mts` covers the policy in “approves high findings without author questions
 and requests changes for blockers” and “makes an open question a Comment, but never softens a
