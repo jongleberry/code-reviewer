@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -303,6 +303,9 @@ describe('codex classifyFailure', () => {
             expect(options).toMatchObject({
               stdin: expect.stringContaining(JSON.stringify({ path: contextFile, text })),
             })
+          } else if (warn) {
+            expect(options).toMatchObject({ stdin: expect.stringContaining(contextFile) })
+            expect(options).toMatchObject({ stdin: expect.not.stringContaining(text) })
           } else {
             expect(args.at(-1)).toBe('P')
             expect(options).not.toHaveProperty('stdin')
@@ -314,6 +317,31 @@ describe('codex classifyFailure', () => {
         }
       },
     )
+
+    it('asks for a split incoming index read when review context takes the budget first', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'context-'))
+      try {
+        const contextFile = join(dir, 'review-context.md')
+        const text = 'c'.repeat(54_000)
+        writeFileSync(contextFile, text)
+        mkdirSync(join(dir, 'incoming'))
+        const index = join(dir, 'incoming', 'INDEX.md')
+        const incoming = 'i'.repeat(64_991)
+        writeFileSync(index, incoming)
+        const exec = fakeExec('{"answer":4}', command(`cat ${index}`, 0, incoming))
+        const result = await harness.run(
+          request({ transcript: true, addDirs: [dir], contextFile }),
+          exec,
+        )
+        const options = exec.mock.calls[0]?.[2]
+        expect(options).toMatchObject({ stdin: expect.stringContaining(text) })
+        expect(options).toMatchObject({ stdin: expect.stringContaining(index) })
+        expect(options).toMatchObject({ stdin: expect.not.stringContaining(incoming) })
+        expect(result.truncatedReviewInput).toBe(true)
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    })
 
     it('accepts a full 40,000-byte command even with many lines', () => {
       const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(20_000))

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { inlineContext } from './codex-context.mts'
 import { codexTools } from './codex-output.mts'
 
 const lines = (name: string, count: number) =>
@@ -162,11 +163,37 @@ describe('codex reads from command output', () => {
     expect(reads('cat src/b.ts', text('a', 8))).toStrictEqual([])
   })
 
+  it.each([50_000, 50_001])('shares the prompt budget with a %i-byte second index', (size) => {
+    const run = mkdtempSync(join(root, 'indexes-'))
+    const stage = (name: string, text: string) => {
+      mkdirSync(join(run, name))
+      const path = join(run, name, 'INDEX.md')
+      writeFileSync(path, text)
+      return { path, text }
+    }
+    const first = stage('incoming', 'é'.repeat(25_000))
+    const second = stage('rule-skills', 'b'.repeat(size))
+    const { context, instructions } = inlineContext(undefined, run)
+    const reread = (file: typeof first) =>
+      codexTools(event(`cat ${file.path}`, file.text), { cwd: where.cwd, addDirs: [run], context })
+    expect(reread(first).truncatedReviewInput).toBeUndefined()
+    if (size === 50_000) {
+      expect(instructions).toContain(JSON.stringify([first, second]))
+      expect(reread(second).truncatedReviewInput).toBeUndefined()
+    } else {
+      expect(instructions).toContain(JSON.stringify([first]))
+      expect(instructions.join(' ')).toContain(second.path)
+      expect(instructions.join(' ')).toContain('under 40,000 bytes')
+      expect(instructions.join(' ')).not.toContain(second.text)
+      expect(reread(second).truncatedReviewInput).toBe(true)
+    }
+  })
+
   it('still warns for different content or a second input when context was supplied', () => {
     const path = join(root, 'run', 'review-context.md')
     const patch = join(root, 'run', 'diff.patch')
     const text = 'x'.repeat(43_856)
-    const location = { ...where, context: { path, text } }
+    const location = { ...where, context: [{ path, text }] }
     writeFileSync(path, text)
     writeFileSync(patch, text)
     expect(codexTools(event(`cat ${patch}`, text), location).truncatedReviewInput).toBe(true)

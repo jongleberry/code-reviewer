@@ -122,7 +122,7 @@ function placed(
   return root === undefined ? undefined : { absolute, name: absolute, root }
 }
 
-function directParent(path: string, root: string): boolean {
+export function directParent(path: string, root: string): boolean {
   return realpathSync(dirname(path)) === join(realpathSync(root), relative(root, dirname(path)))
 }
 
