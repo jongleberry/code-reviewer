@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process'
-import { createInterface } from 'node:readline'
 import { promisify } from 'node:util'
 
 import { watchStall } from './stall.mts'
@@ -47,10 +46,7 @@ export class StallError extends ExecError {}
 
 /** Runs a binary; a failure reports the exit code and output tails, never the (long) arguments. */
 export const defaultExec: Exec = async (command, args, options = {}) => {
-  const { isFinal } = options
-  let grace: NodeJS.Timeout | undefined
-  let stalled = false
-  let stopWatching = () => {}
+  let watcher: ReturnType<typeof watchStall> | undefined
   try {
     const running = execFileAsync(command, args, {
       ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
@@ -62,29 +58,11 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
     })
     // No caller feeds a child input, and one that reads it (`codex exec`) waits while the pipe is open.
     running.child.stdin?.end()
-    if (options.stallTimeoutMs !== undefined) {
-      stopWatching = watchStall(running.child, options.stallTimeoutMs, () => {
-        stalled = true
-      })
-    }
-    if (isFinal !== undefined) {
-      const child = running.child
-      const lines = createInterface({ input: child.stdout! })
-      const check = (line: string) => {
-        if (stalled || !isFinal(line)) return
-        lines.off('line', check)
-        stopWatching()
-        // Allow normal CLI teardown, but bound it even if cleanup keeps writing.
-        grace = setTimeout(() => {
-          child.kill('SIGKILL')
-          // A descendant may still hold the other end of either pipe open.
-          child.stdout!.destroy()
-          child.stderr!.destroy()
-        }, 2_000)
-      }
-      lines.on('line', check)
+    if (options.stallTimeoutMs !== undefined || options.isFinal !== undefined) {
+      watcher = watchStall(running.child, options.stallTimeoutMs, options.isFinal)
     }
     const { stdout } = await running
+    if (watcher?.state === 'terminating') options.onKillAfterResult?.()
     return stdout
   } catch (error) {
     // execFile errors carry the captured output as strings (empty when the binary never ran).
@@ -95,16 +73,20 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
       signal?: string
       killed?: boolean
     }
-    // execFile's own deadline can send SIGTERM before the grace timer fires.
+    // execFile's deadline can send SIGTERM first. A CLI with a signal handler
+    // may report a numeric exit code instead of the signal that caused it.
     if (
-      grace !== undefined &&
+      (watcher?.state === 'answered' || watcher?.state === 'terminating') &&
       failure.killed &&
       !options.signal?.aborted &&
-      (failure.signal === 'SIGKILL' || failure.signal === 'SIGTERM')
+      (failure.signal === 'SIGKILL' ||
+        failure.signal === 'SIGTERM' ||
+        typeof failure.code === 'number')
     ) {
       options.onKillAfterResult?.()
       return failure.stdout
     }
+    const stalled = watcher?.state === 'stalled'
     const parts = [
       stalled
         ? `${command} stalled: no output for ${String((options.stallTimeoutMs as number) / 1000)} seconds`
@@ -116,7 +98,6 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
     const Failure = stalled ? StallError : ExecError
     throw new Failure(message, failure.code, failure.stdout, error)
   } finally {
-    clearTimeout(grace)
-    stopWatching()
+    watcher?.stop()
   }
 }

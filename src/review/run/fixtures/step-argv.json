@@ -1869,7 +1869,7 @@
     ]
   },
   "bench.judge.plain": {
-    "arity": 2,
+    "arity": 3,
     "call": [
       "claude",
       [
@@ -1892,11 +1892,12 @@
         "user",
         "--settings",
         "{\"advisorModel\":\"\"}"
-      ]
+      ],
+      {}
     ]
   },
   "bench.judge.settings": {
-    "arity": 2,
+    "arity": 3,
     "call": [
       "claude",
       [
@@ -1919,7 +1920,8 @@
         "user",
         "--settings",
         "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
-      ]
+      ],
+      {}
     ]
   }
 }

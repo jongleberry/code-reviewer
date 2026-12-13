@@ -83,6 +83,9 @@ describe('judgeFindings', () => {
   it('runs claude without a working directory and parses the result', async () => {
     const exec = vi.fn(async () => out([{ expected: 1, finding: 0 }]))
     await expect(judgeFindings(expected, findings, 'm', exec)).resolves.toEqual([null, 0, null])
-    expect(exec).toHaveBeenCalledWith('claude', expect.arrayContaining(['--model', 'm']))
+    expect(exec).toHaveBeenCalledWith('claude', expect.arrayContaining(['--model', 'm']), {
+      isFinal: expect.any(Function),
+      onKillAfterResult: expect.any(Function),
+    })
   })
 })
