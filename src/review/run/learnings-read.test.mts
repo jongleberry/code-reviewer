@@ -106,6 +106,32 @@ describe('readLearnings', () => {
     )
   })
 
+  it('reports the Codex failure class and exit code without command text or output', async () => {
+    const plan = resolveModelPlan({
+      steps: { learnings: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }] },
+    })
+    const stdout = JSON.stringify({
+      type: 'item.completed',
+      item: {
+        type: 'command_execution',
+        command: 'cat private.txt',
+        exit_code: 1,
+        aggregated_output: 'private contents',
+      },
+    })
+    const read = await readLearnings({
+      ...base,
+      client: client([summary('a')]),
+      models: { plan },
+      exec: async () => {
+        throw new ExecError('codex exited with 7: private stderr', 7, stdout, undefined)
+      },
+    })
+    const report = learningsReport(read)
+    expect(report.error).toBe('codex failed (crash, exit 7)')
+    expect(report.ran).toMatchObject({ failure: 'crash', toolsUnenforced: true })
+  })
+
   it('reports skipped Codex reads and keeps the fallback learning reason', async () => {
     const plan = resolveModelPlan({
       steps: {
@@ -133,7 +159,9 @@ describe('readLearnings', () => {
     })
     const [, table, notes] = renderRan(rows)
     expect(table).toContain('| learnings | claude | sonnet | 0s | — |')
-    expect(notes).toContain('learnings: skipped codex m: crash (No-tools restriction unenforced)')
+    expect(notes).toContain(
+      'learnings: skipped codex m: codex failed (crash, exit 1) (No-tools restriction unenforced)',
+    )
   })
 
   it('keeps none when the model answers without a list', async () => {

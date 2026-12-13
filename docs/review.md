@@ -63,7 +63,9 @@ classified as an auth failure, so the step moves to its next candidate.
 
 For selection, learnings and replies, “Offline” means Codex retains its read-only shell.
 A fixed notice replaces Codex learning and reply reasons before they reach the verifier,
-reports or posted replies. The Models table includes the learnings call and notes any skipped candidates.
+reports or posted replies. For these Codex attempts, failures show the failure class and numeric
+exit code when available. The Models table includes the learnings call. Its notes list skipped
+candidates from both selection attempts when selection retries.
 
 When [references](configuration.md#references) are configured, Codex and Grok omit the web
 instructions and run with web search disabled. The step records `webOmitted: true` in the

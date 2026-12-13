@@ -76,7 +76,14 @@ it.each([
     harness: 'claude',
     model: 'opus',
     waitedMs: 0,
-    skipped: [{ harness: 'codex', model: 'gpt-x', why: 'crash', [flag]: true }],
+    skipped: [
+      {
+        harness: 'codex',
+        model: 'gpt-x',
+        why: can.files ? 'crash' : 'codex failed (crash, exit 1)',
+        [flag]: true,
+      },
+    ],
   })
 })
 

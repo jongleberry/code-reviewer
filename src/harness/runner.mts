@@ -1,4 +1,4 @@
-import { StallError, type Exec } from '../review/benchmark/exec.mts'
+import { ExecError, StallError, type Exec } from '../review/benchmark/exec.mts'
 import { addUsage, type Usage } from '../review/benchmark/usage.mts'
 import { harness as claude } from './claude.mts'
 import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
@@ -122,7 +122,7 @@ export async function runStep(
         if (result.killedAfterResult) ran.killedAfterResult = true
         return { ...result, usage: addUsage(failedUsage, result.usage) as Usage, ran, failedUsage }
       } catch (error) {
-        const { message, usage } = adapter.describeFailure(error)
+        const { message: detail, usage } = adapter.describeFailure(error)
         failedUsage = addUsage(failedUsage, usage)
         const stalled = error instanceof StallError
         if (stalled) {
@@ -149,12 +149,18 @@ export async function runStep(
         if (!stalled && kind !== 'usage_limit') exhausted = false
         const moveOn =
           waits || failure.kind === 'auth' || error instanceof HarnessRefusal || kind !== undefined
+        if (error instanceof HarnessRefusal) {
+          delete ran.toolsUnenforced
+          delete ran.webOmitted
+          delete ran.shellPrefixesUnenforced
+        }
+        // A failed command can quote local files in both its arguments and its output.
+        const exit =
+          error instanceof ExecError && typeof error.code === 'number' ? `, exit ${error.code}` : ''
+        const message = ran.toolsUnenforced
+          ? `${ran.harness} failed (${kind ?? failure.kind}${exit})`
+          : detail
         if (!moveOn || last) {
-          if (error instanceof HarnessRefusal) {
-            delete ran.toolsUnenforced
-            delete ran.webOmitted
-            delete ran.shellPrefixesUnenforced
-          }
           const Failure = exhausted ? ExhaustedStepFailure : StepFailure
           throw new Failure(
             message,
@@ -163,15 +169,9 @@ export async function runStep(
             error,
           )
         }
-        skipped.push(
-          skippedCandidate(
-            error instanceof HarnessRefusal ? candidate : ran,
-            error,
-            failure,
-            waits,
-            kind,
-          ),
-        )
+        const skip = skippedCandidate(ran, error, failure, waits, kind)
+        if (ran.toolsUnenforced) skip.why = message
+        skipped.push(skip)
         break
       }
     }

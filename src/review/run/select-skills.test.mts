@@ -1,7 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 
-import { ExecError } from '../benchmark/exec.mts'
+import { ExecError, type Exec } from '../benchmark/exec.mts'
+import { ranRows, renderRan } from './report-models.mts'
 import { resolveModelPlan } from '../models.mts'
 import { DEFAULT_RULE_PLUGINS, type PluginInstall } from '../plugins.mts'
 import {
@@ -187,6 +188,31 @@ describe('selectSkills', () => {
     const choice = await selectSkills({ ...base, models: { plan }, exec })
     expect(choice.selected).toEqual(['ratchet-workflows:documentation'])
     expect(choice.error).toBeUndefined()
+  })
+
+  it('shows the first selection pass and its skipped candidates when Claude wins the retry', async () => {
+    const plan = resolveModelPlan(undefined, {
+      select: [
+        { harness: 'claude', model: 'haiku' },
+        { harness: 'codex', model: 'm', readsOutsideCheckout: true },
+      ],
+    })
+    const exec = vi
+      .fn<Exec>()
+      .mockRejectedValueOnce(new ExecError('claude failed', 1, '', undefined))
+      .mockRejectedValueOnce(new ExecError('private stderr', 7, '', undefined))
+      .mockResolvedValueOnce(answer(['ratchet-workflows:documentation']))
+    const choice = await selectSkills({ ...base, models: { plan }, exec })
+    const [, table, notes] = renderRan(
+      ranRows({ skillSelection: choice, pillars: [], verifier: undefined }),
+    )
+    expect(table).toContain('| selection | claude | haiku | 0s | — |')
+    expect(notes).toBe(
+      [
+        '- selection: skipped claude haiku: crash',
+        '- selection: skipped codex m: codex failed (crash, exit 7) (No-tools restriction unenforced)',
+      ].join('\n'),
+    )
   })
 
   it('tries a failed call once more and uses the second answer', async () => {
