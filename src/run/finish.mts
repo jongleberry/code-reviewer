@@ -2,6 +2,8 @@ import { maskSecrets, type DraftText } from '../review/secrets.mts'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { ClaimRetry } from '../review/requeue-record.mts'
+import type { RunFlags } from './preflight.mts'
 import type { PostOutcome, PullTarget } from '../review/index.mts'
 import { abortCommand } from '../cli/command-loop.mts'
 import { explainCommand } from '../cli/command-tracker.mts'
@@ -34,6 +36,7 @@ export async function release(
   why: {
     reason: string
     headSha: string | null | undefined
+    retry?: ClaimRetry
     recordHead?: string | null | undefined
   },
 ): Promise<string | undefined> {
@@ -44,6 +47,7 @@ export async function release(
         requeue: how === 'requeue',
         reason: why.reason,
         recordHead: why.recordHead,
+        ...(why.retry && { retry: why.retry }),
         ...(why.headSha == null ? {} : { headSha: why.headSha }),
       },
       () => pull,
@@ -90,7 +94,7 @@ export function worthALook(outcome: Pick<PostOutcome, 'warnings' | 'textWarnings
  * reason says why, so the loop sees it.
  */
 export async function requeueLine(
-  pull: PullTarget,
+  { pull, post, focus }: RunFlags,
   deps: ReviewDeps,
   base: Partial<RunLine>,
   error: unknown,
@@ -99,7 +103,8 @@ export async function requeueLine(
   // The record names a head only when the head moved; any other failure is a request to retry.
   const recordHead = error instanceof HeadMovedError ? base.headSha : undefined
   const why = { reason: message(error), headSha: base.headSha }
-  const leftover = await release(pull, deps, 'requeue', { ...why, recordHead })
+  const retry = { hold: post === 'hold', focusPoints: focus }
+  const leftover = await release(pull, deps, 'requeue', { ...why, recordHead, retry })
   const reason = `${what}; the request is back for the next pass: ${why.reason}`
   const problems = leftover === undefined ? [] : [leftover]
   return runLine('error', RUN_EXIT.failed, {

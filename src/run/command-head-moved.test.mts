@@ -282,6 +282,36 @@ describe('run when the head moved before the post', () => {
     })
   }
 
+  it.each([
+    ['follow-ups exhausted', 3],
+    ['new head setup failed', 1],
+  ] as const)('keeps the hold and focus checks on retry after %s', async (_, count) => {
+    const fake = makeFake(root, { labeledBy: APP })
+    const focus = join(root, 'focus.txt')
+    writeFileSync(focus, '- check retries\n- check logging\n')
+    for (let pass = 0; pass < count; pass++) {
+      vi.mocked(reviewCommand).mockImplementationOnce(async () => {
+        if (pass === 0) fake.labels.push(DEFAULT_LABELS.processing)
+        if (count === 1) vi.mocked(fake.io.listReviews).mockRejectedValueOnce(new Error('502'))
+        const error = move(fake)
+        return { ok: false, summary: { claimed: true, headMoved: true, error: error.message } }
+      })
+    }
+    const first = await runWith(fake, stdout, { ...PULL, post: 'hold', focus })
+    expect(first.code).toBe(13)
+    expect(reviewCommand).toHaveBeenCalledTimes(count)
+    expect(fake.labels).toEqual([DEFAULT_LABELS.requested])
+    rmSync(focus)
+    expect(takeRequeue(fake.deps.tracker(), PULL_TARGET, await fake.io.headSha())).toBe(true)
+    stdout.length = 0
+    const { line } = await run(fake)
+    expect(line.held).toContain('post-hold')
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+    expect(vi.mocked(reviewCommand).mock.calls[count]?.[0]).toMatchObject({
+      focusPoints: ['check retries', 'check logging'],
+    })
+  })
+
   it('reviews the new head when the head moves during the review steps, under the same claim', async () => {
     const fake = setup()
     firstReview(fake, async () => {
