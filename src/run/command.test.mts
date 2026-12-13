@@ -58,6 +58,16 @@ function breakRelease(fake: Fake) {
 const noTreeLeft = () => expect(readdirSync(join(root, 'tmp'))).toEqual([])
 
 describe('runCommand posting', () => {
+  it('holds a review containing a credential before posting any part', async () => {
+    const token = 'ghp_' + 'a'.repeat(36)
+    const fake = setup({}, { overrides: { review: { summary: token } } })
+    const { code, line } = await run(fake)
+    expect(code).toBe(10)
+    expect(line).toMatchObject({ outcome: 'held', held: ['possible-secret'] })
+    expect(JSON.stringify(line)).not.toContain(token)
+    expect(fake.labels).toContain('final-review:held')
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
   it('never records a release when it posts on its own, even over a leftover held.json', async () => {
     const runDir = join(root, 'state', 'runs', 'acme', 'widgets', `4-${HEAD.slice(0, 12)}`)
     mkdirSync(join(root, 'state', 'runs', 'acme', 'widgets'), { recursive: true })

@@ -1,3 +1,4 @@
+import { PossibleSecret } from '../review/secrets.mts'
 import { join } from 'node:path'
 
 import { reviewCommand } from '../cli/command-review.mts'
@@ -6,7 +7,7 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { HeadMovedError, throwIfMoved } from '../review/head-moved.mts'
 import { resolveRun } from '../review/index.mts'
 import { runFacts } from './facts.mts'
-import { holdAtCeiling, holdDiffTooLarge } from './ceiling-hold.mts'
+import { holdFor, holdAtCeiling, holdDiffTooLarge } from './ceiling-hold.mts'
 import { failedLine, notifyLines, reviewFields } from './stage-fields.mts'
 import { parkFailed } from './park.mts'
 import { release, postText, worthALook, writeExplain } from './finish.mts'
@@ -113,6 +114,9 @@ export async function finish(
   } catch (error) {
     if (error instanceof HeadMovedError) throw error // `run` reviews the new head
     const why = { reason: message(error), headSha: pre.headSha }
+    if (error instanceof PossibleSecret) {
+      return holdFor('possible-secret', pull, deps, stage.base, { error: error.message }, {})
+    }
     const leftover = await release(pull, deps, 'drop', why)
     // `post` throws this when a part may have landed and the read-back could not say. The claim
     // is still released, without a requeue; the unposted review in `runDir` keeps a later run a

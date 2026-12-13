@@ -107,6 +107,19 @@ describe('replies', () => {
     })
   })
 
+  it.each([true, false])(
+    'withholds the verdict and replies on a high entropy reply (no report %s)',
+    async (noReport) => {
+      const why = 'aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL'
+      const fake = setup({ noReport, answer: model([{ thread: 'T1', outcome: 'settled', why }]) })
+      const line = await run(fake)
+      expect(line.outcome).toBe('held')
+      expect(JSON.stringify(line)).not.toContain(why)
+      expect(fake.io.postReview).not.toHaveBeenCalled()
+      expect(fake.reply).not.toHaveBeenCalled()
+      expect(fake.graphql).not.toHaveBeenCalled()
+    },
+  )
   it('settles an acknowledged blocking finding, replies, resolves, and posts the lower verdict', async () => {
     const fake = setup()
     const line = await run(fake)

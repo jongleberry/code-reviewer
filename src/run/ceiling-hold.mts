@@ -10,7 +10,7 @@ export const COST_CEILING_HOLD = 'cost-ceiling'
 export const DIFF_TOO_LARGE_HOLD = 'diff-too-large'
 
 /** Holds the pull request for a human: the claim is released with the held label set. */
-async function holdFor(
+export async function holdFor(
   rule: string,
   pull: PullTarget,
   deps: ReviewDeps,

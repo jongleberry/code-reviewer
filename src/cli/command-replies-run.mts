@@ -1,3 +1,4 @@
+import { PossibleSecret, checkSecrets } from '../review/secrets.mts'
 import type { PullTarget } from '../review/index.mts'
 import type { StepModels } from '../review/models.mts'
 import { judgeReplies, type Judgment } from '../review/replies/judge.mts'
@@ -8,7 +9,7 @@ import { RUN_EXIT } from '../run/output.mts'
 import type { RunEnv } from '../run/command.mts'
 import { postedRunDirFor } from '../run/run-dir.mts'
 import { line, type RepliesLine } from './command-replies-line.mts'
-import { applyWrites, recordCost } from './command-replies-write.mts'
+import { replyText, applyWrites, recordCost } from './command-replies-write.mts'
 import type { ReviewDeps } from './deps.mts'
 
 export type Assessment = {
@@ -95,27 +96,41 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       why,
     })),
   }
-  if (held.length > 0) {
-    const problem = recordCost(deps, runDir, record, judged)
-    return line({
-      ...summary,
-      outcome: 'held',
-      exitCode: RUN_EXIT.held,
-      reason: 'nothing was written',
-      attention: [...held, ...notes, ...(problem === undefined ? [] : [problem])],
-      applyCommand: `code-reviewer replies --repo ${pull.repo} --pr ${pull.pr}`,
-    })
-  }
-  const stale = await moved(run)
-  if (stale !== undefined) {
+  let written
+  try {
+    for (const judgment of judged.judgments) checkSecrets(replyText(judgment))
+    if (held.length > 0) {
+      const problem = recordCost(deps, runDir, record, judged)
+      return line({
+        ...summary,
+        outcome: 'held',
+        exitCode: RUN_EXIT.held,
+        reason: 'nothing was written',
+        attention: [...held, ...notes, ...(problem === undefined ? [] : [problem])],
+        applyCommand: `code-reviewer replies --repo ${pull.repo} --pr ${pull.pr}`,
+      })
+    }
+    const stale = await moved(run)
+    if (stale !== undefined) {
+      const problem = recordCost(deps, runDir, record, judged)
+      return line({
+        ...where,
+        reason: stale,
+        attention: [...notes, ...(problem === undefined ? [] : [problem])],
+      })
+    }
+    written = await applyWrites(deps, pull, plan, judged.judgments, result)
+  } catch (error) {
+    if (!(error instanceof PossibleSecret)) throw error
     const problem = recordCost(deps, runDir, record, judged)
     return line({
       ...where,
-      reason: stale,
-      attention: [...notes, ...(problem === undefined ? [] : [problem])],
+      outcome: 'held',
+      exitCode: RUN_EXIT.held,
+      reason: error.message,
+      attention: [error.message, ...(problem === undefined ? [] : [problem])],
     })
   }
-  const written = await applyWrites(deps, pull, plan, judged.judgments, result)
   const problem = recordCost(
     deps,
     runDir,
