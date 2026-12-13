@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { parseUsage } from '../../harness/claude-usage.mts'
+import { withReplies } from '../replies/report.mts'
 import type { Finding } from '../finding.mts'
 import { buildReport, costBreakdown, flattenFindings, type ReportInput } from './report.mts'
 import { rerenderReport, writeReportFiles } from './report-file.mts'
@@ -400,6 +401,25 @@ describe('renderReport', () => {
     expect(markdown).toContain(
       'Total: $1.9300 (skill selection $0.0100, pillars $0.4200, verifier $1.5000, opus)',
     )
+  })
+
+  it('includes a failed replies total without assigning it to a model', () => {
+    const failed = withReplies(buildReport(INPUT), undefined, usage(0.02, 1), undefined)
+    const text = renderReport(failed)
+    expect(text).toContain('Total: $1.9500')
+    expect(text).toContain('failed replies $0.0200')
+    expect(text).toContain('| replies (unattributed) | — | — | — | — | $0.0200 |')
+    expect(text).not.toContain('| all | — |')
+  })
+
+  it('counts each failed reply once and shows only the remainder without model attribution', () => {
+    const partial = parseUsage({ total_cost_usd: 0.05, modelUsage: { sonnet: { costUSD: 0.03 } } })
+    const failed = withReplies(buildReport(INPUT), undefined, partial, undefined)
+    const next = withReplies(failed, undefined, { ...partial, costUsd: null }, undefined)
+    const text = renderReport(next)
+    expect(text).toContain('Total: $2.0100')
+    expect(text).toContain('| all | sonnet | 2 | 0 | 0 | $0.06 |')
+    expect(text).toContain('| replies (unattributed) | — | — | — | — | $0.0200 |')
   })
 
   it('renders placeholders for an empty review', () => {

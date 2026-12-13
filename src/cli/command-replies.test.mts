@@ -169,6 +169,9 @@ describe('replies', () => {
     expect(line).toMatchObject({ outcome: 'error', costUsd: 0.02 })
     const report = JSON.parse(readFileSync(join(fake.runDir, 'report.json'), 'utf8')) as ReportData
     expect(report.usageByModel).toEqual([{ name: 'replies', models: [], costUsd: 0.02 }])
+    const markdown = readFileSync(join(fake.runDir, 'report.md'), 'utf8')
+    expect(markdown).toContain('Total cost: $0.0200')
+    expect(markdown).toContain('| replies (unattributed) | — | — | — | — | $0.0200 |')
     expect(report.replies).toBeUndefined()
   })
 
