@@ -155,7 +155,15 @@ export async function runStep(
             error,
           )
         }
-        skipped.push(skippedCandidate(candidate, error, failure, waits, kind))
+        skipped.push(
+          skippedCandidate(
+            error instanceof HarnessRefusal ? candidate : ran,
+            error,
+            failure,
+            waits,
+            kind,
+          ),
+        )
         break
       }
     }

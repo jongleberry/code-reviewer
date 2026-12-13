@@ -28,8 +28,10 @@ references are configured. Those runs cannot be compared with earlier runs that 
 another harness or skipped the step. Benchmark requests already omit references.
 
 Codex can now run history and command evidence in its offline read-only sandbox without
-enforcing prefixes. A blocked offline evidence source can fall back to Claude. Codex history rows are new and cannot be compared with history on
-other harnesses. Earlier Codex history requests were refused. No model ran.
+enforcing prefixes. Evidence runs with any source environment variables still require prefix
+enforcement. A blocked offline evidence source can fall back to Claude. Codex history rows
+are new and cannot be compared with history on other harnesses. Earlier Codex history requests
+were refused. No model ran.
 
 ## 2026-12-12 (capability change, no run) Disable the inherited Claude advisor (#471)
 

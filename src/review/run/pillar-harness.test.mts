@@ -33,7 +33,7 @@ const steps = [
   { step: 'selection', can: NO_TOOLS, schema: SKILL_SELECTION_SCHEMA },
   { step: 'learnings', can: NO_TOOLS, schema: LEARNINGS_SCHEMA },
   { step: 'replies', can: NO_TOOLS, schema: REPLIES_SCHEMA },
-  { step: 'evidence', can: evidenceCapabilities(['git diff']), schema: EVIDENCE_OUTPUT_SCHEMA },
+  { step: 'evidence', can: evidenceCapabilities(['git diff'], {}), schema: EVIDENCE_OUTPUT_SCHEMA },
   { step: 'verifier', can: verifierCapabilities(domains), schema: REVIEW_VERIFIER_SCHEMA },
 ]
 

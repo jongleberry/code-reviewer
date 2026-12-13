@@ -12,7 +12,7 @@ const FIXED: Readonly<Record<string, Capabilities>> = {
   select: NO_TOOLS,
   learnings: NO_TOOLS,
   'pillar.history': pillarCapabilities('history'),
-  evidence: evidenceCapabilities(['configured command']),
+  evidence: evidenceCapabilities(['configured command'], {}),
 }
 
 function refusal(candidate: Candidate, step: string, can: Capabilities): string | undefined {

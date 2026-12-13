@@ -116,7 +116,9 @@ evidence:
   depends on those files and on nothing else: a source that reads production data or logs changes
   regardless of the diff, so it must leave `paths` out. Undeclared is the safe default.
 - `env` (optional): variables set for the run. Values are never printed, logged, or put in a
-  prompt, report, or `settings` output; only names are.
+  prompt, report, or `settings` output; only names are. If any source sets an environment variable,
+  the entire evidence run requires a candidate that enforces command prefixes. Codex is skipped
+  before launch. Include a Claude candidate for these sources.
 
 After the verifier, one extra headless Sonnet run gets the verified findings, the sources, their
 guides, and `Read`, `Grep`, `Glob` and the allowed commands. It writes `evidence.json` and an
@@ -172,7 +174,7 @@ replaces its owner file's list whole; `[]` switches references off for that repo
   fetch tool reach a built-in set of public documentation hosts (for example `docs.python.org`
   and `developer.mozilla.org`) without a rule, so the list bounds every other host, not those.
 
-When references are configured, the correctness pillar, the security pillar and the verifier get
+On Claude with references configured, the correctness pillar, the security pillar and the verifier get
 the `WebFetch` tool with one `WebFetch(domain:<host>)` allow rule per domain under `dontAsk`, no
 `WebSearch`, and a References block in their prompt with the rules in
 [`skills/review/references/web-references.md`](../skills/review/references/web-references.md). The
@@ -180,10 +182,10 @@ other pillars are unchanged. These runs, like runs with a shell, pass `--setting
 no user setting can widen the allow-list. With no references every prompt and flag is unchanged.
 
 Grok and Codex cannot confine a step to named web hosts (Codex's only web option,
-`--search`, is open web search), so a candidate on one of them is refused for these three steps and
-the step runs on its next candidate. `claude` and `agy` confine the hosts. Give the correctness
-pillar, the security pillar and the verifier a `claude` or `agy` candidate when references are
-configured; see [`models`](#models).
+`--search`, is open web search), so a candidate on one of them runs these three steps offline,
+without the References block, and records `webOmitted: true`. `claude` and `agy` confine the
+hosts. Put a `claude` or `agy` candidate first for the correctness pillar, the security pillar and
+the verifier when they must check the references; see [`models`](#models).
 `bench` does not use references. `code-reviewer settings` lists the configured names and domains.
 
 ## `answers`
@@ -480,7 +482,7 @@ a set key replaces only that key. The pillars' `explorer` subagent runs on the `
 are `claude`, `grok`, `codex` and `agy`; a name that is not registered is a problem. Selecting `grok`, `codex` or `agy` sends the pull request's diff and files to that provider.
 A free model (an id ending `-free`) may not run `verifier`,
 `verifier.light` or `replies`, in any candidate. A tier carries its models into every step that defaults to it, so a free model first in `tiers.medium` reaches `verifier`, `verifier.light` and `replies`: that config must set `models.steps.verifier` (and `verifier.light` and `replies` under `models.steps`) to a tier name or a list of paid models. Without them the machine config is a problem that stops every command before any work, and the message names the step and the key to set. `pillar.history` and `evidence` need Claude or a Codex candidate with
-`readsOutsideCheckout: true`. A `pillars` list reaches history unless that step is set.
+`readsOutsideCheckout: true`. Evidence with source `env` variables requires Claude. A `pillars` list reaches history unless that step is set.
 For correctness, security and verifier, Grok and Codex omit optional [references](#references)
 and [record the omission](review.md#running-a-review).
 

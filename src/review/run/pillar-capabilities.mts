@@ -32,8 +32,12 @@ export function pillarCapabilities(
 export const SKILL_READER: Capabilities = { ...READ_ONLY, skills: true }
 
 /** The evidence run requests the configured read-only commands. */
-export function evidenceCapabilities(prefixes: readonly string[]): Capabilities {
-  return { ...READ_ONLY, shell: prefixes, readOnlyShell: true }
+export function evidenceCapabilities(
+  prefixes: readonly string[],
+  env: Record<string, string>,
+): Capabilities {
+  // All sources share a process. Any source environment requires enforced command prefixes.
+  return { ...READ_ONLY, shell: prefixes, readOnlyShell: Object.keys(env).length === 0 }
 }
 
 export function verifierCapabilities(web: readonly string[]): Capabilities {

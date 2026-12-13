@@ -16,7 +16,7 @@ linked code read during the review. Choose it only where sharing that content is
 Grok (`src/harness/grok.mts`) is a second adapter, run as `grok -p`. It runs read-only steps: file
 reads and searches, or no tools, with Grok's subagents, web search and MCP gateway off and the
 user's Claude and Cursor skills, rules, hooks and MCP servers not loaded. It refuses a step that
-needs shell prefixes or web hosts, because it cannot confine them, before starting anything.
+needs enforced shell prefixes or required web hosts. It omits optional web references.
 
 Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` in its `read-only` sandbox with
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so no write access, user config or rules
@@ -55,22 +55,26 @@ classified as an auth failure, so the step moves to its next candidate.
 | --------------------------------------------------- | -------------------------- | ------- | -------------------------- | ------- |
 | Rules, design, blast-radius, guard, focus, coverage | Yes                        | Yes     | Yes                        | Yes     |
 | Correctness, security, verifier                     | With configured references | Offline | With configured references | Offline |
-| History and evidence with required commands         | Yes                        | Offline | Refused                    | Refused |
+| History and command evidence without source env     | Yes                        | Offline | Refused                    | Refused |
+| Evidence with source environment variables          | Yes                        | Refused | Refused                    | Refused |
 | Selection, learnings and replies                    | Yes                        | Refused | Refused                    | Yes     |
 
 When [references](configuration.md#references) are configured, Codex and Grok omit the web
 instructions and run with web search disabled. The step records `webOmitted: true` in the
 `ran` array of `report.json`. A fallback candidate gets its own grants and prompt.
 
-Codex runs history and command evidence in its read-only sandbox with networking disabled.
+The Models table in `report.md` shows omitted web references and unenforced shell prefixes.
+Notes below the table identify those limitations on skipped attempts.
+
+Codex runs history in its offline read-only sandbox. It can run command evidence there
+only when no source in the evidence run sets an environment variable.
 It cannot restrict the shell to the requested prefixes, so the step records
 `shellPrefixesUnenforced: true` in `ran`. If Codex reports a configured evidence source as blocked and
 Claude is available later in the candidate list, the runner retries the evidence step.
 It uses the retry only if it checks a blocked source and retains every checked source.
 Otherwise the report keeps the original answer and accounts for the retry under `failedAttempts`.
 If the offline answer fails validation, the normal retry also uses a later Claude candidate when available.
-Use Claude for sources that need network access
-or prefix enforcement. [agy mounts project folders read-write](https://antigravity.google/docs/sandbox/),
+Use Claude for sources that need network access, source environment variables or prefix enforcement. [agy mounts project folders read-write](https://antigravity.google/docs/sandbox/),
 and Grok has no shell, so both refuse these steps.
 
 Config also bars free models from `verifier`,

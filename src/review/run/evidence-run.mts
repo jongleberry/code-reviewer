@@ -85,10 +85,7 @@ export type EvidenceRun =
   | { output: EvidenceOutput; usage: Usage; failedAttempts: FailedAttempt[]; ran: StepRan }
   | { error: string; failedAttempts: FailedAttempt[]; ran?: StepRan }
 
-/**
- * Runs the evidence step in the checkout, retrying once like a pillar. Claude enforces
- * the source prefixes. Codex confines the commands to its offline read-only sandbox.
- */
+/** Run evidence with one retry. Sources share an environment and a command policy. */
 export async function runEvidenceModel(
   input: EvidenceRunInput,
   options: {
@@ -100,19 +97,22 @@ export async function runEvidenceModel(
     now?: () => Date
   },
 ): Promise<EvidenceRun> {
+  const sources = input.sources.map(({ source }) => source)
+  const commands = sources.flatMap((source) => source.commands)
   const known = {
-    sources: input.sources.map(({ source }) => source.name),
+    sources: sources.map((source) => source.name),
     findings: input.findings.map((_, index) => findingId(index)),
   }
+  const env = evidenceEnv(sources)
   const request: StepRequest = {
     prompt: buildEvidenceRunPrompt(input, options.now?.()),
     label: 'Evidence run',
     maxTurns: REVIEW_MAX_TURNS,
     schema: EVIDENCE_OUTPUT_SCHEMA,
-    can: evidenceCapabilities(input.sources.flatMap(({ source }) => source.commands)),
+    can: evidenceCapabilities(commands, env),
     cwd: options.tree,
     timeoutMs: RUN_TIMEOUT_MS,
-    env: evidenceEnv(input.sources.map(({ source }) => source)),
+    env,
     effort: EFFORT[options.mode],
     transcript: true,
     ...(options.settings === undefined ? {} : { settings: options.settings }),

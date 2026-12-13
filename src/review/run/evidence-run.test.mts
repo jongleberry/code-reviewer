@@ -80,7 +80,7 @@ describe('evidence tool grants', () => {
   it('offers Bash and allows only the given prefixes, once each, beside the read tools', () => {
     expect(
       claudeTools(
-        evidenceCapabilities(['aws logs get-query-results', 'aws logs get-query-results']),
+        evidenceCapabilities(['aws logs get-query-results', 'aws logs get-query-results'], {}),
       ),
     ).toEqual({
       tools: 'Read,Grep,Glob,Bash',
@@ -132,6 +132,39 @@ describe('buildEvidenceRunPrompt', () => {
 })
 
 describe('runEvidenceModel', () => {
+  const offlineAws = { ...AWS, source: { ...AWS.source, env: {} } }
+
+  it.each([true, false])(
+    'requires prefix enforcement when any source sets env (fallback: %s)',
+    async (fallback) => {
+      const codex = { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true as const }
+      const plan = resolveModelPlan({
+        steps: { evidence: fallback ? [codex, { harness: 'claude', model: 'sonnet' }] : [codex] },
+      })
+      const exec = vi.fn(
+        async (_command: string, _args: string[], _options?: { env?: Record<string, string> }) =>
+          result(ANSWER),
+      )
+      const credentialed = {
+        ...DD,
+        source: { ...DD.source, env: { DD_TOKEN: 'fixture-only-value' } },
+      }
+      const run = await runEvidenceModel(
+        { ...INPUT, sources: [offlineAws, credentialed] },
+        { ...OPTIONS, models: { plan }, exec },
+      )
+      expect(exec.mock.calls.map(([command]) => command)).toEqual(fallback ? ['claude'] : [])
+      if (fallback) {
+        expect(exec.mock.calls[0]?.[2]?.env).toEqual(credentialed.source.env)
+        expect(run).toMatchObject({
+          ran: { harness: 'claude', skipped: [{ harness: 'codex' }] },
+          output: ANSWER,
+        })
+      } else expect(run).toHaveProperty('error')
+      expect(JSON.stringify(run)).not.toContain('fixture-only-value')
+    },
+  )
+
   it.each([
     { blocked: true, fallback: true, expected: 'claude' },
     { blocked: false, fallback: true, expected: 'codex' },
@@ -155,7 +188,7 @@ describe('runEvidenceModel', () => {
         return '{"type":"turn.completed","usage":{"input_tokens":42}}'
       })
       const run = await runEvidenceModel(
-        { ...INPUT, sources: [AWS] },
+        { ...INPUT, sources: [offlineAws] },
         { ...OPTIONS, models: { plan }, exec },
       )
       expect(exec.mock.calls.map(([command]) => command)).toEqual(
@@ -221,7 +254,7 @@ describe('runEvidenceModel', () => {
         return result(failure === 'malformed' ? {} : { sources: [], findings: [], claims: [] }, 0.2)
       })
       const run = await runEvidenceModel(
-        { ...INPUT, sources: [local, AWS] },
+        { ...INPUT, sources: [local, offlineAws] },
         { ...OPTIONS, models: { plan }, exec },
       )
       expect(exec.mock.calls.map(([command]) => command)).toEqual(['codex', 'claude'])
@@ -259,7 +292,10 @@ describe('runEvidenceModel', () => {
       )
       return '{"type":"turn.completed","usage":{"input_tokens":42}}'
     })
-    const run = await runEvidenceModel(INPUT, { ...OPTIONS, models: { plan }, exec })
+    const run = await runEvidenceModel(
+      { ...INPUT, sources: [offlineAws, { ...DD, source: { ...DD.source, env: {} } }] },
+      { ...OPTIONS, models: { plan }, exec },
+    )
     expect(exec.mock.calls.map(([command]) => command)).toEqual(['codex', 'claude'])
     expect(run).toMatchObject({
       output: ANSWER,

@@ -43,9 +43,9 @@ describe('renderRan', () => {
     expect(heading).toBe('### Models')
     expect(table).toBe(
       [
-        '| Step | Harness | Model | Waited on rate limits |',
-        '| --- | --- | --- | --- |',
-        '| rules | claude | opus | 61s |',
+        '| Step | Harness | Model | Waited on rate limits | Limitations |',
+        '| --- | --- | --- | --- | --- |',
+        '| rules | claude | opus | 61s | — |',
       ].join('\n'),
     )
   })
@@ -53,6 +53,35 @@ describe('renderRan', () => {
   it('shows a recovered hang in the affected harness cell', () => {
     const [, table] = renderRan([{ step: 'verifier', ...ran('opus'), killedAfterResult: true }])
     expect(table).toContain('| verifier | claude (CLI hung after result) | opus |')
+  })
+
+  it('shows omitted references and unenforced prefixes for active and skipped models', () => {
+    const [, table, notes] = renderRan([
+      { step: 'correctness', harness: 'codex', model: 'gpt-x', waitedMs: 0, webOmitted: true },
+      {
+        step: 'history',
+        harness: 'codex',
+        model: 'gpt-x',
+        waitedMs: 0,
+        shellPrefixesUnenforced: true,
+      },
+      {
+        step: 'evidence',
+        ...ran('opus'),
+        skipped: [
+          { harness: 'codex', model: 'gpt-x', why: 'blocked', shellPrefixesUnenforced: true },
+        ],
+      },
+      {
+        step: 'verifier',
+        ...ran('sonnet'),
+        skipped: [{ harness: 'grok', model: 'm', why: 'timeout', webOmitted: true }],
+      },
+    ])
+    expect(table).toContain('| correctness | codex | gpt-x | 0s | Web references omitted |')
+    expect(table).toContain('| history | codex | gpt-x | 0s | Shell prefixes unenforced |')
+    expect(notes).toContain('skipped codex gpt-x: blocked (Shell prefixes unenforced)')
+    expect(notes).toContain('skipped grok m: timeout (Web references omitted)')
   })
 
   it('notes each candidate a step moved past and why', () => {
