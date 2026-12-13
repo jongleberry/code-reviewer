@@ -103,7 +103,7 @@ If every pillar fails, the review fails closed instead of approving unchecked co
 ## Linked repositories
 
 For each dependency or consumer selected from the clone root, `prepare` looks up the remote
-default branch and fetches it from `origin`. Each command has a 30-second timeout. If the
+default branch and fetches it from `origin`, each command under a timeout set in `src/review/rules/linked-code.mts`. If the
 lookup or fetch fails, preparation uses the local remote-tracking ref and records the fallback
 in `rules/INDEX.md` and [friction](#friction). If the ref is unavailable, the index says so.
 
