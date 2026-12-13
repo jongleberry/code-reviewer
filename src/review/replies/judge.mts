@@ -153,7 +153,14 @@ export async function judgeReplies(
       options.exec,
     )
     const answer = structured as { judgments?: unknown } | null
-    return { judgments: checkedJudgments(answer?.judgments, candidates), usage, ran }
+    const judgments = checkedJudgments(answer?.judgments, candidates)
+    // Replies are posted publicly. A model with local reads could quote a file in its reason.
+    if (ran.toolsUnenforced) {
+      for (const judgment of judgments) {
+        judgment.why = 'Explanation withheld because the model could read local files.'
+      }
+    }
+    return { judgments, usage, ran }
   } catch (error) {
     const { message, usage, ran } = describeStepFailure(error)
     return {

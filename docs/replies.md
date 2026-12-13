@@ -43,8 +43,9 @@ counts only from the reviewer's identity, and every reply is untrusted data.
 ## The call
 
 One call on the `replies` model step (default tier `medium`, never a free model; set it under
-[`models`](configuration.md#models) or with `--model replies=...`), with no tools, so a
-reply's claim about the code cannot be checked here, except against the `sinceDiff` of a moved head. The prompt quotes the breaking-change rule of
+[`models`](configuration.md#models) or with `--model replies=...`), requests no tools.
+The prompt asks the model to judge claims from the supplied text, including `sinceDiff` when
+the head moved. [Codex retains its offline read-only shell](review.md#running-a-review). The prompt quotes the breaking-change rule of
 [`verifier.md`](../skills/review/references/verifier.md) verbatim and puts every finding and reply in one
 delimited data block. Each finding comes back as:
 
@@ -54,7 +55,7 @@ delimited data block. Each finding comes back as:
   claims something about the code the finding does not confirm.
 
 Code checks the answer: an unknown or repeated thread, a missing reason, or a downgrade that does not lower
-the severity leaves the finding open, and a failed call leaves every finding open and writes nothing. The
+the severity leaves the finding open, and a failed call leaves every finding open and posts nothing. The
 number of threads judged per call is `MAX_CANDIDATES` in `src/review/replies/select.mts`, and a thread longer
 than what the context reads is left out and listed under `unjudged`.
 
@@ -81,6 +82,8 @@ moved and that no newer review by this reviewer has landed; if either has, it wr
    An Approve replaces an earlier Request Changes on GitHub by itself; a Comment dismisses this reviewer's
    stale Request Changes, as for any review ([Posting](posting.md#review-event-and-dismissals)).
 2. In each judged thread it replies in one line with the outcome and why, carrying a hidden marker.
+   When `toolsUnenforced` is set, the reviewer replaces the reason with a fixed notice before
+   reporting or posting it because the model could quote local files.
 3. It resolves the threads of settled findings.
 
 The review goes first: a failed post writes nothing in the threads and the command can be run again. A failed
@@ -96,6 +99,15 @@ fails is a configuration problem, never a fall back to the login.
 For each pull request with a new reply, `replies` makes one small call without running pillars or gathering
 evidence. When the reviewed head's run directory exists locally, `replies` adds the cost to `report.json`
 as a `replies` record, adds a row to both `usageByModel` and `ran`, and updates `report.md`.
+
+A failed call adds the attempt and usage to the report without recording a completed
+reassessment. Its `usageByModel` entry keeps the total in `costUsd` even when the harness
+returns no per-model breakdown. For each attempt, the reviewer uses the reported total when
+available, otherwise it sums the known model costs. It adds these amounts across retries and
+fallbacks. If no attempt reports any cost, the saved amount is null. The Markdown total includes failed calls. The tokens table
+shows any part of their cost missing from the model breakdown as `replies (unattributed)`.
+The error JSON includes `ran` with the attempted model, its limitations and
+any skipped candidates, even when there is no local report.
 
 If the run directory is missing locally, for example because another machine ran the review, `replies`
 skips report recording and adds a note to `attention`. The JSON output still includes `costUsd`.

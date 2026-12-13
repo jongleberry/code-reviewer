@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 
+import { resolveModelPlan } from '../models.mts'
 import { ExecError } from '../benchmark/exec.mts'
 import { breakingChangeRule, buildRepliesPrompt, checkedJudgments, judgeReplies } from './judge.mts'
 import type { ReplyCandidate } from './select.mts'
@@ -145,9 +146,40 @@ describe('judgeReplies', () => {
     const result = await judgeReplies([candidate('T1')], 'rule', { exec, cwd: '/tmp' })
     expect(exec).toHaveBeenCalledTimes(1)
     expect(result.judgments[0]?.outcome).toBe('settled')
+    expect(result.judgments[0]?.why).toBe('Declared.')
     expect(result.usage?.costUsd).toBe(0.01)
     expect(result.ran?.model).toBeDefined()
     expect(result.error).toBeUndefined()
+  })
+
+  it('withholds free text from a reply when the model could read local files', async () => {
+    const plan = resolveModelPlan({
+      steps: { replies: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }] },
+    })
+    const result = await judgeReplies([candidate('T1')], 'rule', {
+      models: { plan },
+      cwd: tmpdir(),
+      exec: async (_command, args) => {
+        writeFileSync(
+          args[args.indexOf('-o') + 1] ?? '',
+          JSON.stringify({
+            judgments: [{ thread: 'T1', outcome: 'settled', why: 'Local file contents' }],
+          }),
+        )
+        return JSON.stringify({
+          type: 'turn.completed',
+          usage: { input_tokens: 3, output_tokens: 2 },
+        })
+      },
+    })
+    expect(result.judgments).toEqual([
+      {
+        thread: 'T1',
+        outcome: 'settled',
+        severity: 'blocking',
+        why: 'Explanation withheld because the model could read local files.',
+      },
+    ])
   })
 
   it('treats a missing structured answer as every finding open', async () => {

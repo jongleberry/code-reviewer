@@ -1,5 +1,5 @@
 import type { StepRan } from '../../harness/runner.mts'
-import type { Usage } from '../benchmark/usage.mts'
+import { knownCost, type Usage } from '../benchmark/usage.mts'
 import { summarizeModels } from '../benchmark/usage-summary.mts'
 import type { Verdict } from '../render.mts'
 import type { ReportData } from '../run/report.mts'
@@ -36,16 +36,21 @@ export function renderReplies(records: readonly RepliesRecord[] | undefined): st
 /** The report with the re-assessment's record, and its cost under the `replies` step. */
 export function withReplies(
   data: ReportData,
-  record: RepliesRecord,
+  record: RepliesRecord | undefined,
   usage: Usage | null,
   ran: StepRan | undefined,
 ): ReportData {
   return {
     ...data,
-    replies: [...(data.replies ?? []), record],
+    ...(record === undefined ? {} : { replies: [...(data.replies ?? []), record] }),
     usageByModel: [
       ...data.usageByModel,
-      { name: 'replies', models: summarizeModels(usage === null ? [] : [usage]) },
+      {
+        name: 'replies',
+        models: summarizeModels(usage === null ? [] : [usage]),
+        // A failed call has no reassessment record and may have no per-model breakdown.
+        ...(record === undefined ? { costUsd: knownCost(usage) } : {}),
+      },
     ],
     ran: [...(data.ran ?? []), ...(ran === undefined ? [] : [{ step: 'replies', ...ran }])],
   }

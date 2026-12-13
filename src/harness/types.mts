@@ -123,7 +123,7 @@ export type FailureClass =
 export type Harness = {
   /** This adapter runs without network lookups even when references are configured. */
   offline?: true
-  /** Runs read-only shell requests without enforcing individual prefixes. */
+  /** The offline read-only shell remains available on no-tools steps and cannot enforce prefixes. */
   sandboxedShell?: true
   name: string
   /** A transcript step's `HarnessResult.reads` lists the files it read; absent when the adapter records none. */

@@ -9,11 +9,11 @@ const freeGrok = (model: string) => ({ harness: 'grok', model })
 
 describe('stepProblems', () => {
   it.each(['select', 'learnings'])('requires a no-tools candidate for %s', (step) => {
-    const refusing = ['codex', 'agy'].map((harness) => ({
-      harness,
-      model: 'm',
-      readsOutsideCheckout: true as const,
-    }))
+    expect(stepProblems(step, [grok('grok-4')])).toEqual([])
+    expect(
+      stepProblems(step, [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }]),
+    ).toEqual([])
+    const refusing = [{ harness: 'agy', model: 'm', readsOutsideCheckout: true as const }]
     expect(stepProblems(step, refusing)).toEqual([expect.stringContaining(`step "${step}"`)])
     expect(stepProblems(step, [...refusing, claude('haiku')])).toEqual([])
   })

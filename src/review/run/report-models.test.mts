@@ -64,6 +64,7 @@ describe('renderRan', () => {
 
   it('shows omitted references and unenforced prefixes for active and skipped models', () => {
     const [, table, notes] = renderRan([
+      { step: 'select', harness: 'codex', model: 'gpt-x', waitedMs: 0, toolsUnenforced: true },
       { step: 'correctness', harness: 'codex', model: 'gpt-x', waitedMs: 0, webOmitted: true },
       {
         step: 'history',
@@ -85,6 +86,7 @@ describe('renderRan', () => {
         skipped: [{ harness: 'grok', model: 'm', why: 'timeout', webOmitted: true }],
       },
     ])
+    expect(table).toContain('| select | codex | gpt-x | 0s | No-tools restriction unenforced |')
     expect(table).toContain('| correctness | codex | gpt-x | 0s | Web references omitted |')
     expect(table).toContain('| history | codex | gpt-x | 0s | Shell prefixes unenforced |')
     expect(notes).toContain('skipped codex gpt-x: blocked (Shell prefixes unenforced)')

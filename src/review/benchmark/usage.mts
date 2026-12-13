@@ -23,9 +23,22 @@ export type Usage = {
 const plus = (a: number | null, b: number | null) =>
   a === null && b === null ? null : (a ?? 0) + (b ?? 0)
 
+// Once attempts are merged, an aggregate from one can mask model-only costs from another.
+export function knownCost(usage: Usage | null): number | null {
+  if (usage === null) return null
+  if (usage.costUsd !== null) return usage.costUsd
+  return Object.values(usage.byModel).reduce<number | null>(
+    (sum, model) => plus(sum, model.costUsd),
+    null,
+  )
+}
+
 /** The usage of two calls counted as one, such as a failed attempt and its retry. */
 export function addUsage(a: Usage | null, b: Usage | null): Usage | null {
-  if (a === null || b === null) return a ?? b
+  if (a === null || b === null) {
+    const usage = a ?? b
+    return usage?.costUsd === null ? { ...usage, costUsd: knownCost(usage) } : usage
+  }
   const byModel: Record<string, ModelUsage> = { ...a.byModel }
   for (const [model, used] of Object.entries(b.byModel)) {
     const prior = byModel[model]
@@ -41,7 +54,7 @@ export function addUsage(a: Usage | null, b: Usage | null): Usage | null {
           }
   }
   return {
-    costUsd: plus(a.costUsd, b.costUsd),
+    costUsd: plus(knownCost(a), knownCost(b)),
     turns: plus(a.turns, b.turns),
     durationMs: plus(a.durationMs, b.durationMs),
     inputTokens: plus(a.inputTokens, b.inputTokens),

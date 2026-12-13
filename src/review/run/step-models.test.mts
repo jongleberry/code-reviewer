@@ -68,11 +68,15 @@ describe('skill selection', () => {
     expect(choice).toMatchObject({ selected: ['p:a'], ran: { model: 'a', waitedMs: 5_000 } })
   })
 
-  it('records the model that failed when every candidate does', async () => {
+  it('records both passes in order when every selection candidate fails', async () => {
     const exec = limitedExec('', ['a', 'b'])
     const choice = await selectSkills({ ...input, models: fallbackModels('select'), exec })
     expect(choice.error).toContain('claude exited with 1')
-    expect(choice.ran).toEqual({ ...RAN_B, skipped: SKIPPED_A, failure: 'rate_limited' })
+    expect(choice.ran).toEqual({
+      ...RAN_B,
+      skipped: [...SKIPPED_A, { harness: 'claude', model: 'b', why: 'rate_limited' }, ...SKIPPED_A],
+      failure: 'rate_limited',
+    })
   })
 
   it('records the model of a run that returned no skills', async () => {

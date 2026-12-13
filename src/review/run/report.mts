@@ -18,7 +18,7 @@ import type { HeldEvidence } from './evidence-reuse.mts'
 import type { EvidenceReport } from './evidence-types.mts'
 import { reportPush, type ReportPush } from './push-report.mts'
 import { reportRegression, type ReportRegression } from './regression-report.mts'
-import { byStep, evidenceUsages } from './report-usage.mts'
+import { byStep, evidenceUsages, failedReplyCosts } from './report-usage.mts'
 import { reportAdvice, type ReportAdvice } from './report-advice.mts'
 import { reportFocus, type ReportFocus } from './focus-report.mts'
 import { ranRows, type RanRow } from './report-models.mts'
@@ -68,7 +68,7 @@ export type ReportData = {
   earlierEvidence?: Array<{ source: string; commit: string; status: string }>
   /** The commits the change says it fixes or reverts, and the verifier's one-line recommendation. */
   regression?: ReportRegression
-  usageByModel: Array<{ name: string; models: ModelTotals[] }>
+  usageByModel: Array<{ name: string; models: ModelTotals[]; costUsd?: number | null }>
   ran?: RanRow[]
 } & ReportAdvice &
   ReportFocus &
@@ -173,7 +173,7 @@ export function buildReport(input: ReportInput): ReportData {
 
 const spent = (usage: Usage | null): number => usage?.costUsd ?? 0
 
-/** Cost of the skill selection, each pillar and the evidence run (failed attempts included), and the verifier. */
+/** Review spending, including failed attempts. Completed reply assessments report their costs separately. */
 export function costBreakdown(data: ReportData) {
   const pillars = data.pillars.reduce(
     (sum, pillar) =>
@@ -187,6 +187,8 @@ export function costBreakdown(data: ReportData) {
   const evidence = evidenceUsages(data.evidence).reduce((sum, usage) => sum + spent(usage), 0)
   const followUps = spent(data.followUps?.usage ?? null)
   const learnings = spent(data.learnings?.usage ?? null)
-  const total = selection + pillars + verifier + evidence + followUps + learnings
-  return { selection, pillars, verifier, evidence, followUps, learnings, total }
+  const replies = failedReplyCosts(data.usageByModel)
+  const total =
+    selection + pillars + verifier + evidence + followUps + learnings + replies.failedReplies
+  return { selection, pillars, verifier, evidence, followUps, learnings, ...replies, total }
 }

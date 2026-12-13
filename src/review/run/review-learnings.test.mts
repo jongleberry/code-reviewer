@@ -79,6 +79,7 @@ describe('startLearnings', () => {
       kept: [{ id: 'b', title: 'title b', why: 'edits a.ts' }],
       usage: expect.objectContaining({ costUsd: 0.001 }),
       model: 'haiku',
+      ran: { harness: 'claude', model: 'haiku', waitedMs: 0 },
     })
   })
 

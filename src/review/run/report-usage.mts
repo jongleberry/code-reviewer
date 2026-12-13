@@ -1,7 +1,7 @@
 import type { Usage } from '../benchmark/usage.mts'
 import { summarizeModels } from '../benchmark/usage-summary.mts'
 import type { EvidenceReport } from './evidence-types.mts'
-import type { ReportInput } from './report.mts'
+import type { ReportData, ReportInput } from './report.mts'
 
 function present(usages: ReadonlyArray<Usage | null>): Usage[] {
   return usages.filter((usage): usage is Usage => usage !== null)
@@ -33,4 +33,19 @@ export function byStep(input: ReportInput) {
       ? []
       : [{ name: 'evidence', models: summarizeModels(present(evidenceUsages(input.evidence))) }]),
   ]
+}
+
+/** A partial model breakdown accounts for only part of a failed call's aggregate cost. */
+export function failedReplyCosts(steps: ReportData['usageByModel'] = []) {
+  let failedReplies = 0
+  let unattributedReplies = 0
+  for (const step of steps) {
+    // Only failed replies store an aggregate on the usage entry. A null total can still have model costs.
+    if (step.name !== 'replies' || step.costUsd === undefined) continue
+    const attributed = step.models.reduce((sum, model) => sum + model.costUsd, 0)
+    const amount = step.costUsd ?? attributed
+    failedReplies += amount
+    unattributedReplies += Math.max(0, amount - attributed)
+  }
+  return { failedReplies, unattributedReplies }
 }

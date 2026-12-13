@@ -6,14 +6,11 @@ import type { HarnessRun } from './types.mts'
  * through its one shell tool, so it cannot offer "no tools", nor allow only some shell prefixes
  * or web hosts. Its read-only sandbox also reads the whole disk, and no supported flag limits
  * that to the checkout, so a step runs only on a candidate the machine config marks
- * `readsOutsideCheckout`. Read-only shell steps accept the offline sandbox in place of prefix enforcement.
+ * `readsOutsideCheckout`. No-tools and read-only shell steps accept the offline sandbox.
  */
 export function assertCodexCan(request: HarnessRun): void {
   if (request.readsOutsideCheckout !== true) {
     throw new HarnessRefusal(`codex cannot confine: reads outside the checkout (${request.label})`)
-  }
-  if (!request.can.files) {
-    throw new HarnessRefusal(`codex cannot confine: no-tools steps (${request.label})`)
   }
   if (request.can.shell.length > 0 && !request.can.readOnlyShell) {
     throw new HarnessRefusal(`codex cannot confine: shell prefixes (${request.label})`)

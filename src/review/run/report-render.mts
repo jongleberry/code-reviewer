@@ -93,6 +93,18 @@ function renderLearnings(learnings: ReportData['learnings']): string[] {
   ]
 }
 
+function tokenTable(data: ReportData, unattributedReplies: number): string[] {
+  const table = renderModelTable(data.usageByModel, 'Step')
+  const remainder = money(unattributedReplies)
+  return [
+    '### Tokens by model',
+    'Input counts fresh, cache read and cache creation tokens. Failed attempts are included.',
+    remainder === '$0.0000'
+      ? table
+      : `${table}\n| replies (unattributed) | — | — | — | — | ${remainder} |`,
+  ]
+}
+
 /** The report section for one pull request; a pure function of `report.json`. */
 export function renderReport(data: ReportData): string {
   const cost = costBreakdown(data)
@@ -109,7 +121,12 @@ export function renderReport(data: ReportData): string {
       : ['### Dependencies', data.dependencies.map(dependencyLine).join('\n')]),
   ]
   if (data.skipReason !== undefined) {
-    sections.push(`**Skipped:** ${data.skipReason}`, `Total cost: ${money(cost.total)}`)
+    sections.push(
+      `**Skipped:** ${data.skipReason}`,
+      ...renderRan(data.ran ?? []),
+      `Total cost: ${money(cost.total)}`,
+      ...(cost.failedReplies > 0 ? tokenTable(data, cost.unattributedReplies) : []),
+    )
     return `${sections.join('\n\n')}\n`
   }
   sections.push(
@@ -175,10 +192,8 @@ export function renderReport(data: ReportData): string {
     ...renderRan(data.ran ?? []),
     ...renderReplies(data.replies),
     '### Cost',
-    `Total: ${money(cost.total)} (skill selection ${money(cost.selection)}, pillars ${money(cost.pillars)}, verifier ${money(cost.verifier)}${data.verifier === null ? '' : `, ${data.verifier.model}`}${data.evidence === undefined ? '' : `, evidence ${money(cost.evidence)}`}${data.followUps === undefined || data.followUps.rounds === 0 ? '' : `, follow-ups ${money(cost.followUps)}`}${data.learnings === undefined ? '' : `, learnings ${money(cost.learnings)}`})`,
-    '### Tokens by model',
-    'Input counts fresh, cache read and cache creation tokens. Failed attempts are included.',
-    renderModelTable(data.usageByModel, 'Step'),
+    `Total: ${money(cost.total)} (skill selection ${money(cost.selection)}, pillars ${money(cost.pillars)}, verifier ${money(cost.verifier)}${data.verifier === null ? '' : `, ${data.verifier.model}`}${data.evidence === undefined ? '' : `, evidence ${money(cost.evidence)}`}${data.followUps === undefined || data.followUps.rounds === 0 ? '' : `, follow-ups ${money(cost.followUps)}`}${data.learnings === undefined ? '' : `, learnings ${money(cost.learnings)}`}${cost.failedReplies > 0 ? `, failed replies ${money(cost.failedReplies)}` : ''})`,
+    ...tokenTable(data, cost.unattributedReplies),
   )
   return `${sections.join('\n\n')}\n`
 }

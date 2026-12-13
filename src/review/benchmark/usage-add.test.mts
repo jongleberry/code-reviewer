@@ -27,6 +27,28 @@ describe('addUsage', () => {
     expect(addUsage(null, null)).toBeNull()
   })
 
+  it.each([
+    { aggregate: null, expected: 0.3 },
+    { aggregate: 0, expected: 0 },
+    { aggregate: 0.4, expected: 0.4 },
+  ])(
+    'uses the known cost before merging when the aggregate is $aggregate',
+    ({ aggregate, expected }) => {
+      const attempt = {
+        ...one,
+        costUsd: aggregate,
+        byModel: {
+          haiku: model,
+          opus: { ...model, costUsd: 0.2 },
+          unknown: { ...model, costUsd: null },
+        },
+      }
+      expect(addUsage(attempt, null)?.costUsd).toBeCloseTo(expected)
+      expect(addUsage(attempt, one)?.costUsd).toBeCloseTo(expected + 0.2)
+      expect(addUsage(one, attempt)?.costUsd).toBeCloseTo(expected + 0.2)
+    },
+  )
+
   it('sums fields and per-model usage, keeping null only when both are null', () => {
     const two = {
       ...one,

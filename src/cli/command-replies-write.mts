@@ -38,7 +38,7 @@ export function replyText(judgment: Judgment): string {
 export function recordCost(
   deps: ReviewDeps,
   runDir: string,
-  record: RepliesRecord,
+  record: RepliesRecord | undefined,
   judged: Awaited<ReturnType<typeof judgeReplies>>,
 ): string | undefined {
   try {

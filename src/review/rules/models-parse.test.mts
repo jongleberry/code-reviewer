@@ -42,6 +42,11 @@ describe('parseModels', () => {
     expect(parse({ steps })).toEqual({ config: { steps }, problems: [] })
   })
 
+  it('loads a paid agy-only replies list even though agy refuses the call at runtime', () => {
+    const steps = { replies: [{ harness: 'agy', model: 'm', readsOutsideCheckout: true }] }
+    expect(parse({ steps })).toEqual({ config: { steps }, problems: [] })
+  })
+
   it('accepts readsOutsideCheckout only as true', () => {
     const steps = { verifier: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }] }
     expect(parse({ steps })).toEqual({ config: { steps }, problems: [] })

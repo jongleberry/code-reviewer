@@ -9,7 +9,7 @@ import {
   runStep,
   type StepRuntime,
 } from './runner.mts'
-import { READ_ONLY } from './types.mts'
+import { NO_TOOLS, READ_ONLY } from './types.mts'
 
 const REQUEST = { prompt: 'P', label: 'Step', maxTurns: 2, schema: {}, can: READ_ONLY }
 const OK = JSON.stringify({ type: 'result', structured_output: { ok: true } })
@@ -54,6 +54,7 @@ const A = { harness: 'claude', model: 'a' }
 const B = { harness: 'claude', model: 'b' }
 
 it.each([
+  { can: NO_TOOLS, flag: 'toolsUnenforced' },
   { can: { ...READ_ONLY, web: ['docs.example.org'] }, flag: 'webOmitted' },
   {
     can: { ...READ_ONLY, shell: ['git log'], readOnlyShell: true },
@@ -75,19 +76,37 @@ it.each([
     harness: 'claude',
     model: 'opus',
     waitedMs: 0,
-    skipped: [{ harness: 'codex', model: 'gpt-x', why: 'crash', [flag]: true }],
+    skipped: [
+      {
+        harness: 'codex',
+        model: 'gpt-x',
+        why: can.files ? 'crash' : 'codex failed (crash, exit 1)',
+        [flag]: true,
+      },
+    ],
   })
 })
 
 describe('runStep', () => {
-  it('omits both limitations when the last candidate refuses the step', async () => {
-    const can = { ...READ_ONLY, web: ['docs.example.org'], shell: ['git log'], readOnlyShell: true }
+  it.each([
+    NO_TOOLS,
+    { ...READ_ONLY, web: ['docs.example.org'], shell: ['git log'], readOnlyShell: true },
+  ])('omits limitations when the last candidate refuses the step (files=$files)', async (can) => {
     const candidate = { harness: 'codex', model: 'gpt-x' }
     const { exec, seen } = fakeExec({})
     await expect(
       runStep({ ...REQUEST, can, offlinePrompt: () => 'Offline' }, [candidate], exec),
     ).rejects.toHaveProperty('ran', { ...candidate, waitedMs: 0 })
     expect(seen).toEqual([])
+  })
+
+  it('keeps the auth class without exposing a no-tools error or inventing an exit code', async () => {
+    const candidate = { harness: 'codex', model: 'm', readsOutsideCheckout: true as const }
+    await expect(
+      runStep({ ...REQUEST, can: NO_TOOLS }, [candidate], async () => {
+        throw new Error('unauthorized: private detail')
+      }),
+    ).rejects.toMatchObject({ message: 'codex failed (auth)' })
   })
 
   it('runs the first candidate and records it with no wait', async () => {

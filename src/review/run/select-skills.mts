@@ -101,13 +101,29 @@ export async function selectSkills(input: SelectionInput): Promise<SkillChoice> 
   if (first.error === undefined || (first.ran !== undefined && allUsageLimited(first.ran)))
     return first
   const second = await selectOnce(input, available, targetsOnly)
-  // The second attempt's model is the one recorded; the first attempt's wait still happened.
-  const waited = first.ran?.waitedMs ?? 0
-  const ran =
-    second.ran === undefined
-      ? {}
-      : { ran: { ...second.ran, waitedMs: second.ran.waitedMs + waited } }
-  return { ...second, usage: addUsage(first.usage, second.usage), ...ran }
+  const result = { ...second, usage: addUsage(first.usage, second.usage) }
+  if (!first.ran) return result
+  if (!second.ran) return { ...result, ran: first.ran }
+  // Keep the limitation on the attempt that ran with it, even if the retry changed harness.
+  const { harness, model, failure, toolsUnenforced } = first.ran
+  return {
+    ...result,
+    ran: {
+      ...second.ran,
+      waitedMs: first.ran.waitedMs + second.ran.waitedMs,
+      skipped: [
+        ...(first.ran.skipped ?? []),
+        {
+          harness,
+          model,
+          why: toolsUnenforced ? first.error : (failure ?? 'selection retried'),
+          ...(toolsUnenforced ? { toolsUnenforced } : {}),
+          ...(failure === 'usage_limit' ? { usageLimit: true as const } : {}),
+        },
+        ...(second.ran.skipped ?? []),
+      ],
+    },
+  }
 }
 
 /** One call on the `select` step's small model, with no tools. */

@@ -50,16 +50,19 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     cwd: run.env.tmp,
   })
   const where = { ...base, headSha: plan.headSha, costUsd: judged.usage?.costUsd ?? null }
+  // The report belongs to the head that was reviewed, even if the pull request has moved.
+  const runDir = postedRunDirFor(deps, pull.repo, pull.pr, plan.reviewedSha)
   if (judged.error !== undefined) {
+    const problem = recordCost(deps, runDir, undefined, judged)
     return line({
       ...where,
+      ran: judged.ran,
+      attention: problem === undefined ? [] : [problem],
       outcome: 'error',
       exitCode: RUN_EXIT.failed,
-      reason: `the replies step failed, so nothing was written: ${judged.error}`,
+      reason: `the replies step failed, so nothing was written to GitHub: ${judged.error}`,
     })
   }
-  // The report belongs to the head that was reviewed, which is where the cost is added.
-  const runDir = postedRunDirFor(deps, pull.repo, pull.pr, plan.reviewedSha)
   const result = reassess(plan, judged.judgments)
   const count = (outcome: Judgment['outcome']) =>
     judged.judgments.filter((judgment) => judgment.outcome === outcome).length

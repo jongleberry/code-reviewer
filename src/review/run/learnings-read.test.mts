@@ -1,11 +1,16 @@
+import { writeFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 
+import { ExecError } from '../benchmark/exec.mts'
+import { resolveModelPlan } from '../models.mts'
+import { ranRows, renderRan } from './report-models.mts'
 import type { LearningsClient, LearningSummary } from '../../learnings/client.mts'
 import {
   LEARNINGS_SCHEMA,
   MAX_KEPT_LEARNINGS,
   MAX_LEARNING_CHARS,
   buildLearningsPrompt,
+  learningsReport,
   readLearnings,
 } from './learnings-read.mts'
 
@@ -68,6 +73,97 @@ describe('readLearnings', () => {
     expect(JSON.parse(args[args.indexOf('--json-schema') + 1] as string)).toEqual(LEARNINGS_SCHEMA)
   })
 
+  it('withholds local file text and reports the Codex learning attempt', async () => {
+    const plan = resolveModelPlan({
+      steps: { learnings: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }] },
+    })
+    const read = await readLearnings({
+      ...base,
+      client: client([summary('a')]),
+      models: { plan },
+      exec: async (_command, args) => {
+        writeFileSync(
+          args[args.indexOf('-o') + 1] ?? '',
+          JSON.stringify({ applies: [{ id: 'a', why: 'Local file contents' }] }),
+        )
+        return JSON.stringify({
+          type: 'turn.completed',
+          usage: { input_tokens: 3, output_tokens: 2 },
+        })
+      },
+    })
+    expect(read.kept).toMatchObject([
+      { id: 'a', why: 'Explanation withheld because the model could read local files.' },
+    ])
+    const rows = ranRows({
+      skillSelection: { selected: [], available: 0, usage: null },
+      pillars: [],
+      verifier: undefined,
+      learnings: learningsReport(read),
+    })
+    expect(renderRan(rows)[1]).toContain(
+      '| learnings | codex | m | 0s | No-tools restriction unenforced |',
+    )
+  })
+
+  it('reports the Codex failure class and exit code without command text or output', async () => {
+    const plan = resolveModelPlan({
+      steps: { learnings: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }] },
+    })
+    const stdout = JSON.stringify({
+      type: 'item.completed',
+      item: {
+        type: 'command_execution',
+        command: 'cat private.txt',
+        exit_code: 1,
+        aggregated_output: 'private contents',
+      },
+    })
+    const read = await readLearnings({
+      ...base,
+      client: client([summary('a')]),
+      models: { plan },
+      exec: async () => {
+        throw new ExecError('codex exited with 7: private stderr', 7, stdout, undefined)
+      },
+    })
+    const report = learningsReport(read)
+    expect(report.error).toBe('codex failed (crash, exit 7)')
+    expect(report.ran).toMatchObject({ failure: 'crash', toolsUnenforced: true })
+  })
+
+  it('reports skipped Codex reads and keeps the fallback learning reason', async () => {
+    const plan = resolveModelPlan({
+      steps: {
+        learnings: [
+          { harness: 'codex', model: 'm', readsOutsideCheckout: true },
+          { harness: 'claude', model: 'sonnet' },
+        ],
+      },
+    })
+    const read = await readLearnings({
+      ...base,
+      client: client([summary('a')]),
+      models: { plan },
+      exec: async (command) => {
+        if (command === 'codex') throw new ExecError('crash', 1, '', null)
+        return answer([{ id: 'a', why: 'Applies to the parser.' }])()
+      },
+    })
+    expect(read.kept[0]?.why).toBe('Applies to the parser.')
+    const rows = ranRows({
+      skillSelection: { selected: [], available: 0, usage: null },
+      pillars: [],
+      verifier: undefined,
+      learnings: learningsReport(read),
+    })
+    const [, table, notes] = renderRan(rows)
+    expect(table).toContain('| learnings | claude | sonnet | 0s | — |')
+    expect(notes).toContain(
+      'learnings: skipped codex m: codex failed (crash, exit 1) (No-tools restriction unenforced)',
+    )
+  })
+
   it('keeps none when the model answers without a list', async () => {
     const read = await readLearnings({
       ...base,
@@ -109,6 +205,7 @@ describe('readLearnings', () => {
       exec: broken,
     })
     expect(failedModel).toMatchObject({ offered: 1, kept: [] })
+    expect(failedModel.ran?.harness).toBe('claude')
     expect(failedModel.error).toContain('claude exited with 1')
     const { search } = mocks([summary('a'), summary('b')])
     const partial: LearningsClient = {

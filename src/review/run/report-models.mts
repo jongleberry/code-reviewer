@@ -8,12 +8,14 @@ export type RanRow = StepRan & { step: string }
 /** One row per step that ran, in review order; a step whose record is absent (an older run) has none. */
 export function ranRows(input: {
   skillSelection: SkillChoice
+  learnings?: { ran?: StepRan } | undefined
   pillars: readonly PillarResult[]
   verifier: { ran?: StepRan | undefined } | undefined
   evidence?: EvidenceReport | undefined
 }): RanRow[] {
   const steps: Array<[string, StepRan | undefined]> = [
     ['selection', input.skillSelection.ran],
+    ['learnings', input.learnings?.ran],
     ...input.pillars.map((pillar): [string, StepRan | undefined] => [pillar.pillar, pillar.ran]),
     ['verifier', input.verifier?.ran],
     ['evidence', input.evidence?.ran],
@@ -22,9 +24,13 @@ export function ranRows(input: {
 }
 
 function limitations(
-  row: Pick<StepRan, 'webOmitted' | 'shellPrefixesUnenforced' | 'truncatedReviewInput'>,
+  row: Pick<
+    StepRan,
+    'toolsUnenforced' | 'webOmitted' | 'shellPrefixesUnenforced' | 'truncatedReviewInput'
+  >,
 ): string {
   return [
+    ...(row.toolsUnenforced ? ['No-tools restriction unenforced'] : []),
     ...(row.webOmitted ? ['Web references omitted'] : []),
     ...(row.shellPrefixesUnenforced ? ['Shell prefixes unenforced'] : []),
     ...(row.truncatedReviewInput ? ['Review input possibly truncated'] : []),
