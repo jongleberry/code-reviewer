@@ -56,6 +56,16 @@ export function lastLabeledBy(rows: readonly TimelineRow[], label: string): stri
   return actor === '' ? undefined : actor
 }
 
+// Decode jq @tsv once, so a literal backslash followed by t stays literal.
+const escapes = new Map([
+  ['\\\\', '\\'],
+  ['\\t', '\t'],
+  ['\\n', '\n'],
+  ['\\r', '\r'],
+])
+const unescapeField = (field: string) =>
+  field.replace(/\\[\\tnr]/gu, (match) => escapes.get(match) as string)
+
 /** Parses `event<TAB>value` lines, the shape the timeline query prints. */
 export function parseTimelineRows(text: string): TimelineRow[] {
   return text
@@ -63,7 +73,7 @@ export function parseTimelineRows(text: string): TimelineRow[] {
     .filter((line) => line.trim() !== '')
     .map((line) => {
       const [event = '', value = ''] = line.split('\t')
-      return { event, value: value.trim() }
+      return { event: unescapeField(event), value: unescapeField(value.trim()) }
     })
 }
 

@@ -189,6 +189,12 @@ describe('claimReview with a hold', () => {
 })
 
 describe('labeledBy', () => {
+  it('matches a literal backslash in a label escaped by @tsv', () => {
+    const rows = parseTimelineRows('review\\\\team\tpeer\nlabeled\thold\\\\team')
+    expect(lastLabeledBy(rows, 'review\\team')).toBe('peer')
+    expect(heldFrom(rows, 'hold\\team').placements).toBe(1)
+  })
+
   it('names the actor of the newest labeled row for the label', () => {
     const rows = parseTimelineRows('a\tann\nb\tbob\na\tcat\nb\tdan')
     expect(lastLabeledBy(rows, 'a')).toBe('cat')
