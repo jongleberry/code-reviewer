@@ -8,12 +8,7 @@ import { diffOr, errorText } from './diff-unavailable.mts'
 import { localOrApiDiff, pullReads } from './local-diff.mts'
 import type { CarriedInspection } from './carried-file.mts'
 import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
-import {
-  lookupRepositories,
-  lookupLinked,
-  type LinkedLookup,
-  type RepositoryLookup,
-} from './links-query.mts'
+import * as links from './links-query.mts'
 import type { Ref } from './links-refs.mts'
 import { inspectPush, type PushShas } from './push-inspect.mts'
 import { ownChange, type OwnChangeResult, type OwnChangeShas } from './own-change.mts'
@@ -31,7 +26,6 @@ import type { TrustedAuthors } from './trust.mts'
 
 /** The GitHub and git reads `prepareReview` needs, injectable for tests. */
 export type PrepareIo = {
-  /** The pull request under review. */
   readonly self: Ref
   headSha(): Promise<string>
   /** Logins whose `final-review` markers count. */
@@ -66,12 +60,11 @@ export type PrepareIo = {
   pullCommits(): Promise<PullCommits>
   /** The merged pull request whose head branch is `ref`, if GitHub knows one. */
   mergedPull(ref: string): Promise<number | undefined>
-  repositories(candidates: readonly string[]): Promise<RepositoryLookup>
+  repositories(candidates: readonly string[]): Promise<links.RepositoryLookup>
   /** The state of pull requests and issues this one names, in one lookup; never rejects. */
-  linked(refs: readonly Ref[]): Promise<LinkedLookup>
+  linked(refs: readonly Ref[]): Promise<links.LinkedLookup>
   /** The full messages of the pull request's own commits, from local history in `tree`. */
   commitMessages(tree: string, baseSha: string, headSha: string): Promise<string[]>
-  /** The commit checked out at `tree`. */
   treeHead(tree: string): Promise<string>
   /** Read rules at the base, dependency versions at the head and linked code from clones. */
   ruleSources(args: {
@@ -164,8 +157,8 @@ export function createGhPrepareIo(
     push: (tree, shas) => inspectPush(git, tree, shas),
     ownChange: (tree, shas) => ownChange(git, tree, shas),
     carried: (tree, args) => inspectCarried(git, tree, args),
-    repositories: (candidates) => lookupRepositories(run, candidates),
-    linked: (refs) => lookupLinked(run, target.repo, refs),
+    repositories: (candidates) => links.lookupRepositories(run, candidates),
+    linked: (refs) => links.lookupLinked(run, target.repo, refs),
     pullCommits: () => fetchPullCommits(run, target.repo, target.pr),
     commitMessages: (tree, baseSha, headSha) =>
       localGit.commitMessagesIn(git, tree, baseSha, headSha),

@@ -19,7 +19,6 @@ export type StageInput = {
   repo?: { reader: RuleReader; refLabel: string }
   /** The reviewed repository's `owner/name`, when known. */
   repoId?: string
-  /** The reviewer's per-repository configs; none when omitted. */
   configs?: RepoConfigs
   /** Candidate clones with `owner/name` when the origin is known. */
   related: {
@@ -48,7 +47,6 @@ export type StageResult = {
   missing: string[]
 }
 
-/** What `prepare` reports of the staged rules: the linked repositories, the checks and what is missing. */
 export type RuleSummary = Pick<
   StageResult,
   'related' | 'consumers' | 'checks' | 'missing' | 'warnings' | 'repositoryRulesIncomplete'
