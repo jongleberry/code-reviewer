@@ -7,7 +7,7 @@ export type Related = {
   name: string
   packages: string[]
   where: string
-  pin?: { name: string; tags: string[] }
+  pin?: { name: string; tags: string[]; baseTags?: string[] }
   notes?: string[]
 }
 
@@ -121,15 +121,18 @@ export async function findRelated(
   {
     exclude,
     configured = new Set<string>(),
+    readBase,
     readHead = async () => undefined,
   }: {
     exclude?: string
     configured?: Set<string>
+    readBase?: RuleReader['read'] | undefined
     readHead?: RuleReader['read'] | undefined
   } = {},
 ): Promise<Related[]> {
   const lines = contentLines(diff)
   const versions = dependencyChanges(diff)
+  const previous = readBase && headVersion(readBase)
   const resolve = headVersion(readHead)
   const related: Related[] = []
   let room = MAX_RELATED - configured.size
@@ -162,9 +165,20 @@ export async function findRelated(
     for (const name of changed) {
       if (changed.length > 1) notes.push(name + ': version not pinned (multiple-packages)')
       else {
-        const result = await resolve(name, versions.get(name) as Change)
+        const change = versions.get(name) as Change
+        const result = await resolve(name, change)
         if ('note' in result) notes.push(result.note)
-        else pin = { name, tags: [name + '@' + result.version, 'v' + result.version] }
+        else {
+          const tags = (version: string) => [name + '@' + version, 'v' + version]
+          pin = { name, tags: tags(result.version) }
+          if (previous) {
+            const base = await previous(name, change)
+            if ('note' in base) notes.push('Release diff skipped at base: ' + base.note)
+            else if (base.version === result.version)
+              notes.push(name + ': release version unchanged')
+            else pin.baseTags = tags(base.version)
+          }
+        }
       }
     }
     related.push({

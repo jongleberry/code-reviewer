@@ -59,6 +59,7 @@ export async function stageLinks(
   const configured = new Set(links.deps.map((link) => link.name))
   const hits = await findRelated(input.related, input.diff, {
     configured,
+    readBase: input.readBase,
     readHead: input.readHead,
   })
   const selected = new Map<string, Item>()

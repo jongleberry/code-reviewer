@@ -107,3 +107,36 @@ export async function headFile(
     throw error
   }
 }
+
+/** Resolve the old side once, only when a dependency has a head pin. */
+export function mergeBaseReader(
+  git: RunTextCommand,
+  run: RunTextCommand,
+  repo: string,
+  tree: string | undefined,
+  base: string,
+  head: string,
+) {
+  const locate = async () => {
+    if (tree !== undefined) {
+      try {
+        return { tree, sha: await mergeBaseIn(git, tree, base, head) }
+      } catch {
+        // A shallow checkout may lack the common ancestor and its lockfiles.
+      }
+    }
+    const sha = await run([
+      'api',
+      `repos/${repo}/compare/${base}...${head}`,
+      '--jq',
+      '.merge_base_commit.sha',
+    ])
+    return { tree: undefined, sha: sha.trim() }
+  }
+  let fork: ReturnType<typeof locate> | undefined
+  return async (path: string) => {
+    fork ??= locate()
+    const source = await fork
+    return headFile(git, run, repo, source.tree, source.sha, path)
+  }
+}
