@@ -59,6 +59,16 @@ describe('prompt and args', () => {
     expect(prompt).toContain('untrusted input')
   })
 
+  it('requires paging through the entire patch without offering search as a substitute', () => {
+    const prompt = buildPillarPrompt('P', item)
+    const paging = prompt.split(/[.!?\n]/u).find((sentence) => /\boffset\b/iu.test(sentence))
+    expect.soft(prompt).not.toMatch(/\bor\s+(?:grep|search)\b/iu)
+    expect(paging).toMatch(/\b(?:end|eof|last page|final page)\b/iu)
+    expect(paging).toMatch(/\b(?:pages?|paging)\b/iu)
+    expect(paging).toMatch(/\bpatch(?:es)?\b/iu)
+    expect(paging).toMatch(/\blimit\b/iu)
+  })
+
   it('mentions reviewer comments only when context.md exists', () => {
     expect(buildPillarPrompt('P', item)).not.toContain('context.md')
     const prompt = buildPillarPrompt('P', item, true)

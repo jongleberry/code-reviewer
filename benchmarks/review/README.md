@@ -8,6 +8,9 @@ suite to measure noise.
 History cases score findings. They cannot tell whether a denied shell command forced the
 reviewer to rely on a numbered patch. Check the tool calls when evaluating history searches.
 
+For an oversized patch, the shared contract asks the reviewer to read successive pages.
+The reads report records paths only. Opening a patch does not establish how much of it the reviewer read.
+
 ## Latest result per case
 
 `results.json` records each case's latest result (date, commit, model, attempts, both arms), written by `bench`,
