@@ -8,7 +8,7 @@ import { diffOr, errorText } from './diff-unavailable.mts'
 import { localOrApiDiff, pullReads } from './local-diff.mts'
 import type { CarriedInspection } from './carried-file.mts'
 import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
-import { lookupLinked, type LinkedLookup } from './links-query.mts'
+import { lookupRepositories, lookupLinked, type LinkedLookup } from './links-query.mts'
 import type { Ref } from './links-refs.mts'
 import { inspectPush, type PushShas } from './push-inspect.mts'
 import { ownChange, type OwnChangeResult, type OwnChangeShas } from './own-change.mts'
@@ -61,6 +61,7 @@ export type PrepareIo = {
   pullCommits(): Promise<PullCommits>
   /** The merged pull request whose head branch is `ref`, if GitHub knows one. */
   mergedPull(ref: string): Promise<number | undefined>
+  repositories(candidates: readonly string[]): Promise<string[]>
   /** The state of pull requests and issues this one names, in one lookup; never rejects. */
   linked(refs: readonly Ref[]): Promise<LinkedLookup>
   /** The full messages of the pull request's own commits, from local history in `tree`. */
@@ -153,6 +154,7 @@ export function createGhPrepareIo(
     push: (tree, shas) => inspectPush(git, tree, shas),
     ownChange: (tree, shas) => ownChange(git, tree, shas),
     carried: (tree, args) => inspectCarried(git, tree, args),
+    repositories: (candidates) => lookupRepositories(run, candidates),
     linked: (refs) => lookupLinked(run, target.repo, refs),
     pullCommits: () => fetchPullCommits(run, target.repo, target.pr),
     commitMessages: (tree, baseSha, headSha) => commitMessagesIn(git, tree, baseSha, headSha),

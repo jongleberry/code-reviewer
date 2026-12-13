@@ -106,3 +106,27 @@ export async function lookupLinked(
   }
   return { found, problems }
 }
+
+/** Missing repositories can fail the whole command while leaving readable aliases in stdout. */
+export async function lookupRepositories(
+  run: RunTextCommand,
+  candidates: readonly string[],
+): Promise<string[]> {
+  const fields = candidates.map((candidate, index) => {
+    const [owner, name] = split(candidate)
+    return `r${index}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { nameWithOwner }`
+  })
+  let out: string | undefined
+  try {
+    out = await run(['api', 'graphql', '-f', `query=query { ${fields.join(' ')} }`])
+  } catch (error) {
+    out = partial(error)
+  }
+  if (!out) return []
+  try {
+    const { data } = JSON.parse(out) as { data?: Record<string, { nameWithOwner: string } | null> }
+    return candidates.flatMap((_, index) => data?.[`r${index}`]?.nameWithOwner ?? [])
+  } catch {
+    return []
+  }
+}

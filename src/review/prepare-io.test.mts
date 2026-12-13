@@ -334,6 +334,22 @@ describe('createGhPrepareIo', () => {
     expect(run).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps visible repositories when another name fails the same query', async () => {
+    const stdout = JSON.stringify({ data: { r0: null, r1: { nameWithOwner: 'nova/orbit' } } })
+    const run = vi
+      .fn<(_args: readonly string[]) => Promise<string>>()
+      .mockRejectedValueOnce(Object.assign(new Error('missing'), { stdout }))
+      .mockResolvedValueOnce(JSON.stringify({ data: { r0: { nameWithOwner: 'acme/orbit' } } }))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce('invalid')
+    const { io } = setup(run)
+    expect(await io.repositories(['acme/Orbit', 'nova/Orbit'])).toEqual(['nova/orbit'])
+    expect(run.mock.calls[0]?.[0].at(-1)).toContain('r1: repository(owner: "nova", name: "Orbit")')
+    expect(await io.repositories(['acme/Orbit'])).toEqual(['acme/orbit'])
+    expect(await io.repositories(['acme/Orbit'])).toEqual([])
+    expect(await io.repositories(['acme/Orbit'])).toEqual([])
+  })
+
   it('reads full commit messages in the range, without merges, split on NUL', async () => {
     const { io, git } = setup()
     git.mockResolvedValue('one\n\nbody\0two\n\0\n')

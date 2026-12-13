@@ -18,11 +18,41 @@ const issue = (extra: Partial<Linked> = {}): Linked => ({
 function setup(found: Map<string, Linked> = new Map(), problems: string[] = []) {
   const linked = vi.fn(async (_refs: unknown) => ({ found, problems }))
   const write = vi.fn()
-  const io = { linked, self: { repo: 'acme/widgets', number: 9 } } as unknown as PrepareIo
-  return { linked, write, run: (body: string) => prepareIssues(io, '/out', write, pull(body)) }
+  const repositories = vi.fn<PrepareIo['repositories']>().mockResolvedValue([])
+  const io = {
+    repositories,
+    linked,
+    self: { repo: 'acme/widgets', number: 9 },
+  } as unknown as PrepareIo
+  return {
+    repositories,
+    linked,
+    write,
+    run: (body: string) => prepareIssues(io, '/out', write, pull(body)),
+  }
 }
 
 describe('prepareIssues', () => {
+  it('only fetches confirmed repository names and ordinary local references', async () => {
+    const { repositories, linked, run } = setup()
+    repositories.mockResolvedValue(['acme/orbit', 'nova/comet'])
+    await run('Orbit #1, Comet #2, Mirage #3, see #5 and nova/tools#6')
+    expect(repositories).toHaveBeenCalledWith([
+      'acme/Orbit',
+      'nova/Orbit',
+      'acme/Comet',
+      'nova/Comet',
+      'acme/Mirage',
+      'nova/Mirage',
+    ])
+    expect(linked).toHaveBeenCalledWith([
+      { repo: 'acme/orbit', number: 1 },
+      { repo: 'nova/comet', number: 2 },
+      { repo: 'acme/widgets', number: 5 },
+      { repo: 'nova/tools', number: 6 },
+    ])
+  })
+
   it('asks and writes nothing when the description refers to no other issue', async () => {
     const { linked, write, run } = setup()
     expect(await run('Fixes #4. Nothing else.')).toEqual({ issues: [], written: [], problems: [] })

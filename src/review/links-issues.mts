@@ -2,12 +2,13 @@ import { join } from 'node:path'
 
 import type { PrConversation } from './context-query.mts'
 import { ISSUES_FILE, type IssueText } from './issues.mts'
-import { refKey, extractRefs, type Ref } from './links-refs.mts'
+import { refKey, extractRefs, repositoryCandidates, type Ref } from './links-refs.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import type { Write } from './write-diff.mts'
 
 /** Referenced issues fetched per review, and the characters kept of each body. */
 const MAX_ISSUES = 8
+const MAX_REPOSITORY_PROBES = 64
 const BODY_CHARS = 1500
 const TITLE_CHARS = 200
 
@@ -31,7 +32,9 @@ export async function prepareIssues(
   const closing = new Set(
     pull.closingIssuesReferences.nodes.map((issue) => refKey({ repo, number: issue.number })),
   )
-  const refs: Ref[] = extractRefs(pull.body, io.self)
+  const candidates = repositoryCandidates(pull.body, io.self, MAX_REPOSITORY_PROBES)
+  const repositories = candidates.length ? await io.repositories(candidates) : []
+  const refs: Ref[] = extractRefs(pull.body, io.self, repositories)
     .filter((ref) => !closing.has(refKey(ref)))
     .slice(0, MAX_ISSUES)
   if (refs.length === 0) return { issues: [], written: [], problems: [] }
