@@ -104,10 +104,15 @@ export async function claimLost(
     throw error
   }
 
-  // Both reads may predate our deletion. Record the retry before GitHub can
-  // deliver the label event, even if the head has not moved.
+  // Record before delivery. If local storage fails, keep the request visible to the queue.
   if (outcome.removed.includes(names.requested) && after.includes(names.requested)) {
-    const withdraw = options.recordRetry?.()
+    let withdraw
+    try {
+      withdraw = options.recordRetry?.()
+    } catch (error) {
+      await io.add([names.requested])
+      throw error
+    }
     try {
       await io.add([names.requested])
     } catch (error) {

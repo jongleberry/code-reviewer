@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 
+import { claimRetryWriter, takeRequeue } from '../review/requeue-record.mts'
 import { reviewCommand } from '../cli/command-review.mts'
 import type { RunValues } from './command.mts'
 import { PULL, runWith, setup as makeFake, type Fake } from './harness.mts'
@@ -42,6 +43,21 @@ describe('runCommand with --focus', () => {
     await run(makeFake(root), { ...PULL, focus })
     expect(vi.mocked(reviewCommand).mock.calls[0]?.[0]).toMatchObject({
       focusPoints: ['the retry is bounded', 'logging stays quiet'],
+    })
+  })
+
+  it('keeps a restored request on hold with its original checks after wait takes it', async () => {
+    const fake = makeFake(root, { labels: ['final-review:requested'] })
+    const pull = { repo: 'acme/widgets', pr: 4 }
+    const store = fake.deps.tracker()
+    claimRetryWriter(fake.deps, pull, { hold: true, focusPoints: ['check the retry'] })()
+    expect(takeRequeue(store, pull)).toBe(true)
+    expect(takeRequeue(store, pull)).toBe(false)
+    const { line } = await run(fake)
+    expect(line.held).toContain('post-hold')
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+    expect(vi.mocked(reviewCommand).mock.calls[0]?.[0]).toMatchObject({
+      focusPoints: ['check the retry'],
     })
   })
 

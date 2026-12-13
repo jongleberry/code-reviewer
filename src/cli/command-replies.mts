@@ -1,4 +1,4 @@
-import { recordClaimRetry } from '../review/requeue-record.mts'
+import { claimRetryWriter } from '../review/requeue-record.mts'
 import { claimReplies, releaseReplies, resolveRun } from '../review/index.mts'
 import { parseModelOverrides } from '../review/model-overrides.mts'
 import { resolveModels } from '../review/models-settings.mts'
@@ -83,7 +83,7 @@ export async function repliesCommand(
   if (run.held.length > 0) return assessReplies(run)
   const labelIo = deps.createLabelIo(pull)
   const claim = await claimReplies(labelIo, names, {
-    recordRetry: () => recordClaimRetry(deps.tracker(), pull),
+    recordRetry: claimRetryWriter(deps, pull),
     reviewedSince: async () =>
       newestOwnReview(await answers.conversation(trusted), trusted) !== plan.reviewId,
   })

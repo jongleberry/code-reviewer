@@ -6,6 +6,7 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { watchInterrupts, type SignalSource } from './interrupt.mts'
 import { RUN_EXIT, runLine, writeLine, type RunExit, type RunLine } from './output.mts'
 import { Precondition, checkPreconditions, parseFlags, preflight } from './preflight.mts'
+import { takeClaimOptions } from '../review/requeue-record.mts'
 import { HeadMovedError } from '../review/head-moved.mts'
 import { requeueLine } from './finish.mts'
 import { parkedLine } from './park.mts'
@@ -89,6 +90,11 @@ async function execute(
   // person's word that it should run, such as after a fallback candidate was configured.
   const parked = flags.force ? undefined : await parkedLine(pull, deps, base, first, flags.post)
   if (parked !== undefined) return parked
+  if (first.labels.includes(first.names.requested)) {
+    const retry = takeClaimOptions(deps.tracker(), pull)
+    if (retry?.hold) flags.post = 'hold'
+    if (retry?.focusPoints && !flags.focus) flags.focus = [...retry.focusPoints]
+  }
   let pre = first
   base.postMerge = await deps.createIo(pull).isMerged()
   const root = values.clones ?? env.env.CODE_REVIEWER_CLONE_ROOT

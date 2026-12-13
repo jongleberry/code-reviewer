@@ -85,7 +85,12 @@ export async function reviewCommand(
     {
       claim: noClaim
         ? async () => ({ claimed: true })
-        : () => claimCommand(resolved, targetOf, deps),
+        : () =>
+            claimCommand(
+              { ...resolved, retry: { ...values.retry, focusPoints: focus } },
+              targetOf,
+              deps,
+            ),
       keepClaimOnMove: values.keepClaimOnMove === true,
       prepare: () => prepareCommand(resolved, targetOf, deps),
       skip: noClaim

@@ -157,6 +157,7 @@ export async function reviewStage(stage: Stage): Promise<RunLine> {
       tree: tree.path,
       force: flags.force,
       ownClaim: stage.ownClaim,
+      retry: { hold: flags.post === 'hold' },
       keepClaimOnMove: true,
       headSha: pre.headSha,
       ...(stage.clones === undefined ? {} : { clones: stage.clones }),

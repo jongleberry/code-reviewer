@@ -9,7 +9,7 @@ import {
   REQUEUE_RECORD_MAX_AGE_MS,
   takeRequeue,
   writeRequeue,
-  recordClaimRetry,
+  claimRetryWriter,
 } from '../review/requeue-record.mts'
 import {
   REQUESTED,
@@ -53,11 +53,25 @@ describe('wait: this reviewer own request label', () => {
       if (names.includes(REQUESTED)) event = await fake.go()
     }
     const outcome = await claimReview(io, DEFAULT_LABELS, {
-      recordRetry: () => recordClaimRetry(fake.deps.tracker(), PULL),
+      recordRetry: claimRetryWriter(fake.deps, PULL),
     })
     expect(outcome).toMatchObject({ reason: 'claim lost' })
     expect(event).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }] })
     expect(takeRequeue(fake.deps.tracker(), PULL)).toBe(false)
+  })
+
+  it('restores the request for queue recovery if the tracker write fails', async () => {
+    const io = fakeIo([REQUESTED])
+    io.labels = async () => [REQUESTED]
+    const failure = new Error('tracker unavailable')
+    await expect(
+      claimReview(io, DEFAULT_LABELS, {
+        recordRetry: () => {
+          throw failure
+        },
+      }),
+    ).rejects.toBe(failure)
+    expect([...io.set]).toEqual([REQUESTED])
   })
 
   it('withdraws the record without retrying an unsuccessful restore', async () => {
@@ -73,7 +87,7 @@ describe('wait: this reviewer own request label', () => {
     }
     await expect(
       claimReview(io, DEFAULT_LABELS, {
-        recordRetry: () => recordClaimRetry(fake.deps.tracker(), PULL),
+        recordRetry: claimRetryWriter(fake.deps, PULL),
       }),
     ).rejects.toBe(failure)
     expect(attempts).toBe(1)
