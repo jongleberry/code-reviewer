@@ -78,11 +78,18 @@ may have seen only part of a staged file or diff (`ran.truncatedReviewInput`).
 For full-file reads with `cat` or `nl`, the reviewer also checks whether the files named
 by a glob or list in the run directory exceed 40,000 bytes in total. Codex can ignore the
 request for larger outputs. Its events omit the limit each call used, so the warning uses
-the measured default.
+a 40,000-byte threshold. A shorter read can still be incomplete.
 
-Codex gets a shared 100,000-byte budget for staged files over 40,000 bytes in the
-user prompt. The harness considers `review-context.md` first, then the staged indexes named in the prompt,
-such as `incoming/INDEX.md` and `rule-skills/INDEX.md` in path order. For each file
+Codex gets a shared 100,000-byte budget for file content in the user prompt.
+The rules pillar gets first priority for the repository’s staged instructions and
+policies and the selected `SKILL.md` files, even when each is small. If any are missing
+or do not fit, the Models table shows “Partial rules in prompt” and the rules entry
+in `ran[]` records `partialRules: true`. This tracks prompt delivery even when the
+model later opens the files.
+
+For every pillar and the verifier, the harness then considers files over 40,000 bytes.
+It starts with `review-context.md`, then takes the staged indexes named in the prompt
+in path order, including `incoming/INDEX.md` and `rule-skills/INDEX.md`. For each file
 that exceeds the remaining budget, the prompt asks Codex to read it in parts under
 40,000 bytes per command. Only a verified single-file re-read matching both the path
 and full text supplied in the prompt skips the size warning.

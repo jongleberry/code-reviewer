@@ -26,13 +26,18 @@ export function ranRows(input: {
 function limitations(
   row: Pick<
     StepRan,
-    'toolsUnenforced' | 'webOmitted' | 'shellPrefixesUnenforced' | 'truncatedReviewInput'
+    | 'toolsUnenforced'
+    | 'webOmitted'
+    | 'shellPrefixesUnenforced'
+    | 'truncatedReviewInput'
+    | 'partialRules'
   >,
 ): string {
   return [
     ...(row.toolsUnenforced ? ['No-tools restriction unenforced'] : []),
     ...(row.webOmitted ? ['Web references omitted'] : []),
     ...(row.shellPrefixesUnenforced ? ['Shell prefixes unenforced'] : []),
+    ...(row.partialRules ? ['Partial rules in prompt'] : []),
     ...(row.truncatedReviewInput ? ['Review input possibly truncated'] : []),
   ].join(', ')
 }

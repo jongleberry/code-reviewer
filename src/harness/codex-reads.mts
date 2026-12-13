@@ -42,7 +42,7 @@ function largeRunRead(command: string, cwd: string, run: string, limit: number):
     try {
       for (const file of GLOB.test(pattern) ? globSync(pattern, { cwd: run }) : [pattern]) {
         const path = join(run, file)
-        if (!directParent(path, run)) continue
+        if (!directDirectory(dirname(path), run)) continue
         const info = lstatSync(path)
         if (info.isFile()) bytes += info.size
         if (bytes > limit) return true
@@ -122,8 +122,8 @@ function placed(
   return root === undefined ? undefined : { absolute, name: absolute, root }
 }
 
-export function directParent(path: string, root: string): boolean {
-  return realpathSync(dirname(path)) === join(realpathSync(root), relative(root, dirname(path)))
+export function directDirectory(dir: string, root: string): boolean {
+  return realpathSync(dir) === join(realpathSync(root), relative(root, dir))
 }
 
 export const STARTUP_WARNING = /^(?:Failed to create stream fd: Operation not permitted\r?\n)+/u
@@ -134,7 +134,7 @@ function content(path: string, root: string): string[] | undefined {
   try {
     const info = lstatSync(path)
     if (!info.isFile() || info.size > MAX_BYTES) return undefined
-    if (!directParent(path, root)) return undefined
+    if (!directDirectory(dirname(path), root)) return undefined
     return linesOf(readFileSync(path, 'utf8'))
   } catch {
     return undefined

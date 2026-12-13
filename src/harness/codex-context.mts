@@ -1,8 +1,9 @@
-import { globSync, lstatSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { existsSync, globSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 
+import { isInstructionPath, isPolicyPath } from '../review/rules/collect.mts'
 import { REQUESTED_OUTPUT_BYTES } from './codex-args.mts'
-import { directParent, MODEL_OUTPUT_BYTES, STARTUP_WARNING } from './codex-reads.mts'
+import { directDirectory, MODEL_OUTPUT_BYTES, STARTUP_WARNING } from './codex-reads.mts'
 import type { HarnessRun } from './types.mts'
 
 type InlineContext = { path: string; text: string }
@@ -19,25 +20,43 @@ function stagedIndexes(run: string | undefined): string[] {
   return globSync(['*/INDEX.md', 'stack/*/INDEX.md'], { cwd: run })
     .sort()
     .map((name) => join(run, name))
-    .filter((path) => directParent(path, run))
+    .filter((path) => directDirectory(dirname(path), run))
 }
 
-/** Give review-context.md first claim on the shared budget for staged file bytes. */
+function repositoryRules(out: string): string[] {
+  const repo = join(out, 'rules', 'repo')
+  if (!existsSync(repo) || !directDirectory(repo, out)) return []
+  return readdirSync(repo, { recursive: true, withFileTypes: true })
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter((path) => isInstructionPath(path) || isPolicyPath(path))
+    .sort()
+    .filter((path) => directDirectory(dirname(path), out))
+}
+
+/** Required rule text takes priority over context and indexes, even for short files. */
 export function inlineContext({
   contextFile,
   addDirs,
   prompt,
-}: Pick<HarnessRun, 'contextFile' | 'addDirs' | 'prompt'>) {
+  rules,
+}: Pick<HarnessRun, 'contextFile' | 'addDirs' | 'prompt' | 'rules'>) {
   // Reused run directories can retain indexes from an earlier follow-up.
   const indexes = stagedIndexes(addDirs?.[0]).filter((path) => prompt.includes(`\`${path}\``))
+  const required = new Set(rules ? [...repositoryRules(rules.out), ...rules.skills] : [])
+  let partialRules = rules !== undefined && rules.skills.length < rules.selected
   const context: InlineContext[] = []
   const parts: string[] = []
   let remaining = REQUESTED_OUTPUT_BYTES
-  for (const path of [contextFile, ...indexes]) {
+  for (const path of [...required, contextFile, ...indexes]) {
     if (path === undefined) continue
     const file = lstatSync(path, { throwIfNoEntry: false })
-    if (!file?.isFile() || file.size <= MODEL_OUTPUT_BYTES) continue
+    if (!file?.isFile()) {
+      if (required.has(path)) partialRules = true
+      continue
+    }
+    if (!required.has(path) && file.size <= MODEL_OUTPUT_BYTES) continue
     if (file.size > remaining) {
+      if (required.has(path)) partialRules = true
       parts.push(path)
       continue
     }
@@ -45,6 +64,11 @@ export function inlineContext({
     remaining -= file.size
   }
   const instructions: string[] = []
+  if (required.size > 0) {
+    instructions.push(
+      'Use the supplied repository instructions and selected skills as loaded rule sources. Quote applicable rules verbatim under the contract. Read other sources as needed.',
+    )
+  }
   if (parts.length > 0) {
     instructions.push(
       `Read these files separately in parts under 40,000 bytes per command: ${JSON.stringify(parts)}`,
@@ -56,7 +80,7 @@ export function inlineContext({
       JSON.stringify(context),
     )
   }
-  return { context, instructions }
+  return { context, instructions, partialRules }
 }
 
 /** Only a verified, single-file reread of the same prompt data can skip the size warning. */

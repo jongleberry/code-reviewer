@@ -50,7 +50,10 @@ describe('PILLAR_SECTIONS', () => {
 describe('buildReviewContext', () => {
   it('writes the selected skills excerpts to review-context.md', async () => {
     const built = await buildReviewContext(input(async () => ''))
-    expect(built).toEqual({ file: expect.stringContaining(CONTEXT_FILE) })
+    expect(built).toEqual({
+      file: expect.stringContaining(CONTEXT_FILE),
+      skillFiles: [expect.stringContaining('rules-skill/SKILL.md')],
+    })
     const text = readFileSync((built as { file: string }).file, 'utf8')
     expect(text).toContain('### team:sample-rules')
     expect(text).not.toContain('team:sample-prose')
@@ -118,7 +121,7 @@ describe('buildReviewContext', () => {
 
   it('gives a note when the file cannot be written', async () => {
     const built = await buildReviewContext(input(async () => '', { out: '/nonexistent/context' }))
-    expect(built).toEqual({ note: expect.stringContaining('ENOENT') })
+    expect(built.note).toContain('ENOENT')
   })
 
   it('gives up at the deadline and aborts the commands', async () => {
@@ -130,7 +133,10 @@ describe('buildReviewContext', () => {
     }
     const pending = buildReviewContext(input(exec), CONTEXT_DEADLINE_MS)
     await vi.advanceTimersByTimeAsync(CONTEXT_DEADLINE_MS)
-    expect(await pending).toEqual({ note: 'timed out after 60s' })
+    expect(await pending).toEqual({
+      note: 'timed out after 60s',
+      skillFiles: [expect.stringContaining('rules-skill/SKILL.md')],
+    })
     expect(signal?.aborted).toBe(true)
   })
 
@@ -139,7 +145,7 @@ describe('buildReviewContext', () => {
     const exec: Exec = () => new Promise(() => {})
     const pending = buildReviewContext(input(exec), 5000)
     await vi.advanceTimersByTimeAsync(5000)
-    expect(await pending).toEqual({ note: 'timed out after 5s' })
+    expect((await pending).note).toBe('timed out after 5s')
   })
 
   it('names a failed section in the note when no section had content', async () => {

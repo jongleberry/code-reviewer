@@ -163,6 +163,15 @@ describe('codex reads from command output', () => {
     expect(reads('cat src/b.ts', text('a', 8))).toStrictEqual([])
   })
 
+  it('flags a missing selected skill but ignores a missing optional context file', () => {
+    const contextFile = join(root, 'missing.md')
+    const request = { prompt: '', contextFile }
+    expect(inlineContext(request).partialRules).toBe(false)
+    const rules = { out: root, skills: [join(root, 'SKILL.md')], selected: 1 }
+    expect(inlineContext({ ...request, rules }).partialRules).toBe(true)
+    expect(inlineContext({ ...request, rules: { ...rules, skills: [] } }).partialRules).toBe(true)
+  })
+
   it.each([50_000, 50_001])('shares the prompt budget with a %i-byte second index', (size) => {
     const run = mkdtempSync(join(root, 'indexes-'))
     const stage = (name: string, text: string) => {
