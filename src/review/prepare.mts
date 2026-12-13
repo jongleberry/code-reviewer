@@ -2,7 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { withEffectiveBase, withReviewedBase } from './context-base.mts'
-import { DESCRIPTION_FILE, renderFollowUpContext } from './context-render.mts'
+import { prepareDescription } from './prepare-description.mts'
+import { renderFollowUpContext } from './context-render.mts'
 import { buildFollowUpContext } from './context.mts'
 import { planAuthor } from './author-commits.mts'
 import type { Effort } from './finding.mts'
@@ -76,14 +77,11 @@ export async function prepareReview(
   const values = options.values ?? DEFAULT_PLAN_VALUES
   const written = writeDiff(options.out, 'diff', patch, write)
   const linkedIssues = await prepareIssues(io, options.out, write, conversation)
-  const descriptionFile = context.intent.body === conversation.body ? undefined : DESCRIPTION_FILE
-  if (descriptionFile !== undefined) {
-    write(join(options.out, descriptionFile), conversation.body)
-    written.push(descriptionFile)
-  }
+  const description = prepareDescription(options.out, conversation.body, context.intent.body)
+  if (description.file !== undefined) written.push(description.file)
   write(
     join(options.out, 'context.md'),
-    renderFollowUpContext(context, linkedIssues.issues, descriptionFile),
+    renderFollowUpContext(context, linkedIssues.issues, description),
   )
   write(join(options.out, 'context.json'), `${JSON.stringify(context, null, 2)}\n`)
   written.push('context.md', 'context.json', ...linkedIssues.written)

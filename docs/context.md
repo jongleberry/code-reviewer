@@ -19,6 +19,8 @@ cut stated in the text.
 
 When the pull request description is too long for the digest, `prepare` marks the excerpt in
 `context.md` and saves the full description beside it in `description.md`. Both are untrusted.
+If that path is already in use or the generated file has been edited, `prepare` leaves it alone
+and includes the full description in `context.md`.
 
 `review` and `run` build the context once, after skill selection, and write it as
 `review-context.md` in the run directory (`context.md` there is the pull request's own text from
