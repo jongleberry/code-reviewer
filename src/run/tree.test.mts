@@ -159,7 +159,16 @@ it('uses only files from the reviewed commit for path exemptions', async () => {
   const { origin, head } = makeOrigin()
   git(origin, 'mv', 'file.txt', 'other.txt')
   git(origin, 'commit', '-qm', 'rename')
-  const deps = { findClone: () => async () => origin }
-  expect(await headPaths(deps, 'acme/widgets', head)).toEqual(new Set(['file.txt']))
+  const subdir = join(origin, 'subdir')
+  mkdirSync(subdir)
+  const deps = {
+    findClone: (root?: string) => async () => {
+      expect(root).toBe(origin)
+      return subdir
+    },
+  }
+  expect(await headPaths(deps, 'acme/widgets', head, undefined, origin)).toEqual(
+    new Set(['file.txt']),
+  )
   expect(await headPaths(deps, 'acme/widgets', 'HEAD')).toEqual(new Set())
 })

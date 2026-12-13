@@ -27,6 +27,7 @@ export type PostCommandValues = PostValues & {
   'head-sha'?: string | undefined
   input?: string | undefined
   'dry-run'?: boolean | undefined
+  clones?: string | undefined
 }
 
 export type PostResult = {
@@ -153,7 +154,7 @@ export async function postCommand(
     pull,
     deps,
     io: deps.createIo(pull),
-    paths: await headPaths(deps, pull.repo, headSha, tree),
+    paths: await headPaths(deps, pull.repo, headSha, tree, values.clones),
     headSha,
     input,
     dryRun: values['dry-run'] === true,

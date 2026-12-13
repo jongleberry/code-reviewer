@@ -62,8 +62,10 @@ export function maskSecrets(text: string, paths?: ReadonlySet<string>): string {
     }
   }
   // Compare the whole filename, including extensions. Keep the original entropy boundaries.
-  for (const token of text.matchAll(/[\w.+/=-]{32,}/gu)) {
-    if (paths?.has(token[0])) continue
+  const citations = /`([^`\r\n]+)`|[\p{L}\p{M}\p{N}_.+/=-]{32,}/gu
+  for (const token of text.matchAll(citations)) {
+    const path = token[1]?.replace(/(?::\d+|#L\d+)$/u, '') ?? token[0].replace(/\.$/u, '')
+    if (paths?.has(path)) continue
     for (const match of token[0].matchAll(/[\w+/=-]{32,}/gu)) {
       const start = token.index + match.index
       if (randomToken(match[0])) spans.push({ start, end: start + match[0].length })

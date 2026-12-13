@@ -52,7 +52,7 @@ export async function finish(
   const { deps, flags, pre, signal } = stage
   const { pull } = flags
   const input = join(out, 'review.json')
-  const command = postText(pull, pre.headSha, out)
+  const command = postText(pull, pre.headSha, out, stage.clones)
   try {
     const facts = runFacts(out)
     const values = { 'head-sha': pre.headSha, input }

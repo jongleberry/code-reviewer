@@ -48,7 +48,7 @@ function saveHeldReplies(
 export type Assessment = {
   deps: ReviewDeps
   pull: PullTarget
-  plan: ReplyPlan
+  plan: ReplyPlan & { paths?: Set<string> }
   trusted: ReadonlySet<string>
   models: StepModels
   /** The breaking-change rule the judging call quotes. */
@@ -135,7 +135,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       source: `reply ${i + 1}`,
       text: replyText(judgment),
     }))
-    const paths = await headPaths(deps, pull.repo, plan.headSha)
+    const paths = plan.paths ?? (await headPaths(deps, pull.repo, plan.headSha))
     const files = await deps
       .createIo(pull)
       .listFiles(plan.headSha)

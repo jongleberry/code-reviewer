@@ -1,3 +1,4 @@
+import { headPaths } from './head-paths.mts'
 import { resolve } from 'node:path'
 
 import type { NoPlan, ReplyCandidate, ReplyPlan } from '../review/replies/select.mts'
@@ -22,7 +23,7 @@ export async function withSinceDiffs(
   repo: string,
   plan: ReplyPlan,
   env: RunEnv,
-): Promise<ReplyPlan | NoPlan> {
+): Promise<(ReplyPlan & { paths: Set<string> }) | NoPlan> {
   const root = env.env.CODE_REVIEWER_CLONE_ROOT
   let tree
   try {
@@ -37,10 +38,12 @@ export async function withSinceDiffs(
   } catch (error) {
     return { noop: `the changes since the reviewed commit could not be read: ${message(error)}` }
   }
+  let paths: Set<string>
   const candidates: ReplyCandidate[] = []
   const unjudged = [...plan.unjudged]
   try {
     await env.git(['-C', tree.path, 'fetch', '--quiet', 'origin', plan.reviewedSha])
+    paths = await headPaths(deps, repo, plan.headSha, tree.path)
     for (const candidate of plan.candidates) {
       if (candidate.path === null) {
         unjudged.push({ thread: candidate.thread, why: 'the finding has no file to diff' })
@@ -78,5 +81,5 @@ export async function withSinceDiffs(
   }
   if (candidates.length === 0)
     return { noop: 'no thread with a new reply could be read against the new head' }
-  return { ...plan, candidates, unjudged }
+  return { ...plan, candidates, unjudged, paths }
 }

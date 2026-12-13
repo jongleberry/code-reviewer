@@ -47,11 +47,17 @@ it.each([
   ['backticks', `\`${changed}\``, `\`${changed}\``],
   ['line number', changed + ':12', changed + ':12'],
   ['line anchor', changed + '#L12', changed + '#L12'],
+  ['sentence', changed + '.', changed + '.'],
+  ['Unicode', 'café/' + changed, 'café/' + changed],
+  ['quoted spaces', `\`my files/${changed}:12\``, `\`my files/${changed}:12\``],
+  ['unknown Unicode prefix', '新/' + changed, '新' + mask],
   ['base64', 'aB2cD3eF4gH5iJ6k/L7mN8oP9qR0sT1uV2wX3yZ=', mask],
   ['path prefix', changed + 'aB2cD3eF4gH5', mask],
   ['credential in a known path', credential, 'src/' + mask],
   ['unknown file', 'lib/' + changed, mask],
   ['different extension', changed + '.other', mask + '.other'],
 ])('checks repository paths for %s', (_, input, expected) => {
-  expect(maskSecrets(input, new Set([changed, credential]))).toBe(expected)
+  expect(
+    maskSecrets(input, new Set([changed, credential, 'café/' + changed, 'my files/' + changed])),
+  ).toBe(expected)
 })
