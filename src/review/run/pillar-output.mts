@@ -14,6 +14,8 @@ export type PillarOutput = {
   searches: string[]
   /** The shell commands the run made, from an adapter that records them (Codex); absent otherwise. */
   commands?: string[]
+  /** UTF-8 byte lengths of Codex aggregated_output, in commands order. */
+  commandOutputBytes?: number[]
   usage: Usage
 }
 
@@ -32,15 +34,20 @@ export function parsePillarOutput(run: HarnessResult, pillar: Pillar): PillarOut
     skills: run.skills,
     reads: run.reads,
     searches: run.searches,
-    ...(run.commands === undefined ? {} : { commands: run.commands }),
+    ...joinedCommands([run]),
     usage: run.usage,
   }
 }
 
+type CommandLog = Pick<PillarOutput, 'commands' | 'commandOutputBytes'>
+
 /** Every run's shell commands in run order; absent when no run's harness recorded them. */
-export function joinedCommands(runs: readonly { commands?: string[] | undefined }[]): {
-  commands?: string[]
-} {
-  const lists = runs.flatMap((run) => (run.commands === undefined ? [] : [run.commands]))
-  return lists.length === 0 ? {} : { commands: lists.flat() }
+export function joinedCommands(runs: readonly CommandLog[]): CommandLog {
+  const recorded = runs.filter((run) => run.commands !== undefined)
+  if (recorded.length === 0) return {}
+  const commands = recorded.flatMap((run) => run.commands as string[])
+  const commandOutputBytes = recorded.flatMap((run) => run.commandOutputBytes ?? [])
+  return commandOutputBytes.length === commands.length
+    ? { commands, commandOutputBytes }
+    : { commands }
 }

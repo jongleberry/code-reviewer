@@ -16,7 +16,7 @@ import {
 } from '../models.mts'
 import type { Model } from '../plan.mts'
 import type { Pillar } from '../pillar-name.mts'
-import type { PillarOutput } from './pillar-output.mts'
+import { joinedCommands, type PillarOutput } from './pillar-output.mts'
 import type { FailedAttempt, PillarResult } from './types.mts'
 
 export type PillarAttempt<T extends PillarOutput> = {
@@ -57,14 +57,14 @@ export async function attemptPillar<T extends PillarOutput>(
       ran = run.ran
       reported = addUsage(run.failedUsage, run.reportedUsage)
       const parsed = input.parse(run)
-      const { findings, friction, skills, reads, searches, commands, usage } = parsed
+      const { findings, friction, skills, reads, searches, usage } = parsed
       const result = {
         pillar,
         model: run.ran.model,
         skills,
         reads,
         searches,
-        ...(commands === undefined ? {} : { commands }),
+        ...joinedCommands([parsed]),
         findings,
         ...(friction.length === 0 ? {} : { friction }),
         usage,

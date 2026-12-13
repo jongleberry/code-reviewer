@@ -243,7 +243,7 @@ describe('runCoverage', () => {
           id: 'i',
           type: 'command_execution',
           command: cmd,
-          aggregated_output: '',
+          aggregated_output: 'x'.repeat(call),
           exit_code: 0,
         },
       })
@@ -257,6 +257,7 @@ describe('runCoverage', () => {
       ].join('\n')
     })
     const covered = await runCoverage(input)
+    expect(covered.result?.commandOutputBytes).toEqual([1, 2])
     expect(covered.result?.commands).toEqual(['exit 0: rg -n run1 src', 'exit 0: rg -n run2 src'])
   })
 

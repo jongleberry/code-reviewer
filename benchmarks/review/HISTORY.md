@@ -2,6 +2,12 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-12 (no run) Warn on large Codex glob and list reads (#502)
+
+Codex pillar output adds `commandOutputBytes` alongside `commands`. The truncation warning
+now also uses file sizes in the run directory. All rows remain comparable. Evals are paused,
+so there is no benchmark case. A trimmed CLI event tests the detector without a model call.
+
 ## 2026-12-12 (live review, no run) Show focus and coverage the skill index (#443)
 
 Focus and coverage now get the same index path as planned pillars on harnesses without a Skill

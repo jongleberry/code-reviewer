@@ -1,7 +1,8 @@
-import { lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { globSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
-const SHELL_SYNTAX = /[|&;<>$`(){}[\]*?\\!~#\n\r]/u
+const SHELL_SYNTAX = /[|&;<>$`(){}\\!~#\n\r]/u
+const GLOB = /[[\]*?]/u
 const WORD = /\s*(?:'([^']*)'|"([^"]*)"|([^\s'"]+))(?=\s|$)/uy
 const LINE_RANGE = /^([1-9]\d*)(?:,(\d+))?p$/u
 const COUNT = /^\d+$/u
@@ -12,9 +13,9 @@ const PREFIX_MIN = 256
 const MAX_BYTES = 1024 * 1024
 
 /** The words of a command made only of plain and quoted words; undefined when it uses any other shell syntax. */
-function words(command: string): string[] | undefined {
+function words(command: string, allowGlob = false): string[] | undefined {
   const text = command.trim()
-  if (SHELL_SYNTAX.test(text)) return undefined
+  if (SHELL_SYNTAX.test(text) || (!allowGlob && GLOB.test(text))) return undefined
   const found: string[] = []
   for (let at = 0; at < text.length; at = WORD.lastIndex) {
     WORD.lastIndex = at
@@ -23,6 +24,31 @@ function words(command: string): string[] | undefined {
     found.push(match[1] ?? match[2] ?? (match[3] as string))
   }
   return found
+}
+
+/** Estimate full-file reads only. Glob matches never count as proof of reading a file. */
+function largeRunRead(command: string, cwd: string, run: string, limit: number): boolean {
+  const [program, ...args] = words(command, true) ?? []
+  if (program !== 'cat' && program !== 'nl') return false
+  let bytes = 0
+  for (const arg of args) {
+    if (arg.startsWith('-')) continue
+    const pattern = relative(run, resolve(cwd, arg))
+    if (pattern.startsWith('..') || !pattern) continue
+    try {
+      for (const file of GLOB.test(pattern) ? globSync(pattern, { cwd: run }) : [pattern]) {
+        const path = join(run, file)
+        if (!directParent(path, run)) continue
+        const info = lstatSync(path)
+        if (info.isFile()) bytes += info.size
+        if (bytes >= limit) return true
+      }
+    } catch {
+      // The run may have been cleaned up since the command finished.
+      continue
+    }
+  }
+  return false
 }
 
 /** The files a command names and the lines of them it prints, given all their lines in order. */
@@ -92,6 +118,10 @@ function placed(
   return root === undefined ? undefined : { absolute, name: absolute, root }
 }
 
+function directParent(path: string, root: string): boolean {
+  return realpathSync(dirname(path)) === join(realpathSync(root), relative(root, dirname(path)))
+}
+
 const linesOf = (text: string): string[] => text.replace(/\n$/u, '').split('\n')
 
 /**
@@ -103,8 +133,7 @@ function content(path: string, root: string): string[] | undefined {
   try {
     const info = lstatSync(path)
     if (!info.isFile() || info.size > MAX_BYTES) return undefined
-    const real = join(realpathSync(root), relative(root, dirname(path)))
-    if (realpathSync(dirname(path)) !== real) return undefined
+    if (!directParent(path, root)) return undefined
     return linesOf(readFileSync(path, 'utf8'))
   } catch {
     return undefined
@@ -140,4 +169,31 @@ export function readPaths(
   if (shown === '' || (truncated && (shown.length < PREFIX_MIN || !want.startsWith(shown))))
     return undefined
   return { paths: paths.map((path) => (path as { name: string }).name), truncated }
+}
+
+const REVIEW_INPUT =
+  /(?:^|[\s/'"])(?:rule-skills\b|stack\/\d+\/|merges\/|incoming\/|range-diff\.txt\b|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
+// Codex can log the full output but show only about 10,000 tokens (roughly four bytes each).
+const MODEL_OUTPUT_BYTES = 40_000
+const TRUNCATION =
+  /(?:\d+ (?:tokens|characters|chars|lines) truncated|(?:output truncated|truncated output)\b)/iu
+
+/** An uncertain read can warrant a warning even when it cannot count toward coverage. */
+export function reviewInputCut(
+  command: string,
+  output: string,
+  bytes: number,
+  truncated: boolean | undefined,
+  where: { cwd: string; addDirs: readonly string[] },
+): boolean {
+  const run = where.addDirs[0]
+  const rules = run === undefined ? undefined : resolve(run, 'rules') + '/'
+  const input =
+    REVIEW_INPUT.test(command) ||
+    (rules !== undefined &&
+      command.split(/[\s'";&|]+/u).some((word) => resolve(where.cwd, word).startsWith(rules)))
+  return (
+    (input && (bytes >= MODEL_OUTPUT_BYTES || (truncated ?? TRUNCATION.test(output)))) ||
+    (run !== undefined && largeRunRead(command, where.cwd, run, MODEL_OUTPUT_BYTES))
+  )
 }
