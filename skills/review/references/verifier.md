@@ -36,7 +36,13 @@ thread; the open questions the last review asked; and other reviewers' notes), `
    (UTC), never against the date your environment reports; drop a "dated after today" finding for
    a record dated that UTC day or earlier.
    Keep what the author must read in `body` and move exact steps, file lists, commands and
-   reproduction into `fix`, which is posted collapsed. Before you keep or write a `fix` or `suggestion` that names a function, method or call, search the policy files `rules/INDEX.md` lists under Policies for that name (for example `grep -rn 'expect.poll'` over the directory that holds `rules/INDEX.md`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method.
+   reproduction into `fix`, which is posted collapsed.
+   For every `blocking` finding, require `fix` even with a suggestion. Verify the pillar’s sweep
+   against the diff and check for missing siblings, including when you raise the severity to
+   blocking. In `fix` only, name the class of gap in one line and list each sibling site you
+   checked in the diff as affected or clear. If you cannot check them all, ask the author to
+   sweep the class and say where to look. Never mark an unchecked site clear.
+   Before you keep or write a `fix` or `suggestion` that names a function, method or call, search the policy files `rules/INDEX.md` lists under Policies for that name (for example `grep -rn 'expect.poll'` over the directory that holds `rules/INDEX.md`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method.
    When the fix is an exact replacement of only the commented lines, keep or add it as `suggestion` by the contract's rule, and correct
    `line` and `startLine` so they cover exactly the lines it replaces; drop `suggestion` when you
    cannot make it exact. A finding raised for a focus point checks
@@ -281,7 +287,7 @@ Copy `skipped` from `plan.json` (plus any pillar that failed), then write `revie
       "severity": "blocking",
       "title": "...",
       "body": "...",
-      "fix": "optional",
+      "fix": "required for blocking, otherwise optional",
       "path": "...",
       "line": 1
     },
