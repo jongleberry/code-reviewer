@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { it, expect, vi } from 'vitest'
 
+import { READ_ONLY } from './types.mts'
 import { defaultExec } from '../review/benchmark/exec.mts'
 import { probeArgs, readProfile, reviewProfile } from './codex-profile.mts'
 
@@ -37,6 +38,80 @@ it('grants activated mise installations and explicit run inputs', () => {
     expect(readProfile({ cwd }).join(' ')).not.toContain(bin)
   } finally {
     vi.unstubAllEnvs()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+it.each([
+  ['ast-grep', 'cargo'],
+  ['ast-grep', 'macOS'],
+  ['ast-grep', 'checkout'],
+  ['ast-grep', 'linked'],
+  ['sg', 'cargo'],
+  ['ast-grep', 'pnpm'],
+  ['ast-grep', 'missing'],
+  ['ast-grep', 'unknown'],
+])('probes the requested %s tool from %s', async (name, layout) => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-scan-')))
+  try {
+    const cwd = join(root, 'checkout')
+    const bin = join(root, 'bin')
+    const file = join(bin, name)
+    const install = join(root, 'global/v11', 'a'.repeat(64))
+    const pkg = join(install, 'node_modules/@ast-grep/cli')
+    const libc = join(root, 'store/v11/links/lib/node_modules/detect-libc')
+    const nativeName = 'cli-' + process.platform + '-' + process.arch
+    const native = join(root, 'store/v11/links/native/node_modules/@ast-grep', nativeName)
+    mkdirSync(bin)
+    mkdirSync(cwd)
+    await defaultExec('git', ['-C', cwd, 'init', '-q'])
+    if (layout === 'pnpm') {
+      mkdirSync(pkg, { recursive: true })
+      for (const dir of [libc, native]) mkdirSync(dir, { recursive: true })
+      symlinkSync(libc, join(pkg, '../../detect-libc'))
+      symlinkSync(native, join(pkg, '..', nativeName))
+      writeFileSync(join(pkg, name), '')
+      writeFileSync(file, '# cmd-shim-target=' + join(pkg, name), { mode: 0o755 })
+    } else if (layout === 'checkout' || layout === 'linked') {
+      writeFileSync(join(cwd, name), Buffer.from('7f454c46', 'hex'), { mode: 0o755 })
+      if (layout === 'linked') symlinkSync(join(cwd, name), file)
+    } else if (layout === 'macOS') {
+      writeFileSync(file, Buffer.from('cffaedfe', 'hex'), { mode: 0o755 })
+    } else if (layout !== 'missing') {
+      writeFileSync(file, layout === 'cargo' ? Buffer.from('7f454c46', 'hex') : 'unknown', {
+        mode: 0o755,
+      })
+    }
+    const dependency = join(bin, 'ast-grep')
+    if (name === 'sg') writeFileSync(dependency, Buffer.from('7f454c46', 'hex'), { mode: 0o755 })
+    const view = {
+      cwd,
+      env: { PATH: layout === 'checkout' ? '.' : bin },
+      can: { ...READ_ONLY, shell: [name + ' scan'] },
+    }
+    const warn = vi.spyOn(process, 'emitWarning').mockImplementation(() => {})
+    const exec = vi.fn(async () => 'ast-grep 1')
+    const { profile } = await reviewProfile(view, exec)
+    if (['missing', 'unknown', 'checkout', 'linked'].includes(layout)) {
+      expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(name))
+      expect(exec).not.toHaveBeenCalled()
+      expect(profile).toEqual(readProfile(view))
+    } else {
+      expect(warn).not.toHaveBeenCalled()
+      expect(exec).toHaveBeenCalledTimes(name === 'sg' ? 2 : 1)
+      if (name === 'sg') expect(profile.join(' ')).toContain(`"${dependency}"="read"`)
+      expect(exec).toHaveBeenLastCalledWith(
+        'codex',
+        [...profile, 'sandbox', '--', file, '--version'],
+        expect.anything(),
+      )
+      expect(profile.join(' ')).toContain(`"${file}"="read"`)
+      expect(profile.join(' ')).not.toContain(`"${bin}"=`)
+      for (const path of [pkg, libc, native])
+        expect(profile.join(' ').includes(`"${path}"="read"`)).toBe(layout === 'pnpm')
+    }
+  } finally {
+    vi.restoreAllMocks()
     rmSync(root, { recursive: true, force: true })
   }
 })
@@ -113,9 +188,7 @@ it.each([
       expect(exec.mock.calls[0]?.[1].slice(-2)).toEqual([shim, '--version'])
     } else expect(exec).not.toHaveBeenCalled()
     if (!supported) expect(profile).toEqual(readProfile(view))
-    expect(warn).toHaveBeenCalledTimes(
-      ['outside', 'shared', 'binary', 'failed'].includes(kind) ? 1 : 0,
-    )
+    expect(warn).toHaveBeenCalledTimes(supported || kind === 'mise' ? 0 : 1)
     expect(granted(mise)).toBe(kind === 'mise')
     for (const path of [shim, real, install, entry, pkg, native])
       expect(granted(path)).toBe(supported)
