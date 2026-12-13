@@ -76,10 +76,9 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
           result = JSON.parse(error.stdout) as RepliesLine
         } catch (parseError) {
           // Keep the child's signal and stderr when it died partway through the line.
-          if (parseError instanceof SyntaxError) {
-            parseError.cause = error.cause
-            error.cause = parseError
-          }
+          const syntaxError = parseError as SyntaxError
+          syntaxError.cause = error.cause
+          error.cause = syntaxError
           throw error
         }
         if (result.exitCode !== error.code) throw error
