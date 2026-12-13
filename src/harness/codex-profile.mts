@@ -35,7 +35,7 @@ function worktreeFiles(cwd: string): string[] {
       // The common directory also contains sibling indexes and submodule repositories.
       return [
         dir,
-        ...['objects', 'refs', 'packed-refs', 'shallow']
+        ...['config', 'objects', 'refs', 'reftable', 'packed-refs', 'shallow']
           .map((name) => join(common, name))
           .filter(existsSync),
       ]

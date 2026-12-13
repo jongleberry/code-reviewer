@@ -40,15 +40,30 @@ it('grants activated mise installations and explicit run inputs', () => {
   }
 })
 
-it.each(['clone', 'linked', 'bare', 'relative', 'submodule'])(
-  'discovers Git metadata and checks HEAD for a real %s checkout',
+const layouts = [
+  'clone',
+  'linked',
+  'bare',
+  'relative',
+  'submodule',
+  ...(process.env.CHECK_CODEX_GIT === '1' ? ['reftable'] : []),
+]
+
+it.each(layouts)(
+  'discovers Git metadata, validates backlinks and checks HEAD for a real %s checkout',
   async (kind) => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-git-')))
     try {
       const source = join(root, 'source')
       const git = async (dir: string, ...args: string[]) =>
         (await defaultExec('git', ['-C', dir, ...args])).trim()
-      await git(root, 'init', '-q', source)
+      await git(
+        root,
+        'init',
+        '-q',
+        ...(kind === 'reftable' ? ['--ref-format=reftable'] : []),
+        source,
+      )
       await git(
         source,
         '-c',
@@ -102,7 +117,7 @@ it.each(['clone', 'linked', 'bare', 'relative', 'submodule'])(
         await git(cwd, 'worktree', 'add', '--detach', join(root, 'other'), 'HEAD')
         expect(readFileSync(sibling).length).toBeGreaterThan(0)
         expect(profile.join(' ')).not.toContain(JSON.stringify(common))
-        for (const name of ['objects', 'refs'])
+        for (const name of ['config', 'objects', 'refs'])
           expect(profile.join(' ')).toContain(JSON.stringify(join(common, name)) + '="read"')
       }
       const args = probeArgs(profile, cwd, join(root, 'private'))
