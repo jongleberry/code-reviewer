@@ -68,7 +68,7 @@ export type ReportData = {
   earlierEvidence?: Array<{ source: string; commit: string; status: string }>
   /** The commits the change says it fixes or reverts, and the verifier's one-line recommendation. */
   regression?: ReportRegression
-  usageByModel: Array<{ name: string; models: ModelTotals[] }>
+  usageByModel: Array<{ name: string; models: ModelTotals[]; costUsd?: number | null }>
   ran?: RanRow[]
 } & ReportAdvice &
   ReportFocus &

@@ -157,6 +157,21 @@ describe('replies', () => {
     expect(fake.reply).not.toHaveBeenCalled()
   })
 
+  it('keeps a failed call’s total cost without attributing it to an unknown model', async () => {
+    const fake = setup()
+    const stdout = JSON.stringify({
+      type: 'result',
+      subtype: 'error_max_turns',
+      total_cost_usd: 0.02,
+    })
+    fake.deps.exec.mockRejectedValue(new ExecError('claude exited with 1', 1, stdout, null))
+    const line = await run(fake)
+    expect(line).toMatchObject({ outcome: 'error', costUsd: 0.02 })
+    const report = JSON.parse(readFileSync(join(fake.runDir, 'report.json'), 'utf8')) as ReportData
+    expect(report.usageByModel).toEqual([{ name: 'replies', models: [], costUsd: 0.02 }])
+    expect(report.replies).toBeUndefined()
+  })
+
   it('records failed Codex replies without inventing a reassessment or posting', async () => {
     const fake = setup()
     fake.deps.exec.mockRejectedValue(new ExecError('private detail', 7, '', undefined))

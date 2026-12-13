@@ -101,7 +101,8 @@ evidence. When the reviewed head's run directory exists locally, `replies` adds 
 as a `replies` record, adds a row to both `usageByModel` and `ran`, and updates `report.md`.
 
 A failed call adds the attempt and usage to the report without recording a completed
-reassessment. The error JSON includes `ran` with the attempted model, its limitations and
+reassessment. Its `usageByModel` entry keeps the total in `costUsd` even when the harness
+returns no per-model breakdown. The error JSON includes `ran` with the attempted model, its limitations and
 any skipped candidates, even when there is no local report.
 
 If the run directory is missing locally, for example because another machine ran the review, `replies`

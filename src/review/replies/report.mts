@@ -45,7 +45,12 @@ export function withReplies(
     ...(record === undefined ? {} : { replies: [...(data.replies ?? []), record] }),
     usageByModel: [
       ...data.usageByModel,
-      { name: 'replies', models: summarizeModels(usage === null ? [] : [usage]) },
+      {
+        name: 'replies',
+        models: summarizeModels(usage === null ? [] : [usage]),
+        // A failed call has no reassessment record and may have no per-model breakdown.
+        ...(record === undefined ? { costUsd: usage?.costUsd ?? null } : {}),
+      },
     ],
     ran: [...(data.ran ?? []), ...(ran === undefined ? [] : [{ step: 'replies', ...ran }])],
   }
