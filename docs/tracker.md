@@ -27,7 +27,7 @@ never fails a review or a post.
 
 The tracker records harness failures and recovered hangs in `harness-failures.jsonl` beside it.
 A step with `ran.killedAfterResult` has kind `killed_after_result`. Count those rows separately
-from failures because the step kept its answer. Each line stores
+from failures because the step kept its answer. See [what to file](../skills/improvement-issues/SKILL.md#what-to-file) for repeated hangs. Each line stores
 `{at, harness, step, kind, run}`. The `run` key (`repo#pr@head`) prevents double counting
 when the same review is recorded twice. It holds no error text. The kind comes from `report.json`'s
 `ran` list; a review that fails before its report (the verifier, skill selection, or every pillar

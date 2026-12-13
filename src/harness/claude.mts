@@ -1,5 +1,5 @@
 import { claudeArgs } from './claude-args.mts'
-import { isFinalResult, readResult, readTranscript } from './claude-stream.mts'
+import { finalResultDetector, readResult, readTranscript } from './claude-stream.mts'
 import { classifyFailure } from './claude-classify.mts'
 import { describeFailure } from './claude-usage.mts'
 import type { Harness, HarnessResult, HarnessRun } from './types.mts'
@@ -14,7 +14,7 @@ export const harness: Harness = {
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
     let killedAfterResult = false
     const options = {
-      isFinal: isFinalResult,
+      isFinal: finalResultDetector(),
       onKillAfterResult: () => {
         killedAfterResult = true
       },
