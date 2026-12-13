@@ -66,6 +66,9 @@ describe('runReviewBenchCli --harness', () => {
     const h = setup()
     await runReviewBenchCli(CODEX, h.deps)
     expect(h.calls.map(([command]) => command)).toEqual(['codex'])
+    expect(h.calls[0]?.[1]).toContainEqual(
+      expect.stringContaining('/out/cache/acme__widgets.git/objects"="read"'),
+    )
     expect(JSON.parse(h.files.get('out/raw/rules/p1.json') as string).harness).toBe('codex')
     const summary = JSON.parse(h.files.get('out/summary.json') as string)
     expect(summary[0].summary.harness).toBe('codex')

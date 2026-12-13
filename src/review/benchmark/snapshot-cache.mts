@@ -1,6 +1,7 @@
 import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { EvalCase } from './cases.mts'
 import type { Exec } from './exec.mts'
 
 const pendingCaches = new Map<string, Promise<unknown>>()
@@ -16,6 +17,17 @@ const GH_CREDENTIALS = [
 /** The cache directory of a repository: a bare repo, named apart from the older full clones. */
 export function cacheDirOf(cacheRoot: string, repo: string): string {
   return join(cacheRoot, `${repo.replace('/', '__')}.git`)
+}
+
+// buildTree points Git here via alternates. Derive the grant from the benchmark inputs,
+// never from a path read out of the checkout.
+export function objectAccess(
+  item: EvalCase,
+  out: string,
+  harness: string | undefined,
+): { addDirs?: string[] } {
+  if (harness !== 'codex' || !('repo' in item)) return {}
+  return { addDirs: [join(cacheDirOf(join(out, 'cache'), item.repo), 'objects')] }
 }
 
 async function createCache(repo: string, repoDir: string, exec: Exec): Promise<void> {

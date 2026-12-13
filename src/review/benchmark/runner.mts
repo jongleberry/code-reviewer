@@ -54,6 +54,7 @@ export function buildPillarPrompt(
 }
 
 export type PillarRun = {
+  addDirs?: string[]
   pillar: Pillar
   pillarPrompt: string
   /** The fixed prompt sentences, from `_run.md` in the `--prompts` directory. */
@@ -118,6 +119,7 @@ export async function runPillar(
       schema: PILLAR_OUTPUT_SCHEMA,
       can: pillarCapabilities(run.pillar, run.skills !== false, [], run.shell),
       cwd: dir,
+      ...(run.addDirs && { addDirs: run.addDirs }),
       effort: run.effort ?? EFFORT.full,
       transcript: true,
       ...(run.settings === undefined ? {} : { settings: run.settings }),

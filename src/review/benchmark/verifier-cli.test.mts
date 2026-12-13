@@ -411,6 +411,9 @@ describe('runReviewVerifierBenchCli --harness', () => {
     const verifier = h.calls.filter(([command, args]) => command === 'codex' && args[0] === 'exec')
     expect(verifier).toHaveLength(1)
     expect(verifier[0]?.[1]).toContain('gpt-x')
+    expect(verifier[0]?.[1]).toContainEqual(
+      expect.stringContaining('/f/cache/acme__widgets.git/objects"="read"'),
+    )
     expect(JSON.parse(h.store.get('o/raw/p1.json') as string).harness).toBe('codex')
     const markdown = h.store.get('o/summary.md') as string
     expect(markdown).toContain('Harness: verifier on codex; the judge and checker stay on Claude.')

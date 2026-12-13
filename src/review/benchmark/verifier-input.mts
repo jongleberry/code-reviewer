@@ -103,6 +103,7 @@ export function countSavedFindings(
 }
 
 export type VerifierRun = {
+  addDirs?: string[]
   verifierPrompt: string
   model: string
   maxTurns: number

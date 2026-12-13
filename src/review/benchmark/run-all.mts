@@ -1,3 +1,4 @@
+import { objectAccess } from './snapshot-cache.mts'
 import { join } from 'node:path'
 
 import { describeStepFailure } from '../../harness/runner.mts'
@@ -116,6 +117,7 @@ export async function runAll(
       const { model } = options
       const maxTurns = pillar === COVERAGE_PILLAR ? COVERAGE_MAX_TURNS : options.maxTurns
       const run = {
+        ...objectAccess(item, options.out, options.harness),
         pillar,
         pillarPrompt,
         runText,
