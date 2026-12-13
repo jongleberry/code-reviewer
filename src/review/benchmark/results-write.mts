@@ -78,7 +78,7 @@ export async function recordRuns(
 /**
  * Names why a run is an experiment (a flag that is set, or a model other than the default), or
  * undefined for a normal run. An experiment is not recorded, so it cannot replace a normal row;
- * the suite keeps its numbers in HISTORY.md.
+ * the suite keeps experiment scores in benchmarks/review/README.md.
  */
 export function experimentReason(
   flags: Readonly<Record<string, unknown>>,

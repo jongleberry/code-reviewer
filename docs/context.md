@@ -37,7 +37,7 @@ A configured pillar
 with a `run` command gets no line, since its command is its whole prompt. `bench-context` checks, without a model, that the rule an expected finding depends on is in these excerpts ([benchmarks](benchmarks.md#shared-context)).
 
 Excerpts stay alongside the Skill loads because a pilot of the `replace` instruction did not justify
-the switch ([benchmark history](../benchmarks/review/HISTORY.md), 2026-11-21 pilot). Every expected
+the switch ([2026-11-21 pilot](https://github.com/jongleberry/code-reviewer/commit/70724dadf071a13008da6b47f58eb6f660f52d0f)). Every expected
 claim was still found and the pillar took fewer turns, but cost did not fall, and the instruction
 was followed imprecisely: one run loaded no skill at all, including skills that were not quoted, and
 others still loaded a quoted one. A skill written as prose is never quoted in full, so skipping its

@@ -76,7 +76,7 @@ export function runFileLines(run: RunDir): string[] {
 /**
  * The pillars told to load every skill the selection step chose. Every other pillar, including a
  * configured one, gets no such list and follows the contract's "load every matching skill" line.
- * Forcing paid off only in `rules` (benchmarks/review/HISTORY.md, 2026-11-21).
+ * Forcing paid off only in `rules` (commit 7a95490, 2026-11-21).
  */
 export const FORCED_SKILL_PILLARS: readonly string[] = ['rules']
 

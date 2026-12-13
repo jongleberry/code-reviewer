@@ -753,8 +753,8 @@ written by the bench commands, not `cases.csv` and not fields in the case files.
   model and judge equal the entry's adds its counts under its `--out` in `runs` (three directories make 3 attempts); any other
   run replaces the entry. Recording an `--out` again replaces its counts instead of adding them twice.
 - An experiment is not recorded, so it cannot replace a normal row: another harness, `--shell`, `--only-path`, `--effort`,
-  `--excerpts`, `--loads-only`, `bench-focus --mode light`, or a model other than `sonnet`. The command logs which flag skipped it. Their numbers
-  stay in `HISTORY.md`.
+  `--excerpts`, `--loads-only`, `bench-focus --mode light`, or a model other than `sonnet`. The command logs which flag skipped it. Record experiment scores
+  in the [benchmark README](../benchmarks/review/README.md#current-results).
 - The model, arm, harness and experiment flags come from what each saved result records (`model`, `skillTool`, `selected`,
   `selectAll`, `loadsOnly`, `effort` and the rest for `bench`; `model`, `noRules` and `harness` for `bench-verifier`), never from the current
   flags, so `--score-only --record` cannot file an Opus run or a control as the normal row. A saved result that does not record
