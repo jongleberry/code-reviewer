@@ -107,11 +107,18 @@ describe('replies', () => {
     })
   })
 
-  it.each([true, false])(
-    'withholds the verdict and replies on a high entropy reply (no report %s)',
-    async (noReport) => {
+  it.each([
+    [true, false],
+    [false, false],
+    [false, true],
+  ])(
+    'holds a high entropy reply and verdict (no report %s, resolved %s)',
+    async (noReport, resolved) => {
+      const pull = conversation({})
+      pull.reviewThreads.nodes[0]!.isResolved = resolved
       const why = 'aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL'
       const fake = setup({
+        pull,
         noReport,
         answer: model([{ thread: 'T1', outcome: 'settled', why: 'See ' + why + ' in the log' }]),
       })
