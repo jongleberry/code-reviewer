@@ -25,7 +25,7 @@ only to private mise state and, on Linux, a no-mistakes cache. The harness remov
 On Linux the wrapper keeps the invocation lock in the step cache for every no-mistakes command.
 It runs the installed launcher under an external 30-second deadline because the internal timer
 can abort in the offline sandbox. It honors `--timeout` in seconds, `--invocation-timeout-ms` in
-milliseconds and the unlimited execution and lock defaults of `--profile ci`. The launcher routes
+milliseconds and the `--profile ci` override that disables all execution and lock deadlines. The launcher routes
 native commands to the platform binary and handles package-only commands such as
 `planning-impact` in JavaScript. The profile probes the installation and grants read access
 to the npm package directory or the package-specific pnpm install and linked packages.
