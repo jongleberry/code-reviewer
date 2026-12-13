@@ -6,6 +6,8 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { watchInterrupts, type SignalSource } from './interrupt.mts'
 import { RUN_EXIT, runLine, writeLine, type RunExit, type RunLine } from './output.mts'
 import { Precondition, checkPreconditions, parseFlags, preflight } from './preflight.mts'
+import { retryFor } from './request-focus.mts'
+import { LostClaimReleaseError } from '../review/label-claim-steps.mts'
 import { HeadMovedError } from '../review/head-moved.mts'
 import { requeueLine } from './finish.mts'
 import { parkedLine } from './park.mts'
@@ -85,6 +87,11 @@ async function execute(
   base.headSha = first.headSha
   if (first.noop !== undefined)
     return runLine('noop', RUN_EXIT.noop, { ...base, reason: first.noop })
+  const retry = first.labels.includes(first.names.requested)
+    ? await retryFor(deps, pull, first.names.requested)
+    : undefined
+  if (retry?.hold) flags.post = 'hold'
+  if (retry?.focusPoints && !flags.focus) flags.focus = [...retry.focusPoints]
   // A limit in force parks the request without a claim, a checkout or a model call; `--force` is a
   // person's word that it should run, such as after a fallback candidate was configured.
   const parked = flags.force ? undefined : await parkedLine(pull, deps, base, first, flags.post)
@@ -141,6 +148,9 @@ async function execute(
         if (followUps >= MAX_FOLLOW_UPS) {
           line = await requeueLine(pull, deps, base, error, 'the head kept moving')
         }
+      } else if (error instanceof LostClaimReleaseError) {
+        // A requeue would clear the hold that replaced our claim.
+        line = failure(error, base)
       } else if (followUps > 0 && (!staged || held)) {
         // Setup failed, or the follow-up's claim step threw while this run still holds the claim.
         line = await requeueLine(pull, deps, base, error, 'the moved head could not be set up')
@@ -149,6 +159,7 @@ async function execute(
     const leftover = tree === undefined ? undefined : await removeTree(tree)
     if (leftover !== undefined) leftovers.push(leftover)
   }
+  if (line.outcome === 'posted' || line.outcome === 'held') retry?.finish()
   if (leftovers.length === 0) return line
   return {
     ...line,

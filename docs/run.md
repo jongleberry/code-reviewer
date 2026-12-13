@@ -87,13 +87,19 @@ follow-up on the same machine, then posts that review, at most `MAX_FOLLOW_UPS` 
 follow-up it checks that the in-progress label is still on and no hold or completion appeared; if
 the claim is gone it stops without posting or releasing the hold, completion or request that replaced it (only its own in-progress label is removed). The new head goes through the same gates as an ordinary run, ignoring only this run's own in-progress label: a review of that head, an unposted review waiting, or an earlier cost stop ends the run as a `noop`: the claim is dropped, or, for a reviewed head, the request label is cleared as an ordinary run does. A follow-up that cannot be set up (the
 new head cannot be read or fetched), or a head that is still moving after the last follow-up,
-releases the claim with the request put back and says so in `attention`. That requeue is this
-reviewer's own label event, which `wait` drops unless a record says it was put back on purpose:
-`run` and `abort --requeue` write one small file per pull request in the state directory first
-(`requeue-<owner>-<repo>-<pr>.json`), and `wait` lets exactly one own request label event
-through for that pull request and deletes the record. A record older than `REQUEUE_RECORD_MAX_AGE_MS` is ignored and
-deleted. When the record names a head, the event is let through only if the pull request's head
-differs from it. A move found before the claim leaves no claim to keep: the pass starts again from
+releases the claim with the request put back and says so in `attention`.
+
+Before restoring a request, a lost claim, a moving-head retry or `abort --requeue` writes
+`requeue-<owner>-<repo>-<pr>.json` in the state directory. This lets `wait` accept one of the
+reviewer's own request events within `REQUEUE_RECORD_MAX_AGE_MS` of the write. A retry that
+gave up on a moving head needs a different head. A lost claim can retry on the same head.
+
+`REQUEUE_RECORD_MAX_AGE_MS` applies only to the event. Saved `--post hold` and focus points survive
+event delivery, checkout failure and another `abort --requeue`. On the same machine, `run`
+checks who last added the label. It discards the options for a different requester and stops
+if it cannot verify the actor. After posting or holding the review it clears the saved options.
+
+A move found before the claim leaves no claim to keep: the pass starts again from
 the ordinary checks. A follow-up takes no new claim: it keeps the in-progress label it holds, removes only
 the author's new request, and never removes a hold or a completion, even under `--force`.
 
@@ -266,13 +272,15 @@ lists each one a config sets in `problems` (not `attention`), so it can be delet
 The `code-reviewer` plugin and the CLI must be installed for that session: the plugin's `bin/`
 puts `code-reviewer` on the session's `PATH`, and a session without the plugin has no
 `code-reviewer` command. A session on the standing loop dispatches `run` as a background command
-per label event, at most three at once, and reads only the JSON line and the exit code. `run` is
-safe to call concurrently for the same pull request: the label claim lets one win and the rest
-exit 11. Labels have no compare-and-set, so two calls that read them in the same instant can both
-pass the first check. After swapping the labels, `claim` therefore reads them again, and backs off
-with `claim lost` (exit 11, labels left as the other claimant left them) when a request, hold or
-completion appeared after its swap, its own in-progress label is gone, or a review of this head was
-posted since it began. This narrows the race, it does not close it: two claims whose writes
-interleave without either seeing the other's still both succeed, because both act as the same
-identity and there is no per-claimant fact to tell them apart. See
+per label event, at most three at once, and reads only the JSON line and the exit code.
+
+After swapping labels, `claim` checks for `in-progress` without a request or hold. A mismatch
+gets a second read because GitHub can still show an earlier state. If the mismatch persists
+or a review landed during the claim, the run reports `claim lost` (exit 11). It removes
+`in-progress` if the swap added it. Only a swap that added `in-progress` restores a removed
+request that still appears on the second read. It records the retry before restoring the label.
+A follow-up that encounters a hold releases its own claim and leaves the hold and any request in place.
+
+GitHub labels have no owner ID or compare-and-set. Concurrent claims can both succeed or
+one can remove a label the other is using. See
 [`skills/review-loop/SKILL.md`](../skills/review-loop/SKILL.md).

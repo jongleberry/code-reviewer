@@ -1,6 +1,7 @@
 import type { ReviewDeps } from '../cli/deps.mts'
 import type { LabelNames, PullTarget } from '../review/index.mts'
 import { resolveRequestFocus } from '../review/index.mts'
+import { readClaimOptions } from '../review/requeue-record.mts'
 import { requestFocus } from '../review/request-focus.mts'
 import { isTrustedAuthor } from '../review/trust.mts'
 import { checkFocusPoints } from './focus-file.mts'
@@ -42,4 +43,18 @@ export async function requestedPoints(
     const reason = error instanceof Error ? error.message : String(error)
     return { problems: [`requested checks were not used: ${reason}`] }
   }
+}
+
+/** Only a request restored by this reviewer inherits the previous run's options. */
+export async function retryFor(deps: ReviewDeps, pull: PullTarget, requested: string) {
+  const retry = readClaimOptions(deps.tracker(), pull)
+  if (!retry) return undefined
+  const actor = await deps.createLabelIo(pull).labeledBy(requested)
+  const trusted = await deps.createIo(pull).trustedAuthors()
+  if (actor === undefined || trusted.size === 0) {
+    throw new Error('Cannot verify who restored the request. Retry before posting a review.')
+  }
+  if (isTrustedAuthor(actor, trusted)) return retry
+  retry.finish()
+  return undefined
 }

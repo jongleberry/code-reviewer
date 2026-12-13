@@ -37,8 +37,13 @@ meanwhile is dropped. Nothing is returned before the time.
 
 ## Request labels
 
-A `labeled` event with a request label (each owner's `labels.requested`, plus any `--label`) is
-dropped when this reviewer sent it (unless it recorded a requeue for that pull request: a head that kept moving, or `abort --requeue`; the record, kept in the state directory until `REQUEUE_RECORD_MAX_AGE_MS` passes, lets exactly one such event through, and only while the head differs from the one it gave up on), when it is for an issue, when the pull request is closed without merging (a merged one that still carries the request label is kept), when
+`wait` watches each owner's `labels.requested` and any `--label`. It ignores the reviewer's own
+label events unless a lost claim, moving head or `abort --requeue` recorded a retry. The record
+admits one event within `REQUEUE_RECORD_MAX_AGE_MS` of the write. A lost claim can retry the
+same head. A record naming a head requires a different head. Saved hold mode and focus points
+remain available to `run` after the event is consumed or expires.
+
+`wait` drops requests for issues and unmerged closed pull requests. It also drops requests when
 the request label is no longer on it (events replay for a day, so the label is the truth), or when
 `run`'s own first check would decline the head: already reviewed, in progress, held, or stopped at
 the cost ceiling (`preflight`, see [Unattended runs](run.md)). Like `run`, that check clears the

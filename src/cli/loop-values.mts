@@ -1,7 +1,10 @@
+import type { ClaimRetry } from '../review/requeue-record.mts'
+
 export type LoopValues = {
   owner?: string | undefined
   repo?: string[] | undefined
   force?: boolean | undefined
+  retry?: ClaimRetry
   requeue?: boolean | undefined
   /** Internal to `run`: the claim is already held (a follow-up review); claim nothing, remove nothing. */
   ownClaim?: boolean | undefined

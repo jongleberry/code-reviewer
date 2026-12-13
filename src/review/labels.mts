@@ -4,12 +4,11 @@ import type { LabelNames } from './settings.mts'
 import { heldFrom, holdStatus, lastLabeledBy, parseTimelineRows, type Held } from './held-head.mts'
 import {
   claimLost,
-  holdReplaced,
+  type ClaimChecks,
   keepClaim,
   requeue,
   swap,
   swapClaim,
-  undoClaim,
 } from './label-claim-steps.mts'
 
 /** Label reads and writes for one pull request, injectable for tests. */
@@ -94,7 +93,7 @@ export type ClaimOutcome =
 export async function claimReview(
   io: LabelIo,
   names: LabelNames,
-  options: {
+  options: ClaimChecks & {
     force?: boolean
     /** The newest review covers the head and its check is completed there: posting finished. */
     headReviewed?: boolean
@@ -103,8 +102,6 @@ export async function claimReview(
     /** The pull request's head as read now; a claim for another head declines, the head moved. */
     liveHeadSha?: string | undefined
     ownClaim?: boolean // a follow-up that holds the claim: see `keepClaim`
-    /** True when a review of this head was posted since the claim began; only asked of a first claim. */
-    reviewedSince?: () => Promise<boolean>
   } = {},
 ) {
   const labels = await io.labels()
@@ -143,19 +140,8 @@ export async function claimReview(
     ...(options.force === true || staleHold !== undefined ? [names.held] : []),
   ])
   if (options.force === true) return { claimed: true, ...outcome } satisfies ClaimOutcome
-  let lost: boolean
-  try {
-    lost =
-      (staleHold !== undefined && (await holdReplaced(io, names, staleHold))) ||
-      (await claimLost(io, names, options))
-  } catch (error) {
-    // Best effort, like `abort --requeue`: drop the in-progress label this claim added and ask
-    // again, so the pull request is not stuck. The original failure is the one to report.
-    await undoClaim(io, names, outcome).catch(() => undefined)
-    throw error
-  }
+  const lost = await claimLost(io, names, outcome, options, staleHold)
   if (lost) {
-    // Leave the labels as the other claimant left them; removing its in-progress would unclaim it.
     return {
       claimed: false,
       reason: 'claim lost',

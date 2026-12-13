@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 
 import { reviewCommand } from '../cli/command-review.mts'
+import { claimReview, DEFAULT_LABELS } from '../review/index.mts'
 import { HeadMovedError } from '../review/head-moved.mts'
 import { recordReview } from '../tracker/record.mts'
 import { CEILING_REACHED } from '../review/step-watch.mts'
@@ -336,6 +337,27 @@ describe('run when the head moved before the post', () => {
     expect(code).toBe(11)
     expect(line.reason).toContain('head already reviewed')
     expect(reviewCommand).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a hold when releasing the lost follow-up claim fails', async () => {
+    const fake = setup()
+    vi.mocked(fake.io.postReview).mockImplementationOnce(async () => {
+      vi.mocked(reviewCommand).mockImplementationOnce(async (values) => {
+        fake.labels.push(DEFAULT_LABELS.held)
+        vi.mocked(fake.labelIo.remove).mockRejectedValueOnce(new Error('label write failed'))
+        const claim = await claimReview(fake.labelIo, DEFAULT_LABELS, {
+          ownClaim: values.ownClaim === true,
+        })
+        return { ok: true, summary: { ...claim } }
+      })
+      throw move(fake)
+    })
+    const { code, line } = await run(fake)
+    expect(code).toBe(13)
+    expect(fake.labels).toContain(DEFAULT_LABELS.held)
+    expect(fake.labels).not.toContain(DEFAULT_LABELS.requested)
+    expect(line.attention).toContainEqual(expect.stringContaining(DEFAULT_LABELS.processing))
+    expect(takeRequeue(fake.deps.tracker(), PULL_TARGET)).toBe(false)
   })
 
   it('puts the request back when the follow-up claim step throws', async () => {

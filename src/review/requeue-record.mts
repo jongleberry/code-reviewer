@@ -22,8 +22,9 @@ export function writeRequeue(
   store: TrackerIo,
   pull: PullTarget,
   headSha: string | null | undefined,
+  retry?: ClaimRetry,
 ) {
-  const record = { head: headSha ?? null, at: store.now().toISOString() }
+  const record = { head: headSha ?? null, at: store.now().toISOString(), retry }
   store.write(recordPath(store, pull), JSON.stringify(record))
 }
 
@@ -32,25 +33,70 @@ export function clearRequeue(store: TrackerIo, pull: PullTarget) {
   store.write(recordPath(store, pull), '')
 }
 
-/**
- * Whether a fresh record exists for `pull`. It is consumed either way: a record is read once, and
- * one older than `REQUEUE_RECORD_MAX_AGE_MS` or unreadable never lets an event through. When both
- * the record and the caller know a head and they are the same, the head did not move since the
- * requeue gave up on it, so the event is not a new request.
- */
+export type ClaimRetry = { hold?: boolean; focusPoints?: readonly string[] | undefined }
+type RecordData = { head: string | null; at: string; retry?: ClaimRetry; offered?: boolean }
+
+function readRecord(store: TrackerIo, pull: PullTarget): RecordData | undefined {
+  const text = store.read(recordPath(store, pull))
+  if (!text) return undefined
+  try {
+    return JSON.parse(text) as RecordData
+  } catch {
+    clearRequeue(store, pull)
+    return undefined
+  }
+}
+
+/** Consume the event once. Only the event expires. The request may still be queued. */
 export function takeRequeue(
   store: TrackerIo,
   pull: PullTarget,
   currentHead?: string | null,
 ): boolean {
-  const text = store.read(recordPath(store, pull))
-  if (text === undefined || text === '') return false
-  clearRequeue(store, pull)
-  try {
-    const { at, head } = JSON.parse(text) as { at: string; head: string | null }
-    if (head !== null && currentHead != null && head === currentHead) return false
-    return store.now().getTime() - Date.parse(at) <= REQUEUE_RECORD_MAX_AGE_MS
-  } catch {
-    return false
+  const record = readRecord(store, pull)
+  if (!record || record.offered) return false
+  if (record.retry) {
+    store.write(recordPath(store, pull), JSON.stringify({ ...record, offered: true }))
+  } else clearRequeue(store, pull)
+  return (
+    store.now().getTime() - Date.parse(record.at) <= REQUEUE_RECORD_MAX_AGE_MS &&
+    (record.head === null || record.head !== currentHead)
+  )
+}
+
+export function writeAbortRequeue(
+  store: TrackerIo,
+  pull: PullTarget,
+  head: string | null | undefined,
+) {
+  const previous = readRecord(store, pull)
+  writeRequeue(store, pull, head, previous?.retry)
+  return () => store.write(recordPath(store, pull), previous?.retry ? JSON.stringify(previous) : '')
+}
+
+/** A restored request may retry on the same head. The caller withdraws it on add failure. */
+export function claimRetryWriter(
+  deps: { tracker(): TrackerIo },
+  pull: PullTarget,
+  options: ClaimRetry = {},
+) {
+  return () => {
+    const { hold, focusPoints } = options
+    const retry = hold || focusPoints ? options : undefined
+    const store = deps.tracker()
+    writeRequeue(store, pull, null, retry)
+    return () => clearRequeue(store, pull)
+  }
+}
+
+/** The bot replaces the original requester on the timeline, so reuse the resolved checks. */
+export function readClaimOptions(store: TrackerIo, pull: PullTarget) {
+  const record = readRecord(store, pull)
+  if (!record?.retry) return undefined
+  return {
+    ...record.retry,
+    finish() {
+      if (readRecord(store, pull)?.at === record.at) clearRequeue(store, pull)
+    },
   }
 }

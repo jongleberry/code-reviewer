@@ -143,7 +143,33 @@ describe('claimReview', () => {
     expect([...io.set]).toEqual([IN_PROGRESS_LABEL])
   })
 
-  it('backs off without touching labels when a request reappears after the swap', async () => {
+  it.each([{ stale: [REQUESTED_LABEL] }, { stale: [REQUESTED_LABEL, IN_PROGRESS_LABEL] }])(
+    'keeps the claim when the first read after removal still shows $stale and the next confirms the swap',
+    async ({ stale }) => {
+      const io = fakeIo([REQUESTED_LABEL])
+      const labels = io.labels.bind(io)
+      let reads = 0
+      io.labels = async () => (++reads === 3 ? stale : labels())
+      expect(await claimReview(io, DEFAULT_LABELS)).toEqual({
+        claimed: true,
+        added: [IN_PROGRESS_LABEL],
+        removed: [REQUESTED_LABEL],
+      })
+      expect([...io.set]).toEqual([IN_PROGRESS_LABEL])
+    },
+  )
+
+  it('releases the label it added even when both reads still show the original request', async () => {
+    const io = fakeIo([REQUESTED_LABEL])
+    const labels = io.labels.bind(io)
+    io.labels = async () => [REQUESTED_LABEL]
+    expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ reason: 'claim lost' })
+    io.labels = labels
+    expect([...io.set]).toEqual([REQUESTED_LABEL])
+    expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ claimed: true })
+  })
+
+  it('releases only its own label when a request reappears after the swap', async () => {
     const io = fakeIo([REQUESTED_LABEL])
     const original = io.labels.bind(io)
     let reads = 0
@@ -154,10 +180,7 @@ describe('claimReview', () => {
     }
     const outcome = await claimReview(io, DEFAULT_LABELS)
     expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
-    expect(io.set.has(IN_PROGRESS_LABEL)).toBe(true)
-    expect(io.calls.filter((call) => call.startsWith('remove:'))).toEqual([
-      `remove:${REQUESTED_LABEL}`,
-    ])
+    expect([...io.set]).toEqual([REQUESTED_LABEL])
   })
 
   it('backs off when another machine held it after the swap', async () => {
@@ -264,6 +287,14 @@ describe('claimReview', () => {
       reason: 'claim lost',
     })
     expect(reviewedSince).toHaveBeenCalledOnce()
+    expect([...io.set]).toEqual([])
+  })
+
+  it('leaves a pre-existing claim alone when a review lands', async () => {
+    const io = fakeIo([REQUESTED_LABEL, IN_PROGRESS_LABEL])
+    const outcome = await claimReview(io, DEFAULT_LABELS, { reviewedSince: async () => true })
+    expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
+    expect([...io.set]).toEqual([IN_PROGRESS_LABEL])
   })
 
   it('keeps the claim when no review appeared, and skips the recheck with force', async () => {
@@ -291,18 +322,24 @@ describe('claimReview for a run that holds the claim', () => {
     expect(bare.calls).toEqual([])
   })
 
-  it.each([[[REQUESTED_LABEL]], [[IN_PROGRESS_LABEL, HELD_LABEL]]])(
-    'does not take a claim that is gone or replaced by a hold, even forced (%j)',
-    async (labels) => {
-      const io = fakeIo(labels)
-      expect(await claimReview(io, DEFAULT_LABELS, own)).toMatchObject({
-        claimed: false,
-        reason: 'claim lost',
-      })
-      expect([...io.set]).toEqual(labels)
-      expect(io.calls).toEqual([])
-    },
-  )
+  it('leaves a request alone when the claim is gone', async () => {
+    const io = fakeIo([REQUESTED_LABEL])
+    expect(await claimReview(io, DEFAULT_LABELS, own)).toMatchObject({ reason: 'claim lost' })
+    expect(io.calls).toEqual([])
+  })
+
+  it('releases its claim if a hold arrives during follow-up checkout, even forced', async () => {
+    const io = fakeIo([REQUESTED_LABEL])
+    expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ claimed: true })
+    io.set.add(HELD_LABEL)
+    io.set.add(REQUESTED_LABEL)
+    expect(await claimReview(io, DEFAULT_LABELS, own)).toMatchObject({
+      claimed: false,
+      reason: 'claim lost',
+      labels: [HELD_LABEL, REQUESTED_LABEL],
+    })
+    expect([...io.set]).toEqual([HELD_LABEL, REQUESTED_LABEL])
+  })
 })
 
 describe('completeReview', () => {

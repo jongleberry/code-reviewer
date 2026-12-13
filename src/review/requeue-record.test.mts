@@ -4,6 +4,7 @@ import { fileStore } from './requeue-fake-io.mts'
 import {
   REQUEUE_RECORD_MAX_AGE_MS,
   clearRequeue,
+  readClaimOptions,
   takeRequeue,
   writeRequeue,
 } from './requeue-record.mts'
@@ -13,6 +14,18 @@ const HEAD = 'a'.repeat(40)
 const T0 = new Date('2026-12-01T08:00:00.000Z')
 
 describe('requeue record', () => {
+  it('keeps a newer retry when the previous run finishes', () => {
+    let now = T0
+    const store = fileStore(() => now)
+    writeRequeue(store, PULL, null, { hold: true })
+    const previous = readClaimOptions(store, PULL)
+    now = new Date(T0.getTime() + 1000)
+    writeRequeue(store, PULL, null, { focusPoints: ['new check'] })
+    expect(previous).toMatchObject({ hold: true })
+    previous?.finish()
+    expect(readClaimOptions(store, PULL)).toMatchObject({ focusPoints: ['new check'] })
+  })
+
   it('is taken once, then gone', () => {
     const store = fileStore(() => T0)
     writeRequeue(store, PULL, HEAD)
@@ -34,6 +47,16 @@ describe('requeue record', () => {
     now = new Date(T0.getTime() + REQUEUE_RECORD_MAX_AGE_MS + 1)
     expect(takeRequeue(store, PULL)).toBe(false)
     expect([...store.files.values()]).toEqual([''])
+  })
+
+  it('expires the event without losing the hold or requested checks', () => {
+    let now = T0
+    const store = fileStore(() => now)
+    const retry = { hold: true, focusPoints: ['check the queue'] }
+    writeRequeue(store, PULL, null, retry)
+    now = new Date(T0.getTime() + REQUEUE_RECORD_MAX_AGE_MS + 1)
+    expect(takeRequeue(store, PULL)).toBe(false)
+    expect(readClaimOptions(store, PULL)).toMatchObject(retry)
   })
 
   it('is still good at the limit', () => {
