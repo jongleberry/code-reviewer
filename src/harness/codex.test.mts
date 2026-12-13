@@ -14,6 +14,7 @@ const fixture = (name: string) =>
   readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')
 const request = (overrides: Partial<HarnessRun> = {}): HarnessRun => ({
   prompt: 'P',
+  env: { PATH: '/usr/bin:/bin' },
   label: 'Step',
   model: 'gpt-x',
   maxTurns: 4,

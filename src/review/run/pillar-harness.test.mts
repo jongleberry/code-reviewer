@@ -123,6 +123,7 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
     const run = runStep(
       {
         label: step,
+        cwd: '/snap',
         ...(step === 'history'
           ? { analysis: { commands: ['graph dependents'], section: 'Optional analysis' } }
           : {}),
@@ -175,6 +176,7 @@ it('uses Codex for a pillar but skips its shell for selection on the same tier',
     runStep(
       {
         label: step,
+        cwd: '/snap',
         prompt: 'Review',
         maxTurns: 4,
         can: step === 'select' ? NO_TOOLS : pillarCapabilities('design'),

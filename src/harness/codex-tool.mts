@@ -1,0 +1,60 @@
+import {
+  accessSync,
+  constants,
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from 'node:fs'
+import { basename, dirname, join, resolve } from 'node:path'
+
+export function analysisShim(path: string[], cwd: string): string | undefined {
+  for (const dir of path) {
+    const file = resolve(cwd, dir, 'no-mistakes')
+    try {
+      accessSync(file, constants.X_OK)
+      if (statSync(file).isFile()) return file
+    } catch {
+      // Shell lookup continues past inaccessible entries.
+    }
+  }
+  return undefined
+}
+
+// pnpm records the absolute entry point at the end of its shell shim.
+// Only accept the per-package global layout, never a shared global directory.
+export function reviewerTool(shim: string): string[] {
+  const real = realpathSync(shim)
+  const stat = lstatSync(real)
+  if (stat.size > 65536) return []
+  const home = dirname(dirname(real))
+  const target = readFileSync(real, 'utf8').match(/^# cmd-shim-target=(.+)$/mu)?.[1]
+  if (!target || !existsSync(target)) return []
+  const install = resolve(target, '../../../..')
+  if (
+    target !== join(install, 'node_modules/no-mistakes/bin/no-mistakes.js') ||
+    dirname(install) !== join(home, 'global/v11') ||
+    !/^[a-f0-9]{64}$/u.test(basename(install)) ||
+    dirname(realpathSync(install)) !== dirname(install)
+  )
+    return []
+  // Mounting the target under the install as well breaks bubblewrap when
+  // node_modules/no-mistakes is a relative symlink into the virtual store.
+  const entry = realpathSync(target)
+  const pkg = dirname(dirname(entry))
+  const store = join(home, 'store/v11/links') + '/'
+  if (entry !== target && (!pkg.startsWith(store) || basename(pkg) !== 'no-mistakes')) return []
+  const files = [shim, real, install, entry, pkg]
+  // pnpm links the platform binary beside the JS package.
+  const modules = dirname(pkg)
+  for (const name of readdirSync(modules)) {
+    if (!name.startsWith('no-mistakes-' + process.platform + '-' + process.arch)) continue
+    const native = join(modules, name)
+    if (!existsSync(native)) continue
+    const resolved = realpathSync(native)
+    if (resolved.startsWith(store) && basename(resolved) === name) files.push(native, resolved)
+  }
+  return files
+}
