@@ -1,17 +1,16 @@
-import { PossibleSecret } from '../review/secrets.mts'
+import { maskSecrets } from '../review/secrets.mts'
 import { join } from 'node:path'
 
 import { reviewCommand } from '../cli/command-review.mts'
-import { postCommand } from '../cli/command-post.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
 import { HeadMovedError, throwIfMoved } from '../review/head-moved.mts'
 import { resolveRun } from '../review/index.mts'
 import { runFacts } from './facts.mts'
-import { holdSecret, holdAtCeiling, holdDiffTooLarge } from './ceiling-hold.mts'
+import { holdAtCeiling, holdDiffTooLarge } from './ceiling-hold.mts'
 import { failedLine, notifyLines, reviewFields } from './stage-fields.mts'
 import { parkFailed } from './park.mts'
 import { release, postText, worthALook, writeExplain } from './finish.mts'
-import { decide, recordHeld } from './decide.mts'
+import { decide, recordHeld, postOrHold } from './decide.mts'
 import { resetRunDir } from './released.mts'
 import { reserveRunDir, runDirFor } from './run-dir.mts'
 import { RUN_EXIT, runLine, type RunLine } from './output.mts'
@@ -64,30 +63,35 @@ export async function finish(
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
     // Not in `attention`: a stale config key is not a reason to look at this review.
     const removedKeys = settings.removed.map((key) => `${key}: removed setting, ignored; delete it`)
-    if (held.length > 0) {
-      const why = held.map(({ rule, why }) => `${rule}: ${why}`)
-      recordHeld(deps, out, held, facts.reviewId)
+    const result = await postOrHold(deps, pull, values, held)
+    if (!('outcome' in result)) {
+      const { secret } = result
+      if (held.length) recordHeld(deps, out, held, facts.reviewId)
+      const reasons = held.map(({ rule, why }) => `${rule}: ${why}`)
+      if (secret) reasons.push(secret.message)
       const leftover = await release(pull, deps, 'hold', {
-        reason: why.join('; '),
+        reason: reasons.join('; '),
         headSha: pre.headSha,
       })
-      const explain = writeExplain(deps, out)
+      const explain = writeExplain(deps, out, secret?.matches)
       const extra = [leftover, explain.problem].filter((p) => p !== undefined)
       return runLine('held', RUN_EXIT.held, {
         ...fields,
-        held: held.map(({ rule }) => rule),
+        held: [...held.map(({ rule }) => rule), ...(secret ? ['possible-secret'] : [])],
+        reason: secret?.message ?? null,
         released,
         explainPath: explain.path,
         postCommand: command,
         problems: [...problems, ...extra, ...removedKeys],
-        attention: [...new Set([...why, ...notifyLines(facts), ...problems, ...extra])],
+        attention: [...new Set([...reasons, ...notifyLines(facts), ...problems, ...extra])].map(
+          maskSecrets,
+        ),
       })
     }
-    const { outcome, printed, checkProblem } = await postCommand(values, pull, deps)
+    const { outcome, printed, checkProblem } = result
     const explain = writeExplain(deps, out)
     const tracked = (printed as { trackerProblem?: string }).trackerProblem
-    // The review is out and the labels have moved, so an unconfirmed read-back is a warning to
-    // look at the pull request, not a reason to undo anything.
+    // The labels moved, so an unconfirmed read-back is only a warning.
     const unconfirmed = outcome.confirmed
       ? []
       : ['the review was not confirmed on the pull request']
@@ -114,9 +118,6 @@ export async function finish(
   } catch (error) {
     if (error instanceof HeadMovedError) throw error // `run` reviews the new head
     const why = { reason: message(error), headSha: pre.headSha }
-    if (error instanceof PossibleSecret) {
-      return holdSecret(pull, deps, stage.base, error.message, out, command)
-    }
     const leftover = await release(pull, deps, 'drop', why)
     // `post` throws this when a part may have landed and the read-back could not say. The claim
     // is still released, without a requeue; the unposted review in `runDir` keeps a later run a

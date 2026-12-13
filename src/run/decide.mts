@@ -1,6 +1,11 @@
 import { join } from 'node:path'
 
 import type { ReviewDeps } from '../cli/deps.mts'
+import { parseReviewInput, type PullTarget } from '../review/index.mts'
+import { postCommand, type PostResult } from '../cli/command-post.mts'
+import { PossibleSecret } from '../review/secrets.mts'
+import { checkUnposted } from '../review/draft.mts'
+import { resolveAnswers } from '../review/settings.mts'
 import type { RunSettings } from '../review/rules/run-parse.mts'
 import type { RunFacts } from './facts.mts'
 import { holdDecision, type HoldDecision } from './hold.mts'
@@ -38,4 +43,30 @@ export function recordHeld(
     ...(reviewId === null ? {} : { reviewId }),
   }
   deps.tracker().write(join(out, HELD_FILE), JSON.stringify(record))
+}
+
+// A configured hold needs the same scan as a real post, without posting or
+// releasing any rules. A possible secret is never a releasable preference.
+export async function postOrHold(
+  deps: ReviewDeps,
+  pull: PullTarget,
+  values: { input: string; 'head-sha': string },
+  held: HoldDecision['held'],
+): Promise<PostResult | { secret?: PossibleSecret }> {
+  try {
+    if (held.length === 0) return await postCommand(values, pull, deps)
+    const input = parseReviewInput(JSON.parse(deps.readFile(values.input)))
+    if (!resolveAnswers(deps.configs(), pull.repo).enabled) input.answers = []
+    const head = values['head-sha']
+    // Without placement data we can still render the findings in the body.
+    const files = await deps
+      .createIo(pull)
+      .listFiles(head)
+      .catch(() => [])
+    checkUnposted(input, head, files)
+    return {}
+  } catch (error) {
+    if (!(error instanceof PossibleSecret)) throw error
+    return { secret: error }
+  }
 }

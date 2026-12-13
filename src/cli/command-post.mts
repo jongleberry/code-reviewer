@@ -9,6 +9,7 @@ import {
   type ReviewInput,
   type ReviewIo,
 } from '../review/index.mts'
+import { checkReview } from '../review/draft.mts'
 import { resolveAnswers } from '../review/settings.mts'
 import { actionable } from '../review/render.mts'
 import type { TextLimits } from '../review/concise.mts'
@@ -57,21 +58,20 @@ export type PreparedPost = {
   author?: string
 }
 
-/**
- * Shared posting path for `post`: posts the review (or previews on dry run), moves
- * labels, completes the check run, records the tracker row, saves per-finding placements when a
- * run directory exists, and posts any thread answers. The check run is written only after
- * every review part is posted, so a partial post never reads as finished.
- */
+/** Complete the check only after all parts post, then record the review and answer threads. */
 export async function postPreparedReview(args: PreparedPost): Promise<PostResult> {
   const { pull, deps, io, headSha, input, dryRun, inputPath, textLimits, author } = args
   const enabled = resolveAnswers(deps.configs(), pull.repo).enabled
-  const outcome = await postFinalReview(io, enabled ? input : { ...input, answers: [] }, headSha, {
+  const outgoing = enabled ? input : { ...input, answers: [] }
+  const outcome = await postFinalReview(io, outgoing, headSha, {
     dryRun,
     ...(textLimits === undefined ? {} : { textLimits }),
     ...(author === undefined ? {} : { author }),
   })
-  if (dryRun) return { outcome, printed: withoutPlacements(outcome) }
+  if (dryRun) {
+    checkReview(outcome.reviews, outgoing.answers)
+    return { outcome, printed: withoutPlacements(outcome) }
+  }
   const lifecycle = await completeReview(deps.createLabelIo(pull), await labelsFor(deps, pull.repo))
   // A repeat of an earlier post only finishes an open check: the head's newer verdict stands.
   const step = postedStep(outcome.verdict, outcome.urls)

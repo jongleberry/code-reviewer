@@ -1,8 +1,16 @@
 import { ReviewError } from './finding.mts'
 
+export type DraftText = { source: string; text: string }
+
 export class PossibleSecret extends ReviewError {
-  constructor() {
-    super('Possible secret in outgoing review text. Inspect the review before posting.')
+  readonly matches: DraftText[]
+
+  constructor(matches: DraftText[]) {
+    const locations = matches.map(({ source }) => source + ' [REDACTED]').join(', ')
+    super(
+      `Possible secret in outgoing review text (${locations}). Keep the draft private and edit it before posting.`,
+    )
+    this.matches = matches
   }
 }
 
@@ -51,6 +59,16 @@ export function maskSecrets(text: string): string {
   return safe.replaceAll(/[\w+/=-]{32,}/gu, (token) => (randomToken(token) ? MASK : token))
 }
 
+// Only fixed labels and positions go into the public error. Masked context stays local.
+export function checkDraft(texts: DraftText[]): void {
+  const matches: DraftText[] = []
+  for (const { source, text } of texts) {
+    const masked = maskSecrets(text)
+    if (masked !== text) matches.push({ source, text: masked })
+  }
+  if (matches.length > 0) throw new PossibleSecret(matches)
+}
+
 export function checkSecrets(text: string): void {
-  if (maskSecrets(text) !== text) throw new PossibleSecret()
+  checkDraft([{ source: 'body', text }])
 }

@@ -1,3 +1,4 @@
+import type { DraftText } from '../review/secrets.mts'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -60,10 +61,14 @@ export async function release(
 export function writeExplain(
   deps: ReviewDeps,
   runDir: string,
+  matches: DraftText[] = [],
 ): { path: string | null; problem?: string } {
   try {
     const path = join(runDir, 'explain.md')
-    writeFileSync(path, explainCommand({ run: runDir }, deps.tracker()))
+    const sections = matches.map(
+      ({ source, text }) => `\n\n### Possible secret in ${source}\n\n${text}`,
+    )
+    writeFileSync(path, explainCommand({ run: runDir }, deps.tracker()) + sections.join(''))
     return { path }
   } catch (error) {
     return { path: null, problem: `could not write the explainer: ${message(error)}` }

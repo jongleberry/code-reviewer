@@ -157,16 +157,19 @@ along with the in-progress one. Running that command again for a review already 
 
 ### Possible secrets
 
-When `held` contains `possible-secret`, keep the run directory private. Do not paste its contents
-in chat or attach them to a document. Open `explainPath` locally. The explainer masks matches
-with `[REDACTED]`, but the original draft and other run files may still contain the value.
+A possible secret adds `possible-secret` to `held` even if another rule or `--post hold` already
+stopped the review. Keep the run directory private. Do not paste its contents
+in chat or attach them to a document. Open `explainPath` locally. The explainer lists each matching review body, inline comment or enabled answer
+with matches masked as `[REDACTED]`, but the original draft and other run files may still contain the value.
 Inspect `runDir/review.json` privately, including findings and thread answers. Remove the
 suspected secret from the draft and check the edited text before running `postCommand`.
 Editing the explainer has no effect. The command scans again and refuses unchanged matching text.
 
 For a held reply, open the local `held-replies-*.json` file named in the hold message. It keeps
-thread IDs and judgments with matches masked. This file is for inspection only. Running
-`replies` again generates new judgments.
+thread IDs, judgments and the masked text of each matching reply or reassessed review in
+`matches`. This file is for inspection only. If the review repeats an earlier title, finding or
+question, have the original reviewer correct that text on GitHub or request a fresh review to
+supersede it. Retrying `replies` regenerates judgments and can repeat the same earlier text.
 
 ### Released holds
 

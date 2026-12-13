@@ -99,7 +99,10 @@ judged and at what severity a finding stands: a thread whose last comment is the
 
 A possible secret holds the entire batch before any thread or verdict changes. The hold message
 points to a private `held-replies-*.json` file in the local run directory. It lists thread IDs,
-outcomes, severities and reasons with matches masked. Inspect it locally. There is no apply command
+outcomes, severities and reasons. The `matches` list includes masked text from the proposed review
+and replies, even under `--post hold` or a local login hold. Inspect it locally. If an earlier
+finding or question is repeated, have the reviewer correct the source on GitHub or request a fresh
+review that supersedes it. A retry can reproduce the same hold. There is no apply command
 for this file. A new `replies` invocation judges the threads again.
 
 `--post hold`, and the `not-app-identity` hold rule under the `gh` login, write nothing: the line says `held`

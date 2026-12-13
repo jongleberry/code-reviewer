@@ -202,10 +202,12 @@ Leave the run files alone.
   the printed `postCommand`. Do not post a held review yourself, do not rerun it to change the
   answer, and do not use `--force` unless the human asks.
   For `possible-secret`, tell the human to inspect `explainPath` privately and remove the suspected
-  secret from `runDir/review.json`, including any affected answers. The explainer masks matches.
+  secret from `runDir/review.json`, including any affected answers. The explainer lists masked matches even when another rule holds the review.
   Editing it does not change the draft. `postCommand` refuses unchanged matching text.
   Never paste or attach the run files. For a reply hold, point the human to the local masked
-  judgments file named in `reason`. It is for private inspection only. A retry judges replies anew.
+  judgments file named in `reason`. Its `matches` list includes the reassessed review and replies.
+  If earlier posted text caused the hold, tell the human to have the original reviewer correct it
+  or request a fresh review. Editing the inspection file has no effect. A retry can repeat the match.
   A hold with `held: ["cost-ceiling"]` means the review hit the cost ceiling and produced nothing: tell
   the human `reason` and `costUsd`; do not retry or `--force` it until they raise the ceiling.
   A hold with `held: ["diff-too-large"]` means no diff could be read (above GitHub's 300 files, and

@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { PossibleSecret, checkSecrets, maskSecrets } from '../review/secrets.mts'
+import { PossibleSecret, checkDraft, maskSecrets } from '../review/secrets.mts'
 import type { PullTarget } from '../review/index.mts'
 import type { StepModels } from '../review/models.mts'
 import { judgeReplies, type Judgment } from '../review/replies/judge.mts'
-import { reassess } from '../review/replies/reassess.mts'
+import { checkUnposted } from '../review/draft.mts'
+import { reassess, replyReviewInput } from '../review/replies/reassess.mts'
 import type { RepliesRecord } from '../review/replies/report.mts'
 import { newestOwnReview, type ReplyPlan } from '../review/replies/select.mts'
 import { RUN_EXIT } from '../run/output.mts'
@@ -15,7 +16,11 @@ import { line, type RepliesLine } from './command-replies-line.mts'
 import { replyText, applyWrites, recordCost } from './command-replies-write.mts'
 import type { ReviewDeps } from './deps.mts'
 
-function saveHeldReplies(runDir: string, judgments: readonly Judgment[]): string {
+function saveHeldReplies(
+  runDir: string,
+  judgments: readonly Judgment[],
+  error: PossibleSecret,
+): string {
   const path = join(runDir, `held-replies-${randomUUID()}.json`)
   const masked = judgments.map(({ thread, outcome, severity, why }) => ({
     thread,
@@ -25,13 +30,17 @@ function saveHeldReplies(runDir: string, judgments: readonly Judgment[]): string
   }))
   try {
     mkdirSync(runDir, { recursive: true, mode: 0o700 })
-    writeFileSync(path, JSON.stringify({ judgments: masked }, null, 2) + '\n', {
-      flag: 'wx',
-      mode: 0o600,
-    })
-    return `Possible secret in outgoing text. Inspect the masked judgments privately at ${path}`
+    writeFileSync(
+      path,
+      JSON.stringify({ judgments: masked, matches: error.matches }, null, 2) + '\n',
+      {
+        flag: 'wx',
+        mode: 0o600,
+      },
+    )
+    return `${error.message} Inspect masked judgments and matches privately at ${path}`
   } catch {
-    return `Possible secret in outgoing text. The reviewer could not save masked judgments in ${runDir}.`
+    return `${error.message} The reviewer could not save masked judgments in ${runDir}.`
   }
 }
 
@@ -121,7 +130,14 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   }
   let written
   try {
-    for (const judgment of judged.judgments) checkSecrets(replyText(judgment))
+    const replies = judged.judgments.map((judgment, i) => ({
+      source: `reply ${i + 1}`,
+      text: replyText(judgment),
+    }))
+    // Threaded findings already have a placement. The reassessment only writes body text.
+    if (result.changes)
+      checkUnposted(replyReviewInput(plan, result, judged.judgments), plan.headSha, [], replies)
+    else checkDraft(replies)
     if (held.length > 0) {
       const problem = recordCost(deps, runDir, record, judged)
       return line({
@@ -146,13 +162,13 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   } catch (error) {
     if (!(error instanceof PossibleSecret)) throw error
     const problem = recordCost(deps, runDir, record, judged)
-    const reason = saveHeldReplies(runDir, judged.judgments)
+    const reason = saveHeldReplies(runDir, judged.judgments, error)
     return line({
       ...where,
       outcome: 'held',
       exitCode: RUN_EXIT.held,
       reason,
-      attention: [reason, ...(problem === undefined ? [] : [problem])],
+      attention: [...held, ...notes, reason, ...(problem === undefined ? [] : [problem])],
     })
   }
   const problem = recordCost(
