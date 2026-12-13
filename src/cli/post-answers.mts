@@ -17,6 +17,7 @@ export async function answersFor(
   trusted: () => Promise<TrustedAuthors>,
   confirmed: boolean,
   enabled = resolveAnswers(deps.configs(), pull.repo).enabled,
+  paths?: ReadonlySet<string>,
 ): Promise<{ answers: AnswersOutcome | { off: true } } | Record<string, never>> {
   if (input.answers === undefined || input.answers.length === 0) return {}
   if (!enabled) return { answers: { off: true } }
@@ -27,5 +28,7 @@ export async function answersFor(
     }))
     return { answers: { replied: [], skipped, failed: [] } }
   }
-  return { answers: await postAnswers(deps.createAnswerIo(pull), await trusted(), input.answers) }
+  return {
+    answers: await postAnswers(deps.createAnswerIo(pull, paths), await trusted(), input.answers),
+  }
 }

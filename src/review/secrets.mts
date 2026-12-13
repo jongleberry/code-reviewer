@@ -53,7 +53,7 @@ function randomToken(token: string): boolean {
 const MASK = '[REDACTED]'
 
 /** Use the same matches for the posting decision and the private inspection copies. */
-export function maskSecrets(text: string): string {
+export function maskSecrets(text: string, paths?: ReadonlySet<string>): string {
   // Match the original text so a shorter credential cannot split a key or high-entropy token.
   const spans: { start: number; end: number }[] = []
   for (const pattern of CREDENTIALS) {
@@ -61,9 +61,13 @@ export function maskSecrets(text: string): string {
       spans.push({ start: match.index, end: match.index + match[0].length })
     }
   }
-  for (const match of text.matchAll(/[\w+/=-]{32,}/gu)) {
-    if (randomToken(match[0]))
-      spans.push({ start: match.index, end: match.index + match[0].length })
+  // Compare the whole filename, including extensions. Keep the original entropy boundaries.
+  for (const token of text.matchAll(/[\w.+/=-]{32,}/gu)) {
+    if (paths?.has(token[0])) continue
+    for (const match of token[0].matchAll(/[\w+/=-]{32,}/gu)) {
+      const start = token.index + match.index
+      if (randomToken(match[0])) spans.push({ start, end: start + match[0].length })
+    }
   }
   let safe = ''
   let cursor = 0
@@ -75,15 +79,15 @@ export function maskSecrets(text: string): string {
 }
 
 // Only fixed labels and positions go into the public error. Masked context stays local.
-export function checkDraft(texts: DraftText[]): void {
+export function checkDraft(texts: DraftText[], paths?: ReadonlySet<string>): void {
   const matches: DraftText[] = []
   for (const { source, text } of texts) {
-    const masked = maskSecrets(text)
+    const masked = maskSecrets(text, paths)
     if (masked !== text) matches.push({ source, text: masked })
   }
   if (matches.length > 0) throw new PossibleSecret(matches)
 }
 
-export function checkSecrets(text: string): void {
-  checkDraft([{ source: 'body', text }])
+export function checkSecrets(text: string, paths?: ReadonlySet<string>): void {
+  checkDraft([{ source: 'body', text }], paths)
 }

@@ -18,6 +18,10 @@ character holds the batch for inspection. `run` sets the held label. Manual `pos
 same text until you remove the suspected secret. These heuristics can miss secrets and flag
 random identifiers. Inspect local review files privately.
 
+For reviews and replies, the entropy check ignores an exact match for a changed filename or a
+file in the locally available head commit. A line reference such as `:12` or `#L12` is ignored
+when comparing paths. Credential patterns still apply inside filenames.
+
 ## Verdict and questions
 
 The verdict is derived, never chosen, top-down: a verified `blocking` finding gives Request Changes;

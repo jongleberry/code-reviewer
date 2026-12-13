@@ -39,3 +39,19 @@ it.each([
   expect(() => checkSecrets(input)).toThrow(PossibleSecret)
   expect(() => checkSecrets(expected)).not.toThrow()
 })
+
+const changed = 'src/Widgets/PaymentFlow/QuickExport-V2/BuildSummary'
+const credential = 'src/ghp_' + 'x'.repeat(36)
+it.each([
+  ['changed file', changed, changed],
+  ['backticks', `\`${changed}\``, `\`${changed}\``],
+  ['line number', changed + ':12', changed + ':12'],
+  ['line anchor', changed + '#L12', changed + '#L12'],
+  ['base64', 'aB2cD3eF4gH5iJ6k/L7mN8oP9qR0sT1uV2wX3yZ=', mask],
+  ['path prefix', changed + 'aB2cD3eF4gH5', mask],
+  ['credential in a known path', credential, 'src/' + mask],
+  ['unknown file', 'lib/' + changed, mask],
+  ['different extension', changed + '.other', mask + '.other'],
+])('checks repository paths for %s', (_, input, expected) => {
+  expect(maskSecrets(input, new Set([changed, credential]))).toBe(expected)
+})

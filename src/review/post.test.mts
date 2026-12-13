@@ -438,3 +438,16 @@ describe('reviewStatus', () => {
     await expect(reviewStatus(superseded)).resolves.toMatchObject({ skipped: false })
   })
 })
+
+it('passes changed and unchanged head paths through to the final writer', async () => {
+  const io = fakeIo()
+  const filename = 'src/Widgets/PaymentFlow/QuickExport-V2/BuildSummary.ts'
+  const other = 'lib/Widgets/PaymentFlow/QuickExport-V2/BuildSummary.ts'
+  io.listFiles.mockResolvedValue([{ filename }])
+  const summary = `See \`${filename}:12\` and \`${other}#L42\``
+  const result = await postFinalReview(io, { ...input(), summary }, SHA, {
+    paths: new Set([other]),
+  })
+  expect(result.confirmed).toBe(true)
+  expect(io.postReview.mock.calls[0]?.[1]).toEqual(new Set([filename, other]))
+})

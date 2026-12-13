@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { headPaths } from '../cli/head-paths.mts'
 import { runGit } from '../gh-cli/index.mts'
 import { checkoutHead, findClone } from './tree.mts'
 
@@ -152,4 +153,13 @@ describe('checkoutHead', () => {
     await expect(checkoutHead(args(undefined, origin, 'f'.repeat(40)))).rejects.toThrow()
     expect(readdirSync(join(root, 'tmp'))).toEqual([])
   })
+})
+
+it('uses only files from the reviewed commit for path exemptions', async () => {
+  const { origin, head } = makeOrigin()
+  git(origin, 'mv', 'file.txt', 'other.txt')
+  git(origin, 'commit', '-qm', 'rename')
+  const deps = { findClone: () => async () => origin }
+  expect(await headPaths(deps, 'acme/widgets', head)).toEqual(new Set(['file.txt']))
+  expect(await headPaths(deps, 'acme/widgets', 'HEAD')).toEqual(new Set())
 })

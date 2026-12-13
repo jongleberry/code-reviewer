@@ -5,6 +5,7 @@ import { PossibleSecret, checkDraft, maskSecrets } from '../review/secrets.mts'
 import type { PullTarget } from '../review/index.mts'
 import type { StepModels } from '../review/models.mts'
 import { judgeReplies, type Judgment } from '../review/replies/judge.mts'
+import { headPaths } from './head-paths.mts'
 import { checkUnposted } from '../review/draft.mts'
 import { reassess, replyReviewInput } from '../review/replies/reassess.mts'
 import type { RepliesRecord } from '../review/replies/report.mts'
@@ -134,10 +135,17 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       source: `reply ${i + 1}`,
       text: replyText(judgment),
     }))
+    const paths = await headPaths(deps, pull.repo, plan.headSha)
+    const files = await deps
+      .createIo(pull)
+      .listFiles(plan.headSha)
+      .catch(() => [])
+    for (const file of files) paths.add(file.filename)
     // Threaded findings already have a placement. The reassessment only writes body text.
-    if (result.changes)
-      checkUnposted(replyReviewInput(plan, result, judged.judgments), plan.headSha, [], replies)
-    else checkDraft(replies)
+    if (result.changes) {
+      const input = replyReviewInput(plan, result, judged.judgments)
+      checkUnposted(input, plan.headSha, [], paths, replies)
+    } else checkDraft(replies, paths)
     if (held.length > 0) {
       const problem = recordCost(deps, runDir, record, judged)
       return line({
@@ -158,7 +166,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
         attention: [...notes, ...(problem === undefined ? [] : [problem])],
       })
     }
-    written = await applyWrites(deps, pull, plan, judged.judgments, result)
+    written = await applyWrites(deps, pull, plan, judged.judgments, result, paths)
   } catch (error) {
     if (!(error instanceof PossibleSecret)) throw error
     const problem = recordCost(deps, runDir, record, judged)
