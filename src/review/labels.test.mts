@@ -161,9 +161,12 @@ describe('claimReview', () => {
 
   it('releases the label it added even when both reads still show the original request', async () => {
     const io = fakeIo([REQUESTED_LABEL])
+    const labels = io.labels.bind(io)
     io.labels = async () => [REQUESTED_LABEL]
     expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ reason: 'claim lost' })
-    expect([...io.set]).toEqual([])
+    io.labels = labels
+    expect([...io.set]).toEqual([REQUESTED_LABEL])
+    expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ claimed: true })
   })
 
   it('releases only its own label when a request reappears after the swap', async () => {

@@ -147,7 +147,7 @@ export async function claimReview(
   try {
     lost =
       (staleHold !== undefined && (await holdReplaced(io, names, staleHold))) ||
-      (await claimLost(io, names, outcome.added, options))
+      (await claimLost(io, names, outcome, options))
   } catch (error) {
     // Best effort, like `abort --requeue`: drop the in-progress label this claim added and ask
     // again, so the pull request is not stuck. The original failure is the one to report.

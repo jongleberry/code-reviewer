@@ -80,7 +80,7 @@ export async function undoClaim(
 export async function claimLost(
   io: LabelIo,
   names: LabelNames,
-  added: readonly string[],
+  outcome: { added: string[]; removed: string[] },
   options: { reviewedSince?: (() => Promise<boolean>) | undefined },
 ): Promise<boolean> {
   const matches = (labels: string[]) =>
@@ -96,7 +96,14 @@ export async function claimLost(
   // A request, hold or posted review need not have a live claimant behind it.
   // Leave those changes intact and release only what this swap added.
   // Removal tolerates a missing label, even if both reads predate the add.
-  if (added.includes(names.processing)) await io.remove(names.processing)
+  if (outcome.added.includes(names.processing)) {
+    await io.remove(names.processing)
+    // Both reads may still show the request we deleted. Adding it is idempotent
+    // if it really did return, and keeps a stale read from losing queued work.
+    if (outcome.removed.includes(names.requested) && after.includes(names.requested)) {
+      await io.add([names.requested])
+    }
+  }
   return true
 }
 
@@ -123,7 +130,7 @@ export async function claimReplies(
   const outcome = await swap(io, [names.processing], [])
   let lost: boolean
   try {
-    lost = await claimLost(io, names, outcome.added, options)
+    lost = await claimLost(io, names, outcome, options)
   } catch (error) {
     await releaseReplies(io, names).catch(() => undefined)
     throw error
