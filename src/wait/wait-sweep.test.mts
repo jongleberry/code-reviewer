@@ -53,7 +53,7 @@ function start(
     async (name: string, signal: AbortSignal, token: string) =>
       (await sweep?.owner?.(name, signal, token)) ?? { complete: true },
   )
-  const digest = vi.fn(sweep?.digest ?? (() => undefined))
+  const digest = vi.fn(sweep?.digest ?? (async () => undefined))
   if (sweep !== undefined) fake.run.sweep = { owner, digest }
   const { failRead, from } = options
   const real = fake.deps.tracker()
@@ -268,7 +268,7 @@ describe('wait: the daily outcomes sweep', () => {
 
   it('records no success when the digest fails', async () => {
     const run = start({
-      digest: () => {
+      digest: async () => {
         throw new Error('disk full')
       },
     })

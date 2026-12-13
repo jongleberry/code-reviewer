@@ -103,7 +103,7 @@ export async function repliesCommand(
 }
 
 /** Runs `repliesCommand`, turning a failure into an error line with an exit code. */
-export async function repliesLine(values: RepliesValues, deps: ReviewDeps): Promise<RepliesLine> {
+async function repliesLine(values: RepliesValues, deps: ReviewDeps): Promise<RepliesLine> {
   try {
     return await repliesCommand(values, deps)
   } catch (error) {

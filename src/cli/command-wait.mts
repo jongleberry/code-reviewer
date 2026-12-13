@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
-import { digestCommand } from '../outcomes/command.mts'
+import { ExecError } from '../review/benchmark/exec.mts'
 import { SWEEP_TOKEN_ENV } from '../outcomes/lock.mts'
 import { classifyFailure, isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
 import { assertOwner, reviewSettings } from '../review/index.mts'
@@ -9,7 +9,7 @@ import { RUN_EXIT, type RunExit } from '../run/output.mts'
 import { Precondition } from '../run/preflight.mts'
 import { createHarness } from '../wait/harness.mts'
 import { wait, waitFailure, type WaitRun } from '../wait/wait.mts'
-import { repliesLine } from './command-replies.mts'
+import type { RepliesLine } from './command-replies-line.mts'
 import type { ReviewDeps } from './deps.mts'
 import { parseOwners } from './owners.mts'
 
@@ -25,7 +25,7 @@ export type WaitValues = {
 export const DEFAULT_IGNORE_SENDERS = ['coderabbitai[bot]']
 const DEFAULT_TIMEOUT_SECONDS = 2 * 60 * 60
 const DEFAULT_CURSOR_NAME = 'review-loop'
-/** The CLI itself, run as a child by the daily sweep. */
+/** Start each command from the checkout so a running wait picks up pulls. */
 const CLI_ENTRY = fileURLToPath(new URL('../../bin/code-reviewer.mts', import.meta.url))
 
 /** `2h`, `30m`, `90s` or a bare number of seconds. */
@@ -37,7 +37,7 @@ export function parseTimeout(text: string | undefined): number {
   return seconds
 }
 
-/** The real GitHub reads, the reply run in this process, and hook-harness's in-process client. */
+/** The real GitHub reads, child commands, and hook-harness's in-process client. */
 export function createWaitRun(deps: ReviewDeps): WaitRun {
   const run = (repo: string) => {
     const { owner, name } = splitRepo(repo)
@@ -63,7 +63,28 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
         throw error
       }
     },
-    replies: ({ repo, pr }) => repliesLine({ repo: [repo], pr: String(pr), post: 'auto' }, deps),
+    replies: async ({ repo, pr }) => {
+      let stdout
+      try {
+        stdout = await deps.exec(process.execPath, [
+          CLI_ENTRY,
+          'replies',
+          '--repo',
+          repo,
+          '--pr',
+          String(pr),
+          '--post',
+          'auto',
+        ])
+      } catch (error) {
+        // Held, noop and error results also carry a complete JSON line.
+        if (!(error instanceof ExecError) || !error.stdout.trim()) throw error
+        const result = JSON.parse(error.stdout) as RepliesLine
+        if (result.exitCode !== error.code) throw error
+        return result
+      }
+      return JSON.parse(stdout) as RepliesLine
+    },
     // The sweep reads GitHub and writes only the state directory, so it needs no setting: clones come
     // from CODE_REVIEWER_CLONE_ROOT when set, else the compare API answers.
     // `outcomes` runs as a child process the sweep's deadline kills (a gh or git call in flight may finish
@@ -87,7 +108,9 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
             : undefined
         return { complete: behind === 0, warnings, ...(failure === undefined ? {} : { failure }) }
       },
-      digest: () => void digestCommand({}, deps.tracker()),
+      digest: async () => {
+        await deps.exec(process.execPath, [CLI_ENTRY, 'outcomes', 'digest'])
+      },
     },
   }
 }
