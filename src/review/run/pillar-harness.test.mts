@@ -153,6 +153,7 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
     const sandboxed = harness === 'codex' && ['history', 'evidence'].includes(step)
     expect(result.ran.shellPrefixesUnenforced).toBe(sandboxed ? true : undefined)
     expect(result.ran.toolsUnenforced).toBe(harness === 'codex' && !can.files ? true : undefined)
+    expect(result.ran.readsConfined).toBe(harness === 'codex' ? true : undefined)
     expect(result.ran.webOmitted).toBe(offline ? true : undefined)
     if (step === 'correctness')
       expect(parsePillarOutput(result, step).findings).toEqual([{ ...finding, pillar: step }])
