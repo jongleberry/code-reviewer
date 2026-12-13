@@ -1,4 +1,4 @@
-import { parse } from '../../../vendor/parser.mjs'
+import { parse, parseLoose } from '../../../vendor/parser.mjs'
 
 import { unquoteGitPath } from '../sql-scan.mts'
 import type { RuleReader } from './reader.mts'
@@ -12,7 +12,7 @@ type Node = {
   argument?: Node
   arguments?: Node[]
   name?: string
-  value?: string
+  value?: unknown
 }
 
 function literal(node: Node) {
@@ -33,22 +33,41 @@ function literal(node: Node) {
   return undefined
 }
 
-function moduleSpecifiers(path: string, source: string, visible?: Set<number>): string[] {
-  const pending: unknown[] = []
+// Prefer Babel's typed syntax. For incomplete hunks and unsupported dialects,
+// Acorn's recovering parser still supplies module nodes and source locations.
+function program(path: string, source: string) {
+  const options = {
+    sourceType: 'unambiguous',
+    errorRecovery: true,
+    createImportExpressions: true,
+  } as const
   try {
-    pending.push(
-      parse(source, {
-        sourceType: 'unambiguous',
-        errorRecovery: true,
-        createImportExpressions: true,
-        plugins: path.endsWith('ts')
-          ? ['typescript', 'decorators-legacy']
-          : ['typescript', 'jsx', 'decorators-legacy'],
-      }).program,
-    )
+    return parse(source, {
+      ...options,
+      plugins: path.endsWith('ts')
+        ? ['typescript', 'decorators-legacy']
+        : ['typescript', 'jsx', 'decorators-legacy'],
+    }).program
   } catch {
-    return []
+    // Flow and TypeScript are mutually exclusive Babel plugins.
   }
+  try {
+    return parse(source, { ...options, plugins: ['flow', 'jsx', 'decorators-legacy'] }).program
+  } catch {
+    // A patch fragment need not be a complete program in either dialect.
+  }
+  try {
+    return parseLoose(source, { ecmaVersion: 'latest', sourceType: 'module', locations: true })
+  } catch {
+    // Deeply nested input can exhaust even the recovering parser's stack.
+    return undefined
+  }
+}
+
+function moduleSpecifiers(path: string, source: string, visible?: Set<number>) {
+  const tree = program(path, source)
+  if (!tree) return undefined
+  const pending: unknown[] = [tree]
   const names: string[] = []
   while (pending.length) {
     const value = pending.pop()
@@ -56,10 +75,11 @@ function moduleSpecifiers(path: string, source: string, visible?: Set<number>): 
     if ('type' in value) {
       const specifier = literal(value as Node)
       if (
-        specifier?.type === 'StringLiteral' &&
+        (specifier?.type === 'StringLiteral' || specifier?.type === 'Literal') &&
+        typeof specifier.value === 'string' &&
         (!visible || visible.has(specifier.loc.start.line))
       )
-        names.push(specifier.value as string)
+        names.push(specifier.value)
     }
     for (const child of Object.values(value)) pending.push(child)
   }
@@ -98,9 +118,11 @@ async function imports(
       .join('\n')
   })
   const source = visible.size && (await read?.(path).catch(() => undefined))
-  return source
-    ? moduleSpecifiers(path, source, visible)
-    : fragments.flatMap((fragment) => moduleSpecifiers(path, fragment))
+  if (source) {
+    const names = moduleSpecifiers(path, source, visible)
+    if (names) return names
+  }
+  return fragments.flatMap((fragment) => moduleSpecifiers(path, fragment) ?? [])
 }
 
 export function references(

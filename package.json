@@ -29,6 +29,7 @@
     "@babel/parser": "^7.29.13",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
+    "acorn-loose": "^8.5.2",
     "code-reviewer": "link:.",
     "esbuild": "^0.28.2",
     "eslint-plugin-no-mistakes": "^0.109.130",

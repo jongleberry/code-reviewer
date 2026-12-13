@@ -383,3 +383,31 @@ it('reads each side of a Git-quoted rename at its own decoded path', async () =>
   )
   expect(hits).toEqual([{ name: 'fruit', packages: ['pear', 'plum'], where: 'newé.ts' }])
 })
+
+it.each([
+  ['deep head', 'a.js', 'import "fixture"', '('.repeat(20000), true],
+  ['deep fragment', 'a.js', '('.repeat(20000) + '"fixture"', undefined, false],
+  ['Flow head', 'a.js', 'import x from "fixture"', 'type X = {| x: string |}', true],
+  ['broken head', 'a.js', 'import "fixture"', 'const bad = ;', true],
+  ['broken base', 'a.ts', 'export { x } from "fixture"', 'const bad = ;', true],
+  ['fragment', 'a.ts', '} require("fixture")', undefined, true],
+  ['dynamic fragment', 'a.js', 'import("fixture"); }', undefined, true],
+  ['export fragment', 'a.js', '} export * from "fixture/sub"', undefined, true],
+  ['comment fragment', 'a.js', '} // import "fixture"', undefined, false],
+  ['string fragment', 'a.ts', '} const x = "fixture"', undefined, false],
+  ['outside patch', 'a.ts', 'const x = "fixture"', 'import "fixture"; }', false],
+  ['Rust string', 'test.rs', 'let path = "fixture";', undefined, false],
+] as const)(
+  'recovers visible module references for %s',
+  async (kind, path, code, prefix, matches) => {
+    const base = kind === 'broken base'
+    const header = base ? '@@ -2 +1,0 @@\n-' : '@@ -1,0 +2 @@\n+'
+    const diff = `diff --git a/${path} b/${path}\n${header}${code}`
+    const source = prefix === undefined ? undefined : `${prefix}\n${code}`
+    const hits = await findRelated([candidate('repo', { 'package.json': pkg('fixture') })], diff, {
+      readHead: async () => source,
+      readBase: async () => source,
+    })
+    expect(hits).toEqual(matches ? [{ name: 'repo', packages: ['fixture'], where: path }] : [])
+  },
+)
