@@ -23,6 +23,7 @@ describe('explainRun', () => {
       const dir = resolve(FIXTURES, 'full')
       const file = resolve(dir, 'review.json')
       const review = JSON.parse(io.read(file) as string)
+      review.findings[0].body = [header, 'B'.repeat(64), 'Tail=='].join('\n') + footer
       const text = explainRun(
         {
           ...io,
@@ -32,6 +33,9 @@ describe('explainRun', () => {
       )
       expect(text).toContain('[REDACTED]\n\nKeep this explanation.')
       expect(text).not.toContain(data)
+      expect(text).toContain('> [REDACTED]')
+      expect(text).not.toContain('Tail==')
+      expect(text).not.toContain('B'.repeat(64))
       expect(text).not.toContain('PRIVATE KEY-----')
       expect(text).toContain('### 1. Must fix: The cache key ignores the tenant')
     },

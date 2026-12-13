@@ -20,7 +20,7 @@ const MODE: Record<NonNullable<Explained['mode']>, string> = {
 }
 
 const quote = (text: string) =>
-  text
+  maskSecrets(text)
     .trim()
     .split('\n')
     .map((line) => (line === '' ? '>' : `> ${line}`))
