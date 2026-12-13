@@ -17,6 +17,9 @@ cut stated in the text.
 
 ## In a review
 
+When the pull request description is too long for the digest, `prepare` marks the excerpt in
+`context.md` and saves the full description beside it in `description.md`. Both are untrusted.
+
 `review` and `run` build the context once, after skill selection, and write it as
 `review-context.md` in the run directory (`context.md` there is the pull request's own text from
 `prepare`). Only the pillars read it, as an extra line in their prompt: the verifier does not, but gets the linked commits found there ([Changes that fix a regression](review.md#changes-that-fix-a-regression)) and the change-shape summary.

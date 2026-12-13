@@ -13,6 +13,11 @@ so there is no benchmark case. A trimmed CLI event tests the detector without a 
 Claude steps now require a fresh answer after all dispatched agents finish. Earlier rows that
 kept an answer while an agent was running are no longer comparable. Other rows remain comparable.
 
+## 2026-12-12 (live review, no run) Preserve long descriptions (#482)
+
+When the live digest cuts a description, it points to the full text in `description.md`.
+Benchmark cases already supply the full description. All rows remain comparable.
+
 ## 2026-12-12 (live review, no run) Show focus and coverage the skill index (#443)
 
 Focus and coverage now get the same index path as planned pillars on harnesses without a Skill
