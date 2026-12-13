@@ -16,7 +16,7 @@ import {
 import { join } from 'node:path'
 
 import { declineIfRebaseNeeded } from './rebase-decline.mts'
-import { clearRequeue, writeRequeue } from '../review/requeue-record.mts'
+import { clearRequeue, recordClaimRetry, writeRequeue } from '../review/requeue-record.mts'
 
 import { splitRepo } from '../gh-cli/index.mts'
 import { pluginRoot } from '../plugin-root.mts'
@@ -62,6 +62,7 @@ export async function claimCommand(values: LoopValues, target: () => PullTarget,
     force,
     ...(ownClaim ? { ownClaim } : {}),
     headReviewed,
+    recordRetry: () => recordClaimRetry(deps.tracker(), target()),
     headSha: values.headSha ?? status?.headSha,
     liveHeadSha: status?.headSha,
     // A first claim of a head nothing covered yet backs off when a review of it appeared since.

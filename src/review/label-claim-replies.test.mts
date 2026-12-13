@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { claimReplies, releaseReplies, undoClaim } from './label-claim-steps.mts'
 import { fakeIo } from './labels-fake-io.mts'
@@ -35,7 +35,9 @@ describe('claimReplies', () => {
       if (reads === 3) io.set.add(requested)
       return labels()
     }
-    const outcome = await claimReplies(io, DEFAULT_LABELS, {})
+    const recordRetry = vi.fn(() => vi.fn())
+    const outcome = await claimReplies(io, DEFAULT_LABELS, { recordRetry })
+    expect(recordRetry).not.toHaveBeenCalled()
     expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
     expect(io.set.has(processing)).toBe(false)
     expect(io.set.has(requested)).toBe(true)
@@ -61,16 +63,12 @@ describe('claimReplies', () => {
 
   it('still rethrows the re-check failure when giving the claim back fails too', async () => {
     const io = fakeIo([])
-    const labels = io.labels.bind(io)
-    let failing = false
-    io.labels = async () => {
-      if (failing) throw new Error('labels unavailable')
-      return labels()
+    io.remove = async () => {
+      throw new Error('release failed')
     }
     await expect(
       claimReplies(io, DEFAULT_LABELS, {
         reviewedSince: async () => {
-          failing = true
           throw new Error('GitHub is down')
         },
       }),

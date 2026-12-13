@@ -54,3 +54,9 @@ export function takeRequeue(
     return false
   }
 }
+
+/** A lost claim can retry on the same head. Withdraw the record if restoring the label fails. */
+export function recordClaimRetry(store: TrackerIo, pull: PullTarget) {
+  writeRequeue(store, pull, null)
+  return () => clearRequeue(store, pull)
+}

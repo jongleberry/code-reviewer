@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { REQUEUE_RECORD_MAX_AGE_MS, takeRequeue, writeRequeue } from '../review/requeue-record.mts'
+import { claimReview, DEFAULT_LABELS } from '../review/index.mts'
+import { fakeIo } from '../review/labels-fake-io.mts'
+import {
+  REQUEUE_RECORD_MAX_AGE_MS,
+  takeRequeue,
+  writeRequeue,
+  recordClaimRetry,
+} from '../review/requeue-record.mts'
 import {
   REQUESTED,
   APP,
@@ -35,6 +42,44 @@ function start(options: Omit<Setup, 'stateDir'>) {
 }
 
 describe('wait: this reviewer own request label', () => {
+  it('accepts the restored request even when the event arrives during the label add', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([own()])] })
+    const io = fakeIo([REQUESTED])
+    io.labels = async () => [REQUESTED]
+    const add = io.add.bind(io)
+    let event: Awaited<ReturnType<typeof fake.go>> | undefined
+    io.add = async (names) => {
+      await add(names)
+      if (names.includes(REQUESTED)) event = await fake.go()
+    }
+    const outcome = await claimReview(io, DEFAULT_LABELS, {
+      recordRetry: () => recordClaimRetry(fake.deps.tracker(), PULL),
+    })
+    expect(outcome).toMatchObject({ reason: 'claim lost' })
+    expect(event).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }] })
+    expect(takeRequeue(fake.deps.tracker(), PULL)).toBe(false)
+  })
+
+  it('withdraws the record without retrying an unsuccessful restore', async () => {
+    const fake = start({ labels: [REQUESTED], calls: [result([own()])] })
+    const io = fakeIo([REQUESTED])
+    io.labels = async () => [REQUESTED]
+    const add = io.add.bind(io)
+    const failure = new Error('restore failed')
+    let attempts = 0
+    io.add = async (names) => {
+      if (names.includes(REQUESTED) && ++attempts === 1) throw failure
+      await add(names)
+    }
+    await expect(
+      claimReview(io, DEFAULT_LABELS, {
+        recordRetry: () => recordClaimRetry(fake.deps.tracker(), PULL),
+      }),
+    ).rejects.toBe(failure)
+    expect(attempts).toBe(1)
+    expect(takeRequeue(fake.deps.tracker(), PULL)).toBe(false)
+  })
+
   it('is offered once when a requeue was recorded, and the record is consumed', async () => {
     const fake = start({ labels: [REQUESTED], calls: [result([own()])] })
     writeRequeue(fake.deps.tracker(), PULL, OLD)
