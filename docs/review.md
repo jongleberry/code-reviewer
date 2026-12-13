@@ -137,22 +137,24 @@ If every pillar fails, the review fails closed instead of approving unchecked co
 ## Linked repositories
 
 A version change in `package.json`, `pnpm-lock.yaml`, `package-lock.json` or `yarn.lock` can
-select a dependency even when the diff has no import. Preparation reads the lockfile at the
-reviewed head, including when only a manifest range changed. For pnpm, the workspace importer's
-resolution takes precedence over transitive snapshots. Without a lockfile, preparation uses an
-exact manifest version or the inclusive lower bound of a simple range such as `^1.3.0`. The index
-notes the fallback. For a range such as `>2.0.0` it reports that no version could be pinned. If a lockfile is unreadable or has no
-matching resolution, the index reports that and preparation skips tag selection for the package.
+select a dependency even when the diff has no import. Preparation pins a release only when
+one changed project has one direct version in one lockfile at the reviewed head. It checks the
+project's pnpm importer or its own npm `packages[<project>/node_modules/<name>]` entry.
+A manifest range alone, a hoisted install or a transitive snapshot cannot establish a pin.
 
-For a package named `@orchard/pear`
-at version `1.2.0`, `prepare` prefers the remote tag `@orchard/pear@1.2.0`, then `v1.2.0`.
-Without a matching tag it stages the remote default branch, as it does for other linked repositories.
+For `@orchard/pear` at `1.2.0`, preparation prefers the remote tag `@orchard/pear@1.2.0`, then
+`v1.2.0`. If the project or version is ambiguous, the lockfile format is unsupported or no tag
+matches, preparation stages the default branch. The index records `version not pinned` with
+the package name and a fixed reason code.
+
+When a tagged dependency also consumes the reviewed repository, the consumer section points
+to a separate default-branch copy under `linked/<name>/consumer-tree/` with its own rules.
 
 Each Git command has a timeout set in `src/review/rules/linked-code.mts`. If the
 lookup or fetch fails, preparation uses the local remote-tracking ref and records the fallback
 in `rules/INDEX.md` and [friction](#friction). If the ref is unavailable, the index says so.
 
-The index names the ref and commit and points to `linked/<name>/tree/` relative to the index.
+The index names each ref and commit. The main snapshot is at `linked/<name>/tree/` relative to the index.
 The rules come from that same commit. The copy is a Git archive extracted with `tar`.
 Git archive attributes apply, submodules are not expanded, and symbolic links are removed.
 The archive skips common build outputs, vendored dependencies, fixtures and snapshots at the

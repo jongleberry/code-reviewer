@@ -1,140 +1,80 @@
 import { posix } from 'node:path'
 import { parseYamlConfig } from './yaml-config.mts'
 
-export type Change = {
-  path: string
-  range?: string
-  installed?: string
-  importerVersion?: string
-  versions: Set<string>
-}
-type Resolution = { version?: string; note?: string }
-type Lock = (name: string, workspace: string, change: Change) => string | undefined
-type Package = { version?: string; dependencies?: Record<string, Package> }
+export type Change = { projects: Set<string>; locks: Set<string>; manifest: boolean }
+type Entry = { version?: string }
+type Importer = Record<string, Record<string, Entry | string>>
+type Lock = { importers?: Record<string, Importer>; packages?: Record<string, Importer & Entry> }
+const sections = ['dependencies', 'devDependencies', 'optionalDependencies']
 
-function exact(value: unknown): string | undefined {
-  return typeof value === 'string'
-    ? /^(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?:\(|$)/u.exec(value)?.[1]
-    : undefined
-}
-
-function npm(text: string): Lock {
-  const { packages, dependencies } = JSON.parse(text) as {
-    packages?: Record<string, Package>
-    dependencies: Record<string, Package>
-  }
-  if (!packages)
-    return (name, _, change) => {
-      if (change.range) return exact(dependencies[name]?.version)
-      const pending = [dependencies]
-      for (const group of pending) {
-        const version = exact(group[name]?.version)
-        if (version && change.versions.has(version)) return version
-        for (const item of Object.values(group)) {
-          if (item.dependencies) pending.push(item.dependencies)
-        }
-      }
+function direct(lock: Lock, file: string, project: string, name: string, manifest: boolean) {
+  const workspace = posix.relative(posix.dirname(file), project)
+  if (file.endsWith('package-lock.json')) {
+    const packages = lock.packages
+    // For a lock-only bump the install path alone does not prove this is a project.
+    if (!manifest && !sections.some((key) => packages?.[workspace]?.[key]?.[name] !== undefined))
       return undefined
-    }
-  return (name, workspace, change) => {
-    const key = 'node_modules/' + name
-    const path = change.range ? posix.join(workspace, key) : change.installed
-    return exact(((path && packages[path]) || packages[key])?.version)
+    return packages?.[posix.join(workspace, 'node_modules', name)]?.version
   }
+  const importer = lock.importers?.[workspace || '.']
+  const versions = new Set<string | undefined>()
+  for (const section of sections) {
+    const entry = importer?.[section]?.[name]
+    if (entry !== undefined) versions.add(typeof entry === 'string' ? entry : entry.version)
+  }
+  return versions.size === 1 ? [...versions][0] : undefined
 }
 
-type Importer = Record<string, Record<string, Package | string>>
-function pnpm(text: string): Lock {
-  const lock = parseYamlConfig(text) as {
-    importers?: Record<string, Importer>
-    packages?: Record<string, unknown>
-    snapshots?: Record<string, unknown>
-  }
-  const locators = new Set(
-    [...Object.keys(lock.packages ?? {}), ...Object.keys(lock.snapshots ?? {})].map(
-      (key) => key.replace(/^\//u, '').split('(')[0],
-    ),
-  )
-  function direct(importer: Importer, name: string): string | undefined {
-    for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
-      const entry = importer[section]?.[name]
-      if (entry !== undefined) return exact(typeof entry === 'string' ? entry : entry.version)
-    }
-    return undefined
-  }
-  const importers = lock.importers ?? { '.': lock as Importer }
-  return (name, workspace, change) => {
-    if (change.range) return direct(importers[workspace] ?? {}, name)
-    // A lockfile-only hunk may omit the workspace key. Match its version against
-    // direct resolutions before considering any added package or snapshot keys.
-    let matched: string | undefined
-    for (const importer of Object.values(importers)) {
-      const version = direct(importer, name)
-      if (version === undefined) continue
-      if (version === change.importerVersion) return version
-      if (change.versions.has(version)) matched = version
-    }
-    return matched ?? [...change.versions].find((v) => locators.has(name + '@' + v))
-  }
+function parseLock(file: string, text: string): Lock {
+  if (file === 'pnpm-lock.yaml') return parseYamlConfig(text) as Lock
+  if (file === 'package-lock.json') return JSON.parse(text) as Lock
+  return {} // Yarn counts toward ambiguity but provides no supported importer entry.
 }
 
-function yarn(text: string): Lock {
-  const entries = new Map<string, string>()
-  let descriptors: string[] = []
-  for (const line of text.split('\n')) {
-    if (/^\S.*:$/u.test(line)) descriptors = line.slice(0, -1).replaceAll('"', '').split(', ')
-    const version = /^\s+version:?\s+"?([^"\s]+)/u.exec(line)?.[1]
-    if (version)
-      for (const descriptor of descriptors) entries.set(descriptor.replace('@npm:', '@'), version)
-  }
-  return (name, _, change) => {
-    if (change.range) return exact(entries.get(name + '@' + change.range))
-    for (const [descriptor, version] of entries)
-      if (descriptor.startsWith(name + '@') && change.versions.has(version)) return exact(version)
-    return undefined
-  }
-}
-
-const formats = new Map<string, (text: string) => Lock>([
-  ['pnpm-lock.yaml', pnpm],
-  ['package-lock.json', npm],
-  ['yarn.lock', yarn],
-])
-
-/** Cache each head file and its parsed index for one preparation, including absent files. */
+/** A pin requires a single project, a single lockfile and an exact direct entry. */
 export function headVersion(readHead: (path: string) => Promise<string | undefined>) {
   const cache = new Map<string, Lock | undefined>()
-  return async (name: string, change: Change): Promise<Resolution> => {
-    const dir = posix.dirname(change.path)
-    let root = dir
-    for (;;) {
-      for (const [file, parse] of formats) {
-        const path = posix.join(root, file)
-        if (!change.range && change.path !== path) continue
-        try {
+  return async (name: string, change: Change): Promise<{ version: string } | { note: string }> => {
+    const skip = (
+      code:
+        | 'ambiguous-importer'
+        | 'invalid-importer'
+        | 'ambiguous-lockfile'
+        | 'missing-lockfile'
+        | 'no-direct-version'
+        | 'unreadable-lockfile',
+    ) => ({ note: name + ': version not pinned (' + code + ')' })
+    const [project] = change.projects
+    if (project === undefined || change.projects.size !== 1) return skip('ambiguous-importer')
+    if (project.split('/').some((part) => part === '..' || part === 'node_modules'))
+      return skip('invalid-importer')
+    const files = new Set(change.locks)
+    try {
+      // Locate lockfiles only. Never search parent node_modules directories.
+      const dir = change.manifest ? project : posix.dirname([...change.locks][0] as string)
+      const parts = dir === '.' ? [] : dir.split('/')
+      for (let i = 0; i <= parts.length; i++) {
+        for (const file of ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock']) {
+          const path = posix.join(...parts.slice(0, i), file)
           if (!cache.has(path)) {
             const text = await readHead(path)
-            cache.set(path, text === undefined ? undefined : parse(text))
+            cache.set(path, text === undefined ? undefined : parseLock(file, text))
           }
-          const lock = cache.get(path)
-          if (!lock) continue
-          const version = lock(name, posix.relative(root, dir) || '.', change)
-          return version ? { version } : { note: name + ': unresolved in head ' + path }
-        } catch {
-          return { note: name + ': could not read head ' + path }
+          if (cache.get(path) !== undefined) files.add(path)
         }
       }
-      if (root === '.') break
-      root = posix.dirname(root)
+      const [file] = files
+      if (!file) return skip('missing-lockfile')
+      if (files.size !== 1) return skip('ambiguous-lockfile')
+      const lock = cache.get(file)
+      if (!lock) return skip('missing-lockfile')
+      const value = direct(lock, file, project, name, change.manifest)
+      const version =
+        typeof value === 'string' &&
+        /^(\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?)(?:\([^\s]+\))*$/u.exec(value)?.[1]
+      return version ? { version } : skip('no-direct-version')
+    } catch {
+      return skip('unreadable-lockfile')
     }
-    if (!change.range) return { note: name + ': missing head lockfile' }
-    const version = /^(?:~>?|\^|>=|=)?\s*(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?:\+[\w.-]+)?$/u.exec(
-      change.range.trim(),
-    )?.[1]
-    if (!version)
-      return { note: name + ': no head lockfile, cannot pin manifest range ' + change.range }
-    return version === change.range
-      ? { version }
-      : { version, note: name + ': no head lockfile, using manifest range ' + change.range }
   }
 }

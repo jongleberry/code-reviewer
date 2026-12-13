@@ -126,9 +126,11 @@ export async function stageClone(
   name: string,
   clone: Clone,
   warnings: string[],
-  tags: string[] = [],
+  pin?: { name: string; tags: string[] },
+  tree: 'tree' | 'consumer-tree' = 'tree',
 ): Promise<Snapshot> {
   const { dir } = clone
+  const tags = pin?.tags ?? []
   let ref = clone.ref
   let stale = false
   let tag: string | undefined
@@ -155,7 +157,8 @@ export async function stageClone(
     object = undefined
     tag = undefined
   }
-  const code = 'linked/' + name + '/tree'
+  if (pin && !tag) warnings.push(pin.name + ': version not pinned (no-tag)')
+  const code = 'linked/' + name + '/' + tree
   const dest = resolve(out, 'rules', code)
   let sha: string
   try {

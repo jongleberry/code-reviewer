@@ -116,15 +116,17 @@ async function stageLinks(
     readHead: input.readHead,
   })
   const selected = new Map<string, Item>()
-  const find = async (name: string) => {
+  const find = async (name: string, consumer = false) => {
     const cached = selected.get(name)
-    if (cached) return cached
+    const { pin, notes } = hits.find((hit) => hit.name === name) ?? {}
+    if (cached && !pin) return cached
     const item = input.related.find((candidate) => candidate.name === name) as Item
-    const { tags, notes } = hits.find((hit) => hit.name === name) ?? {}
-    if (notes) warnings.push(...notes)
-    const source = item.clone
-      ? { ...item, ...(await stageClone(out, name, item.clone, warnings, tags)) }
-      : item
+    if (!consumer && notes) warnings.push(...notes)
+    if (!item.clone) return item
+    const tree = cached ? 'consumer-tree' : 'tree'
+    const release = consumer ? undefined : pin
+    const snapshot = await stageClone(out, name, item.clone, warnings, release, tree)
+    const source = { ...item, ...snapshot }
     selected.set(name, source)
     return source
   }
@@ -139,7 +141,7 @@ async function stageLinks(
   const consumers: Dep[] = []
   for (const link of links.consumers) {
     consumers.push(
-      await stageLinked(files, await find(link.name), 'consumers', link.heading, missing),
+      await stageLinked(files, await find(link.name, true), 'consumers', link.heading, missing),
     )
   }
   return { deps, consumers }

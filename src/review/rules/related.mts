@@ -1,3 +1,4 @@
+import { posix } from 'node:path'
 import { headVersion, type Change } from './head-version.mts'
 import type { RuleReader } from './reader.mts'
 
@@ -6,7 +7,7 @@ export type Related = {
   name: string
   packages: string[]
   where: string
-  tags?: string[]
+  pin?: { name: string; tags: string[] }
   notes?: string[]
 }
 
@@ -25,7 +26,7 @@ async function packageNames(reader: RuleReader): Promise<string[]> {
   for (const path of files.filter((file) => PACKAGE_JSON.test(file))) {
     try {
       const { name } = JSON.parse((await reader.read(path)) ?? '') as { name?: unknown }
-      if (typeof name === 'string' && name.length > 0) names.push(name)
+      if (typeof name === 'string' && /^(?:@[\w.-]+\/)?[\w.-]+$/u.test(name)) names.push(name)
     } catch {
       // A missing or malformed package.json names nothing.
     }
@@ -49,58 +50,62 @@ function contentLines(diff: string): Line[] {
   return lines
 }
 
-// The patch identifies changed requests and install paths. Only the head resolves them.
-function dependencyChanges(diff: string): Map<string, Map<string, Change>> {
-  const changes = new Map<string, Map<string, Change>>()
+// The patch identifies packages and projects only. Never render its values as policy.
+function dependencyChanges(diff: string): Map<string, Change> {
+  const changes = new Map<string, Change>()
   let path = ''
-  let install: string | undefined
   let key: string | undefined
+  let project: string | undefined
+  let importers = false
   for (const line of diff.split('\n')) {
     const header = FILE_HEADER.exec(line)
     if (header) path = (header[1] ?? header[2]) as string
     if (!/^[+ ]/u.test(line)) {
-      if (!line.startsWith('-')) key = undefined
-      continue
-    }
-    if (!/(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u.test(path)) continue
-    const text = line.slice(1).trim()
-    if (PACKAGE_JSON.test(path)) {
-      const manifest = /^"([^"]+)":\s*"([~^<>=\s]*\d+\.\d+\.\d+[^"]*)"/u.exec(text)
-      if (line.startsWith('+') && manifest && manifest[1] !== 'version') {
-        const name = manifest[1] as string
-        const range = manifest[2] as string
-        const byPath = changes.get(name) ?? new Map<string, Change>()
-        byPath.set(path, { path, range, versions: new Set() })
-        changes.set(name, byPath)
+      if (!line.startsWith('-')) {
+        key = project = undefined
+        importers = false
       }
       continue
     }
-    const entry =
-      /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)["']?:\s*["']?([~^]?\d+\.\d+\.\d+(?:-[\w.-]+)?)(?=["',\s(]|$)/u.exec(
-        text,
-      )
-    const locator =
-      /^["']?\/?(@?[\w.-]+(?:\/[\w.-]+)?)@(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?=["':(]|$)/u.exec(text)
-    const value = /^["']?version["']?:?\s+["']?(\d+\.\d+\.\d+(?:-[\w.-]+)?)/u.exec(text)
-    const pair = locator ?? entry
-    const name = value ? key : pair?.[1]
-    const version = value?.[1] ?? pair?.[2]
-    if (line.startsWith('+') && name && version) {
-      const byPath = changes.get(name) ?? new Map<string, Change>()
-      const change: Change = byPath.get(path) ?? { path, versions: new Set() }
-      change.versions.add(version)
-      if (value && path.endsWith('pnpm-lock.yaml')) change.importerVersion = version
-      if (value && install && (!change.installed || install === 'node_modules/' + name))
-        change.installed = install
-      byPath.set(path, change)
-      changes.set(name, byPath)
+    if (!/(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u.test(path)) continue
+    const raw = line.slice(1)
+    const text = raw.trim()
+    const manifest = PACKAGE_JSON.test(path)
+    if (path.endsWith('pnpm-lock.yaml')) {
+      if (/^\S/u.test(raw)) importers = text === 'importers:'
+      if (!importers) project = undefined
+      else if (/^  \S/u.test(raw))
+        project = posix.join(posix.dirname(path), text.slice(0, -1).replace(/["']/gu, ''))
     }
+    const value = /^["']?version["']?:?\s+["']?\d/u.test(text)
     if (!value && !text.startsWith('specifier:')) {
-      install = /^"([^"]*node_modules\/[^"]+)":/u.exec(text)?.[1]
       key = /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)(?:@.*)?["']?:\s*\{?$/u.exec(
         text,
       )?.[1]
+      if (path.endsWith('package-lock.json')) {
+        const install = /^"((?:.*\/)?)node_modules\/[^"]+":/u.exec(text)
+        project = install
+          ? posix.join(posix.dirname(path), (install[1] as string).slice(0, -1))
+          : undefined
+      }
     }
+    if (!line.startsWith('+')) continue
+    const entry = /^["']?\/?(@?[\w.-]+(?:\/[\w.-]+)?)(?:["']?:\s*["']?[~^<>=\s]*|@)\d/u.exec(text)
+    const name = value ? key : entry?.[1]
+    if (!name) continue
+    const change = changes.get(name) ?? {
+      projects: new Set<string>(),
+      locks: new Set<string>(),
+      manifest: false,
+    }
+    if (manifest) {
+      change.manifest = true
+      change.projects.add(posix.dirname(path))
+    } else {
+      change.locks.add(path)
+      if (project !== undefined) change.projects.add(project)
+    }
+    changes.set(name, change)
   }
   return changes
 }
@@ -132,24 +137,14 @@ export async function findRelated(
     if (candidate.name === exclude) continue
     const packages: string[] = []
     const notes: string[] = []
-    const named = new Set<string>()
-    const releases = new Set<string>()
+    const changed: string[] = []
+    let pin: Related['pin']
     let where: string | undefined
     for (const name of await packageNames(candidate.reader)) {
-      const byPath = versions.get(name)
-      if (byPath) {
+      if (versions.has(name)) {
         packages.push(name)
-        const changes = [...byPath.values()]
-        const manifests = changes.filter((item) => item.range)
-        for (const bump of manifests.length ? manifests : changes) {
-          where = bump.path
-          const { version, note } = await resolve(name, bump)
-          if (note) notes.push(note)
-          if (version) {
-            named.add(name + '@' + version)
-            releases.add('v' + version)
-          }
-        }
+        changed.push(name)
+        where = 'dependency change'
         continue
       }
       const spec = new RegExp(`['"]${escape(name)}(?:/[^'"]*)?['"]`, 'u')
@@ -163,12 +158,20 @@ export async function findRelated(
     if (action !== undefined) where ??= action.path
     if (where === undefined) continue
     if (!configured.has(candidate.name)) room--
+    for (const name of changed) {
+      if (changed.length > 1) notes.push(name + ': version not pinned (multiple-packages)')
+      else {
+        const result = await resolve(name, versions.get(name) as Change)
+        if ('note' in result) notes.push(result.note)
+        else pin = { name, tags: [name + '@' + result.version, 'v' + result.version] }
+      }
+    }
     related.push({
       name: candidate.name,
       packages,
       where,
       ...(notes.length && { notes }),
-      ...(named.size && { tags: [...named, ...releases] }),
+      ...(pin && { pin }),
     })
   }
   return related

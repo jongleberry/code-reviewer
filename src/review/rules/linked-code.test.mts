@@ -92,7 +92,7 @@ async function fixture(manifest?: string) {
       related,
       repoId: 'acme/app',
       configs,
-      readHead: async () => lock,
+      readHead: async (path) => (path === 'pnpm-lock.yaml' ? lock : undefined),
       diff,
       changedPaths: ['a'],
       missing: [],
@@ -116,7 +116,7 @@ it.each([
   ['package.json', '-  "@orchard/pear": "1.1.0"\n+  "@orchard/pear": "1.2.0"', 'v1.2.0', '.'],
   [
     'pnpm-lock.yaml',
-    "-  '@orchard/pear@1.1.0':\n+  '@orchard/pear@1.2.0':",
+    " importers:\n   .:\n     dependencies:\n       '@orchard/pear':\n+        version: 1.2.0",
     '@orchard/pear@1.2.0',
     'libs/pear',
   ],
@@ -133,15 +133,16 @@ it.each([
     related,
     changedPaths: [file],
     readHead: async (path) => {
-      if (path !== file) return undefined
-      return file === 'pnpm-lock.yaml'
-        ? "packages:\n  '@orchard/pear@1.2.0': {}"
-        : '{"packages":{"node_modules/@orchard/pear":{"version":"1.2.0"}}}'
+      if (path !== (file === 'package.json' ? 'pnpm-lock.yaml' : file)) return undefined
+      return path === 'pnpm-lock.yaml'
+        ? 'importers: {".": {dependencies: {"@orchard/pear": {version: 1.2.0}}}}'
+        : '{"packages":{"":{"dependencies":{"@orchard/pear":"1.2.0"}},"node_modules/@orchard/pear":{"version":"1.2.0"}}}'
     },
     diff: `diff --git a/${file} b/${file}\n${patch}`,
     missing: [],
   })
   expect(result.related).toEqual([name])
+  if (!tag) expect(result.warnings).toEqual(['@orchard/pear: version not pinned (no-tag)'])
   expect(read('INDEX.md')).toContain(
     tag ? `tag ${tag} at ${old}` : `default branch origin/trunk at ${latest}`,
   )
@@ -151,21 +152,24 @@ it.each([
   expect(read(join('deps', name, 'AGENTS.md'))).toBe(tag ? 'old' : 'new')
 })
 
-it('pins a configured dependency once using the resolved Yarn version', async () => {
-  const { stage, name, origin, old, read, tree } = await fixture('modules/pear')
+it('keeps a tagged dependency separate from its default-branch consumer', async () => {
+  const { stage, name, origin, old, latest, read, tree } = await fixture('modules/pear')
   await runGit(['-C', origin, 'tag', 'v1.2.0', old])
   const result = await stage(
-    [
-      'diff --git a/yarn.lock b/yarn.lock',
-      ' "@orchard/pear@^1.0.0", "@orchard/pear@^1.1.0":',
-      '-  version "1.1.0"',
-      '+  version "1.2.0"',
-    ].join('\n'),
-    '"@orchard/pear@^1.0.0", "@orchard/pear@^1.1.0":\n  version "1.2.0"',
+    'diff --git a/package.json b/package.json\n+  "@orchard/pear": "^1.1.0"',
+    'importers: {".": {dependencies: {"@orchard/pear": {version: 1.2.0}}}}',
   )
   expect(result.related).toEqual([name])
+  expect(result.consumers).toEqual([name])
   expect(read(join(tree, 'caller.ts'))).toBe('old')
-  expect(read('INDEX.md')).toContain('tag v1.2.0 at ' + old)
+  expect(read(join('deps', name, 'AGENTS.md'))).toBe('old')
+  expect(read(join('consumers', name, 'AGENTS.md'))).toBe('new')
+  expect(read(join('linked', name, 'consumer-tree', 'caller.ts'))).toBe('new')
+  const [deps, consumers] = read('INDEX.md').split('## Consumers')
+  expect(deps).toContain('tag v1.2.0 at ' + old)
+  expect(deps).toContain(tree + '/')
+  expect(consumers).toContain('default branch origin/trunk at ' + latest)
+  expect(consumers).toContain('linked/' + name + '/consumer-tree/')
 })
 
 it('pins a selected dependency and consumer to the fetched default ref without touching the working tree', async () => {
@@ -293,15 +297,20 @@ it.each([
   expect(warnings[0]).toContain(message)
 })
 
-it('labels a range fallback when the reviewed head has no lockfile', async () => {
-  const { related, out, read, origin, old } = await fixture('.')
-  await runGit(['-C', origin, 'tag', 'v1.3.0', old])
-  await stageRuleSources(out, {
-    changedPaths: ['package.json'],
-    related,
-    missing: [],
-    diff: 'diff --git a/package.json b/package.json\n+  "@orchard/pear": "^1.3.0"',
-  })
-  expect(read('INDEX.md')).toContain('tag v1.3.0 at ' + old)
-  expect(read('INDEX.md')).toContain('no head lockfile, using manifest range ^1.3.0')
+it('keeps untrusted manifest and lockfile values out of warnings and the rules index', async () => {
+  const { stage, read, tree } = await fixture('.')
+  const diff =
+    'diff --git a/package.json b/package.json\n+  "@orchard/pear": "^1.3.0 untrusted-manifest"'
+  for (const lock of [
+    undefined,
+    'importers: {".": {dependencies: {"@orchard/pear": {version: "1.3.0 untrusted-lock"}}}}',
+  ]) {
+    const result = await stage(diff, lock)
+    expect(result.warnings).toEqual([
+      expect.stringMatching(/^@orchard\/pear: version not pinned \([a-z-]+\)$/u),
+    ])
+    expect(read('INDEX.md')).not.toContain('untrusted')
+    expect(read('INDEX.md')).toContain('version not pinned')
+    expect(read(join(tree, 'caller.ts'))).toBe('new')
+  }
 })
