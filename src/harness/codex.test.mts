@@ -395,6 +395,12 @@ describe('codex classifyFailure', () => {
       expect(result.ran.truncatedReviewInput).toBe(true)
     })
 
+    it.each(['/bin/bash', 'bash', '/bin/zsh'])('counts reads in non-login %s shells', (shell) => {
+      const log = command(`${shell} -c 'cat codex-ok.jsonl'`, 0, fixture('codex-ok.jsonl'))
+      const cwd = join(import.meta.dirname, 'fixtures')
+      expect(codexTools(log, { cwd, addDirs: [] }).reads).toStrictEqual(['codex-ok.jsonl'])
+    })
+
     it('lists distinct reads and searches only for a transcript step', async () => {
       const on = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', stdout))
       expect(on.reads).toStrictEqual([])
