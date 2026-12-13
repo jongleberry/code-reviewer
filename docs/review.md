@@ -132,10 +132,14 @@ each retried once unless every candidate either hit a usage limit or stalled twi
   "Static checks this repository runs". The pillars may recommend a lint rule for a mechanical pattern.
 - `preview.md`: the reviews `post --dry-run` would send.
 - `report.md` and `report.json`: the pull request, mode and effort, what it does, the verdict, the
-  verified findings, and, per pillar, the model, skills loaded, cost, turns, and every raw finding
-  with whether the verifier kept or dropped it and why, the total cost, and a "Tokens by model"
-  table for selection, pillars (failed attempts included), and verifier, and a "Models" table with the harness and model each step ran on and how long it waited on rate limits. `report.md` is rendered from
-  `report.json`; `code-reviewer report --out DIR` renders it again, for a running document.
+  verified findings, and the total cost. For each pillar, the report shows the model, cost,
+  turns, every raw finding, and whether the verifier kept or dropped it and why.
+  For Codex pillars, "Skills inlined" lists the skills whose full text appeared in the prompt.
+  The Codex rules pillar also lists any selected skills left out of the prompt under "Skills omitted".
+  "Skills loaded" lists skill loads recorded in a pillar's transcript.
+  The "Tokens by model" table covers selection, pillars (including failed attempts), and the verifier.
+  The "Models" table shows the harness and model each step ran on and how long it waited on rate limits.
+  `code-reviewer report --out DIR` regenerates `report.md` from `report.json`.
 - `skills.json`, `pillars/<pillar>.json`, `verifier.json`: the intermediate results.
 - `learnings.json`: the [learnings](configuration.md#learnings) read, when a service is configured:
   how many were offered, the ids kept and why, its cost, and any failure.
