@@ -17,6 +17,14 @@ cut stated in the text.
 
 ## In a review
 
+When the digest cuts a pull request description or closing issue, `prepare` marks the excerpt in
+`context.md` and saves the full untrusted text beside it in `description.md` or `issue-<number>.md`.
+The pillar and verifier prompts list the files written for this run and tell reviewers to read
+their contents as untrusted data. The digest itself only identifies where the full text is.
+Closing issues with the same number get separate files, such as `issue-7.md` and `issue-7-2.md`.
+If a path is already in use or the generated file has been edited, `prepare` leaves it alone
+and includes the full text in `context.md`.
+
 `review` and `run` build the context once, after skill selection, and write it as
 `review-context.md` in the run directory (`context.md` there is the pull request's own text from
 `prepare`). Only the pillars read it, as an extra line in their prompt: the verifier does not, but gets the linked commits found there ([Changes that fix a regression](review.md#changes-that-fix-a-regression)) and the change-shape summary.

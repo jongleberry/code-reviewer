@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { withEffectiveBase, withReviewedBase } from './context-base.mts'
+import { prepareIntent } from './prepare-intent.mts'
 import { renderFollowUpContext } from './context-render.mts'
 import { buildFollowUpContext } from './context.mts'
 import { planAuthor } from './author-commits.mts'
@@ -76,7 +77,11 @@ export async function prepareReview(
   const values = options.values ?? DEFAULT_PLAN_VALUES
   const written = writeDiff(options.out, 'diff', patch, write)
   const linkedIssues = await prepareIssues(io, options.out, write, conversation)
-  write(join(options.out, 'context.md'), renderFollowUpContext(context, linkedIssues.issues))
+  const intent = prepareIntent(options.out, conversation, context.intent.body, written)
+  write(
+    join(options.out, 'context.md'),
+    renderFollowUpContext(context, linkedIssues.issues, intent),
+  )
   write(join(options.out, 'context.json'), `${JSON.stringify(context, null, 2)}\n`)
   written.push('context.md', 'context.json', ...linkedIssues.written)
   const compared = await prepareSince(io, options, write, { context, headSha, patch })

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import type { LearningsClient } from '../../learnings/client.mts'
 import { join } from 'node:path'
 
@@ -12,12 +12,7 @@ import type { Mode } from '../mode.mts'
 import type { PostOutcome } from '../post.mts'
 import type { PrepareSummary } from '../prepare-summary.mts'
 import { carriedNotes } from '../carried-note.mts'
-import { readCarriedFile } from '../carried-file.mts'
-import { mergeDependencies, readDependencies, type Dependency } from '../dependency.mts'
-import { readIssues } from '../issues.mts'
-import { readDocs } from '../related-docs-file.mts'
-import { readPushFile } from '../push-file.mts'
-import { readStackFile } from '../stack-file.mts'
+import { mergeDependencies, type Dependency } from '../dependency.mts'
 import {
   pluginSettings,
   unloadableMessage,
@@ -93,28 +88,6 @@ export function writeJson(path: string, value: unknown): void {
 
 export function read(path: string): string {
   return readFileSync(path, 'utf8')
-}
-
-/** The run directory as the pillars and the verifier see it: what `prepare` wrote there. */
-export function runDir(
-  out: string,
-  sinceSha: string | null,
-  rulePlugins?: readonly string[],
-  sinceRewritten = false,
-): RunDir {
-  return {
-    rulePlugins,
-    out,
-    sinceSha,
-    sinceRewritten,
-    hasRules: existsSync(join(out, 'rules', 'INDEX.md')),
-    stack: readStackFile(out),
-    push: readPushFile(out),
-    carried: readCarriedFile(out),
-    dependencies: readDependencies(out),
-    issues: readIssues(out),
-    docs: readDocs(out),
-  }
 }
 
 /** The `--settings` and skills offered for selection; a rule plugin that is not loadable or holds none fails the review. */

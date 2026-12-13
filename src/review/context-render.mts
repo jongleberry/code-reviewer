@@ -1,4 +1,5 @@
 import type { FollowUpContext } from './context.mts'
+import type { PreparedIntent } from './prepare-intent.mts'
 import type { IssueText } from './issues.mts'
 
 function short(sha: string): string {
@@ -16,6 +17,7 @@ function quote(text: string): string[] {
 export function renderFollowUpContext(
   context: FollowUpContext,
   referenced: readonly IssueText[] = [],
+  intent: PreparedIntent = context.intent,
 ): string {
   const lines = [
     '# Review context',
@@ -50,10 +52,19 @@ export function renderFollowUpContext(
   if (context.olderSkipped) {
     lines.push('- Older resolved or hidden threads and older reviews were not read.')
   }
-  lines.push('', '## Intent (untrusted)', '', `Title: ${context.title}`, '', 'Description:')
-  lines.push(...quote(context.intent.body))
-  for (const issue of context.intent.issues) {
-    lines.push('', `Closing issue #${issue.number}: ${issue.title}`, ...quote(issue.body))
+  lines.push('', '## Intent (untrusted)', '', `Title: ${context.title}`, '')
+  lines.push(
+    intent.file === undefined
+      ? 'Description:'
+      : `Description truncated. Full text in \`${intent.file}\`.`,
+  )
+  lines.push(...quote(intent.body))
+  for (const issue of intent.issues) {
+    lines.push('', `Closing issue #${issue.number}: ${issue.title}`)
+    if (issue.file !== undefined) {
+      lines.push(`Issue truncated. Full text in \`${issue.file}\`.`)
+    }
+    lines.push(...quote(issue.body))
   }
   for (const issue of referenced) {
     lines.push(

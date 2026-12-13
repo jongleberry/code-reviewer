@@ -6,10 +6,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { docsLines } from './docs-prompt.mts'
 import { buildPillarRunPrompt } from './pillar-prompt.mts'
-import { runDir } from './review-support.mts'
+import { runDir } from './run-dir.mts'
 import { buildVerifierRunPrompt } from './verify.mts'
 import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
+const prepared = { plan: { sinceSha: null }, written: [] }
 const SECTION = '## Documentation that mentions what changed\n\n- `docs/a.md:3`: text\n'
 
 let out = ''
@@ -39,24 +40,24 @@ describe('docsLines', () => {
 
 describe('the documentation section in the prompts', () => {
   it('is read from docs.md of the run directory', () => {
-    expect(runDir(out, null).docs).toBeUndefined()
+    expect(runDir(out, prepared).docs).toBeUndefined()
     writeFileSync(join(out, 'docs.md'), SECTION)
-    expect(runDir(out, null).docs).toBe(SECTION)
+    expect(runDir(out, prepared).docs).toBe(SECTION)
   })
 
   it('leaves the verifier prompt byte-identical when docs.md is absent', () => {
-    const without = buildVerifierRunPrompt(verifierInput(runDir(out, null)))
+    const without = buildVerifierRunPrompt(verifierInput(runDir(out, prepared)))
     expect(without).not.toContain('Documentation that mentions')
-    expect(buildVerifierRunPrompt(verifierInput({ ...runDir(out, null), docs: '  ' }))).toBe(
+    expect(buildVerifierRunPrompt(verifierInput({ ...runDir(out, prepared), docs: '  ' }))).toBe(
       without,
     )
   })
 
   it('gives the section to the verifier before the findings, and not to a pillar', () => {
-    const base = runDir(out, null)
+    const base = runDir(out, prepared)
     const without = buildVerifierRunPrompt(verifierInput(base))
     writeFileSync(join(out, 'docs.md'), SECTION)
-    const run = runDir(out, null)
+    const run = runDir(out, prepared)
     const verifier = buildVerifierRunPrompt(verifierInput(run))
     expect(verifier.indexOf(SECTION.trim())).toBeGreaterThan(0)
     expect(verifier.indexOf(SECTION.trim())).toBeLessThan(verifier.indexOf('## Pillar findings'))
