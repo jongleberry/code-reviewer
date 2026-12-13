@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 
 import { StallError, ExecError } from '../benchmark/exec.mts'
@@ -131,6 +132,51 @@ describe('buildEvidenceRunPrompt', () => {
 })
 
 describe('runEvidenceModel', () => {
+  it.each([
+    { blocked: true, fallback: true, expected: 'claude' },
+    { blocked: false, fallback: true, expected: 'codex' },
+    { blocked: true, fallback: false, expected: 'codex' },
+  ])(
+    'keeps offline evidence unless blocked with a fallback ($blocked, $fallback)',
+    async ({ blocked, fallback, expected }) => {
+      const codex = { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true as const }
+      const plan = resolveModelPlan({
+        steps: { evidence: fallback ? [codex, { harness: 'claude', model: 'sonnet' }] : [codex] },
+      })
+      const exec = vi.fn(async (command: string, args: string[]) => {
+        if (command === 'claude') return result(ANSWER)
+        const sources = blocked
+          ? [{ name: 'aws', status: 'blocked', reason: 'Network disabled', queries: [] }]
+          : [{ name: 'aws', status: 'not-applicable', reason: 'No matching service', queries: [] }]
+        writeFileSync(
+          args[args.indexOf('-o') + 1] ?? '',
+          JSON.stringify({ sources, claims: [], findings: [] }),
+        )
+        return '{"type":"turn.completed","usage":{"input_tokens":42}}'
+      })
+      const run = await runEvidenceModel(
+        { ...INPUT, sources: [AWS] },
+        { ...OPTIONS, models: { plan }, exec },
+      )
+      expect(exec.mock.calls.map(([command]) => command)).toEqual(
+        expected === 'claude' ? ['codex', 'claude'] : ['codex'],
+      )
+      expect(run).toMatchObject({
+        ran: { harness: expected },
+        usage: { byModel: { 'gpt-x': { inputTokens: 42 } } },
+      })
+      if (expected === 'claude') {
+        expect(run).toMatchObject({
+          output: { sources: [{ name: 'aws', status: 'checked' }] },
+          ran: { skipped: [{ harness: 'codex', shellPrefixesUnenforced: true }] },
+        })
+      } else
+        expect(run).toMatchObject({
+          output: { sources: [{ status: blocked ? 'blocked' : 'not-applicable' }] },
+        })
+    },
+  )
+
   it('runs sonnet in the tree with only the configured commands and the sources env', async () => {
     const exec = vi.fn(async () => result(ANSWER))
     const run = await runEvidenceModel(INPUT, {

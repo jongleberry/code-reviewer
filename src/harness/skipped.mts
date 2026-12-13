@@ -2,11 +2,12 @@ import type { HarnessFailureKind } from './failure-kind.mts'
 import { HarnessRefusal } from './refusal.mts'
 import type { Candidate, FailureClass } from './types.mts'
 
-/** A configured candidate the step moved past, and the short reason it never answered. */
+/** A configured candidate the step moved past, and the reason its answer was unavailable or unused. */
 export type SkippedCandidate = {
   harness: string
   model: string
   why: string
+  shellPrefixesUnenforced?: true
   /** Set when the candidate was skipped for a usage limit; callers match on it, not on `why`. */
   usageLimit?: true
 }

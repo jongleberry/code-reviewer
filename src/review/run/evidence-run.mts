@@ -1,3 +1,4 @@
+import { isObject } from '../../harness/json.mts'
 import {
   describeStepFailure,
   ExhaustedStepFailure,
@@ -94,7 +95,21 @@ export async function runEvidenceModel(
     now?: () => Date
   },
 ): Promise<EvidenceRun> {
+  const known = {
+    sources: input.sources.map(({ source }) => source.name),
+    findings: input.findings.map((_, index) => findingId(index)),
+  }
   const request: StepRequest = {
+    sandboxBlocked: (answer) =>
+      isObject(answer) &&
+      Array.isArray(answer.sources) &&
+      answer.sources.some(
+        (item: unknown) =>
+          isObject(item) &&
+          item.status === 'blocked' &&
+          typeof item.name === 'string' &&
+          known.sources.includes(item.name),
+      ),
     prompt: buildEvidenceRunPrompt(input, options.now?.()),
     label: 'Evidence run',
     maxTurns: REVIEW_MAX_TURNS,
@@ -106,10 +121,6 @@ export async function runEvidenceModel(
     effort: EFFORT[options.mode],
     transcript: true,
     ...(options.settings === undefined ? {} : { settings: options.settings }),
-  }
-  const known = {
-    sources: input.sources.map(({ source }) => source.name),
-    findings: input.findings.map((_, index) => findingId(index)),
   }
   const step = { keys: ['evidence'], fallback: 'medium' } as const
   const failedAttempts: FailedAttempt[] = []

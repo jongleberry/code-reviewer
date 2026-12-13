@@ -64,7 +64,9 @@ instructions and run with web search disabled. The step records `webOmitted: tru
 
 Codex runs history and command evidence in its read-only sandbox with networking disabled.
 It cannot restrict the shell to the requested prefixes, so the step records
-`shellPrefixesUnenforced: true` in `ran`. Use Claude for sources that need network access
+`shellPrefixesUnenforced: true` in `ran`. If Codex reports a configured evidence source as blocked and
+Claude is available later in the candidate list, the runner retries the evidence step and
+records the offline attempt under `skipped`. Use Claude for sources that need network access
 or prefix enforcement. [agy mounts project folders read-write](https://antigravity.google/docs/sandbox/),
 and Grok has no shell, so both refuse these steps.
 
