@@ -98,6 +98,10 @@ thread; the open questions the last review asked; and other reviewers' notes), `
 5. **Re-review** (when `plan.sinceSha` or `plan.push` is set): for each previous finding, decide fixed, still present, or no
    longer applicable, using the unresolved findings and thread ids in `context.md`. Keep only
    the still-present ones (once) and any new blockers.
+   Before retiring a previous blocker, recheck its class across the full PR diff, even when
+   the cited line is fixed. Earlier threads can omit `fix`. Use the title and the change at
+   the cited site to identify siblings, including sites unchanged since the last review.
+   Report any remaining blocker at its own location even if the original thread can close.
    Raise new non-blocking findings only when they are cheap to list and need no extra round from the author. After posting, resolve the threads of fixed
    findings with `code-reviewer resolve --repo <repo> --pr <n> --thread <id>...`.
 6. **Other reviewers.** `context.md` lists unresolved notes from other reviewers (Codex,

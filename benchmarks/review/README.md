@@ -11,7 +11,7 @@ for the class or all three sites. The required-text check only signals possible 
 On 2026-12-13, one Sonnet run per prompt with `--no-rules` and an Opus judge found all three
 sites in both arms. The old prompt gave three separate blockers (required text 0/1). The new
 prompt gave one blocker with the class and three affected sites in `fix` (1/1). Run
-`bench-verifier` with a scratch copy of `planted-findings` as for follow-up cases.
+`bench-verifier` with a scratch copy of `planted-findings` as for follow-up cases. This case does not exercise a later partial fix.
 
 History cases score findings. They cannot tell whether a denied shell command forced the
 reviewer to rely on a numbered patch. Check the tool calls when evaluating history searches.

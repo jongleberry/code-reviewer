@@ -15,3 +15,13 @@ it.each(['pillars/_contract.md', 'verifier.md'])(
     )
   },
 )
+
+it('rechecks siblings outside the latest push before retiring a blocker', () => {
+  const url = new URL('../../skills/review/references/verifier.md', import.meta.url)
+  const prompt = readFileSync(url, 'utf8').replace(/\s+/gu, ' ')
+  expect(prompt).toContain(
+    'Before retiring a previous blocker, recheck its class across the full PR diff',
+  )
+  expect(prompt).toContain('including sites unchanged since the last review')
+  expect(prompt).toContain('Report any remaining blocker at its own location')
+})
