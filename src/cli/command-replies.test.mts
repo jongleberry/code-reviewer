@@ -167,8 +167,19 @@ describe('replies', () => {
     expect(resolveFailed.attention.join(' ')).toContain('resolve denied')
   })
 
-  it('reports a missing report.json as a problem and still applies', async () => {
+  it('applies replies and skips cost recording without a local run directory', async () => {
     const line = await run(setup({ noReport: true }))
+    expect(line.outcome).toBe('applied')
+    expect(line.costUsd).toBe(0.02)
+    expect(line.attention).toEqual([
+      'skipped cost recording because the review has no local run directory',
+    ])
+  })
+
+  it('reports a missing report.json as a problem and still applies', async () => {
+    const fake = setup({ noReport: true })
+    mkdirSync(fake.runDir, { recursive: true })
+    const line = await run(fake)
     expect(line.outcome).toBe('applied')
     expect(line.attention.join(' ')).toContain('report.json')
   })
@@ -209,11 +220,11 @@ describe('replies, further cases', () => {
     expect(line.attention.join(' ')).toContain('the verdict was kept')
   })
 
-  it('lists a failed cost record when held, and when the head moved', async () => {
+  it('notes skipped cost recording when held, and when the head moved', async () => {
     const held = await run(setup({ noReport: true }), { ...VALUES, post: 'hold' })
-    expect(held.attention.join(' ')).toContain('report.json')
+    expect(held.attention.join(' ')).toContain('skipped cost recording')
     const moved = await run(setup({ noReport: true, newHead: 'c'.repeat(40) }))
-    expect(moved.attention.join(' ')).toContain('report.json')
+    expect(moved.attention.join(' ')).toContain('skipped cost recording')
   })
 })
 
