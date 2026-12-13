@@ -2,6 +2,12 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-12 (Codex harness, no run) Raise command output limits (#512)
+
+Codex steps ask for separate file reads and larger command and tool outputs. Earlier Codex
+rows that used shell tools are no longer comparable. Other rows remain comparable.
+Evals are paused, so there is no benchmark case. CLI probes measured the cutoff.
+
 ## 2026-12-12 (verdict and verifier prompt, no run) Only blockers request changes
 
 This supersedes the 2026-11-27 rule. Without blockers, only an open author question gives

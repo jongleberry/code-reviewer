@@ -68,7 +68,8 @@ Notes below the table identify those limitations on skipped attempts.
 The Limitations column also shows “Review input possibly truncated” when Codex
 may have seen only part of a staged file or diff (`ran.truncatedReviewInput`).
 For full-file reads with `cat` or `nl`, the reviewer also checks whether the files named
-by a glob or list in the run directory total at least 40,000 bytes. Each Codex pillar
+by a glob or list in the run directory exceed 100,000 bytes in total. Each Codex pillar in both
+`pillars/<step>.json` and `report.json`
 records the UTF-8 byte counts of the logged outputs in `commandOutputBytes`, in the same
 order as `commands`. Codex may show the model less than it logs.
 

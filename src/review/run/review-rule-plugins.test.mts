@@ -39,7 +39,7 @@ const WITH_SKILLS: PluginInfo = {
   installs: [SKILLS],
 }
 
-/** Runs a review with a fake `claude`; returns the outcome, the run directory and every call's arguments. */
+/** Runs a review with fake harnesses; returns the outcome, the run directory and the Claude arguments. */
 async function run(
   rulePlugins: readonly string[],
   plugins: PluginInfo,
@@ -50,6 +50,22 @@ async function run(
   const seen: string[][] = []
   const exec: Exec = async (command, args) => {
     if (command === 'git') return ''
+    if (command === 'codex') {
+      writeFileSync(args[args.indexOf('-o') + 1] as string, JSON.stringify({ findings: [] }))
+      return ['é\n', '']
+        .map((output, i) =>
+          JSON.stringify({
+            type: 'item.completed',
+            item: {
+              type: 'command_execution',
+              command: `cat file${i}`,
+              aggregated_output: output,
+              exit_code: 0,
+            },
+          }),
+        )
+        .join('\n')
+    }
     seen.push(args)
     if (args[args.indexOf('--tools') + 1] === '') {
       return result({ skills: ['ratchet-workflows:documentation'] })
@@ -94,6 +110,16 @@ const systemOf = (args: string[]) => args[args.indexOf('--append-system-prompt')
 const settingsOf = (args: string[]) => args[args.indexOf('--settings') + 1]
 
 describe('runReview models', () => {
+  it('records Codex command byte counts in both the pillar file and the report', async () => {
+    const plan = resolveModelPlan(undefined, {
+      'pillar.rules': [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
+    })
+    const { out } = await run(['ratchet-workflows'], WITH_SKILLS, { plan })
+    const log = { commands: ['exit 0: cat file0', 'exit 0: cat file1'], commandOutputBytes: [3, 0] }
+    expect(JSON.parse(readFileSync(join(out, 'pillars', 'rules.json'), 'utf8'))).toMatchObject(log)
+    expect(JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).pillars[0]).toMatchObject(log)
+  })
+
   it('runs every step on the models config and lists them in the report', async () => {
     const plan = resolveModelPlan({
       steps: { select: 'large', pillars: 'small', verifier: 'small' },

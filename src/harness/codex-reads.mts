@@ -1,5 +1,6 @@
 import { globSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { COMMAND_OUTPUT_TOKENS } from './codex-args.mts'
 
 const SHELL_SYNTAX = /[|&;<>$`(){}\\!~#\n\r]/u
 const GLOB = /[[\]*?]/u
@@ -45,7 +46,7 @@ function largeRunRead(command: string, cwd: string, run: string, limit: number):
         if (!directParent(path, run)) continue
         const info = lstatSync(path)
         if (info.isFile()) bytes += info.size
-        if (bytes >= limit) return true
+        if (bytes > limit) return true
       }
     } catch {
       // The run may have been cleaned up since the command finished.
@@ -172,9 +173,9 @@ export function readPaths(
 }
 
 const REVIEW_INPUT =
-  /(?:^|[\s/'"])(?:rule-skills\b|stack\/\d+\/|merges\/|incoming\/|range-diff\.txt\b|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
-// Codex can log the full output but show only about 10,000 tokens (roughly four bytes each).
-const MODEL_OUTPUT_BYTES = 40_000
+  /(?:^|[\s/'"])(?:review-context\.md\b|rule-skills\b|stack\/\d+\/|merges\/|incoming\/|range-diff\.txt\b|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
+// Codex 0.177.3 rounds the UTF-8 byte length up to groups of four.
+const MODEL_OUTPUT_BYTES = COMMAND_OUTPUT_TOKENS * 4
 const TRUNCATION =
   /(?:\d+ (?:tokens|characters|chars|lines) truncated|(?:output truncated|truncated output)\b)/iu
 
@@ -193,7 +194,7 @@ export function reviewInputCut(
     (rules !== undefined &&
       command.split(/[\s'";&|]+/u).some((word) => resolve(where.cwd, word).startsWith(rules)))
   return (
-    (input && (bytes >= MODEL_OUTPUT_BYTES || (truncated ?? TRUNCATION.test(output)))) ||
+    (input && (bytes > MODEL_OUTPUT_BYTES || (truncated ?? TRUNCATION.test(output)))) ||
     (run !== undefined && largeRunRead(command, where.cwd, run, MODEL_OUTPUT_BYTES))
   )
 }

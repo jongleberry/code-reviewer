@@ -57,6 +57,10 @@ describe('codex harness run', () => {
       'web_search="disabled"',
       '-c',
       'project_doc_max_bytes=0',
+      '-c',
+      `developer_instructions=${JSON.stringify('For each command, set max_output_tokens to 25000 on exec_command and write_stdin. When using functions.exec, start each call with // @exec: {"max_output_tokens":32768} on its own line. Read files separately.')}`,
+      '-c',
+      'tool_output_token_limit=32768',
       '--',
       'P',
     ])
@@ -272,9 +276,16 @@ describe('codex classifyFailure', () => {
       fixture('codex-ok.jsonl'),
     ].join('\n')
 
+    it('accepts a full 100,000-byte command even with many lines', () => {
+      const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(50_000))
+      expect(
+        codexTools(log, { cwd: '/checkout', addDirs: [] }).truncatedReviewInput,
+      ).toBeUndefined()
+    })
+
     it('flags oversized review input without crediting reads when a command fails', () => {
       const log = [
-        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(50_000)),
+        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(100_001)),
         command('cat src/harness/fixtures/codex-ok.jsonl', 1, fixture('codex-ok.jsonl')),
       ].join('\n')
       const tools = codexTools(log, { cwd: process.cwd(), addDirs: [] })
@@ -299,6 +310,7 @@ describe('codex classifyFailure', () => {
       ['ls diff\ncat diff/*.patch', true],
       ['ls diff && if test -d diff; then cat diff/*.patch; fi', true],
       ['cat /run/rules/repo/AGENTS.md', true],
+      ['cat /run/review-context.md', true],
       ['cat /checkout/src/review/rules/index-render.mts', undefined],
       ['cat merges/0001.patch', true],
       ['cat range-diff.txt', true],

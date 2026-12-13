@@ -1,12 +1,13 @@
 import type { ReviewVerifierOutput } from './verify-output.mts'
 import type { Usage } from '../benchmark/usage.mts'
 import type { Finding } from '../finding.mts'
+import { joinedCommands } from './pillar-output.mts'
 import type { PillarResult } from './types.mts'
 
 /** A finding a pillar returned and whether the verifier kept it. */
 export type ReportFinding = Finding & { dropped: boolean; droppedReason?: string }
 
-export type ReportPillar = {
+export type ReportPillar = Pick<PillarResult, 'commands' | 'commandOutputBytes'> & {
   pillar: PillarResult['pillar']
   model: string
   skills: string[]
@@ -31,6 +32,7 @@ export function markDropped(
       pillar: result.pillar,
       model: result.model,
       skills: result.skills,
+      ...joinedCommands([result]),
       usage: result.usage,
       ...(result.error === undefined ? {} : { error: result.error }),
       failedAttempts: result.failedAttempts,
