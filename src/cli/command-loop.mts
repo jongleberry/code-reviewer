@@ -98,7 +98,7 @@ export async function abortCommand(values: LoopValues, target: () => PullTarget,
   // one through. It is written first and withdrawn when the label step fails.
   const withdraw =
     values.requeue === true
-      ? writeAbortRequeue(deps.tracker(), target(), values.recordHead)
+      ? writeAbortRequeue(deps.tracker(), target(), values.recordHead, values.retry)
       : undefined
   const labels = await abortReview(deps.createLabelIo(target()), names, {
     requeue: values.requeue === true,

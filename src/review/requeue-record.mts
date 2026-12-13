@@ -68,9 +68,11 @@ export function writeAbortRequeue(
   store: TrackerIo,
   pull: PullTarget,
   head: string | null | undefined,
+  retry?: ClaimRetry,
 ) {
   const previous = readRecord(store, pull)
-  writeRequeue(store, pull, head, previous?.retry)
+  const options = retry ?? previous?.retry
+  writeRequeue(store, pull, head, options?.hold || options?.focusPoints ? options : undefined)
   return () => store.write(recordPath(store, pull), previous?.retry ? JSON.stringify(previous) : '')
 }
 
