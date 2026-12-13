@@ -6,15 +6,17 @@ export class PossibleSecret extends ReviewError {
   }
 }
 
-// PEM wraps at 64 columns, OpenSSH at 70. A short last line needs padding
-// or a footer to distinguish it from prose following an abandoned header.
+// A matching footer delimits a complete block even when the base64 was rewrapped.
+// Without one, accept PEM, OpenSSH and MIME line widths and a padded final line.
 const nextLine = String.raw`[ \t]*\r?\n[ \t]*`
-const bodyLine = String.raw`(?:[a-z0-9+/]{64}|[a-z0-9+/]{70})(?=[ \t]*\r?$)`
+const header = String.raw`-----BEGIN ([a-z0-9 ]*)PRIVATE KEY-----`
 const footer = String.raw`-----END \1PRIVATE KEY-----`
-const lastLine = String.raw`[a-z0-9+/]{1,70}(?:={1,2}(?=[ \t]*\r?$)|(?=${nextLine}${footer}))`
+const complete = String.raw`(?:${nextLine}[a-z0-9+/]+)*={0,2}${nextLine}${footer}`
+const bodyLine = String.raw`(?:[a-z0-9+/]{64}|[a-z0-9+/]{70}|[a-z0-9+/]{76})(?=[ \t]*\r?$)`
+const padded = String.raw`[a-z0-9+/]{1,75}={1,2}(?=[ \t]*\r?$)`
+const incomplete = String.raw`(?:${nextLine}${bodyLine})*(?:${nextLine}${padded})?`
 const PRIVATE_KEY = new RegExp(
-  String.raw`-----BEGIN ([a-z0-9 ]*)PRIVATE KEY-----(?:[ \t]+[a-z0-9+/]{16,}={0,2})?` +
-    String.raw`(?:${nextLine}${bodyLine})*(?:${nextLine}${lastLine})?(?:${nextLine}${footer})?`,
+  String.raw`${header}(?:[ \t]+[a-z0-9+/]{16,}={0,2})?(?:${complete}|${incomplete})`,
   'gim',
 )
 

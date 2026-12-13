@@ -9,6 +9,9 @@ const mask = '[REDACTED]'
 
 it.each([
   ['complete key', [header, line, 'YWJj', footer, 'Details'].join('\n'), mask + '\nDetails'],
+  ['MIME wrapping', [header, 'A'.repeat(76), 'YQ==', footer].join('\n'), mask],
+  ['rewrapped key', [header, 'B'.repeat(48), 'YWJj', footer].join('\n'), mask],
+  ['unwrapped key', [header, line.repeat(3), footer].join('\n'), mask],
   ['truncated key', [header, line, line, 'Warning'].join('\n'), mask + '\nWarning'],
   ['padded tail', [header, line, 'YQ==', 'Details'].join('\r\n'), mask + '\r\nDetails'],
   ['header only', header, mask],
