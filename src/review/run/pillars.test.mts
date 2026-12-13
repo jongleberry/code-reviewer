@@ -199,6 +199,25 @@ describe('runPillars', () => {
       expect(flag(forPillar(exec, 'rules')[0], '--setting-sources')).toBe('user')
     })
 
+    it('runs correctness offline without telling the model to fetch references', async () => {
+      const exec = vi.fn(async (_command: string, _args: string[]) =>
+        JSON.stringify({ structuredOutput: { findings: [finding('Lost update')] } }),
+      )
+      const plan = resolveModelPlan(undefined, {
+        'pillar.correctness': [{ harness: 'grok', model: 'grok-4' }],
+      })
+      const { input } = setup(exec, {
+        web,
+        models: { plan },
+        pillars: [{ pillar: 'correctness', model: 'sonnet' }],
+      })
+      const [result] = await runPillars(input)
+      expect(result?.ran).toMatchObject({ harness: 'grok', webOmitted: true })
+      expect(result?.findings[0]?.title).toBe('Lost update')
+      expect(exec.mock.calls[0]?.[1][1]).toContain('PILLAR correctness')
+      expect(exec.mock.calls[0]?.[1][1]).not.toContain('WEB RULES')
+    })
+
     it('changes no prompt or flag when none is configured', async () => {
       const plain = await argsOf({})
       const empty = await argsOf({ web: { sources: [], guidance: 'X' } })

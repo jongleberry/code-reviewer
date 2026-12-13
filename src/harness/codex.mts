@@ -23,6 +23,7 @@ const AUTH = /\b(not logged in|unauthorized|401|invalid api key)\b/iu
 export const harness: Harness = {
   name: 'codex',
   recordsReads: true,
+  offline: true,
   assertCan: assertCodexCan,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
     assertCodexCan(request)

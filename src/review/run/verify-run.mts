@@ -9,7 +9,7 @@ import { readOwnChangeLines } from '../own-change-prepare.mts'
 import { keepChangedCode } from './since-filter.mts'
 import { saveFailedSteps } from './failed-steps.mts'
 import { withExtraPillars } from './extra-pillar-schema.mts'
-import { SKILL_READER } from './pillar-capabilities.mts'
+import { verifierCapabilities } from './pillar-capabilities.mts'
 import { referenceDomains } from './references-prompt.mts'
 import { withRaisedBy } from './restate-prompt.mts'
 import { checkedAnswers, withAnswers, type AnswerRules } from './answers-prompt.mts'
@@ -52,6 +52,7 @@ export async function runReviewVerifier(
     },
     {
       prompt: buildVerifierRunPrompt({ ...input, impact }),
+      offlinePrompt: () => buildVerifierRunPrompt({ ...input, impact, web: undefined }),
       label: 'Verifier run',
       maxTurns: REVIEW_MAX_TURNS,
       schema: withExtraPillars(
@@ -76,7 +77,7 @@ export async function runReviewVerifier(
         ),
         options.extraPillars ?? [],
       ),
-      can: { ...SKILL_READER, web: referenceDomains(input.web) },
+      can: verifierCapabilities(referenceDomains(input.web)),
       cwd: options.tree,
       timeoutMs: RUN_TIMEOUT_MS,
       effort: EFFORT[options.mode],

@@ -34,3 +34,7 @@ export const SKILL_READER: Capabilities = { ...READ_ONLY, skills: true }
 export function evidenceCapabilities(prefixes: readonly string[]): Capabilities {
   return { ...READ_ONLY, shell: prefixes }
 }
+
+export function verifierCapabilities(web: readonly string[]): Capabilities {
+  return { ...SKILL_READER, web }
+}

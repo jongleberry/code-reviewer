@@ -7,11 +7,7 @@ import { HISTORY_COMMANDS } from './run/pillar-capabilities.mts'
 /** Steps whose model must be one the owner pays for: a free model never judges findings or approves. */
 const NO_FREE_STEPS: readonly string[] = ['verifier', 'verifier.light', 'replies']
 
-/**
- * Capabilities a step always asks for, known from its key alone. Web hosts are not here: the correctness
- * and security pillars and the verifier get them only when `references` configures some, so an
- * adapter's refusal of those stays a run-time refusal.
- */
+/** Fixed step capabilities known from the key. Web references are optional. */
 const FIXED: Readonly<Record<string, Capabilities>> = {
   select: NO_TOOLS,
   learnings: NO_TOOLS,

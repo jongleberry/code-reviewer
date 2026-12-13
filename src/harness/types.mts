@@ -112,6 +112,8 @@ export type FailureClass =
   | { kind: 'other' }
 
 export type Harness = {
+  /** This adapter runs without network lookups even when references are configured. */
+  offline?: true
   name: string
   /** A transcript step's `HarnessResult.reads` lists the files it read; absent when the adapter records none. */
   recordsReads?: true
