@@ -134,19 +134,15 @@ it('reads lockfiles at the reviewed SHA and distinguishes absence from failed re
   expect(await local.readBase!('pnpm-lock.yaml')).toBe('previous')
   expect(git).toHaveBeenLastCalledWith(['-C', '/tree', 'show', 'fork:pnpm-lock.yaml'])
   const remote = await io.ruleSources(args)
-  run
-    .mockResolvedValueOnce('lock')
-    .mockRejectedValueOnce(new Error('HTTP 404'))
-    .mockRejectedValueOnce(new Error('HTTP 503'))
+  run.mockResolvedValueOnce('HTTP/2.0 200 OK\r\nContent-Type: text/plain\r\n\r\nlock')
   expect(await remote.readHead!('my app/yarn.lock')).toBe('lock')
   expect(run).toHaveBeenLastCalledWith([
     'api',
+    '--include',
     '-H',
     'Accept: application/vnd.github.raw+json',
     'repos/o/r/contents/my%20app/yarn.lock?ref=tip',
   ])
-  expect(await remote.readHead!('package-lock.json')).toBeUndefined()
-  await expect(remote.readHead!('pnpm-lock.yaml')).rejects.toThrow()
 })
 
 it.each([{}, { tree: '/shallow' }])(
@@ -164,5 +160,22 @@ it.each([{}, { tree: '/shallow' }])(
       '.merge_base_commit.sha',
     ])
     expect(run.mock.calls.at(-1)?.[0]).toContain('repos/o/r/contents/pnpm-lock.yaml?ref=fork')
+  },
+)
+
+it.each([
+  ['HTTP/2.0 404 Not Found', 'missing', true],
+  ['HTTP/1.1 503 Service Unavailable', '404', false],
+  [undefined, 'HTTP 404', false],
+] as const)(
+  'uses the response status %s for missing remote files',
+  async (stdout, message, absent) => {
+    const { io, run } = setup()
+    const sources = await io.ruleSources({ baseSha: 'base', headSha: 'tip' })
+    const error = Object.assign(new Error(message), { stdout })
+    run.mockRejectedValueOnce(error)
+    const result = sources.readHead!('package-lock.json')
+    if (absent) await expect(result).resolves.toBeUndefined()
+    else await expect(result).rejects.toBe(error)
   },
 )

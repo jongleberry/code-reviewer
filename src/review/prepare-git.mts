@@ -96,14 +96,22 @@ export async function headFile(
   }
   const encoded = path.split('/').map(encodeURIComponent).join('/')
   try {
-    return await run([
+    const response = await run([
       'api',
+      '--include',
       '-H',
       'Accept: application/vnd.github.raw+json',
       `repos/${repo}/contents/${encoded}?ref=${sha}`,
     ])
+    return response.replace(/^[\s\S]*?\r?\n\r?\n/u, '')
   } catch (error) {
-    if (error instanceof Error && /\b404\b/u.test(error.message)) return undefined
+    if (
+      error instanceof Error &&
+      'stdout' in error &&
+      typeof error.stdout === 'string' &&
+      /^HTTP\/[\d.]+ 404\b/u.test(error.stdout)
+    )
+      return undefined
     throw error
   }
 }

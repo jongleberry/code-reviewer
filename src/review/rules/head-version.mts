@@ -1,4 +1,5 @@
 import { posix } from 'node:path'
+import { satisfies } from '../../../vendor/semver.mjs'
 import { parseYamlConfig } from './yaml-config.mts'
 
 export type Change = { projects: Set<string>; locks: Set<string>; manifest: boolean }
@@ -40,6 +41,7 @@ function parseLock(file: string, text: string): Lock {
 
 /** A pin requires a single project, a single lockfile and an exact direct entry. */
 export function headVersion(readHead: (path: string) => Promise<string | undefined>) {
+  const manifests = new Map<string, Importer>()
   const cache = new Map<string, Lock | undefined>()
   return async (name: string, change: Change): Promise<{ version: string } | { note: string }> => {
     const skip = (
@@ -47,6 +49,8 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
         | 'ambiguous-importer'
         | 'invalid-importer'
         | 'ambiguous-lockfile'
+        | 'npm-shrinkwrap'
+        | 'manifest-lock-mismatch'
         | 'missing-lockfile'
         | 'no-direct-version'
         | 'unreadable-lockfile',
@@ -60,13 +64,20 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
       const dir = change.manifest ? project : posix.dirname([...change.locks][0] as string)
       const parts = dir === '.' ? [] : dir.split('/')
       for (let i = 0; i <= parts.length; i++) {
-        for (const file of ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock']) {
+        for (const file of [
+          'npm-shrinkwrap.json',
+          'pnpm-lock.yaml',
+          'package-lock.json',
+          'yarn.lock',
+        ]) {
           const path = posix.join(...parts.slice(0, i), file)
           if (!cache.has(path)) {
             const text = await readHead(path)
             cache.set(path, text === undefined ? undefined : parseLock(file, text))
           }
-          if (cache.get(path) !== undefined) files.add(path)
+          if (cache.get(path) === undefined) continue
+          if (file === 'npm-shrinkwrap.json') return skip('npm-shrinkwrap')
+          files.add(path)
         }
       }
       const [file] = files
@@ -78,7 +89,19 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
       const version =
         typeof value === 'string' &&
         /^(\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?)(?:\([^\s]+\))*$/u.exec(value)?.[1]
-      return version ? { version } : skip('no-direct-version')
+      if (!version) return skip('no-direct-version')
+      let manifest = manifests.get(project)
+      if (!manifest) {
+        const text = await readHead(posix.join(project, 'package.json'))
+        manifest = text === undefined ? {} : (JSON.parse(text) as Importer)
+        manifests.set(project, manifest)
+      }
+      for (const section of sections) {
+        const range = manifest[section]?.[name]
+        if (range !== undefined && (typeof range !== 'string' || !satisfies(version, range)))
+          return skip('manifest-lock-mismatch')
+      }
+      return { version }
     } catch {
       return skip('unreadable-lockfile')
     }
