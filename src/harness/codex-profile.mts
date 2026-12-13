@@ -12,7 +12,9 @@ function worktreeFiles(cwd: string): string[] {
   if (!match) return []
   const common = match[1] as string
   const dir = join(common, 'worktrees', match[2] as string)
-  if (readFileSync(join(dir, 'gitdir'), 'utf8').trim() !== realpathSync(file)) return []
+  const backlink = join(dir, 'gitdir')
+  if (!lstatSync(backlink, { throwIfNoEntry: false })?.isFile()) return []
+  if (readFileSync(backlink, 'utf8').trim() !== realpathSync(file)) return []
   return [
     dir,
     ...['objects', 'refs', 'packed-refs', 'shallow']

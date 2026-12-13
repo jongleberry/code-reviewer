@@ -21,6 +21,7 @@ it('grants a linked checkout its own index and Git objects only with a matching 
     writeFileSync(file, 'gitdir: /not-a-worktree')
     expect(readProfile({ cwd }).join(' ')).not.toContain(common)
     writeFileSync(file, 'gitdir: ' + dir)
+    expect(readProfile({ cwd }).join(' ')).not.toContain(common)
     writeFileSync(join(dir, 'gitdir'), 'other')
     expect(readProfile({ cwd }).join(' ')).not.toContain(common)
     writeFileSync(join(dir, 'gitdir'), file)
