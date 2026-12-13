@@ -334,7 +334,7 @@ describe('createGhPrepareIo', () => {
     expect(run).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps visible repositories when another owner fails the same query', async () => {
+  it('keeps other names when a repository lookup fails', async () => {
     const stdout = JSON.stringify({
       data: { r0: null, r1: { nameWithOwner: 'nova/orbit' }, r2: null },
     })
@@ -351,9 +351,12 @@ describe('createGhPrepareIo', () => {
         }),
       )
     const { io } = setup(run)
-    expect(await io.repositories(['acme/Orbit', 'nova/Orbit', 'luna/Orbit'])).toEqual({
-      found: new Map([['orbit', 'nova/orbit']]),
-      problems: ['Repository lookup failed for acme/Orbit, luna/Orbit.'],
+    expect(await io.repositories(['acme/Comet', 'nova/Orbit', 'luna/Orbit'])).toEqual({
+      found: new Map([
+        ['comet', null],
+        ['orbit', 'nova/orbit'],
+      ]),
+      problems: ['Repository lookup failed for acme/Comet.'],
     })
     expect(run.mock.calls[0]?.[0].at(-1)).toContain('r1: repository(owner: "nova", name: "Orbit")')
     expect(await io.repositories(['acme/old', 'acme/absent', 'nova/old'])).toEqual({

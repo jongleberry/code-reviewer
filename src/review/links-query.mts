@@ -145,11 +145,13 @@ export async function lookupRepositories(
   const failed: string[] = []
   candidates.forEach((candidate, index) => {
     const name = split(candidate)[1].toLowerCase()
+    // Only a confirmed miss lets the next owner decide this name.
+    if (found.has(name)) return
     const key = `r${index}`
     const alias = reply?.data?.[key]
     const canonical = alias?.nameWithOwner
     if (typeof canonical === 'string' && /^[\w.-]+\/[\w.-]+$/u.test(canonical)) {
-      if (!found.get(name)) found.set(name, canonical)
+      found.set(name, canonical)
       return
     }
     const errors = reply?.errors
@@ -161,7 +163,7 @@ export async function lookupRepositories(
     )
       return
     failed.push(candidate)
-    if (!found.has(name)) found.set(name, null)
+    found.set(name, null)
   })
   return {
     found,

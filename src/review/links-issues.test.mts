@@ -36,6 +36,46 @@ function setup(found: Map<string, Linked> = new Map(), problems: string[] = []) 
 
 describe('prepareIssues', () => {
   it.each([
+    ['found', 'found', 'acme/orbit', null],
+    ['found', 'absent', 'acme/orbit', null],
+    ['found', 'failed', 'acme/orbit', null],
+    ['absent', 'found', 'nova/orbit', null],
+    ['absent', 'absent', 'acme/widgets', null],
+    ['absent', 'failed', null, 'nova/orbit'],
+    ['failed', 'found', null, 'acme/orbit'],
+    ['failed', 'absent', null, 'acme/orbit'],
+    ['failed', 'failed', null, 'acme/orbit'],
+  ] as const)('resolves orbit with acme %s and nova %s', async (first, second, repo, failed) => {
+    const { repositories, linked, run } = setup()
+    const states = [first, second]
+    const errors = states.flatMap((state, index) =>
+      state === 'found'
+        ? []
+        : [{ type: state === 'absent' ? 'NOT_FOUND' : 'FORBIDDEN', path: [`r${index}`] }],
+    )
+    repositories.mockImplementation((names) =>
+      lookupRepositories(
+        async () =>
+          JSON.stringify({
+            data: {
+              r0: first === 'found' ? { nameWithOwner: 'acme/orbit' } : null,
+              r1: second === 'found' ? { nameWithOwner: 'nova/orbit' } : null,
+            },
+            errors,
+          }),
+        names,
+      ),
+    )
+    const result = await run('orbit #7, nova/tools#2, see #5')
+    expect(linked).toHaveBeenCalledWith([
+      ...(repo ? [{ repo, number: 7 }] : []),
+      { repo: 'nova/tools', number: 2 },
+      { repo: 'acme/widgets', number: 5 },
+    ])
+    expect(result.problems).toEqual(failed ? [`Repository lookup failed for ${failed}.`] : [])
+  })
+
+  it.each([
     ['offline', vi.fn<() => Promise<string>>().mockRejectedValue(new Error('offline'))],
     ['invalid JSON', async (): Promise<string> => 'invalid'],
     ['missing alias', async (): Promise<string> => '{"data":{}}'],
