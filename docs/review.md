@@ -14,9 +14,9 @@ pull request's diff and files to that provider. The provider can also receive st
 linked code read during the review. Choose it only where sharing that content is acceptable.
 
 Grok (`src/harness/grok.mts`) is a second adapter, run as `grok -p`. It runs read-only steps: file
-reads and searches, with Grok's subagents, web search and MCP gateway off and the
+reads and searches, or no tools, with Grok's subagents, web search and MCP gateway off and the
 user's Claude and Cursor skills, rules, hooks and MCP servers not loaded. It refuses a step that
-declares no tools or needs enforced shell prefixes or required web hosts. It omits optional web references.
+needs enforced shell prefixes or required web hosts. It omits optional web references.
 
 Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` in its `read-only` sandbox with
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so no write access, user config or rules
@@ -59,7 +59,11 @@ classified as an auth failure, so the step moves to its next candidate.
 | Correctness, security, verifier                     | With configured references | Offline | With configured references | Offline |
 | History and command evidence without source env     | Yes                        | Offline | Refused                    | Refused |
 | Evidence with source environment variables          | Yes                        | Refused | Refused                    | Refused |
-| Selection, learnings and replies                    | Yes                        | Refused | Refused                    | Yes     |
+| Selection, learnings and replies                    | Yes                        | Offline | Refused                    | Yes     |
+
+For selection, learnings and replies, “Offline” means Codex retains its read-only shell.
+A fixed notice replaces Codex learning and reply reasons before they reach the verifier,
+reports or posted replies. The Models table includes the learnings call and notes any skipped candidates.
 
 When [references](configuration.md#references) are configured, Codex and Grok omit the web
 instructions and run with web search disabled. The step records `webOmitted: true` in the

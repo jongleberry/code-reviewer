@@ -36,7 +36,7 @@ describe('parseModels', () => {
 
   it('accepts grok on steps they can run', () => {
     const steps = {
-      focus: [{ harness: 'grok', model: 'g' }],
+      select: [{ harness: 'grok', model: 'g' }],
       verifier: [{ harness: 'grok', model: 'a/b' }],
     }
     expect(parse({ steps })).toEqual({ config: { steps }, problems: [] })
@@ -55,9 +55,7 @@ describe('parseModels', () => {
   })
 
   it('ignores the whole key for a free verifier model or a history step no candidate can run', () => {
-    const free = parse({
-      steps: { replies: [{ harness: 'grok', model: 'x/y-free' }, claude('sonnet')] },
-    })
+    const free = parse({ steps: { replies: [{ harness: 'grok', model: 'x/y-free' }] } })
     expect(free.config).toBeUndefined()
     expect(free.problems).toEqual([
       `${WHERE}: step "replies" cannot use the free model "x/y-free"; set models.steps.replies to a paid model; models ignored`,

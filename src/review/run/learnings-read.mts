@@ -35,6 +35,7 @@ export type LearningsReport = {
   error?: string
   usage: Usage | null
   model?: string
+  ran?: StepRan
 }
 
 export const learningsReport = (read: LearningsRead): LearningsReport => ({
@@ -42,7 +43,7 @@ export const learningsReport = (read: LearningsRead): LearningsReport => ({
   kept: read.kept.map(({ id, title, why }) => ({ id, title, why })),
   ...(read.error === undefined ? {} : { error: read.error }),
   usage: read.usage,
-  ...(read.ran === undefined ? {} : { model: read.ran.model }),
+  ...(read.ran === undefined ? {} : { model: read.ran.model, ran: read.ran }),
 })
 
 export const LEARNINGS_SCHEMA = {
@@ -127,6 +128,8 @@ export async function filterLearnings(
     const { id, why } = (entry ?? {}) as { id?: unknown; why?: unknown }
     if (typeof id !== 'string' || !offered.has(id) || seen.has(id)) return []
     seen.add(id)
+    if (ran.toolsUnenforced)
+      return [{ id, why: 'Explanation withheld because the model could read local files.' }]
     return [{ id, why: typeof why === 'string' ? why : '' }]
   })
   return { applies, usage, ran }
@@ -155,8 +158,8 @@ export async function readLearnings(
   try {
     filtered = await filterLearnings({ ...input, offered })
   } catch (error) {
-    const { message, usage } = describeStepFailure(error)
-    return { offered: offered.length, kept: [], error: message, usage }
+    const { message, ...attempt } = describeStepFailure(error)
+    return { offered: offered.length, kept: [], error: message, ...attempt }
   }
   const { applies, usage, ran } = filtered
   const step = { offered: offered.length, usage, ran }

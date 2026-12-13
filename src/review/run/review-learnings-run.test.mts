@@ -110,7 +110,9 @@ describe('runReview with a learnings service', () => {
       kept: [{ id: 'L1', title: 'Cache', why: 'a.ts reads the cache' }],
       usage: expect.anything(),
       model: 'haiku',
+      ran: { harness: 'claude', model: 'haiku', waitedMs: 0 },
     })
+    expect(rendered).toContain('| learnings | claude | haiku | 0s | — |')
     expect(report.usageByModel.map((step: { name: string }) => step.name)).toContain('learnings')
     expect(rendered).toContain('Learnings: 1 of 1 kept: Cache (a.ts reads the cache).')
     expect(rendered).toContain(', learnings $')

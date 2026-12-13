@@ -20,9 +20,6 @@ export const GROK_ENV: Record<string, string> = Object.fromEntries(
  * way to allow only some shell prefixes or some web hosts, so those are refused, never loosened.
  */
 export function assertGrokCan(request: HarnessRun): void {
-  if (!request.can.files) {
-    throw new HarnessRefusal(`grok cannot confine: no-tools steps (${request.label})`)
-  }
   if (request.can.shell.length > 0) {
     throw new HarnessRefusal(`grok cannot confine: shell prefixes (${request.label})`)
   }
@@ -44,7 +41,7 @@ export function grokArgs(request: HarnessRun): string[] {
     '--json-schema',
     JSON.stringify(request.schema),
     '--tools',
-    READ_TOOLS,
+    request.can.files ? READ_TOOLS : '',
     '--disallowed-tools',
     GATEWAY_TOOLS,
     '--permission-mode',

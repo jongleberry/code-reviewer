@@ -487,9 +487,9 @@ For correctness, security and verifier, Grok and Codex omit optional [references
 and [record the omission](review.md#running-a-review).
 
 `select`, `replies` and, when a learnings service is configured, `learnings` request no tools.
-Each needs Claude or a Codex candidate with `readsOutsideCheckout: true`. Claude disables tools.
+Each needs Claude, Grok or a Codex candidate with `readsOutsideCheckout: true`. Claude and Grok disable tools.
 Codex keeps its offline read-only shell and [records the limitation](review.md#running-a-review).
-Grok and agy refuse these steps.
+agy refuses these steps.
 
 A step tries its candidates in order. A rate limit or an overloaded API waits (the delay the
 harness reports, else exponential backoff with a cap) and retries the same candidate until
