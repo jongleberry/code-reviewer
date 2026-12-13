@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,15 +29,20 @@ const result = (structured: unknown) =>
   JSON.stringify({ type: 'result', total_cost_usd: 0, num_turns: 1, structured_output: structured })
 
 /** Runs a review with a fake `claude`; `checks` is what `prepare` reported in `rules.checks`. */
-async function run(checks: string[] | undefined) {
+async function run(checks: string[] | undefined, fail = false) {
   const out = mkdtempSync(join(tmpdir(), 'review-checks-'))
   dirs.push(out)
+  const linked = join(out, 'rules', 'linked')
+  const warning = 'lib: fetch failed. Using local origin/main.'
+  const grants: string[][] = []
   const exec: Exec = async (command, args) => {
     if (command === 'git') return ''
     const prompt = args[1] as string
     if (args[args.indexOf('--tools') + 1] === '') {
       return result({ skills: ['ratchet-workflows:documentation'] })
     }
+    grants.push(args.slice(args.indexOf('--add-dir')))
+    expect(existsSync(linked)).toBe(true)
     if (prompt.includes('VERIFIER prompt text')) {
       return result({ summary: 's', pullRequestSummary: 'p', findings: [] })
     }
@@ -46,11 +51,17 @@ async function run(checks: string[] | undefined) {
   const steps = {
     claim: async () => ({ claimed: true }),
     prepare: async () => {
+      mkdirSync(linked, { recursive: true })
+      if (fail) throw new Error('prepare failed')
       mkdirSync(join(out, 'diff'), { recursive: true })
       writeFileSync(join(out, 'diff', 'INDEX.md'), '- a.ts')
       writeFileSync(join(out, 'diff.patch'), 'diff --git a/a.ts b/a.ts\n+x\n')
       writeFileSync(join(out, 'context.json'), JSON.stringify({ title: 'T' }))
-      return { headSha: SHA, plan: PLAN, ...(checks === undefined ? {} : { rules: { checks } }) }
+      return {
+        headSha: SHA,
+        plan: PLAN,
+        ...(checks === undefined ? {} : { rules: { checks, warnings: [warning] } }),
+      }
     },
     preview: async () => ({ verdict: 'Approve', reviews: [] }),
     plugins: async () => ({
@@ -63,11 +74,26 @@ async function run(checks: string[] | undefined) {
     references: fixture('references'),
   } as unknown as ReviewSteps
   const options = { repo: 'acme/widgets', pr: 4, out, tree: '/tree', jobs: 1 }
-  expect((await runReview(steps, options)).ok).toBe(true)
+  const outcome = await runReview(steps, options)
+  expect(existsSync(linked)).toBe(false)
+  if (fail) return outcome
+  expect(outcome.ok).toBe(true)
+  expect(grants).toEqual([
+    ['--add-dir', out],
+    ['--add-dir', out, fixture('references')],
+  ])
+  if (checks)
+    expect(JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).friction).toEqual([
+      { step: 'prepare', kind: 'missing-context', what: warning },
+    ])
   return JSON.parse(readFileSync(join(out, 'review.json'), 'utf8'))
 }
 
 describe('runReview with repository checks', () => {
+  it('removes staged code even when preparation fails', async () => {
+    expect(await run([], true)).toMatchObject({ ok: false, summary: { error: 'prepare failed' } })
+  })
+
   it('names them in review.json', async () => {
     expect((await run(['ast-grep', 'oxlint'])).checks).toEqual(['ast-grep', 'oxlint'])
   })

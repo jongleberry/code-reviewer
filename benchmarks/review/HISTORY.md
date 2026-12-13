@@ -8,6 +8,19 @@ Claude steps using JSON or stream JSON record `ran.killedAfterResult` when the C
 after its answer. The tracker records these hangs separately with kind `killed_after_result`.
 Completed rows remain comparable. Earlier timeouts after an answer may now yield a scored row.
 
+## 2026-12-12 (linked repository context, no run) Stage the default branch for review (#473)
+
+Production reviews now read selected dependency and consumer code from a run-local export.
+The rules index records the default ref, commit and any fetch fallback. Tool grants and
+settings are unchanged. Reviews that saw a different linked tree or lacked access to it
+are no longer comparable for the affected pillars, verifier and follow-up rounds.
+
+Existing benchmark rows remain comparable. Fixture cases already copy linked code into
+the snapshot and mined cases have no linked clones. Neither setup exercises a stale
+remote-tracking ref beside a topic checkout. `src/review/rules/linked-code.test.mts`
+covers that case with real Git. `src/review/run/review-checks.test.mts` checks run-directory
+access, cleanup and friction. No model ran.
+
 ## 2026-12-12 (capability change, no run) Disable the inherited Claude advisor (#471)
 
 Headless Claude steps clear the user’s advisor model so concurrent reviews do not compete for advisor calls.

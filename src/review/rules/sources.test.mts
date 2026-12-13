@@ -23,14 +23,15 @@ const none = async () => []
 const git = vi.fn(async (args: string[]) => (args.includes('--abbrev-ref') ? 'origin/trunk\n' : ''))
 
 describe('cloneCandidates', () => {
-  it('returns git clones except the pull request repo, sorted, with a code hint', async () => {
+  it('returns git clones except the pull request repo, sorted, without fetching unselected clones', async () => {
     const root = clones(['b-lib', 'a-lib', 'self'], ['not-a-repo'])
     const candidates = await cloneCandidates(root, git, 'acme/self')
     expect(candidates.map((item) => item.name)).toEqual(['a-lib', 'b-lib'])
     expect(candidates[0]).toMatchObject({
       refLabel: 'default branch origin/trunk',
       stageCode: false,
-      codeHint: `clone ${join(root, 'a-lib')}; read code with git -C ${join(root, 'a-lib')} show origin/trunk:<path> (the working tree may be on another branch)`,
+      clone: { dir: join(root, 'a-lib'), ref: 'origin/trunk' },
+      codeHint: '',
     })
   })
 })
