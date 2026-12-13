@@ -8,6 +8,11 @@ Codex pillar output adds `commandOutputBytes` alongside `commands`. The truncati
 now also uses file sizes in the run directory. All rows remain comparable. Evals are paused,
 so there is no benchmark case. A trimmed CLI event tests the detector without a model call.
 
+## 2026-12-12 (Claude harness, no run) Wait for dispatched agents (#488)
+
+Claude steps now require a fresh answer after all dispatched agents finish. Earlier rows that
+kept an answer while an agent was running are no longer comparable. Other rows remain comparable.
+
 ## 2026-12-12 (live review, no run) Show focus and coverage the skill index (#443)
 
 Focus and coverage now get the same index path as planned pillars on harnesses without a Skill

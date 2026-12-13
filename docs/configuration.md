@@ -574,8 +574,13 @@ that print while they work (Claude with its transcript output, and Codex), never
 prints once at the end. It must be less than `runTimeoutSeconds` (the built-in 1800 when unset);
 otherwise the command stops before any work with an error naming both keys.
 
-Claude can print a structured answer while an explorer is still working. Each successful top-level
+Claude can print a structured answer while an explorer is still working. The runner waits for
+every dispatched agent to finish before it can keep an answer. The next successful top-level
 result starts a 30-second wait for the CLI to exit, even with `stallTimeoutSeconds` unset.
+If an agent is still pending at the run deadline, the step times out. If the CLI exits cleanly
+while an agent is pending or before printing a fresh answer after completion, the step fails
+as incomplete. In both cases the runner discards the early answer.
+
 Any further stdout or stderr cancels that wait until the next result. After 30 seconds of silence
 the runner sends SIGTERM, then SIGKILL if the CLI is still alive five seconds later. This also
 applies to Claude steps that print one JSON object. If the runner ends the CLI after its answer,

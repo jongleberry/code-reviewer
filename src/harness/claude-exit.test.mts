@@ -2,6 +2,7 @@ import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { defaultExec, StallError } from '../review/benchmark/exec.mts'
+import { IncompleteRun } from './claude-usage.mts'
 import { runStep } from './runner.mts'
 import { READ_ONLY } from './types.mts'
 
@@ -195,4 +196,83 @@ it('records the hang when the CLI handles SIGTERM and exits cleanly', async () =
   expect((await run).ran.killedAfterResult).toBe(true)
   vi.advanceTimersByTime(5_000)
   expect(child.kill.mock.calls).toEqual([['SIGTERM']])
+})
+
+const dispatch = {
+  type: 'assistant',
+  message: {
+    content: [{ type: 'tool_use', name: 'Agent', id: 'a', input: { run_in_background: true } }],
+  },
+}
+const launch = {
+  type: 'user',
+  message: { content: [{ type: 'tool_result', tool_use_id: 'a' }] },
+  tool_use_result: { status: 'async_launched', agentId: 'task' },
+}
+const completed = {
+  type: 'system',
+  subtype: 'task_notification',
+  task_id: 'task',
+  status: 'completed',
+}
+const lines = (...events: object[]) => events.map((event) => JSON.stringify(event) + '\n').join('')
+
+it('reports a deadline during a background agent as a timeout', async () => {
+  const child = fakeChild()
+  const run = runStep(request, [candidate], defaultExec)
+  child.stdout.write(lines(dispatch, launch, { ...completed, task_id: 'other' }, answer))
+  child.kill()
+  await expect(run).rejects.toMatchObject({ ran: { failure: 'timeout' } })
+})
+
+it('waits past grace for the background task and keeps only the later answer', async () => {
+  const child = fakeChild()
+  const run = runStep(request, [candidate], defaultExec)
+  const output = lines(dispatch, launch, answer)
+  child.stdout.write(output.slice(0, 12))
+  child.stdout.write(output.slice(12))
+  vi.advanceTimersByTime(31_000)
+  expect(child.kill).not.toHaveBeenCalled()
+  child.stdout.write(lines(completed, { ...answer, structured_output: { ok: false } }))
+  vi.advanceTimersByTime(30_000)
+  expect(await run).toMatchObject({ structured: { ok: false }, ran: { killedAfterResult: true } })
+})
+
+it('rejects a clean exit when the only answer preceded agent completion', async () => {
+  const child = fakeChild()
+  const run = runStep(request, [candidate], defaultExec)
+  child.stdout.write(lines(dispatch, launch, { ...answer, total_cost_usd: 0.42 }, completed))
+  child.exit()
+  await expect(run).rejects.toMatchObject({
+    cause: expect.any(IncompleteRun),
+    usage: { costUsd: 0.42, outputTokens: 3 },
+  })
+})
+
+it('tracks an implicit background launch until its tool ID completes', async () => {
+  const child = fakeChild()
+  const run = runStep(request, [candidate], defaultExec)
+  const agent = { type: 'tool_use', name: 'Agent', id: 'a' }
+  child.stdout.write(
+    lines(
+      { type: 'assistant', message: { content: [agent] } },
+      { ...launch, tool_use_result: { status: 'async_launched' } },
+      answer,
+    ),
+  )
+  vi.advanceTimersByTime(31_000)
+  expect(child.kill).not.toHaveBeenCalled()
+  child.stdout.write(lines({ ...completed, tool_use_id: 'a' }, answer))
+  child.exit()
+  expect((await run).structured).toEqual({ ok: true })
+})
+
+it('accepts synchronous completion when background execution was requested', async () => {
+  const child = fakeChild()
+  const run = runStep(request, [candidate], defaultExec)
+  child.stdout.write(
+    lines(dispatch, { ...launch, tool_use_result: { status: 'completed' } }, answer),
+  )
+  vi.advanceTimersByTime(30_000)
+  expect(await run).toMatchObject({ structured: { ok: true }, ran: { killedAfterResult: true } })
 })

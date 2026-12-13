@@ -1,17 +1,21 @@
 import { ReviewError } from '../review/finding.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import type { HarnessResult } from './types.mts'
-import { parseUsage, resultEvent } from './claude-usage.mts'
+import { IncompleteRun, parseUsage, resultEvent } from './claude-usage.mts'
 import { isObject, jsonEvents, jsonLines } from './json.mts'
 
-export function isFinalResult(line: string): boolean {
-  const event = resultEvent(line)
-  return (
-    event !== undefined &&
-    event.parent_tool_use_id == null &&
-    event.is_error !== true &&
-    isObject(event.structured_output)
-  )
+export function finalResultDetector() {
+  const observe = trackAgents()
+  return (line: string) => {
+    const [event] = jsonEvents(line)
+    if (!event || !observe(event)) return false
+    return (
+      event.type === 'result' &&
+      event.parent_tool_use_id == null &&
+      event.is_error !== true &&
+      isObject(event.structured_output)
+    )
+  }
 }
 
 type Part = {
@@ -19,6 +23,7 @@ type Part = {
   name?: unknown
   id?: unknown
   input?: {
+    run_in_background?: unknown
     skill?: unknown
     file_path?: unknown
     pattern?: unknown
@@ -27,6 +32,56 @@ type Part = {
   }
   tool_use_id?: unknown
   is_error?: unknown
+}
+
+// A background tool_result acknowledges launch. Only the matching terminal
+// notification releases it, sometimes by task ID alone.
+function trackAgents() {
+  const pending = new Map<string, { background: boolean; task?: string }>()
+  return (event: Record<string, unknown>) => {
+    if (event.type === 'system' && event.subtype === 'task_notification') {
+      for (const [id, agent] of pending) {
+        if (
+          event.tool_use_id === id ||
+          (agent.task !== undefined && agent.task === event.task_id)
+        ) {
+          pending.delete(id)
+        }
+      }
+    }
+    const content = isObject(event.message) ? event.message.content : undefined
+    if (Array.isArray(content)) {
+      for (const part of content as Part[]) {
+        if (
+          event.type === 'assistant' &&
+          part?.type === 'tool_use' &&
+          part.name === 'Agent' &&
+          typeof part.id === 'string'
+        ) {
+          pending.set(part.id, { background: part.input?.run_in_background === true })
+        }
+        if (
+          event.type !== 'user' ||
+          part?.type !== 'tool_result' ||
+          typeof part.tool_use_id !== 'string'
+        )
+          continue
+        const agent = pending.get(part.tool_use_id)
+        if (!agent) continue
+        const result = isObject(event.tool_use_result) ? event.tool_use_result : undefined
+        if (
+          part.is_error === true ||
+          result?.status === 'completed' ||
+          (!agent.background && result?.status !== 'async_launched')
+        ) {
+          pending.delete(part.tool_use_id)
+        } else if (typeof result?.agentId === 'string') {
+          agent.task = result.agentId
+        }
+      }
+    }
+    return pending.size === 0
+  }
 }
 
 type Use = { kind: 'skills' | 'reads' | 'searches'; value: string }
@@ -85,7 +140,7 @@ function toolUses(events: readonly Record<string, unknown>[]): Tools {
 }
 
 export type RunStream = {
-  /** `structured_output` of the last event that has one; undefined when none does. */
+  /** `structured_output` of the last top-level answer after all agents finish; undefined when none does. */
   structured: unknown
   skills: string[]
   /** Distinct `file_path` of each successful `Read`, as the model gave it. */
@@ -95,17 +150,24 @@ export type RunStream = {
   usage: Usage
 }
 
-/**
- * Reads a `claude -p --output-format stream-json --verbose` run (JSONL; one `--output-format
- * json` object works too). With a subagent the stream can hold several `result` events, an early
- * one while the subagent still runs, so the answer is the last event that carries structured
- * output and the usage is the last result event.
- */
+/** Use the last top-level answer after agent completion and the last result for usage. */
 export function readStream(stdout: string, what: string): RunStream {
   if (jsonLines(stdout).length === 0) throw new ReviewError(`${what} did not print JSON.`)
   const events = jsonEvents(stdout)
-  const answer = events.findLast((event) => isObject(event.structured_output))
+  const observe = trackAgents()
+  let answer: Record<string, unknown> | undefined
+  let incomplete = false
+  for (const event of events) {
+    if (!observe(event)) {
+      incomplete = true
+      answer = undefined
+    } else if (event.parent_tool_use_id == null && isObject(event.structured_output)) {
+      answer = event
+      incomplete = false
+    }
+  }
   const final = events.findLast((event) => event.type === 'result') ?? answer
+  if (incomplete) throw new IncompleteRun(what, parseUsage(final))
   return {
     structured: answer?.structured_output,
     ...toolUses(events),

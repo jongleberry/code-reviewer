@@ -39,13 +39,13 @@ export function watchStall(
 
   const stdout = (chunk: string) => {
     if (!isFinal) return activity(false)
-    // execFile decodes UTF-8. Only the last line can still be a candidate, even
-    // when a result and subsequent explorer activity arrive in the same chunk.
-    const text = pending + chunk
-    const end = text.endsWith('\n') ? text.length - 1 : text.length
-    const last = text.slice(text.lastIndexOf('\n', end - 1) + 1, end)
-    pending = text.endsWith('\n') ? '' : last
-    activity(isFinal(last))
+    // Feed every event to the per-run detector, even when dispatch and result
+    // share a chunk. Plain JSON can finish without a trailing newline.
+    const lines = (pending + chunk).split('\n')
+    pending = lines.pop()!
+    let answered = false
+    for (const line of lines) answered = isFinal(line)
+    activity(pending ? isFinal(pending) : answered)
   }
   const stderr = () => activity(false)
   child.stdout?.on('data', stdout)

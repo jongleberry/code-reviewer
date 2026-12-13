@@ -19,6 +19,7 @@ File when one of these holds, and say which in the issue:
   contradict each other.
 - A run that failed or was held because of the reviewer, not the pull request.
 - A harness failure that repeats.
+- A recovered hang that repeats across runs (`killed_after_result` in `harness-failures.jsonl`). File it separately from failures because the step kept its answer.
 - A miss another reviewer caught on a head this reviewer reviewed.
 - A finding the author showed was false.
 
