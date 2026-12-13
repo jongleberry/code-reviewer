@@ -8,7 +8,7 @@ export NO_MISTAKES_LOCK_DIR="$XDG_CACHE_HOME/no-mistakes"
 # outside the launcher, leaving dispatch and arguments after -- to it.
 args=()
 ci=false
-seconds=
+seconds=30
 ms=
 lock=
 while (( $# )); do
@@ -52,8 +52,8 @@ fi
 if [[ -n $lock ]]; then
   args=(--lock-timeout "$lock" "${args[@]}")
 fi
-# When both limits are explicit, the first to expire wins. Zero disables --timeout.
-duration=${seconds:-30}
+# Use the shorter applicable limit. Zero disables --timeout.
+duration=$seconds
 if [[ -n $ms ]]; then
   while (( ${#ms} < 4 )); do ms=0$ms; done
   if [[ ! $seconds =~ [1-9] ]] || (( 10#${ms:0:-3} < 10#$seconds )); then
