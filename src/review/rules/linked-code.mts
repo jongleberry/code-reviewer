@@ -2,7 +2,7 @@ import { lstatSync, mkdirSync, readdirSync, rmSync, unlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { createCommandRunner } from '../../gh-cli/index.mts'
-import { dirReader, gitReader, type RuleReader } from './reader.mts'
+import { gitReader, type RuleReader } from './reader.mts'
 
 const git = createCommandRunner(
   'git',
@@ -80,7 +80,11 @@ export async function stageClone(
       `${name}: could not resolve the default branch after fetch. No linked code or rules available.`,
     )
     return {
-      reader: dirReader(dest, 'unavailable default branch'),
+      reader: {
+        label: 'unavailable default branch',
+        list: async () => [],
+        read: async () => undefined,
+      },
       refLabel: 'default branch unavailable',
       codeHint: 'unavailable',
     }

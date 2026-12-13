@@ -136,7 +136,18 @@ it('does not substitute a topic HEAD when no default branch is known', async () 
   await runGit(['-C', origin, 'switch', '--detach'])
   const snapshot = await stageClone(out, name, { dir, ref: 'HEAD' }, warnings)
   expect(snapshot.codeHint).toBe('unavailable')
+  expect(await snapshot.reader.read('AGENTS.md')).toBeUndefined()
   expect(warnings[0]).toContain('could not resolve')
+})
+
+it('lists an unresolved default ref only once under Missing', async () => {
+  const { dir, stage, read, name } = await fixture()
+  await runGit(['-C', dir, 'remote', 'remove', 'origin'])
+  await stage()
+  const missing = read('INDEX.md').split('## Missing')[1]
+  expect(missing?.split('\n').filter((line) => line.startsWith(`- ${name}:`))).toEqual([
+    `- ${name}: could not resolve the default branch after fetch. No linked code or rules available.`,
+  ])
 })
 
 it('cleans a failed export and still offers the pinned rules', async () => {
