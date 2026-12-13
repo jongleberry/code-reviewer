@@ -1,5 +1,5 @@
 import { existsSync, globSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 
 import { isInstructionPath, isPolicyPath } from '../review/rules/collect.mts'
 import { REQUESTED_OUTPUT_BYTES } from './codex-args.mts'
@@ -28,7 +28,10 @@ function repositoryRules(out: string): string[] {
   if (!existsSync(repo) || !directDirectory(repo, out)) return []
   return readdirSync(repo, { recursive: true, withFileTypes: true })
     .map((entry) => join(entry.parentPath, entry.name))
-    .filter((path) => isInstructionPath(path) || isPolicyPath(path))
+    .filter((path) => {
+      const name = relative(repo, path).split(sep).join('/')
+      return isInstructionPath(name) || isPolicyPath(name)
+    })
     .sort()
     .filter((path) => directDirectory(dirname(path), out))
 }
