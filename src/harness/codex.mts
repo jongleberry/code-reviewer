@@ -3,7 +3,6 @@ import os, { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { probeArgs, reviewProfile } from './codex-profile.mts'
-import { importerBinary } from './codex-importer.mts'
 import { inlineContext } from './codex-context.mts'
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
@@ -53,17 +52,15 @@ export const harness: Harness = {
           readFileSync(new URL('./codex-no-mistakes.sh', import.meta.url)),
           { mode: 0o700 },
         )
-        const binary = importerBinary(path)
-        if (binary) executables.push(binary)
         env.CODE_REVIEWER_ORIGINAL_PATH = path
-        env.CODE_REVIEWER_IMPORTER = binary ?? 'no-mistakes'
         env.CODE_REVIEWER_CACHE_HOME = join(dir, 'cache')
         mkdirSync(env.CODE_REVIEWER_CACHE_HOME)
         scratch.push(env.CODE_REVIEWER_CACHE_HOME)
         executables.push(join(dir, 'no-mistakes'))
         env.PATH = `${dir}:${path}`
       }
-      const profile = await reviewProfile(view, exec, scratch, executables)
+      const { profile, launcher } = await reviewProfile(view, exec, scratch, executables)
+      if (executables.length) env.CODE_REVIEWER_LAUNCHER = launcher ?? 'no-mistakes'
       const args = codexArgs(
         stdin === undefined ? request : { ...request, prompt: '-' },
         files,

@@ -4,7 +4,7 @@ import os, { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 
-import { importerBinary } from './codex-importer.mts'
+import type { Exec } from '../review/benchmark/exec.mts'
 import { harness } from './codex.mts'
 import { after, fakeExec, fixture, request } from './codex-fake-io.mts'
 
@@ -13,7 +13,7 @@ it('uses the system path when PATH is unset on Linux', async () => {
   vi.stubEnv('PATH', undefined)
   try {
     const exec = fakeExec('{"answer":4}')
-    await harness.run(request(), exec)
+    await harness.run(request({ env: {}, cwd: '/snap' }), exec)
     expect(exec.mock.calls[0]?.[2]).toMatchObject({
       env: { CODE_REVIEWER_ORIGINAL_PATH: '/usr/bin:/bin' },
     })
@@ -45,7 +45,7 @@ it('bounds Linux importer queries outside no-mistakes and scopes the cache to th
       },
     )
     const path = `${tools}:/usr/bin:/bin`
-    await harness.run(request({ env: { PATH: path } }), async (_, args, options) => {
+    await harness.run(request({ cwd: '/snap', env: { PATH: path } }), async (_, args, options) => {
       const dir = dirname(after(args, '-o'))
       expect(options?.env).toMatchObject({
         PATH: `${dir}:${path}`,
@@ -55,16 +55,14 @@ it('bounds Linux importer queries outside no-mistakes and scopes the cache to th
       expect(options?.checkArgs).toContain(profile)
       expect(profile).toContain(`"${dir}/cache"="write"`)
       expect(profile).toContain(`"${dir}/no-mistakes"="read"`)
-      expect(profile).toContain(`"${tools}/no-mistakes"="read"`)
       expect(profile).not.toContain(`"${dir}"=`)
-      expect(profile).not.toContain(`"${tools}"=`)
       const run = (...argv: string[]) =>
         execFileSync('no-mistakes', argv, { env: options?.env, encoding: 'utf8' }).trim()
       expect(run('importers', 'a.ts')).toBe(
-        `30s|${tools}/no-mistakes|${dir}/cache|--timeout 0 importers a.ts`,
+        `30s|no-mistakes|${dir}/cache|--timeout 0 importers a.ts`,
       )
       expect(run('--jobs', '2', 'importers', '--', '--timeout')).toBe(
-        `30s|${tools}/no-mistakes|${dir}/cache|--timeout 0 --jobs 2 importers -- --timeout`,
+        `30s|no-mistakes|${dir}/cache|--timeout 0 --jobs 2 importers -- --timeout`,
       )
       expect(run('importers', 'a.ts', '--timeout=5')).toBe('|importers a.ts --timeout=5')
       expect(run('resolve', 'a.ts')).toBe('|resolve a.ts')
@@ -76,42 +74,115 @@ it('bounds Linux importer queries outside no-mistakes and scopes the cache to th
   }
 })
 
-it('resolves the native Linux binary behind a pnpm shim and ignores relative PATH entries', () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'importer-bin-')))
+// The pnpm shim has a native sibling. A wrapper that picks that sibling directly
+// would skip the package's dispatch, even for package-only commands.
+const nativeCommands = [
+  'postgres',
+  'dependencies',
+  'dependents',
+  'related',
+  'symbols',
+  'import-usages',
+  'exports-of',
+  'dead-exports',
+  'call-sites',
+  'resolve-check',
+  'fetches',
+  'flow',
+  'playwright',
+  'react',
+  'queues',
+  'server',
+  'infra',
+  'swift',
+  'check',
+  'config',
+  'tests',
+  'lock',
+  'changes',
+  'lockfile',
+  'ci',
+  'impacted-checks',
+  'data-pw',
+  'effects',
+  'rsc-callers',
+  'registry-extension',
+  'help',
+]
+
+it.each([
+  ...nativeCommands.map((name) => [name, 'native']),
+  ['planning-impact', 'package'],
+  ['importers', 'bounded native'],
+])('runs %s through the installed pnpm launcher (%s)', async (command, provider) => {
+  using _platform = vi.spyOn(os, 'platform').mockReturnValue('linux')
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'codex-pnpm-')))
   try {
-    const shim = join(root, 'no-mistakes')
-    const modules = join(root, 'node_modules')
-    const target = join(modules, 'no-mistakes/bin/no-mistakes.js')
+    const bin = join(home, 'bin')
+    const shim = join(bin, 'no-mistakes')
+    const modules = join(home, 'global/v11', 'a'.repeat(64), 'node_modules')
+    const entry = join(modules, 'no-mistakes/bin/no-mistakes.js')
     const native = join(modules, `no-mistakes-linux-${process.arch}-gnu/bin/no-mistakes`)
-    writeFileSync(shim, `# cmd-shim-target=${target}\n`, { mode: 0o700 })
-    expect(importerBinary(root)).toBeUndefined()
-    mkdirSync(dirname(target), { recursive: true })
-    writeFileSync(target, '')
-    expect(importerBinary(root)).toBeUndefined()
-    mkdirSync(dirname(native), { recursive: true })
-    writeFileSync(native, '', { mode: 0o700 })
-    expect(importerBinary(`relative:${root}`)).toBe(native)
-    writeFileSync(shim, Buffer.alloc(65537))
-    expect(importerBinary(root)).toBe(shim)
+    for (const path of [bin, dirname(entry), dirname(native)]) mkdirSync(path, { recursive: true })
+    writeFileSync(entry, '')
+    writeFileSync(native, '#!/bin/sh\necho "native $*"\n', { mode: 0o700 })
+    writeFileSync(
+      shim,
+      `#!/bin/sh
+if [ "$1" = planning-impact ]; then echo "package $*"; else exec "${native}" "$@"; fi
+# cmd-shim-target=${entry}
+`,
+      { mode: 0o700 },
+    )
+    writeFileSync(join(bin, 'timeout'), '#!/bin/sh\nprintf "bounded "\nshift\nexec "$@"\n', {
+      mode: 0o700,
+    })
+    const path = `${entry}:${bin}:/usr/bin:/bin`
+    await harness.run(request({ env: { PATH: path } }), async (_, args, options) => {
+      if (args.includes('sandbox')) return 'no-mistakes 1'
+      expect(options?.env?.CODE_REVIEWER_LAUNCHER).toBe(shim)
+      const output = execFileSync('no-mistakes', [command, '--help'], {
+        env: options?.env,
+        encoding: 'utf8',
+      })
+      const prefix = command === 'importers' ? '--timeout 0 ' : ''
+      expect(output.trim()).toBe(`${provider} ${prefix}${command} --help`)
+      writeFileSync(after(args, '-o'), '{}')
+      return fixture('codex-ok.jsonl')
+    })
   } finally {
-    rmSync(root, { recursive: true, force: true })
+    rmSync(home, { recursive: true, force: true })
   }
 })
 
-it('skips unusable PATH entries and preserves the first executable through a symlink', () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'importer-path-')))
+it('probes and runs an npm symlink through its entry point with only its package visible', async () => {
+  using _platform = vi.spyOn(os, 'platform').mockReturnValue('linux')
+  const prefix = realpathSync(mkdtempSync(join(tmpdir(), 'codex-npm-')))
   try {
-    const first = join(root, 'first')
-    const later = join(root, 'later')
-    const target = join(root, 'versioned-cli')
-    mkdirSync(join(root, 'no-mistakes'))
-    for (const dir of [first, later]) mkdirSync(dir)
-    writeFileSync(target, '', { mode: 0o700 })
-    symlinkSync(target, join(first, 'no-mistakes'))
-    writeFileSync(join(later, 'no-mistakes'), '', { mode: 0o700 })
-    expect(importerBinary(`${target}:${root}:${first}:${later}`)).toBe(target)
-    expect(importerBinary(`${target}:${later}`)).toBe(join(later, 'no-mistakes'))
+    const bin = join(prefix, 'bin')
+    const pkg = join(prefix, 'lib/node_modules/no-mistakes')
+    const entry = join(pkg, 'bin/no-mistakes.js')
+    mkdirSync(bin)
+    mkdirSync(dirname(entry), { recursive: true })
+    writeFileSync(entry, '#!/bin/sh\necho "$0"\n', { mode: 0o700 })
+    symlinkSync('../lib/node_modules/no-mistakes/bin/no-mistakes.js', join(bin, 'no-mistakes'))
+    const exec = vi.fn<Exec>(async (_, args, options) => {
+      if (args.includes('sandbox')) return 'no-mistakes 1'
+      const profile = args.find((arg) => arg.startsWith('permissions.reviewer.filesystem='))
+      expect(profile).toContain(`"${pkg}"="read"`)
+      expect(profile).not.toContain(`"${dirname(pkg)}"=`)
+      expect(profile).not.toContain(`"${bin}"=`)
+      const output = execFileSync('no-mistakes', ['planning-impact', '--help'], {
+        env: options?.env,
+        encoding: 'utf8',
+      })
+      expect(output.trim()).toBe(entry)
+      writeFileSync(after(args, '-o'), '{}')
+      return fixture('codex-ok.jsonl')
+    })
+    await harness.run(request({ env: { PATH: bin } }), exec)
+    expect(exec.mock.calls[0]?.[1].slice(-2)).toEqual([entry, '--version'])
   } finally {
-    rmSync(root, { recursive: true, force: true })
+    rmSync(prefix, { recursive: true, force: true })
   }
 })

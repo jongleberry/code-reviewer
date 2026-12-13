@@ -140,30 +140,31 @@ export async function reviewProfile(
   exec: Exec,
   scratch: string[] = [],
   tools: string[] = [],
-): Promise<string[]> {
+): Promise<{ profile: string[]; launcher?: string }> {
   const cwd = resolve(request.cwd ?? process.cwd())
   const path = searchPath(request)
   const roots = profileRoots(request, path)
   for (const tool of tools) roots.add(tool)
-  if (!existsSync(join(cwd, '.git'))) return permissions(roots, scratch)
+  const fallback = { profile: permissions(roots, scratch) }
+  if (!existsSync(join(cwd, '.git'))) return fallback
   const shim = analysisShim(path, cwd)
-  if (!shim) return permissions(roots, scratch)
+  if (!shim) return fallback
   try {
-    const files = reviewerTool(shim)
+    const { files, launcher } = reviewerTool(shim)
     if (files.length === 0 && !shim.startsWith(miseInstalls() + '/')) {
       process.emitWarning('Unsupported no-mistakes installation. Continuing with text search.')
-      return permissions(roots, scratch)
+      return fallback
     }
     const candidate = permissions(new Set([...roots, ...files]), scratch)
-    await exec('codex', [...candidate, 'sandbox', '--', shim, '--version'], {
+    await exec('codex', [...candidate, 'sandbox', '--', launcher, '--version'], {
       cwd,
       ...(request.env && { env: request.env }),
       timeoutMs: Math.min(10000, request.timeoutMs ?? 10000),
     })
-    return candidate
+    return { profile: candidate, launcher }
   } catch {
     process.emitWarning('Codex could not run no-mistakes. Continuing with text search.')
-    return permissions(roots, scratch)
+    return fallback
   }
 }
 

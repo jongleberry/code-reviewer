@@ -101,7 +101,7 @@ it.each([
       if (kind === 'failed') throw new Error('version failed')
       return 'no-mistakes 1'
     })
-    const profile = await reviewProfile(view, exec)
+    const { profile } = await reviewProfile(view, exec)
     const granted = (path: string) => profile.join(' ').includes(JSON.stringify(path) + '="read"')
     const supported = kind === 'pnpm' || kind === 'shadowed'
     if (supported || kind === 'failed' || kind === 'mise') {
