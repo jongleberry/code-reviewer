@@ -1,14 +1,20 @@
 #!/bin/sh
 # Restore the caller's search path before looking up the real CLI.
 export PATH="${CODE_REVIEWER_ORIGINAL_PATH?}"
-if [ "$1" = importers ]; then
-  for arg do
-    case "$arg" in
-      --timeout|--timeout=*|--profile|--profile=*|--invocation-timeout-ms|--invocation-timeout-ms=*) exec no-mistakes "$@" ;;
-    esac
-  done
+importers=false
+for arg do
+  case "$arg" in
+    --) break ;;
+    --timeout|--timeout=*|--profile|--profile=*|--invocation-timeout-ms|--invocation-timeout-ms=*) exec no-mistakes "$@" ;;
+    # Other global options are flags or take numeric values.
+    -*|[0-9]*) continue ;;
+    importers) importers=true ;;
+    *) if [ "$importers" = false ]; then exec no-mistakes "$@"; fi ;;
+  esac
+done
+if [ "$importers" = true ]; then
   # wait-timeout panics in Codex's offline Linux sandbox. Bound the query externally.
   export XDG_CACHE_HOME="${CODE_REVIEWER_CACHE_HOME?}"
-  exec timeout 30s no-mistakes "$@" --timeout 0
+  exec timeout 30s no-mistakes --timeout 0 "$@"
 fi
 exec no-mistakes "$@"

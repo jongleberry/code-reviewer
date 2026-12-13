@@ -45,7 +45,10 @@ it('bounds Linux importer queries outside no-mistakes and scopes the cache to th
       })
       const run = (...argv: string[]) =>
         execFileSync('no-mistakes', argv, { env: options?.env, encoding: 'utf8' }).trim()
-      expect(run('importers', 'a.ts')).toBe(`${dir}/cache|importers a.ts --timeout 0`)
+      expect(run('importers', 'a.ts')).toBe(`${dir}/cache|--timeout 0 importers a.ts`)
+      expect(run('--jobs', '2', 'importers', '--', '--timeout')).toBe(
+        `${dir}/cache|--timeout 0 --jobs 2 importers -- --timeout`,
+      )
       expect(run('importers', 'a.ts', '--timeout=5')).toBe('|importers a.ts --timeout=5')
       expect(run('resolve', 'a.ts')).toBe('|resolve a.ts')
       writeFileSync(after(args, '-o'), '{"answer":4}')
