@@ -8,13 +8,11 @@ import type { HarnessRun } from './types.mts'
 function worktreeFiles(cwd: string): string[] {
   const file = join(cwd, '.git')
   if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) return []
-  const match = /^gitdir: (\/.*\/\.git)\/worktrees\/([^/]+)$/u.exec(
-    readFileSync(file, 'utf8').trim(),
-  )
+  const match = /^gitdir: (\/.+)\/worktrees\/([^/]+)$/u.exec(readFileSync(file, 'utf8').trim())
   if (!match) return []
   const common = match[1] as string
   const dir = join(common, 'worktrees', match[2] as string)
-  if (readFileSync(join(dir, 'gitdir'), 'utf8').trim() !== file) return []
+  if (readFileSync(join(dir, 'gitdir'), 'utf8').trim() !== realpathSync(file)) return []
   return [
     dir,
     ...['objects', 'refs', 'packed-refs', 'shallow']

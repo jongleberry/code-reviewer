@@ -1,12 +1,13 @@
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it, expect, vi } from 'vitest'
 
+import { defaultExec } from '../review/benchmark/exec.mts'
 import { readProfile } from './codex-profile.mts'
 
 it('grants a linked checkout its own index and Git objects only with a matching backlink', () => {
-  const root = mkdtempSync(join(tmpdir(), 'profile-'))
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-')))
   try {
     const common = join(root, 'repo', '.git')
     const cwd = join(root, 'checkout')
@@ -32,6 +33,39 @@ it('grants a linked checkout its own index and Git objects only with a matching 
     expect(readProfile({ cwd }).join(' ')).not.toContain(bin)
   } finally {
     vi.unstubAllEnvs()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+it('grants a real linked checkout its Git metadata when the common repository is bare', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'bare-profile-')))
+  try {
+    const common = join(root, 'project.git')
+    const cwd = join(root, 'checkout')
+    const git = (...args: string[]) => defaultExec('git', ['-C', common, ...args])
+    await defaultExec('git', ['init', '--quiet', '--bare', common])
+    const tree = (await git('mktree')).trim()
+    const head = (
+      await git(
+        '-c',
+        'user.name=Fixture',
+        '-c',
+        'user.email=fixture@example.test',
+        'commit-tree',
+        tree,
+        '-m',
+        'initial',
+      )
+    ).trim()
+    await git('worktree', 'add', '--detach', cwd, head)
+    const dir = (await defaultExec('git', ['-C', cwd, 'rev-parse', '--absolute-git-dir'])).trim()
+    const profile = readProfile({ cwd }).join(' ')
+    for (const path of [dir, join(common, 'objects'), join(common, 'refs')])
+      expect(profile).toContain(JSON.stringify(path) + '="read"')
+    expect(profile).not.toContain(JSON.stringify(common))
+    writeFileSync(join(dir, 'gitdir'), join(root, 'other', '.git'))
+    expect(readProfile({ cwd }).join(' ')).not.toContain(common)
+  } finally {
     rmSync(root, { recursive: true, force: true })
   }
 })
