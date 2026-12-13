@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@babel/parser':
+        specifier: ^7.29.13
+        version: 7.29.13
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11

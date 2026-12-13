@@ -1,5 +1,6 @@
 import { posix } from 'node:path'
 import { headVersion, type Change } from './head-version.mts'
+import { FILE_HEADER, references } from './module-specifiers.mts'
 import type { RuleReader } from './reader.mts'
 
 export type Candidate = { name: string; reader: RuleReader; codeHint: string }
@@ -14,7 +15,8 @@ export type Related = {
 const MAX_RELATED = 5
 
 const PACKAGE_JSON = /(?:^|\/)package\.json$/u
-const FILE_HEADER = /^diff --git (?:"a\/.*"|a\/.*) (?:"b\/(.*)"|b\/(.*))$/u
+const NON_PACKAGE = /(?:^|\/)(?:fixtures|__fixtures__|__tests__|tests?)\//u
+const DEPENDENCY_FILE = /(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u
 
 function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
@@ -23,31 +25,19 @@ function escape(text: string): string {
 async function packageNames(reader: RuleReader): Promise<string[]> {
   const names: string[] = []
   const files = await reader.list().catch(() => [])
-  for (const path of files.filter((file) => PACKAGE_JSON.test(file))) {
+  for (const path of files.filter((file) => PACKAGE_JSON.test(file) && !NON_PACKAGE.test(file))) {
     try {
-      const { name } = JSON.parse((await reader.read(path)) ?? '') as { name?: unknown }
-      if (typeof name === 'string' && /^(?:@[\w.-]+\/)?[\w.-]+$/u.test(name)) names.push(name)
+      const { name, private: hidden } = JSON.parse((await reader.read(path)) ?? '') as {
+        name?: unknown
+        private?: unknown
+      }
+      if (hidden !== true && typeof name === 'string' && /^(?:@[\w.-]+\/)?[\w.-]+$/u.test(name))
+        names.push(name)
     } catch {
       // A missing or malformed package.json names nothing.
     }
   }
   return names
-}
-
-type Line = { path: string; text: string }
-
-/** Content lines (`+`, `-`, or space; not file headers) with the file they belong to. */
-function contentLines(diff: string): Line[] {
-  const lines: Line[] = []
-  let path = ''
-  for (const text of diff.split('\n')) {
-    const header = FILE_HEADER.exec(text)
-    if (header !== null) path = (header[1] ?? header[2]) as string
-    else if (/^[-+ ]/u.test(text) && !text.startsWith('+++') && !text.startsWith('---')) {
-      lines.push({ path, text })
-    }
-  }
-  return lines
 }
 
 // The patch identifies packages and projects only. Never render its values as policy.
@@ -67,7 +57,7 @@ function dependencyChanges(diff: string): Map<string, Change> {
       }
       continue
     }
-    if (!/(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u.test(path)) continue
+    if (!DEPENDENCY_FILE.test(path)) continue
     const raw = line.slice(1)
     const text = raw.trim()
     const manifest = PACKAGE_JSON.test(path)
@@ -130,7 +120,7 @@ export async function findRelated(
     readHead?: RuleReader['read'] | undefined
   } = {},
 ): Promise<Related[]> {
-  const lines = contentLines(diff)
+  const { lines, imported } = references(diff, readHead, readBase)
   const versions = dependencyChanges(diff)
   const previous = readBase && headVersion(readBase)
   const resolve = headVersion(readHead)
@@ -152,10 +142,12 @@ export async function findRelated(
         continue
       }
       const spec = new RegExp(`['"]${escape(name)}(?:/[^'"]*)?['"]`, 'u')
-      const hit = lines.find((line) => spec.test(line.text))
+      const hit =
+        (await imported(name, spec)) ??
+        lines.find((line) => DEPENDENCY_FILE.test(line.path) && spec.test(line.text))?.path
       if (hit === undefined) continue
       packages.push(name)
-      where ??= hit.path
+      where ??= hit
     }
     const uses = new RegExp(`uses:\\s*['"]?[\\w.-]+/${escape(candidate.name)}(?:[/@'"\\s]|$)`, 'u')
     const action = lines.find((line) => uses.test(line.text))

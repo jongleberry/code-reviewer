@@ -75,7 +75,7 @@ describe('findRelated', () => {
     const many = Array.from({ length: 7 }, (_v, i) =>
       candidate(`r${i}`, { 'package.json': pkg(`pkg${i}`) }),
     )
-    const diff = `diff --git a/x.ts b/x.ts\n+${many.map((_c, i) => `from "pkg${i}"`).join(' ')}`
+    const diff = `diff --git a/x.ts b/x.ts\n+${many.map((_c, i) => `import "pkg${i}";`).join(' ')}`
     const bad = [
       candidate('self', { 'package.json': pkg('pkg0') }),
       candidate('broken', { 'package.json': '{' }),
@@ -281,4 +281,86 @@ it.each([
   const hit = await selection(range, { 'pnpm-lock.yaml': lock })
   expect(hit?.pin).toBeUndefined()
   expect(hit?.notes).toEqual(['pear: version not pinned (no-direct-version)'])
+})
+
+it.each([
+  ['fixtures', 'test.rs', 'let path = "fixture";'],
+  ...['fixtures', '__fixtures__', '__tests__', 'test', 'tests'].map((dir) => [
+    dir,
+    'a.ts',
+    'import "fixture"',
+  ]),
+  ['private', 'a.js', 'require("fixture")'],
+  ['published', 'test.rs', 'let path = "fixture";'],
+  ['published', 'a.ts', 'const path = "fixture"'],
+  ['published', 'a.ts', '// import "fixture"'],
+  ['published', 'a.ts', 'obj.require("fixture")'],
+  ['published', 'a.ts', 'other("fixture")'],
+  ['published', 'a.ts', 'require(variable); const x = "fixture"'],
+  ['published', 'a.ts', 'import(variable); const x = "fixture"'],
+  ['published', 'a.ts', 'export { x }; const x = "fixture"'],
+  ['published', 'a.ts', 'const broken = { key: "fixture"'],
+])('ignores %s package in %s with %s', async (dir, path, code) => {
+  const files = {
+    [`src/${dir}/nested/package.json`]: JSON.stringify({
+      name: 'fixture',
+      private: dir === 'private',
+    }),
+  }
+  expect(
+    await findRelated([candidate('repo', files)], `diff --git a/${path} b/${path}\n+${code}`),
+  ).toEqual([])
+})
+
+it.each([
+  ['a.ts', 'import type { Pear } from "pear"'],
+  ['a.jsx', 'export { x } from "pear/x"'],
+  ['a.mts', 'export * from "pear"'],
+  ['a.cjs', 'const x = require("pear")'],
+  ['a.tsx', 'const x = <X load={() => import(\n+ "pear")} />'],
+  ['a.js', 'import "pear"'],
+  ['a.cts', 'import pear = require("pear")'],
+  ['package.json', '  "pear": "workspace:*"'],
+])('matches published packages in %s with %s', async (path, code) => {
+  expect(await selection(`diff --git a/${path} b/${path}\n+${code}`, {})).toEqual({
+    name: 'fruit',
+    packages: ['pear'],
+    where: path,
+  })
+})
+
+it.each([
+  ['inside a comment', '/*\nimport "pear"\n*/\nimport "pear"', false],
+  ['inside a function', 'function f() {\nrequire("pear")\n}', true],
+] as const)('checks only patch lines %s', async (_, source, expected) => {
+  const diff = `diff --git a/a.ts b/a.ts\n@@ -1,0 +2 @@\n+${source.split('\n')[1]}`
+  const hit = await selection(diff, { 'a.ts': source })
+  expect(hit?.packages ?? []).toEqual(expected ? ['pear'] : [])
+})
+
+it('uses the base for deleted specifiers and falls back to patch syntax on a failed read', async () => {
+  const diff = 'diff --git a/a.ts b/a.ts\n@@ -2 +2 @@\n- "pear")\n+import "plum"'
+  const hits = await findRelated(
+    [candidate('fruit', { 'package.json': pkg('pear'), 'p/package.json': pkg('plum') })],
+    diff,
+    {
+      readBase: async () => 'require(\n "pear")',
+      readHead: async () => {
+        throw new Error('unavailable')
+      },
+    },
+  )
+  expect(hits).toEqual([{ name: 'fruit', packages: ['pear', 'plum'], where: 'a.ts' }])
+})
+
+it.each([
+  ['package.json', false, ['pear@1.5.0', 'v1.5.0']],
+  ['package.json', true, []],
+  ['test/package.json', false, []],
+] as const)('pins only installable packages from %s (private=%s)', async (path, hidden, tags) => {
+  const files = { [path]: JSON.stringify({ name: 'pear', private: hidden }) }
+  const hits = await findRelated([candidate('fruit', files)], range, {
+    readHead: async (file) => (file === 'pnpm-lock.yaml' ? direct : undefined),
+  })
+  expect(hits.flatMap((hit) => hit.pin?.tags)).toEqual(tags)
 })

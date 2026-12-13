@@ -42,8 +42,8 @@ describe('stageRuleSources', () => {
   it('lists a uses-only dependency, truncates long descriptions, and notes unreadable sources', async () => {
     const long = 'd'.repeat(300)
     const result = await stageRuleSources(out, {
-      changedPaths: ['.github/workflows/ci.yml'],
-      diff: 'diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml\n+ - uses: acme/act@v1\n+import "long"\n',
+      changedPaths: ['.github/workflows/ci.yml', 'a.js'],
+      diff: 'diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml\n+ - uses: acme/act@v1\ndiff --git a/a.js b/a.js\n+import "long"\n',
       repo: { reader: reader({}, true), refLabel: 'base' },
       related: [
         { name: 'act', reader: reader({}, true), refLabel: 'r', codeHint: 'h', stageCode: false },
