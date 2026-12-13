@@ -138,7 +138,7 @@ export async function runEvidenceModel(
         : []
       if (evidence.length)
         models = { ...models, plan: { ...plan, steps: { ...plan.steps, evidence } } }
-      const output = validateEvidenceOutput(run.structured, known)
+      const output = validateEvidenceOutput(run.structured, known, ran.harness)
       const original = { output, usage: run.usage, failedAttempts, ran }
       const blocked = output.sources.filter((source) => source.status === 'blocked')
       if (!blocked.length || !evidence.length) return original

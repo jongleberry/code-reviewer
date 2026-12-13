@@ -131,7 +131,7 @@ Codex can show the model an elision while logging the whole file. For truncation
 Codex runs history in its offline read-only sandbox. It can run command evidence there
 only when no source in the evidence run sets an environment variable.
 It cannot restrict the shell to the requested prefixes, so the step records
-`shellPrefixesUnenforced: true` in `ran`. agy and Grok request no shell commands and record the same limitation. If any of these harnesses reports a configured evidence source as blocked and
+`shellPrefixesUnenforced: true` in `ran`. agy and Grok request no shell commands and record the same limitation. For these two harnesses, the reviewer keeps source applicability, marks claimed command results as blocked and drops evidence notes. If any of these harnesses reports a configured evidence source as blocked and
 Claude is available later in the candidate list, the runner retries the evidence step.
 It uses the retry only if it checks a blocked source and retains every checked source.
 Otherwise the report keeps the original answer and accounts for the retry under `failedAttempts`.
