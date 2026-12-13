@@ -62,6 +62,7 @@ export async function attemptPillar<T extends PillarOutput>(
         pillar,
         model: run.ran.model,
         skills,
+        ...(run.ran.harness === 'codex' && { inlinedSkills: run.inlinedSkills ?? [] }),
         reads,
         searches,
         ...joinedCommands([parsed]),

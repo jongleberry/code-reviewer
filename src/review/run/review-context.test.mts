@@ -52,7 +52,9 @@ describe('buildReviewContext', () => {
     const built = await buildReviewContext(input(async () => ''))
     expect(built).toEqual({
       file: expect.stringContaining(CONTEXT_FILE),
-      skillFiles: [expect.stringContaining('rules-skill/SKILL.md')],
+      skillFiles: [
+        { name: 'team:sample-rules', file: expect.stringContaining('rules-skill/SKILL.md') },
+      ],
     })
     const text = readFileSync((built as { file: string }).file, 'utf8')
     expect(text).toContain('### team:sample-rules')
@@ -135,7 +137,9 @@ describe('buildReviewContext', () => {
     await vi.advanceTimersByTimeAsync(CONTEXT_DEADLINE_MS)
     expect(await pending).toEqual({
       note: 'timed out after 60s',
-      skillFiles: [expect.stringContaining('rules-skill/SKILL.md')],
+      skillFiles: [
+        { name: 'team:sample-rules', file: expect.stringContaining('rules-skill/SKILL.md') },
+      ],
     })
     expect(signal?.aborted).toBe(true)
   })

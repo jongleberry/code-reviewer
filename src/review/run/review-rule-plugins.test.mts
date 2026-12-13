@@ -219,14 +219,22 @@ describe('runReview models', () => {
     const report = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'))
     const row = report.ran.find((entry: { step: string }) => entry.step === 'rules')
     expect(row.harness).toBe(harness)
+    const markdown = readFileSync(join(out, 'report.md'), 'utf8')
+    expect(markdown).not.toContain('Skills omitted:')
     if (harness === 'claude') {
       expect(codexCalls).toBe(0)
       expect(pillarCalls(seen)).toHaveLength(1)
-      expect(readFileSync(join(out, 'report.md'), 'utf8')).toContain(
+      expect(markdown).toContain('Skills loaded: none')
+      expect(markdown).not.toContain('Skills inlined:')
+      expect(markdown).toContain(
         'rules: skipped codex gpt-x: refused (rules exceed the 300000-byte prompt budget)',
       )
       return
     }
+    const names = skills.slice(0, count).map((skill) => skill.name)
+    expect(markdown.split('Skills inlined: ')[1]?.split('\n')[0]?.split(', ').sort()).toEqual(
+      names.sort(),
+    )
     expect(codexPrompt).toContain('Keep exports typed.')
     expect(codexPrompt).toContain('policy: sample')
     for (const skill of skills.slice(0, count)) {

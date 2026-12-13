@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { StepAnalysis, StepRequest } from '../../harness/runner.mts'
-import { EFFORT } from '../../harness/types.mts'
+import { EFFORT, type RuleSkillFile } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
 import {
@@ -49,7 +49,7 @@ export type PillarsInput = {
   extra?: readonly ExtraPillarConfig[]
   skills: readonly string[]
   repositoryRulesIncomplete?: true | undefined
-  skillFiles?: readonly string[] | undefined
+  skillFiles?: readonly RuleSkillFile[] | undefined
   settings?: object
   /** The harness and model of each pillar; the default tiers when absent. */
   models?: StepModels

@@ -50,7 +50,9 @@ export function inlineContext({
     throw new HarnessRefusal('repository rules could not be staged')
   // Reused run directories can retain indexes from an earlier follow-up.
   const indexes = stagedIndexes(addDirs?.[0]).filter((path) => prompt.includes(`\`${path}\``))
-  const required = new Set(rules ? [...repositoryRules(rules.out), ...rules.skills] : [])
+  const required = new Set(
+    rules ? [...repositoryRules(rules.out), ...rules.skills.map((skill) => skill.file)] : [],
+  )
   if (rules && rules.skills.length < rules.selected)
     throw new HarnessRefusal('selected rule skills are missing')
   const context: InlineContext[] = []

@@ -60,6 +60,11 @@ export const harness: Harness = {
       return {
         structured,
         skills: [],
+        ...(request.rules && {
+          inlinedSkills: request.rules.skills
+            .filter((skill) => context.some(({ path }) => path === skill.file))
+            .map((skill) => skill.name),
+        }),
         ...tools,
         usage,
         reportedUsage: usage,

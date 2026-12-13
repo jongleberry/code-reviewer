@@ -14,6 +14,7 @@ export type ReportPillar = Pick<
   pillar: PillarResult['pillar']
   model: string
   skills: string[]
+  inlinedSkills?: string[]
   usage: Usage | null
   /** Set when the pillar never answered; its failed attempts still cost money. */
   error?: string
@@ -35,6 +36,7 @@ export function markDropped(
       pillar: result.pillar,
       model: result.model,
       skills: result.skills,
+      ...(result.inlinedSkills && { inlinedSkills: result.inlinedSkills }),
       ...joinedCommands([result]),
       usage: result.usage,
       ...(result.error === undefined ? {} : { error: result.error }),
@@ -51,4 +53,16 @@ export function markDropped(
       }),
     }
   })
+}
+
+export function renderPillarSkills(result: ReportPillar, selected: readonly string[]): string[] {
+  if (result.inlinedSkills === undefined)
+    return [`Skills loaded: ${result.skills.join(', ') || 'none'}`]
+  const inlined = result.inlinedSkills
+  const lines = [`Skills inlined: ${inlined.join(', ') || 'none'}`]
+  if (result.pillar === 'rules') {
+    const omitted = selected.filter((name) => !inlined.includes(name))
+    if (omitted.length > 0) lines.push(`Skills omitted: ${omitted.join(', ')}`)
+  }
+  return lines
 }
