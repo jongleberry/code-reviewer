@@ -440,3 +440,15 @@ it('declines an unidentified importer in an unreadable lockfile', async () => {
   const hit = await selection(range + '\n' + pnpm + '+      pear: 1.5.0', { 'pnpm-lock.yaml': '{' })
   expect(hit?.notes).toEqual(['pear: version not pinned (ambiguous-importer)'])
 })
+
+it.each(['optionalDependencies', 'peerDependencies'])(
+  'declines when an unidentified sibling bump could belong to %s',
+  async (section) => {
+    const hit = await selection(discoveredSibling.replace('1.5.0', '1.6.0'), {
+      'one/pnpm-lock.yaml': direct,
+      'two/pnpm-lock.yaml': direct + workspace.replace('devDependencies', section),
+    })
+    expect(hit?.pin).toBeUndefined()
+    expect(hit?.notes).toEqual(['pear: version not pinned (ambiguous-importer)'])
+  },
+)

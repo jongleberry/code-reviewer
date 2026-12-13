@@ -9,9 +9,10 @@ export type Change = {
   unidentified: Set<string>
 }
 type Entry = { name?: string; version?: string }
-type Importer = Partial<Record<'dependencies' | 'devDependencies', Record<string, Entry | string>>>
-type Lock = { importers?: Record<string, Importer>; packages?: Record<string, Importer & Entry> }
 const sections = ['dependencies', 'devDependencies'] as const
+const importerSections = [...sections, 'optionalDependencies', 'peerDependencies'] as const
+type Importer = Partial<Record<(typeof importerSections)[number], Record<string, Entry | string>>>
+type Lock = { importers?: Record<string, Importer>; packages?: Record<string, Importer & Entry> }
 
 function versionOf(entry: Entry | string, name: string) {
   if (typeof entry === 'string') return entry
@@ -136,13 +137,13 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
     const ambiguous = { note: name + ': version not pinned (ambiguous-importer)' }
     let version: string | undefined
     const projects = new Set(change.projects)
-    // A hunk can omit the workspace header. Check every possible direct importer once.
+    // A hunk can omit the workspace header. Check even ineligible owners so another importer cannot mask them.
     for (const path of change.unidentified) {
       if (!projects.size) return ambiguous
       const lock = await cachedLock(path, 'pnpm-lock.yaml').catch(() => undefined)
       if (!lock?.importers) return ambiguous
       for (const [workspace, importer] of Object.entries(lock.importers)) {
-        if (sections.some((section) => importer?.[section]?.[name] !== undefined))
+        if (importerSections.some((section) => importer?.[section]?.[name] !== undefined))
           projects.add(posix.join(posix.dirname(path), workspace))
       }
     }
