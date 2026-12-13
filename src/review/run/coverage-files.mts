@@ -44,7 +44,7 @@ export function pillarReads(
   out: string,
 ): PillarReads[] {
   const run = resolve(out) + sep
-  const checkout = resolve(tree) + sep
+  const changed = new Set(files.map((file) => file.path))
   const byPatch = new Map(files.map((file) => [resolve(file.patch), file.path]))
   return results
     .filter((result) => result.error === undefined)
@@ -57,12 +57,8 @@ export function pillarReads(
         const patched = byPatch.get(absolute)
         const inTree = relative(tree, absolute)
         if (patched !== undefined) opened.add(patched)
-        else if (
-          absolute.startsWith(run) &&
-          (run.startsWith(checkout) || !absolute.startsWith(checkout))
-        )
-          inputs.add(absolute)
-        else if (!inTree.startsWith('..')) opened.add(inTree)
+        else if (changed.has(inTree)) opened.add(inTree)
+        else if (absolute.startsWith(run)) inputs.add(absolute)
       }
       return {
         pillar: result.pillar,

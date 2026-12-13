@@ -107,6 +107,20 @@ describe('pillarReads', () => {
     expect(unopenedSource(files, entries, options)).toEqual(unopenedSource(files, [], options))
   })
 
+  it('credits direct source reads when the checkout is also the run directory', () => {
+    const context = join(tree, 'review-context.md')
+    const entries = pillarReads(
+      [pillar('rules', [context, 'src/s1.py'], 'codex')],
+      files,
+      tree,
+      tree,
+    )
+    expect(entries[0]?.opened).toEqual(['src/s1.py', context])
+    expect(unopenedSource(files, entries, options).map((file) => file.path)).not.toContain(
+      'src/s1.py',
+    )
+  })
+
   it('marks Codex as recording reads, like Claude', () => {
     const entries = pillarReads([pillar('rules', ['src/s1.py'], 'codex')], files, tree, out)
     expect(entries).toEqual([
