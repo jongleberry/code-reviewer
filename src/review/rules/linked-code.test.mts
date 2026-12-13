@@ -87,11 +87,12 @@ async function fixture(manifest?: string) {
     byOwner: new Map(),
     problems: [],
   }
-  const stage = (diff = '') =>
+  const stage = (diff = '', lock?: string) =>
     stageRuleSources(out, {
       related,
       repoId: 'acme/app',
       configs,
+      readHead: async () => lock,
       diff,
       changedPaths: ['a'],
       missing: [],
@@ -131,6 +132,12 @@ it.each([
   const result = await stageRuleSources(out, {
     related,
     changedPaths: [file],
+    readHead: async (path) => {
+      if (path !== file) return undefined
+      return file === 'pnpm-lock.yaml'
+        ? "packages:\n  '@orchard/pear@1.2.0': {}"
+        : '{"packages":{"node_modules/@orchard/pear":{"version":"1.2.0"}}}'
+    },
     diff: `diff --git a/${file} b/${file}\n${patch}`,
     missing: [],
   })
@@ -154,6 +161,7 @@ it('pins a configured dependency once using the resolved Yarn version', async ()
       '-  version "1.1.0"',
       '+  version "1.2.0"',
     ].join('\n'),
+    '"@orchard/pear@^1.0.0", "@orchard/pear@^1.1.0":\n  version "1.2.0"',
   )
   expect(result.related).toEqual([name])
   expect(read(join(tree, 'caller.ts'))).toBe('old')
@@ -283,4 +291,17 @@ it.each([
   const snapshot = await stageClone(out, name, { dir, ref: 'origin/trunk' }, warnings)
   expect(snapshot.codeHint).toBe('unavailable')
   expect(warnings[0]).toContain(message)
+})
+
+it('labels a range fallback when the reviewed head has no lockfile', async () => {
+  const { related, out, read, origin, old } = await fixture('.')
+  await runGit(['-C', origin, 'tag', 'v1.3.0', old])
+  await stageRuleSources(out, {
+    changedPaths: ['package.json'],
+    related,
+    missing: [],
+    diff: 'diff --git a/package.json b/package.json\n+  "@orchard/pear": "^1.3.0"',
+  })
+  expect(read('INDEX.md')).toContain('tag v1.3.0 at ' + old)
+  expect(read('INDEX.md')).toContain('no head lockfile, using manifest range ^1.3.0')
 })

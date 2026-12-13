@@ -48,7 +48,11 @@ describe('prepareReview', () => {
     expect(summary).toMatchObject({ baseSha: 'f'.repeat(40), files: 1, lines: 40 })
     expect(JSON.parse(read('context.json')).baseSha).toBe('f'.repeat(40))
     expect(io.base).toHaveBeenCalledWith('/tree')
-    expect(io.ruleSources).toHaveBeenCalledWith({ tree: '/tree', baseSha: 'f'.repeat(40) })
+    expect(io.ruleSources).toHaveBeenCalledWith({
+      headSha: HEAD,
+      tree: '/tree',
+      baseSha: 'f'.repeat(40),
+    })
   })
 
   it('plans with the configured generated paths and threshold', async () => {
@@ -127,7 +131,12 @@ describe('prepareReview', () => {
   it('stages rule sources and reports them in the summary', async () => {
     const io = fakeIo()
     const summary = await prepareReview(io, { out, tree: '/tree', clones: '/clones' })
-    expect(io.ruleSources).toHaveBeenCalledWith({ clones: '/clones', tree: '/tree', baseSha: BASE })
+    expect(io.ruleSources).toHaveBeenCalledWith({
+      headSha: HEAD,
+      clones: '/clones',
+      tree: '/tree',
+      baseSha: BASE,
+    })
     expect(summary.written).toContain('rules/INDEX.md')
     expect(summary.rules).toMatchObject({
       related: [],
@@ -137,7 +146,7 @@ describe('prepareReview', () => {
     })
     expect(read('rules/INDEX.md')).toContain('- x: none')
     await prepareReview(io, { out })
-    expect(io.ruleSources).toHaveBeenLastCalledWith({ baseSha: BASE })
+    expect(io.ruleSources).toHaveBeenLastCalledWith({ headSha: HEAD, baseSha: BASE })
   })
 
   it('passes the requested effort through', async () => {

@@ -8,7 +8,10 @@ import { defaultRef, gitReader } from './reader.mts'
 import { readTargetConfig, withTargetConsumes, type TargetFileReader } from './target-config.mts'
 import type { StageInput } from './stage.mts'
 
-export type Sources = Pick<StageInput, 'repo' | 'repoId' | 'configs' | 'related' | 'missing'>
+export type Sources = Pick<
+  StageInput,
+  'readHead' | 'repo' | 'repoId' | 'configs' | 'related' | 'missing'
+>
 
 const NO_CLONES = 'no clone root (pass --clones or set CODE_REVIEWER_CLONE_ROOT)'
 

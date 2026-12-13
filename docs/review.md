@@ -137,7 +137,13 @@ If every pillar fails, the review fails closed instead of approving unchecked co
 ## Linked repositories
 
 A version change in `package.json`, `pnpm-lock.yaml`, `package-lock.json` or `yarn.lock` can
-select a dependency even when the diff has no import. For a package named `@orchard/pear`
+select a dependency even when the diff has no import. Preparation reads the lockfile at the
+reviewed head, including when only a manifest range changed. For pnpm, the workspace importer's
+resolution takes precedence over transitive snapshots. Without a lockfile, preparation uses the
+manifest version and notes any range fallback in the index. If a lockfile is unreadable or has no
+matching resolution, the index reports that and preparation skips tag selection for the package.
+
+For a package named `@orchard/pear`
 at version `1.2.0`, `prepare` prefers the remote tag `@orchard/pear@1.2.0`, then `v1.2.0`.
 Without a matching tag it stages the remote default branch, as it does for other linked repositories.
 

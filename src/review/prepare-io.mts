@@ -14,7 +14,7 @@ import { inspectPush, type PushShas } from './push-inspect.mts'
 import { ownChange, type OwnChangeResult, type OwnChangeShas } from './own-change.mts'
 import type { PushInspection } from './push-types.mts'
 import { fetchPullCommits, type PullCommits } from './pull-commits.mts'
-import { commitMessagesIn, commitSubjects, docGrep, fileAt, mergeBaseIn } from './prepare-git.mts'
+import * as localGit from './prepare-git.mts'
 import type { PullTarget } from './target.mts'
 import type { ChangedFile } from './triggers.mts'
 import { changedFile, compareRange } from './changed-file.mts'
@@ -67,8 +67,13 @@ export type PrepareIo = {
   commitMessages(tree: string, baseSha: string, headSha: string): Promise<string[]>
   /** The commit checked out at `tree`. */
   treeHead(tree: string): Promise<string>
-  /** Readers for the rule sources: the base of `tree` and the clones under `clones`. */
-  ruleSources(args: { clones?: string; tree?: string; baseSha: string }): Promise<Sources>
+  /** Read rules at the base, dependency versions at the head and linked code from clones. */
+  ruleSources(args: {
+    clones?: string
+    tree?: string
+    baseSha: string
+    headSha: string
+  }): Promise<Sources>
   /** Commit subjects touching `paths` in the year before `base`, from a local checkout. */
   history(tree: string, base: string, paths: readonly string[]): Promise<string[] | undefined>
   /** Why a local read gave way to GitHub's, once each; absent when the io has no checkout reads. */
@@ -155,7 +160,8 @@ export function createGhPrepareIo(
     carried: (tree, args) => inspectCarried(git, tree, args),
     linked: (refs) => lookupLinked(run, target.repo, refs),
     pullCommits: () => fetchPullCommits(run, target.repo, target.pr),
-    commitMessages: (tree, baseSha, headSha) => commitMessagesIn(git, tree, baseSha, headSha),
+    commitMessages: (tree, baseSha, headSha) =>
+      localGit.commitMessagesIn(git, tree, baseSha, headSha),
     async mergedPull(ref) {
       const [owner] = target.repo.split('/') as [string]
       const out = await run([
@@ -170,8 +176,9 @@ export function createGhPrepareIo(
     async treeHead(tree) {
       return (await git(['-C', tree, 'rev-parse', 'HEAD'])).trim()
     },
-    ruleSources: ({ clones, tree, baseSha }) =>
-      productionSources({
+    ruleSources: async ({ clones, tree, baseSha, headSha }) => ({
+      readHead: (path) => localGit.headFile(git, run, target.repo, tree, headSha, path),
+      ...(await productionSources({
         git,
         clones: clones ?? cloneRoot,
         tree,
@@ -182,11 +189,12 @@ export function createGhPrepareIo(
           tree === undefined
             ? apiFileReader(run, target.repo)
             : gitFileReader(tree, git, apiFileReader(run, target.repo)),
-      }),
-    history: (tree, base, paths) => commitSubjects(git, tree, base, paths),
+      })),
+    }),
+    history: (tree, base, paths) => localGit.commitSubjects(git, tree, base, paths),
     astGrep: createCommandRunner('ast-grep'),
-    docGrep: (tree, args) => docGrep(git, tree, args),
-    mergeBase: (tree, a, b) => mergeBaseIn(git, tree, a, b),
-    fileAt: (tree, sha, path) => fileAt(git, tree, sha, path),
+    docGrep: (tree, args) => localGit.docGrep(git, tree, args),
+    mergeBase: (tree, a, b) => localGit.mergeBaseIn(git, tree, a, b),
+    fileAt: (tree, sha, path) => localGit.fileAt(git, tree, sha, path),
   }
 }

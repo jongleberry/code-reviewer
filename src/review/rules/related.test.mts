@@ -83,7 +83,7 @@ describe('findRelated', () => {
       candidate('empty', { 'package.json': pkg('') }),
       candidate('missing', { 'package.json': undefined }),
     ]
-    const related = await findRelated([...bad, ...many], diff, 'self')
+    const related = await findRelated([...bad, ...many], diff, { exclude: 'self' })
     expect(related.map((item) => item.name)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4'])
   })
 })
@@ -107,6 +107,13 @@ it('keeps all workspace tag candidates and prefers resolved versions over manife
       }),
     ],
     diff,
+    {
+      readHead: async (path) =>
+        reader({
+          'package-lock.json':
+            '{"packages":{"node_modules/@orchard/pear":{"version":"1.2.3"},"node_modules/plum":{"version":"2.0.0"}}}',
+        }).read(path),
+    },
   )
   expect(hits[0]?.tags).toEqual(['@orchard/pear@1.2.3', 'plum@2.0.0', 'v1.2.3', 'v2.0.0'])
 })
@@ -118,6 +125,92 @@ it('prefers a nested npm install over its requested range in a lockfile-only bum
     '+    "node_modules/basket/node_modules/plum": {',
     '+      "version": "2.1.3",',
   ].join('\n')
-  const hits = await findRelated([candidate('fruit', { 'package.json': pkg('plum') })], diff)
+  const hits = await findRelated([candidate('fruit', { 'package.json': pkg('plum') })], diff, {
+    readHead: async (path) =>
+      reader({
+        'package-lock.json':
+          '{"packages":{"node_modules/basket/node_modules/plum":{"version":"2.1.3"},"node_modules/plum":{"version":"3.0.0"}}}',
+      }).read(path),
+  })
   expect(hits[0]?.tags).toEqual(['plum@2.1.3', 'v2.1.3'])
+})
+
+const range = 'diff --git a/package.json b/package.json\n-  "pear": "^1.2.0"\n+  "pear": "^1.3.0"'
+const pnpm = 'diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml\n'
+const direct =
+  'importers:\n  .:\n    dependencies:\n      pear:\n        specifier: ^1.3.0\n        version: 1.5.0(peer@1.0.0)\n'
+const snapshots = 'snapshots:\n  pear@1.4.0: {}\n'
+it.each([
+  [
+    'direct before transitive',
+    pnpm + '       pear:\n-        version: 1.3.0\n+        version: 1.5.0\n+  pear@1.4.0: {}',
+    'pnpm-lock.yaml',
+    direct + snapshots,
+    '1.5.0',
+  ],
+  [
+    'lockfile-only workspace importer',
+    pnpm + '       pear:\n-        version: 1.3.0\n+        version: 1.6.0\n+  pear@1.4.0: {}',
+    'pnpm-lock.yaml',
+    direct +
+      '  apps/other: {}\n  apps/site:\n    dependencies:\n      pear: {version: 1.6.0}\n' +
+      snapshots,
+    '1.6.0',
+  ],
+  [
+    'direct locator after a transitive snapshot',
+    pnpm + '+  pear@1.4.0: {}\n+  pear@1.5.0: {}',
+    'pnpm-lock.yaml',
+    direct + snapshots + '  pear@1.5.0: {}\n',
+    '1.5.0',
+  ],
+  ['unchanged pnpm lock', range, 'pnpm-lock.yaml', direct, '1.5.0'],
+  [
+    'unchanged npm lock',
+    range,
+    'package-lock.json',
+    '{"packages":{"node_modules/pear":{"version":"1.5.0"}}}',
+    '1.5.0',
+  ],
+  [
+    'unchanged Yarn lock',
+    range,
+    'yarn.lock',
+    'pear@^1.0.0:\n  version "1.1.0"\npear@^1.3.0:\n  version "1.5.0"',
+    '1.5.0',
+  ],
+  ['lockfile only', pnpm + '+  pear@1.4.0: {}', 'pnpm-lock.yaml', snapshots, '1.4.0'],
+  [
+    'workspace importer',
+    range.replaceAll('package.json', 'apps/site/package.json'),
+    'pnpm-lock.yaml',
+    direct + '  apps/site:\n    devDependencies:\n      pear: 1.6.0\n',
+    '1.6.0',
+  ],
+  ['no lockfile', range, '', '', '1.3.0'],
+])('selects the head release for %s', async (_, diff, path, contents, version) => {
+  const hits = await findRelated([candidate('fruit', { 'package.json': pkg('pear') })], diff, {
+    readHead: async (file) => (file === path ? contents : undefined),
+  })
+  expect(hits[0]?.tags).toEqual(['pear@' + version, 'v' + version])
+  if (!path) expect(hits[0]?.notes).toEqual(['pear: no head lockfile, using manifest range ^1.3.0'])
+})
+
+it.each([
+  [range, 'pnpm-lock.yaml', snapshots, 'unresolved in head pnpm-lock.yaml'],
+  [range, 'package-lock.json', '{"packages":{}}', 'unresolved in head package-lock.json'],
+  [range, 'package-lock.json', '{', 'could not read head package-lock.json'],
+  [
+    'diff --git a/yarn.lock b/yarn.lock\n pear@^1.0.0:\n+  version "1.2.0"',
+    'yarn.lock',
+    'other@1:\n  version "1.2.0"',
+    'unresolved in head yarn.lock',
+  ],
+  [pnpm + '+  pear@1.4.0: {}', '', '', 'missing head lockfile'],
+])('avoids guessing a tag for %s with %s %s', async (diff, file, contents, reason) => {
+  const hits = await findRelated([candidate('fruit', { 'package.json': pkg('pear') })], diff, {
+    readHead: async (path) => (path === file ? contents : undefined),
+  })
+  expect(hits[0]?.tags).toBeUndefined()
+  expect(hits[0]?.notes).toEqual(['pear: ' + reason])
 })

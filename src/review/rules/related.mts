@@ -1,9 +1,16 @@
+import { headVersion, type Change } from './head-version.mts'
 import type { RuleReader } from './reader.mts'
 
 export type Candidate = { name: string; reader: RuleReader; codeHint: string }
-export type Related = { name: string; packages: string[]; where: string; tags?: string[] }
+export type Related = {
+  name: string
+  packages: string[]
+  where: string
+  tags?: string[]
+  notes?: string[]
+}
 
-export const MAX_RELATED = 5
+const MAX_RELATED = 5
 
 const PACKAGE_JSON = /(?:^|\/)package\.json$/u
 const FILE_HEADER = /^diff --git (?:"a\/.*"|a\/.*) (?:"b\/(.*)"|b\/(.*))$/u
@@ -42,14 +49,11 @@ function contentLines(diff: string): Line[] {
   return lines
 }
 
-// Only added versions can pin a snapshot. A lockfile can put the package key in context.
-function dependencyVersions(diff: string): Map<string, { path: string; version: string }> {
-  const nested = new Map<string, { path: string; version: string }>()
-  const resolved = new Map<string, { path: string; version: string }>()
-  const requested = new Map<string, { path: string; version: string }>()
-  const pinned = new Map<string, { path: string; version: string }>()
+// The patch identifies changed requests and install paths. Only the head resolves them.
+function dependencyChanges(diff: string): Map<string, Change> {
+  const changes = new Map<string, Change>()
   let path = ''
-  let transitive = false
+  let install: string | undefined
   let key: string | undefined
   for (const line of diff.split('\n')) {
     const header = FILE_HEADER.exec(line)
@@ -61,7 +65,7 @@ function dependencyVersions(diff: string): Map<string, { path: string; version: 
     if (!/(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u.test(path)) continue
     const text = line.slice(1).trim()
     const entry =
-      /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)["']?:\s*["']?[~^]?(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?=["',\s(]|$)/u.exec(
+      /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)["']?:\s*["']?([~^]?\d+\.\d+\.\d+(?:-[\w.-]+)?)(?=["',\s(]|$)/u.exec(
         text,
       )
     const locator =
@@ -71,20 +75,27 @@ function dependencyVersions(diff: string): Map<string, { path: string; version: 
     const name = value ? key : pair?.[1]
     const version = value?.[1] ?? pair?.[2]
     if (line.startsWith('+') && name && version) {
-      const hit = { path, version }
-      if (value && transitive) nested.set(name, hit)
-      else if (value || locator) resolved.set(name, hit)
-      else if (PACKAGE_JSON.test(path) && !/[~^]/u.test(text)) pinned.set(name, hit)
-      else requested.set(name, hit)
+      const change: Change = changes.get(name) ?? { path, versions: new Set() }
+      if (PACKAGE_JSON.test(path)) {
+        change.range = version
+        change.path = path
+      } else {
+        change.lock = path
+        change.versions.add(version)
+        if (value && path.endsWith('pnpm-lock.yaml')) change.importerVersion = version
+        if (value && install && (!change.installed || install === 'node_modules/' + name))
+          change.installed = install
+      }
+      changes.set(name, change)
     }
     if (!value && !text.startsWith('specifier:')) {
-      transitive = /node_modules\/.*\/node_modules\//u.test(text)
+      install = /^"([^"]*node_modules\/[^"]+)":/u.exec(text)?.[1]
       key = /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)(?:@.*)?["']?:\s*\{?$/u.exec(
         text,
       )?.[1]
     }
   }
-  return new Map([...requested, ...nested, ...resolved, ...pinned])
+  return changes
 }
 
 /**
@@ -94,18 +105,26 @@ function dependencyVersions(diff: string): Map<string, { path: string; version: 
 export async function findRelated(
   candidates: readonly Candidate[],
   diff: string,
-  exclude = '',
-  max = MAX_RELATED,
-  configured = new Set<string>(),
+  {
+    exclude,
+    configured = new Set<string>(),
+    readHead = async () => undefined,
+  }: {
+    exclude?: string
+    configured?: Set<string>
+    readHead?: RuleReader['read'] | undefined
+  } = {},
 ): Promise<Related[]> {
   const lines = contentLines(diff)
-  const versions = dependencyVersions(diff)
+  const versions = dependencyChanges(diff)
+  const resolve = headVersion(readHead)
   const related: Related[] = []
-  let room = max - configured.size
+  let room = MAX_RELATED - configured.size
   for (const candidate of candidates) {
     if (room <= 0 && !configured.has(candidate.name)) continue
     if (candidate.name === exclude) continue
     const packages: string[] = []
+    const notes: string[] = []
     const named: string[] = []
     const releases = new Set<string>()
     let where: string | undefined
@@ -114,8 +133,12 @@ export async function findRelated(
       if (bump) {
         packages.push(name)
         where = bump.path
-        named.push(name + '@' + bump.version)
-        releases.add('v' + bump.version)
+        const { version, note } = await resolve(name, bump)
+        if (note) notes.push(note)
+        if (version) {
+          named.push(name + '@' + version)
+          releases.add('v' + version)
+        }
         continue
       }
       const spec = new RegExp(`['"]${escape(name)}(?:/[^'"]*)?['"]`, 'u')
@@ -133,6 +156,7 @@ export async function findRelated(
       name: candidate.name,
       packages,
       where,
+      ...(notes.length && { notes }),
       ...(named.length && { tags: [...named, ...releases] }),
     })
   }

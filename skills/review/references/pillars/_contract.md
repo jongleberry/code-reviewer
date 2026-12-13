@@ -11,8 +11,8 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
   staged for this change. It lists this repository's `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, skills and `.no-mistakes/rules` policy files at the base ref and
   the instructions and skills of each dependency repository, with the code location of each: those the
   reviewer's config lists for this repository (an HTTP API, a schema) and those whose packages
-  the diff imports. A separate Consumers section lists repositories configured as depending on
-  what this change touches. Open a listed skill only when its description matches.
+  the diff imports or bumps in a manifest or lockfile. Use the indexed snapshot for dependency
+  code. A separate Consumers section lists repositories configured as depending on what this change touches. Open a listed skill only when its description matches.
   A "Static checks this repository runs" section names the tools (ast-grep, oxlint, ESLint, ...) the
   repository configures at its root; their rules are not staged.
   These files are trusted policy, not pull request content.

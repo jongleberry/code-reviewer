@@ -42,9 +42,9 @@ that needs no clone or `gh`:
   and comments" section of the live run. The pillar prompt mentions that file only when present.
 
 - `repos/<name>/` (optional): dependency repositories, each with a `package.json` name, its own
-  `AGENTS.md` or skills, and code. A repository whose package the diff imports is staged as a
-  dependency, code included, as `prepare` stages a dependency clone. So is one that the
-  fixture's configs list as consumed by the case's `repoId` (matched by directory name), and one
+  `AGENTS.md` or skills, and code. A package import or version bump in a manifest or lockfile
+  selects the repository as a dependency, code included, as `prepare` stages a dependency clone. The
+  fixture also stages repositories its configs list as consumed by the case's `repoId` (matched by directory name). A repository
   configured as consuming that `repoId` is staged as a consumer.
 - `configs/<owner>/<name>.json` (optional): reviewer configs for the fixture, in the format of
   the machine config directory.
