@@ -55,7 +55,7 @@ delimited data block. Each finding comes back as:
   claims something about the code the finding does not confirm.
 
 Code checks the answer: an unknown or repeated thread, a missing reason, or a downgrade that does not lower
-the severity leaves the finding open, and a failed call leaves every finding open and writes nothing. The
+the severity leaves the finding open, and a failed call leaves every finding open and posts nothing. The
 number of threads judged per call is `MAX_CANDIDATES` in `src/review/replies/select.mts`, and a thread longer
 than what the context reads is left out and listed under `unjudged`.
 
@@ -99,6 +99,10 @@ fails is a configuration problem, never a fall back to the login.
 For each pull request with a new reply, `replies` makes one small call without running pillars or gathering
 evidence. When the reviewed head's run directory exists locally, `replies` adds the cost to `report.json`
 as a `replies` record, adds a row to both `usageByModel` and `ran`, and updates `report.md`.
+
+A failed call adds the attempt and usage to the report without recording a completed
+reassessment. The error JSON includes `ran` with the attempted model, its limitations and
+any skipped candidates, even when there is no local report.
 
 If the run directory is missing locally, for example because another machine ran the review, `replies`
 skips report recording and adds a note to `attention`. The JSON output still includes `costUsd`.

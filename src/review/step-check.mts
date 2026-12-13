@@ -10,7 +10,6 @@ const NO_FREE_STEPS: readonly string[] = ['verifier', 'verifier.light', 'replies
 /** Fixed step capabilities known from the key. Web references are optional. */
 const FIXED: Readonly<Record<string, Capabilities>> = {
   select: NO_TOOLS,
-  replies: NO_TOOLS,
   learnings: NO_TOOLS,
   'pillar.history': pillarCapabilities('history'),
   evidence: evidenceCapabilities(['configured command'], {}),

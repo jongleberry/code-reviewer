@@ -1,3 +1,4 @@
+import type { StepRan } from '../harness/runner.mts'
 import { RUN_EXIT, type RunExit } from '../run/output.mts'
 
 /** What `replies` prints, as one JSON line. */
@@ -19,6 +20,8 @@ export type RepliesLine = {
   resolved: string[]
   /** What a writer would do next: held, or the problems a write ran into. */
   attention: string[]
+  /** Failed attempt, including skipped candidates, even without a local report. */
+  ran?: StepRan | undefined
   costUsd: number | null
   /** The command a person runs to apply a held result. */
   applyCommand: string | null

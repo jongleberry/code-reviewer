@@ -36,13 +36,13 @@ export function renderReplies(records: readonly RepliesRecord[] | undefined): st
 /** The report with the re-assessment's record, and its cost under the `replies` step. */
 export function withReplies(
   data: ReportData,
-  record: RepliesRecord,
+  record: RepliesRecord | undefined,
   usage: Usage | null,
   ran: StepRan | undefined,
 ): ReportData {
   return {
     ...data,
-    replies: [...(data.replies ?? []), record],
+    ...(record === undefined ? {} : { replies: [...(data.replies ?? []), record] }),
     usageByModel: [
       ...data.usageByModel,
       { name: 'replies', models: summarizeModels(usage === null ? [] : [usage]) },

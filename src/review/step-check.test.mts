@@ -8,7 +8,7 @@ const grok = (model: string) => ({ harness: 'grok', model })
 const freeGrok = (model: string) => ({ harness: 'grok', model })
 
 describe('stepProblems', () => {
-  it.each(['select', 'learnings', 'replies'])('requires a no-tools candidate for %s', (step) => {
+  it.each(['select', 'learnings'])('requires a no-tools candidate for %s', (step) => {
     expect(stepProblems(step, [grok('grok-4')])).toEqual([])
     expect(
       stepProblems(step, [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }]),

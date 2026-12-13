@@ -489,7 +489,8 @@ and [record the omission](review.md#running-a-review).
 `select`, `replies` and, when a learnings service is configured, `learnings` request no tools.
 Each needs Claude, Grok or a Codex candidate with `readsOutsideCheckout: true`. Claude and Grok disable tools.
 Codex keeps its offline read-only shell and [records the limitation](review.md#running-a-review).
-agy refuses these steps.
+agy refuses these steps. An agy-only `replies` list still loads. The harness checks capabilities
+when replies run, so add a Claude or Grok fallback to let the call proceed.
 
 A step tries its candidates in order. A rate limit or an overloaded API waits (the delay the
 harness reports, else exponential backoff with a cap) and retries the same candidate until

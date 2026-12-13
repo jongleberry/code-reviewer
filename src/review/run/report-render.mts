@@ -109,7 +109,11 @@ export function renderReport(data: ReportData): string {
       : ['### Dependencies', data.dependencies.map(dependencyLine).join('\n')]),
   ]
   if (data.skipReason !== undefined) {
-    sections.push(`**Skipped:** ${data.skipReason}`, `Total cost: ${money(cost.total)}`)
+    sections.push(
+      `**Skipped:** ${data.skipReason}`,
+      ...renderRan(data.ran ?? []),
+      `Total cost: ${money(cost.total)}`,
+    )
     return `${sections.join('\n\n')}\n`
   }
   sections.push(

@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ExecError } from '../review/benchmark/exec.mts'
 import type { ReportData } from '../review/run/report.mts'
 import { runRepliesCommand } from './command-replies.mts'
 import {
@@ -154,6 +155,43 @@ describe('replies', () => {
     expect(line).toMatchObject({ outcome: 'error', exitCode: 13 })
     expect(line.reason).toContain('nothing was written')
     expect(fake.reply).not.toHaveBeenCalled()
+  })
+
+  it('records failed Codex replies without inventing a reassessment or posting', async () => {
+    const fake = setup()
+    fake.deps.exec.mockRejectedValue(new ExecError('private detail', 7, '', undefined))
+    const line = await run(fake, { ...VALUES, model: ['replies=codex:m+outside'] })
+    const attempt = {
+      harness: 'codex',
+      model: 'm',
+      waitedMs: 0,
+      toolsUnenforced: true,
+      failure: 'crash',
+    }
+    expect(line).toMatchObject({ outcome: 'error', exitCode: 13, ran: attempt, attention: [] })
+    expect(line.reason).not.toContain('private detail')
+    const report = JSON.parse(readFileSync(join(fake.runDir, 'report.json'), 'utf8')) as ReportData
+    expect(report.ran).toEqual([{ step: 'replies', ...attempt }])
+    expect(report.replies).toBeUndefined()
+    expect(readFileSync(join(fake.runDir, 'report.md'), 'utf8')).toContain(
+      '| replies | codex | m | 0s | No-tools restriction unenforced |',
+    )
+    expect(fake.reply).not.toHaveBeenCalled()
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+
+  it('keeps the skipped Codex limitation when the fallback fails without a local report', async () => {
+    const fake = setup({ noReport: true })
+    fake.deps.exec.mockRejectedValue(new ExecError('failure', 1, '', undefined))
+    const line = await run(fake, {
+      ...VALUES,
+      model: ['replies=codex:m+outside', 'replies=claude:sonnet'],
+    })
+    expect(line.ran).toMatchObject({
+      harness: 'claude',
+      skipped: [{ harness: 'codex', toolsUnenforced: true }],
+    })
+    expect(line.attention.join(' ')).toContain('no local run directory')
   })
 
   it('reports a failed reply or resolve as a problem, not an error', async () => {
