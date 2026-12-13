@@ -1,5 +1,6 @@
 import { parse } from '../../../vendor/parser.mjs'
 
+import { unquoteGitPath } from '../sql-scan.mts'
 import type { RuleReader } from './reader.mts'
 
 type Node = {
@@ -8,6 +9,7 @@ type Node = {
   expression?: Node
   source?: Node
   callee?: Node
+  argument?: Node
   arguments?: Node[]
   name?: string
   value?: string
@@ -20,6 +22,8 @@ function literal(node: Node) {
     case 'ExportAllDeclaration':
     case 'ImportExpression':
       return node.source
+    case 'TSImportType':
+      return node.argument
     case 'TSExternalModuleReference':
       return node.expression
     case 'CallExpression':
@@ -37,7 +41,9 @@ function moduleSpecifiers(path: string, source: string, visible?: Set<number>): 
         sourceType: 'unambiguous',
         errorRecovery: true,
         createImportExpressions: true,
-        plugins: path.endsWith('x') ? ['typescript', 'jsx'] : ['typescript'],
+        plugins: path.endsWith('ts')
+          ? ['typescript', 'decorators-legacy']
+          : ['typescript', 'jsx', 'decorators-legacy'],
       }).program,
     )
   } catch {
@@ -60,7 +66,14 @@ function moduleSpecifiers(path: string, source: string, visible?: Set<number>): 
   return names
 }
 
-export const FILE_HEADER = /^diff --git (?:"a\/.*"|a\/.*) (?:"b\/(.*)"|b\/(.*))$/u
+export function fileHeader(text: string) {
+  const match = /^diff --git (?:"a\/(.*)"|a\/(.*)) (?:"b\/(.*)"|b\/(.*))$/u.exec(text)
+  if (!match) return undefined
+  return {
+    base: unquoteGitPath((match[1] ?? match[2]) as string),
+    head: unquoteGitPath((match[3] ?? match[4]) as string),
+  }
+}
 
 type Hunk = { base: number; head: number; lines: string[] }
 
@@ -96,22 +109,26 @@ export function references(
   readBase?: RuleReader['read'],
 ) {
   const lines: { path: string; text: string }[] = []
-  const files = new Map<string, Hunk[]>()
+  const files = new Map<string, { base: string; hunks: Hunk[] }>()
   let path = ''
+  let basePath = ''
   let hunk: Hunk = { base: 0, head: 0, lines: [] }
   for (const text of diff.split('\n')) {
-    const header = FILE_HEADER.exec(text)
+    const header = fileHeader(text)
     const range = /^@@ -(\d+)(?:,\d+)? \+(\d+)/u.exec(text)
     if (header || range) {
-      if (header) path = (header[1] ?? header[2]) as string
+      if (header) {
+        path = header.head
+        basePath = header.base
+      }
       hunk = { base: Number(range?.[1] ?? 0), head: Number(range?.[2] ?? 0), lines: [] }
     } else if (/^[-+ ]/u.test(text) && !text.startsWith('+++') && !text.startsWith('---')) {
       lines.push({ path, text })
       if (!/\.[cm]?[jt]sx?$/u.test(path)) continue
       if (!hunk.lines.length) {
-        const hunks = files.get(path) ?? []
-        hunks.push(hunk)
-        files.set(path, hunks)
+        const file = files.get(path) ?? { base: basePath, hunks: [] }
+        file.hunks.push(hunk)
+        files.set(path, file)
       }
       hunk.lines.push(text)
     }
@@ -119,13 +136,13 @@ export function references(
   // Only read files mentioning a candidate, and parse each side at most once.
   const cache = new Map<string, string[]>()
   async function imported(name: string, spec: RegExp) {
-    for (const [file, hunks] of files) {
+    for (const [file, { base: oldPath, hunks }] of files) {
       if (!hunks.some((part) => part.lines.some((line) => spec.test(line)))) continue
       let names = cache.get(file)
       if (!names) {
         const [head, base] = await Promise.all([
           imports(file, hunks, 'head', readHead),
-          imports(file, hunks, 'base', readBase),
+          imports(oldPath, hunks, 'base', readBase),
         ])
         names = [...head, ...base]
         cache.set(file, names)

@@ -1,6 +1,6 @@
 import { posix } from 'node:path'
 import { headVersion, type Change } from './head-version.mts'
-import { FILE_HEADER, references } from './module-specifiers.mts'
+import { fileHeader, references } from './module-specifiers.mts'
 import type { RuleReader } from './reader.mts'
 
 export type Candidate = { name: string; reader: RuleReader; codeHint: string }
@@ -48,8 +48,8 @@ function dependencyChanges(diff: string): Map<string, Change> {
   let project: string | undefined
   let importers = false
   for (const line of diff.split('\n')) {
-    const header = FILE_HEADER.exec(line)
-    if (header) path = (header[1] ?? header[2]) as string
+    const header = fileHeader(line)
+    if (header) path = header.head
     if (!/^[+ ]/u.test(line)) {
       if (!line.startsWith('-')) {
         key = project = undefined

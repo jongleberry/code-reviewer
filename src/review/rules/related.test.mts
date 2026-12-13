@@ -319,6 +319,9 @@ it.each([
   ['a.cjs', 'const x = require("pear")'],
   ['a.tsx', 'const x = <X load={() => import(\n+ "pear")} />'],
   ['a.js', 'import "pear"'],
+  ['a.js', 'import "pear"; const App = () => <div />'],
+  ['a.ts', 'import "pear"; @component class Example {}'],
+  ['a.ts', 'type T = import("pear").T'],
   ['a.cts', 'import pear = require("pear")'],
   ['package.json', '  "pear": "workspace:*"'],
 ])('matches published packages in %s with %s', async (path, code) => {
@@ -363,4 +366,20 @@ it.each([
     readHead: async (file) => (file === 'pnpm-lock.yaml' ? direct : undefined),
   })
   expect(hits.flatMap((hit) => hit.pin?.tags)).toEqual(tags)
+})
+
+it('reads each side of a Git-quoted rename at its own decoded path', async () => {
+  const diff = String.raw`diff --git "a/old\303\251.ts" "b/new\303\251.ts"
+@@ -2 +2 @@
+- "pear")
++ "plum")`
+  const hits = await findRelated(
+    [candidate('fruit', { 'package.json': pkg('pear'), 'p/package.json': pkg('plum') })],
+    diff,
+    {
+      readBase: async (path) => (path === 'oldé.ts' ? 'require(\n "pear")' : undefined),
+      readHead: async (path) => (path === 'newé.ts' ? 'require(\n "plum")' : undefined),
+    },
+  )
+  expect(hits).toEqual([{ name: 'fruit', packages: ['pear', 'plum'], where: 'newé.ts' }])
 })
