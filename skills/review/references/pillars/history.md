@@ -27,11 +27,12 @@ or `git show`. Put flags after the subcommand. Skip `cd`, `git -C`, chains, pipe
 and command substitutions. Use the numbered patches for the current change instead of
 running `git merge-base` or `git diff`.
 
-1. Take the base SHA from the header of `context.md`. For each relevant file, substitute
-   that SHA and one shell-quoted repository-relative path in
-   `git log --follow --oneline BASE_SHA -- 'path/to/file'`.
+1. Use the base SHA from the header of `context.md` for `BASE`. In a benchmark checkout
+   without that header, use `origin/HEAD`. For each relevant file, supply one shell-quoted
+   repository-relative path to `git log --follow --oneline --name-status BASE -- 'path/to/file'`.
 2. Inspect a likely revert or follow-up in a separate call with
-   `git show COMMIT_SHA -- 'path/to/file'`. Use the path at that commit if the file moved.
+   `git show -M COMMIT_SHA -- 'path/to/file'`. Use the path at that commit. For a rename,
+   pass both paths from the log after `--`, each quoted separately.
 
 Cite the precedent (commit SHA or pull request number) in every finding. Never report history
 that only shows normal iteration.
