@@ -4,6 +4,7 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { parseReviewInput, type PullTarget } from '../review/index.mts'
 import { postCommand, type PostResult } from '../cli/command-post.mts'
 import { PossibleSecret } from '../review/secrets.mts'
+import { actionable, renderFindingBody } from '../review/render.mts'
 import { checkUnposted } from '../review/draft.mts'
 import { resolveAnswers } from '../review/settings.mts'
 import type { RunSettings } from '../review/rules/run-parse.mts'
@@ -62,8 +63,18 @@ export async function postOrHold(
     const files = await deps
       .createIo(pull)
       .listFiles(head)
-      .catch(() => [])
-    checkUnposted(input, head, files)
+      .catch(() => undefined)
+    // Off-diff text omits suggestions. Scan possible inline renderings too when placement is unknown.
+    const inline =
+      files === undefined
+        ? actionable(input.findings)
+            .filter((finding) => finding.path !== undefined && finding.line !== undefined)
+            .map((finding, i) => ({
+              source: `possible inline ${i + 1}`,
+              text: renderFindingBody(finding),
+            }))
+        : []
+    checkUnposted(input, head, files ?? [], inline)
     return {}
   } catch (error) {
     if (!(error instanceof PossibleSecret)) throw error

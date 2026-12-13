@@ -120,6 +120,40 @@ describe('run reading the post outcome', () => {
     },
   )
 
+  it.each(['offline', 'inline', 'off-diff'])(
+    'checks suggestion-only matches with %s placement',
+    async (placement) => {
+      const token = 'ghp_' + 'a'.repeat(36)
+      const review = {
+        findings: [
+          {
+            pillar: 'design',
+            severity: 'low',
+            title: 'Guard',
+            body: 'Replace this line.',
+            path: 'a.ts',
+            line: 1,
+            suggestion: 'replace ' + token,
+          },
+        ],
+      }
+      const fake = setup({}, { overrides: { review } })
+      const files = vi.mocked(fake.io.listFiles)
+      if (placement === 'offline') files.mockRejectedValue(new Error('offline'))
+      else
+        files.mockResolvedValue(
+          placement === 'inline' ? [{ filename: 'a.ts', patch: '@@ -1 +1 @@\n+x\n' }] : [],
+        )
+      const { lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
+      const line = lines[0]!
+      const explain = readFileSync(line.explainPath!, 'utf8')
+      expect(line.held.includes('possible-secret')).toBe(placement !== 'off-diff')
+      expect(explain.includes('replace [REDACTED]')).toBe(placement !== 'off-diff')
+      expect(explain + JSON.stringify(line)).not.toContain(token)
+      expect(fake.io.postReview).not.toHaveBeenCalled()
+    },
+  )
+
   it('carries the confirmed review ids', async () => {
     const fake = setup()
     const { code, lines } = await runWith(fake, stdout)
