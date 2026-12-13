@@ -146,8 +146,9 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
           projects.add(posix.join(posix.dirname(path), workspace))
       }
     }
+    const resolvedChange = { ...change, projects }
     for (const project of projects) {
-      const result = await projectVersion(name, change, project)
+      const result = await projectVersion(name, resolvedChange, project)
       if ('note' in result) return projects.size === 1 ? result : ambiguous
       if (version !== undefined && version !== result.version) return ambiguous
       version = result.version

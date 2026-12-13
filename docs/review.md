@@ -205,15 +205,22 @@ targets on that second pass leaves the SQL decision intact. Both calls count tow
 ## Linked repositories
 
 A version change in `package.json`, `pnpm-lock.yaml`, `package-lock.json` or `yarn.lock` can
-select a dependency even when the diff has no import. Preparation pins a release only when
-one changed project has one direct version in one lockfile at the reviewed head. It checks the
-project's own `dependencies` or `devDependencies` and requires a matching package identity.
+select a dependency even when the diff has no import. Preparation pins a release only when all changed
+projects and packages from the same source repository agree on one exact version at the
+reviewed head. Each project needs one applicable lockfile. Sibling projects can use separate
+lockfiles. Preparation checks each project’s own `dependencies` or `devDependencies` and
+requires a matching package identity.
 The version must come from that pnpm importer or its npm `packages[<project>/node_modules/<name>]`
 entry. Peer-only, optional-only and aliased entries use the default branch.
 A manifest range alone, a hoisted install or a transitive snapshot cannot establish a pin.
 
 For `@orchard/pear` at `1.2.0`, preparation prefers the remote tag `@orchard/pear@1.2.0`, then
-`v1.2.0`. If the project or version is ambiguous, the lockfile format is unsupported or no tag
+`v1.2.0`. When several packages from one repository change together, preparation prefers the
+shared `v1.2.0` tag. Without it, every changed package must have a `<name>@1.2.0` tag pointing
+to the same commit. If the base versions disagree, preparation keeps the head pin and skips
+the release diff.
+
+If the project or version is ambiguous, the lockfile format is unsupported or no tag
 matches, preparation stages the default branch. The index records `version not pinned` with
 the package name and a fixed reason code. A successful lookup without a matching tag reports
 `no-tag`. A failed lookup or fetch reports `lookup-failed`.

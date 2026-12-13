@@ -386,28 +386,33 @@ it.each([
   },
 )
 
+const siblingBumps = ['one', 'two']
+  .map(
+    (dir) =>
+      manifest(dir + '/package.json') +
+      '\n' +
+      lockOnly.replaceAll('pnpm-lock.yaml', dir + '/pnpm-lock.yaml'),
+  )
+  .join('\n')
+const discoveredSibling = [
+  manifest('one/package.json'),
+  pnpm.replaceAll('pnpm-lock.yaml', 'two/pnpm-lock.yaml') +
+    '@@ -24,3 +24,3 @@\n       pear:\n         specifier: ^1\n-        version: 1.4.0\n+        version: 1.5.0',
+].join('\n')
+
 it.each([
-  ['1.5.0', ['pear@1.5.0', 'v1.5.0']],
-  ['1.6.0', undefined],
-] as const)(
-  'checks sibling lockfiles independently with second version %s',
-  async (version, tags) => {
-    const diff = ['one', 'two']
-      .map(
-        (dir) =>
-          manifest(dir + '/package.json') +
-          '\n' +
-          lockOnly.replaceAll('pnpm-lock.yaml', dir + '/pnpm-lock.yaml'),
-      )
-      .join('\n')
-    const hit = await selection(diff, {
-      'one/pnpm-lock.yaml': direct,
-      'two/pnpm-lock.yaml': direct.replace('1.5.0', version),
-    })
-    expect(hit?.pin?.tags).toEqual(tags)
-    expect(hit?.packages).toEqual(['pear'])
-  },
-)
+  ['known siblings agree', siblingBumps, '1.5.0', ['pear@1.5.0', 'v1.5.0']],
+  ['known siblings disagree', siblingBumps, '1.6.0', undefined],
+  ['discovered sibling agrees', discoveredSibling, '1.5.0', ['pear@1.5.0', 'v1.5.0']],
+  ['discovered sibling disagrees', discoveredSibling.replace('1.5.0', '1.6.0'), '1.6.0', undefined],
+] as const)('checks sibling lockfiles independently when %s', async (_, diff, version, tags) => {
+  const hit = await selection(diff, {
+    'one/pnpm-lock.yaml': direct,
+    'two/pnpm-lock.yaml': direct.replace('1.5.0', version),
+  })
+  expect(hit?.pin?.tags).toEqual(tags)
+  expect(hit?.packages).toEqual(['pear'])
+})
 
 it.each([
   ['1.5.0', ['pear@1.5.0', 'v1.5.0']],
