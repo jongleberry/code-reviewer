@@ -6,7 +6,7 @@ import { HeadMovedError } from './head-moved.mts'
 import { ReviewRejectedError, type ListedReview } from './github.mts'
 import { postReviews } from './submit.mts'
 import { postFinalReview } from './post.mts'
-import { fakeIo, input, SHA } from './post-fake-io.mts'
+import { fakeIo, input, SHA, withQuestion } from './post-fake-io.mts'
 import { reviewStatus, settle } from './status.mts'
 import { reviewMarker, type Verdict } from './render.mts'
 
@@ -34,7 +34,7 @@ describe('postFinalReview', () => {
   it('dry runs without posting', async () => {
     const io = fakeIo()
     const outcome = await postFinalReview(io, input('high'), SHA, { dryRun: true })
-    expect(outcome).toMatchObject({ verdict: 'Comment', urls: [] })
+    expect(outcome).toMatchObject({ verdict: 'Approve', urls: [] })
     expect(outcome.reviews).toHaveLength(1)
     expect(io.postReview).not.toHaveBeenCalled()
   })
@@ -148,7 +148,7 @@ describe('postFinalReview event', () => {
     await postFinalReview(changes, input('blocking'), SHA)
     expect(changes.postReview.mock.calls[0]?.[0].event).toBe('REQUEST_CHANGES')
     const comment = fakeIo()
-    const outcome = await postFinalReview(comment, input('high'), SHA)
+    const outcome = await postFinalReview(comment, withQuestion(), SHA)
     expect(outcome).toMatchObject({ event: 'COMMENT' })
     expect(outcome.downgraded).toBeUndefined()
     expect(comment.pullAuthor).not.toHaveBeenCalled()
@@ -217,7 +217,9 @@ describe('postFinalReview event', () => {
     const rejected = fakeIo({
       postReview: vi.fn(async () => Promise.reject(new ReviewRejectedError('no', { cause: 1 }))),
     })
-    await expect(postFinalReview(rejected, input('high'), SHA)).rejects.toThrow(ReviewRejectedError)
+    await expect(postFinalReview(rejected, withQuestion(), SHA)).rejects.toThrow(
+      ReviewRejectedError,
+    )
     expect(rejected.postReview).toHaveBeenCalledOnce()
   })
 

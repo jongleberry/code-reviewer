@@ -35,7 +35,7 @@ function reason(body: string): string {
 /** One FYI item: a line, then its reason collapsed under it (indented so it stays in the list item). */
 function item(finding: Finding): string {
   const where = locationText(finding)
-  const line = `- ${where === '' ? '' : `${where} — `}${clip(finding.title)}`
+  const line = `- **[non-blocking]** ${where === '' ? '' : `${where} — `}${clip(finding.title)}`
   if (finding.body.trim() === '') return line
   return `${line}\n  <details><summary>${REASON_SUMMARY}</summary>\n\n${reason(finding.body)}\n\n  </details>`
 }

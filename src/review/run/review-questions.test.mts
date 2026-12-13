@@ -87,7 +87,7 @@ describe('runReview flags', () => {
 
 describe('runReview questions', () => {
   it('turns an open question into a Comment verdict with no findings', async () => {
-    const ask = { question: 'Is v1 gone?', askOf: 'product', why: 'Sets the rollout.' }
+    const ask = { question: 'Is v1 gone?', askOf: 'author', why: 'Sets the rollout.' }
     const { outcome, out } = await run([ask])
     expect(outcome.summary).toMatchObject({ verdict: 'Comment', questions: 1 })
     expect(JSON.parse(readFileSync(join(out, 'review.json'), 'utf8')).questions).toEqual([ask])

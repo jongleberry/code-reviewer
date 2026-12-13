@@ -2,6 +2,18 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-12 (verdict and verifier prompt, no run) Only blockers request changes
+
+This supersedes the 2026-11-27 rule. Without blockers, only an open author question gives
+Comment. Follow-ups add new non-blocking findings only when cheap to list.
+All `bench-verifier` rows using the changed prompt (including `followup-*` and `followup-round-*`)
+are non-comparable. All `bench` pillar rows using the shared severity contract are also
+non-comparable, including verdict grades for high findings without blockers. Evals are paused, so no benchmark ran.
+
+`src/review/render.test.mts` covers the policy in “approves high findings without author questions
+and requests changes for blockers” and “makes an open question a Comment, but never softens a
+blocking finding”.
+
 ## 2026-12-12 (no run) Warn on large Codex glob and list reads (#502)
 
 Codex pillar output adds `commandOutputBytes` alongside `commands`. The truncation warning

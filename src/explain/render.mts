@@ -7,7 +7,7 @@ const ORDER: Severity[] = ['blocking', 'high', 'medium', 'low']
 
 const WEIGHT: Record<Severity, string> = {
   blocking: 'Must fix',
-  high: 'Should fix before merge',
+  high: 'High priority, non-blocking',
   medium: 'Worth fixing',
   low: 'Minor',
 }
@@ -34,7 +34,7 @@ function where(finding: ExplainFinding): string {
 
 function finding(entry: ExplainFinding, index: number): string {
   const lines = [
-    `### ${index + 1}. ${WEIGHT[entry.severity]}: ${entry.title}`,
+    `### ${index + 1}. ${entry.preExisting ? 'Pre-existing, non-blocking' : WEIGHT[entry.severity]}: ${entry.title}`,
     `Where: ${where(entry)}`,
     entry.body.trim() === ''
       ? 'The reviewer gave no further explanation.'
@@ -72,21 +72,20 @@ function flag(entry: ExplainFlag): string {
 }
 
 const RULES =
-  'The verdict follows three rules in order: a blocking problem means Request Changes; otherwise a high-severity problem or any open question means Comment; otherwise Approve.'
+  'The verdict follows three rules in order: a blocking problem means Request Changes; otherwise an open question for the author means Comment; otherwise Approve.'
 
 /** Why the verdict is what it is, in plain words, from the most severe finding or the questions. */
-function reason(findings: readonly ExplainFinding[], questions: number): string {
-  const blocking = findings.find((entry) => entry.severity === 'blocking')
-  const high = findings.find((entry) => entry.severity === 'high')
-  const asked = `${questions} open question${questions === 1 ? ' is' : 's are'} still waiting for an answer`
+function reason(run: Explained): string {
+  const questions = run.questions.some((item) => item.askOf !== 'product')
+  if (run.verdict === 'Comment' && !questions)
+    return 'The saved review recorded Comment without an open author question. Under the current policy, only a blocker would prevent approval.'
+  const blocking = run.findings.find((entry) => entry.severity === 'blocking' && !entry.preExisting)
   const why =
     blocking !== undefined
       ? `${WEIGHT.blocking}: ${blocking.title}. A blocking problem means Request Changes.`
-      : high !== undefined
-        ? `No blocking problem, but a high-severity one: ${high.title}.${questions > 0 ? ` Also, ${asked}.` : ''} That means Comment.`
-        : questions > 0
-          ? `No blocking or high-severity problem, but ${asked}. That means Comment: the reviewer cannot say yes or no until they are answered.`
-          : 'No blocking or high-severity problem was found, and no question is open. That means Approve.'
+      : questions
+        ? 'No blocking problem was found. The author has an open question to answer. That means Comment.'
+        : 'No blocking problem was found, and no question is open for the author. That means Approve.'
   return `${why}\n\n${RULES}`
 }
 
@@ -139,7 +138,7 @@ export function renderExplained(run: Explained): string {
       ? 'No description of the change was recorded.'
       : run.pullRequestSummary,
     `## Verdict: ${run.verdict ?? 'not recorded'}`,
-    reason(sorted, run.questions.length),
+    reason(run),
     ...posted(run),
     ...(run.summary === '' ? [] : [run.summary]),
     `## Findings (${sorted.length})`,

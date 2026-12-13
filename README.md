@@ -70,15 +70,15 @@ Agreed and not built yet. Nothing below works today.
 
 ## Outcomes
 
-The verdict is derived from the verified findings, never chosen:
+Verified findings and open author questions determine the verdict.
 
-| Verdict         | When                                |
-| --------------- | ----------------------------------- |
-| Request Changes | A verified blocking finding.        |
-| Comment         | A high finding or an open question. |
-| Approve         | Neither.                            |
+| Verdict         | When                                              |
+| --------------- | ------------------------------------------------- |
+| Request Changes | A verified blocking finding.                      |
+| Comment         | An open question for the author, with no blocker. |
+| Approve         | Neither.                                          |
 
-An approval that still lists medium or low findings asks the author to resolve each before merging:
+An approval that still lists high, medium or low findings asks the author to resolve each before merging:
 fix it, reply with why it stays, or link a follow-up issue.
 
 An unattended run ends one of three ways: the review is posted, it is held for a human with the

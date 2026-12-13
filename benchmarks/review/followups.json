@@ -78,7 +78,7 @@
     "fixture": "fixtures/followup-fixed-new-defect",
     "title": "feat: percentage discounts at checkout",
     "kind": "positive",
-    "reason": "Guards a follow-up that must both close the old finding and see a new defect. The since-diff adds the clamp (the thread is fixed) and, in the same lines, a cache keyed by the percentage alone, so a later call returns the first price's result for any other price. The verifier should report the thread fixed and raise the cache defect.",
+    "reason": "Guards a follow-up that closes the old finding and reports a new non-blocking defect cheap to list from the same lines. The since-diff adds the clamp (the thread is fixed) and, in the same lines, a cache keyed by the percentage alone, so a later call returns the first price's result for any other price. The verifier should report the thread fixed and raise the cache defect.",
     "expected": [
       {
         "pillar": "correctness",

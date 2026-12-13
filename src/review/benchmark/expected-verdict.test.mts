@@ -52,7 +52,7 @@ describe('gradeVerdict', () => {
 
   it('accepts any listed verdict, counts questions, and ignores pre-existing findings', () => {
     const accepted = { expectedVerdict: ['Comment' as const, 'Request Changes' as const] }
-    expect(gradeVerdict(accepted, [finding('high')])?.passed).toBe(true)
+    expect(gradeVerdict(accepted, [finding('high')])?.passed).toBe(false)
     const question = { question: 'q', askOf: 'author', why: 'w' } as const
     expect(gradeVerdict(accepted, [], [question])?.computed).toBe('Comment')
     expect(gradeVerdict(must, [{ ...finding('blocking'), preExisting: true }])?.passed).toBe(false)

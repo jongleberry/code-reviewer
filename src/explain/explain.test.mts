@@ -21,7 +21,7 @@ describe('explainRun', () => {
       '## Verdict: Request Changes',
       '## Findings (3)',
       '### 1. Must fix: The cache key ignores the tenant',
-      '### 2. Should fix before merge: Cached widgets are never invalidated',
+      '### 2. High priority, non-blocking: Cached widgets are never invalidated',
       '### 3. Minor: Typo in the cache log message',
       '## Open questions',
       '## Notes',
@@ -64,11 +64,9 @@ describe('explainRun', () => {
   it('shows who each question is for and why it matters, and why that makes the verdict Comment', () => {
     const text = explain('asked')
     expect(text).toContain('## Verdict: Comment')
+    expect(text).toContain('The author has an open question to answer. That means Comment.')
     expect(text).toContain(
-      '2 open questions are still waiting for an answer. That means Comment: the reviewer cannot say yes or no until they are answered.',
-    )
-    expect(text).toContain(
-      'a blocking problem means Request Changes; otherwise a high-severity problem or any open question means Comment; otherwise Approve.',
+      'a blocking problem means Request Changes; otherwise an open question for the author means Comment; otherwise Approve.',
     )
     expect(text).toContain(
       '- For whoever owns the product decision: Is the v1 endpoint still called by anyone?\n  Why it matters: If it is, removing it breaks those callers.\n- For the author: Should retries stop after the first 4xx?\n  Why it matters: It decides whether the loop can run forever.',
@@ -99,7 +97,7 @@ describe('explainRun', () => {
     expect(render({ findings: [] })).not.toContain('## Flags')
   })
 
-  it('names the blocking problem, and a high one with a question, as the reason', () => {
+  it('explains blockers and author questions independently of high findings', () => {
     expect(explain('full')).toContain('A blocking problem means Request Changes.')
     const files: Record<string, string> = {
       '/run/review.json': JSON.stringify({
@@ -109,9 +107,7 @@ describe('explainRun', () => {
       }),
     }
     const text = explainRun({ ...io, read: (path) => files[path] }, '/run')
-    expect(text).toContain(
-      'No blocking problem, but a high-severity one: Leaks a handle. Also, 1 open question is still waiting for an answer. That means Comment.',
-    )
+    expect(text).toContain('The author has an open question to answer. That means Comment.')
     const bare = explainRun(
       {
         ...io,
@@ -122,7 +118,41 @@ describe('explainRun', () => {
       },
       '/run',
     )
-    expect(bare).toContain('a high-severity one: T. That means Comment.')
+    expect(bare).toContain('## Verdict: Approve')
+  })
+
+  it('keeps product questions and pre-existing blockers out of the approval reason', () => {
+    const review = JSON.stringify({
+      findings: [{ severity: 'blocking', title: 'Old', body: 'b', preExisting: true }],
+      questions: [{ question: 'Rollout?', askOf: 'product', why: 'Timing' }],
+    })
+    const text = explainRun(
+      { ...io, read: (path) => (path === '/run/review.json' ? review : undefined) },
+      '/run',
+    )
+    expect(text).toContain('## Verdict: Approve\n\nNo blocking problem was found')
+    expect(text).toContain('Pre-existing, non-blocking: Old')
+  })
+
+  it('treats a legacy question without a recipient as an author question', () => {
+    const review = JSON.stringify({ questions: ['Is v1 still used?'] })
+    const text = explainRun(
+      { ...io, read: (path) => (path === '/run/review.json' ? review : undefined) },
+      '/run',
+    )
+    expect(text).toContain('## Verdict: Comment')
+  })
+
+  it('preserves a saved Comment on a high finding under the earlier policy', () => {
+    const files: Record<string, string> = {
+      '/run/review.json': JSON.stringify({
+        findings: [{ severity: 'high', title: 'Old', body: 'b' }],
+      }),
+      '/run/report.json': JSON.stringify({ verdict: 'Comment' }),
+    }
+    expect(explainRun({ ...io, read: (path) => files[path] }, '/run')).toContain(
+      '## Verdict: Comment\n\nThe saved review recorded Comment without an open author question.',
+    )
   })
 
   it('falls back to the questions in report.json when review.json has none', () => {
@@ -208,7 +238,7 @@ describe('explainRun', () => {
     const text = explain('review-only', { repo: 'acme/widgets', pr: 3, title: 'Rename things' })
     expect(headings(text)[0]).toBe('# acme/widgets#3: Rename things')
     expect(text).toContain(
-      '## Verdict: Approve\n\nNo blocking or high-severity problem was found, and no question is open. That means Approve.',
+      '## Verdict: Approve\n\nNo blocking problem was found, and no question is open for the author. That means Approve.',
     )
     expect(text).toContain(
       '### 1. Worth fixing: Name does not match behavior\n\nWhere: `src/a.mts`\n\nThe reviewer gave no further explanation.',
@@ -266,7 +296,7 @@ describe('explainRun', () => {
 
   it('explains files that leave out most fields without inventing details', () => {
     const text = explain('sparse')
-    expect(text).toContain('### 1. Should fix before merge: First claim')
+    expect(text).toContain('### 1. High priority, non-blocking: First claim')
     expect(text).toContain('The reviewer gave no further explanation.')
     expect(text).toContain('Checked against real data: The data agrees with this finding.\n')
     expect(text).not.toContain('The data contradicts')

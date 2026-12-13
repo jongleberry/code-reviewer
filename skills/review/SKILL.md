@@ -80,6 +80,8 @@ stops before posting.
 
 ## Step 2 - Run the review
 
+On a follow-up review of the same pull request, recheck earlier findings. Raise new non-blocking findings only when they are cheap to list and need no extra round from the author.
+
 Run this in the background, so the session stays free:
 
 ```bash
@@ -141,7 +143,7 @@ it inline. `report.md` holds the raw findings, the skills loaded and the cost by
 whether to post. Post without asking only when the human has said this kind of review may be
 posted unattended. A human who wants a finding or question changed edits `review.json`; preview the result
 with `post --dry-run`. The verdict is derived from the findings and questions (a blocking finding
-requests changes; otherwise a high finding or any open question comments; otherwise approve), and
+requests changes; otherwise an open question for the author gives Comment; otherwise approve), and
 `post` fails a `review.json` whose `verdict` field disagrees, so remove that field when editing.
 
 ## Step 4 - Post or drop
@@ -171,8 +173,8 @@ requests changes; otherwise a high finding or any open question comments; otherw
   one with no commentable diff line appears once, in full, under "Not on a diff line". Only a
   standing finding (open in an earlier review's thread, not posted again) gets a one-line bullet.
 - Open questions follow the counts and summary under a "Questions" heading.
-- Findings are tagged `[severity · pillar]` with severity `blocking`, `high`, `medium`, or `low`, as in
-  `[medium · design]`: inline where the diff allows,
+- Findings show whether they block, as in `[blocking · correctness]` or
+  `[high · non-blocking · design]`. They appear inline where the diff allows, in
   collapsible body sections otherwise. Large reviews are split into numbered parts.
 - A hidden marker records the reviewed SHA, the verdict, and the effort; a second records a hash of the title and description it read.
 - Once the last part is posted, the check completes with the verdict and the processing label is

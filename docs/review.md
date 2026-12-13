@@ -347,8 +347,8 @@ a round of questions the verifier sends to fresh subagents inside one full revie
   answer so far as quoted JSON, marked untrusted: a lead to check, not a fact. Its output replaces the earlier one.
 - **The limit.** `followUps.rounds` (machine config, default 1, 0 switches it off, at most 3) is the number of rounds after the
   first call, enforced in code. The last call is not offered `followUps`, and its prompt says what the answers did not settle,
-  and the tree cannot, is a question to the author under step 9. The verdict is derived as always: an open question gives
-  Comment.
+  and the tree cannot, is a question to the author under step 9. The verdict is derived as always: an open author question gives
+  Comment unless a finding blocks.
 - **Failure degrades.** A subagent that fails, or returns no answer, is not retried: the verifier is told that entry has no
   answer, and one `follow-up` entry per failure is listed under `skipped` (it does not change the verdict). The verifier's own
   second call is the verifier step: if it fails, the review fails as a verifier failure does.
@@ -482,8 +482,7 @@ A pillar that comes across a defect or rule violation on the base branch, in cod
 pull request neither introduced nor made reachable reports it with `preExisting: true` on the
 finding instead of dropping it. The verifier checks it against the base with local git, keeps at
 most five, and clears the mark when the diff touches the code. A marked finding is an FYI: the
-verdict, the finding counts, the tracker counts and the inline comments ignore it, so a
-pre-existing `high` never turns an Approve into a Comment. The posted review lists each as one
+verdict, the finding counts, the tracker counts and the inline comments ignore it. The posted review lists each as one
 line under "FYI — pre-existing, not part of this review", after the findings, with the finding's
 body collapsed under a "Why" summary (cut at 600 characters) so the author can see the reason, and
 shows at most five (the renderer drops the rest and prints "and N more"). One line after the items

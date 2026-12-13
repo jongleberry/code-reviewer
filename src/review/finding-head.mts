@@ -1,7 +1,6 @@
 const SEVERITY = '(blocking|high|medium|low)'
-// The head posted today is `[severity · pillar]`; comments posted earlier put the pillar in a
-// `<sub>` line after the title, and they stay on GitHub, so both forms are read.
-const TAG = `${SEVERITY}(?: · ([a-z-]+))?`
+// Older reviews omit the non-blocking label and may put the pillar in a <sub> after the title.
+const TAG = `${SEVERITY}(?: · non-blocking)?(?: · ([a-z-]+))?`
 const OLD_PILLAR = '(?:\\n\\n<sub>([a-z-]+)</sub>)?'
 
 export interface FindingHead {

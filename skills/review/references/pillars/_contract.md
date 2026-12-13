@@ -195,7 +195,7 @@ Return only JSON:
      lint failure, and a lockfile or migration-order conflict are not blocking.
 
   The pillar's blocking bar names the kind of defect that can qualify; it never waives these four.
-  When unsure, rate lower. Otherwise: `high` (should fix before merge), `medium` (worth fixing),
+  When unsure, rate lower. Otherwise: `high` (high priority, non-blocking), `medium` (worth fixing),
   `low` (nit or follow-up).
 
 - Blocking special cases. A wrong path behind a flag that ships off is still reported, and is

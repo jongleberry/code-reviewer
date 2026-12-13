@@ -22,7 +22,7 @@ describe('the suggestion block', () => {
     const out = renderFindingBody({ ...inline, fix: 'More steps.' })
     expect(out).toBe(
       [
-        '**[medium · correctness]** Stray segment',
+        '**[medium · non-blocking · correctness]** Stray segment',
         'The heading repeats the head segment.',
         '```suggestion\n  finish(`${heading} — ${result.reason}`)\n```',
         '<details><summary>For the fix</summary>\n\nMore steps.\n\n</details>',

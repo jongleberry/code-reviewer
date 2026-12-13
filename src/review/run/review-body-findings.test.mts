@@ -76,7 +76,7 @@ async function run(unresolved: PriorFinding[], answer: Answer = {}) {
       return { headSha: HEAD, baseSha: 'c'.repeat(40), plan: PLAN }
     },
     abort: async () => undefined,
-    preview: async () => ({ verdict: 'Comment', reviews: [] }),
+    preview: async () => ({ verdict: 'Approve', reviews: [] }),
     plugins: async () => ({
       enabled: [{ id: 'ratchet-workflows@m', version: '1' }],
       installs: [{ name: 'ratchet-workflows', installPath: fixture('./fixtures/plugins/skills') }],
@@ -107,12 +107,12 @@ describe('runReview of a follow-up with an open finding that has no thread', () 
     expect(prompt).toContain('Factory capture reads the raw callee')
   })
 
-  it('keeps the finding, and the verdict at Comment, when the verifier says nothing about it', async () => {
+  it('keeps the finding, and the verdict at Approve, when the verifier says nothing about it', async () => {
     const { review } = await run([BODY])
     expect(review.findings).toMatchObject([
       { severity: 'high', title: BODY.title, path: 'src/rule.js', line: 84, body: BODY.body },
     ])
-    expect(verdictOf(review)).toBe('Comment')
+    expect(verdictOf(review)).toBe('Approve')
   })
 
   it('keeps the verifier’s own finding for the same claim and does not add a copy', async () => {
@@ -126,10 +126,10 @@ describe('runReview of a follow-up with an open finding that has no thread', () 
     const { review } = await run([BODY], { findings: [kept] })
     expect(review.findings).toHaveLength(1)
     expect(review.findings[0]?.body).toBe('Still reads node.callee at line 84.')
-    expect(verdictOf(review)).toBe('Comment')
+    expect(verdictOf(review)).toBe('Approve')
   })
 
-  it('lets the verifier retire the finding with a reason, and then the verdict improves', async () => {
+  it('lets the verifier retire the finding with a reason, without changing the approval', async () => {
     const { review } = await run([BODY], {
       dropped: [{ index: 0, reason: 'Line 84 now unwraps the callee chain.' }],
     })
@@ -139,7 +139,8 @@ describe('runReview of a follow-up with an open finding that has no thread', () 
 
   it('does not treat a reason-less drop as an answer', async () => {
     const { review } = await run([BODY], { dropped: [{ index: 0, reason: ' ' }] })
-    expect(verdictOf(review)).toBe('Comment')
+    expect(review.findings).toMatchObject([{ title: BODY.title }])
+    expect(verdictOf(review)).toBe('Approve')
   })
 
   it('leaves a thread to its thread and adds no block for it', async () => {

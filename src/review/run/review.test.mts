@@ -132,7 +132,7 @@ function setup(
     ),
     abort: vi.fn(async () => calls.push('abort')),
     preview: vi.fn(async () => ({
-      verdict: 'Comment',
+      verdict: 'Approve',
       event: 'COMMENT',
       warnings: [],
       reviews: [{ event: 'COMMENT', commit_id: SHA, body: 'Body.', comments: [] }],
@@ -168,7 +168,7 @@ describe('runReview', () => {
     expect(outcome.summary).toEqual({
       claimed: true,
       mode: 'full',
-      verdict: 'Comment',
+      verdict: 'Approve',
       findings: { blocking: 0, high: 1, medium: 0, low: 0 },
       costUsd: 1.51,
       report: join(out, 'report.md'),

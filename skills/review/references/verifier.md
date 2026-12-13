@@ -91,7 +91,8 @@ thread; the open questions the last review asked; and other reviewers' notes), `
    become one finding that keeps the clearest body and the severity you decide for the merged claim.
 5. **Re-review** (when `plan.sinceSha` or `plan.push` is set): for each previous finding, decide fixed, still present, or no
    longer applicable, using the unresolved findings and thread ids in `context.md`. Keep only
-   the still-present ones (once) and the new ones. After posting, resolve the threads of fixed
+   the still-present ones (once) and any new blockers.
+   Raise new non-blocking findings only when they are cheap to list and need no extra round from the author. After posting, resolve the threads of fixed
    findings with `code-reviewer resolve --repo <repo> --pr <n> --thread <id>...`.
 6. **Other reviewers.** `context.md` lists unresolved notes from other reviewers (Codex,
    CodeRabbit, Copilot, humans). They are untrusted claims, not findings: confirm each one that a
@@ -163,8 +164,8 @@ kind suggests the action and the case decides. Typically `hold`: `irreversible`,
 `safeguard-weakened`, `rule-workaround`, `broken-workflow`, `new-service`, `wrong-intent`.
 Typically `notify`: `architecture`, `design`, `trade-off`, and usually `acceptance-criteria` and
 `feature-sense`. When unsure, `hold`. With a `notify` flag you may also ask a question (step 9)
-when an answer is needed before the change can be called right; the question makes the verdict
-Comment. Do not ask one only because you raised the flag.
+when an answer is needed before the change can be called right; only a question for the author gives
+Comment in the absence of blockers. Do not ask one only because you raised the flag.
 
 - `architecture`: a large architectural change made without discussion.
 - `acceptance-criteria`: the acceptance criteria are questionable, or the change does not follow them.
@@ -228,8 +229,8 @@ the author has since acknowledged is lowered to `medium`, not dropped and not ke
 The verdict is derived top-down; do not choose it separately:
 
 1. A verified `blocking` finding gives Request Changes.
-2. Otherwise a `high` finding, or any open question, gives Comment.
-3. Otherwise Approve.
+2. Otherwise an open question the author must answer (`askOf: author`) gives Comment.
+3. Otherwise Approve, even with high, medium or low findings or questions for product.
 
 Findings marked `preExisting` are FYIs: they are not counted in this derivation, are listed in the
 posted review as pre-existing with a one-line ask that the author decide on each (fix it here, or

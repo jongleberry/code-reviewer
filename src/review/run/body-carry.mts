@@ -56,8 +56,8 @@ export function withBodyFindings(input: { out: string; findings: Finding[] }): {
 
 /**
  * Keeps a body finding the verifier neither kept nor dropped. The verifier is the only one that
- * can read the head, so a finding it says nothing about stays as it was posted: an open high or
- * blocking finding never leaves the verdict without a reason a person can read.
+ * can read the head, so a finding it says nothing about stays as it was posted until a reviewer
+ * gives a reason to drop it.
  */
 export function keepUnanswered<
   T extends { findings: Finding[]; sources: number[][]; dropped: Map<number, string> },

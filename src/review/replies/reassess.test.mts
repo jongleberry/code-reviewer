@@ -99,13 +99,13 @@ describe('reassess', () => {
     })
   })
 
-  it('a blocking finding lowered to medium gives Approve, to high gives Comment', () => {
+  it('a blocking finding lowered to medium or high gives Approve', () => {
     expect(reassess(plan(), [judged('T1', 'downgraded', 'medium')])).toMatchObject({
       after: 'Approve',
       changes: true,
     })
     expect(reassess(plan(), [judged('T1', 'downgraded', 'high')])).toMatchObject({
-      after: 'Comment',
+      after: 'Approve',
       changes: true,
     })
   })
