@@ -43,13 +43,13 @@ export function stepProblems(
   list: readonly Candidate[],
   /** Appended to a free-model problem: what to change to fix it. */
   fix = '',
+  can = FIXED[step],
 ): string[] {
   const problems = NO_FREE_STEPS.includes(step)
     ? list
         .filter(({ model }) => isFreeModel(model))
         .map(({ model }) => `step "${step}" cannot use the free model "${model}"${fix}`)
     : []
-  const can = FIXED[step]
   if (can !== undefined && list.length > 0) {
     const refusals = list.map((candidate) => refusal(candidate, step, can))
     if (refusals.every((reason) => reason !== undefined)) {

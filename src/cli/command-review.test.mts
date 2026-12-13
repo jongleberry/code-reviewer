@@ -166,15 +166,14 @@ describe('reviewCommand', () => {
     expect(wired.references).toBe('/refs')
   })
 
+  const source = {
+    name: 'aws',
+    description: 'Logs.',
+    guide: { file: '/g.md' },
+    commands: ['aws logs get-query-results'],
+    env: {},
+  }
   it('wires the evidence step to the machine config and the clone root', async () => {
-    const source = {
-      name: 'aws',
-      description: 'Logs.',
-      guide: { file: '/g.md' },
-      commands: ['aws logs get-query-results'],
-      env: {},
-    }
-    // The pillars, the web references, the rule plugins, the models and the limits read the configs first, when wired.
     configs.mockReturnValue({
       ...NO_CONFIGS,
       byRepo: new Map([['acme/widgets', { consumes: [], evidence: [source], problems: [] }]]),
@@ -185,7 +184,17 @@ describe('reviewCommand', () => {
     expect(guideReader).toHaveBeenCalledWith(resolve('c'))
     expect(setup.readGuide).toBe(guide)
     configs.mockReturnValue(NO_CONFIGS)
-    expect((await wired.evidence()).sources).toEqual([])
+    expect((await wired.evidence()).sources).toEqual([source])
+  })
+
+  it('requires a prefix-enforcing candidate before claiming credentialed evidence', async () => {
+    const evidence = [{ ...source, env: { KEY: 'private' } }]
+    const config = { consumes: [], problems: [], evidence }
+    configs.mockReturnValue({ ...NO_CONFIGS, byRepo: new Map([['acme/widgets', config]]) })
+    const values = { out: 'o', tree: 't', model: ['evidence=codex:x+outside'] }
+    await expect(steps(values)).rejects.toThrow(/--model evidence: .*env.*shell prefixes/)
+    expect(runReview).not.toHaveBeenCalled()
+    await steps({ ...values, model: [...values.model, 'evidence=claude:opus'] })
   })
 
   it('wires the analysis tools from the machine config and the clone root', async () => {

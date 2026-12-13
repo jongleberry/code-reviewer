@@ -11,7 +11,7 @@ import { resolveFollowUps } from '../review/follow-ups-settings.mts'
 import { resolvePlanValues } from '../review/plan-settings.mts'
 import { readFocusFile } from '../run/focus-file.mts'
 import { requireValidConfig } from './config-check.mts'
-import { resolveModels } from '../review/models-settings.mts'
+import { requireEvidenceModel, resolveModels } from '../review/models-settings.mts'
 import { requirePillars } from '../review/pillars-settings.mts'
 import { resolveTargets } from '../review/targets-settings.mts'
 import { stepWatchFor } from './step-watch-for.mts'
@@ -70,6 +70,9 @@ export async function reviewCommand(
   const targetOf = () => target
   // Before any claim or model step: a configuration problem stops the review, as it stops `run`.
   const own = (await requireValidConfig(deps, target.repo)).config
+  const { sources } = resolveEvidence(deps.configs(), target.repo, own)
+  const models = resolveModels(deps.configs(), target.repo, overrides)
+  requireEvidenceModel(models, sources, target.repo, overrides)
   const references = deps.references()
   const pillars = requirePillars(deps.configs(), target.repo, own)
   const targets = resolveTargets(deps.configs(), target.repo, own, references)
@@ -99,7 +102,7 @@ export async function reviewCommand(
       plugins: () => deps.pluginInfo(),
       // The reviewed repository's own file adds a source only when the machine config trusts it.
       evidence: async () => ({
-        sources: resolveEvidence(deps.configs(), target.repo, own).sources,
+        sources,
         readGuide: deps.guideReader(resolved.clones),
       }),
       // Machine config only, even for a trusted repository file: it grants shell commands.
@@ -130,7 +133,7 @@ export async function reviewCommand(
       targets: { disabled: targets.disabled },
       // Machine config, then --model: a repository cannot choose which model reads its code.
       models: {
-        plan: resolveModels(deps.configs(), target.repo, overrides).plan,
+        plan: models.plan,
         limits: {
           runTimeoutMs: limits.runTimeoutSeconds * 1000,
           ...(limits.stallTimeoutSeconds === undefined
