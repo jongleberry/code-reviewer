@@ -90,11 +90,12 @@ async function fixture(manifest?: string) {
     byOwner: new Map(),
     problems: [],
   }
-  const stage = (diff = '', lock?: string) =>
+  const stage = (diff = '', lock?: string, base?: string) =>
     stageRuleSources(out, {
       related,
       repoId: 'acme/app',
       configs,
+      readBase: async (path) => (path === 'pnpm-lock.yaml' ? base : undefined),
       readHead: async (path) => (path === 'pnpm-lock.yaml' ? lock : undefined),
       diff,
       changedPaths: ['a'],
@@ -340,4 +341,83 @@ it.each([
   if (scenario === 'found') expect(snapshot.refLabel).toBe('tag v1.2.0 at ' + old)
   if (scenario === 'missing')
     expect(snapshot.refLabel).toBe('default branch origin/trunk at ' + latest)
+})
+
+const bump =
+  'diff --git a/package.json b/package.json\n-  "@orchard/pear": "1.0.0"\n+  "@orchard/pear": "2.0.0"'
+const lockFor = (version: string) =>
+  JSON.stringify({ importers: { '.': { dependencies: { '@orchard/pear': { version } } } } })
+
+it.each([
+  'full',
+  'oversized',
+  'missing tag',
+  'unpinned',
+  'unchanged',
+  'invalid tag',
+  'fetch failure',
+])('stages a release comparison: %s', async (scenario) => {
+  const { stage, read, name, out, origin, old, tree } = await fixture('.')
+  const release = join('linked', name, 'release')
+  if (scenario === 'oversized') {
+    writeFileSync(join(origin, 'large.txt'), 'x'.repeat(1024 * 1024))
+    await runGit(['-C', origin, 'add', 'large.txt'])
+    await runGit([
+      '-C',
+      origin,
+      '-c',
+      'user.name=test',
+      '-c',
+      'user.email=test@example.org',
+      'commit',
+      '-qm',
+      'large',
+    ])
+  }
+  await runGit(['-C', origin, 'tag', '@orchard/pear@2.0.0'])
+  if (scenario !== 'missing tag')
+    await runGit([
+      '-C',
+      origin,
+      'tag',
+      'v1.0.0',
+      scenario === 'invalid tag' ? old + ':caller.ts' : old,
+    ])
+  if (scenario === 'fetch failure')
+    snapshotGit.mockResolvedValueOnce(
+      'f'.repeat(40) +
+        '\trefs/tags/v1.0.0\n' +
+        (await runGit(['-C', origin, 'rev-parse', 'HEAD'])).trim() +
+        '\trefs/tags/@orchard/pear@2.0.0\n',
+    )
+  const base = scenario === 'unpinned' ? '^1.0.0' : scenario === 'unchanged' ? '2.0.0' : '1.0.0'
+  await stage(bump, lockFor('2.0.0'), lockFor(base))
+  const index = read('INDEX.md')
+  expect(index).toContain('tag @orchard/pear@2.0.0')
+  expect(read(join(tree, 'caller.ts'))).toBe('new')
+  expect(index).not.toMatch(/caller.ts|implementation|diff --git/u)
+  if (scenario === 'full' || scenario === 'oversized') {
+    expect(index).toContain('untrusted')
+    expect(index).toContain(release + '/stat.txt')
+    expect(read(release + '/stat.txt')).toContain('caller.ts')
+    if (scenario === 'full') {
+      expect(index).toContain(release + '/patch/INDEX.md')
+      expect(read(release + '/patch/INDEX.md')).toContain('caller.ts')
+      expect(read(release + '/patch/0002.patch')).toMatch(/-old[\s\S]*\+new/u)
+    } else {
+      expect(index).toContain('stat only')
+      expect(existsSync(join(out, 'rules', release, 'patch'))).toBe(false)
+    }
+  } else {
+    expect(existsSync(join(out, 'rules', release))).toBe(false)
+    expect(index).toContain(
+      {
+        'missing tag': 'no-base-tag',
+        unpinned: 'no-direct-version',
+        unchanged: 'unchanged',
+        'invalid tag': 'release-diff-failed',
+        'fetch failure': 'release-diff-failed',
+      }[scenario],
+    )
+  }
 })

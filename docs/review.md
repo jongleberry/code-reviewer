@@ -191,17 +191,22 @@ the package name and a fixed reason code. A successful lookup without a matching
 When a tagged dependency also consumes the reviewed repository, the consumer section points
 to a separate default-branch copy under `linked/<name>/consumer-tree/` with its own rules.
 
-Each Git command has a timeout set in `src/review/rules/linked-code.mts`. If the
+Each Git command has a timeout. If the
 lookup or fetch fails, preparation uses the local remote-tracking ref and records the fallback
 in `rules/INDEX.md` and [friction](#friction). If the ref is unavailable, the index says so.
 
 The index names each ref and commit. The main snapshot is at `linked/<name>/tree/` relative to the index.
+When the base and head lockfiles pin different versions and both release tags resolve, the index
+links to the untrusted release stat and per-file patches under `linked/<name>/release/`.
+The index records why a comparison was skipped. Oversized patches leave only the stat.
+See [release diff staging](../src/review/rules/release-diff.mts) for the limits.
+
 The rules come from that same commit. The copy is a Git archive extracted with `tar`.
 Git archive attributes apply, submodules are not expanded, and symbolic links are removed.
 The archive skips common build outputs, vendored dependencies, fixtures and snapshots at the
 repository root and directly inside packages under `packages/`, `crates/` and `apps/`. A source
 directory such as `src/edge_index/build/` stays in the copy. Binary, archive and media filename
-patterns apply at every depth. See the [full exclusion list](../src/review/rules/linked-code.mts).
+patterns apply at every depth. See the [full exclusion list](../src/review/rules/archive-exclusions.mts).
 If the export fails, the index and friction report the failed step and cause.
 
 Pillars, the explorer, the verifier and follow-up questions use their existing file access

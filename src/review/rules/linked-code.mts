@@ -2,6 +2,9 @@ import { lstatSync, mkdirSync, readdirSync, rmSync, unlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { createCommandRunner } from '../../gh-cli/index.mts'
+import { exclusions } from './archive-exclusions.mts'
+import type { Related } from './related.mts'
+import { stageRelease } from './release-diff.mts'
 import { gitReader, type RuleReader } from './reader.mts'
 
 const timeoutMs = 30_000
@@ -22,46 +25,6 @@ export function clearLinkedCode(out: string): void {
   if (lstatSync(rules, { throwIfNoEntry: false })?.isDirectory())
     rmSync(join(rules, 'linked'), { recursive: true, force: true })
 }
-
-// Anchor directory filters so source modules such as src/edge_index/build survive.
-const excludedDirectories = [
-  'build',
-  'dist',
-  'target',
-  'out',
-  'coverage',
-  'node_modules',
-  'vendor',
-  'third_party',
-  'fixtures',
-  '__fixtures__',
-  'test-cases',
-  'snapshots',
-  '__snapshots__',
-  'tests/common/snapshots',
-]
-const binaryPatterns = [
-  '*.exe',
-  '*.dll',
-  '*.so',
-  '*.dylib',
-  '*.wasm',
-  '*.bin',
-  '*.jar',
-  '*.zip',
-  '*.gz',
-  '*.png',
-  '*.jpg',
-  '*.pdf',
-  '*.mp4',
-]
-
-const exclusions = [
-  ...['', 'packages/*/', 'crates/*/', 'apps/*/'].flatMap((root) =>
-    excludedDirectories.map((dir) => `:(exclude,glob,top)${root}${dir}/**`),
-  ),
-  ...binaryPatterns.map((pattern) => ':(exclude,glob,top)**/' + pattern),
-]
 
 // Recursive readdir can descend through directory links before we unlink them.
 function removeLinks(dir: string): void {
@@ -126,7 +89,7 @@ export async function stageClone(
   name: string,
   clone: Clone,
   warnings: string[],
-  pin?: { name: string; tags: string[] },
+  pin?: Related['pin'],
   tree: 'tree' | 'consumer-tree' = 'tree',
 ): Promise<Snapshot> {
   const { dir } = clone
@@ -135,9 +98,10 @@ export async function stageClone(
   let stale = false
   let tag: string | undefined
   const fetch = async (source: string) => git(['-C', dir, 'fetch', ...fetchFlags, 'origin', source])
+  let baseObject: string | undefined
   let object: string | undefined
   try {
-    const patterns = tags.map((name) => 'refs/tags/' + name)
+    const patterns = [...tags, ...(pin?.baseTags ?? [])].map((name) => 'refs/tags/' + name)
     const head = await git(['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD', ...patterns])
     const refs = new Map(
       Array.from(head.matchAll(/^([a-f0-9]+)\trefs\/tags\/(.+)$/gmu), (m) => [m[2], m[1]]),
@@ -146,6 +110,7 @@ export async function stageClone(
     if (tag) {
       object = refs.get(tag) as string
       await fetch(object)
+      baseObject = pin?.baseTags?.map((candidate) => refs.get(candidate)).find(Boolean)
     } else {
       const branch = /^ref: refs\/heads\/(.+)\tHEAD$/mu.exec(head)?.[1]
       if (!branch) throw new Error('No default branch')
@@ -186,14 +151,26 @@ export async function stageClone(
     warnings.push(`${name}: fetch failed. Using local ${ref} at ${sha}, which may be stale.`)
   const label = tag ? 'tag ' + tag : 'default branch ' + ref
   const source = { reader: gitReader(dir, sha, git), refLabel: `${label} at ${sha}` }
+  let release = ''
+  if (tag && pin?.baseTags) {
+    if (!baseObject) warnings.push(pin.name + ': release diff skipped (no-base-tag)')
+    else {
+      try {
+        await fetch(baseObject)
+        release = await stageRelease(out, name, dir, baseObject, sha)
+      } catch {
+        warnings.push(pin.name + ': release diff skipped (release-diff-failed)')
+      }
+    }
+  }
   try {
     await exportCode(dir, sha, dest)
-    return { ...source, codeHint: JSON.stringify(code + '/') }
+    return { ...source, codeHint: JSON.stringify(code + '/') + release }
   } catch (error) {
     rmSync(dest, { recursive: true, force: true })
     warnings.push(
       `${name}: could not export ${tag ?? ref} at ${sha}: ${String(error)}. Linked code unavailable.`,
     )
-    return { ...source, codeHint: 'unavailable' }
+    return { ...source, codeHint: 'unavailable' + release }
   }
 }

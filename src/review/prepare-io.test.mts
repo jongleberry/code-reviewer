@@ -320,6 +320,9 @@ it('reads lockfiles at the reviewed SHA and distinguishes absence from failed re
   git.mockResolvedValueOnce('pnpm-lock.yaml').mockResolvedValueOnce('locked')
   expect(await local.readHead!('pnpm-lock.yaml')).toBe('locked')
   expect(git).toHaveBeenLastCalledWith(['-C', '/tree', 'show', 'tip:pnpm-lock.yaml'])
+  git.mockResolvedValueOnce('pnpm-lock.yaml').mockResolvedValueOnce('previous')
+  expect(await local.readBase!('pnpm-lock.yaml')).toBe('previous')
+  expect(git).toHaveBeenLastCalledWith(['-C', '/tree', 'show', 'base:pnpm-lock.yaml'])
   const remote = await io.ruleSources(args)
   run
     .mockResolvedValueOnce('lock')

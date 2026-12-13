@@ -71,9 +71,8 @@ export type PrepareIo = {
   linked(refs: readonly Ref[]): Promise<LinkedLookup>
   /** The full messages of the pull request's own commits, from local history in `tree`. */
   commitMessages(tree: string, baseSha: string, headSha: string): Promise<string[]>
-  /** The commit checked out at `tree`. */
   treeHead(tree: string): Promise<string>
-  /** Read rules at the base, dependency versions at the head and linked code from clones. */
+  /** Read rules at the base, dependency versions at both refs and linked code from clones. */
   ruleSources(args: {
     clones?: string
     tree?: string
@@ -168,6 +167,7 @@ export function createGhPrepareIo(
       return (await git(['-C', tree, 'rev-parse', 'HEAD'])).trim()
     },
     ruleSources: async ({ clones, tree, baseSha, headSha }) => ({
+      readBase: (path) => localGit.headFile(git, run, target.repo, tree, baseSha, path),
       readHead: (path) => localGit.headFile(git, run, target.repo, tree, headSha, path),
       ...(await productionSources({
         git,
