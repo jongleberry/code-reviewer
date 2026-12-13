@@ -21,10 +21,13 @@ export function ranRows(input: {
   return steps.flatMap(([step, ran]) => (ran === undefined ? [] : [{ step, ...ran }]))
 }
 
-function limitations(row: Pick<StepRan, 'webOmitted' | 'shellPrefixesUnenforced'>): string {
+function limitations(
+  row: Pick<StepRan, 'webOmitted' | 'shellPrefixesUnenforced' | 'truncatedReviewInput'>,
+): string {
   return [
     ...(row.webOmitted ? ['Web references omitted'] : []),
     ...(row.shellPrefixesUnenforced ? ['Shell prefixes unenforced'] : []),
+    ...(row.truncatedReviewInput ? ['Review input possibly truncated'] : []),
   ].join(', ')
 }
 

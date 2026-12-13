@@ -111,14 +111,6 @@ function content(path: string, root: string): string[] | undefined {
   }
 }
 
-/** Whether the printed output is the expected text, or the start of it once it is long enough to have been cut. */
-function agrees(printed: string, expected: string): boolean {
-  const shown = printed.trimEnd()
-  const want = expected.trimEnd()
-  if (shown === '') return false
-  return shown === want || (shown.length >= PREFIX_MIN && want.startsWith(shown))
-}
-
 /**
  * The files a command read, as `codexTools` records them. Codex events carry no working
  * directory, so a relative path alone could name the wrong file; a read counts only when `output`,
@@ -130,18 +122,22 @@ export function readPaths(
   command: string,
   output: string,
   where: { cwd: string; addDirs: readonly string[] },
-): string[] {
+): { paths: string[]; truncated: boolean } | undefined {
   const read = parse(command)
-  if (read === undefined) return []
+  if (read === undefined) return undefined
   const paths = read.files.map((file) => placed(file, where.cwd, where.addDirs))
   const texts = paths.map((path) =>
     path === undefined ? undefined : content(path.absolute, path.root),
   )
-  if (texts.some((text) => text === undefined)) return []
+  if (texts.some((text) => text === undefined)) return undefined
   const expected = read.view(texts.flatMap((text) => text as string[])).join('\n')
   const printed = linesOf(output)
     .map((line) => (read.numbered ? line.replace(NUMBERED, '') : line))
     .join('\n')
-  if (!agrees(printed, expected)) return []
-  return paths.map((path) => (path as { name: string }).name)
+  const shown = printed.trimEnd()
+  const want = expected.trimEnd()
+  const truncated = shown !== want
+  if (shown === '' || (truncated && (shown.length < PREFIX_MIN || !want.startsWith(shown))))
+    return undefined
+  return { paths: paths.map((path) => (path as { name: string }).name), truncated }
 }

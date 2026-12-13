@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ExecError } from '../review/benchmark/exec.mts'
 import { ReviewError } from '../review/finding.mts'
+import { codexTools } from './codex-output.mts'
+import { runStep } from './runner.mts'
 import { harness } from './codex.mts'
 import { NO_TOOLS, READ_ONLY, type HarnessRun } from './types.mts'
 
@@ -269,6 +271,49 @@ describe('codex classifyFailure', () => {
       command('/bin/bash -lc "git show main:src/a.ts"', 128, 'fatal: not a git repository'),
       fixture('codex-ok.jsonl'),
     ].join('\n')
+
+    it('flags large unmarked output even when the event retains the entire read', () => {
+      const log = fixture('codex-large-read.jsonl')
+      const where = { cwd: process.cwd(), addDirs: [] }
+      expect(codexTools(log, where).truncatedReviewInput).toBeUndefined()
+      const restored = log.replace('<407796 bytes omitted>', 'x'.repeat(407796))
+      expect(codexTools(restored, where).truncatedReviewInput).toBe(true)
+    })
+
+    it.each([
+      ['find /run/rule-skills -name SKILL.md -exec cat {} +', true],
+      ['ls /run/diff && cat /run/diff/*.patch', true],
+      ['find rule-skills -name SKILL.md | xargs cat', true],
+      ['find rule-skills -print0 | xargs -0 -n 5 cat', true],
+      ['ls rule-skills; for f in rule-skills/*/*/SKILL.md; do cat "$f"; done', true],
+      ['ls diff\ncat diff/*.patch', true],
+      ['ls diff && if test -d diff; then cat diff/*.patch; fi', true],
+      ['cat /run/rules/repo/AGENTS.md', true],
+      ['cat /checkout/src/review/rules/index-render.mts', undefined],
+      ['cat merges/0001.patch', true],
+      ['cat range-diff.txt', true],
+      ['cat stack/12/0001.patch stack/12/0002.patch', true],
+      ['head -100 incoming/0001.patch', true],
+      ['rg "output truncated" /run/rule-skills/', undefined],
+    ])('checks content reads for truncation in %s', (cmd, expected) => {
+      const log = command(cmd, 0, 'output truncated')
+      const tools = codexTools(log, { cwd: '/checkout', addDirs: ['/run'] })
+      expect(tools.truncatedReviewInput).toBe(expected)
+    })
+
+    it('records an explicit truncation marker even for a skill glob', async () => {
+      const cut = command(
+        'cat /run/rule-skills/*/*/SKILL.md',
+        0,
+        'first…1234 tokens truncated…last',
+      )
+      const result = await runStep(
+        request({ transcript: true }),
+        [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
+        fakeExec('{"answer":4}', [cut, stdout].join('\n')),
+      )
+      expect(result.ran.truncatedReviewInput).toBe(true)
+    })
 
     it('lists distinct reads and searches only for a transcript step', async () => {
       const on = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', stdout))
