@@ -7,7 +7,7 @@ vi.mock('../review/index.mts', async (importOriginal) => ({
 
 import { abortReview } from '../review/index.mts'
 import { fileStore } from '../review/requeue-fake-io.mts'
-import { takeRequeue } from '../review/requeue-record.mts'
+import { readClaimOptions, takeRequeue, writeRequeue } from '../review/requeue-record.mts'
 import { runLoopCommand } from './command-loop.mts'
 import { fakeDeps } from './command-loop-fake-io.mts'
 
@@ -32,6 +32,16 @@ describe('abort --requeue', () => {
     expect(takeRequeue(store, TARGET)).toBe(true)
   })
 
+  it('carries a restored request through a moving-head requeue', async () => {
+    const { deps, store } = withStore()
+    const retry = { hold: true, focusPoints: ['check the queue'] }
+    writeRequeue(store, TARGET, null, retry)
+    expect(takeRequeue(store, TARGET)).toBe(true)
+    await runLoopCommand('abort', { requeue: true, recordHead: HEAD }, target, deps)
+    expect(takeRequeue(store, TARGET, 'b'.repeat(40))).toBe(true)
+    expect(readClaimOptions(store, TARGET)).toMatchObject(retry)
+  })
+
   it('leaves no record when the label step fails', async () => {
     const { deps, store } = withStore()
     vi.mocked(abortReview).mockRejectedValueOnce(new Error('labels are down'))
@@ -39,6 +49,17 @@ describe('abort --requeue', () => {
       'labels are down',
     )
     expect(takeRequeue(store, TARGET)).toBe(false)
+  })
+
+  it('keeps the retry options if the moving-head requeue fails', async () => {
+    const { deps, store } = withStore()
+    writeRequeue(store, TARGET, null, { hold: true })
+    expect(takeRequeue(store, TARGET)).toBe(true)
+    const failure = new Error('labels are down')
+    vi.mocked(abortReview).mockRejectedValueOnce(failure)
+    await expect(runLoopCommand('abort', { requeue: true }, target, deps)).rejects.toBe(failure)
+    expect(takeRequeue(store, TARGET)).toBe(false)
+    expect(readClaimOptions(store, TARGET)).toMatchObject({ hold: true })
   })
 
   it('records nothing without --requeue', async () => {

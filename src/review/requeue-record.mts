@@ -40,16 +40,14 @@ function readRecord(store: TrackerIo, pull: PullTarget): RecordData | undefined 
   const text = store.read(recordPath(store, pull))
   if (!text) return undefined
   try {
-    const record = JSON.parse(text) as RecordData
-    if (store.now().getTime() - Date.parse(record.at) <= REQUEUE_RECORD_MAX_AGE_MS) return record
+    return JSON.parse(text) as RecordData
   } catch {
-    // The old or unreadable record cannot authorize an event.
+    clearRequeue(store, pull)
+    return undefined
   }
-  clearRequeue(store, pull)
-  return undefined
 }
 
-/** Consume the event once. Keep any run options until the retry starts. */
+/** Consume the event once. Only the event expires. The request may still be queued. */
 export function takeRequeue(
   store: TrackerIo,
   pull: PullTarget,
@@ -60,7 +58,20 @@ export function takeRequeue(
   if (record.retry) {
     store.write(recordPath(store, pull), JSON.stringify({ ...record, offered: true }))
   } else clearRequeue(store, pull)
-  return record.head === null || record.head !== currentHead
+  return (
+    store.now().getTime() - Date.parse(record.at) <= REQUEUE_RECORD_MAX_AGE_MS &&
+    (record.head === null || record.head !== currentHead)
+  )
+}
+
+export function writeAbortRequeue(
+  store: TrackerIo,
+  pull: PullTarget,
+  head: string | null | undefined,
+) {
+  const previous = readRecord(store, pull)
+  writeRequeue(store, pull, head, previous?.retry)
+  return () => store.write(recordPath(store, pull), previous?.retry ? JSON.stringify(previous) : '')
 }
 
 /** A restored request may retry on the same head. The caller withdraws it on add failure. */

@@ -16,7 +16,7 @@ import {
 import { join } from 'node:path'
 
 import { declineIfRebaseNeeded } from './rebase-decline.mts'
-import { clearRequeue, claimRetryWriter, writeRequeue } from '../review/requeue-record.mts'
+import { claimRetryWriter, writeAbortRequeue } from '../review/requeue-record.mts'
 
 import { splitRepo } from '../gh-cli/index.mts'
 import { pluginRoot } from '../plugin-root.mts'
@@ -96,12 +96,15 @@ export async function abortCommand(values: LoopValues, target: () => PullTarget,
   const names = await labelsFor(deps, target().repo)
   // `wait` drops this machine's own label events, so a requeue leaves a record that lets exactly
   // one through. It is written first and withdrawn when the label step fails.
-  if (values.requeue === true) writeRequeue(deps.tracker(), target(), values.recordHead)
+  const withdraw =
+    values.requeue === true
+      ? writeAbortRequeue(deps.tracker(), target(), values.recordHead)
+      : undefined
   const labels = await abortReview(deps.createLabelIo(target()), names, {
     requeue: values.requeue === true,
     ...(values.hold === true ? { hold: true } : {}),
   }).catch((error: unknown) => {
-    if (values.requeue === true) clearRequeue(deps.tracker(), target())
+    withdraw?.()
     throw error
   })
   const step =

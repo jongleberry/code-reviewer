@@ -49,6 +49,16 @@ describe('requeue record', () => {
     expect([...store.files.values()]).toEqual([''])
   })
 
+  it('expires the event without losing the hold or requested checks', () => {
+    let now = T0
+    const store = fileStore(() => now)
+    const retry = { hold: true, focusPoints: ['check the queue'] }
+    writeRequeue(store, PULL, null, retry)
+    now = new Date(T0.getTime() + REQUEUE_RECORD_MAX_AGE_MS + 1)
+    expect(takeRequeue(store, PULL)).toBe(false)
+    expect(readClaimOptions(store, PULL)).toMatchObject(retry)
+  })
+
   it('is still good at the limit', () => {
     let now = T0
     const store = fileStore(() => now)

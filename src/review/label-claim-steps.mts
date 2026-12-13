@@ -174,26 +174,22 @@ export async function requeue(io: LabelIo, names: LabelNames) {
   return { added: [names.requested], removed }
 }
 
-/**
- * The claim of a follow-up whose run holds the in-progress label already: it is kept as it is, only
- * the author's new request is answered, and nothing else is removed. A claim that is gone, or a
- * hold that appeared, is not taken, even under `force`.
- */
+/** A follow-up owns in-progress. A new hold releases that claim and leaves any request intact. */
 export async function keepClaim(io: LabelIo, names: LabelNames, labels: readonly string[]) {
   if (!labels.includes(names.processing) || labels.includes(names.held)) {
-    return { claimed: false, reason: 'claim lost', labels: [...labels] } satisfies ClaimOutcome
+    if (labels.includes(names.processing)) await io.remove(names.processing)
+    return {
+      claimed: false,
+      reason: 'claim lost',
+      labels: labels.filter((name) => name !== names.processing),
+    } satisfies ClaimOutcome
   }
   const outcome = await swap(io, [], labels.includes(names.requested) ? [names.requested] : [])
   return { claimed: true, ...outcome } satisfies ClaimOutcome
 }
 
-/**
- * Whether a run that claimed earlier still holds the claim: its in-progress label is on and no hold
- * has appeared. A request is not a sign of loss; it may be the author's, for the head
- * the run is about to review. The in-progress label carries no identity (nor does the check run,
- * which has no external id), so another machine's claim of the same pull request looks the same; the
- * window is narrow and accepted.
- */
+// A new request may be for the follow-up head. Only a hold or missing claim stops it.
+// Labels carry no identity, so a concurrent claim on the same PR looks identical.
 export async function claimHeld(io: LabelIo, names: LabelNames): Promise<boolean> {
   const after = await io.labels()
   return after.includes(names.processing) && !after.includes(names.held)

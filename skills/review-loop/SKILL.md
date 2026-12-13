@@ -101,7 +101,9 @@ change to how you queue, review or post; `report.md` says which kind of push it 
    normally and the claim clears the stale label. `queue` still lists such a pull request as `held`, so
    for a `held` entry whose head moved since the hold, run `run` directly (unforced) once: it checks
    the new head, clears a stale hold, and declines a current or unknown one. Leave holds on the current
-   head, and holds whose head cannot be determined, for a person. An entry `claim` answers with `claim lost` was taken by another claimant: leave it.
+   head, and holds whose head cannot be determined, for a person. On `claim lost`, leave the labels alone.
+   The run releases its own claim and may restore the request for retry. Let `wait` or the next
+   queue sweep pick it up.
 
 Keep nothing that a restart would lose. GitHub is the source of truth: the labels hold the queue,
 and the newest review's hidden marker holds the reviewed SHA, verdict, and effort.
@@ -140,7 +142,12 @@ that overrides it. Start it again after each exit, with no cursor to pass.
 - `timedOut`: check `problems` for an outcomes sweep failure that keeps recurring (see Daily digest), say nothing for the timeout itself, and start it again.
 
 `problems` lists reads that failed; a request listed with one is still returned, and `run` checks it
-again. A `could not check the reply` entry means a read in the reply checks failed and no `replies` run started: say nothing, as the reply is counted under `dropped` as `reply check failed`. Your own label changes never reach you, except the one request label a `run` or `abort --requeue` recorded on purpose (a requeue record in the state directory, used once and valid for `REQUEUE_RECORD_MAX_AGE_MS`); a request `run` parked for a usage limit comes back in `requests` once its `parkedUntil` has passed; CodeRabbit replies never reach you.
+again. A `could not check the reply` entry means a read in the reply checks failed and no `replies` run started: say nothing, as the reply is counted under `dropped` as `reply check failed`.
+`wait` accepts one of your own request events within an hour of a recorded requeue. A lost
+claim can restore a request on the same head. A moving-head requeue needs a different head.
+Dispatch the retry normally on the same machine. `run` retains saved hold mode and focus
+points even after the event expires. Parked requests return after `parkedUntil`.
+CodeRabbit replies never reach you.
 
 **Fallbacks**, when `wait` itself cannot run:
 

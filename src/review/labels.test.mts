@@ -322,18 +322,24 @@ describe('claimReview for a run that holds the claim', () => {
     expect(bare.calls).toEqual([])
   })
 
-  it.each([[[REQUESTED_LABEL]], [[IN_PROGRESS_LABEL, HELD_LABEL]]])(
-    'does not take a claim that is gone or replaced by a hold, even forced (%j)',
-    async (labels) => {
-      const io = fakeIo(labels)
-      expect(await claimReview(io, DEFAULT_LABELS, own)).toMatchObject({
-        claimed: false,
-        reason: 'claim lost',
-      })
-      expect([...io.set]).toEqual(labels)
-      expect(io.calls).toEqual([])
-    },
-  )
+  it('leaves a request alone when the claim is gone', async () => {
+    const io = fakeIo([REQUESTED_LABEL])
+    expect(await claimReview(io, DEFAULT_LABELS, own)).toMatchObject({ reason: 'claim lost' })
+    expect(io.calls).toEqual([])
+  })
+
+  it('releases its claim if a hold arrives during follow-up checkout, even forced', async () => {
+    const io = fakeIo([REQUESTED_LABEL])
+    expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ claimed: true })
+    io.set.add(HELD_LABEL)
+    io.set.add(REQUESTED_LABEL)
+    expect(await claimReview(io, DEFAULT_LABELS, own)).toMatchObject({
+      claimed: false,
+      reason: 'claim lost',
+      labels: [HELD_LABEL, REQUESTED_LABEL],
+    })
+    expect([...io.set]).toEqual([HELD_LABEL, REQUESTED_LABEL])
+  })
 })
 
 describe('completeReview', () => {
