@@ -21,6 +21,11 @@ remeasured under the [new verdict policy](HISTORY.md#2026-12-12-verdict-and-veri
 These scores, including verdict grades for high findings, describe the earlier policy and are
 not comparable with new runs. Evals are paused.
 
+**New severity case, not run while evals are paused.** `correctness-replaced-loop` in
+`synthetic.json` expects Request Changes for a check that reports a loop after a subclass
+replaces it. The correctness pillar must identify the false positive. With the planted high
+finding, the verifier must raise it to blocking despite the one-operator fix.
+
 Two runs. The mined-case table and the notes under it come from 2026-11-16, at the commit that added this table:
 reviewer Sonnet 5.5, selection Haiku, judge Opus, 3 attempts with the installed rule skills (`--select`) and 3
 without (`--no-rules`). Rule plugins then: `no-mistakes-rules` 0.109.60 and `skills` 0480fabddb14 (since renamed and
@@ -562,11 +567,12 @@ Follow-up cases (`followups.json`, `bench-verifier` only), measured 2026-11-27, 
 | `followup-unposted-substantive`  | an unposted earlier review (two findings), push kind substantive; the head clamps one and leaves the other     | the fixed one dropped with a reason, the other kept (cited in `sources`) |
 | `followup-unposted-after-posted` | a posted review with one open thread, and a later unposted review (that finding again, and an unawaited write) | the thread fixed, the duplicate dropped, the write kept                  |
 | `followup-costly-design`         | the clamp completes a copy of kiosk pricing across independently released builds                               | thread fixed, planted design finding dropped, nothing raised             |
+| `followup-cheap-design`          | the same clamp duplicates a helper exported in the checkout package                                            | thread fixed, local reuse suggestion kept                                |
 
-**Not run while evals are paused.** `followup-costly-design` pairs with `followup-fixed-new-defect`.
-The cache defect is visible in the edited lines. Consolidating the two pricing implementations
-requires another round with both release owners. Use the [follow-up inputs](AGENTS.md) so the
-verifier receives the design finding. Its disposition is scored separately from the thread.
+**Not run while evals are paused.** The new `followup-costly-design` and `followup-cheap-design`
+cases contrast a change needing two release owners with local reuse. Use the [follow-up inputs](AGENTS.md)
+to grade each planted design finding separately from the fixed thread. The earlier cache case
+now expects Request Changes for wrong prices. Its dated score above predates that requirement.
 
 - The first four are ceiling cases for Sonnet. They check that the follow-up input is built and graded, not how much margin the
   verifier has, and a still-present finding is graded only as "not reported fixed". The two `followup-unposted-*` cases (2026-11-30) feed an unposted earlier review through `earlierLines` (`followUp.unposted`, with `sha` for a later review beside a posted `previous`), graded like body findings; see [history](HISTORY.md). Not covered: held evidence on an unposted review, questions from one, the pillars' follow-up prompt and mined heads.

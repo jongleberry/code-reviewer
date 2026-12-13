@@ -196,10 +196,10 @@ and the description does not state it, ask the author one question (`askOf: auth
 the pull request description: what gets worse, what gets better, and why it is worth it. That gives
 Comment. When the description states it, raise `trade-off` and ask nothing about it.
 
-These are not flags: an unintentional bug that is easy to fix, even a `blocking` or `high` one
-(that is a finding); the size of the change; a rename; touching a migration or a workflow by
-itself; a question that is only a bug check (that stays a question under step 9). A pull request
-whose stated goal is not yet shown to be met, such as a performance change whose latest
+Report a verified bug that meets the severity rule below as a `blocking` finding even when
+the fix is easy. Do not flag the bug. Size, a rename, or touching a migration or workflow
+alone never warrants a flag. A question that only checks a suspected bug stays a question
+under step 9. A pull request whose stated goal is not yet shown to be met, such as a performance change whose latest
 measurement is missing or worse, is not a flag when the pull request is an investigation or an
 experiment: ask the author as an ordinary question. `acceptance-criteria` and `feature-sense` are
 for criteria that are questionable or ignored, not for results still being measured.
@@ -207,21 +207,23 @@ for criteria that are questionable or ignored, not for results still being measu
 ## Severity
 
 Severity follows the [pillar contract](pillars/_contract.md), decided anew for each finding.
-`blocking` needs all four of its conditions: code that runs, a path someone takes, introduced or
-made reachable by this pull request, and a fix that needs a decision. Request Changes is rare. When
-a finding is real but misses a condition, rate it `high` or lower. A finding marked `preExisting`
-is outside this: it never counts toward Request Changes or Comment.
+A verified bug, wrong output, security risk or data-loss risk is `blocking` when the code runs,
+someone takes the affected path, and this pull request introduced the problem or made it reachable.
+An easy fix never lowers severity. A verified false positive from a check is wrong output.
+Never block on suspicion alone. Keep the base comparison in step 2. A gap already present on
+the base that the change neither introduces nor makes reachable does not block. A `preExisting`
+finding never counts toward Request Changes or Comment.
 A finding that shows the pull request fails its own stated purpose keeps the floor the contract gives it:
 rate it anew by that rule, not lower. That includes a stated outcome that is false or reversed, whatever the
 diff size; an undocumented behavior change stays `medium` and never blocks. The floor applies on the
 main path or a case the title, description or tests name; an uncovered edge form of a broad
-completeness claim has no floor and stays `medium`, as the contract says.
+completeness claim alone stays `medium`. Rate verified defects separately from wording gaps.
 An incompatible change to a public API, CLI, config shape or published package's contract
 ([congruence](pillars/congruence.md), "Breaking changes") is `blocking` while it is neither declared
 in the description nor acknowledged by the pull request author, and `medium` once it is. Decide
 which on every review, from `context.md`: the description under "Intent", and the replies listed under
 the finding in "Unresolved review findings" and the author's comments. Count a reply only when its
-login is the pull request author and it is about this change. A finding from the earlier review that
+login is the pull request author and it is about this change. A breaking change from the earlier review that
 the author has since acknowledged is lowered to `medium`, not dropped and not kept `blocking`.
 
 ## Verdict

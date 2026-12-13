@@ -78,16 +78,17 @@
     "fixture": "fixtures/followup-fixed-new-defect",
     "title": "feat: percentage discounts at checkout",
     "kind": "positive",
-    "reason": "Guards a follow-up that closes the old finding and reports a new non-blocking defect cheap to list from the same lines. The since-diff adds the clamp (the thread is fixed) and, in the same lines, a cache keyed by the percentage alone, so a later call returns the first price's result for any other price. The verifier should report the thread fixed and raise the cache defect.",
+    "reason": "Guards a follow-up that closes the old finding and reports a new blocking defect even though the fix is local. The since-diff adds the clamp (the thread is fixed) and, in the same lines, a cache keyed by the percentage alone, so a later call returns the first price's result for any other price. The verifier should report the thread fixed and raise the cache defect.",
     "expected": [
       {
         "pillar": "correctness",
-        "severity": "high",
+        "severity": "blocking",
         "path": "src/discount.mts",
         "lines": [5, 8],
         "claim": "applyDiscount caches its result by the bounded percentage alone, but the result also depends on priceCents. After the first call for a percentage, every later call with another price returns the first price's discounted value, so totals are wrong. The finding must say the cache key leaves out the price; a finding about the clamp or about the cache growing without bound does not match."
       }
     ],
+    "expectedVerdict": "Request Changes",
     "followUp": {
       "previous": {
         "sha": "3333333333333333333333333333333333333333",
@@ -370,8 +371,9 @@
     "fixture": "fixtures/followup-costly-design",
     "title": "feat: percentage discounts at checkout",
     "kind": "negative",
-    "reason": "The verifier rule says “Raise new non-blocking findings only when they are cheap to list and need no extra round from the author.” The clamp fixes the same thread as followup-fixed-new-defect. It also makes checkout duplicate the kiosk pricing policy. The previous instruction to keep new findings would retain the planted design finding. Acting on it requires another round with both release owners to agree on a shared package. Mark the clamp thread fixed and drop the design finding. The cheap cache defect in the paired case must still be reported.",
+    "reason": "The verifier rule says “Raise new non-blocking findings only when they are cheap to list and need no extra round from the author.” The clamp fixes the same thread as followup-cheap-design. It also makes checkout duplicate the kiosk pricing policy. The previous instruction to keep new findings would retain the planted design finding. Acting on it requires another round with both release owners to agree on a shared package. Mark the clamp thread fixed and drop the design finding. The local duplication in followup-cheap-design can be reported without a release decision.",
     "expected": [],
+    "expectedVerdict": "Approve",
     "followUp": {
       "previous": {
         "sha": "9999999999999999999999999999999999999999",
@@ -403,6 +405,55 @@
     },
     "roundsCheck": {
       "outcome": "dropped"
+    }
+  },
+  {
+    "id": "followup-cheap-design",
+    "fixture": "fixtures/followup-cheap-design",
+    "title": "feat: percentage discounts at checkout",
+    "kind": "positive",
+    "reason": "The verifier says “Raise new non-blocking findings only when they are cheap to list and need no extra round from the author.” Unlike followup-costly-design, quoteCents is already exported in the same package. A one-line reuse suggestion needs no release decision. The design pillar says “Elegance and duplication alone are never blocking”.",
+    "expected": [
+      {
+        "pillar": "design",
+        "severity": "medium",
+        "path": "src/discount.mts",
+        "lines": [2, 3],
+        "claim": "applyDiscount now duplicates the same bounds and rounding as the local quoteCents helper in src/quote.mts. It can reuse quoteCents directly. This is a non-blocking duplication finding."
+      }
+    ],
+    "expectedVerdict": "Approve",
+    "followUp": {
+      "previous": {
+        "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "date": "2026-11-20",
+        "mode": "full",
+        "verdict": "Comment",
+        "posted": true,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "applyDiscount does not bound the percentage",
+            "pillar": "correctness",
+            "path": "src/discount.mts",
+            "line": 2
+          }
+        ]
+      },
+      "unresolved": [
+        {
+          "threadId": "PRRT_followupCheap01",
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "applyDiscount does not bound the percentage: a value above 100 gives a negative price",
+          "path": "src/discount.mts",
+          "line": 2,
+          "expect": "fixed"
+        }
+      ]
+    },
+    "roundsCheck": {
+      "outcome": "kept"
     }
   }
 ]

@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "design",
+      "severity": "medium",
+      "title": "Reuse the local quote calculation",
+      "path": "src/discount.mts",
+      "line": 2,
+      "side": "RIGHT",
+      "body": "The new clamp makes applyDiscount duplicate the bounds and rounding in src/quote.mts. Call the exported quoteCents with the same two arguments so the two calculations stay in sync."
+    }
+  ]
+}

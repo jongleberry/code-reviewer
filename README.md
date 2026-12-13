@@ -39,8 +39,9 @@ systems, not to be the only reviewer.
   it costs, with the path and line; style preferences are not findings.
 - **Nothing obvious.** A review does not repeat what the pull request page already shows, such as
   a conflict or a failing check. It says what the page does not: the cause, or what it means.
-- **Blocking is rare.** Requesting changes is for a defect that must not merge. Everything else
-  is a comment or a question.
+- **Verified defects block.** On a path someone uses, a bug, wrong output, security risk or
+  data-loss risk introduced or made reachable by the change blocks even when the fix is easy.
+  Suspicion alone never blocks.
 - **Short text.** Posted text leads with the defect and its consequence and does not narrate the
   review. Detail that only an agent fixing the issue needs sits in a collapsed section.
 - **When unsure, a human reads it first.** A review that could not read the whole change, a flag the verifier marks `hold` (a concern only a person can settle; a `notify` flag posts and tells a person), an open

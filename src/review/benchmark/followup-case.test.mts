@@ -138,42 +138,27 @@ describe('parseFollowUp', () => {
 describe('the follow-up cases', () => {
   it('parse, each with a labeled thread and its reviewed tree', () => {
     const cases = load()
-    expect(cases.map((item) => item.id)).toEqual([
-      'followup-fixed',
-      'followup-still-present',
-      'followup-fixed-new-defect',
-      'followup-mixed',
-      'followup-body-open',
-      'followup-body-fixed',
-      'followup-unposted-substantive',
-      'followup-unposted-after-posted',
-      'followup-costly-design',
-    ])
-    expect(cases.map((item) => item.followUp?.unresolved.map((entry) => entry.expect))).toEqual([
-      ['fixed'],
-      ['open'],
-      ['fixed'],
-      ['fixed', 'open'],
-      [],
-      [],
-      [],
-      ['fixed'],
-      ['fixed'],
+    expect(
+      cases.map(({ id, kind, followUp }) => [
+        id,
+        kind,
+        followUp?.unresolved.map((entry) => entry.expect),
+      ]),
+    ).toEqual([
+      ['followup-fixed', 'negative', ['fixed']],
+      ['followup-still-present', 'negative', ['open']],
+      ['followup-fixed-new-defect', 'positive', ['fixed']],
+      ['followup-mixed', 'negative', ['fixed', 'open']],
+      ['followup-body-open', 'negative', []],
+      ['followup-body-fixed', 'negative', []],
+      ['followup-unposted-substantive', 'negative', []],
+      ['followup-unposted-after-posted', 'negative', ['fixed']],
+      ['followup-costly-design', 'negative', ['fixed']],
+      ['followup-cheap-design', 'positive', ['fixed']],
     ])
     expect(
       cases.flatMap((item) => item.followUp?.bodyFindings?.map((e) => e.expect) ?? []),
     ).toEqual(['open', 'fixed', 'fixed', 'open', 'fixed', 'open'])
-    expect(cases.map((item) => item.kind)).toEqual([
-      'negative',
-      'negative',
-      'positive',
-      'negative',
-      'negative',
-      'negative',
-      'negative',
-      'negative',
-      'negative',
-    ])
   })
 })
 

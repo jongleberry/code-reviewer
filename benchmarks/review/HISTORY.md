@@ -10,12 +10,18 @@ All `bench-verifier` rows using the changed prompt (including `followup-*` and `
 are non-comparable. All `bench` pillar rows using the shared severity contract are also
 non-comparable, including verdict grades for high findings without blockers.
 
-The owner chose to ship without running benchmarks while evals are paused.
-`followup-costly-design` (new, **not run**) pairs with `followup-fixed-new-defect`.
-Both require closing the percentage-bound thread. The earlier instruction to keep new findings
-would retain a valid design concern that needs a decision from two release owners. The new case
-requires dropping that planted finding and reporting nothing new. The paired case still requires
-the cheap cache defect. The prompt comparison remains unmeasured.
+Verified bugs, wrong output, security risks and data-loss risks now block on real paths the
+change affects, even with a mechanical fix. The owner chose to ship while evals are paused.
+**No benchmark ran.** The affected rows above also predate this severity change.
+
+- `correctness-replaced-loop` (new) requires Request Changes for a false positive on a subclass
+  that replaces an inherited loop. The verifier must raise the planted high to blocking even
+  though replacing one operator fixes it. The old decision requirement would allow approval.
+- `followup-fixed-new-defect` now expects blocking and Request Changes for the wrong cached price.
+  Its earlier detection score does not measure severity under this policy.
+- `followup-costly-design` and `followup-cheap-design` (new) both require closing the percentage
+  thread. Keep the local reuse suggestion and drop the one requiring a release agreement.
+  Keeping every new finding, as the earlier prompt instructed, would fail the costly case.
 
 `src/review/render.test.mts` covers the policy in “approves high findings without author questions
 and requests changes for blockers” and “makes an open question a Comment, but never softens a
