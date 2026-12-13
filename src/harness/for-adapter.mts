@@ -1,3 +1,4 @@
+import { harness as claude } from './claude.mts'
 import type { StepRequest } from './runner.mts'
 import type { Candidate, Harness, HarnessRun } from './types.mts'
 
@@ -8,11 +9,14 @@ export function forAdapter(
   candidate: Candidate,
 ): HarnessRun {
   const { model, readsOutsideCheckout: reads } = candidate
-  const { analysis, system, offlinePrompt, ...base } = request
+  const { analysis, system, offlinePrompt, withoutSkillTool, ...base } = request
   const unsystemed =
     adapter.offline && offlinePrompt && base.can.web.length > 0
       ? { ...base, prompt: offlinePrompt(), can: { ...base.can, web: [] } }
       : base
+  if (adapter !== claude && request.can.skills && withoutSkillTool !== undefined) {
+    unsystemed.prompt += `\n\n${withoutSkillTool}`
+  }
   const plain: HarnessRun = {
     ...unsystemed,
     ...(system === undefined

@@ -106,9 +106,9 @@ each retried once unless every candidate either hit a usage limit or stalled twi
 - `learnings.json`: the [learnings](configuration.md#learnings) read, when a service is configured:
   how many were offered, the ids kept and why, its cost, and any failure.
 - `review-context.md`: the context the pillars read; absent when it was not built.
-- `rule-skills/<plugin>/<skill>/`: a copy of each selected rule skill's directory. Its `Full skill`
-  path in `review-context.md` points here, so a step on a harness that cannot read the installed
-  plugin (Grok) and has no Skill tool can still read the skill.
+- `rule-skills/INDEX.md` lists the local copies of all skills from the configured rule plugins
+  and marks the selected ones. Only selected skills appear in Rule excerpts. Codex and Grok can
+  also use the index to find a skill required by `AGENTS.md` and read its references beside it.
 
 The run prints one JSON line with the mode, verdict, finding counts, total cost, and file paths.
 Labels stay at processing. A `skip` plan closes the pull request through `skip` (a short skip

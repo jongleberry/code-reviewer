@@ -23,7 +23,9 @@ const runDir = () => {
 
 it('copies the skill and its references into the run directory and points at the copy', () => {
   const out = runDir()
-  const [staged] = stageRuleSkills([{ name: 'team:locks', file: skill, description: 'd' }], out)
+  const [staged] = stageRuleSkills([{ name: 'team:locks', file: skill, description: 'd' }], out, [
+    'team:locks',
+  ])
   expect(staged).toEqual({
     name: 'team:locks',
     file: join(out, 'rule-skills', 'team', 'locks', 'SKILL.md'),
@@ -37,5 +39,5 @@ it('copies the skill and its references into the run directory and points at the
 
 it('keeps the installed path of a skill it cannot copy', () => {
   const missing = { name: 'team:gone', file: '/nonexistent/skills/gone/SKILL.md' }
-  expect(stageRuleSkills([missing], runDir())).toEqual([missing])
+  expect(stageRuleSkills([missing], runDir(), [])).toEqual([missing])
 })

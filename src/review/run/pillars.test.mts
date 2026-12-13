@@ -1,11 +1,13 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { StallError, ExecError, type Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { resolveModelPlan } from '../models.mts'
+import { buildReviewContext } from './review-context.mts'
 import { runPillars, type PillarsInput } from './pillars.mts'
 import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
@@ -85,6 +87,57 @@ describe('runPillars', () => {
     expect(promptOf(exec.mock.calls[0] as unknown[])).toContain('call the Skill tool')
     expect(args[args.indexOf('--tools') + 1]).toBe('Read,Grep,Glob,Agent,Skill')
     expect(args[args.indexOf('--allowedTools') + 1]).toBe('Read,Grep,Glob,Agent,Skill')
+  })
+
+  it('lets Codex find an unselected skill required by AGENTS.md without changing Claude inputs', async () => {
+    const exec = vi.fn(async (command: string, args: string[]) => {
+      if (command === 'claude') return answer([])
+      writeFileSync(args[args.indexOf('-o') + 1] as string, JSON.stringify({ findings: [] }))
+      return ''
+    })
+    const plan = resolveModelPlan(undefined, {
+      'pillar.design': [{ harness: 'codex', model: 'gpt-5', readsOutsideCheckout: true }],
+    })
+    const skills = ['team:sample-rules']
+    const { out, input } = setup(exec, {
+      pillars: [
+        { pillar: 'design', model: 'sonnet' },
+        { pillar: 'rules', model: 'sonnet' },
+      ],
+      models: { plan },
+      skills,
+    })
+    const repo = join(out, 'rules', 'repo')
+    mkdirSync(repo, { recursive: true })
+    writeFileSync(join(repo, 'AGENTS.md'), 'Load team:sample-prose.')
+    const installPath = fileURLToPath(new URL('../context/fixtures/plugin', import.meta.url))
+    const context = await buildReviewContext({
+      steps: {
+        exec: async (_, args) => (args.includes('--name-only') ? 'a.ts' : ''),
+        rulePlugins: ['team'],
+      },
+      options: { out, tree: input.tree, repo: 'o/r', pr: 1 },
+      prepared: { baseSha: 'b', headSha: 'h' },
+      installs: [
+        { name: 'team', installPath },
+        { name: 'disabled', installPath },
+      ],
+      skillChoice: { selected: skills },
+    })
+    const text = readFileSync(context.file as string, 'utf8')
+    expect(text).toContain('Load team:sample-prose.')
+    expect(text).not.toContain('### team:sample-prose')
+    await runPillars({ ...input, contextFile: context.file })
+    const index = join(out, 'rule-skills', 'INDEX.md')
+    const argsFor = (name: string) => exec.mock.calls.find(([command]) => command === name)?.[1]
+    expect(argsFor('codex')?.at(-1)).toContain(index)
+    expect(argsFor('claude')?.[1]).not.toContain(index)
+    const contents = readFileSync(index, 'utf8')
+    expect(contents).toContain('team:sample-rules (selected)')
+    expect(contents).not.toContain('disabled:')
+    const file = join(out, 'rule-skills', 'team', 'prose-skill', 'SKILL.md')
+    expect(contents).toContain(`team:sample-prose: ${file}`)
+    expect(readFileSync(file, 'utf8')).toContain('# Gizmo design')
   })
 
   it('keeps the friction a pillar reported, checked, and nothing for one that reported none', async () => {

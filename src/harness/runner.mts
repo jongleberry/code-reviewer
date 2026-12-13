@@ -82,6 +82,7 @@ export type StepRequest = Omit<HarnessRun, 'model'> & {
   analysis?: StepAnalysis | undefined
   /** Providing a prompt without reference instructions makes web access optional. */
   offlinePrompt?: () => string
+  withoutSkillTool?: string
 }
 
 /** A step's result: `usage` counts every attempt, `failedUsage` only the ones that failed. */
