@@ -60,7 +60,9 @@ Other severities:
 ## Method
 
 Read `rules/INDEX.md`, then the applicable instructions and the rules of any dependency the
-change uses. Load the installed plugin skills whose descriptions match the change. List the rule sources you read (path and ref), then check each changed
+change uses. Load the installed plugin skills whose descriptions match the change.
+Read each applicable skill file and the diff separately. Never combine files in one command. Page through long files (for example, with `sed -n` ranges).
+List the rule sources you read (path and ref), then check each changed
 file against them. For the hygiene scope, open the patch of every changed file whose path or size
 the title and description do not account for, generated files (a lockfile, a snapshot, a schema
 dump) included, and check that it holds only what the stated change needs: a dependency bump whose

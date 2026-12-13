@@ -92,6 +92,20 @@ describe('codex reads from command output', () => {
     expect(reads('nl -ba src/blank.ts', 'one\nthree\n')).toStrictEqual([])
   })
 
+  it('flags a cut-off combined read but not a complete page or a checkout read', () => {
+    const patch = join(root, 'run', 'diff.patch')
+    const big = text('diff', 200)
+    writeFileSync(patch, big)
+    const skill = join(root, 'run', 'SKILL.md')
+    writeFileSync(skill, text('rule', 50))
+    const cut = event(`cat ${skill} ${patch}`, text('rule', 50))
+    expect(codexTools(cut, where).truncatedReviewInput).toBe(true)
+    const page = event(`sed -n '1,50p' ${patch}`, text('diff', 50))
+    expect(codexTools(page, where).truncatedReviewInput).toBeUndefined()
+    const source = event('cat src/big.ts', text('big', 50))
+    expect(codexTools(source, where).truncatedReviewInput).toBeUndefined()
+  })
+
   it('compares the part of a truncated output that is there', () => {
     const big = text('big', 200)
     expect(reads('cat src/big.ts', big.slice(0, 1000))).toStrictEqual(['src/big.ts'])

@@ -12,8 +12,7 @@ import { resetOf } from './usage-limit.mts'
 export type { SkippedCandidate }
 
 /** Which harness and model ran a step, and how long it waited out rate limits first. */
-export type StepRan = {
-  killedAfterResult?: true
+export type StepRan = Pick<HarnessResult, 'killedAfterResult' | 'truncatedReviewInput'> & {
   harness: string
   model: string
   waitedMs: number
@@ -117,6 +116,7 @@ export async function runStep(
         if (adapter.sandboxedShell && prepared.can.readOnlyShell && prepared.can.shell.length > 0)
           ran.shellPrefixesUnenforced = true
         const result = await adapter.run(prepared, exec)
+        if (result.truncatedReviewInput) ran.truncatedReviewInput = true
         if (result.killedAfterResult) ran.killedAfterResult = true
         return { ...result, usage: addUsage(failedUsage, result.usage) as Usage, ran, failedUsage }
       } catch (error) {

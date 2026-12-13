@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ExecError } from '../review/benchmark/exec.mts'
 import { ReviewError } from '../review/finding.mts'
+import { runStep } from './runner.mts'
 import { harness } from './codex.mts'
 import { NO_TOOLS, READ_ONLY, type HarnessRun } from './types.mts'
 
@@ -269,6 +270,20 @@ describe('codex classifyFailure', () => {
       command('/bin/bash -lc "git show main:src/a.ts"', 128, 'fatal: not a git repository'),
       fixture('codex-ok.jsonl'),
     ].join('\n')
+
+    it('records an explicit truncation marker even for a skill glob', async () => {
+      const cut = command(
+        'cat /run/rule-skills/*/*/SKILL.md',
+        0,
+        'first…1234 tokens truncated…last',
+      )
+      const result = await runStep(
+        request({ transcript: true }),
+        [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
+        fakeExec('{"answer":4}', [cut, stdout].join('\n')),
+      )
+      expect(result.ran.truncatedReviewInput).toBe(true)
+    })
 
     it('lists distinct reads and searches only for a transcript step', async () => {
       const on = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', stdout))
