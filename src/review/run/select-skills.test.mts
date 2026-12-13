@@ -141,28 +141,40 @@ describe('selectSkills', () => {
     expect(choice.usage?.costUsd).toBe(0.4)
   })
 
-  it('records a usage limit as one line, without the result event, and with its reset', async () => {
-    const event = {
-      type: 'result',
-      subtype: 'success',
-      is_error: true,
-      api_error_status: 429,
-      api_error: 'usage_limit_reached',
-      result: "You've hit your weekly limit · resets Dec 4, 11pm (America/Los_Angeles)",
-    }
-    const limited = vi.fn(async () => {
-      throw new ExecError('claude exited with 1', 1, JSON.stringify(event), undefined)
-    })
-    const choice = await selectSkills({ ...base, exec: limited })
-    expect(limited).toHaveBeenCalledOnce()
-    expect(choice.error).toBe(
-      'claude usage limit reached; resets Dec 4, 11pm (America/Los_Angeles)',
-    )
-    expect(choice.ran).toMatchObject({
-      failure: 'usage_limit',
-      usageLimit: { resetText: 'Dec 4, 11pm (America/Los_Angeles)' },
-    })
-  })
+  it.each(['first', 'last', 'absent'])(
+    'keeps the usage limit and reset when a shell without consent is %s',
+    async (position) => {
+      const event = {
+        type: 'result',
+        subtype: 'success',
+        is_error: true,
+        api_error_status: 429,
+        api_error: 'usage_limit_reached',
+        result: "You've hit your weekly limit · resets Dec 4, 11pm (America/Los_Angeles)",
+      }
+      const limited = vi.fn(async () => {
+        throw new ExecError('claude exited with 1', 1, JSON.stringify(event), undefined)
+      })
+      const codex = { harness: 'codex', model: 'm', readsOutsideCheckout: true as const }
+      const claude = { harness: 'claude', model: 'haiku' }
+      const select =
+        position === 'absent' ? [claude] : position === 'first' ? [codex, claude] : [claude, codex]
+      const plan = resolveModelPlan({ steps: { select } })
+      const choice = await selectSkills({ ...base, models: { plan }, exec: limited })
+      expect(limited).toHaveBeenCalledOnce()
+      expect(choice.error).toBe(
+        'claude usage limit reached; resets Dec 4, 11pm (America/Los_Angeles)',
+      )
+      expect(choice.ran).toMatchObject({
+        harness: 'claude',
+        ...(position === 'absent'
+          ? {}
+          : { skipped: [{ harness: 'codex', why: expect.stringContaining('noToolsShell') }] }),
+        failure: 'usage_limit',
+        usageLimit: { resetText: 'Dec 4, 11pm (America/Los_Angeles)' },
+      })
+    },
+  )
 
   it('tries again when an earlier candidate failed for another reason than the usage limit', async () => {
     const plan = resolveModelPlan(undefined, {
