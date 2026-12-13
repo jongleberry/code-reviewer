@@ -196,7 +196,7 @@ lookup or fetch fails, preparation uses the local remote-tracking ref and record
 in `rules/INDEX.md` and [friction](#friction). If the ref is unavailable, the index says so.
 
 The index names each ref and commit. The main snapshot is at `linked/<name>/tree/` relative to the index.
-When the base and head lockfiles pin different versions and both release tags resolve, the index
+When the merge base and head lockfiles pin different versions and both release tags resolve, the index
 links to the untrusted release stat and per-file patches under `linked/<name>/release/`.
 The index records why a comparison was skipped. Oversized patches leave only the stat.
 See [release diff staging](../src/review/rules/release-diff.mts) for the limits.

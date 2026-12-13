@@ -167,7 +167,7 @@ export function createGhPrepareIo(
       return (await git(['-C', tree, 'rev-parse', 'HEAD'])).trim()
     },
     ruleSources: async ({ clones, tree, baseSha, headSha }) => ({
-      readBase: (path) => localGit.headFile(git, run, target.repo, tree, baseSha, path),
+      readBase: localGit.mergeBaseReader(git, run, target.repo, tree, baseSha, headSha),
       readHead: (path) => localGit.headFile(git, run, target.repo, tree, headSha, path),
       ...(await productionSources({
         git,

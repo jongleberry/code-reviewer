@@ -320,9 +320,12 @@ it('reads lockfiles at the reviewed SHA and distinguishes absence from failed re
   git.mockResolvedValueOnce('pnpm-lock.yaml').mockResolvedValueOnce('locked')
   expect(await local.readHead!('pnpm-lock.yaml')).toBe('locked')
   expect(git).toHaveBeenLastCalledWith(['-C', '/tree', 'show', 'tip:pnpm-lock.yaml'])
-  git.mockResolvedValueOnce('pnpm-lock.yaml').mockResolvedValueOnce('previous')
+  git
+    .mockResolvedValueOnce('fork\n')
+    .mockResolvedValueOnce('pnpm-lock.yaml')
+    .mockResolvedValueOnce('previous')
   expect(await local.readBase!('pnpm-lock.yaml')).toBe('previous')
-  expect(git).toHaveBeenLastCalledWith(['-C', '/tree', 'show', 'base:pnpm-lock.yaml'])
+  expect(git).toHaveBeenLastCalledWith(['-C', '/tree', 'show', 'fork:pnpm-lock.yaml'])
   const remote = await io.ruleSources(args)
   run
     .mockResolvedValueOnce('lock')
@@ -337,4 +340,18 @@ it('reads lockfiles at the reviewed SHA and distinguishes absence from failed re
   ])
   expect(await remote.readHead!('package-lock.json')).toBeUndefined()
   await expect(remote.readHead!('pnpm-lock.yaml')).rejects.toThrow()
+})
+
+it('reads the old lockfile at the GitHub merge base without a checkout', async () => {
+  const { io, run } = setup()
+  const sources = await io.ruleSources({ baseSha: 'base', headSha: 'tip' })
+  run.mockResolvedValueOnce('fork\n').mockResolvedValueOnce('old')
+  expect(await sources.readBase!('pnpm-lock.yaml')).toBe('old')
+  expect(run).toHaveBeenCalledWith([
+    'api',
+    'repos/o/r/compare/base...tip',
+    '--jq',
+    '.merge_base_commit.sha',
+  ])
+  expect(run.mock.calls.at(-1)?.[0]).toContain('repos/o/r/contents/pnpm-lock.yaml?ref=fork')
 })

@@ -402,8 +402,12 @@ it.each([
     expect(read(release + '/stat.txt')).toContain('caller.ts')
     if (scenario === 'full') {
       expect(index).toContain(release + '/patch/INDEX.md')
-      expect(read(release + '/patch/INDEX.md')).toContain('caller.ts')
-      expect(read(release + '/patch/0002.patch')).toMatch(/-old[\s\S]*\+new/u)
+      const page = read(release + '/patch/INDEX.md')
+        .split('\n')
+        .find((line) => line.endsWith(' caller.ts'))
+        ?.split('`')[1]
+      expect(page).toMatch(/\/patch\/\d+\.patch$/u)
+      expect(readFileSync(page!, 'utf8')).toMatch(/-old[\s\S]*\+new/u)
     } else {
       expect(index).toContain('stat only')
       expect(existsSync(join(out, 'rules', release, 'patch'))).toBe(false)

@@ -107,3 +107,22 @@ export async function headFile(
     throw error
   }
 }
+
+/** Resolve the old side once, only when a dependency has a head pin. */
+export function mergeBaseReader(
+  git: RunTextCommand,
+  run: RunTextCommand,
+  repo: string,
+  tree: string | undefined,
+  base: string,
+  head: string,
+) {
+  let fork: Promise<string> | undefined
+  return async (path: string) => {
+    fork ??=
+      tree === undefined
+        ? run(['api', `repos/${repo}/compare/${base}...${head}`, '--jq', '.merge_base_commit.sha'])
+        : mergeBaseIn(git, tree, base, head)
+    return headFile(git, run, repo, tree, (await fork).trim(), path)
+  }
+}
