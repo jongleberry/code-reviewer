@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { PrConversation, PrReview, ReviewThread, ThreadComment } from '../context-query.mts'
-import { renderBodyFinding, reviewMarker } from '../render.mts'
+import { full, light } from '../follow-up.mts'
+import { renderBodyFinding, renderHeader, reviewMarker } from '../render.mts'
 import { replyMarker } from './marker.mts'
 import { asFinding } from './reassess.mts'
 import {
@@ -79,6 +80,68 @@ const planned = (conversation: PrConversation): ReplyPlan => {
 }
 
 describe('planReplies', () => {
+  it.each([
+    ['resolved', true, false, HEAD, 'full', true],
+    ['resolved', true, false, HEAD, 'light', false],
+    ['outdated', false, true, HEAD, 'light', false],
+    ['resolved', true, false, HEAD, 'medium', true],
+    ['active', false, false, HEAD, 'full', false],
+    ['outdated', false, true, HEAD, 'full', true],
+    ['resolved', true, false, OLD, 'full', false],
+    ['resolved', true, false, HEAD, 'replies', false],
+    ['resolved', true, false, HEAD, 'with findings', false],
+  ] as const)(
+    'claimed fix on a %s thread (resolved=%s, outdated=%s) after %s %s review: quiet=%s',
+    (_kind, isResolved, isOutdated, sha, kind, quiet) => {
+      const scope = kind === 'light' ? light(OLD) : full(kind === 'medium' ? 'medium' : 'high')
+      const header = renderHeader(
+        {
+          effort: scope.effort,
+          summary: '',
+          skipped: [],
+          questions: [],
+          findings:
+            kind === 'with findings'
+              ? [
+                  asFinding({
+                    thread: 'T1',
+                    severity: 'low',
+                    pillar: 'rules',
+                    title: 'Title',
+                    path: 'a.ts',
+                    line: 3,
+                  }),
+                ]
+              : [],
+        },
+        sha,
+      )
+      const prefix = kind === 'replies' ? '<!-- final-review-id replies-12345678 -->\n' : ''
+      const plan = planReplies(
+        pull({
+          reviews: {
+            nodes: [
+              review(reviewMarker(OLD, 'Request Changes', 'high')),
+              review(prefix + header, 'R2'),
+            ],
+          },
+          reviewThreads: {
+            nodes: [
+              thread('T1', [comment('dev', 'Fixed in the current diff.')], {
+                isResolved,
+                isOutdated,
+              }),
+            ],
+          },
+        }),
+        TRUSTED,
+      )
+      if (quiet)
+        expect(plan).toEqual({ noop: 'no thread has a new reply by the pull request author' })
+      else expect(plan).toMatchObject({ candidates: [{ thread: 'T1' }] })
+    },
+  )
+
   it("reads the author's new reply on an open finding of the newest review", () => {
     const plan = planned(pull())
     expect(plan.posted).toBe('Request Changes')

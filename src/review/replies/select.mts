@@ -1,7 +1,7 @@
 import { buildFollowUpContext, type PriorFinding } from '../context.mts'
 import type { PrConversation } from '../context-query.mts'
 import type { Severity } from '../finding.mts'
-import { latestInstance } from '../last-review.mts'
+import { fullReviewClearedHead, latestInstance } from '../last-review.mts'
 import { DESCRIPTION_MARKER_RE, MARKER_RE } from '../markers.mts'
 import type { Question } from '../question.mts'
 import { VERDICTS, type Verdict } from '../render.mts'
@@ -118,6 +118,8 @@ export function planReplies(
   if (isTrustedAuthor(context.author, trusted)) {
     return { noop: "the pull request author is this reviewer's own identity" }
   }
+  const instance = latestInstance(own, context.reviewedSha)
+  const clearedByFullReview = fullReviewClearedHead(newest.input, context.headSha)
   const threads = new Map(pull.reviewThreads.nodes.map((thread) => [thread.id, thread]))
   const standing: StandingFinding[] = []
   const candidates: ReplyCandidate[] = []
@@ -128,6 +130,7 @@ export function planReplies(
     const severity = standingSeverity(thread, prior.severity as Severity, trusted)
     standing.push(entry(prior, severity))
     if (thread === undefined) continue
+    if (clearedByFullReview && (thread.isResolved || thread.isOutdated)) continue
     const replies =
       read.resolved.get(thread.id) ?? newReplies(thread, context.author, trusted).replies
     if (replies.length === 0) continue
@@ -163,7 +166,6 @@ export function planReplies(
       ...(unjudged.length ? { unjudged } : {}),
       ...(read.dropped.length ? { dropped: read.dropped } : {}),
     }
-  const instance = latestInstance(own, context.reviewedSha)
   return {
     headSha: context.headSha,
     reviewedSha: context.reviewedSha,

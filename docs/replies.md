@@ -11,7 +11,9 @@ reads no code, apart from the diff of a moved head (see below). It prints one JS
 Only GitHub, until the head moved. It acts on the newest review by this
 reviewer's identity. It does nothing while the pull request carries a request, in-progress or held label, when
 the author is the reviewer's own identity, or when no finding thread has a reply by the pull request
-author after this reviewer last spoke in it. A new author reply counts whether the author resolves
+author after this reviewer last spoke in it. If the latest full review approved the current head with no findings, the command skips
+resolved or outdated threads. Light follow-ups never suppress replies. They can omit
+earlier findings that remain open. Active threads still get answers after any review. A new author reply counts whether the author resolves
 the thread before or after replying. If the reviewer answers “Still open”, the finding still counts
 toward the verdict until a new review supersedes that judgment. On resolved threads, the JSON output lists new replies from
 other people or on other reviewers’ threads under `dropped` with a reason, even on a noop.
@@ -52,10 +54,11 @@ the head moved. With both `readsOutsideCheckout: true` and `noToolsShell: true`,
 [`verifier.md`](../skills/review/references/verifier.md) verbatim and puts every finding and reply in one
 delimited data block. Each finding comes back as:
 
-- `settled`: a reply shows it is not a defect, or gives what the finding itself asked for.
-- `downgraded`: a valid acknowledgement lowers the severity (a breaking change, blocking to medium).
-- `open`: anything else, including a reply that argues without evidence, promises a later fix, or
-  claims something about the code the finding does not confirm.
+- `settled` when the author shows a fix or a sound rebuttal. A fix can include supplying a
+  requested explanation. For a non-blocking finding, a reason to leave the code as is or a link
+  to a follow-up issue also suffices.
+- `downgraded` when a valid acknowledgement lowers the severity of a breaking change from blocking to medium.
+- `open` for anything else, including a promise alone or an unverifiable claim about the code.
 
 Code checks the answer: an unknown or repeated thread, a missing reason, or a downgrade that does not lower
 the severity leaves the finding open, and a failed call leaves every finding open and posts nothing. The

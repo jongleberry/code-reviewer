@@ -1,4 +1,4 @@
-import { MARKER_RE, PART_MARKER_RE } from './markers.mts'
+import { ID_MARKER_RE, MARKER_RE, PART_MARKER_RE } from './markers.mts'
 
 /**
  * The newest review instance: the last non-skip review carrying a main marker, and the
@@ -20,4 +20,15 @@ export function latestInstance<T extends { body: string }>(
     (review) => PART_MARKER_RE.exec(review.body)?.[1] === sha,
   )
   return [own[first] as T, ...parts]
+}
+
+/** An approval can carry non-blocking findings. Read only the count in the rendered header. */
+export function fullReviewClearedHead(body: string, headSha: string): boolean {
+  const marker = MARKER_RE.exec(body)
+  if (marker?.[1] !== headSha || marker[2] !== 'Approve') return false
+  // chooseMode and followUp reserve medium and high for full reviews. Light pushes use low.
+  if (marker[3] !== 'medium' && marker[3] !== 'high') return false
+  if (ID_MARKER_RE.exec(body)?.[1]?.startsWith('replies-')) return false
+  const counts = body.split('\n\n', 3)[2]
+  return counts === `Reviewed \`${headSha.slice(0, 12)}\` at ${marker[3]} effort · no findings`
 }
