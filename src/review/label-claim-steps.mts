@@ -80,16 +80,24 @@ export async function undoClaim(
 export async function claimLost(
   io: LabelIo,
   names: LabelNames,
+  added: readonly string[],
   options: { reviewedSince?: (() => Promise<boolean>) | undefined },
 ): Promise<boolean> {
-  const after = await io.labels()
-  if (
-    !after.includes(names.processing) ||
-    [names.requested, names.held].some((name) => after.includes(name))
-  ) {
-    return true
-  }
-  return (await options.reviewedSince?.()) === true
+  const matches = (labels: string[]) =>
+    labels.includes(names.processing) &&
+    !labels.includes(names.requested) &&
+    !labels.includes(names.held)
+  // The first read can still show the state before either write. Confirm a mismatch
+  // before backing off, and still check for a review if the swap is now visible.
+  let after = await io.labels()
+  if (!matches(after)) after = await io.labels()
+  if (matches(after) && !(await options.reviewedSince?.())) return false
+
+  // A request, hold or posted review need not have a live claimant behind it.
+  // Leave those changes intact and release only what this swap added.
+  // Removal tolerates a missing label, even if both reads predate the add.
+  if (added.includes(names.processing)) await io.remove(names.processing)
+  return true
 }
 
 /**
@@ -115,7 +123,7 @@ export async function claimReplies(
   const outcome = await swap(io, [names.processing], [])
   let lost: boolean
   try {
-    lost = await claimLost(io, names, options)
+    lost = await claimLost(io, names, outcome.added, options)
   } catch (error) {
     await releaseReplies(io, names).catch(() => undefined)
     throw error

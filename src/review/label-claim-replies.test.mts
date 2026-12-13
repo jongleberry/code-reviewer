@@ -25,7 +25,7 @@ describe('claimReplies', () => {
     },
   )
 
-  it('loses the claim when a request lands between the read and the swap, and leaves the labels', async () => {
+  it('loses the claim when a request lands after the swap, and leaves the request', async () => {
     const io = fakeIo([])
     const labels = io.labels.bind(io)
     let reads = 0
@@ -37,7 +37,7 @@ describe('claimReplies', () => {
     }
     const outcome = await claimReplies(io, DEFAULT_LABELS, {})
     expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
-    expect(io.set.has(processing)).toBe(true)
+    expect(io.set.has(processing)).toBe(false)
     expect(io.set.has(requested)).toBe(true)
   })
 
