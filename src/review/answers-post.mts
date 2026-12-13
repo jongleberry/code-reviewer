@@ -1,3 +1,4 @@
+import { checkSecrets } from './secrets.mts'
 import { renderAnswer, hasMention, type Answer } from './answers.mts'
 import type { RunTextCommand } from '../gh-cli/index.mts'
 import { fetchConversation, type PrConversation } from './context-query.mts'
@@ -26,6 +27,7 @@ export function createGhAnswerIo(target: PullTarget, run: RunTextCommand): Answe
   return {
     conversation: (trusted, options) => fetchConversation(target, run, { trusted, ...options }),
     async reply(thread, body) {
+      checkSecrets(body)
       await run([
         'api',
         'graphql',

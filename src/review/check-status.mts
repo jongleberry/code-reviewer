@@ -1,3 +1,4 @@
+import { checkSecrets } from './secrets.mts'
 import { readCheck } from './check-read.mts'
 import type { CheckRunConclusion, CheckRunResult, Report } from './check-run.mts'
 
@@ -26,6 +27,8 @@ export async function writeCommitStatus(input: Report, context: string): Promise
     if (found.kind === 'unreadable') throw new Error(found.reason)
     if (found.kind === 'completed') return { status: 'completed', url: null, via: 'commit-status' }
   }
+  const description = step.title.slice(0, DESCRIPTION_CHARS)
+  checkSecrets(description)
   await input.run([
     'api',
     '--method',
@@ -36,7 +39,7 @@ export async function writeCommitStatus(input: Report, context: string): Promise
     '-f',
     `context=${context}`,
     '-f',
-    `description=${step.title.slice(0, DESCRIPTION_CHARS)}`,
+    `description=${description}`,
     ...(step.url === undefined ? [] : ['-f', `target_url=${step.url}`]),
     '--silent',
   ])

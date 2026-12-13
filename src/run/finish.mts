@@ -1,4 +1,4 @@
-import type { DraftText } from '../review/secrets.mts'
+import { maskSecrets, type DraftText } from '../review/secrets.mts'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -68,7 +68,8 @@ export function writeExplain(
     const sections = matches.map(
       ({ source, text }) => `\n\n### Possible secret in ${source}\n\n${text}`,
     )
-    writeFileSync(path, explainCommand({ run: runDir }, deps.tracker()) + sections.join(''))
+    const markdown = explainCommand({ run: runDir }, deps.tracker()) + sections.join('')
+    writeFileSync(path, maskSecrets(markdown))
     return { path }
   } catch (error) {
     return { path: null, problem: `could not write the explainer: ${message(error)}` }

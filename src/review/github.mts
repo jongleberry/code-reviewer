@@ -1,3 +1,4 @@
+import { checkReview } from './draft.mts'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -135,6 +136,7 @@ export function createGhReviewIo(
       return (await run(['api', pull, '--jq', '.merged'])).trim() === 'true'
     },
     async postReview(review) {
+      checkReview([review])
       const dir = mkdtempSync(join(tmpdir(), 'review-'))
       try {
         const file = join(dir, 'review.json')

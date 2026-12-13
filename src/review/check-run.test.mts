@@ -380,3 +380,35 @@ describe('reportCheckRun', () => {
     await expect(odd.result).resolves.toEqual({ status: 'failed', error: 'no head' })
   })
 })
+
+const credential = 'ghp_' + 'x'.repeat(36)
+const longText = 'context '.repeat(40) + credential
+it.each([
+  ['App title', 'app', { ...STARTED, title: longText }],
+  ['App summary', 'app', skippedStep(longText)],
+  ['commit description', 'gh', heldStep(credential, 'https://pr/4')],
+  [
+    'truncated description',
+    'gh',
+    { ...STARTED, title: ' '.repeat(108) + 'abcdefghijklmnopqrstuvwxyz012345' + 'a'.repeat(500) },
+  ],
+] as const)('refuses a possible secret in the final %s', async (_, mode, step) => {
+  const { run, result } = report(step, { mode })
+  const outcome = await result
+  expect(outcome).toMatchObject({
+    status: 'failed',
+    error: expect.stringContaining('Possible secret'),
+  })
+  expect(JSON.stringify(outcome)).not.toContain(credential)
+  expect(run).not.toHaveBeenCalled()
+})
+
+it('checks only the sent description for a commit status', async () => {
+  const { run, result } = report(
+    { ...STARTED, title: longText, summary: credential },
+    { mode: 'gh' },
+  )
+  expect(await result).toMatchObject({ status: 'in_progress' })
+  expect(fields(run)).toContain('description=' + longText.slice(0, 140))
+  expect(JSON.stringify(run.mock.calls)).not.toContain(credential)
+})

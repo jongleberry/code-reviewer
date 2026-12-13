@@ -1,3 +1,4 @@
+import { checkDraft } from './secrets.mts'
 import type { GhAuth, RunTextCommand } from '../gh-cli/index.mts'
 import type { Verdict } from './render.mts'
 import { findCheckRun, type FoundCheckRun } from './check-run-find.mts'
@@ -122,6 +123,10 @@ function sameState(found: FoundCheckRun, step: CheckRunStep): boolean {
 
 async function writeCheckRun(input: Report, name: string): Promise<CheckRunResult> {
   const { step } = input
+  checkDraft([
+    { source: 'check title', text: step.title },
+    { source: 'check summary', text: step.summary },
+  ])
   const completed = step.conclusion !== undefined
   const sha = await input.headSha()
   // Only the start step creates a run; a later step completes that run when it can be found.

@@ -103,3 +103,18 @@ describe('writeExplain', () => {
     expect(vi.isMockFunction(fake.deps.tracker)).toBe(true)
   })
 })
+
+it.each(['source', 'text'] as const)('masks the final explainer including appended %s', (field) => {
+  const fake = fakeDeps({ stateDir: root })
+  stageRun(root)
+  const token = 'ghp_' + 'x'.repeat(36)
+  const match = {
+    source: 'review body',
+    text: 'inspect privately',
+    [field]: 'context '.repeat(40) + token,
+  }
+  const written = writeExplain(fake.deps, root, [match])
+  const markdown = readFileSync(written.path!, 'utf8')
+  expect(markdown).toContain('context [REDACTED]')
+  expect(markdown).not.toContain(token)
+})
