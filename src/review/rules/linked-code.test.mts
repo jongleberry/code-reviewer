@@ -163,3 +163,35 @@ it('lists an unresolved default ref only once under Missing', async () => {
     `- ${name}: could not resolve the default branch after fetch. No linked code or rules available.`,
   ])
 })
+
+it.each(['matching', 'conflicting', 'shared'])(
+  'stages grouped releases with %s tags',
+  async (kind) => {
+    const { origin, old, latest, dir, out, name } = await fixture()
+    const tags = ['pear@1.5.0', 'apple@1.5.0', 'v1.5.0']
+    await runGit([
+      '-C',
+      origin,
+      '-c',
+      'user.name=test',
+      '-c',
+      'user.email=test@example.org',
+      'tag',
+      '-am',
+      'release',
+      'pear@1.5.0',
+      old,
+    ])
+    await runGit(['-C', origin, 'tag', 'apple@1.5.0', kind === 'matching' ? old : latest])
+    if (kind === 'shared') await runGit(['-C', origin, 'tag', 'v1.5.0', old])
+    const snapshot = await stageClone(out, name, { dir, ref: 'origin/trunk' }, [], {
+      name: 'pear, apple',
+      tags,
+    })
+    expect(snapshot.refLabel).toBe(
+      kind === 'conflicting'
+        ? 'default branch origin/trunk at ' + latest
+        : 'tag ' + (kind === 'shared' ? 'v1.5.0' : 'pear@1.5.0') + ' at ' + old,
+    )
+  },
+)

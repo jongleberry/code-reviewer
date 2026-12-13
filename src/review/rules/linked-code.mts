@@ -83,6 +83,17 @@ const fetchFlags = [
   '--no-write-fetch-head',
 ]
 
+// Grouped pins list each package tag followed by the shared release tag.
+function releaseTag(tags: string[], refs: Map<string, string>) {
+  if (tags.length <= 2) return tags.find((tag) => refs.has(tag))
+  const shared = tags.at(-1) as string
+  if (refs.has(shared)) return shared
+  const commit = (tag: string) => refs.get(tag + '^{}') ?? refs.get(tag)
+  const first = tags[0] as string
+  const sha = commit(first)
+  return sha && tags.slice(1, -1).every((tag) => commit(tag) === sha) ? first : undefined
+}
+
 /** Keep the rules and code on one commit without writing tags into the user's clone. */
 export async function stageClone(
   out: string,
@@ -101,16 +112,23 @@ export async function stageClone(
   let baseObject: string | undefined
   let object: string | undefined
   try {
-    const patterns = [...tags, ...(pin?.baseTags ?? [])].map((name) => 'refs/tags/' + name)
+    const patterns = [...tags, ...(pin?.baseTags ?? [])].flatMap((name) => [
+      'refs/tags/' + name,
+      'refs/tags/' + name + '^{}',
+    ])
     const head = await git(['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD', ...patterns])
     const refs = new Map(
-      Array.from(head.matchAll(/^([a-f0-9]+)\trefs\/tags\/(.+)$/gmu), (m) => [m[2], m[1]]),
+      Array.from(head.matchAll(/^([a-f0-9]+)\trefs\/tags\/(.+)$/gmu), (m) => [
+        m[2] as string,
+        m[1] as string,
+      ]),
     )
-    tag = tags.find((name) => refs.has(name))
+    tag = releaseTag(tags, refs)
     if (tag) {
       object = refs.get(tag) as string
       await fetch(object)
-      baseObject = pin?.baseTags?.map((candidate) => refs.get(candidate)).find(Boolean)
+      const baseTag = releaseTag(pin?.baseTags ?? [], refs)
+      if (baseTag) baseObject = refs.get(baseTag)
     } else {
       const branch = /^ref: refs\/heads\/(.+)\tHEAD$/mu.exec(head)?.[1]
       if (!branch) throw new Error('No default branch')

@@ -12,7 +12,6 @@ export type Related = {
 }
 
 const MAX_RELATED = 5
-
 const PACKAGE_JSON = /(?:^|\/)package\.json$/u
 const FILE_HEADER = /^diff --git (?:"a\/.*"|a\/.*) (?:"b\/(.*)"|b\/(.*))$/u
 
@@ -70,7 +69,7 @@ function dependencyChanges(diff: string): Map<string, Change> {
     if (!/(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u.test(path)) continue
     const raw = line.slice(1)
     const text = raw.trim()
-    const manifest = PACKAGE_JSON.test(path)
+
     if (path.endsWith('pnpm-lock.yaml')) {
       if (/^\S/u.test(raw)) importers = text === 'importers:'
       if (!importers) project = undefined
@@ -97,12 +96,19 @@ function dependencyChanges(diff: string): Map<string, Change> {
       projects: new Set<string>(),
       locks: new Set<string>(),
       manifest: false,
+      unidentified: new Set<string>(),
     }
-    if (manifest) {
+    if (PACKAGE_JSON.test(path)) {
       change.manifest = true
       change.projects.add(posix.dirname(path))
     } else {
       change.locks.add(path)
+      if (
+        project === undefined &&
+        path.endsWith('pnpm-lock.yaml') &&
+        (value || /^      \S/u.test(raw))
+      )
+        change.unidentified.add(path)
       if (project !== undefined && !project.split('/').includes('node_modules'))
         change.projects.add(project)
     }

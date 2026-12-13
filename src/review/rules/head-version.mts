@@ -2,7 +2,12 @@ import { posix } from 'node:path'
 import { satisfies, validRange } from '../../../vendor/semver.mjs'
 import { parseYamlConfig } from './yaml-config.mts'
 
-export type Change = { projects: Set<string>; locks: Set<string>; manifest: boolean }
+export type Change = {
+  projects: Set<string>
+  locks: Set<string>
+  manifest: boolean
+  unidentified: Set<string>
+}
 type Entry = { name?: string; version?: string }
 type Importer = Partial<Record<'dependencies' | 'devDependencies', Record<string, Entry | string>>>
 type Lock = { importers?: Record<string, Importer>; packages?: Record<string, Importer & Entry> }
@@ -51,6 +56,15 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
     return text === undefined ? undefined : parseLock(file, text)
   }
 
+  function cachedLock(path: string, file: string) {
+    let lock = cache.get(path)
+    if (!lock) {
+      lock = readLock(path, file)
+      cache.set(path, lock)
+    }
+    return lock
+  }
+
   async function projectVersion(
     name: string,
     change: Change,
@@ -67,10 +81,16 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
         | 'unreadable-lockfile',
     ) => ({ note: name + ': version not pinned (' + code + ')' })
     if (project.split('/').includes('..')) return skip('invalid-importer')
-    const files = new Set(change.locks)
+    const files = new Set<string>()
+    for (const path of change.locks) {
+      const dir = posix.dirname(path)
+      const applies = (candidate: string) =>
+        dir === '.' || candidate === dir || candidate.startsWith(dir + '/')
+      if (applies(project) || ![...change.projects].some(applies)) files.add(path)
+    }
     try {
       // Locate lockfiles only. Never search parent node_modules directories.
-      const dir = change.manifest ? project : posix.dirname([...change.locks][0] as string)
+      const dir = change.manifest ? project : posix.dirname([...files][0] as string)
       const parts = dir === '.' ? [] : dir.split('/')
       for (let i = 0; i <= parts.length; i++) {
         for (const file of [
@@ -80,8 +100,7 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
           'yarn.lock',
         ]) {
           const path = posix.join(...parts.slice(0, i), file)
-          if (!cache.has(path)) cache.set(path, readLock(path, file))
-          if ((await cache.get(path)) === undefined) continue
+          if ((await cachedLock(path, file)) === undefined) continue
           if (file === 'npm-shrinkwrap.json') return skip('npm-shrinkwrap')
           files.add(path)
         }
@@ -116,9 +135,20 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
   async function resolve(name: string, change: Change): Promise<Resolution> {
     const ambiguous = { note: name + ': version not pinned (ambiguous-importer)' }
     let version: string | undefined
-    for (const project of change.projects) {
+    const projects = new Set(change.projects)
+    // A hunk can omit the workspace header. Check every possible direct importer once.
+    for (const path of change.unidentified) {
+      if (!projects.size) return ambiguous
+      const lock = await cachedLock(path, 'pnpm-lock.yaml').catch(() => undefined)
+      if (!lock?.importers) return ambiguous
+      for (const [workspace, importer] of Object.entries(lock.importers)) {
+        if (sections.some((section) => importer?.[section]?.[name] !== undefined))
+          projects.add(posix.join(posix.dirname(path), workspace))
+      }
+    }
+    for (const project of projects) {
       const result = await projectVersion(name, change, project)
-      if ('note' in result) return change.projects.size === 1 ? result : ambiguous
+      if ('note' in result) return projects.size === 1 ? result : ambiguous
       if (version !== undefined && version !== result.version) return ambiguous
       version = result.version
     }

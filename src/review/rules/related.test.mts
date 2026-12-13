@@ -376,3 +376,53 @@ it.each([
     }
   },
 )
+
+it.each([
+  ['1.5.0', ['pear@1.5.0', 'v1.5.0']],
+  ['1.6.0', undefined],
+] as const)(
+  'checks sibling lockfiles independently with second version %s',
+  async (version, tags) => {
+    const diff = ['one', 'two']
+      .map(
+        (dir) =>
+          manifest(dir + '/package.json') +
+          '\n' +
+          lockOnly.replaceAll('pnpm-lock.yaml', dir + '/pnpm-lock.yaml'),
+      )
+      .join('\n')
+    const hit = await selection(diff, {
+      'one/pnpm-lock.yaml': direct,
+      'two/pnpm-lock.yaml': direct.replace('1.5.0', version),
+    })
+    expect(hit?.pin?.tags).toEqual(tags)
+    expect(hit?.packages).toEqual(['pear'])
+  },
+)
+
+it.each([
+  ['1.5.0', ['pear@1.5.0', 'v1.5.0']],
+  ['1.6.0', undefined],
+] as const)('checks an unidentified pnpm importer locking %s', async (version, tags) => {
+  const diff = [
+    range,
+    site,
+    pnpm +
+      '@@ -24,3 +24,3 @@\n       pear:\n         specifier: ^1\n-        version: 1.4.0\n+        version: ' +
+      version,
+  ].join('\n')
+  const hit = await selection(diff, {
+    'pnpm-lock.yaml':
+      direct +
+      workspace.replace('1.6.0', '1.5.0') +
+      '  unrelated: {}\n  three:\n    dependencies:\n      pear: ' +
+      version,
+  })
+  expect(hit?.pin?.tags).toEqual(tags)
+  expect(hit?.packages).toEqual(['pear'])
+})
+
+it('declines an unidentified importer in an unreadable lockfile', async () => {
+  const hit = await selection(range + '\n' + pnpm + '+      pear: 1.5.0', { 'pnpm-lock.yaml': '{' })
+  expect(hit?.notes).toEqual(['pear: version not pinned (ambiguous-importer)'])
+})
