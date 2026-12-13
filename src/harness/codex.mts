@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os, { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 
 import { probeArgs, reviewProfile } from './codex-profile.mts'
 import { importerBinary } from './codex-importer.mts'
@@ -55,7 +55,8 @@ export const harness: Harness = {
         )
         const binary = importerBinary(path)
         if (binary) executables.push(binary)
-        env.CODE_REVIEWER_ORIGINAL_PATH = binary ? `${dirname(binary)}:${path}` : path
+        env.CODE_REVIEWER_ORIGINAL_PATH = path
+        env.CODE_REVIEWER_IMPORTER = binary ?? 'no-mistakes'
         env.CODE_REVIEWER_CACHE_HOME = join(dir, 'cache')
         mkdirSync(env.CODE_REVIEWER_CACHE_HOME)
         scratch.push(env.CODE_REVIEWER_CACHE_HOME)

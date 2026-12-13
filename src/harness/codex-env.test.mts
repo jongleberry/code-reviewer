@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import os, { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -61,10 +61,10 @@ it('bounds Linux importer queries outside no-mistakes and scopes the cache to th
       const run = (...argv: string[]) =>
         execFileSync('no-mistakes', argv, { env: options?.env, encoding: 'utf8' }).trim()
       expect(run('importers', 'a.ts')).toBe(
-        `30s|no-mistakes|${dir}/cache|--timeout 0 importers a.ts`,
+        `30s|${tools}/no-mistakes|${dir}/cache|--timeout 0 importers a.ts`,
       )
       expect(run('--jobs', '2', 'importers', '--', '--timeout')).toBe(
-        `30s|no-mistakes|${dir}/cache|--timeout 0 --jobs 2 importers -- --timeout`,
+        `30s|${tools}/no-mistakes|${dir}/cache|--timeout 0 --jobs 2 importers -- --timeout`,
       )
       expect(run('importers', 'a.ts', '--timeout=5')).toBe('|importers a.ts --timeout=5')
       expect(run('resolve', 'a.ts')).toBe('|resolve a.ts')
@@ -93,6 +93,24 @@ it('resolves the native Linux binary behind a pnpm shim and ignores relative PAT
     expect(importerBinary(`relative:${root}`)).toBe(native)
     writeFileSync(shim, Buffer.alloc(65537))
     expect(importerBinary(root)).toBe(shim)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+it('skips unusable PATH entries and preserves the first executable through a symlink', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'importer-path-')))
+  try {
+    const first = join(root, 'first')
+    const later = join(root, 'later')
+    const target = join(root, 'versioned-cli')
+    mkdirSync(join(root, 'no-mistakes'))
+    for (const dir of [first, later]) mkdirSync(dir)
+    writeFileSync(target, '', { mode: 0o700 })
+    symlinkSync(target, join(first, 'no-mistakes'))
+    writeFileSync(join(later, 'no-mistakes'), '', { mode: 0o700 })
+    expect(importerBinary(`${target}:${root}:${first}:${later}`)).toBe(target)
+    expect(importerBinary(`${target}:${later}`)).toBe(join(later, 'no-mistakes'))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
