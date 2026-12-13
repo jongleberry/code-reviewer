@@ -147,8 +147,8 @@ describe('run reading the post outcome', () => {
       const { lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
       const line = lines[0]!
       const explain = readFileSync(line.explainPath!, 'utf8')
-      expect(line.held.includes('possible-secret')).toBe(placement !== 'off-diff')
-      expect(explain.includes('replace [REDACTED]')).toBe(placement !== 'off-diff')
+      expect(line.held).toContain('possible-secret')
+      expect(explain).toContain('replace [REDACTED]')
       expect(explain + JSON.stringify(line)).not.toContain(token)
       expect(fake.io.postReview).not.toHaveBeenCalled()
     },
