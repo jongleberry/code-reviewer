@@ -82,6 +82,8 @@ moved and that no newer review by this reviewer has landed; if either has, it wr
    An Approve replaces an earlier Request Changes on GitHub by itself; a Comment dismisses this reviewer's
    stale Request Changes, as for any review ([Posting](posting.md#review-event-and-dismissals)).
 2. In each judged thread it replies in one line with the outcome and why, carrying a hidden marker.
+   When `toolsUnenforced` is set, the reviewer replaces the reason with a fixed notice before
+   reporting or posting it because the model could quote local files.
 3. It resolves the threads of settled findings.
 
 The review goes first: a failed post writes nothing in the threads and the command can be run again. A failed
