@@ -1,6 +1,7 @@
 import { createSign } from 'node:crypto'
 
 import { AppAuthError, AppNotInstalledError, RepositoryMovedError } from './app-errors.mts'
+import { renamedTo } from './app-move.mts'
 
 /** GitHub App credentials; without them every call uses the local `gh` login. */
 export type AppConfig = {
@@ -42,9 +43,6 @@ type CachedToken = { token: string; expiresAt: number }
 export type TokenProvider = (owner: string, repo?: string) => Promise<string>
 
 const REFRESH_MARGIN_MS = 5 * 60 * 1000
-/** How long the optional moved-repository lookup may hold back a not-installed error. */
-export const MOVED_PROBE_MS = 5_000
-
 /** One App-JWT-authenticated GitHub request, shared by installation lookup, tokens, and identity. */
 async function callApp(
   config: AppConfig,
@@ -52,6 +50,7 @@ async function callApp(
   now: () => number,
   method: string,
   path: string,
+  signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
   let jwt: string
   try {
@@ -65,6 +64,7 @@ async function callApp(
   }
   const response = await fetchJson(`${config.apiUrl}${path}`, {
     method,
+    ...(signal && { signal }),
     headers: {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${jwt}`,
@@ -112,45 +112,8 @@ export function createInstallationTokenProvider(
 ): TokenProvider {
   const cache = new Map<string, CachedToken>()
   const installations = new Map<string, string>()
-  const call = (method: string, path: string) => callApp(config, fetchJson, now, method, path)
-  /**
-   * The name GitHub now gives `owner/repo`, when it redirects elsewhere. An App JWT cannot read a
-   * repository, so this read carries no credentials: a public repository answers, a private one
-   * does not, and any failure, or no answer within `MOVED_PROBE_MS` (which cancels the request),
-   * means the name is not known to have moved: the not-installed error must not wait on this.
-   */
-  const renamedTo = async (owner: string, repo: string): Promise<string | undefined> => {
-    const controller = new AbortController()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const deadline = new Promise<undefined>((resolve) => {
-      timer = setTimeout(() => {
-        controller.abort()
-        resolve(undefined)
-      }, MOVED_PROBE_MS)
-    })
-    try {
-      return await Promise.race([readRename(owner, repo, controller.signal), deadline])
-    } finally {
-      clearTimeout(timer)
-    }
-  }
-  const readRename = async (owner: string, repo: string, signal: AbortSignal) => {
-    try {
-      const response = await fetchJson(`${config.apiUrl}/repos/${owner}/${repo}`, {
-        method: 'GET',
-        headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' },
-        signal,
-      })
-      if (!response.ok) return undefined
-      const name = ((await response.json()) as Record<string, unknown>).full_name
-      if (typeof name !== 'string' || name.toLowerCase() === `${owner}/${repo}`.toLowerCase()) {
-        return undefined
-      }
-      return name
-    } catch {
-      return undefined
-    }
-  }
+  const call = (method: string, path: string, signal?: AbortSignal) =>
+    callApp(config, fetchJson, now, method, path, signal)
   const installationFor = async (owner: string, repo?: string): Promise<string> => {
     if (config.installationId !== undefined) return config.installationId
     const key = repo === undefined ? owner : `${owner}/${repo}`
@@ -161,7 +124,10 @@ export function createInstallationTokenProvider(
         return await call('GET', path)
       } catch (error) {
         if (error instanceof AppAuthError && error.status === 404) {
-          const movedTo = repo === undefined ? undefined : await renamedTo(owner, repo)
+          const movedTo =
+            repo === undefined
+              ? undefined
+              : await renamedTo(owner, repo, config.apiUrl, fetchJson, call, tokenFor)
           if (movedTo !== undefined)
             throw new RepositoryMovedError(owner, repo as string, movedTo, error)
           throw new AppNotInstalledError(owner, repo, error)
@@ -183,15 +149,15 @@ export function createInstallationTokenProvider(
     installations.set(key, id)
     return id
   }
-  return async (owner, repo) => {
-    const id = await installationFor(owner, repo)
+  const tokenFor = async (id: string, signal?: AbortSignal) => {
     const cached = cache.get(id)
     if (cached !== undefined && cached.expiresAt - REFRESH_MARGIN_MS > now()) return cached.token
-    const minted = await call('POST', `/app/installations/${id}/access_tokens`)
+    const minted = await call('POST', `/app/installations/${id}/access_tokens`, signal)
     if (typeof minted.token !== 'string' || typeof minted.expires_at !== 'string') {
       throw new AppAuthError('GitHub App token response had no token.')
     }
     cache.set(id, { token: minted.token, expiresAt: Date.parse(minted.expires_at) })
     return minted.token
   }
+  return async (owner, repo) => tokenFor(await installationFor(owner, repo))
 }

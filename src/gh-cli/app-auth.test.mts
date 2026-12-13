@@ -5,7 +5,6 @@ import {
   createAppIdentityProvider,
   createAppJwt,
   createInstallationTokenProvider,
-  MOVED_PROBE_MS,
   type AppConfig,
   type FetchJson,
 } from './app-auth.mts'
@@ -15,6 +14,7 @@ import {
   RepositoryMovedError,
   isAppConfigFailure,
 } from './app-errors.mts'
+import { MOVED_PROBE_MS } from './app-move.mts'
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -149,6 +149,10 @@ describe('createInstallationTokenProvider', () => {
     expect(missing.mock.calls.map(([url, init]) => [url, init.headers.authorization])).toEqual([
       ['https://api.test/repos/acme/secret/installation', expect.stringMatching(/^Bearer /u)],
       ['https://api.test/repos/acme/secret', undefined],
+      [
+        'https://api.test/app/installations?per_page=100&page=1',
+        expect.stringMatching(/^Bearer /u),
+      ],
     ])
   })
 
@@ -173,28 +177,87 @@ describe('createInstallationTokenProvider', () => {
       expect((error as Error).message).not.toContain('Install it')
     })
 
-    it('does not wait past its deadline on a lookup that never answers', async () => {
+    it.each([
+      { scenario: 'public move', visible: undefined, probes: [undefined] },
+      {
+        scenario: 'private move',
+        visible: 'Bearer second',
+        probes: [undefined, 'Bearer first', 'Bearer second'],
+      },
+      {
+        scenario: 'no access',
+        visible: 'none',
+        probes: [undefined, 'Bearer first', 'Bearer second'],
+      },
+      { scenario: 'timeout', visible: 'none', probes: [undefined, 'Bearer first'] },
+    ])('$scenario', async ({ scenario, visible, probes }) => {
       vi.useFakeTimers()
       try {
-        const fetchJson = vi.fn<FetchJson>(async (url) =>
-          url.endsWith('/installation')
-            ? { ok: false, status: 404, json: async () => ({}) }
-            : new Promise(() => undefined),
-        )
+        const seen: (string | undefined)[] = []
+        let stalled: AbortSignal | undefined
+        const fetchJson: FetchJson = async (url, { method, headers, signal }) => {
+          const auth = headers.authorization
+          const missing = { ok: false, status: 404, json: async () => ({}) }
+          if (url.endsWith('/installation')) return missing
+          if (url.endsWith('/repos/old/project')) {
+            seen.push(auth)
+            if (scenario === 'timeout' && auth === 'Bearer first') {
+              stalled = signal
+              return new Promise(() => undefined)
+            }
+            return auth === visible ? Response.json({ full_name: 'new/project' }) : missing
+          }
+          if (!auth?.startsWith('Bearer ey')) return missing
+          if (method === 'GET' && url.includes('/app/installations?')) {
+            return Response.json([{ id: 1 }, { id: 2 }])
+          }
+          if (method === 'POST' && url.endsWith('/access_tokens')) {
+            return Response.json({
+              token: url.endsWith('/1/access_tokens') ? 'first' : 'second',
+              expires_at: expiry(T0 + 3_600_000),
+            })
+          }
+          return missing
+        }
         const pending = createInstallationTokenProvider(
           CONFIG,
           fetchJson,
           () => T0,
-        )('jonathanong', 'no-mistakes').catch((caught: unknown) => caught)
+        )('old', 'project').catch((caught: unknown) => caught)
         await vi.advanceTimersByTimeAsync(MOVED_PROBE_MS)
         const error = await pending
-        expect(error).toBeInstanceOf(AppNotInstalledError)
-        expect(error).not.toBeInstanceOf(RepositoryMovedError)
-        // The stalled request itself is cancelled, not left open behind the error.
-        expect(fetchJson.mock.calls[1]?.[1].signal?.aborted).toBe(true)
+        expect(seen).toEqual(probes)
+        if (visible === 'none') {
+          expect(error).toBeInstanceOf(AppNotInstalledError)
+          expect(error).not.toBeInstanceOf(RepositoryMovedError)
+        } else {
+          expect(error).toBeInstanceOf(RepositoryMovedError)
+          expect(error).toMatchObject({ movedTo: 'new/project' })
+        }
+        if (scenario === 'timeout') expect(stalled?.aborted).toBe(true)
       } finally {
         vi.useRealTimers()
       }
+    })
+
+    it('continues past an unavailable installation to a later page', async () => {
+      const fetchJson = fakeFetch((url) => {
+        if (url.endsWith('page=1')) return { body: [{ id: 1 }, ...Array(99).fill(null)] }
+        if (url.endsWith('page=2')) return { body: [{ id: 2 }] }
+        if (url.endsWith('/1/access_tokens')) return { ok: false, status: 403 }
+        if (url.endsWith('/2/access_tokens'))
+          return { body: { token: 'second', expires_at: expiry(T0 + 3_600_000) } }
+        return { ok: false, status: 404 }
+      })
+      const provider = createInstallationTokenProvider(
+        CONFIG,
+        async (url, init) =>
+          init.headers.authorization === 'Bearer second'
+            ? Response.json({ full_name: 'new/project' })
+            : fetchJson(url, init),
+        () => T0,
+      )
+      await expect(provider('old', 'project')).rejects.toMatchObject({ movedTo: 'new/project' })
     })
 
     it('is plainly not installed when the name has not moved or the move cannot be read', async () => {
