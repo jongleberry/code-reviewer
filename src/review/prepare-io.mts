@@ -71,6 +71,7 @@ export type PrepareIo = {
   linked(refs: readonly Ref[]): Promise<LinkedLookup>
   /** The full messages of the pull request's own commits, from local history in `tree`. */
   commitMessages(tree: string, baseSha: string, headSha: string): Promise<string[]>
+  /** The commit checked out at `tree`. */
   treeHead(tree: string): Promise<string>
   /** Read rules at the base, dependency versions at both refs and linked code from clones. */
   ruleSources(args: {
