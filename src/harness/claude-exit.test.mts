@@ -240,9 +240,12 @@ it('waits past grace for the background task and keeps only the later answer', a
 it('rejects a clean exit when the only answer preceded agent completion', async () => {
   const child = fakeChild()
   const run = runStep(request, [candidate], defaultExec)
-  child.stdout.write(lines(dispatch, launch, answer, completed))
+  child.stdout.write(lines(dispatch, launch, { ...answer, total_cost_usd: 0.42 }, completed))
   child.exit()
-  await expect(run).rejects.toThrow(/incomplete/i)
+  await expect(run).rejects.toMatchObject({
+    message: expect.stringMatching(/incomplete/i),
+    usage: { costUsd: 0.42, outputTokens: 3 },
+  })
 })
 
 it('tracks an implicit background launch until its tool ID completes', async () => {
@@ -261,4 +264,14 @@ it('tracks an implicit background launch until its tool ID completes', async () 
   child.stdout.write(lines({ ...completed, tool_use_id: 'a' }, answer))
   child.exit()
   expect((await run).structured).toEqual({ ok: true })
+})
+
+it('accepts synchronous completion when background execution was requested', async () => {
+  const child = fakeChild()
+  const run = runStep(request, [candidate], defaultExec)
+  child.stdout.write(
+    lines(dispatch, { ...launch, tool_use_result: { status: 'completed' } }, answer),
+  )
+  vi.advanceTimersByTime(30_000)
+  expect(await run).toMatchObject({ structured: { ok: true }, ran: { killedAfterResult: true } })
 })

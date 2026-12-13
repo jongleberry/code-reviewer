@@ -1,7 +1,7 @@
 import { ReviewError } from '../review/finding.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import type { HarnessResult } from './types.mts'
-import { parseUsage, resultEvent } from './claude-usage.mts'
+import { IncompleteRun, parseUsage, resultEvent } from './claude-usage.mts'
 import { isObject, jsonEvents, jsonLines } from './json.mts'
 
 export function finalResultDetector() {
@@ -69,7 +69,11 @@ function trackAgents() {
         const agent = pending.get(part.tool_use_id)
         if (!agent) continue
         const result = isObject(event.tool_use_result) ? event.tool_use_result : undefined
-        if (part.is_error === true || (!agent.background && result?.status !== 'async_launched')) {
+        if (
+          part.is_error === true ||
+          result?.status === 'completed' ||
+          (!agent.background && result?.status !== 'async_launched')
+        ) {
           pending.delete(part.tool_use_id)
         } else if (typeof result?.agentId === 'string') {
           agent.task = result.agentId
@@ -146,12 +150,7 @@ export type RunStream = {
   usage: Usage
 }
 
-/**
- * Reads a `claude -p --output-format stream-json --verbose` run (JSONL; one `--output-format
- * json` object works too). With a subagent the stream can hold several `result` events, an early
- * one while the subagent still runs, so the answer is the last event that carries structured
- * output and the usage is the last result event.
- */
+/** Use the last top-level answer after agent completion and the last result for usage. */
 export function readStream(stdout: string, what: string): RunStream {
   if (jsonLines(stdout).length === 0) throw new ReviewError(`${what} did not print JSON.`)
   const events = jsonEvents(stdout)
@@ -167,8 +166,8 @@ export function readStream(stdout: string, what: string): RunStream {
       incomplete = false
     }
   }
-  if (incomplete) throw new ReviewError(`${what} incomplete: no answer after agent completion.`)
   const final = events.findLast((event) => event.type === 'result') ?? answer
+  if (incomplete) throw new IncompleteRun(what, parseUsage(final))
   return {
     structured: answer?.structured_output,
     ...toolUses(events),

@@ -1,3 +1,4 @@
+import { ReviewError } from '../review/finding.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import type { ModelUsage, Usage } from '../review/benchmark/usage.mts'
 import { isObject, jsonEvents } from './json.mts'
@@ -49,11 +50,21 @@ export function parseUsage(event: Record<string, unknown> | undefined): Usage {
   }
 }
 
+export class IncompleteRun extends ReviewError {
+  readonly usage: Usage
+
+  constructor(what: string, usage: Usage) {
+    super(`${what} incomplete: no answer after agent completion.`)
+    this.usage = usage
+  }
+}
+
 /**
  * The message and usage to record for a failed run. A non-zero `claude` exit that still printed a
  * result event keeps that event's subtype, so `error_max_turns` is told apart from a crash.
  */
 export function describeFailure(error: unknown): { message: string; usage: Usage | null } {
+  if (error instanceof IncompleteRun) return { message: error.message, usage: error.usage }
   if (!(error instanceof ExecError)) {
     return { message: error instanceof Error ? error.message : String(error), usage: null }
   }
