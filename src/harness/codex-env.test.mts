@@ -30,13 +30,17 @@ it('keeps the caller environment on other platforms', async () => {
   expect(exec.mock.calls[0]?.[2]?.env).not.toHaveProperty('CODE_REVIEWER_CACHE_HOME')
 })
 
-it('bounds Linux importer queries outside no-mistakes and scopes the cache to the step', async () => {
+it('bounds Linux queries outside no-mistakes and scopes the cache to the step', async () => {
   using _platform = vi.spyOn(os, 'platform').mockReturnValue('linux')
   const tools = mkdtempSync(join(tmpdir(), 'importer-tools-'))
   try {
-    writeFileSync(join(tools, 'no-mistakes'), '#!/bin/sh\necho "$XDG_CACHE_HOME|$*"\n', {
-      mode: 0o700,
-    })
+    writeFileSync(
+      join(tools, 'no-mistakes'),
+      '#!/bin/sh\necho "$XDG_CACHE_HOME|$NO_MISTAKES_LOCK_DIR|$*"\n',
+      {
+        mode: 0o700,
+      },
+    )
     writeFileSync(
       join(tools, 'timeout'),
       '#!/bin/sh\nprintf "%s|%s|" "$1" "$2"\nshift\nexec "$@"\n',
@@ -58,14 +62,30 @@ it('bounds Linux importer queries outside no-mistakes and scopes the cache to th
       expect(profile).not.toContain(`"${dir}"=`)
       const run = (...argv: string[]) =>
         execFileSync('no-mistakes', argv, { env: options?.env, encoding: 'utf8' }).trim()
-      expect(run('importers', 'a.ts')).toBe(
-        `30s|no-mistakes|${dir}/cache|--timeout 0 importers a.ts`,
-      )
-      expect(run('--jobs', '2', 'importers', '--', '--timeout')).toBe(
-        `30s|no-mistakes|${dir}/cache|--timeout 0 --jobs 2 importers -- --timeout`,
-      )
-      expect(run('importers', 'a.ts', '--timeout=5')).toBe('|importers a.ts --timeout=5')
-      expect(run('resolve', 'a.ts')).toBe('|resolve a.ts')
+      const cases = [
+        ['importers a.ts', '30s', 'importers a.ts'],
+        ['dependents a.ts --root . --format json', '30s', 'dependents a.ts --root . --format json'],
+        ['--jobs 2 importers -- --timeout', '30s', '--jobs 2 importers -- --timeout'],
+        ['importers a.ts --timeout=5', '5s', 'importers a.ts'],
+        ['--timeout 0 impacted-checks', '0s', 'impacted-checks'],
+        ['--profile ci call-sites', '0s', '--lock-timeout 0 call-sites'],
+        [
+          'exports-of --profile=ci --timeout 4 --lock-timeout 2',
+          '4s',
+          'exports-of --lock-timeout 2',
+        ],
+        ['dead-exports --invocation-timeout-ms 1250', '1.250s', 'dead-exports'],
+        ['--invocation-timeout-ms=7 dependents a.ts', '0.007s', 'dependents a.ts'],
+        ['--timeout 1 dependents --invocation-timeout-ms=1500', '1s', 'dependents'],
+        ['--timeout 2 dependents --invocation-timeout-ms=1500', '1.500s', 'dependents'],
+        ['help', '30s', 'help'],
+        ['--version', '30s', '--version'],
+      ] as const
+      for (const [input, duration, forwarded] of cases) {
+        expect(run(...input.split(' ')), input).toBe(
+          `${duration}|no-mistakes|${dir}/cache|${dir}/cache/no-mistakes|--timeout 0 ${forwarded}`,
+        )
+      }
       writeFileSync(after(args, '-o'), '{"answer":4}')
       return fixture('codex-ok.jsonl')
     })
@@ -113,7 +133,7 @@ const nativeCommands = [
 it.each([
   ...nativeCommands.map((name) => [name, 'native']),
   ['planning-impact', 'package'],
-  ['importers', 'bounded native'],
+  ['importers', 'native'],
 ])('runs %s through the installed pnpm launcher (%s)', async (command, provider) => {
   using _platform = vi.spyOn(os, 'platform').mockReturnValue('linux')
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'codex-pnpm-')))
@@ -129,7 +149,7 @@ it.each([
     writeFileSync(
       shim,
       `#!/bin/sh
-if [ "$1" = planning-impact ]; then echo "package $*"; else exec "${native}" "$@"; fi
+if [ "$3" = planning-impact ]; then echo "package $*"; else exec "${native}" "$@"; fi
 # cmd-shim-target=${entry}
 `,
       { mode: 0o700 },
@@ -145,8 +165,7 @@ if [ "$1" = planning-impact ]; then echo "package $*"; else exec "${native}" "$@
         env: options?.env,
         encoding: 'utf8',
       })
-      const prefix = command === 'importers' ? '--timeout 0 ' : ''
-      expect(output.trim()).toBe(`${provider} ${prefix}${command} --help`)
+      expect(output.trim()).toBe(`bounded ${provider} --timeout 0 ${command} --help`)
       writeFileSync(after(args, '-o'), '{}')
       return fixture('codex-ok.jsonl')
     })
@@ -180,7 +199,7 @@ it('probes and runs an npm symlink through its entry point with only its package
       writeFileSync(after(args, '-o'), '{}')
       return fixture('codex-ok.jsonl')
     })
-    await harness.run(request({ env: { PATH: bin } }), exec)
+    await harness.run(request({ env: { PATH: `${bin}:/usr/bin:/bin` } }), exec)
     expect(exec.mock.calls[0]?.[1].slice(-2)).toEqual([entry, '--version'])
   } finally {
     rmSync(prefix, { recursive: true, force: true })
