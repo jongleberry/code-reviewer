@@ -4,9 +4,7 @@ import type { HarnessRun } from './types.mts'
 /**
  * Throws before anything runs when the step needs what Codex cannot confine. Codex reads files
  * through its one shell tool, so it cannot offer "no tools", nor allow only some shell prefixes
- * or web hosts. Its read-only sandbox also reads the whole disk, and no supported flag limits
- * that to the checkout, so a step runs only on a candidate the machine config marks
- * `readsOutsideCheckout`. No-tools and read-only shell steps accept the offline sandbox.
+ * or web hosts. Keep the machine opt-in while the new read profile is evaluated.
  */
 export function assertCodexCan(request: HarnessRun): void {
   if (request.readsOutsideCheckout !== true) {
@@ -32,17 +30,15 @@ const OUTPUT_INSTRUCTIONS = [
 export type CodexFiles = { schema: string; lastMessage: string }
 
 /**
- * The `codex exec` argument list for one step. The sandbox is always `read-only`, which also
- * lets the step read the run directory, so `addDirs` is not passed: Codex's `--add-dir` grants
- * write access. The prompt follows `--` so one that starts with a dash is not read as a flag.
+ * Use the probed profile for every step. Codex's `--add-dir` would grant write access.
+ * The prompt follows `--` so one that starts with a dash is not read as a flag.
  */
-export function codexArgs(request: HarnessRun, files: CodexFiles): string[] {
+export function codexArgs(request: HarnessRun, files: CodexFiles, profile: string[]): string[] {
   return [
     'exec',
     '-m',
     request.model,
-    '-s',
-    'read-only',
+    ...profile,
     '--json',
     '--ephemeral',
     '--ignore-user-config',

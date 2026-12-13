@@ -12,7 +12,10 @@ import { resetOf } from './usage-limit.mts'
 export type { SkippedCandidate }
 
 /** Which harness and model ran a step, and how long it waited out rate limits first. */
-export type StepRan = Pick<HarnessResult, 'killedAfterResult' | 'truncatedReviewInput'> & {
+export type StepRan = Pick<
+  HarnessResult,
+  'readsConfined' | 'killedAfterResult' | 'truncatedReviewInput'
+> & {
   harness: string
   model: string
   waitedMs: number
@@ -123,6 +126,7 @@ export async function runStep(
           ran.shellPrefixesUnenforced = true
         const result = await adapter.run(prepared, exec)
         if (result.truncatedReviewInput) ran.truncatedReviewInput = true
+        if (result.readsConfined !== undefined) ran.readsConfined = result.readsConfined
         if (result.killedAfterResult) ran.killedAfterResult = true
         return { ...result, usage: addUsage(failedUsage, result.usage) as Usage, ran, failedUsage }
       } catch (error) {
@@ -184,10 +188,7 @@ export async function runStep(
   throw new Error('A step needs at least one model candidate.')
 }
 
-/**
- * A benchmark call: the request's own model on one harness (Claude unless `on` names another),
- * with the default wait budget and no fallback, so scores stay comparable.
- */
+/** Benchmarks use the requested model on one harness with the default wait budget and no fallback. */
 export function runFixedModel(
   request: HarnessRun,
   exec: Exec,

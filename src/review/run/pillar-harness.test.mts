@@ -72,7 +72,7 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
     const exec = vi.fn(async (command: string, args: string[]) => {
       expect(command).toBe(harness)
       if (command === 'codex') {
-        expect(after(args, '-s')).toBe('read-only')
+        expect(args).toContain('default_permissions="reviewer"')
         expect(args).toContain('web_search="disabled"')
         expect(args.at(-1)).toBe('Review')
         const strict = JSON.parse(readFileSync(after(args, '--output-schema'), 'utf8'))

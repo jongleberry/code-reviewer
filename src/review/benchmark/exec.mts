@@ -10,6 +10,8 @@ export type Exec = (
   /** `env` is added to this process's environment for the child only. */
   options?: {
     cwd?: string
+    /** Require a successful probe with this binary before sending it the prompt. */
+    checkArgs?: string[]
     stdin?: string
     timeoutMs?: number
     /** Kills the child, as `timeoutMs` does, when it writes nothing to stdout or stderr for this long. */
@@ -47,6 +49,13 @@ export class StallError extends ExecError {}
 
 /** Runs a binary; a failure reports the exit code and output tails, never the (long) arguments. */
 export const defaultExec: Exec = async (command, args, options = {}) => {
+  if (options.checkArgs) {
+    const { checkArgs, stdin: _stdin, ...probe } = options
+    await defaultExec(command, checkArgs, {
+      ...probe,
+      timeoutMs: Math.min(10000, options.timeoutMs ?? 10000),
+    })
+  }
   let watcher: ReturnType<typeof watchStall> | undefined
   try {
     const running = execFileAsync(command, args, {

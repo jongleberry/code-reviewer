@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { readProfile } from './codex-profile.mts'
 import { inlineContext } from './codex-context.mts'
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
@@ -15,11 +16,8 @@ const RATE_LIMITED = /\b(usage limit|rate.?limit(ed)?|too many requests|429)\b/i
 const AUTH = /\b(not logged in|unauthorized|401|invalid api key)\b/iu
 
 /**
- * Codex, run headless with `codex exec --json`. It runs read-only steps in its `read-only`
- * sandbox, with the user's config and rules not loaded and web search off. It accepts no-tools
- * steps with file reads available, refuses strict shell and web grants it cannot confine, and ignores `explorer`, `skills`,
- * `settings`, `transcript`, `addDirs` (the sandbox already reads them) and `maxTurns`. Run against
- * `codex-cli 0.171.0` on a small read-only step; no real failure has been captured.
+ * Run the model with read-only shell access under the same permission profile we probe.
+ * The CLI itself needs its login and the output file. Neither is granted to its shell.
  */
 export const harness: Harness = {
   name: 'codex',
@@ -36,10 +34,30 @@ export const harness: Harness = {
       const { context, instructions } = inlineContext(request)
       const stdin =
         instructions.length > 0 ? [request.prompt, ...instructions].join('\n\n') : undefined
-      const args = codexArgs(stdin === undefined ? request : { ...request, prompt: '-' }, files)
+      // No-tools callers may use a shared temporary directory as cwd.
+      const view = request.can.files
+        ? request
+        : { cwd: mkdtempSync(join(dir, 'empty-')), addDirs: [] }
+      const profile = readProfile(view)
+      const args = codexArgs(
+        stdin === undefined ? request : { ...request, prompt: '-' },
+        files,
+        profile,
+      )
       const stdout = await exec(BINARY, args, {
+        // The parent can read the schema. A shell that can see it ignored the profile.
+        checkArgs: [
+          ...profile,
+          'sandbox',
+          '--',
+          '/bin/sh',
+          '-c',
+          'test -r . && ! test -w . && ! test -r "$1"',
+          'probe',
+          files.schema,
+        ],
         ...(stdin === undefined ? {} : { stdin }),
-        ...(request.cwd === undefined ? {} : { cwd: request.cwd }),
+        ...(view.cwd === undefined ? {} : { cwd: view.cwd }),
         ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
         // `codex exec --json` prints each event as it happens.
         ...(request.stallTimeoutMs === undefined ? {} : { stallTimeoutMs: request.stallTimeoutMs }),
@@ -52,12 +70,13 @@ export const harness: Harness = {
       const tools =
         request.transcript === true
           ? codexTools(stdout, {
-              cwd: request.cwd ?? process.cwd(),
-              addDirs: request.addDirs ?? [],
+              cwd: view.cwd ?? process.cwd(),
+              addDirs: view.addDirs ?? [],
               context,
             })
           : { reads: [], searches: [] }
       return {
+        readsConfined: true,
         structured,
         skills: [],
         ...tools,

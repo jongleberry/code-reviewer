@@ -5,6 +5,14 @@ import { harnessFailureKind } from '../../harness/failure-kind.mts'
 import { ExecError, StallError, defaultExec } from './exec.mts'
 
 describe('defaultExec', () => {
+  it('runs the probe before the command and refuses a failed probe', async () => {
+    const args = ['-p', '42']
+    expect(await defaultExec('node', args, { checkArgs: ['-p', '41'] })).toBe('42\n')
+    await expect(
+      defaultExec('node', args, { checkArgs: ['-e', 'process.exitCode=1'], timeoutMs: 5000 }),
+    ).rejects.toThrow(ExecError)
+  })
+
   it('resolves stdout and honors the working directory', async () => {
     const stdout = await defaultExec('node', ['-e', 'process.stdout.write(process.cwd())'], {
       cwd: tmpdir(),

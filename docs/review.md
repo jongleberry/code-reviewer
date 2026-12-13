@@ -18,22 +18,30 @@ reads and searches, or no tools, with Grok's subagents, web search and MCP gatew
 user's Claude and Cursor skills, rules, hooks and MCP servers not loaded. It refuses a step that
 needs enforced shell prefixes or required web hosts. It omits optional web references.
 
-Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` in its `read-only` sandbox with
+Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` with a read-only permission profile,
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so no write access, user config or rules
 are loaded, and web search is off. The schema goes in through `--output-schema` and the answer is
-read from the `-o` file. Codex runs no-tools steps in the same offline read-only sandbox only when the candidate also sets `noToolsShell: true`.
-Its shell remains available, so it can read files the step did not need. The step records
+read from the `-o` file. Codex runs no-tools steps only when the candidate also sets
+`noToolsShell: true`. Its offline shell remains available in a private empty working directory
+with only the toolchain. The step records
 `toolsUnenforced: true` in `ran`, and the Models table in `report.md` shows “No-tools restriction
-unenforced” under Limitations. Codex refuses steps requiring strict shell prefixes or web access. The sandbox already reads the run directory, so
-`addDirs` is not passed (Codex's `--add-dir` grants write access). `project_doc_max_bytes=0` stops
+unenforced” under Limitations. Codex refuses steps requiring strict shell prefixes or web access. For steps with files, the profile grants read access to the checkout,
+its Git metadata, the run directory and any bundled verifier references. It includes Codex's
+`:minimal` system dependencies, the Codex and Node executables and activated mise tool directories
+on `PATH`. Activate the tools before starting the reviewer. A shim alone does not expose its install.
+
+Codex enforces the profile with bubblewrap on Linux and sandbox-exec on macOS. Before each model
+call, `codex sandbox` must see a readable, non-writable checkout and fail to see the private step
+schema. A failed probe stops that candidate. Successful Codex steps record `readsConfined: true`
+in `report.json` under `ran`. Run `node --test scripts/check-codex-reads.mts` with Codex installed
+to check direct and symlink reads without calling a model. Linux was tested with Codex 0.177.3.
+
+`project_doc_max_bytes=0` stops
 Codex loading the checkout's `AGENTS.md`, so a pull request cannot change the instructions that
 govern its own review. The schema is rewritten for Codex's strict structured outputs (every
 property required, optional ones also accepting null, no extra properties) and the nulls are
-dropped from the answer. Codex's read-only sandbox reads the whole disk, and no supported flag
-limits that to the checkout and run directory, so a diff could steer a step to read a file outside
-them and send it to the provider. Unlike Claude and Grok, which bound reads to the
-checkout and `addDirs`, Codex refuses every step unless its candidate in `models` sets
-`readsOutsideCheckout: true`, which only machine config may do. It ignores `explorer`, `skills`,
+dropped from the answer. Codex still requires the machine opt-in
+`readsOutsideCheckout: true` while the profile is evaluated. It ignores `explorer`, `skills`,
 `settings` and `maxTurns`, and reports no cost. A usage-limit message is classified as
 a rate limit too long to wait out. On `codex-cli 0.171.0` a small read-only step ran through the adapter: the arguments and the
 rewritten schema (`enum`, `minimum`, optional properties) were accepted, usage was read from
