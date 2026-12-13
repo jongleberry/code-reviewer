@@ -143,8 +143,8 @@ that overrides it. Start it again after each exit, with no cursor to pass.
 
 `problems` lists reads that failed; a request listed with one is still returned, and `run` checks it
 again. A `could not check the reply` entry means a read in the reply checks failed and no `replies` run started: say nothing, as the reply is counted under `dropped` as `reply check failed`.
-`wait` accepts one of your own request events within an hour of a recorded requeue. A lost
-claim can restore a request on the same head. A moving-head requeue needs a different head.
+`wait` accepts one of your own request events within `REQUEUE_RECORD_MAX_AGE_MS` of a recorded requeue.
+A lost claim can restore a request on the same head. A moving-head requeue needs a different head.
 Dispatch the retry normally on the same machine. `run` retains saved hold mode and focus
 points even after the event expires. Parked requests return after `parkedUntil`.
 CodeRabbit replies never reach you.
@@ -188,9 +188,12 @@ event instead of the checkout and `review` steps above:
 code-reviewer run --repo <repo> --pr <n> [--effort <e>] [--focus <file>]
 ```
 
-Run at most three at once, and read only the one JSON line it prints and its exit code: never the
-run files. `run` is safe to start twice for the same pull request, because the label claim lets
-one win. It exits:
+Run at most three at once, each on a different pull request. GitHub labels have no owner ID
+or compare-and-set. Two concurrent claims on the same pull request can both succeed, or one
+can remove a label the other is using. Read only the JSON line and exit code from `run`.
+Leave the run files alone.
+
+### Exit codes
 
 - 0 `posted`: the review is posted. Say nothing in the session; the verdict and `reviewUrl` go in the document if you keep one. Raise `attention` (below) when it is set.
 - 10 `held`: the review is finished and not posted because a hold rule matched (a flag the reviewer raised,

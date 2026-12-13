@@ -91,10 +91,10 @@ releases the claim with the request put back and says so in `attention`.
 
 Before restoring a request, a lost claim, a moving-head retry or `abort --requeue` writes
 `requeue-<owner>-<repo>-<pr>.json` in the state directory. This lets `wait` accept one of the
-reviewer's own request events within an hour. A retry that gave up on a moving head needs a
-different head. A lost claim can retry on the same head.
+reviewer's own request events within `REQUEUE_RECORD_MAX_AGE_MS` of the write. A retry that
+gave up on a moving head needs a different head. A lost claim can retry on the same head.
 
-The one-hour limit applies only to the event. Saved `--post hold` and focus points survive
+`REQUEUE_RECORD_MAX_AGE_MS` applies only to the event. Saved `--post hold` and focus points survive
 event delivery, checkout failure and another `abort --requeue`. On the same machine, `run`
 checks who last added the label. It discards the options for a different requester and stops
 if it cannot verify the actor. After posting or holding the review it clears the saved options.
@@ -277,9 +277,9 @@ per label event, at most three at once, and reads only the JSON line and the exi
 After swapping labels, `claim` checks for `in-progress` without a request or hold. A mismatch
 gets a second read because GitHub can still show an earlier state. If the mismatch persists
 or a review landed during the claim, the run reports `claim lost` (exit 11). It removes
-`in-progress` if the swap added it. If the swap removed a request that still appears on the
-second read, it records a retry and restores the request. A follow-up that encounters a hold
-releases its own claim and leaves the hold and any request in place.
+`in-progress` if the swap added it. Only a swap that added `in-progress` restores a removed
+request that still appears on the second read. It records the retry before restoring the label.
+A follow-up that encounters a hold releases its own claim and leaves the hold and any request in place.
 
 GitHub labels have no owner ID or compare-and-set. Concurrent claims can both succeed or
 one can remove a label the other is using. See

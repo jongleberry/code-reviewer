@@ -39,9 +39,9 @@ meanwhile is dropped. Nothing is returned before the time.
 
 `wait` watches each owner's `labels.requested` and any `--label`. It ignores the reviewer's own
 label events unless a lost claim, moving head or `abort --requeue` recorded a retry. The record
-admits one event within an hour. A lost claim can retry the same head. A record naming a head
-requires a different head. Saved hold mode and focus points remain available to `run` after
-the event is consumed or expires.
+admits one event within `REQUEUE_RECORD_MAX_AGE_MS` of the write. A lost claim can retry the
+same head. A record naming a head requires a different head. Saved hold mode and focus points
+remain available to `run` after the event is consumed or expires.
 
 `wait` drops requests for issues and unmerged closed pull requests. It also drops requests when
 the request label is no longer on it (events replay for a day, so the label is the truth), or when
