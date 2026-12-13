@@ -23,7 +23,8 @@ export function clearLinkedCode(out: string): void {
     rmSync(join(rules, 'linked'), { recursive: true, force: true })
 }
 
-const exclusions = [
+// Anchor directory filters so source modules such as src/edge_index/build survive.
+const excludedDirectories = [
   'build',
   'dist',
   'target',
@@ -37,6 +38,9 @@ const exclusions = [
   'test-cases',
   'snapshots',
   '__snapshots__',
+  'tests/common/snapshots',
+]
+const binaryPatterns = [
   '*.exe',
   '*.dll',
   '*.so',
@@ -50,7 +54,14 @@ const exclusions = [
   '*.jpg',
   '*.pdf',
   '*.mp4',
-].map((pattern) => ':(exclude,glob)**/' + pattern + (pattern.startsWith('*') ? '' : '/**'))
+]
+
+const exclusions = [
+  ...['', 'packages/*/', 'crates/*/', 'apps/*/'].flatMap((root) =>
+    excludedDirectories.map((dir) => `:(exclude,glob,top)${root}${dir}/**`),
+  ),
+  ...binaryPatterns.map((pattern) => ':(exclude,glob,top)**/' + pattern),
+]
 
 // Recursive readdir can descend through directory links before we unlink them.
 function removeLinks(dir: string): void {
@@ -61,7 +72,7 @@ function removeLinks(dir: string): void {
   }
 }
 
-export function exportFailure(step: string, error: unknown): string {
+function exportFailure(step: string, error: unknown): string {
   if (error instanceof Error) {
     if ('killed' in error && error.killed) return `${step} timed out after ${timeoutMs} ms`
     if ('code' in error && typeof error.code === 'number')

@@ -133,7 +133,11 @@ in `rules/INDEX.md` and [friction](#friction). If the ref is unavailable, the in
 The index names the ref and commit and points to `linked/<name>/tree/` relative to the index.
 The rules come from that same commit. The copy is a Git archive extracted with `tar`.
 Git archive attributes apply, submodules are not expanded, and symbolic links are removed.
-If the export fails, the index and friction flag the missing code.
+The archive skips common build outputs, vendored dependencies, fixtures and snapshots at the
+repository root and directly inside packages under `packages/`, `crates/` and `apps/`. A source
+directory such as `src/edge_index/build/` stays in the copy. Binary, archive and media filename
+patterns apply at every depth. See the [full exclusion list](../src/review/rules/linked-code.mts).
+If the export fails, the index and friction report the failed step and cause.
 
 Pillars, the explorer, the verifier and follow-up questions use their existing file access
 to the run directory. The reviewer never adds the original linked clone to a model's workspace.
