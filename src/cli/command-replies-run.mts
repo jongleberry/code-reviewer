@@ -49,7 +49,13 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     exec: deps.exec,
     cwd: run.env.tmp,
   })
-  const where = { ...base, headSha: plan.headSha, costUsd: judged.usage?.costUsd ?? null }
+  const where = {
+    ...base,
+    dropped: plan.dropped,
+    unjudged: plan.unjudged,
+    headSha: plan.headSha,
+    costUsd: judged.usage?.costUsd ?? null,
+  }
   // The report belongs to the head that was reviewed, even if the pull request has moved.
   const runDir = postedRunDirFor(deps, pull.repo, pull.pr, plan.reviewedSha)
   if (judged.error !== undefined) {
@@ -88,7 +94,6 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       severity,
       why,
     })),
-    unjudged: plan.unjudged,
   }
   if (held.length > 0) {
     const problem = recordCost(deps, runDir, record, judged)

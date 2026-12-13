@@ -1,4 +1,5 @@
-import type { ReviewThread } from '../context-query.mts'
+import { isMarkedReview, priorFinding, type PriorFinding } from '../context.mts'
+import type { PrConversation, PrReview, ReviewThread } from '../context-query.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { isTrustedAuthor } from '../trust.mts'
 import { parseReplyMarker } from './marker.mts'
@@ -45,12 +46,75 @@ export function newReplies(
   thread: ReviewThread,
   author: string,
   trusted: ReadonlySet<string>,
-): AuthorReply[] {
+  eligible = true,
+): { replies: AuthorReply[]; ignored: number } {
   const { nodes } = thread.comments
   const lastOwn = nodes.findLastIndex((comment) => isTrustedAuthor(comment.author?.login, trusted))
-  return nodes
+  const fresh = nodes
     .slice(Math.max(lastOwn, 0) + 1)
-    .filter((comment) => comment.isMinimized !== true && sameLogin(comment.author?.login, author))
+    .filter((comment) => comment.isMinimized !== true)
+  const byAuthor = eligible
+    ? fresh.filter((comment) => sameLogin(comment.author?.login, author))
+    : []
+  const replies = byAuthor
     .slice(-MAX_REPLIES)
     .map((comment) => ({ url: comment.url, text: flat(comment.body, REPLY_CHARS) }))
+  return { replies, ignored: fresh.length - byAuthor.length }
+}
+
+export type Dropped = { thread: string; why: string }
+
+/** Only fresh replies are judged. An explicit open judgment still counts toward the verdict. */
+export function resolvedReplies(
+  pull: PrConversation,
+  own: PrReview[],
+  author: string,
+  trusted: ReadonlySet<string>,
+) {
+  const dropped: Dropped[] = []
+  const incomplete: { thread: string; why: string }[] = []
+  const loaded = new Set(pull.reviews.nodes.map((review) => review.id))
+  const reviews = own.filter(isMarkedReview)
+  const reviewedAt = reviews.at(-1)?.submittedAt
+  const marked = new Set(reviews.map((review) => review.id))
+  const resolved = new Map<string, AuthorReply[]>()
+  const findings: PriorFinding[] = []
+  for (const thread of pull.reviewThreads.nodes) {
+    if (!thread.isResolved) continue
+    const first = thread.comments.nodes[0]
+    const parent = first?.pullRequestReview?.id
+    const truncated = (thread.comments.totalCount ?? 0) > thread.comments.nodes.length
+    const missing =
+      parent !== undefined && !loaded.has(parent) && isTrustedAuthor(first?.author?.login, trusted)
+    const finding =
+      first && (missing || marked.has(parent ?? '')) && first.isMinimized !== true
+        ? priorFinding(thread, first.body, trusted)
+        : undefined
+    const { replies, ignored } = newReplies(thread, author, trusted, finding !== undefined)
+    for (let i = 0; i < ignored; i++) {
+      dropped.push({ thread: thread.id, why: 'reply on a resolved thread ignored' })
+    }
+    if (finding && (truncated || (missing && replies.length > 0))) {
+      incomplete.push({
+        thread: thread.id,
+        why: truncated
+          ? 'the thread is longer than what was read'
+          : 'the originating review was not read',
+      })
+      continue
+    }
+    // GitHub can still show the thread as resolved after we answered "Still open".
+    const lastOwn = thread.comments.nodes.findLast((comment) =>
+      isTrustedAuthor(comment.author?.login, trusted),
+    )
+    const stillOpen =
+      lastOwn !== undefined &&
+      parseReplyMarker(lastOwn.body)?.state === 'open' &&
+      (!reviewedAt || lastOwn.createdAt >= reviewedAt)
+    if (!missing && finding !== undefined && (replies.length > 0 || stillOpen)) {
+      findings.push(finding)
+      resolved.set(thread.id, replies)
+    }
+  }
+  return { findings, dropped, resolved, incomplete }
 }

@@ -22,7 +22,7 @@ export type RepliesValues = {
 
 /**
  * `code-reviewer replies`: re-assesses this reviewer's newest review of a pull request from the
- * author's new replies on its unresolved threads, in one model call with no tools. Settled findings
+ * author's new replies on its finding threads, in one model call with no tools. Settled findings
  * leave the findings, lowered ones keep a lower severity, and the verdict is derived again; a
  * lower verdict goes out as a new review of the same head. When the head moved since that review,
  * a thread with a new author reply is judged against the new head with the diff since the reviewed
@@ -53,11 +53,12 @@ export async function repliesCommand(
     })
   }
   const answers = deps.createAnswerIo(pull)
-  const conversation = await answers.conversation(trusted)
+  const conversation = await answers.conversation(trusted, { includeResolved: true })
   const planned = planReplies(conversation, trusted)
-  if ('noop' in planned) return line({ ...base, reason: planned.noop })
+  const read = { ...base, dropped: planned.dropped ?? [], unjudged: planned.unjudged ?? [] }
+  if ('noop' in planned) return line({ ...read, reason: planned.noop })
   const plan = headMoved(planned) ? await withSinceDiffs(deps, pull.repo, planned, env) : planned
-  if ('noop' in plan) return line({ ...base, headSha: planned.headSha, reason: plan.noop })
+  if ('noop' in plan) return line({ ...read, headSha: planned.headSha, reason: plan.noop })
   const rule = breakingChangeRule(deps.references())
   if (rule === undefined) {
     throw new Precondition('the breaking-change rule is no longer in verifier.md.')
@@ -86,7 +87,7 @@ export async function repliesCommand(
       newestOwnReview(await answers.conversation(trusted), trusted) !== plan.reviewId,
   })
   if (!claim.claimed) {
-    return line({ ...base, headSha: plan.headSha, reason: `not claimed: ${claim.reason}` })
+    return line({ ...read, headSha: plan.headSha, reason: `not claimed: ${claim.reason}` })
   }
   let result: RepliesLine
   try {

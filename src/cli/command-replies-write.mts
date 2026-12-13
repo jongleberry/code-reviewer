@@ -101,7 +101,7 @@ export async function applyWrites(
       out.problems.push(`no reply in thread ${judgment.thread}: ${message(error)}`)
       continue
     }
-    if (judgment.outcome !== 'settled') continue
+    if (judgment.outcome !== 'settled' || plan.resolvedThreads.has(judgment.thread)) continue
     try {
       await resolveThreads(deps.runner(owner, name), [judgment.thread])
       out.resolved.push(judgment.thread)

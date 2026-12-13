@@ -10,8 +10,11 @@ reads no code, apart from the diff of a moved head (see below). It prints one JS
 
 Only GitHub, until the head moved. It acts on the newest review by this
 reviewer's identity. It does nothing while the pull request carries a request, in-progress or held label, when
-the author is the reviewer's own identity, or when no unresolved finding thread has a reply by the pull request
-author after this reviewer last spoke in it.
+the author is the reviewer's own identity, or when no finding thread has a reply by the pull request
+author after this reviewer last spoke in it. A new author reply counts whether the author resolves
+the thread before or after replying. If the reviewer answers “Still open”, the finding still counts
+toward the verdict until a new review supersedes that judgment. On resolved threads, the JSON output lists new replies from
+other people or on other reviewers’ threads under `dropped` with a reason, even on a noop.
 
 ### A head that moved since the review
 
@@ -57,7 +60,11 @@ delimited data block. Each finding comes back as:
 Code checks the answer: an unknown or repeated thread, a missing reason, or a downgrade that does not lower
 the severity leaves the finding open, and a failed call leaves every finding open and posts nothing. The
 number of threads judged per call is `MAX_CANDIDATES` in `src/review/replies/select.mts`, and a thread longer
-than what the context reads is left out and listed under `unjudged`.
+than what the context reads is left out and listed under `unjudged`. For resolved findings this
+includes threads with unread comments beyond the first 20, even when no author reply is visible.
+If a new author reply is visible but the originating review was not read, the thread also appears
+under `unjudged`. In either case the command keeps the verdict, answers any complete threads,
+and reports an incomplete assessment if there is nothing to judge.
 
 ## What it applies
 

@@ -10,6 +10,8 @@ import {
   flat,
   FINDING_CHARS,
   newReplies,
+  resolvedReplies,
+  type Dropped,
   standingSeverity,
   type AuthorReply,
 } from './thread-read.mts'
@@ -63,24 +65,19 @@ export type ReplyPlan = {
   questions: Question[]
   /** The description hash the reviewed review recorded; a reply never reads the description, so its verdict keeps this one. */
   descriptionHash?: string | undefined
+  resolvedThreads: Set<string>
+  dropped: Dropped[]
   standing: StandingFinding[]
   candidates: ReplyCandidate[]
   /** Threads with new replies that were not judged, each with why. */
   unjudged: { thread: string; why: string }[]
-  /**
-   * Open review threads that were not read, or whose review was not read. One may hold a finding of
-   * this reviewer missing from `standing`, so a plan with any never changes the verdict.
-   */
+  /** Incomplete threads can hide findings, so the verdict must stay unchanged. */
   unreadThreads: number
 }
 
-export type NoPlan = { noop: string }
+export type NoPlan = { noop: string; dropped?: Dropped[]; unjudged?: ReplyPlan['unjudged'] }
 
-/**
- * True when the head moved since the review this plan re-assesses. Those new commits were never
- * reviewed as a whole, so such a plan may reply in threads and resolve them but never changes the
- * verdict, approves, or touches the labels: only a follow-up review gives a verdict on the new head.
- */
+/** On a moved head only threads may change. A follow-up review gives the new verdict. */
 export const headMoved = (plan: Pick<ReplyPlan, 'headSha' | 'reviewedSha'>): boolean =>
   plan.headSha !== plan.reviewedSha
 
@@ -97,14 +94,8 @@ function verdictOf(raw: string | null): Verdict | undefined {
 }
 
 /**
- * Reads what a reply-only re-assessment needs from the pull request: the newest review of this
- * reviewer, the earlier findings still open at their current severity, and the author's replies
- * that came after this reviewer last spoke in each thread. Nothing here is a model call or a write.
- * When the head moved since that review, a thread with a new author reply is still a candidate (the
- * reply often says "fixed in <sha>"); the caller adds the diff since the reviewed commit, and the
- * plan is `headMoved`, so it applies to threads only. It returns a reason instead of a plan when the
- * pull request is not one this applies to: this reviewer has no review of it, the author is the
- * reviewer's own identity, or no thread has a new author reply.
+ * Reassess the newest review using only replies since this reviewer last spoke.
+ * On a moved head the caller adds the diff and only the threads may change.
  */
 export function planReplies(
   pull: PrConversation,
@@ -130,13 +121,15 @@ export function planReplies(
   const threads = new Map(pull.reviewThreads.nodes.map((thread) => [thread.id, thread]))
   const standing: StandingFinding[] = []
   const candidates: ReplyCandidate[] = []
-  const unjudged: ReplyPlan['unjudged'] = []
-  for (const prior of context.unresolved) {
+  const read = resolvedReplies(pull, own, context.author, trusted)
+  const unjudged = [...read.incomplete]
+  for (const prior of [...context.unresolved, ...read.findings]) {
     const thread = threads.get(String(prior.threadId))
     const severity = standingSeverity(thread, prior.severity as Severity, trusted)
     standing.push(entry(prior, severity))
     if (thread === undefined) continue
-    const replies = newReplies(thread, context.author, trusted)
+    const replies =
+      read.resolved.get(thread.id) ?? newReplies(thread, context.author, trusted).replies
     if (replies.length === 0) continue
     const { nodes, totalCount } = thread.comments
     if (totalCount !== undefined && totalCount > nodes.length) {
@@ -163,7 +156,13 @@ export function planReplies(
     }
   }
   if (candidates.length === 0)
-    return { noop: 'no thread has a new reply by the pull request author' }
+    return {
+      noop: unjudged.length
+        ? 'reply assessment incomplete'
+        : 'no thread has a new reply by the pull request author',
+      ...(unjudged.length ? { unjudged } : {}),
+      ...(read.dropped.length ? { dropped: read.dropped } : {}),
+    }
   const instance = latestInstance(own, context.reviewedSha)
   return {
     headSha: context.headSha,
@@ -176,10 +175,12 @@ export function planReplies(
     descriptionHash: DESCRIPTION_MARKER_RE.exec(
       instance.map((review) => review.body).join('\n'),
     )?.[1],
+    resolvedThreads: new Set(read.resolved.keys()),
+    dropped: read.dropped,
     standing,
     candidates,
     unjudged,
-    unreadThreads: pull.reviewThreads.unread ?? 0,
+    unreadThreads: (pull.reviewThreads.unread ?? 0) + read.incomplete.length,
   }
 }
 

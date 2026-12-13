@@ -178,13 +178,57 @@ describe('planReplies', () => {
     })
   })
 
-  it('keeps an unreplied finding standing and skips a resolved thread', () => {
+  it('keeps a confirmed blocker standing without judging the same reply twice', () => {
+    const confirmed = thread('T1', [comment('dev', 'Done'), comment(BOT, replyMarker('open'))], {
+      isResolved: true,
+    })
+    confirmed.comments.nodes[0]!.body = FINDING.replace('high', 'blocking')
+    const next = thread('T2', [comment('dev', 'Fixed')])
+    const plan = planned(pull({ reviewThreads: { nodes: [confirmed, next] } }))
+    expect(plan.candidates.map((item) => item.thread)).toEqual(['T2'])
+    expect(plan.standing).toContainEqual(
+      expect.objectContaining({ thread: 'T1', severity: 'blocking' }),
+    )
+  })
+
+  it('retires a resolved blocker when a newer review supersedes the open judgment', () => {
+    const old = thread(
+      'T1',
+      [
+        comment('dev', 'Done'),
+        comment(BOT, replyMarker('open'), { createdAt: '2026-01-01T00:00:00Z' }),
+      ],
+      { isResolved: true },
+    )
+    old.comments.nodes[0]!.body = FINDING.replace('high', 'blocking')
+    const next = thread('T2', [comment('dev', 'Fixed')])
+    next.comments.nodes[0]!.pullRequestReview = { id: 'R2' }
+    const newer = review(reviewMarker(HEAD, 'Comment', 'high'), 'R2')
+    newer.submittedAt = '2026-01-02T00:00:00Z'
+    const plan = planned(
+      pull({
+        reviews: { nodes: [review(reviewMarker(OLD, 'Request Changes', 'high')), newer] },
+        reviewThreads: { nodes: [old, next] },
+      }),
+    )
+    expect(plan.standing.map((item) => item.thread)).toEqual(['T2'])
+  })
+
+  it('keeps an author reply when the author resolves the thread afterwards', () => {
+    const answered = thread('T1', [comment('dev', 'Fixed')])
+    answered.isResolved = true
+    const plan = planned(pull({ reviewThreads: { nodes: [answered] } }))
+    expect(plan.candidates).toMatchObject([{ thread: 'T1', replies: [{ text: 'Fixed' }] }])
+    expect(plan.standing.map((item) => item.thread)).toEqual(['T1'])
+  })
+
+  it('keeps an unreplied finding standing and skips a resolved thread with no new reply', () => {
     const conversation = pull({
       reviewThreads: {
         nodes: [
           thread('T1', [comment('dev', 'done')]),
           thread('T2', []),
-          thread('T3', [comment('dev', 'x')], { isResolved: true }),
+          thread('T3', [comment('dev', 'x'), comment(BOT, 'Settled')], { isResolved: true }),
         ],
       },
     })
