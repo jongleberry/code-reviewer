@@ -80,7 +80,7 @@ async function execute(
   const flags = parseFlags(values)
   const { pull } = flags
   Object.assign(base, { repo: pull.repo, pr: pull.pr })
-  await checkPreconditions(deps, pull.repo)
+  await checkPreconditions(deps, pull.repo, values.model ?? [])
   const first = await preflight(deps, pull, flags.force)
   base.headSha = first.headSha
   if (first.noop !== undefined)

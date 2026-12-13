@@ -11,7 +11,7 @@ import { resolveFollowUps } from '../review/follow-ups-settings.mts'
 import { resolvePlanValues } from '../review/plan-settings.mts'
 import { readFocusFile } from '../run/focus-file.mts'
 import { requireValidConfig } from './config-check.mts'
-import { requireEvidenceModel, resolveModels } from '../review/models-settings.mts'
+import { requireReviewModels } from '../review/models-settings.mts'
 import { requirePillars } from '../review/pillars-settings.mts'
 import { resolveTargets } from '../review/targets-settings.mts'
 import { stepWatchFor } from './step-watch-for.mts'
@@ -19,7 +19,6 @@ import { PILLAR_STAGGER_MS } from '../review/run/pillars.mts'
 import { recordReview, recordStoppedReview } from '../tracker/record.mts'
 import {
   resolveAnswers,
-  resolveEvidence,
   resolveReferences,
   resolveRulePlugins,
   type PullTarget,
@@ -70,9 +69,7 @@ export async function reviewCommand(
   const targetOf = () => target
   // Before any claim or model step: a configuration problem stops the review, as it stops `run`.
   const own = (await requireValidConfig(deps, target.repo)).config
-  const { sources } = resolveEvidence(deps.configs(), target.repo, own)
-  const models = resolveModels(deps.configs(), target.repo, overrides)
-  requireEvidenceModel(models, sources, target.repo, overrides)
+  const { models, sources } = requireReviewModels(deps.configs(), target.repo, own, overrides)
   const references = deps.references()
   const pillars = requirePillars(deps.configs(), target.repo, own)
   const targets = resolveTargets(deps.configs(), target.repo, own, references)

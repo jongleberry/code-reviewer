@@ -5,6 +5,7 @@ import {
   type LabelNames,
   type PullTarget,
 } from '../review/index.mts'
+import { requireReviewModels } from '../review/models-settings.mts'
 import { parseModelOverrides } from '../review/model-overrides.mts'
 import { parseMaxCost } from '../review/limits-settings.mts'
 import { unloadableMessage, unloadableRulePlugins } from '../review/plugins.mts'
@@ -79,12 +80,12 @@ export function parseFlags(values: FlagValues): RunFlags {
   return { pull, post, force: values.force === true, ...(focus === undefined ? {} : { focus }) }
 }
 
-/**
- * Fails fast, before any claim: the config files have no problems and a configured learnings
- * service has its token, every configured rule plugin is enabled at user scope (where a headless
- * run loads it), and auth resolves (under the App: installed for the repository, its login found).
- */
-export async function checkPreconditions(deps: ReviewDeps, repo: string): Promise<void> {
+/** Check auth, settings and plugins before a claim. Only reviews supply model flags. */
+export async function checkPreconditions(
+  deps: ReviewDeps,
+  repo: string,
+  model?: string[],
+): Promise<void> {
   // First, before any read: with the App configured, it must work for this repository. The gh
   // login is never a fallback, and a transient GitHub failure stays a plain failure.
   const { owner, name } = splitRepo(repo)
@@ -96,6 +97,7 @@ export async function checkPreconditions(deps: ReviewDeps, repo: string): Promis
   }
   const failure = async (): Promise<string | undefined> => {
     const target = await requireValidConfig(deps, repo)
+    if (model) requireReviewModels(deps.configs(), repo, target.config, parseModelOverrides(model))
     deps.learnings(repo)
     const { installs } = await deps.pluginInfo()
     const { names } = resolveRulePlugins(deps.configs(), repo, target.config)
@@ -126,11 +128,7 @@ export type Preflight =
       rerun?: string
     }
 
-/**
- * Reads only: whether another session already holds the pull request or a review already covers
- * its head. A held or unposted review of this head is not reviewed again, which also keeps the
- * request label a hold put back (before the held label) from starting a loop.
- */
+/** A held or unposted review covers this head even if a hold restored the request label. */
 export async function preflight(
   deps: ReviewDeps,
   pull: PullTarget,

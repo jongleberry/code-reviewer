@@ -13,7 +13,7 @@ import {
 } from '../review/index.mts'
 import { modelTable } from '../review/models.mts'
 import { analysisSummary } from '../review/analysis-settings.mts'
-import { resolveModels } from '../review/models-settings.mts'
+import { evidenceModelProblems, resolveModels } from '../review/models-settings.mts'
 import { resolveCoverage } from '../review/coverage-settings.mts'
 import { resolveFollowUps } from '../review/follow-ups-settings.mts'
 import { resolveLimits } from '../review/limits-settings.mts'
@@ -70,6 +70,7 @@ export async function settings(
     limits,
     problems: [
       ...settingsProblems(configs, scope.split('/')[0] as string),
+      ...evidenceModelProblems(models, evidence.sources, scope),
       ...(target?.problems ?? []),
     ],
   }

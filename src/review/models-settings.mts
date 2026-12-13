@@ -2,7 +2,8 @@ import type { EvidenceSource } from './rules/evidence-parse.mts'
 import { evidenceCapabilities } from './run/pillar-capabilities.mts'
 import { stepProblems } from './step-check.mts'
 import { candidatesFor, resolveModelPlan, type Candidate, type ModelPlan } from './models.mts'
-import type { RepoConfigs } from './rules/config.mts'
+import { resolveEvidence } from './grant-settings.mts'
+import type { RepoConfig, RepoConfigs } from './rules/config.mts'
 import { machineSetting, type MachineLayer } from './settings.mts'
 
 export type ModelSettings = {
@@ -25,14 +26,14 @@ export function resolveModels(
 }
 
 /** Only the effective review settings include trusted evidence sources and CLI overrides together. */
-export function requireEvidenceModel(
+export function evidenceModelProblems(
   { plan, from }: ModelSettings,
   sources: readonly EvidenceSource[],
   repo: string,
-  overrides: Record<string, Candidate[]>,
-): void {
+  overrides: Record<string, Candidate[]> = {},
+): string[] {
   const credentialed = sources.find(({ env }) => Object.keys(env).length > 0)
-  if (!credentialed) return
+  if (!credentialed) return []
   const commands = sources.flatMap(({ commands }) => commands)
   const list = candidatesFor(plan, ['evidence'], 'medium')
   const [problem] = stepProblems(
@@ -44,6 +45,20 @@ export function requireEvidenceModel(
   if (problem) {
     const scope = from === 'machine owner' ? repo.split('/')[0] : repo
     const where = overrides.evidence ? '--model evidence' : `${scope}.json models`
-    throw new Error(`${where}: evidence with env requires enforced command prefixes. ${problem}`)
+    return [`${where}: evidence with env requires enforced command prefixes. ${problem}`]
   }
+  return []
+}
+
+export function requireReviewModels(
+  configs: RepoConfigs,
+  repo: string,
+  target: RepoConfig | undefined,
+  overrides: Record<string, Candidate[]>,
+) {
+  const { sources } = resolveEvidence(configs, repo, target)
+  const models = resolveModels(configs, repo, overrides)
+  const [problem] = evidenceModelProblems(models, sources, repo, overrides)
+  if (problem) throw new Error(problem)
+  return { models, sources }
 }
