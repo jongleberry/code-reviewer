@@ -33,7 +33,7 @@ export const harness: Harness = {
     try {
       const files = { schema: join(dir, 'schema.json'), lastMessage: join(dir, 'last.txt') }
       writeFileSync(files.schema, JSON.stringify(strictSchema(request.schema)))
-      const { context, instructions } = inlineContext(request.contextFile, request.addDirs?.[0])
+      const { context, instructions } = inlineContext(request)
       const stdin =
         instructions.length > 0 ? [request.prompt, ...instructions].join('\n\n') : undefined
       const args = codexArgs(stdin === undefined ? request : { ...request, prompt: '-' }, files)

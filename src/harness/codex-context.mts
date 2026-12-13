@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path'
 
 import { REQUESTED_OUTPUT_BYTES } from './codex-args.mts'
 import { directParent, MODEL_OUTPUT_BYTES, STARTUP_WARNING } from './codex-reads.mts'
+import type { HarnessRun } from './types.mts'
 
 type InlineContext = { path: string; text: string }
 
@@ -22,11 +23,17 @@ function stagedIndexes(run: string | undefined): string[] {
 }
 
 /** Give review-context.md first claim on the shared budget for staged file bytes. */
-export function inlineContext(contextFile: string | undefined, run: string | undefined) {
+export function inlineContext({
+  contextFile,
+  addDirs,
+  prompt,
+}: Pick<HarnessRun, 'contextFile' | 'addDirs' | 'prompt'>) {
+  // Reused run directories can retain indexes from an earlier follow-up.
+  const indexes = stagedIndexes(addDirs?.[0]).filter((path) => prompt.includes(`\`${path}\``))
   const context: InlineContext[] = []
   const parts: string[] = []
   let remaining = REQUESTED_OUTPUT_BYTES
-  for (const path of [contextFile, ...stagedIndexes(run)]) {
+  for (const path of [contextFile, ...indexes]) {
     if (path === undefined) continue
     const file = lstatSync(path, { throwIfNoEntry: false })
     if (!file?.isFile() || file.size <= MODEL_OUTPUT_BYTES) continue

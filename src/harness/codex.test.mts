@@ -330,7 +330,7 @@ describe('codex classifyFailure', () => {
         writeFileSync(index, incoming)
         const exec = fakeExec('{"answer":4}', command(`cat ${index}`, 0, incoming))
         const result = await harness.run(
-          request({ transcript: true, addDirs: [dir], contextFile }),
+          request({ prompt: `Read \`${index}\``, transcript: true, addDirs: [dir], contextFile }),
           exec,
         )
         const options = exec.mock.calls[0]?.[2]

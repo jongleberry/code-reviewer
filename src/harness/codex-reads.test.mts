@@ -173,7 +173,10 @@ describe('codex reads from command output', () => {
     }
     const first = stage('incoming', 'é'.repeat(25_000))
     const second = stage('rule-skills', 'b'.repeat(size))
-    const { context, instructions } = inlineContext(undefined, run)
+    const stale = stage('since', 's'.repeat(45_000))
+    const prompt = [first, second].map((file) => `\`${file.path}\``).join('\n')
+    const { context, instructions } = inlineContext({ prompt, addDirs: [run] })
+    expect(instructions.join(' ')).not.toContain(stale.path)
     const reread = (file: typeof first) =>
       codexTools(event(`cat ${file.path}`, file.text), { cwd: where.cwd, addDirs: [run], context })
     expect(reread(first).truncatedReviewInput).toBeUndefined()

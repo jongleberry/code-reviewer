@@ -81,7 +81,7 @@ request for larger outputs. Its events omit the limit each call used, so the war
 the measured default.
 
 Codex gets a shared 100,000-byte budget for staged files over 40,000 bytes in the
-user prompt. The harness considers `review-context.md` first, then staged indexes
+user prompt. The harness considers `review-context.md` first, then the staged indexes named in the prompt,
 such as `incoming/INDEX.md` and `rule-skills/INDEX.md` in path order. For each file
 that exceeds the remaining budget, the prompt asks Codex to read it in parts under
 40,000 bytes per command. Only a verified single-file re-read matching both the path
