@@ -68,6 +68,7 @@ It cannot restrict the shell to the requested prefixes, so the step records
 Claude is available later in the candidate list, the runner retries the evidence step.
 It uses the retry only if it checks a blocked source and retains every checked source.
 Otherwise the report keeps the original answer and accounts for the retry under `failedAttempts`.
+If the offline answer fails validation, the normal retry also uses a later Claude candidate when available.
 Use Claude for sources that need network access
 or prefix enforcement. [agy mounts project folders read-write](https://antigravity.google/docs/sandbox/),
 and Grok has no shell, so both refuse these steps.

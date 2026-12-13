@@ -238,6 +238,36 @@ describe('runEvidenceModel', () => {
     },
   )
 
+  it('retries a blocked source on Claude when another offline check has no query', async () => {
+    const plan = resolveModelPlan({
+      steps: {
+        evidence: [
+          { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true },
+          { harness: 'claude', model: 'sonnet' },
+        ],
+      },
+    })
+    const exec = vi.fn(async (command: string, args: string[]) => {
+      if (command === 'claude') return result(ANSWER)
+      const sources = [
+        { name: 'aws', status: 'blocked', reason: 'Offline', queries: [] },
+        { name: 'dd', status: 'checked', queries: [] },
+      ]
+      writeFileSync(
+        args[args.indexOf('-o') + 1] ?? '',
+        JSON.stringify({ sources, claims: [], findings: [] }),
+      )
+      return '{"type":"turn.completed","usage":{"input_tokens":42}}'
+    })
+    const run = await runEvidenceModel(INPUT, { ...OPTIONS, models: { plan }, exec })
+    expect(exec.mock.calls.map(([command]) => command)).toEqual(['codex', 'claude'])
+    expect(run).toMatchObject({
+      output: ANSWER,
+      ran: { harness: 'claude' },
+      failedAttempts: [{ usage: { inputTokens: 42 } }],
+    })
+  })
+
   it('runs sonnet in the tree with only the configured commands and the sources env', async () => {
     const exec = vi.fn(async () => result(ANSWER))
     const run = await runEvidenceModel(INPUT, {

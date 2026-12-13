@@ -120,7 +120,7 @@ export async function runEvidenceModel(
   const step = { keys: ['evidence'], fallback: 'medium' } as const
   const failedAttempts: FailedAttempt[] = []
   const stalls = new Map<Candidate, number>()
-  const models = options.models ?? DEFAULT_STEP_MODELS
+  let models = options.models ?? DEFAULT_STEP_MODELS
   let reserve: Extract<EvidenceRun, { output: EvidenceOutput }> | undefined
   let ran: StepRan | undefined
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -129,21 +129,24 @@ export async function runEvidenceModel(
       const run = await runModelStep(models, step, request, options.exec, stalls)
       ran = run.ran
       reported = addUsage(run.failedUsage, run.reportedUsage)
+      // Select the fallback before validation so an invalid offline answer also retries there.
+      const { plan } = models
+      const evidence = ran.shellPrefixesUnenforced
+        ? candidatesFor(plan, step.keys, step.fallback)
+            .slice((ran.skipped?.length ?? 0) + 1)
+            .filter((candidate) => candidate.harness === 'claude')
+        : []
+      if (evidence.length)
+        models = { ...models, plan: { ...plan, steps: { ...plan.steps, evidence } } }
       const output = validateEvidenceOutput(run.structured, known)
       const original = { output, usage: run.usage, failedAttempts, ran }
       const blocked = output.sources.filter((source) => source.status === 'blocked')
-      if (!ran.shellPrefixesUnenforced || !blocked.length) return original
-      const { plan } = models
-      const evidence = candidatesFor(plan, step.keys, step.fallback)
-        .slice((ran.skipped?.length ?? 0) + 1)
-        .filter((candidate) => candidate.harness === 'claude')
-      if (!evidence.length) return original
+      if (!blocked.length || !evidence.length) return original
 
       // Retry the whole request so findings and claims belong to a single validated answer.
       reserve = original
       reported = null
-      const fallback = { ...models, plan: { ...plan, steps: { ...plan.steps, evidence } } }
-      const retry = await runModelStep(fallback, step, request, options.exec, stalls)
+      const retry = await runModelStep(models, step, request, options.exec, stalls)
       reported = retry.usage
       const replacement = validateEvidenceOutput(retry.structured, known)
       const checked = new Set(
