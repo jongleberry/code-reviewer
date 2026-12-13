@@ -6,7 +6,8 @@ Newest first. Every measured run and every change to what is measured gets an en
 
 Codex steps ask for separate file reads and larger command and tool outputs. Earlier Codex
 rows that used shell tools are no longer comparable. Other rows remain comparable.
-Evals are paused, so there is no benchmark case. CLI probes measured the cutoff.
+Evals are paused, so there is no benchmark case. CLI probes measured the default cutoff.
+Reports include logged cut markers. The reads log also lists staged inputs separately from changed paths.
 
 ## 2026-12-12 (verdict and verifier prompt, no run) Only blockers request changes
 

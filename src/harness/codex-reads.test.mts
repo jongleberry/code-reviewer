@@ -122,10 +122,10 @@ describe('codex reads from command output', () => {
     const a = join(root, 'run', 'since.patch')
     const b = join(root, 'run', 'second file')
     writeFileSync(a, 'é'.repeat(10_000))
-    writeFileSync(b, 'y'.repeat(80_000))
+    writeFileSync(b, 'y'.repeat(20_000))
     const log = event(`cat ${a} '${b}'`, '…')
     expect(codexTools(log, where).truncatedReviewInput).toBeUndefined()
-    writeFileSync(b, 'y'.repeat(80_001))
+    writeFileSync(b, 'y'.repeat(20_001))
     const result = codexTools(log, where)
     expect(result.truncatedReviewInput).toBe(true)
     expect(result.commandOutputBytes).toEqual([3])
@@ -160,6 +160,15 @@ describe('codex reads from command output', () => {
     expect(reads('cat src/empty.ts', '')).toStrictEqual([])
     expect(reads('cat src/a.ts', '')).toStrictEqual([])
     expect(reads('cat src/b.ts', text('a', 8))).toStrictEqual([])
+  })
+
+  it('checks the file after shell startup diagnostics and still logs all bytes', () => {
+    const warning = 'Failed to create stream fd: Operation not permitted\n'
+    const output = warning.repeat(2) + text('context', 3)
+    const path = join(root, 'run', 'context.md')
+    const tools = codexTools(event(`cat ${path}`, output), where)
+    expect(tools.reads).toEqual([path])
+    expect(tools.commandOutputBytes).toEqual([Buffer.byteLength(output)])
   })
 
   it('names a run directory file by its absolute path', () => {

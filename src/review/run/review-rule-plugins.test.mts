@@ -52,13 +52,19 @@ async function run(
     if (command === 'git') return ''
     if (command === 'codex') {
       writeFileSync(args[args.indexOf('-o') + 1] as string, JSON.stringify({ findings: [] }))
-      return ['é\n', '']
+      const context = join(out, 'review-context.md')
+      writeFileSync(context, 'é\n')
+      const cut = readFileSync(
+        new URL('../../harness/fixtures/codex-elision.txt', import.meta.url),
+        'utf8',
+      )
+      return ['é\n', '', cut]
         .map((output, i) =>
           JSON.stringify({
             type: 'item.completed',
             item: {
               type: 'command_execution',
-              command: `cat file${i}`,
+              command: i === 0 ? `/bin/bash -lc 'cat ${context}'` : `cat file${i}`,
               aggregated_output: output,
               exit_code: 0,
             },
@@ -115,7 +121,15 @@ describe('runReview models', () => {
       'pillar.rules': [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
     })
     const { out } = await run(['ratchet-workflows'], WITH_SKILLS, { plan })
-    const log = { commands: ['exit 0: cat file0', 'exit 0: cat file1'], commandOutputBytes: [3, 0] }
+    const context = join(out, 'review-context.md')
+    const log = {
+      commands: [`exit 0: cat ${context}`, 'exit 0: cat file1', 'exit 0: cat file2'],
+      commandOutputBytes: [3, 0, 59],
+      commandOutputCutMarker: [false, false, true],
+    }
+    expect(JSON.parse(readFileSync(join(out, 'reads.json'), 'utf8')).pillars[0].opened).toEqual([
+      context,
+    ])
     expect(JSON.parse(readFileSync(join(out, 'pillars', 'rules.json'), 'utf8'))).toMatchObject(log)
     expect(JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).pillars[0]).toMatchObject(log)
   })

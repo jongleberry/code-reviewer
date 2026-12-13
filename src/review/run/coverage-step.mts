@@ -119,7 +119,7 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
   const { out, sinceSha } = input.run
   if (input.mode !== 'full') return none('light review')
   const files = reviewedFiles(out, sinceSha)
-  const reads = pillarReads(input.results, files, input.tree)
+  const reads = pillarReads(input.results, files, input.tree, out)
   const unopened = unopenedSource(files, reads, {
     carried: input.run.carried?.files ?? [],
     generatedPaths: input.settings?.generatedPaths ?? [],

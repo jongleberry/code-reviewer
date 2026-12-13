@@ -1,6 +1,5 @@
 import { globSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { COMMAND_OUTPUT_TOKENS } from './codex-args.mts'
 
 const SHELL_SYNTAX = /[|&;<>$`(){}\\!~#\n\r]/u
 const GLOB = /[[\]*?]/u
@@ -127,6 +126,7 @@ function directParent(path: string, root: string): boolean {
   return realpathSync(dirname(path)) === join(realpathSync(root), relative(root, dirname(path)))
 }
 
+const STARTUP_WARNING = /^(?:Failed to create stream fd: Operation not permitted\r?\n)+/u
 const linesOf = (text: string): string[] => text.replace(/\n$/u, '').split('\n')
 
 /** Read only regular files up to MAX_BYTES with no symlinks below the root. */
@@ -144,9 +144,7 @@ function content(path: string, root: string): string[] | undefined {
 /**
  * The files a command read, as `codexTools` records them. Codex events carry no working
  * directory, so a relative path alone could name the wrong file; a read counts only when `output`,
- * what the command printed, agrees with the file or files at the paths resolved from `cwd` (the
- * checkout). Such a file in the checkout is named relative to it, one in `addDirs` by its absolute
- * path. A path outside both, an unreadable file or an output that does not agree counts nothing.
+ * apart from shell startup diagnostics, matches the file at the resolved path.
  */
 export function readPaths(
   command: string,
@@ -164,7 +162,7 @@ export function readPaths(
   const printed = linesOf(output)
     .map((line) => (read.numbered ? line.replace(NUMBERED, '') : line))
     .join('\n')
-  const shown = printed.trimEnd()
+  const shown = (printed === expected ? printed : printed.replace(STARTUP_WARNING, '')).trimEnd()
   const want = expected.trimEnd()
   const truncated = shown !== want
   if (shown === '' || (truncated && (shown.length < PREFIX_MIN || !want.startsWith(shown))))
@@ -174,15 +172,14 @@ export function readPaths(
 
 const REVIEW_INPUT =
   /(?:^|[\s/'"])(?:review-context\.md\b|rule-skills\b|stack\/\d+\/|merges\/|incoming\/|range-diff\.txt\b|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
-// Codex 0.177.3 rounds the UTF-8 byte length up to groups of four.
-const MODEL_OUTPUT_BYTES = COMMAND_OUTPUT_TOKENS * 4
-const TRUNCATION =
-  /(?:\d+ (?:tokens|characters|chars|lines) truncated|(?:output truncated|truncated output)\b)/iu
+// Events omit max_output_tokens. Use the measured default even when we request more.
+const MODEL_OUTPUT_BYTES = 40_000
+export const CUT_MARKER = /…\d+ tokens truncated…/u
 
 /** An uncertain read can warrant a warning even when it cannot count toward coverage. */
 export function reviewInputCut(
   command: string,
-  output: string,
+  marker: boolean,
   bytes: number,
   truncated: boolean | undefined,
   where: { cwd: string; addDirs: readonly string[] },
@@ -194,7 +191,7 @@ export function reviewInputCut(
     (rules !== undefined &&
       command.split(/[\s'";&|]+/u).some((word) => resolve(where.cwd, word).startsWith(rules)))
   return (
-    (input && (bytes > MODEL_OUTPUT_BYTES || (truncated ?? TRUNCATION.test(output)))) ||
+    (input && (bytes > MODEL_OUTPUT_BYTES || (truncated ?? marker))) ||
     (run !== undefined && largeRunRead(command, where.cwd, run, MODEL_OUTPUT_BYTES))
   )
 }

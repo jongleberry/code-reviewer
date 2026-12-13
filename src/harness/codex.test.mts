@@ -276,8 +276,8 @@ describe('codex classifyFailure', () => {
       fixture('codex-ok.jsonl'),
     ].join('\n')
 
-    it('accepts a full 100,000-byte command even with many lines', () => {
-      const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(50_000))
+    it('accepts a full 40,000-byte command even with many lines', () => {
+      const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(20_000))
       expect(
         codexTools(log, { cwd: '/checkout', addDirs: [] }).truncatedReviewInput,
       ).toBeUndefined()
@@ -285,7 +285,7 @@ describe('codex classifyFailure', () => {
 
     it('flags oversized review input without crediting reads when a command fails', () => {
       const log = [
-        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(100_001)),
+        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(40_001)),
         command('cat src/harness/fixtures/codex-ok.jsonl', 1, fixture('codex-ok.jsonl')),
       ].join('\n')
       const tools = codexTools(log, { cwd: process.cwd(), addDirs: [] })
@@ -318,17 +318,20 @@ describe('codex classifyFailure', () => {
       ['head -100 incoming/0001.patch', true],
       ['rg "output truncated" /run/rule-skills/', undefined],
     ])('checks content reads for truncation in %s', (cmd, expected) => {
-      const log = command(cmd, 0, 'output truncated')
+      const log = command(cmd, 0, fixture('codex-elision.txt'))
       const tools = codexTools(log, { cwd: '/checkout', addDirs: ['/run'] })
       expect(tools.truncatedReviewInput).toBe(expected)
     })
 
+    it('does not mistake prose about truncation for a Codex elision', () => {
+      const log = command('cat SKILL.md', 0, '5392 tokens truncated')
+      const tools = codexTools(log, { cwd: '/checkout', addDirs: [] })
+      expect(tools.commandOutputCutMarker).toEqual([false])
+      expect(tools.truncatedReviewInput).toBeUndefined()
+    })
+
     it('records an explicit truncation marker even for a skill glob', async () => {
-      const cut = command(
-        'cat /run/rule-skills/*/*/SKILL.md',
-        0,
-        'first…1234 tokens truncated…last',
-      )
+      const cut = command('cat /run/rule-skills/*/*/SKILL.md', 0, fixture('codex-elision.txt'))
       const result = await runStep(
         request({ transcript: true }),
         [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],

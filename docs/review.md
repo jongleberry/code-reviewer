@@ -68,10 +68,14 @@ Notes below the table identify those limitations on skipped attempts.
 The Limitations column also shows “Review input possibly truncated” when Codex
 may have seen only part of a staged file or diff (`ran.truncatedReviewInput`).
 For full-file reads with `cat` or `nl`, the reviewer also checks whether the files named
-by a glob or list in the run directory exceed 100,000 bytes in total. Each Codex pillar in both
-`pillars/<step>.json` and `report.json`
-records the UTF-8 byte counts of the logged outputs in `commandOutputBytes`, in the same
-order as `commands`. Codex may show the model less than it logs.
+by a glob or list in the run directory exceed 40,000 bytes in total. Codex can ignore the
+request for larger outputs. Its events omit the limit each call used, so the warning uses
+the measured default.
+
+Each Codex pillar in `pillars/<step>.json` and `report.json` records two arrays in the same
+order as `commands`. `commandOutputBytes` counts UTF-8 bytes and `commandOutputCutMarker`
+records whether the logged output contains an elision such as `…5392 tokens truncated…`.
+Codex can show the model an elision while logging the whole file.
 
 Codex runs history in its offline read-only sandbox. It can run command evidence there
 only when no source in the evidence run sets an environment variable.
@@ -316,7 +320,8 @@ everything but what the subagents find: no model chooses where to look.
   wrote for it (`diff/NNNN.patch`, or `since/NNNN.patch` in a follow-up, which is what the pillars review). Paths are
   resolved against the checkout and the run directory before they are compared. Every full review writes the result to
   `reads.json` in the run directory: the changed files, what each answered pillar opened and whether its harness records
-  reads, and the files left unopened.
+  reads, and the files left unopened. The `opened` list also includes absolute paths of other run inputs,
+  such as staged skills and review context. These paths give no credit toward changed-file coverage.
 - **Which files.** Hand-written source only (the plan's own classification, `isSourcePath`: not tests, docs or generated
   files), minus files only carried commits change and files the head no longer has. The pass does not run when none is
   left, or when an answered pillar ran on a harness that records no reads (its reads would make every file look unopened).

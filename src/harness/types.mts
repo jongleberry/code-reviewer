@@ -92,6 +92,8 @@ export type HarnessResult = {
   commands?: string[]
   /** UTF-8 byte lengths of Codex aggregated_output, in commands order. */
   commandOutputBytes?: number[]
+  /** Whether each logged command output contained the Codex elision marker. */
+  commandOutputCutMarker?: boolean[]
   usage: Usage
   /** The usage the step itself reported at its end; null when it reported none. A step that rejects the answer records this. */
   reportedUsage: Usage | null
