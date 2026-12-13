@@ -8,6 +8,7 @@ import { ExecError } from '../benchmark/exec.mts'
 import { readTranscript } from '../../harness/claude-stream.mts'
 import { describeStepFailure } from '../../harness/runner.mts'
 import { ReviewError, type Finding } from '../finding.mts'
+import { resolveModelPlan } from '../models.mts'
 import { FOCUS_PILLAR } from '../focus.mts'
 import { REVIEW_VERIFIER_SCHEMA, buildVerifierRunPrompt, type VerifierInput } from './verify.mts'
 import { parseReviewVerifier } from './verify-output.mts'
@@ -311,6 +312,30 @@ describe('runReviewVerifier', () => {
     expect(value('-p')).toContain('## References')
     expect(value('-p')).toContain('- aws: AWS docs (docs.aws.amazon.com)')
     expect(value('-p')).toContain('WEB RULES')
+  })
+
+  it('runs the Codex verifier with the same prompt as a review without references', async () => {
+    const web = {
+      sources: [{ name: 'aws', description: 'AWS docs', domains: ['docs.aws.amazon.com'] }],
+      guidance: 'WEB RULES',
+    }
+    const plan = resolveModelPlan(undefined, {
+      verifier: [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
+    })
+    const exec = vi.fn(async (_command: string, args: string[]) => {
+      writeFileSync(
+        args[args.indexOf('-o') + 1] ?? '',
+        JSON.stringify({ summary: 's', pullRequestSummary: 'p', findings: [] }),
+      )
+      return '{"type":"turn.completed"}'
+    })
+    const input = { ...INPUT, findings: [], impact: true, now: new Date('2026-12-12T00:00:00Z') }
+    const result = await runReviewVerifier(
+      { ...input, web },
+      { model: 'opus', mode: 'full', tree: '/t', models: { plan }, exec },
+    )
+    expect(result.ran).toMatchObject({ harness: 'codex', webOmitted: true })
+    expect(exec.mock.calls[0]?.[1].at(-1)).toBe(buildVerifierRunPrompt(input))
   })
 
   it('is byte-identical to a run without references when the list is empty', () => {

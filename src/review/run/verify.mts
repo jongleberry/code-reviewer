@@ -71,7 +71,7 @@ export type VerifierInput = {
   /** Where the earlier review's findings with no thread sit among `findings`; none by default. */
   bodyFindings?: BodyBlock
   /** Web references the verifier may fetch; none by default. */
-  web?: WebReferences
+  web?: WebReferences | undefined
   /** Read-only analysis tools the verifier may run; none by default. */
   analysis?: StepAnalysis | undefined
   /** Outcomes of the focus step and the calls that produced them; absent when no points were supplied. */

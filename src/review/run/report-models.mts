@@ -21,22 +21,30 @@ export function ranRows(input: {
   return steps.flatMap(([step, ran]) => (ran === undefined ? [] : [{ step, ...ran }]))
 }
 
+function limitations(row: Pick<StepRan, 'webOmitted' | 'shellPrefixesUnenforced'>): string {
+  return [
+    ...(row.webOmitted ? ['Web references omitted'] : []),
+    ...(row.shellPrefixesUnenforced ? ['Shell prefixes unenforced'] : []),
+  ].join(', ')
+}
+
 /** The "Models" table of `report.md`; nothing when no step recorded its model. */
 export function renderRan(rows: readonly RanRow[]): string[] {
   if (rows.length === 0) return []
   const notes = rows.flatMap((row) =>
-    (row.skipped ?? []).map(
-      (skip) => `- ${row.step}: skipped ${skip.harness} ${skip.model}: ${skip.why}`,
-    ),
+    (row.skipped ?? []).map((skip) => {
+      const note = limitations(skip)
+      return `- ${row.step}: skipped ${skip.harness} ${skip.model}: ${skip.why}${note ? ` (${note})` : ''}`
+    }),
   )
   return [
     '### Models',
     [
-      '| Step | Harness | Model | Waited on rate limits |',
-      '| --- | --- | --- | --- |',
+      '| Step | Harness | Model | Waited on rate limits | Limitations |',
+      '| --- | --- | --- | --- | --- |',
       ...rows.map(
         (row) =>
-          `| ${row.step} | ${row.harness}${row.killedAfterResult ? ' (CLI hung after result)' : ''} | ${row.model} | ${Math.round(row.waitedMs / 1000)}s |`,
+          `| ${row.step} | ${row.harness}${row.killedAfterResult ? ' (CLI hung after result)' : ''} | ${row.model} | ${Math.round(row.waitedMs / 1000)}s | ${limitations(row) || '—'} |`,
       ),
     ].join('\n'),
     ...(notes.length > 0 ? [notes.join('\n')] : []),

@@ -8,7 +8,13 @@ import { EFFORT } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { addUsage, type Usage } from '../benchmark/usage.mts'
 import type { Finding } from '../finding.mts'
-import { DEFAULT_STEP_MODELS, runModelStep, type Candidate, type StepModels } from '../models.mts'
+import {
+  candidatesFor,
+  DEFAULT_STEP_MODELS,
+  runModelStep,
+  type Candidate,
+  type StepModels,
+} from '../models.mts'
 import type { EvidenceSource } from '../rules/evidence-parse.mts'
 import { EVIDENCE_OUTPUT_SCHEMA, validateEvidenceOutput } from './evidence-schema.mts'
 import type { EvidenceOutput } from './evidence-types.mts'
@@ -79,10 +85,7 @@ export type EvidenceRun =
   | { output: EvidenceOutput; usage: Usage; failedAttempts: FailedAttempt[]; ran: StepRan }
   | { error: string; failedAttempts: FailedAttempt[]; ran?: StepRan }
 
-/**
- * Runs the evidence step once in the checkout, retrying once like a pillar. The run may read files
- * and run only the sources' command prefixes; `dontAsk` denies everything else.
- */
+/** Run evidence with one retry. Sources share an environment and a command policy. */
 export async function runEvidenceModel(
   input: EvidenceRunInput,
   options: {
@@ -94,45 +97,97 @@ export async function runEvidenceModel(
     now?: () => Date
   },
 ): Promise<EvidenceRun> {
+  const sources = input.sources.map(({ source }) => source)
+  const commands = sources.flatMap((source) => source.commands)
+  const known = {
+    sources: sources.map((source) => source.name),
+    findings: input.findings.map((_, index) => findingId(index)),
+  }
+  const env = evidenceEnv(sources)
   const request: StepRequest = {
     prompt: buildEvidenceRunPrompt(input, options.now?.()),
     label: 'Evidence run',
     maxTurns: REVIEW_MAX_TURNS,
     schema: EVIDENCE_OUTPUT_SCHEMA,
-    can: evidenceCapabilities(input.sources.flatMap(({ source }) => source.commands)),
+    can: evidenceCapabilities(commands, env),
     cwd: options.tree,
     timeoutMs: RUN_TIMEOUT_MS,
-    env: evidenceEnv(input.sources.map(({ source }) => source)),
+    env,
     effort: EFFORT[options.mode],
     transcript: true,
     ...(options.settings === undefined ? {} : { settings: options.settings }),
   }
-  const known = {
-    sources: input.sources.map(({ source }) => source.name),
-    findings: input.findings.map((_, index) => findingId(index)),
-  }
   const step = { keys: ['evidence'], fallback: 'medium' } as const
   const failedAttempts: FailedAttempt[] = []
   const stalls = new Map<Candidate, number>()
+  let models = options.models ?? DEFAULT_STEP_MODELS
+  let reserve: Extract<EvidenceRun, { output: EvidenceOutput }> | undefined
   let ran: StepRan | undefined
   for (let attempt = 0; attempt < 2; attempt += 1) {
     let reported: Usage | null = null
     try {
-      const run = await runModelStep(
-        options.models ?? DEFAULT_STEP_MODELS,
-        step,
-        request,
-        options.exec,
-        stalls,
-      )
+      const run = await runModelStep(models, step, request, options.exec, stalls)
       ran = run.ran
       reported = addUsage(run.failedUsage, run.reportedUsage)
-      const { structured, usage } = run
-      return { output: validateEvidenceOutput(structured, known), usage, failedAttempts, ran }
+      // Select the fallback before validation so an invalid offline answer also retries there.
+      const { plan } = models
+      const evidence = ran.shellPrefixesUnenforced
+        ? candidatesFor(plan, step.keys, step.fallback)
+            .slice((ran.skipped?.length ?? 0) + 1)
+            .filter((candidate) => candidate.harness === 'claude')
+        : []
+      if (evidence.length)
+        models = { ...models, plan: { ...plan, steps: { ...plan.steps, evidence } } }
+      const output = validateEvidenceOutput(run.structured, known)
+      const original = { output, usage: run.usage, failedAttempts, ran }
+      const blocked = output.sources.filter((source) => source.status === 'blocked')
+      if (!blocked.length || !evidence.length) return original
+
+      // Retry the whole request so findings and claims belong to a single validated answer.
+      reserve = original
+      reported = null
+      const retry = await runModelStep(models, step, request, options.exec, stalls)
+      reported = retry.usage
+      const replacement = validateEvidenceOutput(retry.structured, known)
+      const checked = new Set(
+        replacement.sources
+          .filter((source) => source.status === 'checked')
+          .map((source) => source.name),
+      )
+      if (
+        !blocked.some(({ name }) => checked.has(name)) ||
+        output.sources.some((source) => source.status === 'checked' && !checked.has(source.name))
+      ) {
+        failedAttempts.push({
+          error: 'Fallback did not improve evidence',
+          usage: reported,
+        })
+        return original
+      }
+      return {
+        output: replacement,
+        usage: addUsage(run.usage, retry.usage) as Usage,
+        failedAttempts,
+        ran: {
+          ...retry.ran,
+          waitedMs: ran.waitedMs + retry.ran.waitedMs,
+          skipped: [
+            ...(ran.skipped ?? []),
+            {
+              harness: ran.harness,
+              model: ran.model,
+              why: 'source blocked in offline sandbox',
+              shellPrefixesUnenforced: true,
+            },
+            ...(retry.ran.skipped ?? []),
+          ],
+        },
+      }
     } catch (error) {
       const { message, usage, ran: failedRun } = describeStepFailure(error)
       ran = failedRun ?? ran
       failedAttempts.push({ error: message, usage: usage ?? reported })
+      if (reserve) return reserve
       if (error instanceof ExhaustedStepFailure) break
     }
   }

@@ -95,17 +95,19 @@ async function runOne(
     contextFile: input.contextFile,
   }
   const configured = input.extra?.find((entry) => entry.name === pillar)
-  const prompt =
+  const text = configured === undefined ? input.readPillar(pillar) : ''
+  const prompt = (references?: WebReferences) =>
     configured === undefined
       ? buildPillarRunPrompt({
           ...common,
           text: input.runText,
           skills: forcedSkills(pillar, input.skills),
-          pillarText: [input.readPillar(pillar), ...referencesBlock(web)].join('\n\n'),
+          pillarText: [text, ...referencesBlock(references)].join('\n\n'),
         })
       : buildExtraPillarPrompt(configured, { ...common, text: input.runText, skills: [] })
   const request: StepRequest = {
-    prompt,
+    prompt: prompt(web),
+    offlinePrompt: prompt,
     system: pillarSystem(input.contract),
     label: 'Pillar run',
     maxTurns: REVIEW_MAX_TURNS,

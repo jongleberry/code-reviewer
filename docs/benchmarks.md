@@ -320,8 +320,8 @@ It is still one candidate with no fallback and the default wait budget.
 `--reads-outside-checkout` sets `readsOutsideCheckout` on that candidate, which the Codex adapter
 requires; `--harness codex` does not imply it. `bench` checks every pillar's capabilities against
 the adapter before any snapshot or model call and stops naming the flag or the pillar: without the
-grant, or for `history` (it asks for `git log` and `git show`, which Codex refuses), the command
-fails at once. An unknown name lists the registered harnesses, and `--loads-only` needs Claude.
+grant the command fails at once. Codex runs `history` in its offline read-only sandbox without
+enforcing the `git log` and `git show` prefixes. An unknown name lists the registered harnesses, and `--loads-only` needs Claude.
 
 ```bash
 pnpm exec code-reviewer bench --cases benchmarks/review/synthetic.json \

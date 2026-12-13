@@ -200,6 +200,20 @@ describe('settings', () => {
     })
   })
 
+  it('reports a repository model incompatible with inherited evidence without printing env', async () => {
+    const { deps, configs } = fakeDeps()
+    const evidence = [{ harness: 'codex', model: 'x', readsOutsideCheckout: true }]
+    const repo = parseRepoConfig(JSON.stringify({ models: { steps: { evidence } } }), 'bob/c.json')
+    configs.mockReturnValue({ ...configs(), byRepo: new Map([['bob/c', repo]]) })
+    const result = await runLoopCommand('settings', { repo: ['bob/c'] }, target, deps)
+    expect(result).toMatchObject({
+      problems: expect.arrayContaining([
+        expect.stringContaining('bob/c.json models: evidence with env'),
+      ]),
+    })
+    expect(JSON.stringify(result)).not.toContain('secret-profile-name')
+  })
+
   it('prints evidence source names only, never commands or env values', async () => {
     const { deps } = fakeDeps()
     const printed = JSON.stringify(await runLoopCommand('settings', { owner: 'bob' }, target, deps))

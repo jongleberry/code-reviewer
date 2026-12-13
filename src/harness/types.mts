@@ -10,7 +10,9 @@ export type Capabilities = {
   skills: boolean
   /** Hand lookups to a cheap read-only subagent. */
   explorer: boolean
-  /** Shell command prefixes the step may run, and nothing else; empty means no shell. */
+  /** A read-only, network-disabled sandbox may substitute for enforcement of these prefixes. */
+  readOnlyShell?: boolean
+  /** Requested command prefixes. Empty means no shell grant. */
   shell: readonly string[]
   /** Hosts the step may fetch web pages from, and nothing else; empty means no web access. */
   web: readonly string[]
@@ -112,6 +114,10 @@ export type FailureClass =
   | { kind: 'other' }
 
 export type Harness = {
+  /** This adapter runs without network lookups even when references are configured. */
+  offline?: true
+  /** Runs read-only shell requests without enforcing individual prefixes. */
+  sandboxedShell?: true
   name: string
   /** A transcript step's `HarnessResult.reads` lists the files it read; absent when the adapter records none. */
   recordsReads?: true

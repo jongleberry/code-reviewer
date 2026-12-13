@@ -53,6 +53,32 @@ function fakeRuntime(maxWaitSeconds: number) {
 const A = { harness: 'claude', model: 'a' }
 const B = { harness: 'claude', model: 'b' }
 
+it.each([
+  { can: { ...READ_ONLY, web: ['docs.example.org'] }, flag: 'webOmitted' },
+  {
+    can: { ...READ_ONLY, shell: ['git log'], readOnlyShell: true },
+    flag: 'shellPrefixesUnenforced',
+  },
+])('keeps $flag when the attempted model fails and the next one runs', async ({ can, flag }) => {
+  const result = await runStep(
+    { ...REQUEST, can, offlinePrompt: () => 'Offline' },
+    [
+      { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true },
+      { harness: 'claude', model: 'opus' },
+    ],
+    async (command) => {
+      if (command === 'codex') throw new ExecError('crash', 1, '', null)
+      return OK
+    },
+  )
+  expect(result.ran).toEqual({
+    harness: 'claude',
+    model: 'opus',
+    waitedMs: 0,
+    skipped: [{ harness: 'codex', model: 'gpt-x', why: 'crash', [flag]: true }],
+  })
+})
+
 describe('runStep', () => {
   it('runs the first candidate and records it with no wait', async () => {
     const { exec, seen } = fakeExec({})

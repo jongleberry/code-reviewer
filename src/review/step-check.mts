@@ -1,22 +1,18 @@
 import { isFreeModel } from '../harness/free-model.mts'
 import { harnessNamed } from '../harness/registry.mts'
 import { HarnessRefusal } from '../harness/refusal.mts'
-import { NO_TOOLS, READ_ONLY, type Capabilities, type Candidate } from '../harness/types.mts'
-import { HISTORY_COMMANDS } from './run/pillar-capabilities.mts'
+import { NO_TOOLS, type Capabilities, type Candidate } from '../harness/types.mts'
+import { evidenceCapabilities, pillarCapabilities } from './run/pillar-capabilities.mts'
 
 /** Steps whose model must be one the owner pays for: a free model never judges findings or approves. */
 const NO_FREE_STEPS: readonly string[] = ['verifier', 'verifier.light', 'replies']
 
-/**
- * Capabilities a step always asks for, known from its key alone. Web hosts are not here: the correctness
- * and security pillars and the verifier get them only when `references` configures some, so an
- * adapter's refusal of those stays a run-time refusal.
- */
+/** Fixed step capabilities known from the key. Web references are optional. */
 const FIXED: Readonly<Record<string, Capabilities>> = {
   select: NO_TOOLS,
   learnings: NO_TOOLS,
-  'pillar.history': { ...READ_ONLY, shell: HISTORY_COMMANDS },
-  evidence: { ...READ_ONLY, shell: ['configured command'] },
+  'pillar.history': pillarCapabilities('history'),
+  evidence: evidenceCapabilities(['configured command'], {}),
 }
 
 function refusal(candidate: Candidate, step: string, can: Capabilities): string | undefined {
@@ -47,13 +43,13 @@ export function stepProblems(
   list: readonly Candidate[],
   /** Appended to a free-model problem: what to change to fix it. */
   fix = '',
+  can = FIXED[step],
 ): string[] {
   const problems = NO_FREE_STEPS.includes(step)
     ? list
         .filter(({ model }) => isFreeModel(model))
         .map(({ model }) => `step "${step}" cannot use the free model "${model}"${fix}`)
     : []
-  const can = FIXED[step]
   if (can !== undefined && list.length > 0) {
     const refusals = list.map((candidate) => refusal(candidate, step, can))
     if (refusals.every((reason) => reason !== undefined)) {

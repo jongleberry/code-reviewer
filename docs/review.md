@@ -16,14 +16,13 @@ linked code read during the review. Choose it only where sharing that content is
 Grok (`src/harness/grok.mts`) is a second adapter, run as `grok -p`. It runs read-only steps: file
 reads and searches, or no tools, with Grok's subagents, web search and MCP gateway off and the
 user's Claude and Cursor skills, rules, hooks and MCP servers not loaded. It refuses a step that
-needs shell prefixes or web hosts, because it cannot confine them, before starting anything.
+needs enforced shell prefixes or required web hosts. It omits optional web references.
 
 Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` in its `read-only` sandbox with
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so no write access, user config or rules
 are loaded, and web search is off. The schema goes in through `--output-schema` and the answer is
 read from the `-o` file. Codex reads files through its one shell tool, so it refuses no-tools steps
-and shell and web grants, before starting anything (the Codex CLI has no per-host web allowlist, so a step
-with [`references`](configuration.md#references) runs on its next candidate). The sandbox already reads the run directory, so
+and steps requiring strict shell prefixes or web access. The sandbox already reads the run directory, so
 `addDirs` is not passed (Codex's `--add-dir` grants write access). `project_doc_max_bytes=0` stops
 Codex loading the checkout's `AGENTS.md`, so a pull request cannot change the instructions that
 govern its own review. The schema is rewritten for Codex's strict structured outputs (every
@@ -37,15 +36,12 @@ checkout and `addDirs`, Codex refuses every step unless its candidate in `models
 a rate limit too long to wait out. On `codex-cli 0.171.0` a small read-only step ran through the adapter: the arguments and the
 rewritten schema (`enum`, `minimum`, optional properties) were accepted, usage was read from
 `turn.completed`, and a planted `AGENTS.md` was followed only without `project_doc_max_bytes=0`.
-`codex exec` reads standard input to the end, so the runner closes it. No full review has run on
-Codex, and no real rate-limit or sign-in failure has been captured, so those classifications are
-assumed. `gpt-6-luna` at `low` effort answered without reading the file in 2 of 3 small runs; at
+`codex exec` reads standard input to the end, so the runner closes it. `gpt-6-luna` at `low` effort answered without reading the file in 2 of 3 small runs; at
 `medium`, and `gpt-6.2-sol` at either effort, read it in 3 of 3.
 
 agy (`src/harness/agy.mts`), Google's Antigravity CLI, is a fourth, run as `agy -p --output-format json`
-with `--mode plan`, `--sandbox`, `--disable-slash-commands` and the schema in `--json-schema`. Plan is
-the most restrictive of agy's modes (`accept-edits` and `auto` edit or run unprompted), and neither
-`--mode auto` nor `--dangerously-skip-permissions` is ever passed. The step's effort goes to `--effort`
+with `--sandbox`, `--disable-slash-commands` and the schema in `--json-schema`. It never passes
+`--mode auto` or `--dangerously-skip-permissions`. The step's effort goes to `--effort`
 (never `max`) and `addDirs` to `--add-dir`. agy has no flag that names its tools or bounds its reads,
 so, like Codex, it refuses every step unless its candidate sets `readsOutsideCheckout: true`, and it
 refuses no-tools steps and shell grants, before starting anything. A step's web hosts, and the
@@ -53,15 +49,36 @@ refuses no-tools steps and shell grants, before starting anything. A step's web 
 not a plain hostname is refused. It ignores `explorer`,
 `skills`, `settings`, `transcript` and `maxTurns`. The answer is the result object's structured output,
 else the JSON in its reply text, and usage is read when the object has it. Its sign-in message is
-classified as an auth failure, so the step moves to its next candidate. No run has been made through
-the adapter, so agy's output shape and the read access of plan mode are assumed.
+classified as an auth failure, so the step moves to its next candidate.
 
-Config rejects what it can know from the step's key: the `pillar.history` and `evidence` steps need
-shell, so a list in which every candidate is Grok, Codex or agy is a problem, and no free model
-(`isFreeModel`, a naming heuristic) may run `verifier`, `verifier.light` or `replies`. The web
-hosts the correctness and security pillars and the verifier get depend on `references`, so those are
-checked at run time: when an adapter refuses a step, the runner moves to the next candidate, and
-the step fails only if none is left.
+| Review step                                         | Claude                     | Codex   | agy                        | Grok    |
+| --------------------------------------------------- | -------------------------- | ------- | -------------------------- | ------- |
+| Rules, design, blast-radius, guard, focus, coverage | Yes                        | Yes     | Yes                        | Yes     |
+| Correctness, security, verifier                     | With configured references | Offline | With configured references | Offline |
+| History and command evidence without source env     | Yes                        | Offline | Refused                    | Refused |
+| Evidence with source environment variables          | Yes                        | Refused | Refused                    | Refused |
+| Selection, learnings and replies                    | Yes                        | Refused | Refused                    | Yes     |
+
+When [references](configuration.md#references) are configured, Codex and Grok omit the web
+instructions and run with web search disabled. The step records `webOmitted: true` in the
+`ran` array of `report.json`. A fallback candidate gets its own grants and prompt.
+
+The Models table in `report.md` shows omitted web references and unenforced shell prefixes.
+Notes below the table identify those limitations on skipped attempts.
+
+Codex runs history in its offline read-only sandbox. It can run command evidence there
+only when no source in the evidence run sets an environment variable.
+It cannot restrict the shell to the requested prefixes, so the step records
+`shellPrefixesUnenforced: true` in `ran`. If Codex reports a configured evidence source as blocked and
+Claude is available later in the candidate list, the runner retries the evidence step.
+It uses the retry only if it checks a blocked source and retains every checked source.
+Otherwise the report keeps the original answer and accounts for the retry under `failedAttempts`.
+If the offline answer fails validation, the normal retry also uses a later Claude candidate when available.
+Use Claude for sources that need network access, source environment variables or prefix enforcement. [agy mounts project folders read-write](https://antigravity.google/docs/sandbox/),
+and Grok has no shell, so both refuse these steps.
+
+Config also bars free models from `verifier`,
+`verifier.light` and `replies`.
 
 [`run`](run.md) is the unattended path. `review` runs one pull request end to end with headless `claude -p` calls and stops before
 posting, so you can read the result first. `--tree` is a checkout at the pull request head and

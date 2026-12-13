@@ -51,6 +51,23 @@ describe('runCommand preconditions', () => {
     return result.line
   }
 
+  it('rejects a forced rerun with no credential-safe evidence candidate before reading the head', async () => {
+    const evidence = [
+      {
+        name: 'logs',
+        description: 'Logs',
+        guide: { file: '/g' },
+        commands: ['aws logs'],
+        env: { KEY: 'private' },
+      },
+    ]
+    const line = await refused(
+      { ownerConfig: { evidence } },
+      { ...PULL, force: true, model: ['evidence=codex:x+outside'] },
+    )
+    expect(line.reason).toContain('--model evidence: evidence with env')
+  })
+
   it('needs both default rule plugins', async () => {
     expect((await refused({ plugins: ['ratchet-workflows'] })).reason).toBe(
       'rule plugins missing or not enabled at user scope: no-mistakes-rules, ratchet-github, ratchet-backend, ratchet-code',
