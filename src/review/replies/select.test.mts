@@ -178,13 +178,21 @@ describe('planReplies', () => {
     })
   })
 
-  it('keeps an unreplied finding standing and skips a resolved thread', () => {
+  it('keeps an author reply when the author resolves the thread afterwards', () => {
+    const answered = thread('T1', [comment('dev', 'Fixed')])
+    answered.isResolved = true
+    const plan = planned(pull({ reviewThreads: { nodes: [answered] } }))
+    expect(plan.candidates).toMatchObject([{ thread: 'T1', replies: [{ text: 'Fixed' }] }])
+    expect(plan.standing.map((item) => item.thread)).toEqual(['T1'])
+  })
+
+  it('keeps an unreplied finding standing and skips a resolved thread with no new reply', () => {
     const conversation = pull({
       reviewThreads: {
         nodes: [
           thread('T1', [comment('dev', 'done')]),
           thread('T2', []),
-          thread('T3', [comment('dev', 'x')], { isResolved: true }),
+          thread('T3', [comment('dev', 'x'), comment(BOT, 'Settled')], { isResolved: true }),
         ],
       },
     })

@@ -67,7 +67,8 @@ export type PrConversation = {
   reviews: { nodes: PrReview[]; pageInfo?: PageInfo; totalCount?: number }
   /**
    * The newest page whole, plus the open threads (unresolved, first comment not hidden) of older
-   * pages. `pageInfo.hasPreviousPage` is whether the walk hit its page cap with pages left, and
+   * pages. Reply assessment also keeps older resolved discussions.
+   * `pageInfo.hasPreviousPage` is whether the walk hit its page cap with pages left, and
    * `unread` how many older threads it did not look at.
    */
   reviewThreads: {
@@ -146,7 +147,7 @@ function olderQuery(connection: 'reviews' | 'reviewThreads'): string {
 export async function fetchConversation(
   target: PullTarget,
   run: RunTextCommand,
-  options: { trusted: ReadonlySet<string> },
+  options: { trusted: ReadonlySet<string>; includeResolved?: boolean },
 ): Promise<PrConversation> {
   assertPullTarget(target)
   const [owner, name] = target.repo.split('/') as [string, string]
@@ -177,6 +178,6 @@ export async function fetchConversation(
     return page
   }
 
-  await walkOlder(pull, older, options.trusted)
+  await walkOlder(pull, older, options.trusted, options.includeResolved)
   return pull
 }

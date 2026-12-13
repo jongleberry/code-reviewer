@@ -22,6 +22,8 @@ const plan = (overrides: Partial<ReplyPlan> = {}): ReplyPlan => ({
   standing: [standing('T1', 'blocking')],
   candidates: [],
   unjudged: [],
+  dropped: [],
+  resolvedThreads: new Set(),
   unreadThreads: 0,
   ...overrides,
 })

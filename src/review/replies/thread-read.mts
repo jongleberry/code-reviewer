@@ -1,4 +1,5 @@
-import type { ReviewThread } from '../context-query.mts'
+import { isMarkedReview, priorFinding, type PriorFinding } from '../context.mts'
+import type { PrConversation, PrReview, ReviewThread } from '../context-query.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { isTrustedAuthor } from '../trust.mts'
 import { parseReplyMarker } from './marker.mts'
@@ -45,12 +46,50 @@ export function newReplies(
   thread: ReviewThread,
   author: string,
   trusted: ReadonlySet<string>,
-): AuthorReply[] {
+  eligible = true,
+): { replies: AuthorReply[]; ignored: number } {
   const { nodes } = thread.comments
   const lastOwn = nodes.findLastIndex((comment) => isTrustedAuthor(comment.author?.login, trusted))
-  return nodes
+  const fresh = nodes
     .slice(Math.max(lastOwn, 0) + 1)
-    .filter((comment) => comment.isMinimized !== true && sameLogin(comment.author?.login, author))
+    .filter((comment) => comment.isMinimized !== true)
+  const byAuthor = eligible
+    ? fresh.filter((comment) => sameLogin(comment.author?.login, author))
+    : []
+  const replies = byAuthor
     .slice(-MAX_REPLIES)
     .map((comment) => ({ url: comment.url, text: flat(comment.body, REPLY_CHARS) }))
+  return { replies, ignored: fresh.length - byAuthor.length }
+}
+
+export type Dropped = { thread: string; why: string }
+
+/** Only a fresh author reply brings a resolved finding back into the verdict. */
+export function resolvedReplies(
+  pull: PrConversation,
+  own: PrReview[],
+  author: string,
+  trusted: ReadonlySet<string>,
+) {
+  const dropped: Dropped[] = []
+  const marked = new Set(own.filter(isMarkedReview).map((review) => review.id))
+  const resolved = new Map<string, AuthorReply[]>()
+  const findings: PriorFinding[] = []
+  for (const thread of pull.reviewThreads.nodes) {
+    if (!thread.isResolved) continue
+    const first = thread.comments.nodes[0]
+    const finding =
+      first && marked.has(first.pullRequestReview?.id ?? '') && first.isMinimized !== true
+        ? priorFinding(thread, first.body, trusted)
+        : undefined
+    const { replies, ignored } = newReplies(thread, author, trusted, finding !== undefined)
+    for (let i = 0; i < ignored; i++) {
+      dropped.push({ thread: thread.id, why: 'reply on a resolved thread ignored' })
+    }
+    if (replies.length > 0 && finding !== undefined) {
+      findings.push(finding)
+      resolved.set(thread.id, replies)
+    }
+  }
+  return { findings, dropped, resolved }
 }

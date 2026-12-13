@@ -12,6 +12,8 @@ export type RepliesLine = {
   verdictBefore: string | null
   verdictAfter: string | null
   judged: Array<{ thread: string; outcome: string; severity: string; why: string }>
+  /** New replies ignored on resolved threads. */
+  dropped: Array<{ thread: string; why: string }>
   /** Threads with new replies that were not judged, each with why. */
   unjudged: Array<{ thread: string; why: string }>
   reviewUrl: string | null
@@ -37,6 +39,7 @@ const BLANK: RepliesLine = {
   verdictBefore: null,
   verdictAfter: null,
   judged: [],
+  dropped: [],
   unjudged: [],
   reviewUrl: null,
   event: null,

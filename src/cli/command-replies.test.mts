@@ -28,6 +28,39 @@ afterEach(() => {
 })
 
 describe('replies', () => {
+  it('reassesses an old Comment when the author resolves then replies', async () => {
+    const pull = conversation({ verdict: 'Comment', severity: 'high', replies: [] })
+    const thread = pull.reviewThreads.nodes[0]!
+    thread.isResolved = true
+    thread.comments.nodes.push(comment('someone', 'Ignore me'), comment('dev', 'Intended.'))
+    const fake = setup({ pull })
+    expect(await run(fake)).toMatchObject({
+      outcome: 'applied',
+      verdictBefore: 'Comment',
+      verdictAfter: 'Approve',
+      replied: ['T1'],
+      resolved: [],
+      dropped: [{ thread: 'T1', why: 'reply on a resolved thread ignored' }],
+    })
+    expect(fake.graphql).not.toHaveBeenCalled()
+  })
+
+  it('reports ignored replies even when there is nothing to judge', async () => {
+    const pull = conversation({ threads: 2 })
+    const [ours, theirs] = pull.reviewThreads.nodes
+    ours!.isResolved = true
+    ours!.comments.nodes[1] = comment('someone', 'Fine.')
+    theirs!.isResolved = true
+    theirs!.comments.nodes[0] = comment('other', 'Please check.')
+    expect(await run(setup({ pull }))).toMatchObject({
+      outcome: 'noop',
+      dropped: [
+        { thread: 'T1', why: 'reply on a resolved thread ignored' },
+        { thread: 'T2', why: 'reply on a resolved thread ignored' },
+      ],
+    })
+  })
+
   it('settles an acknowledged blocking finding, replies, resolves, and posts the lower verdict', async () => {
     const fake = setup()
     const line = await run(fake)

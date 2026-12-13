@@ -38,7 +38,7 @@ function isOwnReview(review: PrReview, trusted: ReadonlySet<string>): boolean {
 /**
  * Adds to `pull` what lies beyond its newest pages, each walk bounded.
  *
- * Threads: older pages up to `MAX_OLDER_THREAD_PAGES` are walked and only their open threads kept.
+ * Threads: older pages up to `MAX_OLDER_THREAD_PAGES` are walked and open threads kept. Reply assessment also needs resolved discussions.
  * Reviews: older pages are read until a real review of that identity is found, up to
  * `MAX_OLDER_REVIEW_PAGES`. A page needs the one before it
  * for its cursor, so the walks are sequential.
@@ -47,6 +47,7 @@ export async function walkOlder(
   pull: PrConversation,
   older: ReadOlder,
   trusted: ReadonlySet<string>,
+  includeResolved = false,
 ): Promise<void> {
   const { reviews, reviewThreads } = pull
   pull.olderSkipped =
@@ -58,7 +59,14 @@ export async function walkOlder(
   for (let pages = 0; pages < MAX_OLDER_THREAD_PAGES; pages += 1) {
     if (threadsPage?.hasPreviousPage !== true || !threadsPage.startCursor) break
     const page: Page<ReviewThread> = await older('reviewThreads', threadsPage.startCursor)
-    kept = [...page.nodes.filter(isOpen), ...kept]
+    kept = [
+      ...page.nodes.filter(
+        (thread) =>
+          isOpen(thread) ||
+          (includeResolved && thread.isResolved && thread.comments.nodes.length > 1),
+      ),
+      ...kept,
+    ]
     scanned += page.nodes.length
     threadsPage = page.pageInfo
   }

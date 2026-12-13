@@ -1,4 +1,4 @@
-import type { PrConversation, ReviewThread } from './context-query.mts'
+import type { PrConversation, PrReview, ReviewThread } from './context-query.mts'
 import { parseBodyFindings } from './body-findings.mts'
 import { parseInlineHead } from './finding-head.mts'
 import { answerableThreads, type Answerable } from './context/answerable.mts'
@@ -106,7 +106,11 @@ function repliesOf(
   }
 }
 
-function priorFinding(
+export function isMarkedReview(review: PrReview): boolean {
+  return MARKER_RE.test(review.body) || PART_MARKER_RE.test(review.body)
+}
+
+export function priorFinding(
   thread: ReviewThread,
   body: string,
   trusted: ReadonlySet<string>,
@@ -132,9 +136,6 @@ export function buildFollowUpContext(
 ): FollowUpContext {
   // Only the posting identity's markers count: anyone else could forge one.
   const own = pull.reviews.nodes.filter((review) => isTrustedAuthor(review.author?.login, trusted))
-  const markedReviews = own.filter(
-    (review) => MARKER_RE.test(review.body) || PART_MARKER_RE.test(review.body),
-  )
   // A skip notice reviewed nothing, so it is not a prior review: the next review is a first one.
   const latestReview = own
     .map((review) => ({ match: MARKER_RE.exec(review.body), body: review.body }))
@@ -145,7 +146,7 @@ export function buildFollowUpContext(
   const description = descriptionHash(pull.title, pull.body)
   const oids = pull.commits.nodes.map((node) => node.commit.oid)
   const index = reviewedSha === null ? -1 : oids.indexOf(reviewedSha)
-  const markedIds = new Set(markedReviews.map((review) => review.id))
+  const markedIds = new Set(own.filter(isMarkedReview).map((review) => review.id))
   const unresolved = pull.reviewThreads.nodes.flatMap((thread) => {
     const first = thread.comments.nodes[0]
     if (thread.isResolved || first === undefined) return []

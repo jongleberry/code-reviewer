@@ -7,7 +7,10 @@ import { isTrustedAuthor, type TrustedAuthors } from './trust.mts'
 /** The GitHub reads and writes a reply needs, run under the identity that posted the review. */
 export type AnswerIo = {
   /** `trusted` is this reviewer's identity: older reviews are read until one of its own turns up. */
-  conversation(trusted: ReadonlySet<string>): Promise<PrConversation>
+  conversation(
+    trusted: ReadonlySet<string>,
+    options?: { includeResolved: boolean },
+  ): Promise<PrConversation>
   reply(thread: string, body: string): Promise<void>
 }
 
@@ -21,7 +24,7 @@ const MUTATION = `mutation($id: ID!, $body: String!) {
 export function createGhAnswerIo(target: PullTarget, run: RunTextCommand): AnswerIo {
   assertPullTarget(target)
   return {
-    conversation: (trusted) => fetchConversation(target, run, { trusted }),
+    conversation: (trusted, options) => fetchConversation(target, run, { trusted, ...options }),
     async reply(thread, body) {
       await run([
         'api',
