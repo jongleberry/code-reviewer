@@ -45,14 +45,17 @@ function program(path: string, source: string) {
     return parse(source, {
       ...options,
       plugins: path.endsWith('ts')
-        ? ['typescript', 'decorators-legacy']
-        : ['typescript', 'jsx', 'decorators-legacy'],
+        ? ['typescript', 'decorators-legacy', 'decoratorAutoAccessors']
+        : ['typescript', 'jsx', 'decorators-legacy', 'decoratorAutoAccessors'],
     }).program
   } catch {
     // Flow and TypeScript are mutually exclusive Babel plugins.
   }
   try {
-    return parse(source, { ...options, plugins: ['flow', 'jsx', 'decorators-legacy'] }).program
+    return parse(source, {
+      ...options,
+      plugins: ['flow', 'jsx', 'decorators-legacy', 'decoratorAutoAccessors'],
+    }).program
   } catch {
     // A patch fragment need not be a complete program in either dialect.
   }

@@ -385,6 +385,20 @@ it('reads each side of a Git-quoted rename at its own decoded path', async () =>
 })
 
 it.each([
+  [
+    'JSX text',
+    'a.tsx',
+    'const x = <code>require("fixture")</code>',
+    'class State { accessor value = 0 }',
+    false,
+  ],
+  [
+    'JSX expression',
+    'a.tsx',
+    'const x = <code>{require("fixture")}</code>',
+    'class State { accessor value = 0 }',
+    true,
+  ],
   ['deep head', 'a.js', 'import "fixture"', '('.repeat(20000), true],
   ['deep fragment', 'a.js', '('.repeat(20000) + '"fixture"', undefined, false],
   ['Flow head', 'a.js', 'import x from "fixture"', 'type X = {| x: string |}', true],
