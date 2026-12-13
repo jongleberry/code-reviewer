@@ -1,7 +1,7 @@
 import type { ReviewDeps } from '../cli/deps.mts'
 import { checkRunFor, labelsFor } from '../cli/review-settings.mts'
 import { abortedStep, type PullTarget } from '../review/index.mts'
-import { claimHeld } from '../review/label-claim-steps.mts'
+import { claimHeld, releaseLostClaim } from '../review/label-claim-steps.mts'
 import { release } from './finish.mts'
 import { RUN_EXIT, runLine, type RunLine } from './output.mts'
 import { preflight, type Preflight } from './preflight.mts'
@@ -54,7 +54,7 @@ export async function nextPass(
   const io = deps.createLabelIo(pull)
   if (!(await claimHeld(io, names))) {
     // A hold or completion that appeared stays; only this run's own in-progress label goes.
-    if ((await io.labels()).includes(names.processing)) await io.remove(names.processing)
+    if ((await io.labels()).includes(names.processing)) await releaseLostClaim(io, names)
     await cancelOldHead(deps, pull, state.pre.headSha)
     return noop('the claim is gone; the new head is not reviewed here', undefined)
   }

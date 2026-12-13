@@ -31,11 +31,7 @@ async function holdReplaced(io: LabelIo, names: LabelNames, seen: Held): Promise
   return true
 }
 
-/**
- * The claim's swap. It adds in-progress before it removes anything, so a failed removal would
- * strand it; release the claim best effort, like `abort --requeue`, and report the original failure.
- * A failure before the swap changes anything rolls nothing back.
- */
+// Roll back a partial swap without masking the original removal failure.
 export async function swapClaim(io: LabelIo, names: LabelNames, remove: readonly string[]) {
   let seen: { added: string[]; before: readonly string[] } | undefined
   try {
@@ -55,11 +51,7 @@ export async function swapClaim(io: LabelIo, names: LabelNames, remove: readonly
   }
 }
 
-/**
- * Gives back a claim that could not be completed: what the swap removed (the request, and a hold
- * a forced or stale claim cleared) goes on again, and the in-progress label comes off only if the
- * swap added it.
- */
+// Restore only the labels this swap changed.
 export async function undoClaim(
   io: LabelIo,
   names: LabelNames,
@@ -148,12 +140,7 @@ export async function releaseReplies(io: LabelIo, names: LabelNames) {
   return swap(io, [], [names.processing])
 }
 
-/**
- * Puts the request back after a run that could not finish. GitHub sends a `labeled` event only when
- * the label is added, so a request still on the pull request is removed first. In-progress goes
- * before the request returns: `wait` reads the labels when the event arrives and would take a pull
- * request still in progress as claimed.
- */
+// Remove in-progress before re-adding the request so wait sees a free pull request.
 export async function requeue(io: LabelIo, names: LabelNames) {
   const before = await io.labels()
   const removed = [names.processing, names.held].filter((name) => before.includes(name))
@@ -174,10 +161,23 @@ export async function requeue(io: LabelIo, names: LabelNames) {
   return { added: [names.requested], removed }
 }
 
+export class LostClaimReleaseError extends Error {}
+
+export async function releaseLostClaim(io: LabelIo, names: LabelNames) {
+  try {
+    await io.remove(names.processing)
+  } catch (cause) {
+    throw new LostClaimReleaseError(
+      `Could not remove ${names.processing} after losing the claim. Check the labels before retrying.`,
+      { cause },
+    )
+  }
+}
+
 /** A follow-up owns in-progress. A new hold releases that claim and leaves any request intact. */
 export async function keepClaim(io: LabelIo, names: LabelNames, labels: readonly string[]) {
   if (!labels.includes(names.processing) || labels.includes(names.held)) {
-    if (labels.includes(names.processing)) await io.remove(names.processing)
+    if (labels.includes(names.processing)) await releaseLostClaim(io, names)
     return {
       claimed: false,
       reason: 'claim lost',
