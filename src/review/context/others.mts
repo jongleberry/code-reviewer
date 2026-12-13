@@ -9,7 +9,7 @@ export type OtherNote = {
   kind: OtherKind
   /** Whether GitHub reports the author as a bot account. */
   bot: boolean
-  /** Where the note sits: `path:line` for a thread, the review state and head for a summary. */
+  /** Where the note sits: `path:line` and a URL or ID for a thread, the review state and head for a summary. */
   where: string
   text: string
 }
@@ -53,7 +53,7 @@ export function othersFrom(
       {
         ...who(first.author),
         kind: 'thread',
-        where,
+        where: `${where} (${first.url ?? thread.id})`,
         text: squash(first.body),
         at: first.createdAt,
       },
