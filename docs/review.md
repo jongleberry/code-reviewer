@@ -150,6 +150,9 @@ matches, preparation stages the default branch. The index records `version not p
 the package name and a fixed reason code. A successful lookup without a matching tag reports
 `no-tag`. A failed lookup or fetch reports `lookup-failed`.
 
+When a tagged dependency also consumes the reviewed repository, the consumer section points
+to a separate default-branch copy under `linked/<name>/consumer-tree/` with its own rules.
+
 Each Git command has a timeout set in `src/review/rules/linked-code.mts`. If the
 lookup or fetch fails, preparation uses the local remote-tracking ref and records the fallback
 in `rules/INDEX.md` and [friction](#friction). If the ref is unavailable, the index says so.
