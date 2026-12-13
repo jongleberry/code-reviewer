@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 
@@ -16,11 +16,28 @@ function formatConfig(common: string): string[] {
   return config.split('\n').every((line) => setting.test(line.trim())) ? [file] : []
 }
 
+// A denied config gives Git EACCES. Mounting only these entries makes it absent
+// instead, and also excludes hooks, credential files, logs and nested repositories.
+function metadata(dir: string, common: string): string[] {
+  const entries = (root: string, names: string[]) =>
+    names
+      .map((name) => join(root, name))
+      .filter((path) => {
+        const stat = lstatSync(path, { throwIfNoEntry: false })
+        return stat?.isFile() || stat?.isDirectory()
+      })
+  return [
+    ...entries(dir, ['HEAD', 'index', 'commondir', 'gitdir', 'refs', 'reftable']),
+    ...entries(common, ['objects', 'refs', 'reftable', 'packed-refs', 'shallow', 'info/exclude']),
+    ...formatConfig(common),
+  ]
+}
+
 // Let Git resolve both relative and absolute metadata paths. External metadata
 // must point back to this checkout before it can enter the shell's read profile.
-function worktreeFiles(cwd: string): string[] {
+function worktreeFiles(cwd: string, inputs: string[]): string[] {
   const file = join(cwd, '.git')
-  if (!existsSync(file)) return []
+  if (!existsSync(file)) return [cwd]
   const git = (...args: string[]) =>
     execFileSync('git', ['-C', cwd, ...args], {
       encoding: 'utf8',
@@ -32,25 +49,32 @@ function worktreeFiles(cwd: string): string[] {
     '--absolute-git-dir',
     '--git-common-dir',
   ).split('\n') as [string, string]
+  for (const input of inputs) {
+    const root = realpathSync(input)
+    for (const path of [dir, common]) {
+      if (path === root || path.startsWith(join(root, '/')) || root.startsWith(join(path, '/'))) {
+        throw new Error('Codex input directory overlaps private Git metadata')
+      }
+    }
+  }
   if (dir === common) {
-    if (dir === join(realpathSync(cwd), '.git')) return [dir]
+    if (dir === join(realpathSync(cwd), '.git')) {
+      // Grant the checkout's children individually so .git isn't implicitly included.
+      const files = readdirSync(cwd, { withFileTypes: true })
+        .filter((entry) => entry.name !== '.git' && !entry.isSymbolicLink())
+        .map((entry) => join(cwd, entry.name))
+      return [...files, ...metadata(dir, common)]
+    }
     // A submodule stores its backlink in the module's own config.
     const worktree = git('config', '--local', '--get', 'core.worktree')
-    if (resolve(dir, worktree) === realpathSync(cwd)) return [dir]
+    if (resolve(dir, worktree) === realpathSync(cwd)) return [cwd, ...metadata(dir, common)]
   } else {
     const backlink = join(dir, 'gitdir')
     if (
       lstatSync(backlink, { throwIfNoEntry: false })?.isFile() &&
       resolve(dir, readFileSync(backlink, 'utf8').trimEnd()) === realpathSync(file)
     ) {
-      // The common directory also contains sibling indexes and submodule repositories.
-      return [
-        dir,
-        ...formatConfig(common),
-        ...['objects', 'refs', 'reftable', 'packed-refs', 'shallow']
-          .map((name) => join(common, name))
-          .filter(existsSync),
-      ]
+      return [cwd, ...metadata(dir, common)]
     }
   }
   throw new Error('Git metadata does not point back to this checkout')
@@ -74,11 +98,11 @@ export function readProfile(request: Pick<HarnessRun, 'cwd' | 'addDirs'>): strin
     process.env.MISE_DATA_DIR ?? join(homedir(), '.local/share/mise'),
     'installs',
   )
+  const inputs = (request.addDirs ?? []).map((dir) => resolve(dir))
   const roots = new Set([
     ':minimal',
-    cwd,
-    ...(request.addDirs ?? []).map((dir) => resolve(dir)),
-    ...worktreeFiles(cwd),
+    ...inputs,
+    ...worktreeFiles(cwd, inputs),
     process.execPath,
     ...(codex ? [realpathSync(codex)] : []),
     ...path.flatMap((dir) => {

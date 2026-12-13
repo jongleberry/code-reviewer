@@ -66,6 +66,8 @@ it.each(layouts)(
         ...(kind === 'reftable' ? ['--ref-format=reftable'] : []),
         source,
       )
+      writeFileSync(join(source, 'tracked'), 'before\n')
+      await git(source, 'add', 'tracked')
       await git(
         source,
         '-c',
@@ -112,8 +114,18 @@ it.each(layouts)(
       }
       const dir = await git(cwd, 'rev-parse', '--absolute-git-dir')
       const common = await git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir')
-      const profile = readProfile({ cwd })
-      expect(profile.join(' ')).toContain(JSON.stringify(dir) + '="read"')
+      writeFileSync(join(cwd, 'tracked'), 'after\n')
+      const run = join(root, 'run')
+      mkdirSync(run)
+      const profile = readProfile({ cwd, addDirs: [run] })
+      for (const input of ['/', root, dir, join(common, 'objects')]) {
+        expect(() => readProfile({ cwd, addDirs: [input] })).toThrow(
+          'overlaps private Git metadata',
+        )
+      }
+      if (kind === 'clone') expect(profile.join(' ')).not.toContain(JSON.stringify(cwd))
+      expect(profile.join(' ')).not.toContain(JSON.stringify(dir) + '="read"')
+      expect(profile.join(' ')).toContain(JSON.stringify(join(dir, 'HEAD')) + '="read"')
       const sibling = join(common, 'worktrees', 'other', 'index')
       if (dir !== common) {
         await git(cwd, 'worktree', 'add', '--detach', join(root, 'other'), 'HEAD')
@@ -146,14 +158,39 @@ it.each(layouts)(
           await expect(defaultExec('codex', missing, { cwd })).rejects.toThrow()
         }
       }
-      if (dir !== common) {
-        await git(cwd, 'config', 'http.extraHeader', 'Authorization: synthetic-test')
-        const restricted = readProfile({ cwd })
-        const config = join(common, 'config')
-        expect(restricted.join(' ')).not.toContain(JSON.stringify(config))
-        if (process.env.CHECK_CODEX_GIT === '1') {
-          const read = [...restricted, 'sandbox', '--', '/bin/cat', config]
-          await expect(defaultExec('codex', read, { cwd })).rejects.toThrow()
+      const token = 'synthetic-config-marker'
+      await git(cwd, 'config', 'http.https://example.test/.extraHeader', 'Authorization: ' + token)
+      await git(cwd, 'config', 'remote.fixture.url', 'https://user:' + token + '@example.test/repo')
+      const privateFiles = []
+      for (const root of new Set([dir, common])) {
+        mkdirSync(join(root, 'hooks'), { recursive: true })
+        for (const name of ['config.worktree', 'credentials', 'hooks/pre-commit']) {
+          const file = join(root, name)
+          writeFileSync(file, '# ' + token)
+          privateFiles.push(file)
+        }
+      }
+      privateFiles.push(join(common, 'config'))
+      const restricted = readProfile({ cwd, addDirs: [run] })
+      for (const file of privateFiles) {
+        expect(readFileSync(file, 'utf8')).toContain(token)
+        expect(restricted.join(' ')).not.toContain(JSON.stringify(file))
+      }
+      if (process.env.CHECK_CODEX_GIT === '1') {
+        const sandbox = (...args: string[]) =>
+          defaultExec('codex', [...restricted, 'sandbox', '--', ...args], { cwd })
+        await sandbox(
+          'sh',
+          '-c',
+          'for file do if test -r "$file"; then exit 1; fi; done',
+          'check',
+          ...privateFiles,
+        )
+        if (kind !== 'sha256' && kind !== 'reftable') {
+          expect(await sandbox('git', 'log', '-1', '--format=%s')).toBe('initial\n')
+          expect(await sandbox('git', 'diff')).toContain('+after')
+          expect(await sandbox('git', 'show', 'HEAD:tracked')).toBe('before\n')
+          expect(await sandbox('git', 'status', '--short')).toBe(' M tracked\n')
         }
       }
       if (kind === 'clone') return
