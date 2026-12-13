@@ -75,6 +75,7 @@ export type ReportData = {
   ReportFriction
 
 export type ReportInput = {
+  linkedWarnings?: readonly string[] | undefined
   repo: string
   pr: number
   title: string
@@ -166,7 +167,7 @@ export function buildReport(input: ReportInput): ReportData {
         : { model: input.verifier.model, usage: input.verifier.output.usage },
     usageByModel: byStep(input),
     ...(rows.length === 0 ? {} : { ran: rows }),
-    ...reportFriction(input.pillars, output),
+    ...reportFriction(input.pillars, output, input.linkedWarnings),
   }
 }
 

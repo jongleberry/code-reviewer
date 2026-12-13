@@ -10,7 +10,8 @@ asks for capabilities (read-only file tools, skills, an explorer subagent, shell
 prefixes, web fetch limited to hosts, or no tools), and the adapter turns them into the CLI's flags
 and reads its output. Each step's harness and model come from [`models`](configuration.md#models)
 and `--model`, which may name `claude`, `grok`, `codex` or `agy`. Selecting Grok, Codex or Antigravity sends the
-pull request's diff and files to that provider, so name them only where that is acceptable.
+pull request's diff and files to that provider. The provider can also receive staged rules and
+linked code read during the review. Choose it only where sharing that content is acceptable.
 
 Grok (`src/harness/grok.mts`) is a second adapter, run as `grok -p`. It runs read-only steps: file
 reads and searches, or no tools, with Grok's subagents, web search and MCP gateway off and the
@@ -98,6 +99,25 @@ review on the head, then the labels) and writes a short report. If anything fail
 command exits 1. A pillar that fails twice is posted as skipped with a short reason. If every
 candidate either hit a usage limit or stalled twice, the pillar is skipped after the first attempt.
 If every pillar fails, the review fails closed instead of approving unchecked code.
+
+## Linked repositories
+
+For each dependency or consumer selected from the clone root, `prepare` looks up the remote
+default branch and fetches it from `origin`, each command under a timeout set in `src/review/rules/linked-code.mts`. If the
+lookup or fetch fails, preparation uses the local remote-tracking ref and records the fallback
+in `rules/INDEX.md` and [friction](#friction). If the ref is unavailable, the index says so.
+
+The index names the ref and commit and points to `linked/<name>/tree/` relative to the index.
+The rules come from that same commit. The copy is a Git archive extracted with `tar`.
+Git archive attributes apply, submodules are not expanded, and symbolic links are removed.
+If the export fails, the index and friction flag the missing code.
+
+Pillars, the explorer, the verifier and follow-up questions use their existing file access
+to the run directory. The reviewer never adds the original linked clone to a model's workspace.
+History keeps its existing `git log` and `git show` access. No other pillar needs a new shell grant.
+
+`review` removes the copies on success or failure. Standalone `prepare` leaves them available
+for inspection. Staging again in the same directory clears old copies first.
 
 ## Reviewing without a claim
 
@@ -532,7 +552,7 @@ pillar contract, and drops it).
 
 Code checks the text: control characters become spaces, an unknown kind becomes `other`, an entry is
 cut at 240 characters, a step keeps at most 3 entries and a review at most 12. The entries are saved
-in `report.json` as `friction`, rows of `{ step, kind, what }` with `step` `verifier` or
+in `report.json` as `friction`, rows of `{ step, kind, what }` with `step` `prepare`, `verifier` or
 `pillar:<name>`, and `run` prints them as `friction` in its JSON line. `explain` shows them under
 "Reviewer friction". They are never posted, and change no verdict, hold rule or review text; the
 review loop reads them to file improvement issues (`skills/improvement-issues`).

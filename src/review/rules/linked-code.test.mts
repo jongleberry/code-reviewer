@@ -1,0 +1,164 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, expect, it } from 'vitest'
+import { runGit } from '../../gh-cli/index.mts'
+import { parseRepoConfig } from './config.mts'
+import { clearLinkedCode, stageClone } from './linked-code.mts'
+import { cloneCandidates } from './sources.mts'
+import { ruleSummary, stageRuleSources } from './stage.mts'
+
+const dirs: string[] = []
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+async function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'linked repo-'))
+  dirs.push(root)
+  const origin = join(root, 'acme', 'lib')
+  const clones = join(root, 'clones')
+  const name = "lib's café"
+  const dir = join(clones, name)
+  const out = join(root, 'run')
+  const git = (...args: string[]) => runGit(['-C', origin, ...args])
+  const commit = async (value: string) => {
+    writeFileSync(join(origin, 'caller.ts'), value)
+    writeFileSync(join(origin, 'AGENTS.md'), value)
+    await git('add', '.')
+    await git('-c', 'user.name=test', '-c', 'user.email=test@example.org', 'commit', '-qm', value)
+    return (await git('rev-parse', 'HEAD')).trim()
+  }
+  await runGit(['init', '-q', '-b', 'trunk', origin])
+  const old = await commit('old')
+  await runGit(['clone', '-q', origin, dir])
+  await runGit(['clone', '-q', origin, join(clones, 'unused')])
+  await runGit(['-C', dir, 'switch', '-qc', 'topic'])
+  writeFileSync(join(dir, 'caller.ts'), 'uncommitted')
+  symlinkSync(dir, join(origin, 'external'))
+  const latest = await commit('new')
+  const related = await cloneCandidates(clones, runGit, 'acme/app')
+  const consumes = (repo: string) =>
+    parseRepoConfig(JSON.stringify({ consumes: [{ repo }] }), 'config.json')
+  const configs = {
+    byRepo: new Map([
+      ['acme/app', consumes('acme/lib')],
+      ['acme/lib', consumes('acme/app')],
+    ]),
+    byOwner: new Map(),
+    problems: [],
+  }
+  const stage = () =>
+    stageRuleSources(out, {
+      related,
+      repoId: 'acme/app',
+      configs,
+      diff: '',
+      changedPaths: ['a'],
+      missing: [],
+    })
+  const read = (file: string) => readFileSync(join(out, 'rules', file), 'utf8')
+  return { stage, read, origin, dir, out, name, latest, old, tree: join('linked', name, 'tree') }
+}
+
+it('pins a selected dependency and consumer to the fetched default ref without touching the working tree', async () => {
+  const { stage, read, dir, out, name, latest, old, tree } = await fixture()
+  await runGit(['-C', dir, 'tag', 'local-only'])
+  await runGit(['-C', dir, 'config', 'fetch.prune', 'true'])
+  await runGit(['-C', dir, 'config', 'fetch.pruneTags', 'true'])
+  await runGit([
+    '-C',
+    dir,
+    'config',
+    '--add',
+    'remote.origin.fetch',
+    '+refs/heads/trunk:refs/heads/other',
+  ])
+  const staged = await stage()
+  expect((await runGit(['-C', dir, 'branch', '--list', 'other'])).trim()).toBe('')
+  expect((await runGit(['-C', dir, 'tag', '--list', 'local-only'])).trim()).toBe('local-only')
+  expect(staged.related).toEqual([name])
+  expect(staged.consumers).toEqual([name])
+  expect(staged.warnings).toBeUndefined()
+  expect(read(join(tree, 'caller.ts'))).toBe('new')
+  expect(read(join('deps', name, 'AGENTS.md'))).toBe('new')
+  expect(read(join('consumers', name, 'AGENTS.md'))).toBe('new')
+  expect(readFileSync(join(dir, 'caller.ts'), 'utf8')).toBe('uncommitted')
+  expect(
+    (await runGit(['-C', join(dir, '..', 'unused'), 'rev-parse', 'origin/trunk'])).trim(),
+  ).toBe(old)
+  const index = read('INDEX.md')
+  expect(index).toContain('origin/trunk at ' + latest)
+  expect(index).toContain(JSON.stringify(tree + '/'))
+  expect(index).not.toContain(dir)
+  expect(index).not.toContain('git -C')
+  expect(existsSync(join(out, 'rules', tree, 'external'))).toBe(false)
+  expect(existsSync(join(out, 'rules', tree, '.git'))).toBe(false)
+  await stageRuleSources(out, { related: [], changedPaths: [], diff: '', missing: [] })
+  expect(existsSync(join(out, 'rules', 'linked'))).toBe(false)
+})
+
+it('reports fallback to the local remote-tracking ref once and cleans up only the copy', async () => {
+  const { stage, read, origin, old, tree, out, dir } = await fixture()
+  rmSync(origin, { recursive: true })
+  const result = ruleSummary(await stage())
+  expect(result.warnings).toEqual([
+    expect.stringContaining('fetch failed. Using local origin/trunk at ' + old),
+  ])
+  expect(read('INDEX.md')).toContain(result.warnings![0])
+  expect(read(join(tree, 'caller.ts'))).toBe('old')
+  clearLinkedCode(out)
+  expect(existsSync(join(out, 'rules', 'linked'))).toBe(false)
+  expect(readFileSync(join(dir, 'caller.ts'), 'utf8')).toBe('uncommitted')
+})
+
+it('keeps the local ref when remote discovery succeeds but fetch cannot update it', async () => {
+  const { stage, dir, old, read, tree } = await fixture()
+  writeFileSync(join(dir, '.git/refs/remotes/origin/trunk.lock'), '')
+  const result = await stage()
+  expect(result.warnings).toEqual([
+    expect.stringContaining('fetch failed. Using local origin/trunk at ' + old),
+  ])
+  expect(read(join(tree, 'caller.ts'))).toBe('old')
+})
+
+it('does not substitute a topic HEAD when no default branch is known', async () => {
+  const { dir, out, name, origin } = await fixture()
+  const warnings: string[] = []
+  await runGit(['-C', origin, 'switch', '--detach'])
+  const snapshot = await stageClone(out, name, { dir, ref: 'HEAD' }, warnings)
+  expect(snapshot.codeHint).toBe('unavailable')
+  expect(await snapshot.reader.read('AGENTS.md')).toBeUndefined()
+  expect(warnings[0]).toContain('could not resolve')
+})
+
+it('lists an unresolved default ref only once under Missing', async () => {
+  const { dir, stage, read, name } = await fixture()
+  await runGit(['-C', dir, 'remote', 'remove', 'origin'])
+  await stage()
+  const missing = read('INDEX.md').split('## Missing')[1]
+  expect(missing?.split('\n').filter((line) => line.startsWith(`- ${name}:`))).toEqual([
+    `- ${name}: could not resolve the default branch after fetch. No linked code or rules available.`,
+  ])
+})
+
+it('cleans a failed export and still offers the pinned rules', async () => {
+  const { dir, out, name } = await fixture()
+  const warnings: string[] = []
+  const dest = join(out, 'rules', 'linked', name)
+  mkdirSync(dest, { recursive: true })
+  mkdirSync(join(dest, 'snapshot.tar'))
+  const snapshot = await stageClone(out, name, { dir, ref: 'origin/trunk' }, warnings)
+  expect(snapshot.codeHint).toBe('unavailable')
+  expect(warnings[0]).toContain('could not export')
+  expect(await snapshot.reader.read('AGENTS.md')).toBe('new')
+  expect(existsSync(join(dest, 'tree'))).toBe(false)
+})

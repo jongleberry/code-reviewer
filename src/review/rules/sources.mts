@@ -54,7 +54,8 @@ export async function cloneCandidates(
       ...(repo === undefined ? {} : { repo }),
       reader: gitReader(dir, ref, git),
       refLabel: `default branch ${ref}`,
-      codeHint: `clone ${dir}; read code with git -C ${dir} show ${ref}:<path> (the working tree may be on another branch)`,
+      clone: { dir, ref },
+      codeHint: '',
       stageCode: false,
     })
   }

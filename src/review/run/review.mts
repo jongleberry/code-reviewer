@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { clearLinkedCode } from '../rules/linked-code.mts'
 import { DEFAULT_STEP_MODELS } from '../models.mts'
 import { throwIfStopped } from '../step-watch.mts'
 import { deriveVerdict } from '../render.mts'
@@ -153,10 +154,8 @@ async function review(
     skipped,
     skillSelection: skillChoice,
     pillars: judged,
-    verifier: {
-      model: output.ran.model,
-      output: { ...output, findings: verified },
-    },
+    verifier: { model: output.ran.model, output: { ...output, findings: verified } },
+    linkedWarnings: prepared.rules?.warnings,
     evidence,
     coverage: covered.coverage,
     followUps,
@@ -193,7 +192,7 @@ export async function runReview(steps: ReviewSteps, options: ReviewOptions): Pro
     // Inside the guard: a claim must be dropped when the output directory cannot be made.
     mkdirSync(options.out, { recursive: true })
     clearComplete(options.out)
-    return await review(steps, options, closed, runText)
+    return await review(steps, options, closed, runText).finally(() => clearLinkedCode(options.out))
   } catch (error) {
     return { ok: false, summary: await failureSummary(error, closed.value ? undefined : steps) }
   }

@@ -1,3 +1,5 @@
+import { lstatSync, rmSync, unlinkSync } from 'node:fs'
+import { join } from 'node:path'
 import { isInstructionPath, isPolicyPath, skillInfo } from './collect.mts'
 import type { Staged } from './index-render.mts'
 import type { RuleReader } from './reader.mts'
@@ -47,4 +49,16 @@ export async function listAll(
     missing.push(`${name}: could not list files at ${reader.label}`)
     return []
   }
+}
+
+/** Every top-level name under `rules/` that `stageRuleSources` writes. */
+const STAGED_NAMES = ['INDEX.md', 'repo', 'deps', 'consumers', 'linked']
+
+export function clearStagedRules(out: string) {
+  // A reused output directory must hold only this run's rules, not files an earlier base staged.
+  // Remove only what the stager owns, as `clearPrepared` does; other files under `rules/` stay.
+  // A checkout can hold a symlink at these paths: unlink the link itself, never its target.
+  const rules = join(out, 'rules')
+  if (lstatSync(rules, { throwIfNoEntry: false })?.isSymbolicLink()) unlinkSync(rules)
+  for (const name of STAGED_NAMES) rmSync(join(rules, name), { recursive: true, force: true })
 }

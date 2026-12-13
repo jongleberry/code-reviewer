@@ -27,7 +27,7 @@ export const FRICTION_MAX_PER_REVIEW = 12
 /** One thing a step reported. */
 export type Friction = { kind: FrictionKind; what: string }
 
-/** A step's friction as the report and `run` carry it; `step` is `verifier` or `pillar:<name>`. */
+/** A step's friction as the report and `run` carry it; `step` is `prepare`, `verifier` or `pillar:<name>`. */
 export type FrictionRow = Friction & { step: string }
 
 export const FRICTION_SCHEMA = {

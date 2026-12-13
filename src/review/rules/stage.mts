@@ -1,14 +1,15 @@
 import { createHash } from 'node:crypto'
-import { lstatSync, mkdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { instructionPaths, policyPaths, referencePaths, skillPaths } from './collect.mts'
 import { NO_CONFIGS, type RepoConfigs } from './config.mts'
 import { declaredLinks } from './declared.mts'
 import { renderIndex, type Staged } from './index-render.mts'
+import { stageClone, type Clone } from './linked-code.mts'
 import type { RuleReader } from './reader.mts'
 import { findRelated, MAX_RELATED, type Related } from './related.mts'
-import { classify, copy, listAll, type Files } from './stage-files.mts'
+import { classify, clearStagedRules, copy, listAll, type Files } from './stage-files.mts'
 import { checkTools, detectStaticChecks, type StaticCheck } from './static-checks.mts'
 
 export type StageInput = {
@@ -28,6 +29,7 @@ export type StageInput = {
     repo?: string
     reader: RuleReader
     refLabel: string
+    clone?: Clone
     codeHint: string
     stageCode: boolean
   }[]
@@ -37,6 +39,7 @@ export type StageInput = {
 export type StageResult = {
   /** Files written, relative to `out`. */
   written: string[]
+  warnings?: string[]
   digest: string
   related: string[]
   /** Repositories configured as consuming what this change touches. */
@@ -47,17 +50,18 @@ export type StageResult = {
 }
 
 /** What `prepare` reports of the staged rules: the linked repositories, the checks and what is missing. */
-export type RuleSummary = Pick<StageResult, 'related' | 'consumers' | 'checks' | 'missing'>
+export type RuleSummary = Pick<
+  StageResult,
+  'related' | 'consumers' | 'checks' | 'missing' | 'warnings'
+>
 
-export const ruleSummary = ({ related, consumers, checks, missing }: StageResult): RuleSummary => ({
-  related,
-  consumers,
-  checks,
-  missing,
+export const ruleSummary = (stage: StageResult): RuleSummary => ({
+  related: stage.related,
+  consumers: stage.consumers,
+  checks: stage.checks,
+  missing: stage.missing,
+  ...(stage.warnings && { warnings: stage.warnings }),
 })
-
-/** Every top-level name under `rules/` that `stageRuleSources` writes. */
-const STAGED_NAMES = ['INDEX.md', 'repo', 'deps', 'consumers']
 
 type Dep = { name: string; heading: string; label: string; code: string; staged: Staged }
 type Item = StageInput['related'][number]
@@ -94,6 +98,8 @@ async function stageLinked(
 
 /** Configured dependencies first, then those the diff imports, then configured consumers. */
 async function stageLinks(
+  out: string,
+  warnings: string[],
   files: Files,
   input: StageInput,
   missing: string[],
@@ -106,19 +112,31 @@ async function stageLinks(
     diff: input.diff,
   })
   missing.push(...links.missing)
-  const find = (name: string) => input.related.find((item) => item.name === name) as Item
+  const selected = new Map<string, Item>()
+  const find = async (name: string) => {
+    const cached = selected.get(name)
+    if (cached) return cached
+    const item = input.related.find((candidate) => candidate.name === name) as Item
+    const source = item.clone
+      ? { ...item, ...(await stageClone(out, name, item.clone, warnings)) }
+      : item
+    selected.set(name, source)
+    return source
+  }
   const deps: Dep[] = []
   for (const link of links.deps) {
-    deps.push(await stageLinked(files, find(link.name), 'deps', link.heading, missing))
+    deps.push(await stageLinked(files, await find(link.name), 'deps', link.heading, missing))
   }
   const rest = input.related.filter((item) => !deps.some((dep) => dep.name === item.name))
   const room = Math.max(0, MAX_RELATED - deps.length)
   for (const hit of await findRelated(rest, input.diff, '', room)) {
-    deps.push(await stageLinked(files, find(hit.name), 'deps', heading(hit), missing))
+    deps.push(await stageLinked(files, await find(hit.name), 'deps', heading(hit), missing))
   }
   const consumers: Dep[] = []
   for (const link of links.consumers) {
-    consumers.push(await stageLinked(files, find(link.name), 'consumers', link.heading, missing))
+    consumers.push(
+      await stageLinked(files, await find(link.name), 'consumers', link.heading, missing),
+    )
   }
   return { deps, consumers }
 }
@@ -149,7 +167,10 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
       staged: classify(await copy(files, input.repo.reader, 'repo', paths)),
     }
   }
-  const { deps, consumers } = await stageLinks(files, input, missing)
+  clearStagedRules(out)
+  const warnings: string[] = []
+  const { deps, consumers } = await stageLinks(out, warnings, files, input, missing)
+  missing.push(...warnings)
   const index = renderIndex({
     ...(repo === undefined ? {} : { repo }),
     checks,
@@ -161,18 +182,13 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
   const written = [...files.keys()].sort()
   const hash = createHash('sha256')
   for (const path of written) hash.update(`${path}\0${files.get(path)}\0`)
-  // A reused output directory must hold only this run's rules, not files an earlier base staged.
-  // Remove only what the stager owns, as `clearPrepared` does; other files under `rules/` stay.
-  // A checkout can hold a symlink at these paths: unlink the link itself, never its target.
-  const rules = join(out, 'rules')
-  if (lstatSync(rules, { throwIfNoEntry: false })?.isSymbolicLink()) unlinkSync(rules)
-  for (const name of STAGED_NAMES) rmSync(join(rules, name), { recursive: true, force: true })
   for (const [path, text] of files) {
     mkdirSync(dirname(join(out, path)), { recursive: true })
     writeFileSync(join(out, path), text)
   }
   return {
     written,
+    ...(warnings.length && { warnings }),
     digest: hash.digest('hex'),
     related: deps.map((dep) => dep.name),
     consumers: consumers.map((dep) => dep.name),

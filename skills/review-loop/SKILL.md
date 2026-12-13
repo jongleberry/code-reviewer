@@ -210,7 +210,7 @@ Anything in `attention` goes to the human even when the review was posted. A pos
 human in one line with the pull request link, the kind and the concern. The flag is not in the
 posted review, so say that the review itself is out.
 
-A run's `friction` (empty is normal) is what its model steps said about the reviewer itself. It is never
+A run's `friction` (empty is normal) is what preparation and model steps reported about the reviewer itself. It is never
 posted and never an `attention` item: read it, and follow `improvement-issues` for what, if anything,
 to file.
 
