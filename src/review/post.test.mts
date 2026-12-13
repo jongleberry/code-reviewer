@@ -40,6 +40,18 @@ describe('postFinalReview', () => {
     expect(io.postReview).not.toHaveBeenCalled()
   })
 
+  it.each(['Bearer `', 'Authorization: Bearer `', 'Authorization: Bearer '])(
+    'holds a credential following %s',
+    async (prefix) => {
+      const io = fakeIo()
+      const summary = prefix + 'x'.repeat(18) + '`'
+      await expect(postFinalReview(io, { ...input(), summary }, SHA)).rejects.toThrow(
+        PossibleSecret,
+      )
+      expect(io.postReview).not.toHaveBeenCalled()
+    },
+  )
+
   it('checks inline text and pending answers before submitting the verdict', async () => {
     const io = fakeIo()
     const body = 'AKIA' + 'Z'.repeat(16)
