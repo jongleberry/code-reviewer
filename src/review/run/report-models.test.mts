@@ -50,6 +50,13 @@ describe('renderRan', () => {
     )
   })
 
+  it('shows possible truncation in the affected step’s limitations', () => {
+    const [, table] = renderRan([
+      { step: 'rules', harness: 'codex', model: 'gpt-x', waitedMs: 0, truncatedReviewInput: true },
+    ])
+    expect(table).toContain('| rules | codex | gpt-x | 0s | Review input possibly truncated |')
+  })
+
   it('shows a recovered hang in the affected harness cell', () => {
     const [, table] = renderRan([{ step: 'verifier', ...ran('opus'), killedAfterResult: true }])
     expect(table).toContain('| verifier | claude (CLI hung after result) | opus |')

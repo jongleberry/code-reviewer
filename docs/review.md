@@ -65,6 +65,8 @@ instructions and run with web search disabled. The step records `webOmitted: tru
 
 The Models table in `report.md` shows omitted web references and unenforced shell prefixes.
 Notes below the table identify those limitations on skipped attempts.
+The Limitations column also shows “Review input possibly truncated” when Codex
+may have seen only part of a staged file or diff (`ran.truncatedReviewInput`).
 
 Codex runs history in its offline read-only sandbox. It can run command evidence there
 only when no source in the evidence run sets an environment variable.

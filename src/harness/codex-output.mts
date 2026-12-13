@@ -1,3 +1,5 @@
+import { resolve } from 'node:path'
+
 import { ExecError } from '../review/benchmark/exec.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
@@ -43,8 +45,9 @@ export function codexErrorMessage(events: Events): string | undefined {
 const SEARCHERS = new Set(['rg', 'grep', 'egrep', 'fgrep', 'find', 'fd', 'ag', 'ls', 'tree'])
 const SHELL_WRAPPERS = ['/bin/bash -lc ', '/bin/sh -c ', 'bash -lc ', 'sh -c ', '/bin/zsh -lc ']
 const REVIEW_INPUT =
-  /(?:^|[\s/'"])(?:rule-skills\b|stack\/\d+\/|incoming\/|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
-const PRINTS_FILE = /(?:^|[;&|]\s*|-exec(?:dir)?\s+)(?:cat|sed|head|tail|nl)\b/u
+  /(?:^|[\s/'"])(?:rule-skills\b|stack\/\d+\/|merges\/|incoming\/|range-diff\.txt\b|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
+const PRINTS_FILE =
+  /(?:^|[;&|\n]\s*|-exec(?:dir)?\s+)(?:(?:do|then)\s+|xargs\s+(?:-\S+\s+(?:\d+\s+)?)*)?(?:cat|sed|head|tail|nl)\b/u
 // Codex can log the full output but show only about 10,000 tokens (roughly four bytes each).
 const MODEL_OUTPUT_BYTES = 40_000
 const TRUNCATION =
@@ -89,6 +92,8 @@ export function codexTools(
   where: { cwd: string; addDirs: readonly string[] },
 ): { reads: string[]; searches: string[]; commands: string[]; truncatedReviewInput?: true } {
   let truncatedReviewInput = false
+  const run = where.addDirs[0]
+  const rules = run === undefined ? undefined : resolve(run, 'rules') + '/'
   const reads = new Set<string>()
   const searches = new Set<string>()
   const commands: string[] = []
@@ -103,7 +108,11 @@ export function codexTools(
       for (const path of read?.paths ?? []) reads.add(path)
       // A glob or a marker in the middle of the output cannot prove a read.
       if (
-        REVIEW_INPUT.test(inner) &&
+        (REVIEW_INPUT.test(inner) ||
+          (rules !== undefined &&
+            inner
+              .split(/[\s'";&|]+/u)
+              .some((word) => resolve(where.cwd, word).startsWith(rules)))) &&
         (Buffer.byteLength(output) >= MODEL_OUTPUT_BYTES ||
           (read?.truncated ?? TRUNCATION.test(output)))
       ) {

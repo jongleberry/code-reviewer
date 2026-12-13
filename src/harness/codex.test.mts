@@ -283,12 +283,21 @@ describe('codex classifyFailure', () => {
     it.each([
       ['find /run/rule-skills -name SKILL.md -exec cat {} +', true],
       ['ls /run/diff && cat /run/diff/*.patch', true],
+      ['find rule-skills -name SKILL.md | xargs cat', true],
+      ['find rule-skills -print0 | xargs -0 -n 5 cat', true],
+      ['ls rule-skills; for f in rule-skills/*/*/SKILL.md; do cat "$f"; done', true],
+      ['ls diff\ncat diff/*.patch', true],
+      ['ls diff && if test -d diff; then cat diff/*.patch; fi', true],
+      ['cat /run/rules/repo/AGENTS.md', true],
+      ['cat /checkout/src/review/rules/index-render.mts', undefined],
+      ['cat merges/0001.patch', true],
+      ['cat range-diff.txt', true],
       ['cat stack/12/0001.patch stack/12/0002.patch', true],
       ['head -100 incoming/0001.patch', true],
       ['rg "output truncated" /run/rule-skills/', undefined],
     ])('checks content reads for truncation in %s', (cmd, expected) => {
       const log = command(cmd, 0, 'output truncated')
-      const tools = codexTools(log, { cwd: process.cwd(), addDirs: [] })
+      const tools = codexTools(log, { cwd: '/checkout', addDirs: ['/run'] })
       expect(tools.truncatedReviewInput).toBe(expected)
     })
 
