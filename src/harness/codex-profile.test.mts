@@ -45,6 +45,7 @@ const layouts = [
   'linked',
   'bare',
   'relative',
+  'sha256',
   'submodule',
   ...(process.env.CHECK_CODEX_GIT === '1' ? ['reftable'] : []),
 ]
@@ -61,6 +62,7 @@ it.each(layouts)(
         root,
         'init',
         '-q',
+        ...(kind === 'sha256' ? ['--object-format=sha256'] : []),
         ...(kind === 'reftable' ? ['--ref-format=reftable'] : []),
         source,
       )
@@ -117,7 +119,7 @@ it.each(layouts)(
         await git(cwd, 'worktree', 'add', '--detach', join(root, 'other'), 'HEAD')
         expect(readFileSync(sibling).length).toBeGreaterThan(0)
         expect(profile.join(' ')).not.toContain(JSON.stringify(common))
-        for (const name of ['config', 'objects', 'refs'])
+        for (const name of ['objects', 'refs'])
           expect(profile.join(' ')).toContain(JSON.stringify(join(common, name)) + '="read"')
       }
       const args = probeArgs(profile, cwd, join(root, 'private'))
@@ -142,6 +144,16 @@ it.each(layouts)(
         } else {
           const missing = probeArgs(checkoutOnly, cwd, join(root, 'private'))
           await expect(defaultExec('codex', missing, { cwd })).rejects.toThrow()
+        }
+      }
+      if (dir !== common) {
+        await git(cwd, 'config', 'http.extraHeader', 'Authorization: synthetic-test')
+        const restricted = readProfile({ cwd })
+        const config = join(common, 'config')
+        expect(restricted.join(' ')).not.toContain(JSON.stringify(config))
+        if (process.env.CHECK_CODEX_GIT === '1') {
+          const read = [...restricted, 'sandbox', '--', '/bin/cat', config]
+          await expect(defaultExec('codex', read, { cwd })).rejects.toThrow()
         }
       }
       if (kind === 'clone') return

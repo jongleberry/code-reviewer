@@ -5,6 +5,17 @@ import { delimiter, join, resolve } from 'node:path'
 
 import type { HarnessRun } from './types.mts'
 
+// Git needs its repository format to interpret reftable refs and SHA-256 objects.
+// Never grant an operator's shared config containing remotes, headers or other settings.
+function formatConfig(common: string): string[] {
+  const file = join(common, 'config')
+  const config = readFileSync(file, 'utf8')
+  if (!/^\s*(?:refstorage\s*=\s*reftable|objectformat\s*=\s*sha256)\s*$/imu.test(config)) return []
+  const setting =
+    /^(?:\[(?:core|extensions)\]|(?:repositoryformatversion|filemode|bare|logallrefupdates|ignorecase|precomposeunicode|relativeworktrees|refstorage|objectformat)\s*=\s*(?:0|1|true|false|reftable|sha256))?$/iu
+  return config.split('\n').every((line) => setting.test(line.trim())) ? [file] : []
+}
+
 // Let Git resolve both relative and absolute metadata paths. External metadata
 // must point back to this checkout before it can enter the shell's read profile.
 function worktreeFiles(cwd: string): string[] {
@@ -35,7 +46,8 @@ function worktreeFiles(cwd: string): string[] {
       // The common directory also contains sibling indexes and submodule repositories.
       return [
         dir,
-        ...['config', 'objects', 'refs', 'reftable', 'packed-refs', 'shallow']
+        ...formatConfig(common),
+        ...['objects', 'refs', 'reftable', 'packed-refs', 'shallow']
           .map((name) => join(common, name))
           .filter(existsSync),
       ]
