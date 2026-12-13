@@ -282,3 +282,50 @@ it.each([
   expect(hit?.pin).toBeUndefined()
   expect(hit?.notes).toEqual(['pear: version not pinned (no-direct-version)'])
 })
+
+it.each(['npm-shrinkwrap.json', 'apps/npm-shrinkwrap.json', 'apps/site/npm-shrinkwrap.json'])(
+  'declines an npm pin when %s takes precedence',
+  async (path) => {
+    const hit = await selection(site, { [path]: '', 'package-lock.json': own })
+    expect(hit?.pin).toBeUndefined()
+    expect(hit?.notes).toEqual(['pear: version not pinned (npm-shrinkwrap)'])
+  },
+)
+
+it.each([
+  ['pear', ['pear'], ['pear@1.5.0', 'v1.5.0']],
+  ['apple', ['pear', 'apple'], undefined],
+] as const)(
+  'counts distinct package names with a second manifest for %s',
+  async (name, packages, tags) => {
+    const fruit = candidate('fruit', { 'package.json': pkg('pear'), 'sub/package.json': pkg(name) })
+    const [hit] = await findRelated([fruit], range + '\n+ "apple": "2.0.0"', {
+      readHead: async (path) => (path === 'pnpm-lock.yaml' ? direct : undefined),
+    })
+    expect(hit?.packages).toEqual(packages)
+    expect(hit?.pin?.tags).toEqual(tags)
+  },
+)
+
+it.each([
+  [range, 'package.json', 'dependencies', '^2', false],
+  [lockOnly, 'package.json', 'devDependencies', '~1.4.0', false],
+  [lockOnly, 'package.json', 'dependencies', 'catalog:', true],
+  [lockOnly, 'package.json', 'dependencies', 'latest', true],
+  [site, 'apps/site/package.json', 'dependencies', '>=1.6 <2', true],
+  [site, 'apps/site/package.json', 'devDependencies', '1.5.0', false],
+  [range, 'package.json', 'dependencies', '^1.3', true],
+] as const)(
+  'checks the head manifest %s at %s for %s range %s',
+  async (diff, path, section, spec, matches) => {
+    const hit = await selection(diff, {
+      [path]: JSON.stringify({ [section]: { pear: spec } }),
+      ...(diff === site ? { 'package-lock.json': own } : { 'pnpm-lock.yaml': direct }),
+    })
+    if (matches) expect(hit?.pin?.name).toBe('pear')
+    else {
+      expect(hit?.pin).toBeUndefined()
+      expect(hit?.notes).toEqual(['pear: version not pinned (manifest-lock-mismatch)'])
+    }
+  },
+)

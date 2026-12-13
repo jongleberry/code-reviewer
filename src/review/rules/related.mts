@@ -20,13 +20,13 @@ function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 }
 
-async function packageNames(reader: RuleReader): Promise<string[]> {
-  const names: string[] = []
+async function packageNames(reader: RuleReader): Promise<Set<string>> {
+  const names = new Set<string>()
   const files = await reader.list().catch(() => [])
   for (const path of files.filter((file) => PACKAGE_JSON.test(file))) {
     try {
       const { name } = JSON.parse((await reader.read(path)) ?? '') as { name?: unknown }
-      if (typeof name === 'string' && /^(?:@[\w.-]+\/)?[\w.-]+$/u.test(name)) names.push(name)
+      if (typeof name === 'string' && /^(?:@[\w.-]+\/)?[\w.-]+$/u.test(name)) names.add(name)
     } catch {
       // A missing or malformed package.json names nothing.
     }
