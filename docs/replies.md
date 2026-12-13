@@ -66,8 +66,8 @@ new severity. A verdict only ever becomes less strict, never stricter. It change
 (otherwise something outside them shaped it and a full review should decide).
 
 None of this applies to a moved head: there the verdict stays as posted. Under the earlier policy, a high finding alone gave Comment.
-Settling that high finding on the same head can now give Approve if there were no open questions
-or blockers. An unexplained mismatch still requires a full review.
+On the same head, replies can now change that Comment to Approve even if the high finding stays
+open, provided the original review had no questions or blockers. An unexplained mismatch still requires a full review.
 
 The command claims the pull request the way `run` does, with the in-progress label, and gives it back on
 every exit. It declines when another run, a review request or a hold holds the pull request. A run that

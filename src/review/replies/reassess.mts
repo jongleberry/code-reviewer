@@ -14,7 +14,7 @@ export const asFinding = (item: StandingFinding): Finding & Standing => ({
   pillar: item.pillar as Pillar,
   severity: item.severity,
   title: item.title,
-  body: 'Still open from the earlier review.',
+  body: item.body ?? 'Still open from the earlier review.',
   ...(item.path === null ? {} : { path: item.path }),
   ...(item.line === null ? {} : { line: item.line }),
   // A threaded finding is already in its thread; only a body finding is written into the body again.
@@ -48,13 +48,9 @@ export type Reassessment = {
  */
 export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reassessment {
   const byThread = new Map(judgments.map((judgment) => [judgment.thread, judgment]))
-  let settledHigh = false
   const remaining = plan.standing.flatMap((item): StandingFinding[] => {
     const judged = item.thread === null ? undefined : byThread.get(item.thread)
-    if (judged?.outcome === 'settled') {
-      if (item.severity === 'high') settledHigh = true
-      return []
-    }
+    if (judged?.outcome === 'settled') return []
     return [judged?.outcome === 'downgraded' ? { ...item, severity: judged.severity } : item]
   })
   if (headMoved(plan)) {
@@ -85,7 +81,7 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
     plan.posted === 'Comment' &&
     original === 'Approve' &&
     plan.questions.length === 0 &&
-    settledHigh
+    plan.standing.some((item) => item.severity === 'high')
   const before = legacyHigh ? plan.posted : original
   const after = deriveVerdict(remaining.map(asFinding), plan.questions)
   const lower = (verdict: Verdict) => STRICTNESS.indexOf(verdict) < STRICTNESS.indexOf(plan.posted)
@@ -110,6 +106,8 @@ export function summaryLine(judgments: readonly Judgment[], plan: ReplyPlan): st
     if (judgment.outcome === 'downgraded') return [`lowered "${title}" to ${judgment.severity}`]
     return []
   })
+  if (parts.length === 0)
+    return 'The open findings allow approval under the current verdict policy.'
   return `Re-assessed after the author's replies: ${parts.join('; ')}.`
 }
 

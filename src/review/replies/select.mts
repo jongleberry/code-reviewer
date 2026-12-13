@@ -42,6 +42,7 @@ export type StandingFinding = {
   severity: Severity
   pillar: string
   title: string
+  body?: string
   path: string | null
   line: number | null
 }
@@ -188,6 +189,7 @@ function entry(prior: PriorFinding, severity: Severity): StandingFinding {
     severity,
     pillar: prior.pillar,
     title: prior.title,
+    ...(prior.body === undefined ? {} : { body: prior.body }),
     path: prior.path,
     line: prior.line,
   }

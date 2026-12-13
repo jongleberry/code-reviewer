@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { PrConversation, PrReview, ReviewThread, ThreadComment } from '../context-query.mts'
 import { renderBodyFinding, reviewMarker } from '../render.mts'
 import { replyMarker } from './marker.mts'
+import { asFinding } from './reassess.mts'
 import {
   MAX_CANDIDATES,
   headMoved,
@@ -267,6 +268,9 @@ describe('planReplies', () => {
       ['T1', 'Title here'],
       [null, 'In the body'],
     ])
+    expect(plan.standing.map(asFinding)).toContainEqual(
+      expect.objectContaining({ title: 'In the body', body: 'b' }),
+    )
     expect(plan.candidates).toHaveLength(1)
   })
 
