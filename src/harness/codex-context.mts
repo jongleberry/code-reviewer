@@ -2,9 +2,12 @@ import { existsSync, globSync, lstatSync, readdirSync, readFileSync } from 'node
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
 import { isInstructionPath, isPolicyPath } from '../review/rules/collect.mts'
-import { REQUESTED_OUTPUT_BYTES } from './codex-args.mts'
+import { HarnessRefusal } from './refusal.mts'
 import { directDirectory, MODEL_OUTPUT_BYTES, STARTUP_WARNING } from './codex-reads.mts'
 import type { HarnessRun } from './types.mts'
+
+// At ~4 bytes per token, 75k of Terra’s 500k tokens leaves room for the diff, tools and answer.
+const INLINE_CONTENT_BYTES = 300_000
 
 type InlineContext = { path: string; text: string }
 
@@ -46,20 +49,22 @@ export function inlineContext({
   // Reused run directories can retain indexes from an earlier follow-up.
   const indexes = stagedIndexes(addDirs?.[0]).filter((path) => prompt.includes(`\`${path}\``))
   const required = new Set(rules ? [...repositoryRules(rules.out), ...rules.skills] : [])
-  let partialRules = rules !== undefined && rules.skills.length < rules.selected
+  if (rules && rules.skills.length < rules.selected)
+    throw new HarnessRefusal('selected rule skills are missing')
   const context: InlineContext[] = []
   const parts: string[] = []
-  let remaining = REQUESTED_OUTPUT_BYTES
+  let remaining = INLINE_CONTENT_BYTES
   for (const path of [...required, contextFile, ...indexes]) {
     if (path === undefined) continue
     const file = lstatSync(path, { throwIfNoEntry: false })
     if (!file?.isFile()) {
-      if (required.has(path)) partialRules = true
+      if (required.has(path)) throw new HarnessRefusal('a required rule file is missing')
       continue
     }
     if (!required.has(path) && file.size <= MODEL_OUTPUT_BYTES) continue
     if (file.size > remaining) {
-      if (required.has(path)) partialRules = true
+      if (required.has(path))
+        throw new HarnessRefusal(`rules exceed the ${INLINE_CONTENT_BYTES}-byte prompt budget`)
       parts.push(path)
       continue
     }
@@ -83,7 +88,7 @@ export function inlineContext({
       JSON.stringify(context),
     )
   }
-  return { context, instructions, partialRules }
+  return { context, instructions }
 }
 
 /** Only a verified, single-file reread of the same prompt data can skip the size warning. */

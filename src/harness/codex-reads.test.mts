@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { HarnessRefusal } from './refusal.mts'
 import { inlineContext } from './codex-context.mts'
 import { codexTools } from './codex-output.mts'
 
@@ -163,13 +164,15 @@ describe('codex reads from command output', () => {
     expect(reads('cat src/b.ts', text('a', 8))).toStrictEqual([])
   })
 
-  it('flags a missing selected skill but ignores a missing optional context file', () => {
+  it('refuses a missing selected skill but ignores a missing optional context file', () => {
     const contextFile = join(root, 'missing.md')
     const request = { prompt: '', contextFile }
-    expect(inlineContext(request).partialRules).toBe(false)
+    expect(inlineContext(request).context).toEqual([])
     const rules = { out: root, skills: [join(root, 'SKILL.md')], selected: 1 }
-    expect(inlineContext({ ...request, rules }).partialRules).toBe(true)
-    expect(inlineContext({ ...request, rules: { ...rules, skills: [] } }).partialRules).toBe(true)
+    expect(() => inlineContext({ ...request, rules })).toThrow(HarnessRefusal)
+    expect(() => inlineContext({ ...request, rules: { ...rules, skills: [] } })).toThrow(
+      HarnessRefusal,
+    )
   })
 
   it.each([50_000, 50_001])('shares the prompt budget with a %i-byte second index', (size) => {
@@ -180,7 +183,7 @@ describe('codex reads from command output', () => {
       writeFileSync(path, text)
       return { path, text }
     }
-    const first = stage('incoming', 'é'.repeat(25_000))
+    const first = stage('incoming', 'é'.repeat(125_000))
     const second = stage('rule-skills', 'b'.repeat(size))
     const stale = stage('since', 's'.repeat(45_000))
     const prompt = [first, second].map((file) => `\`${file.path}\``).join('\n')

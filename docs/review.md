@@ -80,12 +80,11 @@ by a glob or list in the run directory exceed 40,000 bytes in total. Codex can i
 request for larger outputs. Its events omit the limit each call used, so the warning uses
 a 40,000-byte threshold. A shorter read can still be incomplete.
 
-Codex gets a shared 100,000-byte budget for file content in the user prompt.
-The rules pillar gets first priority for the repository’s staged instructions and
-policies and the selected `SKILL.md` files, even when each is small. If any are missing
-or do not fit, the Models table shows “Partial rules in prompt” and the rules entry
-in `ran[]` records `partialRules: true`. This tracks prompt delivery even when the
-model later opens the files.
+Codex reserves 300,000 bytes for file content in the user prompt. The rules pillar
+gets the staged repository instructions, policies and selected `SKILL.md` files first,
+even when each is small. If a required file is missing or the rules exceed the budget,
+the runner skips Codex before calling it and tries the next configured candidate.
+The Models section records why Codex was skipped.
 
 For every pillar and the verifier, the harness then considers files over 40,000 bytes.
 It starts with `review-context.md`, then takes the staged indexes named in the prompt
