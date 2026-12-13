@@ -17,9 +17,9 @@ export async function shareHistory(dir: string, repo: string, exec: Exec): Promi
       const to = join(objects, 'pack', file)
       try {
         fs.linkSync(from, to)
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error
-        copyFileSync(from, to)
+      } catch {
+        // Some volumes cannot hardlink even within one filesystem.
+        copyFileSync(from, to, fs.constants.COPYFILE_EXCL)
       }
     }
   }
@@ -51,7 +51,7 @@ export async function shareHistory(dir: string, repo: string, exec: Exec): Promi
     const hash = await exec('git', [...git, 'pack-objects', '--quiet', join(filtered, 'pack')], {
       stdin: [...remaining].join('\n') + '\n',
     })
-    linkPack(filtered, 'pack-' + hash.trim())
+    for (const id of hash.trim().split('\n')) linkPack(filtered, 'pack-' + id)
   }
   unlinkSync(join(objects, 'info', 'alternates'))
 }

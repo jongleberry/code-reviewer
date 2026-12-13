@@ -93,12 +93,20 @@ describe('prepareSnapshot', () => {
         )
       ).trim()
     const baseSha = await commit()
-    const headSha = await commit('-p', baseSha)
+    const middle = await commit('-p', baseSha)
+    const headSha = await commit('-p', middle)
     const later = await commit('-p', headSha)
     await git(repo, 'update-ref', 'refs/heads/later', later)
     const exec: Exec = async (command, args, options) => {
       if (command === 'gh') return JSON.stringify({ body: '', baseRefName: 'main' })
       if (args.includes('fetch')) return ''
+      // Reproduce the multi-pack output of pack.packSizeLimit with tiny real packs.
+      if (args.includes('pack-objects')) {
+        const ids = (options?.stdin ?? '').trim().split('\n')
+        return (
+          await Promise.all(ids.map((id) => defaultExec(command, args, { stdin: id + '\n' })))
+        ).join('')
+      }
       return defaultExec(command, args, options)
     }
     const pack = async (revisions: string) => {
@@ -125,6 +133,7 @@ describe('prepareSnapshot', () => {
     expect(linked.dev).toBe(source.dev)
     expect((await git(snapshot.dir, 'rev-list', 'HEAD')).trim().split('\n')).toEqual([
       headSha,
+      middle,
       baseSha,
     ])
     await expect(git(snapshot.dir, 'cat-file', '-e', later)).rejects.toThrow(ExecError)
@@ -136,18 +145,21 @@ describe('prepareSnapshot', () => {
       undefined,
       'codex',
     )
-    expect((await git(again.dir, 'rev-list', '--count', 'HEAD')).trim()).toBe('2')
+    expect((await git(again.dir, 'rev-list', '--count', 'HEAD')).trim()).toBe('3')
     await expect(git(again.dir, 'cat-file', '-e', later)).rejects.toThrow(ExecError)
     const filtered = join(repo, 'snapshot-packs')
-    const packName = readdirSync(filtered).find((file) => file.endsWith('.pack')) as string
-    for (const { dir } of [snapshot, again]) {
-      expect(statSync(join(dir, '.git', 'objects', 'pack', packName)).ino).toBe(
-        statSync(join(filtered, packName)).ino,
-      )
+    const packs = readdirSync(filtered).filter((file) => file.endsWith('.pack'))
+    expect(packs).toHaveLength(2)
+    for (const packName of packs) {
+      for (const { dir } of [snapshot, again]) {
+        expect(statSync(join(dir, '.git', 'objects', 'pack', packName)).ino).toBe(
+          statSync(join(filtered, packName)).ino,
+        )
+      }
     }
     using link = vi.spyOn(fs, 'linkSync')
-    link.mockImplementationOnce(() => {
-      throw Object.assign(new Error('different devices'), { code: 'EXDEV' })
+    link.mockImplementation(() => {
+      throw Object.assign(new Error('unsupported'), { code: 'ENOTSUP' })
     })
     const newer = await prepareSnapshot(
       { ...item, id: 'newer', baseSha, headSha: later },
@@ -157,20 +169,8 @@ describe('prepareSnapshot', () => {
       undefined,
       'codex',
     )
-    expect((await git(newer.dir, 'rev-list', '--count', 'HEAD')).trim()).toBe('3')
-    link.mockImplementationOnce(() => {
-      throw new Error('link denied')
-    })
-    await expect(
-      prepareSnapshot(
-        { ...item, id: 'failed', baseSha, headSha },
-        cache,
-        work,
-        exec,
-        undefined,
-        'codex',
-      ),
-    ).rejects.toThrow('link denied')
+    expect((await git(newer.dir, 'rev-list', '--count', 'HEAD')).trim()).toBe('4')
+    expect(statSync(join(newer.dir, '.git', 'objects', 'pack', shared)).ino).not.toBe(source.ino)
   })
 
   it('fetches the two commits into a bare cache, builds a checkout, and writes context files', async () => {

@@ -319,7 +319,7 @@ It is still one candidate with no fallback and the default wait budget.
 
 Codex repository snapshots hardlink Git packs from the cache when every object is reachable
 from the pinned head or base. Loose objects and reachable objects from packs that include later
-fixes go into a filtered pack that subsequent snapshots can share. Across filesystems, Git packs are copied.
+fixes go into a filtered pack that subsequent snapshots can share. Git copies are used when hardlinks are unavailable.
 On resume, the verifier recomputes Codex results whose input digest
 omitted `isolatedGitHistory: true`.
 
