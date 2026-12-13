@@ -1,11 +1,11 @@
 import type { RuleReader } from './reader.mts'
 
 export type Candidate = { name: string; reader: RuleReader; codeHint: string }
-export type Related = { name: string; packages: string[]; where: string }
+export type Related = { name: string; packages: string[]; where: string; tags?: string[] }
 
 export const MAX_RELATED = 5
 
-const PACKAGE_JSON = /^(?:packages\/[^/]+\/)?package\.json$/u
+const PACKAGE_JSON = /(?:^|\/)package\.json$/u
 const FILE_HEADER = /^diff --git (?:"a\/.*"|a\/.*) (?:"b\/(.*)"|b\/(.*))$/u
 
 function escape(text: string): string {
@@ -42,8 +42,41 @@ function contentLines(diff: string): Line[] {
   return lines
 }
 
+// Only added versions can pin a snapshot. A lockfile can put the package key in context.
+function dependencyVersions(diff: string): Map<string, { path: string; version: string }> {
+  const versions = new Map<string, { path: string; version: string }>()
+  let path = ''
+  let key: string | undefined
+  for (const line of diff.split('\n')) {
+    const header = FILE_HEADER.exec(line)
+    if (header) path = (header[1] ?? header[2]) as string
+    if (!/^[+ ]/u.test(line)) {
+      if (!line.startsWith('-')) key = undefined
+      continue
+    }
+    if (!/(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u.test(path)) continue
+    const text = line.slice(1).trim()
+    const entry =
+      /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)["']?:\s*["']?[~^]?(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?=["',\s(]|$)/u.exec(
+        text,
+      )
+    const locator =
+      /^["']?(@?[\w.-]+(?:\/[\w.-]+)?)@(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?=["':(]|$)/u.exec(text)
+    const value = /^["']?version["']?:?\s+["']?(\d+\.\d+\.\d+(?:-[\w.-]+)?)/u.exec(text)
+    const pair = locator ?? entry
+    const name = value ? key : pair?.[1]
+    const version = value?.[1] ?? pair?.[2]
+    if (line.startsWith('+') && name && version) versions.set(name, { path, version })
+    if (!value && !text.startsWith('specifier:'))
+      key = /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)(?:@[^"']*)?["']?:\s*\{?$/u.exec(
+        text,
+      )?.[1]
+  }
+  return versions
+}
+
 /**
- * Candidate repositories whose published packages the diff imports (a quoted module specifier) or
+ * Candidate repositories whose published packages the diff imports or bumps, or
  * whose `owner/name` a workflow `uses:`; at most five, in candidate order.
  */
 export async function findRelated(
@@ -51,15 +84,26 @@ export async function findRelated(
   diff: string,
   exclude = '',
   max = MAX_RELATED,
+  configured = new Set<string>(),
 ): Promise<Related[]> {
   const lines = contentLines(diff)
+  const versions = dependencyVersions(diff)
   const related: Related[] = []
+  let room = max - configured.size
   for (const candidate of candidates) {
-    if (related.length >= max) break
+    if (room <= 0 && !configured.has(candidate.name)) continue
     if (candidate.name === exclude) continue
     const packages: string[] = []
+    let tags: string[] | undefined
     let where: string | undefined
     for (const name of await packageNames(candidate.reader)) {
+      const bump = versions.get(name)
+      if (bump) {
+        packages.push(name)
+        where = bump.path
+        tags = [name + '@' + bump.version, 'v' + bump.version]
+        continue
+      }
       const spec = new RegExp(`['"]${escape(name)}(?:/[^'"]*)?['"]`, 'u')
       const hit = lines.find((line) => spec.test(line.text))
       if (hit === undefined) continue
@@ -69,7 +113,9 @@ export async function findRelated(
     const uses = new RegExp(`uses:\\s*['"]?[\\w.-]+/${escape(candidate.name)}(?:[/@'"\\s]|$)`, 'u')
     const action = lines.find((line) => uses.test(line.text))
     if (action !== undefined) where ??= action.path
-    if (where !== undefined) related.push({ name: candidate.name, packages, where })
+    if (where === undefined) continue
+    if (!configured.has(candidate.name)) room--
+    related.push({ name: candidate.name, packages, where, ...(tags && { tags }) })
   }
   return related
 }

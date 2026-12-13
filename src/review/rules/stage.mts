@@ -112,13 +112,16 @@ async function stageLinks(
     diff: input.diff,
   })
   missing.push(...links.missing)
+  const configured = new Set(links.deps.map((link) => link.name))
+  const hits = await findRelated(input.related, input.diff, '', MAX_RELATED, configured)
   const selected = new Map<string, Item>()
   const find = async (name: string) => {
     const cached = selected.get(name)
     if (cached) return cached
     const item = input.related.find((candidate) => candidate.name === name) as Item
+    const tags = hits.find((hit) => hit.name === name)?.tags
     const source = item.clone
-      ? { ...item, ...(await stageClone(out, name, item.clone, warnings)) }
+      ? { ...item, ...(await stageClone(out, name, item.clone, warnings, tags)) }
       : item
     selected.set(name, source)
     return source
@@ -127,9 +130,8 @@ async function stageLinks(
   for (const link of links.deps) {
     deps.push(await stageLinked(files, await find(link.name), 'deps', link.heading, missing))
   }
-  const rest = input.related.filter((item) => !deps.some((dep) => dep.name === item.name))
-  const room = Math.max(0, MAX_RELATED - deps.length)
-  for (const hit of await findRelated(rest, input.diff, '', room)) {
+  for (const hit of hits) {
+    if (configured.has(hit.name)) continue
     deps.push(await stageLinked(files, await find(hit.name), 'deps', heading(hit), missing))
   }
   const consumers: Dep[] = []

@@ -136,8 +136,12 @@ If every pillar fails, the review fails closed instead of approving unchecked co
 
 ## Linked repositories
 
-For each dependency or consumer selected from the clone root, `prepare` looks up the remote
-default branch and fetches it from `origin`, each command under a timeout set in `src/review/rules/linked-code.mts`. If the
+A version change in `package.json`, `pnpm-lock.yaml`, `package-lock.json` or `yarn.lock` can
+select a dependency even when the diff has no import. For a package named `@orchard/pear`
+at version `1.2.0`, `prepare` prefers the remote tag `@orchard/pear@1.2.0`, then `v1.2.0`.
+Without a matching tag it stages the remote default branch, as it does for other linked repositories.
+
+Each Git command has a timeout set in `src/review/rules/linked-code.mts`. If the
 lookup or fetch fails, preparation uses the local remote-tracking ref and records the fallback
 in `rules/INDEX.md` and [friction](#friction). If the ref is unavailable, the index says so.
 
