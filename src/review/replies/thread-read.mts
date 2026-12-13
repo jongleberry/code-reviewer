@@ -72,7 +72,9 @@ export function resolvedReplies(
   trusted: ReadonlySet<string>,
 ) {
   const dropped: Dropped[] = []
-  const marked = new Set(own.filter(isMarkedReview).map((review) => review.id))
+  const reviews = own.filter(isMarkedReview)
+  const reviewedAt = reviews.at(-1)?.submittedAt
+  const marked = new Set(reviews.map((review) => review.id))
   const resolved = new Map<string, AuthorReply[]>()
   const findings: PriorFinding[] = []
   for (const thread of pull.reviewThreads.nodes) {
@@ -90,7 +92,10 @@ export function resolvedReplies(
     const lastOwn = thread.comments.nodes.findLast((comment) =>
       isTrustedAuthor(comment.author?.login, trusted),
     )
-    const stillOpen = lastOwn !== undefined && parseReplyMarker(lastOwn.body)?.state === 'open'
+    const stillOpen =
+      lastOwn !== undefined &&
+      parseReplyMarker(lastOwn.body)?.state === 'open' &&
+      (!reviewedAt || lastOwn.createdAt >= reviewedAt)
     if (finding !== undefined && (replies.length > 0 || stillOpen)) {
       findings.push(finding)
       resolved.set(thread.id, replies)

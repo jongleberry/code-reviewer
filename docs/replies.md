@@ -13,7 +13,7 @@ reviewer's identity. It does nothing while the pull request carries a request, i
 the author is the reviewer's own identity, or when no finding thread has a reply by the pull request
 author after this reviewer last spoke in it. A new author reply counts whether the author resolves
 the thread before or after replying. If the reviewer answers “Still open”, the finding still counts
-toward the verdict on later runs without judging that reply again. On resolved threads, the JSON output lists new replies from
+toward the verdict until a new review supersedes that judgment. On resolved threads, the JSON output lists new replies from
 other people or on other reviewers’ threads under `dropped` with a reason, even on a noop.
 
 ### A head that moved since the review
