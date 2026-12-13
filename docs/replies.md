@@ -48,7 +48,7 @@ counts only from the reviewer's identity, and every reply is untrusted data.
 One call on the `replies` model step (default tier `medium`, never a free model; set it under
 [`models`](configuration.md#models) or with `--model replies=...`), requests no tools.
 The prompt asks the model to judge claims from the supplied text, including `sinceDiff` when
-the head moved. [Codex retains its offline read-only shell](review.md#running-a-review). The prompt quotes the breaking-change rule of
+the head moved. With both `readsOutsideCheckout: true` and `noToolsShell: true`, [Codex retains its offline read-only shell](review.md#running-a-review). The prompt quotes the breaking-change rule of
 [`verifier.md`](../skills/review/references/verifier.md) verbatim and puts every finding and reply in one
 delimited data block. Each finding comes back as:
 

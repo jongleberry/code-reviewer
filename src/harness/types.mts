@@ -105,7 +105,12 @@ export type HarnessResult = {
 }
 
 /** One harness and the model it runs; a step tries its candidates in order. */
-export type Candidate = { harness: string; model: string; readsOutsideCheckout?: true }
+export type Candidate = {
+  harness: string
+  model: string
+  readsOutsideCheckout?: true
+  noToolsShell?: true
+}
 
 /** When a usage limit resets: the text the CLI printed, and the instant it names when that can be told. */
 export type UsageLimitReset = { resetText?: string; resetsAt?: string }

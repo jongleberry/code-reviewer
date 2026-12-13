@@ -11,7 +11,9 @@ function candidate(raw: unknown, where: string, problems: string[]): Candidate |
     return undefined
   }
   const before = problems.length
-  problems.push(...unknownKeys(raw, ['harness', 'model', 'readsOutsideCheckout'], where))
+  problems.push(
+    ...unknownKeys(raw, ['harness', 'model', 'readsOutsideCheckout', 'noToolsShell'], where),
+  )
   const { harness, model } = raw
   if (typeof harness !== 'string' || !HARNESS_NAMES.includes(harness)) {
     problems.push(`${where}: "harness" must be one of ${HARNESS_NAMES.join(', ')}`)
@@ -19,8 +21,10 @@ function candidate(raw: unknown, where: string, problems: string[]): Candidate |
   if (typeof model !== 'string' || model.trim() === '') {
     problems.push(`${where}: "model" must be a non-empty string`)
   }
-  if (raw.readsOutsideCheckout !== undefined && raw.readsOutsideCheckout !== true) {
-    problems.push(`${where}: "readsOutsideCheckout" must be true when set`)
+  for (const key of ['readsOutsideCheckout', 'noToolsShell']) {
+    if (raw[key] !== undefined && raw[key] !== true) {
+      problems.push(`${where}: "${key}" must be true when set`)
+    }
   }
   return problems.length === before ? (raw as Candidate) : undefined
 }

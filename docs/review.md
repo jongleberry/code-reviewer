@@ -21,7 +21,7 @@ needs enforced shell prefixes or required web hosts. It omits optional web refer
 Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` in its `read-only` sandbox with
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so no write access, user config or rules
 are loaded, and web search is off. The schema goes in through `--output-schema` and the answer is
-read from the `-o` file. Codex runs no-tools steps in the same offline read-only sandbox.
+read from the `-o` file. Codex runs no-tools steps in the same offline read-only sandbox only when the candidate also sets `noToolsShell: true`.
 Its shell remains available, so it can read files the step did not need. The step records
 `toolsUnenforced: true` in `ran`, and the Models table in `report.md` shows “No-tools restriction
 unenforced” under Limitations. Codex refuses steps requiring strict shell prefixes or web access. The sandbox already reads the run directory, so

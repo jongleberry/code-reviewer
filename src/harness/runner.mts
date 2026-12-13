@@ -5,7 +5,7 @@ import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
 import { forAdapter } from './for-adapter.mts'
 import { HarnessRefusal } from './refusal.mts'
 import { harnessNamed } from './registry.mts'
-import { skippedCandidate, type SkippedCandidate } from './skipped.mts'
+import { stepCandidates, skippedCandidate, type SkippedCandidate } from './skipped.mts'
 import type { Candidate, Harness, HarnessResult, HarnessRun, UsageLimitReset } from './types.mts'
 import { resetOf } from './usage-limit.mts'
 
@@ -22,7 +22,7 @@ export type StepRan = Pick<
   toolsUnenforced?: true
   webOmitted?: true
   shellPrefixesUnenforced?: true
-  /** Candidates tried before this one, in order; omitted when the first candidate ran. */
+  /** Candidates skipped in configuration order, including trailing opt-outs on failure. */
   skipped?: SkippedCandidate[]
   /** Set only on a failed step whose failure is the harness's; `usageLimit` then says when it resets. */
   failure?: HarnessFailureKind
@@ -104,9 +104,12 @@ export async function runStep(
   let failedUsage: Usage | null = null
   const skipped: SkippedCandidate[] = []
   const budgetMs = runtime.maxWaitSeconds * 1000
-  for (const [position, candidate] of candidates.entries()) {
+  for (const { candidate, last, optOut, before, after } of stepCandidates(
+    candidates,
+    request.can.files,
+  )) {
+    skipped.push(...before)
     const adapter = harnessNamed(candidate.harness) as Harness
-    const last = position === candidates.length - 1
     for (let backoffs = 0; ;) {
       const ran: StepRan = {
         harness: candidate.harness,
@@ -115,6 +118,7 @@ export async function runStep(
         ...(skipped.length > 0 ? { skipped: [...skipped] } : {}),
       }
       try {
+        if (optOut) throw new HarnessRefusal(optOut.why)
         const prepared = forAdapter(request, adapter, candidate)
         if (adapter.sandboxedShell && !prepared.can.files) ran.toolsUnenforced = true
         if (request.can.web.length > 0 && prepared.can.web.length === 0) ran.webOmitted = true
@@ -165,6 +169,7 @@ export async function runStep(
           ? `${ran.harness} failed (${kind ?? failure.kind}${exit})`
           : detail
         if (!moveOn || last) {
+          if (after.length) ran.skipped = [...skipped, ...after]
           const Failure = exhausted ? ExhaustedStepFailure : StepFailure
           throw new Failure(
             message,

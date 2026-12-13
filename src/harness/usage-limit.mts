@@ -117,11 +117,11 @@ export function resetOf(failure: FailureClass): { usageLimit?: UsageLimitReset }
  */
 export function allUsageLimited(ran: {
   failure?: string
-  skipped?: readonly { usageLimit?: true }[]
+  skipped?: readonly { usageLimit?: true; optedOut?: true }[]
 }): boolean {
   return (
     ran.failure === 'usage_limit' &&
-    (ran.skipped ?? []).every((skipped) => skipped.usageLimit === true)
+    (ran.skipped ?? []).every((skipped) => skipped.usageLimit === true || skipped.optedOut === true)
   )
 }
 
