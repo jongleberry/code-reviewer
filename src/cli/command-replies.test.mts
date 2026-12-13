@@ -45,6 +45,52 @@ describe('replies', () => {
     expect(fake.graphql).not.toHaveBeenCalled()
   })
 
+  it('reports an unread originating review instead of dropping the author reply', async () => {
+    const pull = conversation({})
+    const thread = pull.reviewThreads.nodes[0]!
+    thread.isResolved = true
+    thread.comments.nodes[0]!.pullRequestReview = { id: 'older' }
+    pull.reviews.pageInfo = { hasPreviousPage: true }
+    expect(await run(setup({ pull }))).toMatchObject({
+      outcome: 'noop',
+      reason: expect.stringContaining('incomplete'),
+      dropped: [],
+      unjudged: [{ thread: 'T1', why: 'the originating review was not read' }],
+    })
+  })
+
+  it('reports a resolved thread cut off before the author reply', async () => {
+    const pull = conversation({ replies: [] })
+    const thread = pull.reviewThreads.nodes[0]!
+    thread.isResolved = true
+    const first = thread.comments.nodes[0]!
+    thread.comments.nodes.push(
+      ...Array.from({ length: 19 }, () => comment(first.author!.login, 'Still open')),
+    )
+    thread.comments.totalCount = 21
+    expect(await run(setup({ pull }))).toMatchObject({
+      outcome: 'noop',
+      reason: expect.stringContaining('incomplete'),
+      dropped: [],
+      unjudged: [{ thread: 'T1', why: 'the thread is longer than what was read' }],
+    })
+  })
+
+  it('answers complete threads but keeps the verdict when a resolved finding is incomplete', async () => {
+    const pull = conversation({ threads: 2 })
+    const thread = pull.reviewThreads.nodes[1]!
+    thread.comments.nodes.pop()
+    thread.isResolved = true
+    thread.comments.totalCount = 21
+    const fake = setup({ pull })
+    expect(await run(fake)).toMatchObject({
+      replied: ['T1'],
+      verdictAfter: 'Request Changes',
+      unjudged: [{ thread: 'T2' }],
+    })
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+
   it('reports ignored replies even when there is nothing to judge', async () => {
     const pull = conversation({ threads: 2 })
     const [ours, theirs] = pull.reviewThreads.nodes

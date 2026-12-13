@@ -72,6 +72,8 @@ export function resolvedReplies(
   trusted: ReadonlySet<string>,
 ) {
   const dropped: Dropped[] = []
+  const incomplete: { thread: string; why: string }[] = []
+  const loaded = new Set(pull.reviews.nodes.map((review) => review.id))
   const reviews = own.filter(isMarkedReview)
   const reviewedAt = reviews.at(-1)?.submittedAt
   const marked = new Set(reviews.map((review) => review.id))
@@ -80,13 +82,26 @@ export function resolvedReplies(
   for (const thread of pull.reviewThreads.nodes) {
     if (!thread.isResolved) continue
     const first = thread.comments.nodes[0]
+    const parent = first?.pullRequestReview?.id
+    const truncated = (thread.comments.totalCount ?? 0) > thread.comments.nodes.length
+    const missing =
+      parent !== undefined && !loaded.has(parent) && isTrustedAuthor(first?.author?.login, trusted)
     const finding =
-      first && marked.has(first.pullRequestReview?.id ?? '') && first.isMinimized !== true
+      first && (missing || marked.has(parent ?? '')) && first.isMinimized !== true
         ? priorFinding(thread, first.body, trusted)
         : undefined
     const { replies, ignored } = newReplies(thread, author, trusted, finding !== undefined)
     for (let i = 0; i < ignored; i++) {
       dropped.push({ thread: thread.id, why: 'reply on a resolved thread ignored' })
+    }
+    if (finding && (truncated || (missing && replies.length > 0))) {
+      incomplete.push({
+        thread: thread.id,
+        why: truncated
+          ? 'the thread is longer than what was read'
+          : 'the originating review was not read',
+      })
+      continue
     }
     // GitHub can still show the thread as resolved after we answered "Still open".
     const lastOwn = thread.comments.nodes.findLast((comment) =>
@@ -96,10 +111,10 @@ export function resolvedReplies(
       lastOwn !== undefined &&
       parseReplyMarker(lastOwn.body)?.state === 'open' &&
       (!reviewedAt || lastOwn.createdAt >= reviewedAt)
-    if (finding !== undefined && (replies.length > 0 || stillOpen)) {
+    if (!missing && finding !== undefined && (replies.length > 0 || stillOpen)) {
       findings.push(finding)
       resolved.set(thread.id, replies)
     }
   }
-  return { findings, dropped, resolved }
+  return { findings, dropped, resolved, incomplete }
 }

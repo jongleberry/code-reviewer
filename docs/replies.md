@@ -60,7 +60,11 @@ delimited data block. Each finding comes back as:
 Code checks the answer: an unknown or repeated thread, a missing reason, or a downgrade that does not lower
 the severity leaves the finding open, and a failed call leaves every finding open and posts nothing. The
 number of threads judged per call is `MAX_CANDIDATES` in `src/review/replies/select.mts`, and a thread longer
-than what the context reads is left out and listed under `unjudged`.
+than what the context reads is left out and listed under `unjudged`. For resolved findings this
+includes threads with unread comments beyond the first 20, even when no author reply is visible.
+If a new author reply is visible but the originating review was not read, the thread also appears
+under `unjudged`. In either case the command keeps the verdict, answers any complete threads,
+and reports an incomplete assessment if there is nothing to judge.
 
 ## What it applies
 

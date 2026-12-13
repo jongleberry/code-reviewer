@@ -63,7 +63,7 @@ describe('reassess', () => {
       before: 'Request Changes',
       after: 'Request Changes',
       changes: false,
-      refused: expect.stringContaining('2 older review threads were not read'),
+      refused: expect.stringContaining('2 review threads were not fully read'),
     })
     expect(result.remaining).toEqual([])
   })

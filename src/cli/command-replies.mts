@@ -55,10 +55,10 @@ export async function repliesCommand(
   const answers = deps.createAnswerIo(pull)
   const conversation = await answers.conversation(trusted, { includeResolved: true })
   const planned = planReplies(conversation, trusted)
-  const dropped = planned.dropped ?? []
-  if ('noop' in planned) return line({ ...base, dropped, reason: planned.noop })
+  const read = { ...base, dropped: planned.dropped ?? [], unjudged: planned.unjudged ?? [] }
+  if ('noop' in planned) return line({ ...read, reason: planned.noop })
   const plan = headMoved(planned) ? await withSinceDiffs(deps, pull.repo, planned, env) : planned
-  if ('noop' in plan) return line({ ...base, dropped, headSha: planned.headSha, reason: plan.noop })
+  if ('noop' in plan) return line({ ...read, headSha: planned.headSha, reason: plan.noop })
   const rule = breakingChangeRule(deps.references())
   if (rule === undefined) {
     throw new Precondition('the breaking-change rule is no longer in verifier.md.')
@@ -87,7 +87,7 @@ export async function repliesCommand(
       newestOwnReview(await answers.conversation(trusted), trusted) !== plan.reviewId,
   })
   if (!claim.claimed) {
-    return line({ ...base, dropped, headSha: plan.headSha, reason: `not claimed: ${claim.reason}` })
+    return line({ ...read, headSha: plan.headSha, reason: `not claimed: ${claim.reason}` })
   }
   let result: RepliesLine
   try {

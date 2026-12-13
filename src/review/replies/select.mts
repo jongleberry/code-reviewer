@@ -71,20 +71,13 @@ export type ReplyPlan = {
   candidates: ReplyCandidate[]
   /** Threads with new replies that were not judged, each with why. */
   unjudged: { thread: string; why: string }[]
-  /**
-   * Open review threads that were not read, or whose review was not read. One may hold a finding of
-   * this reviewer missing from `standing`, so a plan with any never changes the verdict.
-   */
+  /** Incomplete threads can hide findings, so the verdict must stay unchanged. */
   unreadThreads: number
 }
 
-export type NoPlan = { noop: string; dropped?: Dropped[] }
+export type NoPlan = { noop: string; dropped?: Dropped[]; unjudged?: ReplyPlan['unjudged'] }
 
-/**
- * True when the head moved since the review this plan re-assesses. Those new commits were never
- * reviewed as a whole, so such a plan may reply in threads and resolve them but never changes the
- * verdict, approves, or touches the labels: only a follow-up review gives a verdict on the new head.
- */
+/** On a moved head only threads may change. A follow-up review gives the new verdict. */
 export const headMoved = (plan: Pick<ReplyPlan, 'headSha' | 'reviewedSha'>): boolean =>
   plan.headSha !== plan.reviewedSha
 
@@ -128,14 +121,15 @@ export function planReplies(
   const threads = new Map(pull.reviewThreads.nodes.map((thread) => [thread.id, thread]))
   const standing: StandingFinding[] = []
   const candidates: ReplyCandidate[] = []
-  const unjudged: ReplyPlan['unjudged'] = []
-  const { findings, dropped, resolved } = resolvedReplies(pull, own, context.author, trusted)
-  for (const prior of [...context.unresolved, ...findings]) {
+  const read = resolvedReplies(pull, own, context.author, trusted)
+  const unjudged = [...read.incomplete]
+  for (const prior of [...context.unresolved, ...read.findings]) {
     const thread = threads.get(String(prior.threadId))
     const severity = standingSeverity(thread, prior.severity as Severity, trusted)
     standing.push(entry(prior, severity))
     if (thread === undefined) continue
-    const replies = resolved.get(thread.id) ?? newReplies(thread, context.author, trusted).replies
+    const replies =
+      read.resolved.get(thread.id) ?? newReplies(thread, context.author, trusted).replies
     if (replies.length === 0) continue
     const { nodes, totalCount } = thread.comments
     if (totalCount !== undefined && totalCount > nodes.length) {
@@ -163,8 +157,11 @@ export function planReplies(
   }
   if (candidates.length === 0)
     return {
-      noop: 'no thread has a new reply by the pull request author',
-      ...(dropped.length ? { dropped } : {}),
+      noop: unjudged.length
+        ? 'reply assessment incomplete'
+        : 'no thread has a new reply by the pull request author',
+      ...(unjudged.length ? { unjudged } : {}),
+      ...(read.dropped.length ? { dropped: read.dropped } : {}),
     }
   const instance = latestInstance(own, context.reviewedSha)
   return {
@@ -178,12 +175,12 @@ export function planReplies(
     descriptionHash: DESCRIPTION_MARKER_RE.exec(
       instance.map((review) => review.body).join('\n'),
     )?.[1],
-    resolvedThreads: new Set(resolved.keys()),
-    dropped,
+    resolvedThreads: new Set(read.resolved.keys()),
+    dropped: read.dropped,
     standing,
     candidates,
     unjudged,
-    unreadThreads: pull.reviewThreads.unread ?? 0,
+    unreadThreads: (pull.reviewThreads.unread ?? 0) + read.incomplete.length,
   }
 }
 

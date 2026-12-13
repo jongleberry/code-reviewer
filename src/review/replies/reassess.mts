@@ -72,7 +72,7 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       after: plan.posted,
       remaining,
       changes: false,
-      refused: `${plan.unreadThreads} older review threads were not read, so the verdict is kept; a follow-up review reads them`,
+      refused: `${plan.unreadThreads} review threads were not fully read, so the verdict is kept`,
     }
   }
   const original = deriveVerdict(plan.standing.map(asFinding), plan.questions)

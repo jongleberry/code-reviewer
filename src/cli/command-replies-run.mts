@@ -52,6 +52,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   const where = {
     ...base,
     dropped: plan.dropped,
+    unjudged: plan.unjudged,
     headSha: plan.headSha,
     costUsd: judged.usage?.costUsd ?? null,
   }
@@ -93,7 +94,6 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       severity,
       why,
     })),
-    unjudged: plan.unjudged,
   }
   if (held.length > 0) {
     const problem = recordCost(deps, runDir, record, judged)
