@@ -14,11 +14,15 @@ function generated(file: string, body: string): string {
   return `<!-- code-reviewer: untrusted ${label} sha256=${digest} -->\n${body}`
 }
 
+export function isIntentFile(file: string): boolean {
+  return file === 'description.md' || /^issue-\d+(?:-\d+)?\.md$/u.test(file)
+}
+
 /** A closing issue can disappear between runs. Keep unrelated files and local edits. */
 function clearGenerated(out: string): void {
   for (const entry of readdirSync(out, { withFileTypes: true })) {
     const file = entry.name
-    if (file !== 'description.md' && !/^issue-\d+(?:-\d+)?\.md$/u.test(file)) continue
+    if (!isIntentFile(file)) continue
     if (entry.isFile()) {
       const path = join(out, file)
       const text = readFileSync(path, 'utf8')

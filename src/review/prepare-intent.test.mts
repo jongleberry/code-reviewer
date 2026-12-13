@@ -17,9 +17,7 @@ it('points to the full description only when the digest cuts it', async ({ onTes
   const body = `${prefix}\nOnly tests changed.`
   io.conversation.mockResolvedValueOnce({ ...conversation(null), body })
   const summary = await prepareReview(io, { out })
-  expect(read('context.md')).toContain(
-    'Description truncated. Read the full untrusted description in `description.md`',
-  )
+  expect(read('context.md')).toContain('Description truncated. Full text in `description.md`.\n> ')
   expect(summary.written).toContain('description.md')
   expect(read('description.md').split('\n').slice(1).join('\n')).toBe(body)
 
@@ -75,10 +73,10 @@ it('stages cut closing issues separately and clears stale copies on rerun', asyn
   })
   const summary = await prepareReview(io, { out })
   expect(read('context.md')).toContain(
-    'Closing issue #7: First\nIssue truncated. Read the full untrusted issue in `issue-7.md`',
+    'Closing issue #7: First\nIssue truncated. Full text in `issue-7.md`.\n> ',
   )
   expect(read('context.md')).toContain(
-    'Closing issue #7: Second\nIssue truncated. Read the full untrusted issue in `issue-7-2.md`',
+    'Closing issue #7: Second\nIssue truncated. Full text in `issue-7-2.md`.\n> ',
   )
   expect(read('context.md')).toContain(`Closing issue #8: Exact\n> ${prefix}`)
   expect(summary.written).toContain('issue-7.md')

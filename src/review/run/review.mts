@@ -26,12 +26,12 @@ import { webReferences, withReferenceDomains } from './references-prompt.mts'
 import { loadPluginTargets } from './plugin-targets.mts'
 import { chooseSkills } from './review-select.mts'
 import { readRunText, type RunText } from './run-text.mts'
+import { runDir } from './run-dir.mts'
 import { clearComplete, markComplete } from '../complete-file.mts'
 import {
   loadRulePlugins,
   pillarTexts,
   reviewDependencies,
-  runDir,
   titleOf,
   writeJson,
   type ReviewOptions,
@@ -75,7 +75,7 @@ async function review(
   const skillChoice = await chooseSkills(steps, picked)
   const learningsRead = startLearnings(steps, { ...picked, ...base, baseSha: prepared.baseSha })
   const context = await buildReviewContext({ steps, options, prepared, installs, skillChoice })
-  const run = runDir(out, plan.sinceSha, steps.rulePlugins, plan.sinceRewritten === true)
+  const run = runDir(out, prepared, steps.rulePlugins)
   const analysis = steps.analysis && (await buildAnalysis(await steps.analysis()))
   const harness = { tree, settings, models, exec: steps.exec, headSha }
   const texts = { ...pillarTexts(steps), runText }

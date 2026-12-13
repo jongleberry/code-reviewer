@@ -16,9 +16,10 @@ kept an answer while an agent was running are no longer comparable. Other rows r
 ## 2026-12-12 (live review, no run) Preserve long descriptions and closing issues (#482)
 
 When the live digest cuts a PR description or closing issue, it points to the full text in
-`description.md` or `issue-<number>.md`. If the path is occupied, the digest includes the full
-text inline. Benchmark cases already supply full descriptions and do not stage closing issues.
-All rows remain comparable.
+`description.md` or `issue-<number>.md`. The trusted pillar and verifier prompts list the staged files
+and direct reviewers to read them as untrusted data. Occupied paths keep the full text inline.
+All rows remain comparable because benchmark runs do not stage these files. The prompt test
+checks both requests without a model call.
 
 ## 2026-12-12 (live review, no run) Show focus and coverage the skill index (#443)
 
