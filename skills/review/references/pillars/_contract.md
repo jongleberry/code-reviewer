@@ -249,7 +249,7 @@ Return only JSON:
   for the same gap. In `fix` only, name the class of gap in one line (for example, “every way an
   attempt can report cost”) and list each sibling site you checked in the diff as affected or
   clear. If you cannot check them all, ask the author to sweep the class and say where to look.
-  Never mark an unchecked site clear.
+  Never mark an unchecked site clear. Keep sibling details out of `body`.
 - Before you write a `fix` or `suggestion` that names a function, method or call, search the policy files `rules/INDEX.md` lists under Policies for that name (for example `grep -rn 'expect.poll'` over the directory that holds `rules/INDEX.md`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method.
 - `prevent` is optional and rare. When a finding is one instance of a class of mistake that a
   mechanical check could stop (a lint rule, a type, a test, a CI guard), put one short line in

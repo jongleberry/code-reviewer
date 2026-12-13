@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "blocking",
+      "title": "Disabled digests resume weekly",
+      "body": "digestDays(null) now returns 7, enabling a weekly digest for someone who disabled it.",
+      "path": "digest.mts",
+      "line": 3,
+      "side": "RIGHT"
+    }
+  ]
+}

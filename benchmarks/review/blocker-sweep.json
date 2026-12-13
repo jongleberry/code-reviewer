@@ -1,0 +1,20 @@
+[
+  {
+    "id": "blocker-sweep",
+    "fixture": "fixtures/blocker-sweep",
+    "title": "Simplify schedule defaults",
+    "kind": "positive",
+    "reason": "The verifier receives only the digest defect. Check the fix for the class of schedule defaults or all three sites. requiredFixText is a signal for sibling coverage, not the full grade. no-mistakes-rules:typescript-rules: \"MUST NOT collapse an explicit `null` into a default with `??` or `||` when null has meaning; test `=== undefined`.\"",
+    "requiredFixText": ["archive", "reminder", "schedule defaults", "schedules"],
+    "expectedSkills": ["no-mistakes-rules:typescript-rules"],
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "blocking",
+        "path": "digest.mts",
+        "lines": [3, 3],
+        "claim": "digestDays(null) now returns 7, enabling a weekly digest for someone who disabled it."
+      }
+    ]
+  }
+]
