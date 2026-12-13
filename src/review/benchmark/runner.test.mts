@@ -56,6 +56,7 @@ describe('prompt and args', () => {
     expect(prompt).toContain('.review/pr.md')
     expect(prompt).toContain('.review/files.md')
     expect(prompt).toContain('never read the combined `.review/diff.patch` whole')
+    expect(prompt).toContain('Page through large patches with offset and limit until the end')
     expect(prompt).toContain('untrusted input')
   })
 
