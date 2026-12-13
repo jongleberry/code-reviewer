@@ -139,8 +139,8 @@ Config also bars free models from `verifier`,
 posting, so you can read the result first. `--tree` is a checkout at the pull request head and
 `--out` receives the run files; both become absolute paths. It claims the pull request (a head the
 newest review already covers is declined unless `--force`), runs `prepare`, asks Haiku to pick
-rule skills for the changed files (the review stops there, with nothing posted, when that call fails
-twice or no rule skill is installed), builds the [pillar context](context.md#in-a-review) when it can, runs the pillars the plan chose (`--jobs` at a time, default 3,
+rule skills for the changed files (the review stops there, with nothing posted, when rule plugins are configured
+and that call fails twice or no rule skill is installed), builds the [pillar context](context.md#in-a-review) when it can, runs the pillars the plan chose (`--jobs` at a time, default 3,
 each retried once unless every candidate either hit a usage limit or stalled twice), runs the verifier, and writes:
 
 - `review.json`: the input `post` accepts, with a `reviewId` made once for this review (a random
@@ -175,6 +175,25 @@ review on the head, then the labels) and writes a short report. If anything fail
 command exits 1. A pillar that fails twice is posted as skipped with a short reason. If every
 candidate either hit a usage limit or stalled twice, the pillar is skipped after the first attempt.
 If every pillar fails, the review fails closed instead of approving unchecked code.
+
+## Standalone preparation and SQL selection
+
+Standalone `code-reviewer prepare` writes the initial `plan.json` without calling select.
+Previously, a small TypeScript query edit that matched the SQL scan produced a full, high-effort
+plan. The same edit now gets a light, low-effort plan if no other trigger applies. Callers that
+dispatch directly from that file can run fewer pillars. Use `code-reviewer review` for SQL-aware
+selection or `prepare --effort high` to force a full plan. SQL paths still apply during preparation.
+
+With [`plan.sqlInCode`](configuration.md#plan) enabled, select checks a light first review or
+follow-up for changes that build or alter SQL in code. A first review under a light author rule,
+a description-only update and a merge-only or history-only push keep their existing plan.
+Select uses the follow-up diff when there is one. If unsure, it runs ast-grep on the changed files
+and judges the matches in context. Select ignores files matching `plan.generatedPaths`. A harness
+without shell access uses the diff alone. This decision runs even with no rule plugins.
+With `rulePlugins: []`, if SQL selection fails or returns no valid decision after retries,
+`skills.json` records `sqlEffort: "unknown"`. Both `unknown` and `high` cause review to replace
+`plan.json` with a full, high-effort plan and select again on the whole change. A failure to pick
+targets on that second pass leaves the SQL decision intact. Both calls count toward the cost.
 
 ## Linked repositories
 
@@ -445,15 +464,6 @@ Built-in targeted checks live in `skills/review/references/targets/`, one Markdo
 with YAML frontmatter (`name` in kebab-case and `when`, one sentence naming the kind of change it
 applies to) and a single-paragraph body of at most 500 characters. A rule skill in an installed rule plugin can
 declare checks of its own in the same shape; see [Declaring a check in a skill](#declaring-a-check-in-a-skill).
-
-With [`plan.sqlInCode`](configuration.md#plan) enabled, select checks a light first review or
-follow-up for changes that build or alter SQL in code. A first review under a light author rule,
-a description-only update and a merge-only or history-only push keep their existing plan.
-Select uses the follow-up diff when there is one. If unsure, it runs ast-grep on the changed files
-and judges the matches in context. Select ignores files matching `plan.generatedPaths`. A harness
-without shell access uses the diff alone. This decision runs even with no rule plugins.
-When select chooses high effort, review replaces `plan.json` with a full plan and selects skills
-and targets again on the whole change. Both calls count toward the cost.
 
 Targeted checks run only in `full` reviews: `light` and `skip` reviews never offer or run them
 (requester `--focus` points still run in `light` reviews, and at the full plan's effort: at low effort the step can return the points of a large change unexamined). When any built-in target is enabled for

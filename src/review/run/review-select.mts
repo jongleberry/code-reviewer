@@ -34,12 +34,14 @@ export async function chooseSkills(
   initial: PrepareSummary,
 ) {
   const first = await selectForPlan(steps, run, initial.plan, initial.sqlReview)
-  if (first.skillChoice.sqlEffort !== 'high' || initial.sqlReview === undefined)
+  if (initial.sqlReview === undefined || first.skillChoice.sqlEffort === 'keep')
     return { ...first, prepared: initial }
-  const plan = initial.sqlReview.highEffort()
+  // Only the initial selection can owe a SQL decision. Target selection cannot change it.
+  const sqlEffort = first.skillChoice.sqlEffort ?? 'unknown'
+  const plan = initial.sqlReview.highEffort(sqlEffort)
   writeJson(join(run.out, 'plan.json'), plan)
   const { skillChoice, declared } = await selectForPlan(steps, run, plan, undefined)
-  skillChoice.sqlEffort = 'high'
+  skillChoice.sqlEffort = sqlEffort
   skillChoice.usage = addUsage(first.skillChoice.usage, skillChoice.usage)
   writeJson(join(run.out, 'skills.json'), skillChoice)
   return { prepared: { ...initial, plan, mode: plan.mode }, skillChoice, declared }

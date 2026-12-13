@@ -100,10 +100,11 @@ rather than label, or to review a head that is already reviewed. The command:
 2. Prepares the run directory with no model calls: the numbered diff and one patch per file,
    `context.md` (the last review, unresolved findings, other reviewers' notes), `rules/INDEX.md`
    (this repository's `AGENTS.md` and skills at the base ref, and those of the repositories that
-   the reviewer's configs or the diff's imports link to the change), and `plan.json`.
+   the reviewer's configs or the diff's imports link to the change), and the initial `plan.json`. Standalone `prepare` skips SQL-in-code selection.
 3. On a skip plan, posts a short skip review on the head with the reason (so `status` passes),
    closes the request, and writes a short report; go to Step 5.
-4. Picks the rule skills for the change with one Haiku call, runs the planned pillars as headless
+4. Selects skills and checks for SQL changes when enabled. If SQL raises effort, selects again
+   on the full diff and replaces the initial plan. Runs the planned pillars as headless
    runs that load only the configured rule plugins (`rulePlugins`, by default `no-mistakes-rules`, `ratchet-workflows`, `ratchet-github`, `ratchet-backend` and `ratchet-code`; with none, select can still check SQL or choose targets), then runs the verifier.
 5. Writes `review.json` (what `post` takes), `preview.md` (the review as it would be posted), and
    `report.md` with the pull request summary, the verdict, every pillar's findings including the

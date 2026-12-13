@@ -173,10 +173,12 @@ export async function prepareReview(
       ? {
           sqlReview: {
             generatedPaths: values.generatedPaths,
-            highEffort() {
+            highEffort(decision) {
               const full = planReview({ ...input, requested: 'high' })
               full.reasons.unshift(
-                'Select found that the change builds or alters SQL in code: high effort.',
+                decision === 'unknown'
+                  ? 'Select could not determine whether the change builds or alters SQL in code: high effort.'
+                  : 'Select found that the change builds or alters SQL in code: high effort.',
               )
               return plan.stack === undefined ? full : { ...full, stack: plan.stack }
             },

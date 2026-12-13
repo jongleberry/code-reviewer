@@ -1,8 +1,9 @@
 # Dispatch: effort, pillars, and models
 
-`code-reviewer prepare` applies these rules in code (`src/review/plan.mts` and
-`triggers.mts`) and writes the result to `plan.json`. Follow the plan; do not re-derive it. This
-page documents the rules so a human can audit or change them (change the code with them).
+`code-reviewer prepare` writes the initial `plan.json` using `src/review/plan.mts` and
+`triggers.mts`. Standalone preparation checks SQL paths only. A small query edit in source can
+therefore stay light. During `review`, select checks SQL in code and can replace the initial plan
+with a full, high-effort plan. Follow the latest plan when dispatching pillars.
 
 ## Mode and effort
 
