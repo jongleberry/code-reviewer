@@ -342,16 +342,20 @@ it('reads lockfiles at the reviewed SHA and distinguishes absence from failed re
   await expect(remote.readHead!('pnpm-lock.yaml')).rejects.toThrow()
 })
 
-it('reads the old lockfile at the GitHub merge base without a checkout', async () => {
-  const { io, run } = setup()
-  const sources = await io.ruleSources({ baseSha: 'base', headSha: 'tip' })
-  run.mockResolvedValueOnce('fork\n').mockResolvedValueOnce('old')
-  expect(await sources.readBase!('pnpm-lock.yaml')).toBe('old')
-  expect(run).toHaveBeenCalledWith([
-    'api',
-    'repos/o/r/compare/base...tip',
-    '--jq',
-    '.merge_base_commit.sha',
-  ])
-  expect(run.mock.calls.at(-1)?.[0]).toContain('repos/o/r/contents/pnpm-lock.yaml?ref=fork')
-})
+it.each([{}, { tree: '/shallow' }])(
+  'reads the old lockfile at the GitHub merge base when local history is unavailable %j',
+  async (options) => {
+    const { io, run, git } = setup()
+    const sources = await io.ruleSources({ ...options, baseSha: 'base', headSha: 'tip' })
+    git.mockRejectedValueOnce(new Error('missing common ancestor'))
+    run.mockResolvedValueOnce('fork\n').mockResolvedValueOnce('old')
+    expect(await sources.readBase!('pnpm-lock.yaml')).toBe('old')
+    expect(run).toHaveBeenCalledWith([
+      'api',
+      'repos/o/r/compare/base...tip',
+      '--jq',
+      '.merge_base_commit.sha',
+    ])
+    expect(run.mock.calls.at(-1)?.[0]).toContain('repos/o/r/contents/pnpm-lock.yaml?ref=fork')
+  },
+)

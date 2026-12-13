@@ -117,12 +117,26 @@ export function mergeBaseReader(
   base: string,
   head: string,
 ) {
-  let fork: Promise<string> | undefined
+  const locate = async () => {
+    if (tree !== undefined) {
+      try {
+        return { tree, sha: await mergeBaseIn(git, tree, base, head) }
+      } catch {
+        // A shallow checkout may lack the common ancestor and its lockfiles.
+      }
+    }
+    const sha = await run([
+      'api',
+      `repos/${repo}/compare/${base}...${head}`,
+      '--jq',
+      '.merge_base_commit.sha',
+    ])
+    return { tree: undefined, sha: sha.trim() }
+  }
+  let fork: ReturnType<typeof locate> | undefined
   return async (path: string) => {
-    fork ??=
-      tree === undefined
-        ? run(['api', `repos/${repo}/compare/${base}...${head}`, '--jq', '.merge_base_commit.sha'])
-        : mergeBaseIn(git, tree, base, head)
-    return headFile(git, run, repo, tree, (await fork).trim(), path)
+    fork ??= locate()
+    const source = await fork
+    return headFile(git, run, repo, source.tree, source.sha, path)
   }
 }
