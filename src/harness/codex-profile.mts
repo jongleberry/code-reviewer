@@ -139,10 +139,12 @@ export async function reviewProfile(
   request: View,
   exec: Exec,
   scratch: string[] = [],
+  tools: string[] = [],
 ): Promise<string[]> {
   const cwd = resolve(request.cwd ?? process.cwd())
   const path = searchPath(request)
   const roots = profileRoots(request, path)
+  for (const tool of tools) roots.add(tool)
   if (!existsSync(join(cwd, '.git'))) return permissions(roots, scratch)
   const shim = analysisShim(path, cwd)
   if (!shim) return permissions(roots, scratch)

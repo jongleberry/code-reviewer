@@ -1,5 +1,5 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os, { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { probeArgs, reviewProfile } from './codex-profile.mts'
@@ -44,7 +44,22 @@ export const harness: Harness = {
         env.MISE_STATE_DIR = mkdtempSync(join(dir, 'mise-'))
         scratch.push(env.MISE_STATE_DIR)
       }
-      const profile = await reviewProfile({ ...view, env }, exec, scratch)
+      const executables: string[] = []
+      if (request.can.files && os.platform() === 'linux') {
+        const path = env.PATH ?? process.env.PATH ?? '/usr/bin:/bin'
+        writeFileSync(
+          join(dir, 'no-mistakes'),
+          readFileSync(new URL('./codex-no-mistakes.sh', import.meta.url)),
+          { mode: 0o700 },
+        )
+        env.CODE_REVIEWER_ORIGINAL_PATH = path
+        env.CODE_REVIEWER_CACHE_HOME = join(dir, 'cache')
+        mkdirSync(env.CODE_REVIEWER_CACHE_HOME)
+        scratch.push(env.CODE_REVIEWER_CACHE_HOME)
+        executables.push(join(dir, 'no-mistakes'))
+        env.PATH = `${dir}:${path}`
+      }
+      const profile = await reviewProfile(view, exec, scratch, executables)
       const args = codexArgs(
         stdin === undefined ? request : { ...request, prompt: '-' },
         files,
