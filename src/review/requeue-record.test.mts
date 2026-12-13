@@ -4,6 +4,7 @@ import { fileStore } from './requeue-fake-io.mts'
 import {
   REQUEUE_RECORD_MAX_AGE_MS,
   clearRequeue,
+  readClaimOptions,
   takeRequeue,
   writeRequeue,
 } from './requeue-record.mts'
@@ -13,6 +14,18 @@ const HEAD = 'a'.repeat(40)
 const T0 = new Date('2026-12-01T08:00:00.000Z')
 
 describe('requeue record', () => {
+  it('keeps a newer retry when the previous run finishes', () => {
+    let now = T0
+    const store = fileStore(() => now)
+    writeRequeue(store, PULL, null, { hold: true })
+    const previous = readClaimOptions(store, PULL)
+    now = new Date(T0.getTime() + 1000)
+    writeRequeue(store, PULL, null, { focusPoints: ['new check'] })
+    expect(previous).toMatchObject({ hold: true })
+    previous?.finish()
+    expect(readClaimOptions(store, PULL)).toMatchObject({ focusPoints: ['new check'] })
+  })
+
   it('is taken once, then gone', () => {
     const store = fileStore(() => T0)
     writeRequeue(store, PULL, HEAD)

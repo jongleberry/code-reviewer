@@ -79,9 +79,13 @@ export function claimRetryWriter(
 }
 
 /** The bot replaces the original requester on the timeline, so reuse the resolved checks. */
-export function takeClaimOptions(store: TrackerIo, pull: PullTarget) {
+export function readClaimOptions(store: TrackerIo, pull: PullTarget) {
   const record = readRecord(store, pull)
   if (!record?.retry) return undefined
-  clearRequeue(store, pull)
-  return record.retry
+  return {
+    ...record.retry,
+    finish() {
+      if (readRecord(store, pull)?.at === record.at) clearRequeue(store, pull)
+    },
+  }
 }

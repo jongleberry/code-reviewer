@@ -6,7 +6,7 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { watchInterrupts, type SignalSource } from './interrupt.mts'
 import { RUN_EXIT, runLine, writeLine, type RunExit, type RunLine } from './output.mts'
 import { Precondition, checkPreconditions, parseFlags, preflight } from './preflight.mts'
-import { takeClaimOptions } from '../review/requeue-record.mts'
+import { retryFor } from './request-focus.mts'
 import { HeadMovedError } from '../review/head-moved.mts'
 import { requeueLine } from './finish.mts'
 import { parkedLine } from './park.mts'
@@ -86,15 +86,15 @@ async function execute(
   base.headSha = first.headSha
   if (first.noop !== undefined)
     return runLine('noop', RUN_EXIT.noop, { ...base, reason: first.noop })
+  const retry = first.labels.includes(first.names.requested)
+    ? await retryFor(deps, pull, first.names.requested)
+    : undefined
+  if (retry?.hold) flags.post = 'hold'
+  if (retry?.focusPoints && !flags.focus) flags.focus = [...retry.focusPoints]
   // A limit in force parks the request without a claim, a checkout or a model call; `--force` is a
   // person's word that it should run, such as after a fallback candidate was configured.
   const parked = flags.force ? undefined : await parkedLine(pull, deps, base, first, flags.post)
   if (parked !== undefined) return parked
-  if (first.labels.includes(first.names.requested)) {
-    const retry = takeClaimOptions(deps.tracker(), pull)
-    if (retry?.hold) flags.post = 'hold'
-    if (retry?.focusPoints && !flags.focus) flags.focus = [...retry.focusPoints]
-  }
   let pre = first
   base.postMerge = await deps.createIo(pull).isMerged()
   const root = values.clones ?? env.env.CODE_REVIEWER_CLONE_ROOT
@@ -155,6 +155,7 @@ async function execute(
     const leftover = tree === undefined ? undefined : await removeTree(tree)
     if (leftover !== undefined) leftovers.push(leftover)
   }
+  if (line.outcome === 'posted' || line.outcome === 'held') retry?.finish()
   if (leftovers.length === 0) return line
   return {
     ...line,
