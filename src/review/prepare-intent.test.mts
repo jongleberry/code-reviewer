@@ -2,9 +2,10 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
 import { conversation, fakeIo } from './prepare-fake-io.mts'
+import { prepareIntent } from './prepare-intent.mts'
 import { prepareReview } from './prepare.mts'
 
 it('points to the full description only when the digest cuts it', async ({ onTestFinished }) => {
@@ -117,4 +118,26 @@ it('quotes full closing issues inline when notes or symlinks occupy their paths'
   expect(digest).not.toContain('Issue truncated')
   expect(readFileSync(notes, 'utf8')).toBe('My notes')
   expect(readFileSync(link, 'utf8')).toBe('My notes')
+})
+
+vi.mock('node:fs', async (importOriginal) => {
+  const real = await importOriginal<typeof import('node:fs')>()
+  return { ...real, writeFileSync: vi.fn(real.writeFileSync) }
+})
+
+it('falls back only for an occupied path at exclusive write time', ({ onTestFinished }) => {
+  const out = mkdtempSync(join(tmpdir(), 'prepare-collision-'))
+  onTestFinished(() => rmSync(out, { recursive: true, force: true }))
+  const pull = { ...conversation(null), body: 'x'.repeat(25_000) }
+  const written: string[] = []
+  vi.mocked(writeFileSync).mockImplementationOnce(() => {
+    throw Object.assign(new Error(), { code: 'EEXIST' })
+  })
+  expect(prepareIntent(out, pull, 'excerpt', written)).toEqual({ body: pull.body, issues: [] })
+  expect(written).toEqual([])
+  const failure = Object.assign(new Error(), { code: 'ENOSPC' })
+  vi.mocked(writeFileSync).mockImplementationOnce(() => {
+    throw failure
+  })
+  expect(() => prepareIntent(out, pull, 'excerpt', written)).toThrow(failure)
 })

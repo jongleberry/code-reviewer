@@ -15,8 +15,7 @@ function generated(file: string, body: string): string {
 }
 
 /** A closing issue can disappear between runs. Keep unrelated files and local edits. */
-function clearGenerated(out: string): Set<string> {
-  const occupied = new Set<string>()
+function clearGenerated(out: string): void {
   for (const entry of readdirSync(out, { withFileTypes: true })) {
     const file = entry.name
     if (file !== 'description.md' && !/^issue-\d+(?:-\d+)?\.md$/u.test(file)) continue
@@ -25,12 +24,9 @@ function clearGenerated(out: string): Set<string> {
       const text = readFileSync(path, 'utf8')
       if (text === generated(file, text.slice(text.indexOf('\n') + 1))) {
         rmSync(path)
-        continue
       }
     }
-    occupied.add(file)
   }
-  return occupied
 }
 
 export function prepareIntent(
@@ -39,10 +35,15 @@ export function prepareIntent(
   descriptionExcerpt: string,
   written: string[],
 ): PreparedIntent {
-  const occupied = clearGenerated(out)
+  clearGenerated(out)
   function stage(file: string, body: string, excerpt: string): Text {
-    if (body === excerpt || occupied.has(file)) return { body }
-    writeFileSync(join(out, file), generated(file, body), { flag: 'wx' })
+    if (body === excerpt) return { body }
+    try {
+      writeFileSync(join(out, file), generated(file, body), { flag: 'wx' })
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') return { body }
+      throw error
+    }
     written.push(file)
     return { body: excerpt, file }
   }
