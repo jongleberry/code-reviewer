@@ -23,6 +23,15 @@ export function assertCodexCan(request: HarnessRun): void {
   }
 }
 
+const COMMAND_OUTPUT_TOKENS = 25_000
+export const REQUESTED_OUTPUT_BYTES = COMMAND_OUTPUT_TOKENS * 4
+const TOOL_OUTPUT_TOKENS = 32_768
+const OUTPUT_INSTRUCTIONS = [
+  `For each command, set max_output_tokens to ${COMMAND_OUTPUT_TOKENS} on exec_command and write_stdin.`,
+  `When using functions.exec, start each call with // @exec: {"max_output_tokens":${TOOL_OUTPUT_TOKENS}} on its own line.`,
+  'Read files separately.',
+].join(' ')
+
 /** Where `codex exec` reads the schema from and writes the final message to. */
 export type CodexFiles = { schema: string; lastMessage: string }
 
@@ -51,6 +60,10 @@ export function codexArgs(request: HarnessRun, files: CodexFiles): string[] {
     'web_search="disabled"',
     '-c',
     'project_doc_max_bytes=0',
+    '-c',
+    `developer_instructions=${JSON.stringify(OUTPUT_INSTRUCTIONS)}`,
+    '-c',
+    `tool_output_token_limit=${TOOL_OUTPUT_TOKENS}`,
     ...(request.effort === undefined ? [] : ['-c', `model_reasoning_effort="${request.effort}"`]),
     '--',
     request.prompt,

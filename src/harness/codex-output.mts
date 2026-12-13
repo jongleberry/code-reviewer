@@ -1,7 +1,8 @@
 import { ExecError } from '../review/benchmark/exec.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
-import { readPaths, reviewInputCut } from './codex-reads.mts'
+import { suppliedInPrompt, type CommandLocation } from './codex-context.mts'
+import { CUT_MARKER, readPaths, reviewInputCut } from './codex-reads.mts'
 import { isObject, jsonEvents } from './json.mts'
 
 type Events = Record<string, unknown>[]
@@ -81,12 +82,13 @@ function unwrapped(command: string): string {
  */
 export function codexTools(
   stdout: string,
-  where: { cwd: string; addDirs: readonly string[] },
+  where: CommandLocation,
 ): {
   reads: string[]
   searches: string[]
   commands: string[]
   commandOutputBytes: number[]
+  commandOutputCutMarker: boolean[]
   truncatedReviewInput?: true
 } {
   let truncatedReviewInput = false
@@ -94,9 +96,12 @@ export function codexTools(
   const searches = new Set<string>()
   const commands: string[] = []
   const commandOutputBytes: number[] = []
+  const commandOutputCutMarker: boolean[] = []
   for (const { command, exitCode, output } of codexCommands(jsonEvents(stdout))) {
     const inner = unwrapped(command)
     const bytes = Buffer.byteLength(output)
+    const marker = CUT_MARKER.test(output)
+    commandOutputCutMarker.push(marker)
     commandOutputBytes.push(bytes)
     commands.push(`exit ${exitCode ?? '?'}: ${inner}`)
     const [first = ''] = inner.split(/\s+/u)
@@ -105,7 +110,9 @@ export function codexTools(
     if (!search || PRINTS_FILE.test(inner)) {
       const read = exitCode === 0 ? readPaths(inner, output, where) : undefined
       for (const path of read?.paths ?? []) reads.add(path)
-      if (reviewInputCut(inner, output, bytes, read?.truncated, where)) {
+      if (!marker && read && !read.truncated && suppliedInPrompt(where, read.paths, output))
+        continue
+      if (reviewInputCut(inner, marker, bytes, read?.truncated, where)) {
         truncatedReviewInput = true
       }
     }
@@ -115,6 +122,7 @@ export function codexTools(
     searches: [...searches],
     commands,
     commandOutputBytes,
+    commandOutputCutMarker,
     ...(truncatedReviewInput ? { truncatedReviewInput } : {}),
   }
 }

@@ -60,7 +60,7 @@ describe('reviewedFiles with a name Git quotes', () => {
 
   it('matches a read of the real file to it', () => {
     const files = reviewedFiles(quoted, null)
-    const [entry] = pillarReads([pillar('rules', [join(tree, 'src/café.py')])], files, tree)
+    const [entry] = pillarReads([pillar('rules', [join(tree, 'src/café.py')])], files, tree, out)
     expect(entry?.opened).toEqual(['src/café.py'])
   })
 })
@@ -81,25 +81,48 @@ describe('pillarReads', () => {
       ],
       files,
       tree,
+      out,
     )
     expect(entry).toEqual({
       pillar: 'rules',
       harness: 'claude',
       recorded: true,
-      opened: ['src/s1.py', 'src/s2.py', 'src/s3.py'],
+      opened: ['src/s1.py', 'src/s2.py', 'src/s3.py', join(out, 'diff', 'INDEX.md')],
     })
   })
 
   it('has nothing opened for an answered pillar with no recorded reads or harness', () => {
     const bare: PillarResult = { ...pillar('rules', undefined) }
     delete bare.ran
-    expect(pillarReads([bare], files, tree)).toEqual([
+    expect(pillarReads([bare], files, tree, out)).toEqual([
       { pillar: 'rules', harness: null, recorded: false, opened: [] },
     ])
   })
 
+  it('keeps staged inputs inside the checkout separate from changed source paths', () => {
+    const run = join(tree, '.review')
+    const context = join(run, 'review-context.md')
+    const entries = pillarReads([pillar('rules', [context], 'codex')], files, tree, run)
+    expect(entries[0]?.opened).toEqual([context])
+    expect(unopenedSource(files, entries, options)).toEqual(unopenedSource(files, [], options))
+  })
+
+  it('credits direct source reads when the checkout is also the run directory', () => {
+    const context = join(tree, 'review-context.md')
+    const entries = pillarReads(
+      [pillar('rules', [context, 'src/s1.py'], 'codex')],
+      files,
+      tree,
+      tree,
+    )
+    expect(entries[0]?.opened).toEqual(['src/s1.py', context])
+    expect(unopenedSource(files, entries, options).map((file) => file.path)).not.toContain(
+      'src/s1.py',
+    )
+  })
+
   it('marks Codex as recording reads, like Claude', () => {
-    const entries = pillarReads([pillar('rules', ['src/s1.py'], 'codex')], files, tree)
+    const entries = pillarReads([pillar('rules', ['src/s1.py'], 'codex')], files, tree, out)
     expect(entries).toEqual([
       { pillar: 'rules', harness: 'codex', recorded: true, opened: ['src/s1.py'] },
     ])
@@ -107,7 +130,7 @@ describe('pillarReads', () => {
 
   it('marks a harness that records no reads, and leaves out a pillar that never answered', () => {
     const failed = { ...pillar('design', undefined), error: 'boom' }
-    const entries = pillarReads([pillar('rules', [], 'grok'), failed], files, tree)
+    const entries = pillarReads([pillar('rules', [], 'grok'), failed], files, tree, out)
     expect(entries).toEqual([{ pillar: 'rules', harness: 'grok', recorded: false, opened: [] }])
   })
 })

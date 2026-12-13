@@ -103,6 +103,7 @@ function request(input: CoverageInput, files: readonly ReviewedFile[]): StepRequ
     cwd: input.tree,
     timeoutMs: RUN_TIMEOUT_MS,
     effort: EFFORT[input.mode],
+    contextFile: input.contextFile,
     addDirs: [input.run.out],
     transcript: true,
     ...(input.settingsObject === undefined ? {} : { settings: input.settingsObject }),
@@ -119,7 +120,7 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
   const { out, sinceSha } = input.run
   if (input.mode !== 'full') return none('light review')
   const files = reviewedFiles(out, sinceSha)
-  const reads = pillarReads(input.results, files, input.tree)
+  const reads = pillarReads(input.results, files, input.tree, out)
   const unopened = unopenedSource(files, reads, {
     carried: input.run.carried?.files ?? [],
     generatedPaths: input.settings?.generatedPaths ?? [],

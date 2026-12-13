@@ -32,6 +32,7 @@ export async function runGuard(input: PillarsInput): Promise<PillarResult> {
     cwd: input.tree,
     timeoutMs: RUN_TIMEOUT_MS,
     effort: EFFORT[input.mode],
+    contextFile: input.contextFile,
     addDirs: [input.run.out],
     transcript: true,
     ...(input.settings === undefined ? {} : { settings: input.settings }),

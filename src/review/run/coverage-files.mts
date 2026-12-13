@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 
 import { harnessNamed } from '../../harness/registry.mts'
 import { diffFileName, splitDiff } from '../diff-files.mts'
@@ -32,7 +32,7 @@ export type PillarReads = {
   harness: string | null
   /** False when the harness does not record the files a step read, so its list says nothing. */
   recorded: boolean
-  /** Changed files the pillar opened: the file in the checkout, or the patch `prepare` wrote for it. */
+  /** Changed paths (including reads of their patches), followed by absolute paths of other run inputs. */
   opened: string[]
 }
 
@@ -41,25 +41,33 @@ export function pillarReads(
   results: readonly PillarResult[],
   files: readonly ReviewedFile[],
   tree: string,
+  out: string,
 ): PillarReads[] {
-  const byPatch = new Map(files.map((file) => [file.patch, file.path]))
+  const run = resolve(out) + sep
+  const changed = new Set(files.map((file) => file.path))
+  const byPatch = new Map(files.map((file) => [resolve(file.patch), file.path]))
   return results
     .filter((result) => result.error === undefined)
     .map((result) => {
       const harness = result.ran?.harness ?? null
       const opened = new Set<string>()
+      const inputs = new Set<string>()
       for (const read of result.reads ?? []) {
         const absolute = resolve(tree, read)
         const patched = byPatch.get(absolute)
         const inTree = relative(tree, absolute)
         if (patched !== undefined) opened.add(patched)
-        else if (!inTree.startsWith('..')) opened.add(inTree)
+        else if (changed.has(inTree)) opened.add(inTree)
+        else if (absolute.startsWith(run)) inputs.add(absolute)
       }
       return {
         pillar: result.pillar,
         harness,
         recorded: harness !== null && harnessNamed(harness)?.recordsReads === true,
-        opened: files.filter((file) => opened.has(file.path)).map((file) => file.path),
+        opened: [
+          ...files.filter((file) => opened.has(file.path)).map((file) => file.path),
+          ...inputs,
+        ],
       }
     })
 }

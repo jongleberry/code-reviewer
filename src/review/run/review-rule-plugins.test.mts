@@ -39,7 +39,7 @@ const WITH_SKILLS: PluginInfo = {
   installs: [SKILLS],
 }
 
-/** Runs a review with a fake `claude`; returns the outcome, the run directory and every call's arguments. */
+/** Runs a review with fake harnesses; returns the outcome, the run directory and the Claude arguments. */
 async function run(
   rulePlugins: readonly string[],
   plugins: PluginInfo,
@@ -50,6 +50,28 @@ async function run(
   const seen: string[][] = []
   const exec: Exec = async (command, args) => {
     if (command === 'git') return ''
+    if (command === 'codex') {
+      writeFileSync(args[args.indexOf('-o') + 1] as string, JSON.stringify({ findings: [] }))
+      const context = join(out, 'review-context.md')
+      writeFileSync(context, 'é\n')
+      const cut = readFileSync(
+        new URL('../../harness/fixtures/codex-elision.txt', import.meta.url),
+        'utf8',
+      )
+      return ['é\n', '', cut]
+        .map((output, i) =>
+          JSON.stringify({
+            type: 'item.completed',
+            item: {
+              type: 'command_execution',
+              command: i === 0 ? `/bin/bash -lc 'cat ${context}'` : `cat file${i}`,
+              aggregated_output: output,
+              exit_code: 0,
+            },
+          }),
+        )
+        .join('\n')
+    }
     seen.push(args)
     if (args[args.indexOf('--tools') + 1] === '') {
       return result({ skills: ['ratchet-workflows:documentation'] })
@@ -94,6 +116,24 @@ const systemOf = (args: string[]) => args[args.indexOf('--append-system-prompt')
 const settingsOf = (args: string[]) => args[args.indexOf('--settings') + 1]
 
 describe('runReview models', () => {
+  it('records Codex command byte counts in both the pillar file and the report', async () => {
+    const plan = resolveModelPlan(undefined, {
+      'pillar.rules': [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
+    })
+    const { out } = await run(['ratchet-workflows'], WITH_SKILLS, { plan })
+    const context = join(out, 'review-context.md')
+    const log = {
+      commands: [`exit 0: cat ${context}`, 'exit 0: cat file1', 'exit 0: cat file2'],
+      commandOutputBytes: [3, 0, 59],
+      commandOutputCutMarker: [false, false, true],
+    }
+    expect(JSON.parse(readFileSync(join(out, 'reads.json'), 'utf8')).pillars[0].opened).toEqual([
+      context,
+    ])
+    expect(JSON.parse(readFileSync(join(out, 'pillars', 'rules.json'), 'utf8'))).toMatchObject(log)
+    expect(JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).pillars[0]).toMatchObject(log)
+  })
+
   it('runs every step on the models config and lists them in the report', async () => {
     const plan = resolveModelPlan({
       steps: { select: 'large', pillars: 'small', verifier: 'small' },

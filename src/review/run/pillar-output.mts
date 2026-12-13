@@ -16,6 +16,8 @@ export type PillarOutput = {
   commands?: string[]
   /** UTF-8 byte lengths of Codex aggregated_output, in commands order. */
   commandOutputBytes?: number[]
+  /** Whether each logged command output contained the Codex elision marker. */
+  commandOutputCutMarker?: boolean[]
   usage: Usage
 }
 
@@ -39,7 +41,7 @@ export function parsePillarOutput(run: HarnessResult, pillar: Pillar): PillarOut
   }
 }
 
-type CommandLog = Pick<PillarOutput, 'commands' | 'commandOutputBytes'>
+type CommandLog = Pick<PillarOutput, 'commands' | 'commandOutputBytes' | 'commandOutputCutMarker'>
 
 /** Every run's shell commands in run order; absent when no run's harness recorded them. */
 export function joinedCommands(runs: readonly CommandLog[]): CommandLog {
@@ -47,7 +49,10 @@ export function joinedCommands(runs: readonly CommandLog[]): CommandLog {
   if (recorded.length === 0) return {}
   const commands = recorded.flatMap((run) => run.commands as string[])
   const commandOutputBytes = recorded.flatMap((run) => run.commandOutputBytes ?? [])
-  return commandOutputBytes.length === commands.length
-    ? { commands, commandOutputBytes }
-    : { commands }
+  const commandOutputCutMarker = recorded.flatMap((run) => run.commandOutputCutMarker ?? [])
+  return {
+    commands,
+    ...(commandOutputBytes.length === commands.length ? { commandOutputBytes } : {}),
+    ...(commandOutputCutMarker.length === commands.length ? { commandOutputCutMarker } : {}),
+  }
 }

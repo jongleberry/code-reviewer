@@ -1,4 +1,6 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ExecError } from '../review/benchmark/exec.mts'
@@ -57,6 +59,10 @@ describe('codex harness run', () => {
       'web_search="disabled"',
       '-c',
       'project_doc_max_bytes=0',
+      '-c',
+      `developer_instructions=${JSON.stringify('For each command, set max_output_tokens to 25000 on exec_command and write_stdin. When using functions.exec, start each call with // @exec: {"max_output_tokens":32768} on its own line. Read files separately.')}`,
+      '-c',
+      'tool_output_token_limit=32768',
       '--',
       'P',
     ])
@@ -272,9 +278,53 @@ describe('codex classifyFailure', () => {
       fixture('codex-ok.jsonl'),
     ].join('\n')
 
+    it.each([
+      [40_000, false, false],
+      [43_856, true, false],
+      [51_200, true, false],
+      [100_000, true, false],
+      [100_001, false, true],
+    ] as const)(
+      'delivers a %i-byte context and checks a repeat cat',
+      async (size, inline, warn) => {
+        const dir = mkdtempSync(join(tmpdir(), 'context-'))
+        try {
+          const contextFile = join(dir, 'review-context.md')
+          const text = 'é'.repeat(Math.floor(size / 2)) + 'x'.repeat(size % 2)
+          writeFileSync(contextFile, text)
+          const exec = fakeExec('{"answer":4}', command(`cat ${contextFile}`, 0, text))
+          const result = await harness.run(
+            request({ transcript: true, addDirs: [dir], contextFile }),
+            exec,
+          )
+          const [, args = [], options] = exec.mock.calls[0] ?? []
+          if (inline) {
+            expect(args.at(-1)).toBe('-')
+            expect(options).toMatchObject({
+              stdin: expect.stringContaining(JSON.stringify({ path: contextFile, text })),
+            })
+          } else {
+            expect(args.at(-1)).toBe('P')
+            expect(options).not.toHaveProperty('stdin')
+          }
+          expect(result.commandOutputBytes).toEqual([size])
+          expect(result.truncatedReviewInput === true).toBe(warn)
+        } finally {
+          rmSync(dir, { recursive: true, force: true })
+        }
+      },
+    )
+
+    it('accepts a full 40,000-byte command even with many lines', () => {
+      const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(20_000))
+      expect(
+        codexTools(log, { cwd: '/checkout', addDirs: [] }).truncatedReviewInput,
+      ).toBeUndefined()
+    })
+
     it('flags oversized review input without crediting reads when a command fails', () => {
       const log = [
-        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(50_000)),
+        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(40_001)),
         command('cat src/harness/fixtures/codex-ok.jsonl', 1, fixture('codex-ok.jsonl')),
       ].join('\n')
       const tools = codexTools(log, { cwd: process.cwd(), addDirs: [] })
@@ -299,6 +349,7 @@ describe('codex classifyFailure', () => {
       ['ls diff\ncat diff/*.patch', true],
       ['ls diff && if test -d diff; then cat diff/*.patch; fi', true],
       ['cat /run/rules/repo/AGENTS.md', true],
+      ['cat /run/review-context.md', true],
       ['cat /checkout/src/review/rules/index-render.mts', undefined],
       ['cat merges/0001.patch', true],
       ['cat range-diff.txt', true],
@@ -306,17 +357,20 @@ describe('codex classifyFailure', () => {
       ['head -100 incoming/0001.patch', true],
       ['rg "output truncated" /run/rule-skills/', undefined],
     ])('checks content reads for truncation in %s', (cmd, expected) => {
-      const log = command(cmd, 0, 'output truncated')
+      const log = command(cmd, 0, fixture('codex-elision.txt'))
       const tools = codexTools(log, { cwd: '/checkout', addDirs: ['/run'] })
       expect(tools.truncatedReviewInput).toBe(expected)
     })
 
+    it('does not mistake prose about truncation for a Codex elision', () => {
+      const log = command('cat SKILL.md', 0, '5392 tokens truncated')
+      const tools = codexTools(log, { cwd: '/checkout', addDirs: [] })
+      expect(tools.commandOutputCutMarker).toEqual([false])
+      expect(tools.truncatedReviewInput).toBeUndefined()
+    })
+
     it('records an explicit truncation marker even for a skill glob', async () => {
-      const cut = command(
-        'cat /run/rule-skills/*/*/SKILL.md',
-        0,
-        'first…1234 tokens truncated…last',
-      )
+      const cut = command('cat /run/rule-skills/*/*/SKILL.md', 0, fixture('codex-elision.txt'))
       const result = await runStep(
         request({ transcript: true }),
         [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],

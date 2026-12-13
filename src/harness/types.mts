@@ -34,6 +34,8 @@ export const EFFORT: Record<Exclude<Mode, 'skip' | 'approve'>, RunEffort> = {
 /** One headless step: a prompt answered with JSON under a set of capabilities. */
 export type HarnessRun = {
   prompt: string
+  /** Staged reference data shared by review pillars and the verifier. */
+  contextFile?: string | undefined
   /**
    * Text every step of a review shares, such as the pillar contract. Claude gets it as an appended
    * system prompt, which its prompt cache keeps apart from the user turn, so steps whose prompts
@@ -92,6 +94,8 @@ export type HarnessResult = {
   commands?: string[]
   /** UTF-8 byte lengths of Codex aggregated_output, in commands order. */
   commandOutputBytes?: number[]
+  /** Whether each logged command output contained the Codex elision marker. */
+  commandOutputCutMarker?: boolean[]
   usage: Usage
   /** The usage the step itself reported at its end; null when it reported none. A step that rejects the answer records this. */
   reportedUsage: Usage | null
