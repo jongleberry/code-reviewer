@@ -41,7 +41,11 @@ export function savePaths(
 ): void {
   deps
     .tracker()
-    .write(pathFile(input), JSON.stringify({ headSha, paths: [...paths].filter(repositoryPath) }))
+    .write(
+      pathFile(input),
+      JSON.stringify({ headSha, paths: [...paths].filter(repositoryPath) }),
+      0o600,
+    )
 }
 
 export async function postPaths(

@@ -6,6 +6,7 @@ import {
   readdirSync,
   realpathSync,
   symlinkSync,
+  statSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -200,6 +201,8 @@ it('releases a held review after its temporary checkout is gone only for the sam
   io.headSha.mockResolvedValue(head)
   const result = await postCommand(values, pull, deps)
   expect(result.outcome.confirmed).toBe(true)
+  if (process.platform !== 'win32')
+    expect(statSync(join(root, 'review-paths.json')).mode & 0o777).toBe(0o600)
   expect(JSON.parse(readFileSync(join(root, 'review-paths.json'), 'utf8'))).toEqual({
     headSha: head,
     paths: [filename, 'changed.ts'],
