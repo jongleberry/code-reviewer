@@ -15,6 +15,19 @@ type Node = {
   value?: unknown
 }
 
+const TYPE_WRAPPERS = new Set([
+  'TSAsExpression',
+  'TSTypeAssertion',
+  'TSNonNullExpression',
+  'TSSatisfiesExpression',
+  'TypeCastExpression',
+])
+
+function unwrap(node: Node | undefined) {
+  while (node && TYPE_WRAPPERS.has(node.type)) node = node.expression
+  return node
+}
+
 function literal(node: Node) {
   switch (node.type) {
     case 'ImportDeclaration':
@@ -26,9 +39,11 @@ function literal(node: Node) {
       return node.argument
     case 'TSExternalModuleReference':
       return node.expression
-    case 'CallExpression':
-      if (node.callee?.type === 'Identifier' && node.callee.name === 'require')
-        return node.arguments?.[0]
+    case 'OptionalCallExpression':
+    case 'CallExpression': {
+      const callee = unwrap(node.callee)
+      if (callee?.type === 'Identifier' && callee.name === 'require') return node.arguments?.[0]
+    }
   }
   return undefined
 }
@@ -76,7 +91,7 @@ function moduleSpecifiers(path: string, source: string, visible?: Set<number>) {
     const value = pending.pop()
     if (!value || typeof value !== 'object') continue
     if ('type' in value) {
-      const specifier = literal(value as Node)
+      const specifier = unwrap(literal(value as Node))
       if (
         (specifier?.type === 'StringLiteral' || specifier?.type === 'Literal') &&
         typeof specifier.value === 'string' &&

@@ -294,6 +294,7 @@ it.each([
   ['published', 'test.rs', 'let path = "fixture";'],
   ['published', 'a.ts', 'const path = "fixture"'],
   ['published', 'a.ts', '// import "fixture"'],
+  ['published', 'a.ts', 'obj.require?.("fixture")'],
   ['published', 'a.ts', 'obj.require("fixture")'],
   ['published', 'a.ts', 'other("fixture")'],
   ['published', 'a.ts', 'require(variable); const x = "fixture"'],
@@ -322,6 +323,10 @@ it.each([
   ['a.js', 'import "pear"; const App = () => <div />'],
   ['a.ts', 'import "pear"; @component class Example {}'],
   ['a.ts', 'type T = import("pear").T'],
+  ['a.ts', 'class X { accessor n = 0 }; require?.("pear")'],
+  ['a.ts', 'class X { accessor n = 0 }; import("pear" as string)'],
+  ['a.ts', 'require((<string>"pear")! satisfies string)'],
+  ['a.ts', '(require as NodeRequire)("pear")'],
   ['a.cts', 'import pear = require("pear")'],
   ['package.json', '  "pear": "workspace:*"'],
 ])('matches published packages in %s with %s', async (path, code) => {
