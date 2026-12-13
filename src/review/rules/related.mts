@@ -103,7 +103,8 @@ function dependencyChanges(diff: string): Map<string, Change> {
       change.projects.add(posix.dirname(path))
     } else {
       change.locks.add(path)
-      if (project !== undefined) change.projects.add(project)
+      if (project !== undefined && !project.split('/').includes('node_modules'))
+        change.projects.add(project)
     }
     changes.set(name, change)
   }

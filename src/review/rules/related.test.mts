@@ -123,6 +123,21 @@ it.each([
     '1.5.0',
   ],
   ['npm workspace', site, { 'package-lock.json': own }, '1.6.0'],
+  [
+    'direct npm peer',
+    npm + install,
+    { 'package-lock.json': own.replace('dependencies', 'peerDependencies') },
+    '1.6.0',
+  ],
+  [
+    'direct and nested npm installs',
+    npm +
+      install +
+      '\n' +
+      install.replace('apps/site', 'node_modules/basket').replace('1.6.0', '1.7.0'),
+    { 'package-lock.json': own },
+    '1.6.0',
+  ],
   ['npm lock only', npm + install, { 'package-lock.json': own }, '1.6.0'],
   ['manifest and lock', range + '\n' + lockOnly, { 'pnpm-lock.yaml': direct }, '1.5.0'],
 ] as const)('pins the changed importer for %s', async (_, diff, files, version) => {
@@ -130,6 +145,16 @@ it.each([
 })
 
 it.each([
+  [
+    'pnpm hunk without an importer',
+    pnpm + '@@ -14,3 +14,3 @@\n       pear:\n+        version: 1.5.0',
+    { 'pnpm-lock.yaml': direct + workspace },
+  ],
+  [
+    'invalid importer path',
+    lockOnly.replace('   .:', '   ../other:'),
+    { 'pnpm-lock.yaml': direct },
+  ],
   ['no lockfile', range, {}],
   ['missing head lock', lockOnly, {}],
   ['npm install without importer', npm + install, { 'package-lock.json': intermediate }],

@@ -12,7 +12,12 @@ function direct(lock: Lock, file: string, project: string, name: string, manifes
   if (file.endsWith('package-lock.json')) {
     const packages = lock.packages
     // For a lock-only bump the install path alone does not prove this is a project.
-    if (!manifest && !sections.some((key) => packages?.[workspace]?.[key]?.[name] !== undefined))
+    if (
+      !manifest &&
+      ![...sections, 'peerDependencies'].some(
+        (key) => packages?.[workspace]?.[key]?.[name] !== undefined,
+      )
+    )
       return undefined
     return packages?.[posix.join(workspace, 'node_modules', name)]?.version
   }
@@ -46,8 +51,7 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
     ) => ({ note: name + ': version not pinned (' + code + ')' })
     const [project] = change.projects
     if (project === undefined || change.projects.size !== 1) return skip('ambiguous-importer')
-    if (project.split('/').some((part) => part === '..' || part === 'node_modules'))
-      return skip('invalid-importer')
+    if (project.split('/').includes('..')) return skip('invalid-importer')
     const files = new Set(change.locks)
     try {
       // Locate lockfiles only. Never search parent node_modules directories.
