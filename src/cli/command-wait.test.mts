@@ -73,6 +73,17 @@ describe('the real GitHub reads', () => {
     expect(result).toEqual(answer)
   })
 
+  it('keeps the child failure and its diagnostics when replies JSON is truncated', async () => {
+    const { deps } = setup({ calls: [], stateDir: dir })
+    const failure = Object.assign(new Error('terminated'), { signal: 'SIGTERM', stderr: 'stopped' })
+    const error = new ExecError('child exited', null, '{"exitCode":', failure)
+    deps.exec.mockRejectedValueOnce(error)
+
+    await expect(createWaitRun(deps).replies({ repo: 'acme/widgets', pr: 4 })).rejects.toBe(error)
+    expect(error.cause).toBeInstanceOf(SyntaxError)
+    expect((error.cause as SyntaxError).cause).toBe(failure)
+  })
+
   it.each([
     new ExecError('spawn failed', 'ENOENT', '', undefined),
     new ExecError('unexpected exit', 1, JSON.stringify(line({ exitCode: 11 })), undefined),

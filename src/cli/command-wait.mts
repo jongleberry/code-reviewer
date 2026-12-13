@@ -66,20 +66,22 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
     replies: async ({ repo, pr }) => {
       let stdout
       try {
-        stdout = await deps.exec(process.execPath, [
-          CLI_ENTRY,
-          'replies',
-          '--repo',
-          repo,
-          '--pr',
-          String(pr),
-          '--post',
-          'auto',
-        ])
+        const args = [CLI_ENTRY, 'replies', '--repo', repo, '--pr', String(pr), '--post', 'auto']
+        stdout = await deps.exec(process.execPath, args)
       } catch (error) {
         // Held, noop and error results also carry a complete JSON line.
         if (!(error instanceof ExecError) || !error.stdout.trim()) throw error
-        const result = JSON.parse(error.stdout) as RepliesLine
+        let result: RepliesLine
+        try {
+          result = JSON.parse(error.stdout) as RepliesLine
+        } catch (parseError) {
+          // Keep the child's signal and stderr when it died partway through the line.
+          if (parseError instanceof SyntaxError) {
+            parseError.cause = error.cause
+            error.cause = parseError
+          }
+          throw error
+        }
         if (result.exitCode !== error.code) throw error
         return result
       }
