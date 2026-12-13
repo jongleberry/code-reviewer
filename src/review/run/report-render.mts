@@ -17,7 +17,7 @@ import { renderFollowUps } from './follow-up-render.mts'
 import { renderEvidence } from './evidence-render.mts'
 import { renderFocusReport } from './focus-report.mts'
 import { costBreakdown, type ReportData } from './report.mts'
-import type { ReportFinding, ReportPillar } from './report-pillars.mts'
+import { renderPillarSkills, type ReportFinding, type ReportPillar } from './report-pillars.mts'
 
 function money(value: number | null): string {
   return value === null ? 'n/a' : `$${value.toFixed(4)}`
@@ -62,10 +62,10 @@ function usageLine(usage: Usage | null): string {
   return `${money(usage.costUsd)}, ${turns} turns`
 }
 
-function pillar(result: ReportPillar): string {
+function pillar(result: ReportPillar, selected: readonly string[]): string {
   const lines = [
     `#### ${result.pillar} (${result.model})`,
-    `Skills loaded: ${result.skills.length === 0 ? 'none' : result.skills.join(', ')}`,
+    ...renderPillarSkills(result, selected),
     `Cost: ${usageLine(result.usage)}${result.failedAttempts.length === 0 ? '' : `, plus ${result.failedAttempts.length} failed attempt(s)`}`,
   ]
   if (result.error !== undefined) lines.push(`Failed: ${result.error}`)
@@ -184,7 +184,7 @@ export function renderReport(data: ReportData): string {
           `Earlier evidence offered to the verifier as still holding: ${data.earlierEvidence.map((item) => `${item.source} (${item.status} at ${item.commit.slice(0, 12)})`).join(', ')}.`,
         ]),
     ...renderLearnings(data.learnings),
-    ...data.pillars.map(pillar),
+    ...data.pillars.map((result) => pillar(result, data.skillSelection.selected)),
     '### Skipped pillars',
     data.skipped.length === 0
       ? 'None.'

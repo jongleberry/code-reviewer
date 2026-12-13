@@ -13,6 +13,7 @@ export type PillarResult = {
   pillar: Pillar
   model: string
   skills: string[]
+  inlinedSkills?: string[]
   /** Files the run opened and Grep or Glob patterns it ran, as the model named them; absent when it never answered, and in an older run. */
   reads?: string[]
   searches?: string[]

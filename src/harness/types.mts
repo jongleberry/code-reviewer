@@ -31,6 +31,8 @@ export const EFFORT: Record<Exclude<Mode, 'skip' | 'approve'>, RunEffort> = {
   full: 'medium',
 }
 
+export type RuleSkillFile = { name: string; file: string }
+
 /** One headless step: a prompt answered with JSON under a set of capabilities. */
 export type HarnessRun = {
   prompt: string
@@ -40,7 +42,7 @@ export type HarnessRun = {
   rules?: {
     out: string
     repositoryRulesIncomplete?: true | undefined
-    skills: readonly string[]
+    skills: readonly RuleSkillFile[]
     selected: number
   }
   /**
@@ -87,6 +89,8 @@ export type HarnessResult = {
   readsConfined?: boolean
   killedAfterResult?: true
   truncatedReviewInput?: true
+  /** Selected skills supplied in full in the prompt, independent of tool use. */
+  inlinedSkills?: string[]
   /** The JSON the step returned; undefined when it returned none. */
   structured: unknown
   /** Distinct skills the step loaded; always empty without `transcript`. */

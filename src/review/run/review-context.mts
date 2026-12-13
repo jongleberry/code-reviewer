@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { RuleSkillFile } from '../../harness/types.mts'
 import type { PluginInstall } from '../plugins.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import type { PrepareSummary } from '../prepare-summary.mts'
@@ -49,7 +50,7 @@ export type ReviewContextInput = {
 /** The path of the written file, or the one line the report records for why there is none. */
 export type ReviewContext = {
   /** Full paths after staging, including the installed fallback when a copy failed. */
-  skillFiles?: string[]
+  skillFiles?: RuleSkillFile[]
   file?: string
   note?: string
   linked?: LinkedCommit[]
@@ -107,7 +108,7 @@ export async function buildReviewContext(
       skillChoice.selected,
     ).filter((skill) => skillChoice.selected.includes(skill.name))
     // A context timeout need not discard the full skills already staged for the rules pillar.
-    if (skills.length > 0) staged.skillFiles = skills.map((skill) => skill.file)
+    if (skills.length > 0) staged.skillFiles = skills.map(({ name, file }) => ({ name, file }))
     // Only a follow-up reads this machine's earlier review, and only when the state directory is known.
     const followUp = typeof prepared.plan?.sinceSha === 'string' && steps.stateDir !== undefined
     const built = await Promise.race([

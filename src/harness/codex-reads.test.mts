@@ -168,7 +168,11 @@ describe('codex reads from command output', () => {
     const contextFile = join(root, 'missing.md')
     const request = { prompt: '', contextFile }
     expect(inlineContext(request).context).toEqual([])
-    const rules = { out: root, skills: [join(root, 'SKILL.md')], selected: 1 }
+    const rules = {
+      out: root,
+      skills: [{ name: 'team:missing', file: join(root, 'SKILL.md') }],
+      selected: 1,
+    }
     expect(() => inlineContext({ ...request, rules })).toThrow(HarnessRefusal)
     expect(() => inlineContext({ ...request, rules: { ...rules, skills: [] } })).toThrow(
       HarnessRefusal,

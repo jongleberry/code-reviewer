@@ -70,6 +70,11 @@ export const harness: Harness = {
         readsConfined: true,
         structured,
         skills: [],
+        ...(request.rules && {
+          inlinedSkills: request.rules.skills
+            .filter((skill) => context.some(({ path }) => path === skill.file))
+            .map((skill) => skill.name),
+        }),
         ...tools,
         usage,
         reportedUsage: usage,
