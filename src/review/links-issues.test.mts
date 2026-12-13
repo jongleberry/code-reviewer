@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Linked } from './links-query.mts'
+import { lookupRepositories, type Linked } from './links-query.mts'
 import { prepareIssues } from './links-issues.mts'
 import type { PrepareIo } from './prepare-io.mts'
 
@@ -18,7 +18,9 @@ const issue = (extra: Partial<Linked> = {}): Linked => ({
 function setup(found: Map<string, Linked> = new Map(), problems: string[] = []) {
   const linked = vi.fn(async (_refs: unknown) => ({ found, problems }))
   const write = vi.fn()
-  const repositories = vi.fn<PrepareIo['repositories']>().mockResolvedValue(new Map())
+  const repositories = vi
+    .fn<PrepareIo['repositories']>()
+    .mockResolvedValue({ found: new Map(), problems: [] })
   const io = {
     repositories,
     linked,
@@ -33,14 +35,53 @@ function setup(found: Map<string, Linked> = new Map(), problems: string[] = []) 
 }
 
 describe('prepareIssues', () => {
+  it.each([
+    ['offline', vi.fn<() => Promise<string>>().mockRejectedValue(new Error('offline'))],
+    ['invalid JSON', async (): Promise<string> => 'invalid'],
+    ['missing alias', async (): Promise<string> => '{"data":{}}'],
+    ['invalid name', async (): Promise<string> => '{"data":{"r0":{"nameWithOwner":42}}}'],
+  ] as const)('reports %s without using the local issue', async (_, query) => {
+    const { repositories, linked, run } = setup()
+    repositories.mockImplementation((names) => lookupRepositories(query, names))
+    const result = await run('orbit #7, Orbit #8')
+    expect(result.problems).toEqual([expect.stringContaining('acme/orbit')])
+    expect(linked).not.toHaveBeenCalled()
+  })
+
+  it('keeps partial results and reports only failed aliases alongside issue problems', async () => {
+    const { repositories, linked, run } = setup(new Map(), ['issue unavailable'])
+    const stdout = JSON.stringify({
+      data: { r0: null, r1: { nameWithOwner: 'acme/comet' }, r2: null },
+      errors: [
+        { type: 'FORBIDDEN', path: ['r0'] },
+        { type: 'NOT_FOUND', path: ['r2'] },
+      ],
+    })
+    const query = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValue(Object.assign(new Error('partial'), { stdout }))
+    repositories.mockImplementation((names) => lookupRepositories(query, names))
+    const result = await run('orbit #7, Comet #8, background #10, see #5')
+    expect(linked).toHaveBeenCalledWith([
+      { repo: 'acme/comet', number: 8 },
+      { repo: 'acme/widgets', number: 10 },
+      { repo: 'acme/widgets', number: 5 },
+    ])
+    expect(result.problems).toEqual([
+      'Repository lookup failed for acme/orbit.',
+      'issue unavailable',
+    ])
+  })
+
   it('only fetches confirmed repository names and ordinary local references', async () => {
     const { repositories, linked, run } = setup()
-    repositories.mockResolvedValue(
-      new Map([
+    repositories.mockResolvedValue({
+      problems: [],
+      found: new Map([
         ['orbit', 'acme/orbit'],
         ['comet', 'nova/comet'],
       ]),
-    )
+    })
     await run('Orbit #1, Comet #2, Mirage #3, see #5 and nova/tools#6')
     expect(repositories).toHaveBeenCalledWith([
       'acme/Orbit',

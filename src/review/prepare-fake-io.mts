@@ -121,7 +121,9 @@ export function fakeIo({
     carried: vi.fn<PrepareIo['carried']>().mockResolvedValue(noneCarried),
     mergedPull: vi.fn<PrepareIo['mergedPull']>(),
     self: { repo: 'o/r', number: 7 },
-    repositories: vi.fn<PrepareIo['repositories']>().mockResolvedValue(new Map()),
+    repositories: vi
+      .fn<PrepareIo['repositories']>()
+      .mockResolvedValue({ found: new Map(), problems: [] }),
     linked: vi.fn<PrepareIo['linked']>().mockResolvedValue({ found: new Map(), problems: [] }),
     // Every commit is the pull request author's, made through GitHub and verified.
     pullCommits: vi.fn<PrepareIo['pullCommits']>(async () => ({

@@ -107,32 +107,64 @@ export async function lookupLinked(
   return { found, problems }
 }
 
+export type RepositoryLookup = {
+  /** A canonical repository on success, null on failure, absent for a confirmed miss. */
+  found: Map<string, string | null>
+  problems: string[]
+}
+
+type RepositoryReply = {
+  data?: Record<string, { nameWithOwner?: unknown } | null>
+  errors?: { type?: string; path?: string[] }[]
+}
+
 /** Missing repositories can fail the whole command while leaving readable aliases in stdout. */
 export async function lookupRepositories(
   run: RunTextCommand,
   candidates: readonly string[],
-): Promise<Map<string, string>> {
-  const found = new Map<string, string>()
+): Promise<RepositoryLookup> {
+  const found = new Map<string, string | null>()
   const fields = candidates.map((candidate, index) => {
     const [owner, name] = split(candidate)
     return `r${index}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { nameWithOwner }`
   })
   let out: string | undefined
+  let rejected = false
   try {
     out = await run(['api', 'graphql', '-f', `query=query { ${fields.join(' ')} }`])
   } catch (error) {
+    rejected = true
     out = partial(error)
   }
-  if (!out) return found
+  let reply: RepositoryReply | null
   try {
-    const { data } = JSON.parse(out) as { data?: Record<string, { nameWithOwner: string } | null> }
-    candidates.forEach((candidate, index) => {
-      const name = split(candidate)[1].toLowerCase()
-      const canonical = data?.[`r${index}`]?.nameWithOwner
-      if (canonical && !found.has(name)) found.set(name, canonical)
-    })
-    return found
+    reply = JSON.parse(out ?? '') as RepositoryReply | null
   } catch {
-    return found
+    reply = null
+  }
+  const failed: string[] = []
+  candidates.forEach((candidate, index) => {
+    const name = split(candidate)[1].toLowerCase()
+    const key = `r${index}`
+    const alias = reply?.data?.[key]
+    const canonical = alias?.nameWithOwner
+    if (typeof canonical === 'string' && /^[\w.-]+\/[\w.-]+$/u.test(canonical)) {
+      if (!found.get(name)) found.set(name, canonical)
+      return
+    }
+    const errors = reply?.errors
+    if (
+      alias === null &&
+      ((!rejected && errors === undefined) ||
+        (Array.isArray(errors) &&
+          errors.some((error) => error?.type === 'NOT_FOUND' && error.path?.[0] === key)))
+    )
+      return
+    failed.push(candidate)
+    if (!found.has(name)) found.set(name, null)
+  })
+  return {
+    found,
+    problems: failed.length ? [`Repository lookup failed for ${failed.join(', ')}.`] : [],
   }
 }

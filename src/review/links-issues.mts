@@ -35,12 +35,13 @@ export async function prepareIssues(
   const candidates = repositoryCandidates(pull.body, io.self, MAX_REPOSITORY_PROBES)
   const repositories = candidates.length
     ? await io.repositories(candidates)
-    : new Map<string, string>()
-  const refs: Ref[] = extractRefs(pull.body, io.self, repositories)
+    : { found: new Map<string, string>(), problems: [] }
+  const refs: Ref[] = extractRefs(pull.body, io.self, repositories.found)
     .filter((ref) => !closing.has(refKey(ref)))
     .slice(0, MAX_ISSUES)
-  if (refs.length === 0) return { issues: [], written: [], problems: [] }
-  const { found, problems } = await io.linked(refs)
+  if (refs.length === 0) return { issues: [], written: [], problems: repositories.problems }
+  const { found, problems: linkedProblems } = await io.linked(refs)
+  const problems = [...repositories.problems, ...linkedProblems]
   const issues = refs.flatMap((ref): IssueText[] => {
     const linked = found.get(refKey(ref))
     if (linked === undefined || linked.kind !== 'issue') return []

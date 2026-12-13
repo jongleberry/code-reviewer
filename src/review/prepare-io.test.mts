@@ -334,22 +334,32 @@ describe('createGhPrepareIo', () => {
     expect(run).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps visible repositories when another name fails the same query', async () => {
-    const stdout = JSON.stringify({ data: { r0: null, r1: { nameWithOwner: 'nova/orbit' } } })
+  it('keeps visible repositories when another owner fails the same query', async () => {
+    const stdout = JSON.stringify({
+      data: { r0: null, r1: { nameWithOwner: 'nova/orbit' }, r2: null },
+    })
     const run = vi
       .fn<(_args: readonly string[]) => Promise<string>>()
-      .mockRejectedValueOnce(Object.assign(new Error('missing'), { stdout }))
-      .mockResolvedValueOnce(JSON.stringify({ data: { r0: { nameWithOwner: 'acme/orbit' } } }))
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValueOnce('invalid')
+      .mockRejectedValueOnce(Object.assign(new Error('partial'), { stdout }))
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          data: {
+            r0: { nameWithOwner: 'acme/orbit' },
+            r1: null,
+            r2: { nameWithOwner: 'nova/old' },
+          },
+        }),
+      )
     const { io } = setup(run)
-    expect(await io.repositories(['acme/Orbit', 'nova/Orbit'])).toEqual(
-      new Map([['orbit', 'nova/orbit']]),
-    )
+    expect(await io.repositories(['acme/Orbit', 'nova/Orbit', 'luna/Orbit'])).toEqual({
+      found: new Map([['orbit', 'nova/orbit']]),
+      problems: ['Repository lookup failed for acme/Orbit, luna/Orbit.'],
+    })
     expect(run.mock.calls[0]?.[0].at(-1)).toContain('r1: repository(owner: "nova", name: "Orbit")')
-    expect(await io.repositories(['acme/old'])).toEqual(new Map([['old', 'acme/orbit']]))
-    expect(await io.repositories(['acme/old'])).toEqual(new Map())
-    expect(await io.repositories(['acme/old'])).toEqual(new Map())
+    expect(await io.repositories(['acme/old', 'acme/absent', 'nova/old'])).toEqual({
+      found: new Map([['old', 'acme/orbit']]),
+      problems: [],
+    })
   })
 
   it('reads full commit messages in the range, without merges, split on NUL', async () => {

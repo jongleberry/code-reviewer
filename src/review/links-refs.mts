@@ -96,7 +96,7 @@ function unique(refs: readonly Ref[], skip: (ref: Ref) => boolean): Ref[] {
 export function extractRefs(
   body: string,
   self: Ref,
-  repositories: ReadonlyMap<string, string> = new Map(),
+  repositories: ReadonlyMap<string, string | null> = new Map(),
 ): Ref[] {
   const text = withoutCode(body)
   const refs = hitsOf(text, self.repo).flatMap(({ index, ref }) => {
@@ -104,6 +104,7 @@ export function extractRefs(
     const name = precedingName(text, index, self)
     if (!name) return [ref]
     const repo = repositories.get(name.toLowerCase())
+    if (repo === null) return []
     if (repo) return [{ ...ref, repo }]
     // An unconfirmed proper name or slug is ambiguous. Keep ordinary lowercase prose local.
     return /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
