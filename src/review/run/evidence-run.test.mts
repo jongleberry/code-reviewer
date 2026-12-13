@@ -177,6 +177,67 @@ describe('runEvidenceModel', () => {
     },
   )
 
+  it.each(['quota', 'malformed', 'no checks', 'lost local query'])(
+    'keeps the checked offline source when Claude returns %s',
+    async (failure) => {
+      const plan = resolveModelPlan({
+        steps: {
+          evidence: [
+            { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true },
+            { harness: 'claude', model: 'sonnet' },
+          ],
+        },
+      })
+      const local = { source: source('local', ['git diff'], {}), guide: 'Read local changes.' }
+      const answer = {
+        ...ANSWER,
+        sources: [
+          {
+            name: 'local',
+            status: 'checked',
+            queries: [{ command: 'git diff HEAD', result: 'No changes' }],
+          },
+          { name: 'aws', status: 'blocked', reason: 'Offline', queries: [] },
+        ],
+      }
+      const exec = vi.fn(async (command: string, args: string[]) => {
+        if (command === 'codex') {
+          writeFileSync(args[args.indexOf('-o') + 1] ?? '', JSON.stringify(answer))
+          return '{"type":"turn.completed","usage":{"input_tokens":42}}'
+        }
+        if (failure === 'quota')
+          throw new ExecError(
+            'limited',
+            1,
+            JSON.stringify({
+              type: 'result',
+              is_error: true,
+              api_error: 'usage_limit_reached',
+              total_cost_usd: 0.2,
+            }),
+            null,
+          )
+        if (failure === 'lost local query') return result(ANSWER, 0.2)
+        return result(failure === 'malformed' ? {} : { sources: [], findings: [], claims: [] }, 0.2)
+      })
+      const run = await runEvidenceModel(
+        { ...INPUT, sources: [local, AWS] },
+        { ...OPTIONS, models: { plan }, exec },
+      )
+      expect(exec.mock.calls.map(([command]) => command)).toEqual(['codex', 'claude'])
+      expect(run).toMatchObject({
+        output: answer,
+        ran: { harness: 'codex', model: 'gpt-x', shellPrefixesUnenforced: true },
+        usage: { inputTokens: 42 },
+      })
+      if ('output' in run)
+        expect(
+          (run.usage.costUsd ?? 0) +
+            run.failedAttempts.reduce((sum, item) => sum + (item.usage?.costUsd ?? 0), 0),
+        ).toBe(0.2)
+    },
+  )
+
   it('runs sonnet in the tree with only the configured commands and the sources env', async () => {
     const exec = vi.fn(async () => result(ANSWER))
     const run = await runEvidenceModel(INPUT, {

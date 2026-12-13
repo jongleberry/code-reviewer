@@ -82,8 +82,6 @@ export type StepRequest = Omit<HarnessRun, 'model'> & {
   analysis?: StepAnalysis | undefined
   /** Providing a prompt without reference instructions makes web access optional. */
   offlinePrompt?: () => string
-  /** A blocked sandbox answer can yield to a later candidate that enforces command prefixes. */
-  sandboxBlocked?: (structured: unknown) => boolean
 }
 
 /** A step's result: `usage` counts every attempt, `failedUsage` only the ones that failed. */
@@ -119,20 +117,6 @@ export async function runStep(
           ran.shellPrefixesUnenforced = true
         const result = await adapter.run(prepared, exec)
         if (result.killedAfterResult) ran.killedAfterResult = true
-        if (
-          ran.shellPrefixesUnenforced &&
-          request.sandboxBlocked?.(result.structured) &&
-          candidates.slice(position + 1).some((next) => next.harness === claude.name)
-        ) {
-          failedUsage = addUsage(failedUsage, result.usage)
-          skipped.push({
-            harness: candidate.harness,
-            model: candidate.model,
-            why: 'source blocked in offline sandbox',
-            shellPrefixesUnenforced: true,
-          })
-          break
-        }
         return { ...result, usage: addUsage(failedUsage, result.usage) as Usage, ran, failedUsage }
       } catch (error) {
         const { message, usage } = adapter.describeFailure(error)

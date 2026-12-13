@@ -8,7 +8,7 @@ export function forAdapter(
   candidate: Candidate,
 ): HarnessRun {
   const { model, readsOutsideCheckout: reads } = candidate
-  const { analysis, system, offlinePrompt, sandboxBlocked: _sandboxBlocked, ...base } = request
+  const { analysis, system, offlinePrompt, ...base } = request
   const unsystemed =
     adapter.offline && offlinePrompt && base.can.web.length > 0
       ? { ...base, prompt: offlinePrompt(), can: { ...base.can, web: [] } }
