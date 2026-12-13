@@ -103,8 +103,8 @@ export function codexTools(
     const [first = ''] = inner.split(/\s+/u)
     const search = SEARCHERS.has(first)
     if (search) searches.add(inner)
-    if (exitCode === 0 && (!search || PRINTS_FILE.test(inner))) {
-      const read = readPaths(inner, output, where)
+    if (!search || PRINTS_FILE.test(inner)) {
+      const read = exitCode === 0 ? readPaths(inner, output, where) : undefined
       for (const path of read?.paths ?? []) reads.add(path)
       // A glob or a marker in the middle of the output cannot prove a read.
       if (

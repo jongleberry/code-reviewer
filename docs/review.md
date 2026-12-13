@@ -109,8 +109,8 @@ each retried once unless every candidate either hit a usage limit or stalled twi
   how many were offered, the ids kept and why, its cost, and any failure.
 - `review-context.md`: the context the pillars read; absent when it was not built.
 - `rule-skills/INDEX.md` lists the local copies of all skills from the configured rule plugins
-  and marks the selected ones. Only selected skills appear in Rule excerpts. Codex and Grok can
-  also use the index to find a skill required by `AGENTS.md` and read its references beside it.
+  and marks the selected ones. Only selected skills appear in Rule excerpts. Codex, Grok and agy
+  can also use the index to find a skill required by `AGENTS.md` and read its references beside it.
 
 The run prints one JSON line with the mode, verdict, finding counts, total cost, and file paths.
 Labels stay at processing. A `skip` plan closes the pull request through `skip` (a short skip

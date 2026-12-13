@@ -80,6 +80,16 @@ it.each([
 })
 
 describe('runStep', () => {
+  it('omits both limitations when the last candidate refuses the step', async () => {
+    const can = { ...READ_ONLY, web: ['docs.example.org'], shell: ['git log'], readOnlyShell: true }
+    const candidate = { harness: 'codex', model: 'gpt-x' }
+    const { exec, seen } = fakeExec({})
+    await expect(
+      runStep({ ...REQUEST, can, offlinePrompt: () => 'Offline' }, [candidate], exec),
+    ).rejects.toHaveProperty('ran', { ...candidate, waitedMs: 0 })
+    expect(seen).toEqual([])
+  })
+
   it('runs the first candidate and records it with no wait', async () => {
     const { exec, seen } = fakeExec({})
     const { runtime, sleeps } = fakeRuntime(600)
