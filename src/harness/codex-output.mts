@@ -42,7 +42,11 @@ export function codexErrorMessage(events: Events): string | undefined {
 
 const SEARCHERS = new Set(['rg', 'grep', 'egrep', 'fgrep', 'find', 'fd', 'ag', 'ls', 'tree'])
 const SHELL_WRAPPERS = ['/bin/bash -lc ', '/bin/sh -c ', 'bash -lc ', 'sh -c ', '/bin/zsh -lc ']
-const REVIEW_INPUT = /(?:^|[\s/'"])(?:rule-skills\/|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
+const REVIEW_INPUT =
+  /(?:^|[\s/'"])(?:rule-skills\b|stack\/\d+\/|incoming\/|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
+const PRINTS_FILE = /(?:^|[;&|]\s*|-exec(?:dir)?\s+)(?:cat|sed|head|tail|nl)\b/u
+// Codex can log the full output but show only about 10,000 tokens (roughly four bytes each).
+const MODEL_OUTPUT_BYTES = 40_000
 const TRUNCATION =
   /(?:\d+ (?:tokens|characters|chars|lines) truncated|(?:output truncated|truncated output)\b)/iu
 const OUTPUT_LIMIT = 300
@@ -92,12 +96,17 @@ export function codexTools(
     const inner = unwrapped(command)
     commands.push(`exit ${exitCode ?? '?'}: ${inner}`)
     const [first = ''] = inner.split(/\s+/u)
-    if (SEARCHERS.has(first)) searches.add(inner)
-    else if (exitCode === 0) {
+    const search = SEARCHERS.has(first)
+    if (search) searches.add(inner)
+    if (exitCode === 0 && (!search || PRINTS_FILE.test(inner))) {
       const read = readPaths(inner, output, where)
       for (const path of read?.paths ?? []) reads.add(path)
       // A glob or a marker in the middle of the output cannot prove a read.
-      if (REVIEW_INPUT.test(inner) && (read?.truncated ?? TRUNCATION.test(output))) {
+      if (
+        REVIEW_INPUT.test(inner) &&
+        (Buffer.byteLength(output) >= MODEL_OUTPUT_BYTES ||
+          (read?.truncated ?? TRUNCATION.test(output)))
+      ) {
         truncatedReviewInput = true
       }
     }
