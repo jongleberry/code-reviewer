@@ -64,6 +64,8 @@ describe('runCommand posting', () => {
     const { code, line } = await run(fake)
     expect(code).toBe(10)
     expect(line).toMatchObject({ outcome: 'held', held: ['possible-secret'] })
+    expect(line.explainPath).toBe(join(line.runDir as string, 'explain.md'))
+    expect(line.postCommand).toContain('code-reviewer post')
     expect(JSON.stringify(line)).not.toContain(token)
     expect(fake.labels).toContain('final-review:held')
     expect(fake.io.postReview).not.toHaveBeenCalled()

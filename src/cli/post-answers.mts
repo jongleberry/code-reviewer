@@ -16,9 +16,10 @@ export async function answersFor(
   input: ReviewInput,
   trusted: () => Promise<TrustedAuthors>,
   confirmed: boolean,
+  enabled = resolveAnswers(deps.configs(), pull.repo).enabled,
 ): Promise<{ answers: AnswersOutcome | { off: true } } | Record<string, never>> {
   if (input.answers === undefined || input.answers.length === 0) return {}
-  if (!resolveAnswers(deps.configs(), pull.repo).enabled) return { answers: { off: true } }
+  if (!enabled) return { answers: { off: true } }
   if (!confirmed) {
     const skipped = input.answers.map(({ thread }) => ({
       thread,

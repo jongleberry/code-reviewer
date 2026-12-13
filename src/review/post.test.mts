@@ -43,6 +43,9 @@ describe('postFinalReview', () => {
   it('checks inline text and pending answers before submitting the verdict', async () => {
     const io = fakeIo()
     const body = 'AKIA' + 'Z'.repeat(16)
+    await expect(
+      postFinalReview(io, { ...input(), summary: 'password: `' + 'x'.repeat(16) + '`' }, SHA),
+    ).rejects.toThrow(PossibleSecret)
     const review = input('high')
     await expect(
       postFinalReview(

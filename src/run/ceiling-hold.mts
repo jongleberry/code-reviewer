@@ -1,6 +1,6 @@
 import type { ReviewDeps } from '../cli/deps.mts'
 import type { PullTarget } from '../review/index.mts'
-import { release } from './finish.mts'
+import { release, writeExplain } from './finish.mts'
 import { RUN_EXIT, runLine, type RunLine } from './output.mts'
 
 /** The `held` entry of a review the cost ceiling stopped; it is not a configurable hold rule. */
@@ -10,7 +10,7 @@ export const COST_CEILING_HOLD = 'cost-ceiling'
 export const DIFF_TOO_LARGE_HOLD = 'diff-too-large'
 
 /** Holds the pull request for a human: the claim is released with the held label set. */
-export async function holdFor(
+async function holdFor(
   rule: string,
   pull: PullTarget,
   deps: ReviewDeps,
@@ -62,4 +62,23 @@ export function holdDiffTooLarge(
   summary: Record<string, unknown>,
 ): Promise<RunLine> {
   return holdFor(DIFF_TOO_LARGE_HOLD, pull, deps, base, summary, {})
+}
+
+export function holdSecret(
+  pull: PullTarget,
+  deps: ReviewDeps,
+  base: Partial<RunLine>,
+  error: string,
+  out: string,
+  postCommand: string,
+): Promise<RunLine> {
+  const explain = writeExplain(deps, out)
+  return holdFor(
+    'possible-secret',
+    pull,
+    deps,
+    base,
+    { error, abortError: explain.problem },
+    { explainPath: explain.path, postCommand },
+  )
 }

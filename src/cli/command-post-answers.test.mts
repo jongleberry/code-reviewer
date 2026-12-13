@@ -94,6 +94,12 @@ describe('postCommand answers', () => {
 
   it('posts the review and no reply when the setting is off', async () => {
     const { fake, reply } = deps(false)
+    fake.readFile = () =>
+      JSON.stringify({
+        ...REVIEW,
+        summary: 'Bearer authentication',
+        answers: [{ thread: 'PRT_1', body: 'ghp_' + 'a'.repeat(36), at: 'src/a.ts:3' }],
+      })
     const result = await postCommand(values, PULL, fake)
     expect(reply).not.toHaveBeenCalled()
     expect(result.printed).toMatchObject({ answers: { off: true } })

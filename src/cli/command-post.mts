@@ -9,6 +9,7 @@ import {
   type ReviewInput,
   type ReviewIo,
 } from '../review/index.mts'
+import { resolveAnswers } from '../review/settings.mts'
 import { actionable } from '../review/render.mts'
 import type { TextLimits } from '../review/concise.mts'
 import { savePostedFindings } from '../tracker/posted-file.mts'
@@ -64,7 +65,8 @@ export type PreparedPost = {
  */
 export async function postPreparedReview(args: PreparedPost): Promise<PostResult> {
   const { pull, deps, io, headSha, input, dryRun, inputPath, textLimits, author } = args
-  const outcome = await postFinalReview(io, input, headSha, {
+  const enabled = resolveAnswers(deps.configs(), pull.repo).enabled
+  const outcome = await postFinalReview(io, enabled ? input : { ...input, answers: [] }, headSha, {
     dryRun,
     ...(textLimits === undefined ? {} : { textLimits }),
     ...(author === undefined ? {} : { author }),
@@ -116,7 +118,8 @@ export async function postPreparedReview(args: PreparedPost): Promise<PostResult
           input.findings,
           outcome.placements,
         )
-  const answered = await answersFor(deps, pull, input, () => io.trustedAuthors(), outcome.confirmed)
+  const trusted = () => io.trustedAuthors()
+  const answered = await answersFor(deps, pull, input, trusted, outcome.confirmed, enabled)
   const problems = [saved.trackerProblem, tracked.trackerProblem].filter((p) => p !== undefined)
   const printed = {
     ...withoutPlacements(outcome),
