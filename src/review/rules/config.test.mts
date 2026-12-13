@@ -289,6 +289,32 @@ describe('loadRepoConfigs', () => {
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
   })
 
+  it.each([true, false])(
+    'checks inherited learnings candidates with owner models %s',
+    (ownerModels) => {
+      const dir = mkdtempSync(join(tmpdir(), 'configs-'))
+      dirs.push(dir)
+      mkdirSync(join(dir, 'acme'))
+      const models = JSON.stringify({
+        models: {
+          tiers: { small: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }] },
+          steps: { select: 'medium', 'pillar.history': 'medium' },
+        },
+      })
+      const service = JSON.stringify({ learnings: { url: 'https://example.com' } })
+      writeFileSync(join(dir, ownerModels ? 'acme.json' : FILE), models)
+      const combined = { ...JSON.parse(models), ...JSON.parse(service) }
+      expect(parseRepoConfig(JSON.stringify(combined), FILE).problems).toEqual([
+        expect.stringContaining('step "learnings"'),
+      ])
+      expect(loadRepoConfigs(dir).problems).toEqual([])
+      writeFileSync(join(dir, ownerModels ? FILE : 'acme.json'), service)
+      expect(loadRepoConfigs(dir).problems).toEqual([
+        expect.stringContaining('acme/web.json models: step "learnings"'),
+      ])
+    },
+  )
+
   it('reads <owner>/<name>.json files keyed by lowercased owner/name', () => {
     const dir = mkdtempSync(join(tmpdir(), 'configs-'))
     dirs.push(dir)

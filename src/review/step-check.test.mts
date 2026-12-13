@@ -8,6 +8,16 @@ const grok = (model: string) => ({ harness: 'grok', model })
 const freeGrok = (model: string) => ({ harness: 'grok', model })
 
 describe('stepProblems', () => {
+  it.each(['select', 'learnings'])('requires a no-tools candidate for %s', (step) => {
+    const refusing = ['codex', 'agy'].map((harness) => ({
+      harness,
+      model: 'm',
+      readsOutsideCheckout: true as const,
+    }))
+    expect(stepProblems(step, refusing)).toEqual([expect.stringContaining(`step "${step}"`)])
+    expect(stepProblems(step, [...refusing, claude('haiku')])).toEqual([])
+  })
+
   it.each(['verifier', 'verifier.light', 'replies'])(
     'bars a free model, fallbacks included, from %s',
     (step) => {

@@ -484,6 +484,10 @@ which Grok, Codex and agy refuse, so a list with no Claude candidate for them is
 the security pillar and the verifier; `grok` and `codex` refuse them. They are not known
 from the step name, so they are refused at run time and the step moves to its next candidate.
 
+`select` and, when a learnings service is configured, `learnings` each need at least one
+candidate that accepts a request without tools. Claude and Grok accept these requests.
+Codex and agy refuse them even with `readsOutsideCheckout: true`.
+
 A step tries its candidates in order. A rate limit or an overloaded API waits (the delay the
 harness reports, else exponential backoff with a cap) and retries the same candidate until
 `retry.maxWaitSeconds` (default 600) of waiting is spent in that step, then moves to the next
@@ -497,7 +501,7 @@ wait budget, or the kind of harness failure. `report.json` carries the same as `
 
 `--model step=harness:model` on `review` and `run` sets one step for that run and beats the
 config. Repeat it for a step to give that step ordered fallbacks. A model ending in `+outside`
-(`--model select=agy:gemini-4-hydrogen+outside`) sets `readsOutsideCheckout: true` on that candidate,
+(`--model followUp=agy:gemini-4-hydrogen+outside`) sets `readsOutsideCheckout: true` on that candidate,
 accepting what the config key accepts; it is never implied by the harness, so a Codex or agy
 candidate without it refuses every step. A bad step, harness or value, or
 a free verifier or shell-less history or evidence list, is a usage error.
