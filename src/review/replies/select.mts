@@ -119,9 +119,7 @@ export function planReplies(
     return { noop: "the pull request author is this reviewer's own identity" }
   }
   const instance = latestInstance(own, context.reviewedSha)
-  if (clearedHead(instance[0]?.body ?? '', context.headSha)) {
-    return { noop: 'the latest full review cleared all findings on this head' }
-  }
+  const clean = clearedHead(newest.input, context.headSha)
   const threads = new Map(pull.reviewThreads.nodes.map((thread) => [thread.id, thread]))
   const standing: StandingFinding[] = []
   const candidates: ReplyCandidate[] = []
@@ -132,6 +130,7 @@ export function planReplies(
     const severity = standingSeverity(thread, prior.severity as Severity, trusted)
     standing.push(entry(prior, severity))
     if (thread === undefined) continue
+    if (clean && (thread.isResolved || thread.isOutdated)) continue
     const replies =
       read.resolved.get(thread.id) ?? newReplies(thread, context.author, trusted).replies
     if (replies.length === 0) continue

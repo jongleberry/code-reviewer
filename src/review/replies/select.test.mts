@@ -81,6 +81,7 @@ const planned = (conversation: PrConversation): ReplyPlan => {
 describe('planReplies', () => {
   it.each([
     ['resolved', true, false, HEAD, 'full', true],
+    ['active', false, false, HEAD, 'full', false],
     ['outdated', false, true, HEAD, 'full', true],
     ['resolved', true, false, OLD, 'full', false],
     ['resolved', true, false, HEAD, 'replies', false],
@@ -131,7 +132,7 @@ describe('planReplies', () => {
         TRUSTED,
       )
       if (quiet)
-        expect(plan).toEqual({ noop: 'the latest full review cleared all findings on this head' })
+        expect(plan).toEqual({ noop: 'no thread has a new reply by the pull request author' })
       else expect(plan).toMatchObject({ candidates: [{ thread: 'T1' }] })
     },
   )
