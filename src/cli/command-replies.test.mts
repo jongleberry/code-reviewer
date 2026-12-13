@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ExecError } from '../review/benchmark/exec.mts'
+import { renderReplies } from '../review/replies/report.mts'
 import type { ReportData } from '../review/run/report.mts'
 import { runRepliesCommand } from './command-replies.mts'
 import {
@@ -157,22 +158,64 @@ describe('replies', () => {
     expect(fake.reply).not.toHaveBeenCalled()
   })
 
-  it('keeps a failed call’s total cost without attributing it to an unknown model', async () => {
+  const aggregate = { total_cost_usd: 0.02 }
+  const models = { modelUsage: { sonnet: { costUSD: 0.03 } } }
+  const both = { ...models, total_cost_usd: 0.05 }
+  it.each([
+    { shape: 'aggregate only', calls: [aggregate], cost: 0.02, unattributed: 0.02 },
+    { shape: 'model only', calls: [models], cost: 0.03, unattributed: 0 },
+    { shape: 'both', calls: [both], cost: 0.05, unattributed: 0.02 },
+    { shape: 'neither', calls: [{}], cost: null, unattributed: 0 },
+    { shape: 'aggregate then model', calls: [aggregate, models], cost: 0.05, unattributed: 0.02 },
+    { shape: 'model then aggregate', calls: [models, aggregate], cost: 0.05, unattributed: 0.02 },
+    { shape: 'all shapes', calls: [models, {}, both, aggregate], cost: 0.1, unattributed: 0.04 },
+  ])('reports failed reply costs for $shape', async ({ calls, cost, unattributed }) => {
+    const fake = setup()
+    for (const call of calls) {
+      const stdout = JSON.stringify({
+        type: 'result',
+        is_error: true,
+        api_error_status: 401,
+        ...call,
+      })
+      fake.deps.exec.mockRejectedValueOnce(new ExecError('claude exited with 1', 1, stdout, null))
+    }
+    const model = calls.map((_, i) => `replies=claude:attempt-${i}`)
+    const line = await run(fake, { ...VALUES, model })
+    expect(fake.deps.exec).toHaveBeenCalledTimes(calls.length)
+    expect(line).toMatchObject({ outcome: 'error', costUsd: cost })
+    const report = JSON.parse(readFileSync(join(fake.runDir, 'report.json'), 'utf8')) as ReportData
+    expect(report.usageByModel).toMatchObject([{ name: 'replies', costUsd: cost }])
+    expect(report.replies).toBeUndefined()
+    if (cost === unattributed) expect(report.usageByModel[0]?.models).toEqual([])
+    const markdown = readFileSync(join(fake.runDir, 'report.md'), 'utf8')
+    expect(markdown).toContain(`Total cost: $${(cost ?? 0).toFixed(4)}`)
+    if (unattributed > 0) {
+      expect(markdown).toContain(
+        `| replies (unattributed) | — | — | — | — | $${unattributed.toFixed(4)} |`,
+      )
+    } else {
+      expect(markdown).not.toContain('replies (unattributed)')
+    }
+  })
+
+  it('carries the failed model cost into a completed replies reassessment', async () => {
     const fake = setup()
     const stdout = JSON.stringify({
       type: 'result',
-      subtype: 'error_max_turns',
-      total_cost_usd: 0.02,
+      is_error: true,
+      api_error_status: 401,
+      ...models,
     })
-    fake.deps.exec.mockRejectedValue(new ExecError('claude exited with 1', 1, stdout, null))
-    const line = await run(fake)
-    expect(line).toMatchObject({ outcome: 'error', costUsd: 0.02 })
+    fake.deps.exec.mockRejectedValueOnce(new ExecError('claude exited with 1', 1, stdout, null))
+    const line = await run(fake, {
+      ...VALUES,
+      model: ['replies=claude:sonnet', 'replies=claude:opus'],
+    })
+    expect(line).toMatchObject({ outcome: 'applied', costUsd: 0.05 })
     const report = JSON.parse(readFileSync(join(fake.runDir, 'report.json'), 'utf8')) as ReportData
-    expect(report.usageByModel).toEqual([{ name: 'replies', models: [], costUsd: 0.02 }])
-    const markdown = readFileSync(join(fake.runDir, 'report.md'), 'utf8')
-    expect(markdown).toContain('Total cost: $0.0200')
-    expect(markdown).toContain('| replies (unattributed) | — | — | — | — | $0.0200 |')
-    expect(report.replies).toBeUndefined()
+    expect(report.replies).toMatchObject([{ costUsd: 0.05 }])
+    expect(renderReplies(report.replies)[1]).toContain('$0.0500')
   })
 
   it('records failed Codex replies without inventing a reassessment or posting', async () => {

@@ -1,5 +1,5 @@
 import type { StepRan } from '../../harness/runner.mts'
-import type { Usage } from '../benchmark/usage.mts'
+import { knownCost, type Usage } from '../benchmark/usage.mts'
 import { summarizeModels } from '../benchmark/usage-summary.mts'
 import type { Verdict } from '../render.mts'
 import type { ReportData } from '../run/report.mts'
@@ -49,7 +49,7 @@ export function withReplies(
         name: 'replies',
         models: summarizeModels(usage === null ? [] : [usage]),
         // A failed call has no reassessment record and may have no per-model breakdown.
-        ...(record === undefined ? { costUsd: usage?.costUsd ?? null } : {}),
+        ...(record === undefined ? { costUsd: knownCost(usage) } : {}),
       },
     ],
     ran: [...(data.ran ?? []), ...(ran === undefined ? [] : [{ step: 'replies', ...ran }])],

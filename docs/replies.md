@@ -102,7 +102,9 @@ as a `replies` record, adds a row to both `usageByModel` and `ran`, and updates 
 
 A failed call adds the attempt and usage to the report without recording a completed
 reassessment. Its `usageByModel` entry keeps the total in `costUsd` even when the harness
-returns no per-model breakdown. The Markdown total includes failed calls. The tokens table
+returns no per-model breakdown. For each attempt, the reviewer uses the reported total when
+available, otherwise it sums the known model costs. It adds these amounts across retries and
+fallbacks. If no attempt reports any cost, the saved amount is null. The Markdown total includes failed calls. The tokens table
 shows any part of their cost missing from the model breakdown as `replies (unattributed)`.
 The error JSON includes `ran` with the attempted model, its limitations and
 any skipped candidates, even when there is no local report.
