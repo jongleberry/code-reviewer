@@ -45,6 +45,9 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
 
 ## Method
 
+- If a per-file patch is too large for Read, page through it with `offset` and `limit`.
+  Start at the first patch line. Retry a rejected page with a smaller limit at the same offset.
+  Continue from the next unread patch line until the end. Grep can locate hunks, but read every page.
 - Read the surrounding code, not only changed lines. Confirm a claim in the code before you
   report it; cite the exact path and line.
 - Line numbers are file line numbers, never line numbers of the diff file itself. A `RIGHT`
