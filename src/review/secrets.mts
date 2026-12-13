@@ -6,12 +6,22 @@ export class PossibleSecret extends ReviewError {
   }
 }
 
+// PEM wraps at 64 columns, OpenSSH at 70. A short last line needs padding
+// or a footer to distinguish it from prose following an abandoned header.
+const nextLine = String.raw`[ \t]*\r?\n[ \t]*`
+const bodyLine = String.raw`(?:[a-z0-9+/]{64}|[a-z0-9+/]{70})(?=[ \t]*\r?$)`
+const footer = String.raw`-----END \1PRIVATE KEY-----`
+const lastLine = String.raw`[a-z0-9+/]{1,70}(?:={1,2}(?=[ \t]*\r?$)|(?=${nextLine}${footer}))`
+const PRIVATE_KEY = new RegExp(
+  String.raw`-----BEGIN ([a-z0-9 ]*)PRIVATE KEY-----(?:[ \t]+[a-z0-9+/]{16,}={0,2})?` +
+    String.raw`(?:${nextLine}${bodyLine})*(?:${nextLine}${lastLine})?(?:${nextLine}${footer})?`,
+  'gim',
+)
+
 const CREDENTIALS = [
   /gh[pousr]_\w{30,}|github_pat_\w{22,}|(?:AKIA|ASIA)[A-Z0-9]{16}/giu,
   /sk-(?:proj-)?[\w-]{20,}|(?:sk|rk)_(?:live|test)_\w{16,}|xox[baprs]-[\w-]{10,}/giu,
-  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\sa-z0-9+/=]+-----END [A-Z0-9 ]*PRIVATE KEY-----/giu,
-  // A quoted header may have no footer. Consume only adjacent key data in that case.
-  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----(?:[ \t]*\r?\n[ \t]*[a-z0-9+/]+={0,2}(?=\r?$)|[ \t]+[a-z0-9+/]{16,}={0,2})*/gimu,
+  PRIVATE_KEY,
   /(?:api[_-]?key|password|secret|token)["'`]?\s*[:=]\s*["'`]?[\w.+/=-]{12,}/giu,
   /Authorization:\s*["'`]?Bearer\s+["'`]?[\w.+/=-]{12,}/giu,
   // Quoting or a non-letter distinguishes a standalone value from "Bearer authentication".
