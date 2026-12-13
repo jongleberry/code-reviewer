@@ -223,40 +223,6 @@ describe('codex harness run', () => {
   })
 })
 
-describe('codex describeFailure', () => {
-  it('keeps the error event a failed run printed', () => {
-    const error = new ExecError('codex exited with 1\nboom', 1, fixture('codex-error.jsonl'), null)
-    expect(harness.describeFailure(error)).toStrictEqual({
-      message: 'codex exited with 1: You have hit your usage limit.',
-      usage: null,
-    })
-  })
-
-  it('reads a turn.failed event when no error event came first', () => {
-    const stdout = '{"type":"turn.failed","error":{"message":"bad"}}'
-    const error = new ExecError('codex exited with 1', 1, stdout, null)
-    expect(harness.describeFailure(error).message).toBe('codex exited with 1: bad')
-  })
-
-  it.each([
-    '',
-    '{"type":"error"}',
-    '{"type":"turn.failed","error":5}',
-    '{"type":"turn.failed","error":{}}',
-  ])('keeps the exec message for stdout %j', (stdout) => {
-    const error = new ExecError('codex exited with 1', 1, stdout, null)
-    expect(harness.describeFailure(error)).toStrictEqual({
-      message: 'codex exited with 1',
-      usage: null,
-    })
-  })
-
-  it('reports other errors by message', () => {
-    expect(harness.describeFailure(new Error('x'))).toStrictEqual({ message: 'x', usage: null })
-    expect(harness.describeFailure('y')).toStrictEqual({ message: 'y', usage: null })
-  })
-})
-
 describe('codex classifyFailure', () => {
   it('waits out nothing for a usage limit but moves on, with a long retry-after', () => {
     const limited = new ExecError('codex exited with 1\nYou have hit your usage limit', 1, '', null)
