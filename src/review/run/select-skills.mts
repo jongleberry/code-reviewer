@@ -1,16 +1,17 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { describeStepFailure } from '../../harness/runner.mts'
 import { allUsageLimited } from '../../harness/usage-limit.mts'
-import { NO_TOOLS } from '../../harness/types.mts'
+import { NO_TOOLS, READ_ONLY } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { addUsage } from '../benchmark/usage.mts'
 import { DEFAULT_STEP_MODELS, runModelStep, type StepModels } from '../models.mts'
 import type { PluginInstall } from '../plugins.mts'
 import { parseFrontmatter } from '../rules/collect.mts'
-import type { TargetOffer } from '../targets.mts'
 import {
+  selectionRequest,
+  type SelectionPromptInput,
   buildSelectionPrompt,
   SKILL_AND_TARGET_SELECTION_SCHEMA,
   SKILL_SELECTION_SCHEMA,
@@ -70,12 +71,7 @@ export function listRuleSkillFiles(
   return found.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export type SelectionInput = {
-  title: string
-  index: string
-  excerpt?: string
-  skills: readonly RuleSkill[]
-  targets?: readonly TargetOffer[]
+export type SelectionInput = SelectionPromptInput & {
   rulePlugins?: readonly string[]
   settings?: object
   models?: StepModels
@@ -84,15 +80,15 @@ export type SelectionInput = {
 }
 
 /**
- * Picks the rule skills (and any offered built-in targets) for the change. A failed call is tried
- * once more. With no rule plugins and no targets offered there is nothing to pick and no model
- * call; with no rule plugins but targets offered, the call selects targets only.
+ * Selects skills, targets and SQL effort as requested. Retry a failed call once.
+ * With no decisions to make, skip the model call.
  */
 export async function selectSkills(input: SelectionInput): Promise<SkillChoice> {
   const available = input.skills.length
   const offeredTargets = input.targets ?? []
   const targetsOnly = input.rulePlugins?.length === 0
-  if (targetsOnly && offeredTargets.length === 0) return { selected: [], available, usage: null }
+  if (targetsOnly && offeredTargets.length === 0 && input.sql === undefined)
+    return { selected: [], available, usage: null }
   if (!targetsOnly && available === 0) {
     return { selected: [], available, error: 'No rule skills are installed.', usage: null }
   }
@@ -126,26 +122,14 @@ export async function selectSkills(input: SelectionInput): Promise<SkillChoice> 
   }
 }
 
-/** One call on the `select` step's small model, with no tools. */
+/** One call on the `select` step's small model, with scan access only for the SQL decision. */
 async function selectOnce(
   input: SelectionInput,
   available: number,
   targetsOnly: boolean,
 ): Promise<SkillChoice> {
   const offeredTargets = input.targets ?? []
-  const prompt = buildSelectionPrompt(
-    input.title,
-    input.index,
-    input.skills,
-    input.excerpt,
-    offeredTargets,
-    targetsOnly,
-  )
-  const schema = targetsOnly
-    ? TARGET_ONLY_SELECTION_SCHEMA
-    : offeredTargets.length === 0
-      ? SKILL_SELECTION_SCHEMA
-      : SKILL_AND_TARGET_SELECTION_SCHEMA
+  const { prompt, schema, analysis } = selectionRequest(input, targetsOnly)
   try {
     const { structured, usage, ran } = await runModelStep(
       input.models ?? DEFAULT_STEP_MODELS,
@@ -155,7 +139,13 @@ async function selectOnce(
         label: 'Skill selection',
         maxTurns: 3,
         schema,
-        can: NO_TOOLS,
+        ...(input.sql === undefined
+          ? { can: NO_TOOLS }
+          : {
+              can: READ_ONLY,
+              analysis,
+              addDirs: [dirname(input.sql.rules), dirname(input.sql.patch)],
+            }),
         cwd: input.cwd,
         timeoutMs: SELECT_TIMEOUT_MS,
         transcript: true,
@@ -163,7 +153,15 @@ async function selectOnce(
       },
       input.exec,
     )
-    const answer = structured as { skills?: unknown; targets?: unknown } | undefined
+    const answer = structured as
+      | { sqlEffort?: unknown; skills?: unknown; targets?: unknown }
+      | undefined
+    const effort: Pick<SkillChoice, 'sqlEffort'> = {}
+    if (input.sql !== undefined) {
+      if (answer?.sqlEffort !== 'high' && answer?.sqlEffort !== 'keep')
+        return { selected: [], available, error: 'No SQL effort returned.', usage, ran }
+      effort.sqlEffort = answer.sqlEffort
+    }
     const targetNames = new Set(offeredTargets.map((target) => target.name))
     const targets = Array.isArray(answer?.targets)
       ? [
@@ -172,7 +170,7 @@ async function selectOnce(
           ),
         ]
       : []
-    if (targetsOnly) return { selected: [], targets, available, usage, ran }
+    if (targetsOnly) return { ...effort, selected: [], targets, available, usage, ran }
     if (!Array.isArray(answer?.skills)) {
       return { selected: [], available, error: 'No skills returned.', usage, ran }
     }
@@ -181,6 +179,7 @@ async function selectOnce(
       ...new Set(answer.skills.filter((name): name is string => offered.has(name as string))),
     ]
     return {
+      ...effort,
       selected,
       ...(offeredTargets.length === 0 ? {} : { targets }),
       available,

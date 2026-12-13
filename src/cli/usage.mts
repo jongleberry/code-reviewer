@@ -54,7 +54,8 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   (this repository's AGENTS.md and skills at the base when --tree is given; the rules of cloned repositories
   whose packages the diff imports or bumps, or that the reviewer's configs link to the
   change as consumed or as consumers) read from --clones DIR (or CODE_REVIEWER_CLONE_ROOT). abort drops in-progress (--requeue asks again).
-  review runs claim, prepare, a Haiku skill and target selection, the planned pillars (--jobs at a time,
+  Standalone prepare checks SQL paths only. A small query edit in source can stay light in plan.json.
+  review runs claim, prepare, selection (including SQL in code when enabled), the planned pillars (--jobs at a time,
   default 3, each retried once, plus the focus step when --focus points or selected built-in targets apply), and the verifier with headless claude runs, then writes
   review.json, preview.md, report.md and report.json to --out and stops before posting. It fails
   closed (abort without requeue, exit 1) when every pillar fails. report re-renders report.md

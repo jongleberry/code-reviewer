@@ -1,4 +1,4 @@
-import { createCommandRunner, type RunTextCommand } from '../gh-cli/index.mts'
+import { type RunTextCommand } from '../gh-cli/index.mts'
 import { fetchConversation, type PrConversation } from './context-query.mts'
 import { apiFileReader, gitFileReader } from './rules/target-config.mts'
 import { productionSources, type Sources } from './rules/sources.mts'
@@ -77,13 +77,8 @@ export type PrepareIo = {
   history(tree: string, base: string, paths: readonly string[]): Promise<string[] | undefined>
   /** Why a local read gave way to GitHub's, once each; absent when the io has no checkout reads. */
   localProblems?(): string[]
-  astGrep(args: string[]): Promise<string>
   /** Runs `git` with `args` in `tree`; resolves `''` when the search matched nothing (exit 1). */
   docGrep(tree: string, args: string[]): Promise<string>
-  /** The merge base of two commits in `tree`: the old side of the pull request's diff. */
-  mergeBase(tree: string, a: string, b: string): Promise<string>
-  /** A file's text at `sha` in `tree`; undefined when it does not exist there. */
-  fileAt(tree: string, sha: string, path: string): Promise<string | undefined>
 }
 
 export function createGhPrepareIo(
@@ -177,9 +172,6 @@ export function createGhPrepareIo(
       })),
     }),
     history: (tree, base, paths) => localGit.commitSubjects(git, tree, base, paths),
-    astGrep: createCommandRunner('ast-grep'),
     docGrep: (tree, args) => localGit.docGrep(git, tree, args),
-    mergeBase: (tree, a, b) => localGit.mergeBaseIn(git, tree, a, b),
-    fileAt: (tree, sha, path) => localGit.fileAt(git, tree, sha, path),
   }
 }

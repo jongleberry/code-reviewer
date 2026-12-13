@@ -60,6 +60,11 @@ export type PrepareSummary = {
   lines: number
   mode: ReviewPlan['mode']
   plan: ReviewPlan
+  /** Replan if select finds SQL or cannot decide. */
+  sqlReview?: {
+    generatedPaths: readonly string[]
+    highEffort: (decision: 'high' | 'unknown') => ReviewPlan
+  }
   /** Files written under `out`, for the pillars and the verifier. */
   written: string[]
   /** Non-fatal problems, such as open pull requests that could not be listed. */

@@ -69,11 +69,6 @@ describe('planReview after history was rewritten', () => {
     ])
   })
 
-  it('reviews in full when the changed lines are SQL in code', () => {
-    const result = rewritten({ sqlInCode: ['src/a.ts'] })
-    expect(result.reasons).toEqual(['The rewritten push changes SQL in src/a.ts: high effort.'])
-  })
-
   it('reviews in full, and says why, when the change could not be computed', () => {
     const result = rewritten({ unavailable: 'The reviewed change does not apply', lines: 0 })
     expect(result).toMatchObject({ mode: 'full', sinceSha: null })

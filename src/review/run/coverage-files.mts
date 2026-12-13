@@ -3,7 +3,7 @@ import { join, relative, resolve, sep } from 'node:path'
 
 import { harnessNamed } from '../../harness/registry.mts'
 import { diffFileName, splitDiff } from '../diff-files.mts'
-import { unquoteGitPath } from '../sql-scan.mts'
+import { unquoteGitPath } from '../git-path.mts'
 import { FILES_PER_SUBAGENT } from '../coverage.mts'
 import { isSourcePath } from '../triggers.mts'
 import type { PillarResult } from './types.mts'

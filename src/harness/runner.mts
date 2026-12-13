@@ -79,7 +79,7 @@ export function describeStepFailure(error: unknown): {
 }
 
 /** Optional shell commands and the prompt section that explains them; a harness that refuses the shell grant gets neither. */
-export type StepAnalysis = { commands: readonly string[]; section: string }
+export type StepAnalysis = { commands: readonly string[]; section: string; readOnlyShell?: boolean }
 
 export type StepRequest = Omit<HarnessRun, 'model'> & {
   analysis?: StepAnalysis | undefined

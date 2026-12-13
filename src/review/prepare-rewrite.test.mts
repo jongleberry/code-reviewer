@@ -44,6 +44,11 @@ describe('after history was rewritten', () => {
     )
     expect(read('since-lines.patch')).toBe(change.zeroContext)
     expect(summary.plan).toMatchObject({ mode: 'light', sinceSha: OLD, sinceRewritten: true })
+    expect(summary.sqlReview?.highEffort('high')).toMatchObject({
+      mode: 'full',
+      effort: 'high',
+      sinceSha: null,
+    })
     expect(summary.problems).toBeUndefined()
   })
 

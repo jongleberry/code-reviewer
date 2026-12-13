@@ -13,13 +13,11 @@ import {
   undoClaim,
   type PullTarget,
 } from '../review/index.mts'
-import { join } from 'node:path'
 
 import { declineIfRebaseNeeded } from './rebase-decline.mts'
 import { claimRetryWriter, writeAbortRequeue } from '../review/requeue-record.mts'
 
 import { splitRepo } from '../gh-cli/index.mts'
-import { pluginRoot } from '../plugin-root.mts'
 import { earlierFor, reviewedBaseFor } from './prepare-earlier.mts'
 import { requireValidConfig } from './config-check.mts'
 import { authCommand } from './command-auth.mts'
@@ -158,7 +156,6 @@ export async function prepareCommand(
     earlier: earlierFor(deps, target, values.out),
     reviewedBase: reviewedBaseFor(deps, target),
     ...(values.force === true ? { force: true } : {}),
-    sqlRules: join(pluginRoot(), 'ast-rules', 'sql', 'sgconfig.yml'),
     ...(await prepareSettingsFor(deps, target().repo)),
     ...(requested === undefined ? {} : { requested }),
     ...(values.tree === undefined ? {} : { tree: values.tree }),
