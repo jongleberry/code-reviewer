@@ -93,6 +93,8 @@ it('keeps all workspace tag candidates and prefers resolved versions over manife
     'diff --git a/package-lock.json b/package-lock.json',
     '     "node_modules/@orchard/pear": {',
     '+      "version": "1.2.3",',
+    '+    "node_modules/basket/node_modules/@orchard/pear": {',
+    '+      "version": "1.0.0",',
     'diff --git a/package.json b/package.json',
     '+  "@orchard/pear": "^1.2.0",',
     '+  "plum": "2.0.0"',
