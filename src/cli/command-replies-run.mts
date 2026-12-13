@@ -1,15 +1,48 @@
+import { randomUUID } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PossibleSecret, checkDraft, maskSecrets } from '../review/secrets.mts'
 import type { PullTarget } from '../review/index.mts'
 import type { StepModels } from '../review/models.mts'
 import { judgeReplies, type Judgment } from '../review/replies/judge.mts'
-import { reassess } from '../review/replies/reassess.mts'
+import { checkUnposted } from '../review/draft.mts'
+import { reassess, replyReviewInput } from '../review/replies/reassess.mts'
 import type { RepliesRecord } from '../review/replies/report.mts'
 import { newestOwnReview, type ReplyPlan } from '../review/replies/select.mts'
 import { RUN_EXIT } from '../run/output.mts'
 import type { RunEnv } from '../run/command.mts'
 import { postedRunDirFor } from '../run/run-dir.mts'
 import { line, type RepliesLine } from './command-replies-line.mts'
-import { applyWrites, recordCost } from './command-replies-write.mts'
+import { replyText, applyWrites, recordCost } from './command-replies-write.mts'
 import type { ReviewDeps } from './deps.mts'
+
+function saveHeldReplies(
+  runDir: string,
+  judgments: readonly Judgment[],
+  error: PossibleSecret,
+): string {
+  const path = join(runDir, `held-replies-${randomUUID()}.json`)
+  const masked = judgments.map(({ thread, outcome, severity, why }) => ({
+    thread,
+    outcome,
+    severity,
+    why: maskSecrets(why),
+  }))
+  try {
+    mkdirSync(runDir, { recursive: true, mode: 0o700 })
+    writeFileSync(
+      path,
+      JSON.stringify({ judgments: masked, matches: error.matches }, null, 2) + '\n',
+      {
+        flag: 'wx',
+        mode: 0o600,
+      },
+    )
+    return `${error.message} Inspect masked judgments and matches privately at ${path}`
+  } catch {
+    return `${error.message} The reviewer could not save masked judgments in ${runDir}.`
+  }
+}
 
 export type Assessment = {
   deps: ReviewDeps
@@ -95,27 +128,49 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       why,
     })),
   }
-  if (held.length > 0) {
+  let written
+  try {
+    const replies = judged.judgments.map((judgment, i) => ({
+      source: `reply ${i + 1}`,
+      text: replyText(judgment),
+    }))
+    // Threaded findings already have a placement. The reassessment only writes body text.
+    if (result.changes)
+      checkUnposted(replyReviewInput(plan, result, judged.judgments), plan.headSha, [], replies)
+    else checkDraft(replies)
+    if (held.length > 0) {
+      const problem = recordCost(deps, runDir, record, judged)
+      return line({
+        ...summary,
+        outcome: 'held',
+        exitCode: RUN_EXIT.held,
+        reason: 'nothing was written',
+        attention: [...held, ...notes, ...(problem === undefined ? [] : [problem])],
+        applyCommand: `code-reviewer replies --repo ${pull.repo} --pr ${pull.pr}`,
+      })
+    }
+    const stale = await moved(run)
+    if (stale !== undefined) {
+      const problem = recordCost(deps, runDir, record, judged)
+      return line({
+        ...where,
+        reason: stale,
+        attention: [...notes, ...(problem === undefined ? [] : [problem])],
+      })
+    }
+    written = await applyWrites(deps, pull, plan, judged.judgments, result)
+  } catch (error) {
+    if (!(error instanceof PossibleSecret)) throw error
     const problem = recordCost(deps, runDir, record, judged)
-    return line({
-      ...summary,
-      outcome: 'held',
-      exitCode: RUN_EXIT.held,
-      reason: 'nothing was written',
-      attention: [...held, ...notes, ...(problem === undefined ? [] : [problem])],
-      applyCommand: `code-reviewer replies --repo ${pull.repo} --pr ${pull.pr}`,
-    })
-  }
-  const stale = await moved(run)
-  if (stale !== undefined) {
-    const problem = recordCost(deps, runDir, record, judged)
+    const reason = saveHeldReplies(runDir, judged.judgments, error)
     return line({
       ...where,
-      reason: stale,
-      attention: [...notes, ...(problem === undefined ? [] : [problem])],
+      outcome: 'held',
+      exitCode: RUN_EXIT.held,
+      reason,
+      attention: [...held, ...notes, reason, ...(problem === undefined ? [] : [problem])],
     })
   }
-  const written = await applyWrites(deps, pull, plan, judged.judgments, result)
   const problem = recordCost(
     deps,
     runDir,

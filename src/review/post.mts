@@ -1,3 +1,4 @@
+import { checkReview } from './draft.mts'
 import { randomUUID } from 'node:crypto'
 
 import {
@@ -118,6 +119,8 @@ export async function postFinalReview(
       ...choice,
     }
   }
+  // Internal dry runs build the preview before run makes its hold decision.
+  checkReview(reviews, input.answers)
   const earlier = given === undefined ? {} : await postedParts(io, reviews, headSha, given)
   const existing = earlier.parts
   if (existing !== undefined) {

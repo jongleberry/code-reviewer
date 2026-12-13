@@ -103,3 +103,20 @@ describe('skipPullRequest', () => {
     expect(moved.labels).not.toHaveBeenCalled()
   })
 })
+
+it.each([
+  ['visible reason', 'ghp_' + 'x'.repeat(36), 'skip review'],
+  ['full App summary', 'context '.repeat(40) + 'ghp_' + 'x'.repeat(36), 'skip reason'],
+  [
+    'notice truncation',
+    'context '.repeat(33) + 'abcdefghijklmnopqrstuvwxyz0123456789' + 'a'.repeat(500),
+    'skip review',
+  ],
+] as const)(
+  'rejects a secret in the %s before posting or changing labels',
+  async (_, reason, source) => {
+    const { io, labelIo, calls } = fakes()
+    await expect(skipPullRequest(io, labelIo, DEFAULT_LABELS, reason, SHA)).rejects.toThrow(source)
+    expect(calls).toEqual([])
+  },
+)

@@ -1,3 +1,4 @@
+import { PossibleSecret } from './secrets.mts'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { SanitizedReview } from '../review-payload/index.mts'
@@ -36,6 +37,38 @@ describe('postFinalReview', () => {
     const outcome = await postFinalReview(io, input('high'), SHA, { dryRun: true })
     expect(outcome).toMatchObject({ verdict: 'Approve', urls: [] })
     expect(outcome.reviews).toHaveLength(1)
+    expect(io.postReview).not.toHaveBeenCalled()
+  })
+
+  it.each(['Bearer `', 'Authorization: Bearer `', 'Authorization: Bearer '])(
+    'holds a credential following %s',
+    async (prefix) => {
+      const io = fakeIo()
+      const summary = prefix + 'x'.repeat(18) + '`'
+      await expect(postFinalReview(io, { ...input(), summary }, SHA)).rejects.toThrow(
+        PossibleSecret,
+      )
+      expect(io.postReview).not.toHaveBeenCalled()
+    },
+  )
+
+  it('checks inline text and pending answers before submitting the verdict', async () => {
+    const io = fakeIo()
+    const body = 'AKIA' + 'Z'.repeat(16)
+    await expect(
+      postFinalReview(io, { ...input(), summary: 'password: `' + 'x'.repeat(16) + '`' }, SHA),
+    ).rejects.toThrow(PossibleSecret)
+    const review = input('high')
+    await expect(
+      postFinalReview(
+        io,
+        { ...review, findings: review.findings.map((finding) => ({ ...finding, body })) },
+        SHA,
+      ),
+    ).rejects.toThrow(PossibleSecret)
+    await expect(
+      postFinalReview(io, { ...review, answers: [{ thread: 'T1', body, at: 'a.ts' }] }, SHA),
+    ).rejects.toThrow(PossibleSecret)
     expect(io.postReview).not.toHaveBeenCalled()
   })
 

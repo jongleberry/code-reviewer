@@ -1,3 +1,4 @@
+import { checkDraft } from './secrets.mts'
 import type { SanitizedReview } from '../review-payload/index.mts'
 import { ReviewError } from './finding.mts'
 import { HeadMovedError } from './head-moved.mts'
@@ -49,7 +50,13 @@ export async function skipPullRequest(
       message: `Pull request head is ${headSha}, not the prepared ${expectedHead}; re-review the new head.`,
     })
   }
-  const url = await io.postReview(skipNotice(headSha, reason))
+  const notice = skipNotice(headSha, reason)
+  // The App check includes the complete reason, even when the notice was shortened.
+  checkDraft([
+    { source: 'skip review', text: notice.body },
+    { source: 'skip reason', text: reason },
+  ])
+  const url = await io.postReview(notice)
   const labels = await completeReview(labelIo, names)
   return { headSha, url, ...labels }
 }

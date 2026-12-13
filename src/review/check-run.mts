@@ -1,3 +1,4 @@
+import { checkDraft, maskSecrets } from './secrets.mts'
 import type { GhAuth, RunTextCommand } from '../gh-cli/index.mts'
 import type { Verdict } from './render.mts'
 import { findCheckRun, type FoundCheckRun } from './check-run-find.mts'
@@ -45,10 +46,19 @@ export const STARTED: CheckRunStep = {
 }
 
 export function postedStep(verdict: Verdict, urls: readonly string[]): CheckRunStep {
+  const summary = urls.join('\n')
+  // A review has already landed. Retrying a flagged link would leave its check pending forever.
+  if (maskSecrets(summary) !== summary) {
+    return {
+      conclusion: CONCLUSIONS[verdict],
+      title: verdict,
+      summary: 'Review posted. See the pull request.',
+    }
+  }
   return {
     conclusion: CONCLUSIONS[verdict],
     title: verdict,
-    summary: urls.join('\n'),
+    summary,
     ...(urls[0] === undefined ? {} : { url: urls[0] }),
   }
 }
@@ -122,6 +132,10 @@ function sameState(found: FoundCheckRun, step: CheckRunStep): boolean {
 
 async function writeCheckRun(input: Report, name: string): Promise<CheckRunResult> {
   const { step } = input
+  checkDraft([
+    { source: 'check title', text: step.title },
+    { source: 'check summary', text: step.summary },
+  ])
   const completed = step.conclusion !== undefined
   const sha = await input.headSha()
   // Only the start step creates a run; a later step completes that run when it can be found.

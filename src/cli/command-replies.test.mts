@@ -1,5 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, readFileSync, statSync, readdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ExecError } from '../review/benchmark/exec.mts'
@@ -107,6 +107,57 @@ describe('replies', () => {
     })
   })
 
+  it.each([
+    [true, false],
+    [false, false],
+    [false, true],
+  ])(
+    'holds a high entropy reply and verdict (no report %s, resolved %s)',
+    async (noReport, resolved) => {
+      const pull = conversation({})
+      pull.reviewThreads.nodes[0]!.isResolved = resolved
+      const why = 'aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL'
+      const fake = setup({
+        pull,
+        noReport,
+        answer: model([{ thread: 'T1', outcome: 'settled', why: 'See ' + why + ' in the log' }]),
+      })
+      const line = await run(fake)
+      expect(line.outcome).toBe('held')
+      expect(JSON.stringify(line)).not.toContain(why)
+      const name = readdirSync(fake.runDir).find((name) => name.startsWith('held-replies-'))
+      const path = join(fake.runDir, name as string)
+      expect(line.reason).toContain(path)
+      expect(line.attention).toContain(line.reason)
+      expect(statSync(path).mode & 0o777).toBe(0o600)
+      const saved = readFileSync(path, 'utf8')
+      expect(saved).not.toContain(why)
+      expect(JSON.parse(saved).judgments).toEqual([
+        expect.objectContaining({
+          thread: 'T1',
+          outcome: 'settled',
+          why: 'See [REDACTED] in the log',
+        }),
+      ])
+      expect(fake.io.postReview).not.toHaveBeenCalled()
+      expect(fake.reply).not.toHaveBeenCalled()
+      expect(fake.graphql).not.toHaveBeenCalled()
+    },
+  )
+  it('keeps the hold when the local run directory cannot be created', async () => {
+    const why = 'ghp_' + 'a'.repeat(36)
+    const fake = setup({
+      noReport: true,
+      answer: model([{ thread: 'T1', outcome: 'settled', why }]),
+    })
+    mkdirSync(dirname(fake.runDir), { recursive: true })
+    writeFileSync(fake.runDir, 'occupied')
+    const line = await run(fake)
+    expect(line.outcome).toBe('held')
+    expect(line.reason).toContain('could not save')
+    expect(JSON.stringify(line)).not.toContain(why)
+    expect(fake.reply).not.toHaveBeenCalled()
+  })
   it('settles an acknowledged blocking finding, replies, resolves, and posts the lower verdict', async () => {
     const fake = setup()
     const line = await run(fake)

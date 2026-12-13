@@ -4,6 +4,20 @@
 how it survives GitHub failures, and how it confirms the result. It prints its result on stdout as
 one compact JSON line, as `run` does, so a caller can read it a line at a time.
 
+## Possible secrets
+
+Before the first write, the reviewer checks every rendered part, inline comment and thread answer.
+The replies command also checks every reply before changing a verdict or resolving threads.
+A skip checks both the shortened notice and the full reason before posting. The GitHub writer
+checks the final review and reply text, App check title and summary, or the 140-character
+commit status description. A match prevents that write. If a posted review link matches,
+the check reports the verdict without links so it can finish. The local explainer masks matches
+after combining the report and its inspection sections.
+A credential pattern or a token of at least 32 characters with at least 4.5 bits of entropy per
+character holds the batch for inspection. `run` sets the held label. Manual `post` refuses the
+same text until you remove the suspected secret. These heuristics can miss secrets and flag
+random identifiers. Inspect local review files privately.
+
 ## Verdict and questions
 
 The verdict is derived, never chosen, top-down: a verified `blocking` finding gives Request Changes;

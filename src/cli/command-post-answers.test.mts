@@ -83,6 +83,34 @@ function deps(enabled: boolean) {
 const values = { 'head-sha': SHA, input: '/run/review.json' }
 
 describe('postCommand answers', () => {
+  it.each([true, false])(
+    'refuses every matching part before output (dry run %s)',
+    async (dryRun) => {
+      const { fake, reply } = deps(true)
+      const token = 'ghp_' + 'a'.repeat(36)
+      const review = io()
+      const post = vi.spyOn(review, 'postReview')
+      fake.createIo = () => review
+      fake.readFile = () =>
+        JSON.stringify({
+          ...REVIEW,
+          summary: 'Inspect ' + token,
+          answers: [{ thread: 'PRT_1', body: 'Avoid ' + token, at: 'src/a.ts:3' }],
+        })
+      await expect(postCommand({ ...values, 'dry-run': dryRun }, PULL, fake)).rejects.toMatchObject(
+        {
+          message: expect.stringContaining('review 1 body [REDACTED], answer 1 [REDACTED]'),
+          matches: [
+            { source: 'review 1 body', text: expect.stringContaining('Inspect [REDACTED]') },
+            { source: 'answer 1', text: expect.stringContaining('Avoid [REDACTED]') },
+          ],
+        },
+      )
+      expect(post).not.toHaveBeenCalled()
+      expect(reply).not.toHaveBeenCalled()
+    },
+  )
+
   it('replies after the review is posted, and prints what it did', async () => {
     const { fake, reply } = deps(true)
     const result = await postCommand(values, PULL, fake)
@@ -94,6 +122,12 @@ describe('postCommand answers', () => {
 
   it('posts the review and no reply when the setting is off', async () => {
     const { fake, reply } = deps(false)
+    fake.readFile = () =>
+      JSON.stringify({
+        ...REVIEW,
+        summary: 'Bearer authentication. The YAML field `token:` documentation is outdated.',
+        answers: [{ thread: 'PRT_1', body: 'ghp_' + 'a'.repeat(36), at: 'src/a.ts:3' }],
+      })
     const result = await postCommand(values, PULL, fake)
     expect(reply).not.toHaveBeenCalled()
     expect(result.printed).toMatchObject({ answers: { off: true } })

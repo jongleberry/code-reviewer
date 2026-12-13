@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -40,6 +40,145 @@ afterEach(() => {
 })
 
 describe('run reading the post outcome', () => {
+  it.each([
+    'automatic',
+    'post-hold',
+    'not-app-identity',
+    'unclear-intent',
+    'flagged',
+    'cut-short',
+    'partial-failure',
+  ])('identifies secrets before returning a %s decision', async (rule) => {
+    const token = 'ghp_' + 'a'.repeat(36)
+    const overrides = {
+      review: {
+        summary: 'Check ' + token,
+        ...(rule === 'unclear-intent' && {
+          questions: [{ question: 'Shared?', askOf: 'author', why: 'Sets TTL.' }],
+        }),
+        ...(rule === 'flagged' && {
+          flags: [{ kind: 'irreversible', concern: 'Drops a column.' }],
+        }),
+      },
+      ...(rule === 'cut-short' && { context: { unread: { threads: 2, ownReview: false } } }),
+      report: {
+        friction: [{ step: 'verifier', kind: 'other', what: 'Note ' + token }],
+        ...(rule === 'partial-failure' && {
+          pillars: [{ pillar: 'security', error: 'failed', failedAttempts: [], findings: [] }],
+        }),
+      },
+    }
+    const fake = setup({ authMode: rule === 'not-app-identity' ? 'gh' : 'app' }, { overrides })
+    if (rule === 'post-hold') vi.mocked(fake.io.listFiles).mockRejectedValue(new Error('offline'))
+    const { lines } = await runWith(
+      fake,
+      stdout,
+      rule === 'post-hold' ? { ...PULL, post: 'hold' } : PULL,
+    )
+    const line = lines[0]!
+    expect(line.outcome).toBe('held')
+    expect(line.held).toEqual(
+      rule === 'automatic' ? ['possible-secret'] : [rule, 'possible-secret'],
+    )
+    expect(line.attention.join(' ')).toContain('Keep the draft private')
+    expect(line.friction[0]?.what).toBe('Note [REDACTED]')
+    expect(JSON.stringify(line)).not.toContain(token)
+    const explain = readFileSync(line.explainPath!, 'utf8')
+    expect(explain).toContain('Possible secret in review 1 body')
+    expect(explain).toContain('Check [REDACTED]')
+    expect(explain).not.toContain(token)
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+
+  it.each([true, false])(
+    'lists inline matches and only enabled answers on hold (enabled %s)',
+    async (enabled) => {
+      const token = 'ghp_' + 'a'.repeat(36)
+      const review = {
+        findings: [
+          {
+            pillar: 'design',
+            severity: 'low',
+            title: 'Guard',
+            body: 'Remove ' + token,
+            path: 'a.ts',
+            line: 1,
+          },
+        ],
+        answers: [{ thread: 'T1', body: 'Avoid ' + token, at: 'a.ts:1' }],
+      }
+      const fake = setup({ ownerConfig: { answers: { enabled } } }, { overrides: { review } })
+      vi.mocked(fake.io.listFiles).mockResolvedValue([
+        { filename: 'a.ts', patch: '@@ -1 +1 @@\n+x\n' },
+      ])
+      const { lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
+      const explain = readFileSync(lines[0]!.explainPath!, 'utf8')
+      expect(explain).toContain('Possible secret in review 1 inline 1')
+      expect(explain.includes('Possible secret in answer 1')).toBe(enabled)
+      expect(explain).not.toContain(token)
+      expect(fake.io.postReview).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(['offline', 'inline', 'off-diff'])(
+    'checks suggestion-only matches with %s placement',
+    async (placement) => {
+      const token = 'ghp_' + 'a'.repeat(36)
+      const review = {
+        findings: [
+          {
+            pillar: 'design',
+            severity: 'low',
+            title: 'Guard',
+            body: 'Replace this line.',
+            path: 'a.ts',
+            line: 1,
+            suggestion: 'replace ' + token,
+          },
+        ],
+      }
+      const fake = setup({}, { overrides: { review } })
+      const files = vi.mocked(fake.io.listFiles)
+      if (placement === 'offline') files.mockRejectedValue(new Error('offline'))
+      else
+        files.mockResolvedValue(
+          placement === 'inline' ? [{ filename: 'a.ts', patch: '@@ -1 +1 @@\n+x\n' }] : [],
+        )
+      const { lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
+      const line = lines[0]!
+      const explain = readFileSync(line.explainPath!, 'utf8')
+      expect(line.held).toContain('possible-secret')
+      expect(explain).toContain('replace [REDACTED]')
+      expect(explain + JSON.stringify(line)).not.toContain(token)
+      expect(fake.io.postReview).not.toHaveBeenCalled()
+    },
+  )
+
+  it('scans the untruncated inline body when placement is unavailable', async () => {
+    const token = 'ghp_' + 'a'.repeat(36)
+    const review = {
+      findings: [
+        {
+          pillar: 'design',
+          severity: 'low',
+          title: 'Guard',
+          body: 'x '.repeat(33000) + 'tail ' + token,
+          path: 'a.ts',
+          line: 1,
+        },
+        { pillar: 'design', severity: 'low', title: 'General', body: 'No location.' },
+      ],
+    }
+    const fake = setup({}, { overrides: { review } })
+    vi.mocked(fake.io.listFiles).mockRejectedValue(new Error('offline'))
+    const { lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
+    expect(lines[0]!.held).toContain('possible-secret')
+    const explain = readFileSync(lines[0]!.explainPath!, 'utf8')
+    expect(explain).toContain('tail [REDACTED]')
+    expect(explain).not.toContain(token)
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+
   it('carries the confirmed review ids', async () => {
     const fake = setup()
     const { code, lines } = await runWith(fake, stdout)
