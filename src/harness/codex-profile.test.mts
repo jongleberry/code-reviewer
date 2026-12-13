@@ -96,8 +96,15 @@ it.each(['clone', 'linked', 'bare', 'relative', 'submodule'])(
       const dir = await git(cwd, 'rev-parse', '--absolute-git-dir')
       const common = await git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir')
       const profile = readProfile({ cwd })
-      for (const path of [dir, common])
-        expect(profile.join(' ')).toContain(JSON.stringify(path) + '="read"')
+      expect(profile.join(' ')).toContain(JSON.stringify(dir) + '="read"')
+      const sibling = join(common, 'worktrees', 'other', 'index')
+      if (dir !== common) {
+        await git(cwd, 'worktree', 'add', '--detach', join(root, 'other'), 'HEAD')
+        expect(readFileSync(sibling).length).toBeGreaterThan(0)
+        expect(profile.join(' ')).not.toContain(JSON.stringify(common))
+        for (const name of ['objects', 'refs'])
+          expect(profile.join(' ')).toContain(JSON.stringify(join(common, name)) + '="read"')
+      }
       const args = probeArgs(profile, cwd, join(root, 'private'))
       expect(args.join(' ')).toContain('git rev-parse HEAD')
       if (process.env.CHECK_CODEX_GIT === '1') {
@@ -107,7 +114,17 @@ it.each(['clone', 'linked', 'bare', 'relative', 'submodule'])(
         expect((await defaultExec('codex', args, { cwd })).trim()).toBe(
           await git(source, 'rev-parse', 'HEAD'),
         )
-        if (kind !== 'clone') {
+        if (dir !== common) {
+          const read = [...profile, 'sandbox', '--', '/bin/cat', sibling]
+          await expect(defaultExec('codex', read, { cwd })).rejects.toThrow()
+        }
+        if (kind === 'clone') {
+          const shared = join(root, 'shared')
+          await git(root, 'clone', '--shared', source, shared)
+          await git(shared, 'cat-file', '-e', 'HEAD')
+          const borrowed = probeArgs(readProfile({ cwd: shared }), shared, join(root, 'private'))
+          await expect(defaultExec('codex', borrowed, { cwd: shared })).rejects.toThrow()
+        } else {
           const missing = probeArgs(checkoutOnly, cwd, join(root, 'private'))
           await expect(defaultExec('codex', missing, { cwd })).rejects.toThrow()
         }

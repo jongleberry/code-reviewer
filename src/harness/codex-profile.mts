@@ -32,7 +32,13 @@ function worktreeFiles(cwd: string): string[] {
       lstatSync(backlink, { throwIfNoEntry: false })?.isFile() &&
       resolve(dir, readFileSync(backlink, 'utf8').trimEnd()) === realpathSync(file)
     ) {
-      return [dir, common]
+      // The common directory also contains sibling indexes and submodule repositories.
+      return [
+        dir,
+        ...['objects', 'refs', 'packed-refs', 'shallow']
+          .map((name) => join(common, name))
+          .filter(existsSync),
+      ]
     }
   }
   throw new Error('Git metadata does not point back to this checkout')
