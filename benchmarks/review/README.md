@@ -5,6 +5,9 @@ requests. A score answers one question: does the reviewer find the defect a case
 does it find more with the installed rule skills than without them? Clean changes are in the
 suite to measure noise.
 
+History cases score findings. They cannot tell whether a denied shell command forced the
+reviewer to rely on a numbered patch. Check the tool calls when evaluating history searches.
+
 ## Latest result per case
 
 `results.json` records each case's latest result (date, commit, model, attempts, both arms), written by `bench`,
