@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { PrConversation, PrReview, ReviewThread, ThreadComment } from './context-query.mts'
+import { renderFollowUpContext } from './context-render.mts'
 import { buildFollowUpContext } from './context.mts'
 import { descriptionHash } from './markers.mts'
-import { squash } from './squash.mts'
 import { renderQuestions } from './question.mts'
 import { renderBodyFinding, reviewMarker } from './render.mts'
 
@@ -12,20 +12,6 @@ const build = (p: PrConversation, trusted: ReadonlySet<string> = TRUSTED) =>
   buildFollowUpContext(p, trusted)
 const sha = (c: string) => c.repeat(40)
 const [A, B, C] = [sha('a'), sha('b'), sha('c')]
-
-describe('squash', () => {
-  it('removes comments, collapses details, strips tags, and squeezes whitespace', () => {
-    const body =
-      '<!-- hidden -->Hello\n\n<b>bold</b>   text <details><summary>Sum</summary>long body</details> end'
-    expect(squash(body)).toBe('Hello bold text [Sum] end')
-  })
-
-  it('truncates with an ellipsis', () => {
-    expect(squash('abcdefghij', 5)).toBe('abcd…')
-    expect(squash('abcde', 5)).toBe('abcde')
-    expect(squash('x'.repeat(400))).toHaveLength(360)
-  })
-})
 
 function review(overrides: Partial<PrReview> = {}): PrReview {
   return {
@@ -191,7 +177,7 @@ describe('buildFollowUpContext', () => {
         author: 'alice',
         kind: 'thread',
         bot: false,
-        where: 'a.ts:3',
+        where: 'a.ts:3 (T4)',
         text: expect.stringContaining('Title here'),
       },
     ])
@@ -358,7 +344,7 @@ describe('buildFollowUpContext', () => {
         author: 'ghost',
         kind: 'thread',
         bot: false,
-        where: 'a.ts:file (outdated)',
+        where: 'a.ts:file (outdated) (T1)',
         text: 'thread note',
       },
       {
@@ -377,6 +363,19 @@ describe('buildFollowUpContext', () => {
       },
       { author: 'ghost', kind: 'issue comment', bot: false, where: '', text: 'issue comment' },
     ])
+  })
+
+  it('pairs each open bot thread with its own link or ID, location and summary', () => {
+    const author = { login: 'devin', __typename: 'Bot' }
+    const url = 'https://github.com/org/repo/pull/1#discussion_r42'
+    const nodes = [
+      thread(comment({ author, url, body: 'Check the retry' })),
+      thread(comment({ author, body: 'Check the timeout' }), { id: 'T2', path: 'b.ts', line: 9 }),
+    ]
+    const markdown = renderFollowUpContext(build(pull({ reviewThreads: { nodes } })))
+
+    expect(markdown).toContain(`**devin** [bot, thread] a.ts:3 (${url}): Check the retry`)
+    expect(markdown).toContain('**devin** [bot, thread] b.ts:9 (T2): Check the timeout')
   })
 
   it('filters bot noise and usage-limit text', () => {
