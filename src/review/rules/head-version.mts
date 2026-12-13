@@ -39,14 +39,25 @@ function parseLock(file: string, text: string): Lock {
   return {} // Yarn counts toward ambiguity but provides no supported importer entry.
 }
 
-/** A pin requires a single project, a single lockfile and an exact direct entry. */
+type Resolution = { version: string } | { note: string }
+
+/** All changed importers must independently resolve to the same exact version. */
 export function headVersion(readHead: (path: string) => Promise<string | undefined>) {
   const manifests = new Map<string, Importer>()
-  const cache = new Map<string, Lock | undefined>()
-  return async (name: string, change: Change): Promise<{ version: string } | { note: string }> => {
+  const cache = new Map<string, Promise<Lock | undefined>>()
+
+  async function readLock(path: string, file: string) {
+    const text = await readHead(path)
+    return text === undefined ? undefined : parseLock(file, text)
+  }
+
+  async function projectVersion(
+    name: string,
+    change: Change,
+    project: string,
+  ): Promise<Resolution> {
     const skip = (
       code:
-        | 'ambiguous-importer'
         | 'invalid-importer'
         | 'ambiguous-lockfile'
         | 'npm-shrinkwrap'
@@ -55,8 +66,6 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
         | 'no-direct-version'
         | 'unreadable-lockfile',
     ) => ({ note: name + ': version not pinned (' + code + ')' })
-    const [project] = change.projects
-    if (project === undefined || change.projects.size !== 1) return skip('ambiguous-importer')
     if (project.split('/').includes('..')) return skip('invalid-importer')
     const files = new Set(change.locks)
     try {
@@ -71,11 +80,8 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
           'yarn.lock',
         ]) {
           const path = posix.join(...parts.slice(0, i), file)
-          if (!cache.has(path)) {
-            const text = await readHead(path)
-            cache.set(path, text === undefined ? undefined : parseLock(file, text))
-          }
-          if (cache.get(path) === undefined) continue
+          if (!cache.has(path)) cache.set(path, readLock(path, file))
+          if ((await cache.get(path)) === undefined) continue
           if (file === 'npm-shrinkwrap.json') return skip('npm-shrinkwrap')
           files.add(path)
         }
@@ -83,7 +89,7 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
       const [file] = files
       if (!file) return skip('missing-lockfile')
       if (files.size !== 1) return skip('ambiguous-lockfile')
-      const lock = cache.get(file)
+      const lock = await cache.get(file)
       if (!lock) return skip('missing-lockfile')
       const value = direct(lock, file, project, name)
       const version =
@@ -105,5 +111,31 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
     } catch {
       return skip('unreadable-lockfile')
     }
+  }
+
+  async function resolve(name: string, change: Change): Promise<Resolution> {
+    const ambiguous = { note: name + ': version not pinned (ambiguous-importer)' }
+    let version: string | undefined
+    for (const project of change.projects) {
+      const result = await projectVersion(name, change, project)
+      if ('note' in result) return change.projects.size === 1 ? result : ambiguous
+      if (version !== undefined && version !== result.version) return ambiguous
+      version = result.version
+    }
+    return version === undefined ? ambiguous : { version }
+  }
+
+  return async (changes: Map<string, Change>, names: string[]) => {
+    const multiple = () => ({
+      notes: names.map((name) => name + ': version not pinned (multiple-packages)'),
+    })
+    let version: string | undefined
+    for (const name of names) {
+      const result = await resolve(name, changes.get(name) as Change)
+      if ('note' in result) return names.length === 1 ? { notes: [result.note] } : multiple()
+      if (version !== undefined && version !== result.version) return multiple()
+      version = result.version
+    }
+    return { version: version as string }
   }
 }

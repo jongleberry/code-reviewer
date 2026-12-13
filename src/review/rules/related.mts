@@ -162,22 +162,23 @@ export async function findRelated(
     if (action !== undefined) where ??= action.path
     if (where === undefined) continue
     if (!configured.has(candidate.name)) room--
-    for (const name of changed) {
-      if (changed.length > 1) notes.push(name + ': version not pinned (multiple-packages)')
+    if (changed.length) {
+      const result = await resolve(versions, changed)
+      if ('notes' in result) notes.push(...result.notes)
       else {
-        const change = versions.get(name) as Change
-        const result = await resolve(name, change)
-        if ('note' in result) notes.push(result.note)
-        else {
-          const tags = (version: string) => [name + '@' + version, 'v' + version]
-          pin = { name, tags: tags(result.version) }
-          if (previous) {
-            const base = await previous(name, change)
-            if ('note' in base) notes.push('Release diff skipped at base: ' + base.note)
-            else if (base.version === result.version)
-              notes.push(name + ': release version unchanged')
-            else pin.baseTags = tags(base.version)
-          }
+        const name = changed.join(', ')
+        const tags = (version: string) => [
+          ...changed.map((pkg) => pkg + '@' + version),
+          'v' + version,
+        ]
+        pin = { name, tags: tags(result.version) }
+        if (previous) {
+          const base = await previous(versions, changed)
+          if ('notes' in base) {
+            for (const note of base.notes) notes.push('Release diff skipped at base: ' + note)
+          } else if (base.version === result.version)
+            notes.push(name + ': release version unchanged')
+          else pin.baseTags = tags(base.version)
         }
       }
     }

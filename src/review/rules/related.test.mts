@@ -166,7 +166,6 @@ it.each([
   ],
   ['no matching importer', site, { 'pnpm-lock.yaml': direct }],
   ['intermediate and root installs', site, { 'package-lock.json': intermediate }],
-  ['multiple projects', site + '\n' + range, { 'pnpm-lock.yaml': direct + workspace }],
   [
     'different project lock',
     manifest('one/package.json') +
@@ -202,6 +201,54 @@ it.each([
   const hit = await selection(diff, files)
   expect(hit?.pin?.tags).toBeUndefined()
   expect(hit?.notes).toEqual([expect.stringMatching(/^pear: version not pinned \([a-z-]+\)$/u)])
+})
+
+it.each([
+  ['agree', '1.5.0', '^1', ['pear@1.5.0', 'v1.5.0']],
+  ['disagree', '1.6.0', '^1', undefined],
+  ['include a range mismatch', '1.5.0', '^2', undefined],
+] as const)('checks all importers when they %s', async (_, version, spec, tags) => {
+  const hit = await selection(range + '\n' + site, {
+    'pnpm-lock.yaml': direct + workspace.replace('1.6.0', version),
+    'apps/site/package.json': JSON.stringify({ devDependencies: { pear: spec } }),
+  })
+  expect(hit?.pin?.tags).toEqual(tags)
+  expect(hit?.notes).toEqual(tags ? undefined : ['pear: version not pinned (ambiguous-importer)'])
+})
+
+const family = candidate('fruit', {
+  'package.json': pkg('pear'),
+  'packages/apple/package.json': pkg('apple'),
+})
+const grouped = range + '\n+ "apple": "^1.3.0"'
+const shared = direct + '      apple: 1.5.0'
+
+it.each([
+  ['agree', shared, ['pear@1.5.0', 'apple@1.5.0', 'v1.5.0']],
+  ['disagree', direct + '      apple: 1.6.0', undefined],
+  ['lack a direct entry', direct, undefined],
+] as const)('checks packages from one repository when they %s', async (_, lock, tags) => {
+  const reads: string[] = []
+  const [hit] = await findRelated([family], grouped, {
+    readHead: async (path) => {
+      reads.push(path)
+      return path === 'pnpm-lock.yaml' ? lock : undefined
+    },
+  })
+  expect(hit?.pin?.tags).toEqual(tags)
+  expect(reads.filter((path) => path === 'pnpm-lock.yaml')).toHaveLength(1)
+})
+
+it.each([
+  [shared.replaceAll('1.5.0', '1.2.0'), ['pear@1.2.0', 'apple@1.2.0', 'v1.2.0']],
+  [direct + '      apple: 1.2.0', undefined],
+] as const)('requires a shared base for a release diff with %s', async (base, tags) => {
+  const [hit] = await findRelated([family], grouped, {
+    readHead: async (path) => (path === 'pnpm-lock.yaml' ? shared : undefined),
+    readBase: async (path) => (path === 'pnpm-lock.yaml' ? base : undefined),
+  })
+  expect(hit?.pin?.tags).toEqual(['pear@1.5.0', 'apple@1.5.0', 'v1.5.0'])
+  expect(hit?.pin?.baseTags).toEqual(tags)
 })
 
 it('does not pick a release for one of several changed packages in a single clone', async () => {
