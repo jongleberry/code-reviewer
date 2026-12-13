@@ -1,8 +1,9 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os, { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { probeArgs, reviewProfile } from './codex-profile.mts'
+import { importerBinary } from './codex-importer.mts'
 import { inlineContext } from './codex-context.mts'
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
@@ -52,7 +53,9 @@ export const harness: Harness = {
           readFileSync(new URL('./codex-no-mistakes.sh', import.meta.url)),
           { mode: 0o700 },
         )
-        env.CODE_REVIEWER_ORIGINAL_PATH = path
+        const binary = importerBinary(path)
+        if (binary) executables.push(binary)
+        env.CODE_REVIEWER_ORIGINAL_PATH = binary ? `${dirname(binary)}:${path}` : path
         env.CODE_REVIEWER_CACHE_HOME = join(dir, 'cache')
         mkdirSync(env.CODE_REVIEWER_CACHE_HOME)
         scratch.push(env.CODE_REVIEWER_CACHE_HOME)

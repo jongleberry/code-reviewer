@@ -15,6 +15,7 @@ done
 if [ "$importers" = true ]; then
   # wait-timeout panics in Codex's offline Linux sandbox. Bound the query externally.
   export XDG_CACHE_HOME="${CODE_REVIEWER_CACHE_HOME?}"
+  export NO_MISTAKES_LOCK_DIR="$XDG_CACHE_HOME/no-mistakes"
   exec timeout 30s no-mistakes --timeout 0 "$@"
 fi
 exec no-mistakes "$@"

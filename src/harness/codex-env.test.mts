@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import os, { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 
+import { importerBinary } from './codex-importer.mts'
 import { harness } from './codex.mts'
 import { after, fakeExec, fixture, request } from './codex-fake-io.mts'
 
@@ -50,6 +51,13 @@ it('bounds Linux importer queries outside no-mistakes and scopes the cache to th
         PATH: `${dir}:${path}`,
         CODE_REVIEWER_CACHE_HOME: join(dir, 'cache'),
       })
+      const profile = args.find((arg) => arg.startsWith('permissions.reviewer.filesystem='))
+      expect(options?.checkArgs).toContain(profile)
+      expect(profile).toContain(`"${dir}/cache"="write"`)
+      expect(profile).toContain(`"${dir}/no-mistakes"="read"`)
+      expect(profile).toContain(`"${tools}/no-mistakes"="read"`)
+      expect(profile).not.toContain(`"${dir}"=`)
+      expect(profile).not.toContain(`"${tools}"=`)
       const run = (...argv: string[]) =>
         execFileSync('no-mistakes', argv, { env: options?.env, encoding: 'utf8' }).trim()
       expect(run('importers', 'a.ts')).toBe(
@@ -65,5 +73,27 @@ it('bounds Linux importer queries outside no-mistakes and scopes the cache to th
     })
   } finally {
     rmSync(tools, { recursive: true, force: true })
+  }
+})
+
+it('resolves the native Linux binary behind a pnpm shim and ignores relative PATH entries', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'importer-bin-')))
+  try {
+    const shim = join(root, 'no-mistakes')
+    const modules = join(root, 'node_modules')
+    const target = join(modules, 'no-mistakes/bin/no-mistakes.js')
+    const native = join(modules, `no-mistakes-linux-${process.arch}-gnu/bin/no-mistakes`)
+    writeFileSync(shim, `# cmd-shim-target=${target}\n`, { mode: 0o700 })
+    expect(importerBinary(root)).toBeUndefined()
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, '')
+    expect(importerBinary(root)).toBeUndefined()
+    mkdirSync(dirname(native), { recursive: true })
+    writeFileSync(native, '', { mode: 0o700 })
+    expect(importerBinary(`relative:${root}`)).toBe(native)
+    writeFileSync(shim, Buffer.alloc(65537))
+    expect(importerBinary(root)).toBe(shim)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
