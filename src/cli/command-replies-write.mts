@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { splitRepo } from '../gh-cli/index.mts'
@@ -33,7 +34,7 @@ export function replyText(judgment: Judgment): string {
   return `${lead}: ${judgment.why}\n\n${marker}`
 }
 
-/** Adds this call's cost to the head's `report.json` and renders `report.md` again; a problem is returned, never thrown. */
+/** Adds this call's cost to the head's `report.json` and renders `report.md` again; a note or problem is returned, never thrown. */
 export function recordCost(
   deps: ReviewDeps,
   runDir: string,
@@ -41,6 +42,9 @@ export function recordCost(
   judged: Awaited<ReturnType<typeof judgeReplies>>,
 ): string | undefined {
   try {
+    if (statSync(runDir, { throwIfNoEntry: false }) === undefined) {
+      return 'skipped cost recording because the review has no local run directory'
+    }
     const path = join(runDir, 'report.json')
     const data = JSON.parse(deps.readFile(path)) as ReportData
     const next = withReplies(data, record, judged.usage, judged.ran)

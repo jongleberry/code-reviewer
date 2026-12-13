@@ -92,9 +92,12 @@ fails is a configuration problem, never a fall back to the login.
 
 ## Cost and trace
 
-One small call per pull request with a new reply, no pillars, no evidence. Its cost is added to the head's
-`report.json` as a `replies` record, and a `replies` row in `usageByModel` and `ran`, and `report.md` lists it.
-The JSON line carries `costUsd`.
+For each pull request with a new reply, `replies` makes one small call without running pillars or gathering
+evidence. When the reviewed head's run directory exists locally, `replies` adds the cost to `report.json`
+as a `replies` record, adds a row to both `usageByModel` and `ran`, and updates `report.md`.
+
+If the run directory is missing locally, for example because another machine ran the review, `replies`
+skips report recording and adds a note to `attention`. The JSON output still includes `costUsd`.
 
 ## Trigger
 
