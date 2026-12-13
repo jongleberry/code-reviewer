@@ -4,6 +4,8 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  realpathSync,
+  symlinkSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -121,7 +123,10 @@ describe('checkoutHead', () => {
 
   it('clones blobless when no clone root is set, and again when it holds no such clone', async () => {
     const { origin, head } = makeOrigin()
-    const first = await checkoutHead(args(undefined, origin, head))
+    const tmp = join(root, 'tmp-alias')
+    symlinkSync(join(root, 'tmp'), tmp)
+    const first = await checkoutHead({ ...args(undefined, origin, head), tmp })
+    expect(first.path).toBe(realpathSync(first.path))
     expect(first.kind).toBe('clone')
     expect(git(first.path, 'rev-parse', '--absolute-git-dir')).toBe(join(first.path, '..', 'git'))
     expect(git(first.path, 'config', '--local', 'core.worktree')).toBe(first.path)

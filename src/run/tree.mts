@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { splitRepo, type RunTextCommand } from '../gh-cli/index.mts'
@@ -50,7 +50,7 @@ export type TreeArgs = {
  * checkout fails.
  */
 export async function checkoutHead(args: TreeArgs): Promise<Tree> {
-  const base = mkdtempSync(join(args.tmp, 'code-reviewer-run-'))
+  const base = realpathSync(mkdtempSync(join(args.tmp, 'code-reviewer-run-')))
   const path = join(base, 'tree')
   const { git, headSha } = args
   const cleanup = () => rmSync(base, { recursive: true, force: true })
