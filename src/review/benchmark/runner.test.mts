@@ -78,7 +78,7 @@ describe('prompt and args', () => {
 
   it('points at the rules index only when rules were staged', () => {
     expect(buildPillarPrompt('P', item)).not.toContain('INDEX.md')
-    const prompt = buildPillarPrompt('P', item, false, true)
+    const prompt = buildPillarPrompt('P', item, false, '.review/rules/INDEX.md')
     expect(prompt).toContain('`.review/rules/INDEX.md` lists the rule sources for this change')
     expect(prompt).toContain('Read it before reviewing.')
   })
