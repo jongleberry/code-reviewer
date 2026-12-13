@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -53,13 +53,21 @@ describe('runPillar on another harness', () => {
     const exec = codexExec()
     await runPillar(
       item,
-      dir,
+      relative(process.cwd(), dir),
       { ...run, harness: 'codex', readsOutsideCheckout: true, excerpts: 'alongside' },
       exec,
     )
     const options = exec.mock.calls[0]?.[2]
-    expect(options).toMatchObject({ stdin: expect.stringContaining(context) })
-    expect(options).toMatchObject({ stdin: expect.stringContaining(index) })
+    expect(options).toMatchObject({
+      stdin: expect.stringContaining(
+        JSON.stringify({ path: join(out, 'review-context.md'), text: context }),
+      ),
+    })
+    expect(options).toMatchObject({
+      stdin: expect.stringContaining(
+        JSON.stringify({ path: join(out, 'rules', 'INDEX.md'), text: index }),
+      ),
+    })
   })
 
   it('runs the pillar on that harness with its model and reports no cost', async () => {

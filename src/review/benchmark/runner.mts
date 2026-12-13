@@ -1,4 +1,4 @@
-import { isAbsolute, join, relative } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 
 import { runFixedModel } from '../../harness/runner.mts'
 import { EFFORT, type BenchEffort } from '../../harness/types.mts'
@@ -89,7 +89,7 @@ export async function runPillar(
   run: PillarRun,
   exec: Exec,
 ): Promise<PillarOutput> {
-  const out = join(dir, CONTEXT_DIR)
+  const out = resolve(dir, CONTEXT_DIR)
   const codex = run.harness === 'codex'
   const rulesIndex = join(codex ? out : CONTEXT_DIR, 'rules', 'INDEX.md')
   const prompt = [
@@ -110,7 +110,7 @@ export async function runPillar(
     {
       prompt,
       ...(codex ? { addDirs: [out] } : {}),
-      contextFile: run.excerpts === undefined ? undefined : join(dir, EXCERPTS_FILE),
+      contextFile: run.excerpts === undefined ? undefined : resolve(dir, EXCERPTS_FILE),
       ...(run.system === undefined ? {} : { system: run.system }),
       label: 'Pillar run',
       model: run.model,
