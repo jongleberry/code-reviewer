@@ -93,7 +93,7 @@ describe('selectSkills', () => {
       ...base,
       rulePlugins: [],
       skills: [],
-      sql: { rules: '/rules/sgconfig.yml', patch: '/out/diff.patch' },
+      sql: { generatedPaths: [], rules: '/rules/sgconfig.yml', patch: '/out/diff.patch' },
       exec,
     })
     expect(choice.sqlEffort).toBe('keep')
@@ -106,10 +106,26 @@ describe('selectSkills', () => {
     expect(buildSelectionPrompt(base.title, base.index, skills)).not.toContain('SQL in code')
   })
 
+  it('lets a Grok-only selector judge SQL from the diff without a shell grant', async () => {
+    const plan = resolveModelPlan(undefined, { select: [{ harness: 'grok', model: 'grok-x' }] })
+    const exec = vi
+      .fn<Exec>()
+      .mockResolvedValue(JSON.stringify({ structuredOutput: { skills: [], sqlEffort: 'high' } }))
+    const choice = await selectSkills({
+      ...base,
+      models: { plan },
+      exec,
+      sql: { rules: '/rules/sgconfig.yml', patch: '/out/diff.patch', generatedPaths: [] },
+    })
+    expect(choice.sqlEffort).toBe('high')
+    expect(exec.mock.calls[0]![1][1]).toContain('builds or alters SQL')
+    expect(exec.mock.calls[0]![1][1]).not.toContain('ast-grep scan')
+  })
+
   it('rejects a missing SQL decision when requested', async () => {
     const choice = await selectSkills({
       ...base,
-      sql: { rules: '/rules.yml', patch: '/out/diff.patch' },
+      sql: { generatedPaths: [], rules: '/rules.yml', patch: '/out/diff.patch' },
       exec: async () => answer([]),
     })
     expect(choice.error).toBe('No SQL effort returned.')

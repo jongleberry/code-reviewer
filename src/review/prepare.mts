@@ -171,12 +171,15 @@ export async function prepareReview(
     plan.push === undefined &&
     (plan.sinceSha !== null ? !plan.upToDate : activeAuthorReview(input) !== 'light')
       ? {
-          highEffortForSql() {
-            const full = planReview({ ...input, requested: 'high' })
-            full.reasons.unshift(
-              'Select found that the change builds or alters SQL in code: high effort.',
-            )
-            return plan.stack === undefined ? full : { ...full, stack: plan.stack }
+          sqlReview: {
+            generatedPaths: values.generatedPaths,
+            highEffort() {
+              const full = planReview({ ...input, requested: 'high' })
+              full.reasons.unshift(
+                'Select found that the change builds or alters SQL in code: high effort.',
+              )
+              return plan.stack === undefined ? full : { ...full, stack: plan.stack }
+            },
           },
         }
       : {}),

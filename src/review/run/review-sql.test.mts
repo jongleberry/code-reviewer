@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { Exec } from '../benchmark/exec.mts'
+import { createStepWatch, CostCeilingReached } from '../step-watch.mts'
 import { DEFAULT_PLAN_VALUES } from '../plan-settings.mts'
 import { DEFAULT_STEP_MODELS } from '../models.mts'
 import { prepareReview } from '../prepare.mts'
@@ -17,18 +18,21 @@ it('leaves small changes light and offers SQL escalation only when enabled', asy
   const io = fakeIo({ lines: 5 })
   const enabled = await prepareReview(io, { out })
   expect(enabled.plan.mode).toBe('light')
-  expect(enabled.highEffortForSql?.()).toMatchObject({ mode: 'full', effort: 'high' })
+  expect(enabled.sqlReview?.highEffort()).toMatchObject({ mode: 'full', effort: 'high' })
   const disabled = await prepareReview(io, {
     out,
     values: { ...DEFAULT_PLAN_VALUES, sqlInCode: false },
   })
-  expect(disabled.highEffortForSql).toBeUndefined()
+  expect(disabled.sqlReview).toBeUndefined()
 })
 
-it('reselects on the full diff and records both calls when SQL raises follow-up effort', async () => {
+async function setupFollowUp() {
   const io = fakeIo({ reviewed: OLD })
   io.compareDiff.mockResolvedValue('diff --git a/since.ts b/since.ts\n+newer\n')
-  const initial = await prepareReview(io, { out })
+  const initial = await prepareReview(io, {
+    out,
+    values: { ...DEFAULT_PLAN_VALUES, generatedPaths: ['src/auto/**'] },
+  })
   const result = (structured_output: object) =>
     JSON.stringify({ type: 'result', total_cost_usd: 0.01, structured_output })
   const exec = vi
@@ -50,6 +54,20 @@ it('reselects on the full diff and records both calls when SQL raises follow-up 
     settings: {},
     models: DEFAULT_STEP_MODELS,
   }
+  return { steps, run, initial, exec }
+}
+
+it('holds the review when the first selection spends the ceiling', async () => {
+  const { steps, run, initial, exec } = await setupFollowUp()
+  const watch = createStepWatch({ now: Date.now, ceilingUsd: 0.01 })
+  await expect(
+    chooseSkills(steps, { ...run, models: { ...run.models, watch } }, initial),
+  ).rejects.toBeInstanceOf(CostCeilingReached)
+  expect(exec).toHaveBeenCalledTimes(1)
+})
+
+it('reselects on the full diff and records both calls when SQL raises follow-up effort', async () => {
+  const { steps, run, initial, exec } = await setupFollowUp()
   const { prepared, skillChoice } = await chooseSkills(steps, run, initial)
   expect(prepared.plan).toMatchObject({ mode: 'full', effort: 'high', sinceSha: null })
   expect(skillChoice).toMatchObject({
@@ -58,6 +76,7 @@ it('reselects on the full diff and records both calls when SQL raises follow-up 
     usage: { costUsd: 0.02 },
   })
   const first = exec.mock.calls[0]![1]
+  expect(first[1]).toContain('src/auto/**')
   expect(first[1]).toContain('since.ts')
   expect(first[1]).toContain('ast-rules/sql/sgconfig.yml')
   expect(first.join(' ')).toContain('Bash(ast-grep scan --config')

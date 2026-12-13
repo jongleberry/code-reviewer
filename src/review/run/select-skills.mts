@@ -129,7 +129,7 @@ async function selectOnce(
   targetsOnly: boolean,
 ): Promise<SkillChoice> {
   const offeredTargets = input.targets ?? []
-  const { prompt, schema, scan } = selectionRequest(input, targetsOnly)
+  const { prompt, schema, analysis } = selectionRequest(input, targetsOnly)
   try {
     const { structured, usage, ran } = await runModelStep(
       input.models ?? DEFAULT_STEP_MODELS,
@@ -142,7 +142,8 @@ async function selectOnce(
         ...(input.sql === undefined
           ? { can: NO_TOOLS }
           : {
-              can: { ...READ_ONLY, shell: [scan], readOnlyShell: true },
+              can: READ_ONLY,
+              analysis,
               addDirs: [dirname(input.sql.rules), dirname(input.sql.patch)],
             }),
         cwd: input.cwd,

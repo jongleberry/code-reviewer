@@ -61,7 +61,7 @@ export type PrepareSummary = {
   mode: ReviewPlan['mode']
   plan: ReviewPlan
   /** Replan only if select chooses high effort for SQL in a light review. */
-  highEffortForSql?: () => ReviewPlan
+  sqlReview?: { generatedPaths: readonly string[]; highEffort: () => ReviewPlan }
   /** Files written under `out`, for the pillars and the verifier. */
   written: string[]
   /** Non-fatal problems, such as open pull requests that could not be listed. */

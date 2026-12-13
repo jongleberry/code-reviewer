@@ -31,7 +31,11 @@ export function forAdapter(
   const granted: HarnessRun = {
     ...plain,
     prompt: `${plain.prompt}\n\n${analysis.section}`,
-    can: { ...plain.can, readOnlyShell: false, shell: [...plain.can.shell, ...analysis.commands] },
+    can: {
+      ...plain.can,
+      readOnlyShell: analysis.readOnlyShell === true && plain.can.shell.length === 0,
+      shell: [...plain.can.shell, ...analysis.commands],
+    },
   }
   try {
     adapter.assertCan?.(granted)

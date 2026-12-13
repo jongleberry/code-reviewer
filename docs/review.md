@@ -450,7 +450,8 @@ With [`plan.sqlInCode`](configuration.md#plan) enabled, select checks a light fi
 follow-up for changes that build or alter SQL in code. A first review under a light author rule,
 a description-only update and a merge-only or history-only push keep their existing plan.
 Select uses the follow-up diff when there is one. If unsure, it runs ast-grep on the changed files
-and judges the matches in context. This decision runs even with no rule plugins.
+and judges the matches in context. Select ignores files matching `plan.generatedPaths`. A harness
+without shell access uses the diff alone. This decision runs even with no rule plugins.
 When select chooses high effort, review replaces `plan.json` with a full plan and selects skills
 and targets again on the whole change. Both calls count toward the cost.
 

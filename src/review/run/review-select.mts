@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 
 import { diffExcerpt, splitDiff } from '../diff-files.mts'
+import { throwIfStopped } from '../step-watch.mts'
 import { pluginRoot } from '../../plugin-root.mts'
 import { addUsage } from '../benchmark/usage.mts'
 import type { PrepareSummary } from '../prepare-summary.mts'
@@ -32,17 +33,12 @@ export async function chooseSkills(
   run: SelectionRun,
   initial: PrepareSummary,
 ) {
-  const first = await selectForPlan(
-    steps,
-    run,
-    initial.plan,
-    initial.highEffortForSql !== undefined,
-  )
-  if (first.skillChoice.sqlEffort !== 'high' || initial.highEffortForSql === undefined)
+  const first = await selectForPlan(steps, run, initial.plan, initial.sqlReview)
+  if (first.skillChoice.sqlEffort !== 'high' || initial.sqlReview === undefined)
     return { ...first, prepared: initial }
-  const plan = initial.highEffortForSql()
+  const plan = initial.sqlReview.highEffort()
   writeJson(join(run.out, 'plan.json'), plan)
-  const { skillChoice, declared } = await selectForPlan(steps, run, plan, false)
+  const { skillChoice, declared } = await selectForPlan(steps, run, plan, undefined)
   skillChoice.sqlEffort = 'high'
   skillChoice.usage = addUsage(first.skillChoice.usage, skillChoice.usage)
   writeJson(join(run.out, 'skills.json'), skillChoice)
@@ -53,7 +49,7 @@ async function selectForPlan(
   steps: SelectionSteps,
   run: SelectionRun,
   plan: ReviewPlan,
-  checkSql: boolean,
+  sqlReview: PrepareSummary['sqlReview'],
 ) {
   const declared =
     plan.mode === 'full' && steps.targets?.disabled !== 'all'
@@ -72,8 +68,14 @@ async function selectForPlan(
   const patch = join(run.out, `${source}.patch`)
   const choice = await selectSkills({
     title: run.title,
-    ...(checkSql
-      ? { sql: { rules: join(pluginRoot(), 'ast-rules', 'sql', 'sgconfig.yml'), patch } }
+    ...(sqlReview !== undefined
+      ? {
+          sql: {
+            generatedPaths: sqlReview.generatedPaths,
+            rules: join(pluginRoot(), 'ast-rules', 'sql', 'sgconfig.yml'),
+            patch,
+          },
+        }
       : {}),
     index: read(join(run.out, source, 'INDEX.md')),
     excerpt: diffExcerpt(splitDiff(read(patch))),
@@ -85,6 +87,7 @@ async function selectForPlan(
     exec: steps.exec,
     cwd: run.tree,
   })
+  throwIfStopped(run.models.watch)
   const ignored = declared?.ignored ?? []
   if (ignored.length > 0) choice.ignoredTargets = [...ignored]
   writeJson(join(run.out, 'skills.json'), choice)

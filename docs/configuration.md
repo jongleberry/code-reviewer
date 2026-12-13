@@ -486,7 +486,7 @@ A free model (an id ending `-free`) may not run `verifier`,
 For correctness, security and verifier, Grok and Codex omit optional [references](#references)
 and [record the omission](review.md#running-a-review).
 
-When checking for SQL in code, `select` can read files and run `ast-grep scan --config`. Otherwise it requests no tools, as do `replies` and `learnings`.
+When checking for SQL in code, `select` can read files and, on supported harnesses, run `ast-grep scan --config`. Otherwise it requests no tools, as do `replies` and `learnings`.
 Claude and Grok disable tools. Codex needs both `readsOutsideCheckout: true` and `noToolsShell: true`.
 Without the second flag, the runner skips Codex and records the reason under Models. A shared tier
 can therefore use Codex for pillars and fall through to Claude or Grok for these steps. To allow the

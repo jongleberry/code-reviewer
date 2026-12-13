@@ -229,7 +229,7 @@ describe('prepareReview', () => {
       undefined,
     )
     expect(summary.plan.stack).toMatchObject({ members: [7, 8], index: 0, rootIsDefault: true })
-    expect(summary.highEffortForSql?.().stack).toEqual(summary.plan.stack)
+    expect(summary.sqlReview?.highEffort().stack).toEqual(summary.plan.stack)
     expect(JSON.parse(read('plan.json')).stack.members).toEqual([7, 8])
     expect(summary.problems).toBeUndefined()
   })
