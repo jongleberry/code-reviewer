@@ -39,18 +39,6 @@ const steps = [
   { step: 'verifier', can: verifierCapabilities(domains), schema: REVIEW_VERIFIER_SCHEMA },
 ]
 
-// Grok has no shell. agy mounts project folders read-write. Neither can enforce prefixes.
-// Codex and agy cannot turn off all tools for a text-only step.
-const refusals = new Map([
-  ['grok/history', 'shell prefixes'],
-  ['grok/evidence', 'shell prefixes'],
-  ['agy/history', 'shell prefixes'],
-  ['agy/evidence', 'shell prefixes'],
-  ['agy/selection', 'no-tools steps'],
-  ['agy/learnings', 'no-tools steps'],
-  ['agy/replies', 'no-tools steps'],
-])
-
 const finding = {
   severity: 'high',
   title: 'Lost update',
@@ -98,6 +86,7 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
       }
       expect(JSON.parse(after(args, '--json-schema'))).toEqual(schema)
       if (command === 'grok') {
+        expect(after(args, '--tools')).toBe(can.files ? 'read_file,list_dir,grep' : '')
         expect(args).toContain('--disable-web-search')
         return JSON.stringify({ structuredOutput: structured })
       }
@@ -138,27 +127,65 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
       [{ harness, model: 'review-model', readsOutsideCheckout: true, noToolsShell: true }],
       exec,
     )
-    const reason = refusals.get(`${harness}/${step}`)
-    if (reason) {
-      await expect(run).rejects.toMatchObject({
-        cause: expect.any(HarnessRefusal),
-        message: expect.stringContaining(reason),
-      })
-      expect(exec).not.toHaveBeenCalled()
-      return
-    }
     const result = await run
     expect(exec).toHaveBeenCalledTimes(1)
     const offline =
       ['codex', 'grok'].includes(harness) && ['correctness', 'security', 'verifier'].includes(step)
-    const sandboxed = harness === 'codex' && ['history', 'evidence'].includes(step)
+    const sandboxed = harness !== 'claude' && ['history', 'evidence'].includes(step)
     expect(result.ran.shellPrefixesUnenforced).toBe(sandboxed ? true : undefined)
-    expect(result.ran.toolsUnenforced).toBe(harness === 'codex' && !can.files ? true : undefined)
+    expect(result.ran.toolsUnenforced).toBe(harness !== 'claude' && !can.files ? true : undefined)
+    const [, table] = renderRan([{ step, ...result.ran }])
+    if (sandboxed) expect(table).toContain('Shell prefixes unenforced')
+    if (harness !== 'claude' && !can.files)
+      expect(table).toContain('No-tools restriction unenforced')
+    if (offline) expect(table).toContain('Web references omitted')
     expect(result.ran.readsConfined).toBe(harness === 'codex' ? true : undefined)
     expect(result.ran.webOmitted).toBe(offline ? true : undefined)
     if (step === 'correctness')
       expect(parsePillarOutput(result, step).findings).toEqual([{ ...finding, pillar: step }])
   })
+})
+
+it('omits plain web hosts on Grok even without an offline prompt', async () => {
+  const exec = vi.fn(async () => JSON.stringify({ structuredOutput: { findings: [] } }))
+  const { ran } = await runStep(
+    {
+      label: 'verifier',
+      prompt: 'Review',
+      can: verifierCapabilities(domains),
+      schema: REVIEW_VERIFIER_SCHEMA,
+      maxTurns: 4,
+    },
+    [{ harness: 'grok', model: 'm' }],
+    exec,
+  )
+  expect(exec).toHaveBeenCalledWith(
+    'grok',
+    expect.arrayContaining(['--disable-web-search']),
+    expect.anything(),
+  )
+  expect(ran.webOmitted).toBe(true)
+})
+
+it.each(['agy', 'grok'])('refuses unsafe web hosts on %s before execution', async (harness) => {
+  const exec = vi.fn()
+  await expect(
+    runStep(
+      {
+        label: 'verifier',
+        offlinePrompt: () => 'Offline',
+        prompt: 'Review',
+        can: verifierCapabilities(['*.example.org']),
+        schema: REVIEW_VERIFIER_SCHEMA,
+        maxTurns: 4,
+      },
+      [{ harness, model: 'm', readsOutsideCheckout: true }],
+      exec,
+    ),
+  ).rejects.toMatchObject({
+    cause: expect.any(HarnessRefusal),
+  })
+  expect(exec).not.toHaveBeenCalled()
 })
 
 it('uses Codex for a pillar but skips its shell for selection on the same tier', async () => {

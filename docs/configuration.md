@@ -481,8 +481,7 @@ use only `verifier.light`. Since 2026-12-05 `verifier` defaults to the `medium` 
 a set key replaces only that key. The pillars' `explorer` subagent runs on the `small` tier: the model of its first `claude` candidate, else Haiku. It has no step of its own. The harnesses
 are `claude`, `grok`, `codex` and `agy`; a name that is not registered is a problem. Selecting `grok`, `codex` or `agy` sends the pull request's diff and files to that provider.
 A free model (an id ending `-free`) may not run `verifier`,
-`verifier.light` or `replies`, in any candidate. A tier carries its models into every step that defaults to it, so a free model first in `tiers.medium` reaches `verifier`, `verifier.light` and `replies`: that config must set `models.steps.verifier` (and `verifier.light` and `replies` under `models.steps`) to a tier name or a list of paid models. Without them the machine config is a problem that stops every command before any work, and the message names the step and the key to set. `pillar.history` and `evidence` need Claude or a Codex candidate with
-`readsOutsideCheckout: true`. Evidence with source `env` variables requires Claude. A `pillars` list reaches history unless that step is set.
+`verifier.light` or `replies`, in any candidate. A tier carries its models into every step that defaults to it, so a free model first in `tiers.medium` reaches `verifier`, `verifier.light` and `replies`: that config must set `models.steps.verifier` (and `verifier.light` and `replies` under `models.steps`) to a tier name or a list of paid models. Without them the machine config is a problem that stops every command before any work, and the message names the step and the key to set. `pillar.history` and `evidence` run with reads alone on agy and Grok. Evidence with source `env` variables requires Claude. A `pillars` list reaches history unless that step is set.
 For correctness, security and verifier, Grok and Codex omit optional [references](#references)
 and [record the omission](review.md#running-a-review).
 
@@ -492,8 +491,7 @@ Without the second flag, the runner skips Codex and records the reason under Mod
 can therefore use Codex for pillars and fall through to Claude or Grok for these steps. To allow the
 shell for only one step, set both flags on its own candidate list.
 Codex keeps its offline read-only shell and [records the limitation](review.md#running-a-review).
-agy refuses these steps. An agy-only `replies` list still loads. The harness checks capabilities
-when replies run, so add a Claude or Grok fallback to let the call proceed.
+agy requires `readsOutsideCheckout: true`. Both agy and Grok record the no-tools limitation.
 
 A step tries its candidates in order. A rate limit or an overloaded API waits (the delay the
 harness reports, else exponential backoff with a cap) and retries the same candidate until

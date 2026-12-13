@@ -12,7 +12,11 @@ export function forAdapter(
   const { analysis, system, offlinePrompt, withoutSkillTool, ...base } = request
   const unsystemed =
     adapter.offline && offlinePrompt && base.can.web.length > 0
-      ? { ...base, prompt: offlinePrompt(), can: { ...base.can, web: [] } }
+      ? {
+          ...base,
+          prompt: offlinePrompt(),
+          can: adapter.readToolsOnly ? base.can : { ...base.can, web: [] },
+        }
       : base
   if (adapter !== claude && request.can.skills && withoutSkillTool !== undefined) {
     unsystemed.prompt += `\n\n${withoutSkillTool}`
@@ -27,7 +31,7 @@ export function forAdapter(
     model,
     ...(reads === true ? { readsOutsideCheckout: true } : {}),
   }
-  if (analysis === undefined) return plain
+  if (analysis === undefined || adapter.readToolsOnly) return plain
   const granted: HarnessRun = {
     ...plain,
     prompt: `${plain.prompt}\n\n${analysis.section}`,

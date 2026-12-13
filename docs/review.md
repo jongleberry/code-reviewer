@@ -16,7 +16,7 @@ linked code read during the review. Choose it only where sharing that content is
 Grok (`src/harness/grok.mts`) is a second adapter, run as `grok -p`. It runs read-only steps: file
 reads and searches, or no tools, with Grok's subagents, web search and MCP gateway off and the
 user's Claude and Cursor skills, rules, hooks and MCP servers not loaded. It refuses a step that
-needs enforced shell prefixes or required web hosts. It omits optional web references.
+needs enforced shell prefixes. It omits web references.
 
 Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` with the reviewer permission profile,
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so user config and rules are skipped
@@ -73,25 +73,25 @@ agy (`src/harness/agy.mts`), Google's Antigravity CLI, is a fourth, run as `agy 
 with `--sandbox`, `--disable-slash-commands` and the schema in `--json-schema`. It never passes
 `--mode auto` or `--dangerously-skip-permissions`. The step's effort goes to `--effort`
 (never `max`) and `addDirs` to `--add-dir`. agy has no flag that names its tools or bounds its reads,
-so, like Codex, it refuses every step unless its candidate sets `readsOutsideCheckout: true`, and it
-refuses no-tools steps and shell grants, before starting anything. A step's web hosts, and the
+so it requires `readsOutsideCheckout: true` on every step. A step's web hosts, and the
 [`references`](configuration.md#references) hosts, become its `read_url` allowlist; a host that is
 not a plain hostname is refused. It ignores `explorer`,
 `skills`, `settings`, `transcript` and `maxTurns`. The answer is the result object's structured output,
 else the JSON in its reply text, and usage is read when the object has it. Its sign-in message is
 classified as an auth failure, so the step moves to its next candidate.
 
-| Review step                                         | Claude                     | Codex   | agy                        | Grok    |
-| --------------------------------------------------- | -------------------------- | ------- | -------------------------- | ------- |
-| Rules, design, blast-radius, guard, focus, coverage | Yes                        | Yes     | Yes                        | Yes     |
-| Correctness, security, verifier                     | With configured references | Offline | With configured references | Offline |
-| History and command evidence without source env     | Yes                        | Offline | Refused                    | Refused |
-| Evidence with source environment variables          | Yes                        | Refused | Refused                    | Refused |
-| Selection, learnings and replies                    | Yes                        | Offline | Refused                    | Yes     |
+| Review step                                         | Claude                     | Codex   | agy                        | Grok        |
+| --------------------------------------------------- | -------------------------- | ------- | -------------------------- | ----------- |
+| Rules, design, blast-radius, guard, focus, coverage | Yes                        | Yes     | Yes                        | Yes         |
+| Correctness, security, verifier                     | With configured references | Offline | With configured references | Offline     |
+| History and command evidence without source env     | Yes                        | Offline | Reads only                 | Reads only  |
+| Evidence with source environment variables          | Yes                        | Refused | Refused                    | Refused     |
+| Selection, learnings and replies                    | Yes                        | Offline | Best effort                | Best effort |
 
 For selection, learnings and replies, “Offline” means Codex retains its read-only shell.
-A fixed notice replaces Codex learning and reply reasons before they reach the verifier,
-reports or posted replies. For these Codex attempts, failures show the failure class and numeric
+agy and Grok record `toolsUnenforced` on these steps. Grok passes an empty tool list.
+A fixed notice replaces learning and reply reasons for all three harnesses before they reach the verifier,
+reports or posted replies. For these attempts, failures show the failure class and numeric
 exit code when available. The Models table includes the learnings call. Its notes list skipped
 candidates from both selection attempts when selection retries.
 
@@ -131,13 +131,12 @@ Codex can show the model an elision while logging the whole file. For truncation
 Codex runs history in its offline read-only sandbox. It can run command evidence there
 only when no source in the evidence run sets an environment variable.
 It cannot restrict the shell to the requested prefixes, so the step records
-`shellPrefixesUnenforced: true` in `ran`. If Codex reports a configured evidence source as blocked and
+`shellPrefixesUnenforced: true` in `ran`. agy and Grok request no shell commands and record the same limitation. If any of these harnesses reports a configured evidence source as blocked and
 Claude is available later in the candidate list, the runner retries the evidence step.
 It uses the retry only if it checks a blocked source and retains every checked source.
 Otherwise the report keeps the original answer and accounts for the retry under `failedAttempts`.
 If the offline answer fails validation, the normal retry also uses a later Claude candidate when available.
-Use Claude for sources that need network access, source environment variables or prefix enforcement. [agy mounts project folders read-write](https://antigravity.google/docs/sandbox/),
-and Grok has no shell, so both refuse these steps.
+Use Claude for sources that need network access, source environment variables or prefix enforcement.
 
 Config also bars free models from `verifier`,
 `verifier.light` and `replies`.

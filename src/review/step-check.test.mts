@@ -8,15 +8,18 @@ const grok = (model: string) => ({ harness: 'grok', model })
 const freeGrok = (model: string) => ({ harness: 'grok', model })
 
 describe('stepProblems', () => {
-  it.each(['select', 'learnings'])('requires a no-tools candidate for %s', (step) => {
-    expect(stepProblems(step, [grok('grok-4')])).toEqual([])
-    expect(
-      stepProblems(step, [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }]),
-    ).toEqual([])
-    const refusing = [{ harness: 'agy', model: 'm', readsOutsideCheckout: true as const }]
-    expect(stepProblems(step, refusing)).toEqual([expect.stringContaining(`step "${step}"`)])
-    expect(stepProblems(step, [...refusing, claude('haiku')])).toEqual([])
-  })
+  it.each(['select', 'learnings', 'replies', 'pillar.history', 'evidence'])(
+    'allows best effort for %s and still requires outside-read consent',
+    (step) => {
+      const agy = { harness: 'agy', model: 'm' }
+      expect(stepProblems(step, [agy])).toEqual([
+        expect.stringContaining('reads outside the checkout'),
+      ])
+      expect(stepProblems(step, [{ ...agy, readsOutsideCheckout: true }])).toEqual([])
+      expect(stepProblems(step, [grok('grok-4')])).toEqual([])
+      expect(stepProblems(step, [agy, claude('haiku')])).toEqual([])
+    },
+  )
 
   it.each(['verifier', 'verifier.light', 'replies'])(
     'bars a free model, fallbacks included, from %s',
@@ -40,16 +43,6 @@ describe('stepProblems', () => {
       [],
     )
   })
-
-  it.each(['pillar.history', 'evidence'])(
-    'rejects %s when every candidate refuses shell, and names why',
-    (step) => {
-      const [problem, ...rest] = stepProblems(step, [grok('grok-4'), freeGrok('a/b')])
-      expect(rest).toEqual([])
-      expect(problem).toContain(`step "${step}" has no candidate that can run it`)
-      expect(problem).toContain('grok cannot confine: shell prefixes')
-    },
-  )
 
   it.each(['pillar.history', 'evidence'])(
     'accepts %s on an opted-in Codex candidate alone',
@@ -76,21 +69,27 @@ describe('modelConfigProblems', () => {
     expect(problems).toEqual([
       'step "verifier" cannot use the free model "grok-code-free"; set models.steps.verifier to a paid model',
       'step "verifier.light" cannot use the free model "grok-code-free"; set models.steps.verifier.light to a paid model',
-      expect.stringContaining('step "evidence" has no candidate that can run it'),
       'step "replies" cannot use the free model "grok-code-free"; set models.steps.replies to a paid model',
     ])
   })
 
   it('finds a history step the default tier resolves to a refusing harness', () => {
-    const problems = modelConfigProblems({ tiers: { small: [grok('grok-4')] } })
+    const problems = modelConfigProblems({
+      tiers: { small: [{ harness: 'agy', model: 'm' }] },
+      steps: { select: 'medium' },
+    })
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain('step "pillar.history"')
   })
 
   it('finds a pillars list that reaches history without a history step of its own', () => {
-    expect(modelConfigProblems({ steps: { pillars: [grok('grok-4')] } })).toHaveLength(1)
     expect(
-      modelConfigProblems({ steps: { pillars: [grok('grok-4')], 'pillar.history': 'small' } }),
+      modelConfigProblems({ steps: { pillars: [{ harness: 'agy', model: 'm' }] } }),
+    ).toHaveLength(1)
+    expect(
+      modelConfigProblems({
+        steps: { pillars: [{ harness: 'agy', model: 'm' }], 'pillar.history': 'small' },
+      }),
     ).toEqual([])
   })
 

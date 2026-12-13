@@ -1,36 +1,13 @@
+import { assertReadTools } from './read-tools.mts'
 import { HarnessRefusal } from './refusal.mts'
 import type { HarnessRun } from './types.mts'
 
-/**
- * Throws before anything runs when the step needs what agy cannot confine. It has no flag that
- * names the tools a step may use or the directories it may read, so it cannot offer "no tools",
- * allow only some shell prefixes, or keep reads inside the checkout. A step runs only on a
- * candidate the machine config marks `readsOutsideCheckout`. Those are refused, never loosened.
- * Web hosts are allowed: `agyArgs` confines the network to them and the review's reference hosts. A host that is not a plain
- * hostname is refused, since it would otherwise be written into a permission rule.
- */
 export function assertAgyCan(request: HarnessRun): void {
   if (request.readsOutsideCheckout !== true) {
     throw new HarnessRefusal(`agy cannot confine: reads outside the checkout (${request.label})`)
   }
-  if (!request.can.files) {
-    throw new HarnessRefusal(`agy cannot confine: no-tools steps (${request.label})`)
-  }
-  if (request.can.shell.length > 0) {
-    throw new HarnessRefusal(`agy cannot confine: shell prefixes (${request.label})`)
-  }
-  for (const host of allowedHosts(request)) {
-    if (!PLAIN_HOSTNAME.test(host)) {
-      throw new HarnessRefusal(
-        `agy cannot confine: web host ${JSON.stringify(host)} (${request.label})`,
-      )
-    }
-  }
+  assertReadTools('agy', request, allowedHosts(request))
 }
-
-/** A dotted hostname: no wildcard, scheme, port, path, space or parenthesis. */
-const PLAIN_HOSTNAME =
-  /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/iu
 
 /** Every host the network allowlist holds: the review's reference hosts and this step's own, once each. */
 function allowedHosts(request: HarnessRun): string[] {
@@ -77,7 +54,7 @@ export function agyArgs(request: HarnessRun): string[] {
   const addDirs = request.addDirs ?? []
   return [
     '-p',
-    `${request.prompt}\n\n${agyToolNote(request.can.web)}`,
+    `${request.prompt}\n\n${request.can.files ? agyToolNote(request.can.web) : 'Use only the supplied text. Do not use tools.'}`,
     '--model',
     request.model,
     '--output-format',

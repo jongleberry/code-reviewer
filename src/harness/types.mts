@@ -142,6 +142,8 @@ export type Harness = {
   offline?: true
   /** The offline read-only shell remains available on no-tools steps and cannot enforce prefixes. */
   sandboxedShell?: true
+  /** Runs restricted steps with no shell grant and reports tool limits as best effort. */
+  readToolsOnly?: true
   name: string
   /** A transcript step's `HarnessResult.reads` lists the files it read; absent when the adapter records none. */
   recordsReads?: true

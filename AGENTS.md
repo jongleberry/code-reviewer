@@ -21,6 +21,7 @@
 
 ## Design decisions
 
+- Tool limits are best effort. A harness that cannot enforce one runs the step in its most restricted mode with the limitation recorded, unless that opens a security hole.
 - A configuration problem stops the command before any work, with a message naming the file and key. A runtime problem degrades: a rate limit is retried, a failing harness gives way to the next candidate.
 - A machine posts as the GitHub App or as the `gh` login, never a mix. An App that is configured and fails (bad key, no token, not installed) is a configuration problem; it never falls back to the login.
 - The cost ceiling guards against a runaway run. Reaching it stops the review whole and holds it for a person; a partial review is never produced or posted. Set it well above a normal review's cost.

@@ -109,8 +109,8 @@ describe('grok harness run', () => {
   })
 
   it.each([
-    ['shell', { shell: ['git log'] }, 'shell prefixes'],
-    ['web', { web: ['a.test'] }, 'web hosts'],
+    ['shell', { shell: ['git log'], readOnlyShell: false }, 'shell prefixes'],
+    ['web', { web: ['*.test'] }, 'web host'],
   ])('refuses %s before running anything', async (_name, can, what) => {
     const exec = okExec()
     const run = harness.run(request({ can: { ...READ_ONLY, ...can } }), exec)

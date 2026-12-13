@@ -5,7 +5,7 @@ import { ExecError } from '../review/benchmark/exec.mts'
 import { ReviewError } from '../review/finding.mts'
 import { AGY_TOOL_NOTE, agyToolNote } from './agy-args.mts'
 import { harness } from './agy.mts'
-import { NO_TOOLS, READ_ONLY, type HarnessRun } from './types.mts'
+import { READ_ONLY, type HarnessRun } from './types.mts'
 
 const fixture = (name: string) =>
   readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')
@@ -90,8 +90,7 @@ describe('agy harness run', () => {
 
   it.each([
     ['reads outside the checkout', { readsOutsideCheckout: false }],
-    ['no-tools steps', { can: NO_TOOLS }],
-    ['shell prefixes', { can: { ...READ_ONLY, shell: ['git log'] } }],
+    ['shell prefixes', { can: { ...READ_ONLY, shell: ['git log'], readOnlyShell: false } }],
   ])('refuses %s before running anything', async (what, overrides) => {
     const exec = okExec()
     const attempt = harness.run(request(overrides), exec)
