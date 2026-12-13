@@ -68,7 +68,9 @@ export function isolationArgs(settings?: object, isolated = false): string[] {
     '--strict-mcp-config',
     '--setting-sources',
     isolated ? '' : 'user',
-    ...(settings === undefined ? [] : ['--settings', JSON.stringify(settings)]),
+    // Clear the inherited advisor without requiring newer CLIs' --advisor flag.
+    '--settings',
+    JSON.stringify({ ...settings, advisorModel: '' }),
   ]
 }
 

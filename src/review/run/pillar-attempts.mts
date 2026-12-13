@@ -1,13 +1,19 @@
 import {
   describeStepFailure,
+  ExhaustedStepFailure,
   type StepRan,
   type StepRequest,
   type StepRun,
 } from '../../harness/runner.mts'
-import { allUsageLimited } from '../../harness/usage-limit.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import { addUsage, type Usage } from '../benchmark/usage.mts'
-import { DEFAULT_STEP_MODELS, runModelStep, type StepModels, type Tier } from '../models.mts'
+import {
+  DEFAULT_STEP_MODELS,
+  runModelStep,
+  type Candidate,
+  type StepModels,
+  type Tier,
+} from '../models.mts'
 import type { Model } from '../plan.mts'
 import type { Pillar } from '../pillar-name.mts'
 import type { PillarOutput } from './pillar-output.mts'
@@ -36,6 +42,7 @@ export async function attemptPillar<T extends PillarOutput>(
 ): Promise<{ result: PillarResult; parsed?: T }> {
   const { pillar, model } = input
   const failedAttempts: FailedAttempt[] = []
+  const stalls = new Map<Candidate, number>()
   let ran: StepRan | undefined
   for (let attempt = 0; attempt < (input.attempts ?? 2); attempt += 1) {
     let reported: Usage | null = null
@@ -45,6 +52,7 @@ export async function attemptPillar<T extends PillarOutput>(
         input.step,
         input.request,
         input.exec,
+        stalls,
       )
       ran = run.ran
       reported = addUsage(run.failedUsage, run.reportedUsage)
@@ -69,8 +77,7 @@ export async function attemptPillar<T extends PillarOutput>(
       ran = failedRun ?? ran
       // A run that answered but failed validation still cost what its result event says.
       failedAttempts.push({ error: message, usage: usage ?? reported })
-      // Every candidate hit its usage limit; another attempt would fail the same way.
-      if (failedRun !== undefined && allUsageLimited(failedRun)) break
+      if (error instanceof ExhaustedStepFailure) break
     }
   }
   const error = (failedAttempts.at(-1) as FailedAttempt).error

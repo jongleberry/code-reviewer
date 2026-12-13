@@ -242,7 +242,9 @@ describe('applyEvidence', () => {
     const { input, exec } = setup([source('aws')])
     await applyEvidence({ ...input, settings: { enabledPlugins: { a: true } } })
     const args = exec.mock.calls[0]?.[1] as string[]
-    expect(args[args.indexOf('--settings') + 1]).toBe('{"enabledPlugins":{"a":true}}')
+    expect(args[args.indexOf('--settings') + 1]).toBe(
+      '{"enabledPlugins":{"a":true},"advisorModel":""}',
+    )
   })
 })
 

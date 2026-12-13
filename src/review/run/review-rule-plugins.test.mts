@@ -140,6 +140,7 @@ describe('runReview rule plugins', () => {
             ...DEFAULT_RULE_PLUGINS.filter((n) => n !== 'ratchet-workflows'),
           ].map((name) => [`${name}@m`, true]),
         ),
+        advisorModel: '',
       }),
     )
   })
@@ -157,6 +158,7 @@ describe('runReview rule plugins', () => {
     expect(settingsOf(pillar as string[])).toBe(
       JSON.stringify({
         enabledPlugins: { 'ratchet-workflows@m': true, 'no-mistakes-rules@m': false },
+        advisorModel: '',
       }),
     )
   })
@@ -176,6 +178,7 @@ describe('runReview rule plugins', () => {
     expect(settingsOf(pillar as string[])).toBe(
       JSON.stringify({
         enabledPlugins: { 'ratchet-workflows@m': false, 'no-mistakes-rules@m': false },
+        advisorModel: '',
       }),
     )
     expect(systemOf(pillar as string[])).toContain('no shared rule plugins are configured')

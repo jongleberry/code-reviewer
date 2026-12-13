@@ -1,4 +1,4 @@
-import type { Exec } from '../review/benchmark/exec.mts'
+import { StallError, type Exec } from '../review/benchmark/exec.mts'
 import { addUsage, type Usage } from '../review/benchmark/usage.mts'
 import { harness as claude } from './claude.mts'
 import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
@@ -24,6 +24,8 @@ export type StepRan = {
 
 /** What a step does around its model calls; tests inject `sleep` and `now`. */
 export type StepRuntime = {
+  /** Shared only across attempts of a single pillar or evidence step. */
+  stalls?: Map<Candidate, number>
   /** Total time one call may spend waiting on rate limits and overload, across its candidates. */
   maxWaitSeconds: number
   sleep: (ms: number) => Promise<void>
@@ -53,6 +55,9 @@ export class StepFailure extends Error {
     this.ran = ran
   }
 }
+
+/** Every candidate stalled twice or hit its usage limit. */
+export class ExhaustedStepFailure extends StepFailure {}
 
 /** The message and usage to record for a failed step, whichever harness ran it. */
 export function describeStepFailure(error: unknown): {
@@ -108,14 +113,8 @@ function forAdapter(request: StepRequest, adapter: Harness, candidate: Candidate
 export type StepRun = HarnessResult & { ran: StepRan; failedUsage: Usage | null }
 
 /**
- * Runs a step on its first candidate. A rate limit or overload waits (the named retry-after, else
- * an exponential backoff with a cap) and retries the same candidate until the wait budget is
- * spent, then moves to the next candidate. An auth failure, a usage limit (waiting does not help),
- * an adapter refusing the step's capabilities, or a failure of the harness itself
- * (`harnessFailureKind`: timeout, crash, rejected flag, unparseable output) moves on at once. A
- * failure that carries a model answer is the step's failure. When the candidates run out the last
- * failure is thrown as a `StepFailure`. The usage every failed attempt reported adds to the
- * result's `usage` (and the `StepFailure`'s); `failedUsage` is that part, `reportedUsage` the last's.
+ * A stall retries once per candidate. Rate limits and overload retry within the shared wait
+ * budget. Both move on after exhaustion.
  */
 export async function runStep(
   request: StepRequest,
@@ -123,15 +122,16 @@ export async function runStep(
   exec: Exec,
   runtime: StepRuntime = realRuntime(),
 ): Promise<StepRun> {
+  let exhausted = true
   let waitedMs = 0
-  // What attempts that were retried or fell back to another candidate reported; it still cost.
+  const stalls = runtime.stalls ?? new Map<Candidate, number>()
   let failedUsage: Usage | null = null
   const skipped: SkippedCandidate[] = []
   const budgetMs = runtime.maxWaitSeconds * 1000
   for (const [position, candidate] of candidates.entries()) {
     const adapter = harnessNamed(candidate.harness) as Harness
     const last = position === candidates.length - 1
-    for (let attempt = 0; ; attempt += 1) {
+    for (let backoffs = 0; ;) {
       const ran: StepRan = {
         harness: candidate.harness,
         model: candidate.model,
@@ -142,26 +142,36 @@ export async function runStep(
         const result = await adapter.run(forAdapter(request, adapter, candidate), exec)
         return { ...result, usage: addUsage(failedUsage, result.usage) as Usage, ran, failedUsage }
       } catch (error) {
-        const failure = adapter.classifyFailure(error)
         const { message, usage } = adapter.describeFailure(error)
         failedUsage = addUsage(failedUsage, usage)
+        const stalled = error instanceof StallError
+        if (stalled) {
+          const count = (stalls.get(candidate) ?? 0) + 1
+          stalls.set(candidate, count)
+          if (count === 1) continue
+        }
+        // Partial output from a killed process can mention an unrelated API error.
+        const failure = stalled ? { kind: 'other' as const } : adapter.classifyFailure(error)
         const wait =
           failure.kind === 'rate_limited' && failure.retryAfterSeconds !== undefined
             ? failure.retryAfterSeconds * 1000
-            : Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** attempt)
+            : Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** backoffs)
         const waits = failure.kind === 'rate_limited' || failure.kind === 'overloaded'
         if (waits && waitedMs + wait <= budgetMs) {
+          backoffs += 1
           runtime.onWait?.(wait, ran, failure.kind === 'rate_limited' ? 'a rate limit' : 'overload')
           const started = runtime.now()
           await runtime.sleep(wait)
           waitedMs += runtime.now() - started
           continue
         }
-        const kind = harnessFailureKind(error, failure)
+        const kind = stalled ? 'timeout' : harnessFailureKind(error, failure)
+        if (!stalled && kind !== 'usage_limit') exhausted = false
         const moveOn =
           waits || failure.kind === 'auth' || error instanceof HarnessRefusal || kind !== undefined
         if (!moveOn || last) {
-          throw new StepFailure(
+          const Failure = exhausted ? ExhaustedStepFailure : StepFailure
+          throw new Failure(
             message,
             failedUsage,
             kind === undefined ? ran : { ...ran, failure: kind, ...resetOf(failure) },

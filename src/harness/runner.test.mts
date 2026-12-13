@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ExecError, type Exec } from '../review/benchmark/exec.mts'
+import { ExecError, StallError, type Exec } from '../review/benchmark/exec.mts'
 import {
   StepFailure,
   describeStepFailure,
@@ -62,6 +62,16 @@ describe('runStep', () => {
     expect(run.structured).toEqual({ ok: true })
     expect(seen).toEqual(['a'])
     expect(sleeps).toEqual([])
+  })
+
+  it('retries a stall once per candidate even after spending the rate limit budget', async () => {
+    const stall = new StallError('claude stalled', null, '', { killed: true })
+    const { exec, seen } = fakeExec({ a: [stall, apiError(429), stall], b: [stall] })
+    const { runtime, sleeps } = fakeRuntime(5)
+    const run = await runStep(REQUEST, [A, B], exec, runtime)
+    expect(seen).toEqual(['a', 'a', 'a', 'b', 'b'])
+    expect(sleeps).toEqual([5000])
+    expect(run.ran).toEqual({ ...B, waitedMs: 5000, skipped: [{ ...A, why: 'timeout' }] })
   })
 
   it('waits out a rate limit with a doubling, capped backoff and retries the same candidate', async () => {

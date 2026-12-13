@@ -44,7 +44,7 @@ describe('claudeArgs', () => {
     expect(value(args, '--setting-sources')).toBe('user')
     expect(value(args, '--effort')).toBe('medium')
     expect(args).not.toContain('--mcp-config')
-    expect(args).not.toContain('--settings')
+    expect(args).toContain('{"advisorModel":""}')
     expect(args).not.toContain('--add-dir')
   })
 
@@ -92,6 +92,7 @@ describe('claudeArgs', () => {
     expect(value(custom, '--effort')).toBe('low')
     expect(JSON.parse(value(custom, '--settings') as string)).toEqual({
       enabledPlugins: { 'skills@m': true },
+      advisorModel: '',
     })
     expect(custom.slice(custom.indexOf('--add-dir'))).toEqual(['--add-dir', '/run', '/refs'])
     expect(claudeArgs(run({ addDirs: [] }))).not.toContain('--add-dir')
@@ -114,12 +115,11 @@ describe('claudeArgs', () => {
 })
 
 describe('isolationArgs', () => {
-  it('adds --settings only when settings are known', () => {
-    expect(isolationArgs()).toEqual(['--strict-mcp-config', '--setting-sources', 'user'])
-    expect(isolationArgs(undefined, true)).toEqual(['--strict-mcp-config', '--setting-sources', ''])
-    expect(isolationArgs({ enabledPlugins: {} }).slice(3)).toEqual([
-      '--settings',
-      '{"enabledPlugins":{}}',
-    ])
+  it('clears the advisor even when a caller sets one', () => {
+    const args = isolationArgs({ enabledPlugins: {}, advisorModel: 'fable' })
+    expect(JSON.parse(value(args, '--settings') as string)).toEqual({
+      enabledPlugins: {},
+      advisorModel: '',
+    })
   })
 })

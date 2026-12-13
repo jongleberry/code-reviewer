@@ -68,7 +68,7 @@ posting, so you can read the result first. `--tree` is a checkout at the pull re
 newest review already covers is declined unless `--force`), runs `prepare`, asks Haiku to pick
 rule skills for the changed files (the review stops there, with nothing posted, when that call fails
 twice or no rule skill is installed), builds the [pillar context](context.md#in-a-review) when it can, runs the pillars the plan chose (`--jobs` at a time, default 3,
-each retried once, unless every candidate hit a usage limit), runs the verifier, and writes:
+each retried once unless every candidate either hit a usage limit or stalled twice), runs the verifier, and writes:
 
 - `review.json`: the input `post` accepts, with a `reviewId` made once for this review (a random
   UUID, never derived from content) that `post` writes into every part so it does not post the same
@@ -95,8 +95,9 @@ each retried once, unless every candidate hit a usage limit), runs the verifier,
 The run prints one JSON line with the mode, verdict, finding counts, total cost, and file paths.
 Labels stay at processing. A `skip` plan closes the pull request through `skip` (a short skip
 review on the head, then the labels) and writes a short report. If anything fails after the claim, the claim is dropped without a requeue and the
-command exits 1. A pillar that fails twice (or once, when every candidate hit a usage limit) is posted as skipped with a short reason. If every
-pillar fails, the review fails closed instead of approving unchecked code.
+command exits 1. A pillar that fails twice is posted as skipped with a short reason. If every
+candidate either hit a usage limit or stalled twice, the pillar is skipped after the first attempt.
+If every pillar fails, the review fails closed instead of approving unchecked code.
 
 ## Reviewing without a claim
 
@@ -751,12 +752,16 @@ cost. `review` prints the line above on stderr, then the JSON summary on stdout 
 
 ## Headless runs
 
-Every headless run passes `--strict-mcp-config --setting-sources user` and
-`--settings '{"enabledPlugins":{...}}'` listing each enabled plugin, true only for the configured rule
+Every headless Claude run passes `--strict-mcp-config --setting-sources user` and
+`--settings '{"enabledPlugins":{...},"advisorModel":""}'` listing each enabled plugin, true only for the configured rule
 plugins (`rulePlugins`; by default `no-mistakes-rules`, `ratchet-workflows`, `ratchet-github`, `ratchet-backend` and `ratchet-code`, and none for `[]`). That keeps fixed context near 17k tokens instead of
 about 139k. Pillar runs also get a read-only `explorer` subagent and no other (Haiku by default, else the `small` tier's first Claude model), because Claude Code's built-in agent types
 are denied. The same flags apply to
 `bench`, where `--no-rules` sets every plugin false.
+
+The empty `advisorModel` clears the advisor from your Claude settings for this run. Concurrent
+pillars can hit the advisor’s rate limit even when Claude returns a successful result, so the
+runner cannot detect and retry those calls.
 
 A run that has a shell (the history pillar and the evidence run) or a web tool (see `references`) passes `--setting-sources ''`
 instead, so no settings file is loaded. User settings can allow commands of their own, or allow

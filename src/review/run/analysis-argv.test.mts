@@ -26,7 +26,7 @@ function expectPluginSettingsKept(args: string[]) {
   expect(flag(args, '--allowedTools')).toContain('Bash(graph dependents:*)')
   expect(flag(args, '--allowedTools')).toContain('Skill')
   expect(flag(args, '--setting-sources')).toBe('')
-  expect(JSON.parse(flag(args, '--settings') as string)).toEqual(settings)
+  expect(JSON.parse(flag(args, '--settings') as string)).toEqual({ ...settings, advisorModel: '' })
 }
 
 describe('analysis with rule plugin settings', () => {

@@ -59,7 +59,7 @@ describe('claude harness run', () => {
         '--setting-sources',
         '',
         '--settings',
-        '{"enabledPlugins":{"a@m":true}}',
+        '{"enabledPlugins":{"a@m":true},"advisorModel":""}',
         '--effort',
         'low',
         '--add-dir',
@@ -92,6 +92,8 @@ describe('claude harness run', () => {
         '--strict-mcp-config',
         '--setting-sources',
         'user',
+        '--settings',
+        '{"advisorModel":""}',
       ],
     ])
   })

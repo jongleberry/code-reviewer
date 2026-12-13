@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ExecError, type Exec } from '../benchmark/exec.mts'
+import { StallError, ExecError, type Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { resolveModelPlan } from '../models.mts'
 import { runPillars, type PillarsInput } from './pillars.mts'
@@ -229,7 +229,7 @@ describe('runPillars', () => {
     await runPillars(withoutSettings)
     const args = (exec.mock.calls[0] as unknown as [string, string[]])[1]
     expect(args[args.indexOf('--effort') + 1]).toBe('low')
-    expect(args).not.toContain('--settings')
+    expect(args).toContain('{"advisorModel":""}')
   })
 
   it('never runs more than `jobs` pillars at once', async () => {
@@ -260,6 +260,17 @@ describe('runPillars', () => {
     expect(forPillar(exec, 'rules')).toHaveLength(2)
     expect(results[0]?.error).toBeUndefined()
     expect(results[0]?.failedAttempts).toEqual([{ error: 'claude crashed', usage: null }])
+  })
+
+  it('stops after the runner retries a stalled candidate once', async () => {
+    const exec = vi.fn(async (_command: string, args: string[]) => {
+      if ((args[1] as string).includes('PILLAR history'))
+        throw new StallError('stalled', null, '', { killed: true })
+      return answer([])
+    })
+    const results = await runPillars(setup(exec).input)
+    expect(forPillar(exec, 'history')).toHaveLength(2)
+    expect(results[2]?.error).toBe('stalled')
   })
 
   it('does not retry a pillar whose candidates hit a usage limit', async () => {

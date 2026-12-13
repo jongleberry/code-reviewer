@@ -326,7 +326,7 @@ describe('runReviewVerifier', () => {
       { model: 'sonnet', mode: 'light', tree: '/t', exec },
     )
     const args = (exec.mock.calls[0] as unknown as [string, string[]])[1]
-    expect(args).not.toContain('--settings')
+    expect(args).toContain('{"advisorModel":""}')
     expect(args[args.indexOf('--effort') + 1]).toBe('low')
   })
 })

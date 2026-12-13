@@ -2,7 +2,7 @@ import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { harnessFailureKind } from '../../harness/failure-kind.mts'
-import { ExecError, defaultExec } from './exec.mts'
+import { ExecError, StallError, defaultExec } from './exec.mts'
 
 describe('defaultExec', () => {
   it('resolves stdout and honors the working directory', async () => {
@@ -53,7 +53,7 @@ describe('defaultExec stall timeout', () => {
     const failure = idle.catch((error: unknown) => error)
     await vi.advanceTimersByTimeAsync(90_000)
     const error = (await failure) as ExecError
-    expect(error).toBeInstanceOf(ExecError)
+    expect(error).toBeInstanceOf(StallError)
     expect(error.message).toBe('node stalled: no output for 90 seconds')
     expect((error.cause as { killed?: boolean }).killed).toBe(true)
     expect(harnessFailureKind(error, { kind: 'other' })).toBe('timeout')

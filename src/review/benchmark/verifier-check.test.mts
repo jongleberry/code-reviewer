@@ -36,10 +36,13 @@ describe('verifier check', () => {
     expect(args.slice(0, 4)).toEqual(['-p', 'P', '--model', 'opus'])
     expect(args[args.indexOf('--max-turns') + 1]).toBe('7')
     expect(args).toContain('--strict-mcp-config')
-    expect(args).not.toContain('--settings')
+    expect(args).toContain('{"advisorModel":""}')
     const settings = { enabledPlugins: { 'skills@m': true } }
     const isolated = claudeArgs(checkRequest('P', 'opus', 7, false, settings))
-    expect(JSON.parse(isolated[isolated.indexOf('--settings') + 1] as string)).toEqual(settings)
+    expect(JSON.parse(isolated[isolated.indexOf('--settings') + 1] as string)).toEqual({
+      ...settings,
+      advisorModel: '',
+    })
     expect(args).toContain('Read,Grep,Glob')
     expect(claudeArgs(checkRequest('P', 'opus', 7, true))).toContain('Read,Grep,Glob,Skill')
     expect(JSON.parse(args[args.indexOf('--json-schema') + 1] as string).required).toEqual([

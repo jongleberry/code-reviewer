@@ -27,7 +27,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -71,7 +71,7 @@
         "--setting-sources",
         "",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -115,7 +115,7 @@
         "--setting-sources",
         "",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -159,7 +159,7 @@
         "--setting-sources",
         "",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -203,7 +203,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--agents",
@@ -247,7 +247,7 @@
         "--setting-sources",
         "",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--agents",
@@ -291,7 +291,7 @@
         "--setting-sources",
         "",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--agents",
@@ -335,7 +335,7 @@
         "--setting-sources",
         "",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--agents",
@@ -379,7 +379,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -423,7 +423,7 @@
         "--setting-sources",
         "",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--agents",
@@ -466,6 +466,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -509,7 +511,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -552,6 +554,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -592,6 +596,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--add-dir",
@@ -630,7 +636,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--add-dir",
@@ -668,6 +674,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--add-dir",
@@ -706,7 +714,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--add-dir",
@@ -744,6 +752,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--add-dir",
@@ -782,7 +792,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--add-dir",
@@ -820,6 +830,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--add-dir",
@@ -858,7 +870,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--add-dir",
@@ -896,6 +908,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--add-dir",
@@ -934,7 +948,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--add-dir",
@@ -972,6 +986,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--add-dir",
@@ -1010,7 +1026,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "low",
         "--add-dir",
@@ -1049,7 +1065,7 @@
         "--setting-sources",
         "",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--add-dir",
@@ -1084,7 +1100,9 @@
         "3",
         "--strict-mcp-config",
         "--setting-sources",
-        "user"
+        "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}"
       ],
       {
         "cwd": "/tree",
@@ -1116,7 +1134,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}"
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ],
       {
         "cwd": "/tree",
@@ -1150,7 +1168,7 @@
         "--setting-sources",
         "",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium"
       ],
@@ -1189,6 +1207,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "low"
       ],
@@ -1227,6 +1247,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -1265,7 +1287,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -1303,6 +1325,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -1340,6 +1364,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -1378,7 +1404,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -1414,7 +1440,9 @@
         "9",
         "--strict-mcp-config",
         "--setting-sources",
-        "user"
+        "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}"
       ],
       {
         "cwd": "<STAGED>"
@@ -1446,7 +1474,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}"
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ],
       {
         "cwd": "<STAGED>"
@@ -1476,7 +1504,9 @@
         "7",
         "--strict-mcp-config",
         "--setting-sources",
-        "user"
+        "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}"
       ],
       {
         "cwd": "<STAGED>"
@@ -1508,7 +1538,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}"
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ],
       {
         "cwd": "<STAGED>"
@@ -1540,6 +1570,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -1578,7 +1610,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -1616,6 +1648,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -1653,6 +1687,8 @@
         "--strict-mcp-config",
         "--setting-sources",
         "",
+        "--settings",
+        "{\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -1691,7 +1727,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}",
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}",
         "--effort",
         "medium",
         "--agents",
@@ -1727,7 +1763,9 @@
         "9",
         "--strict-mcp-config",
         "--setting-sources",
-        "user"
+        "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}"
       ],
       {
         "cwd": "<BARE>"
@@ -1759,7 +1797,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}"
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ],
       {
         "cwd": "<BARE>"
@@ -1789,7 +1827,9 @@
         "7",
         "--strict-mcp-config",
         "--setting-sources",
-        "user"
+        "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}"
       ],
       {
         "cwd": "<BARE>"
@@ -1821,7 +1861,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}"
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ],
       {
         "cwd": "<BARE>"
@@ -1849,7 +1889,9 @@
         "3",
         "--strict-mcp-config",
         "--setting-sources",
-        "user"
+        "user",
+        "--settings",
+        "{\"advisorModel\":\"\"}"
       ]
     ]
   },
@@ -1876,7 +1918,7 @@
         "--setting-sources",
         "user",
         "--settings",
-        "{\"enabledPlugins\":{\"skills@m\":true}}"
+        "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ]
     ]
   }

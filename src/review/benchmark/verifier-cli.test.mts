@@ -348,7 +348,7 @@ describe('runReviewVerifierBenchCli', () => {
     await runReviewVerifierBenchCli([...BASE, '--prompts', 'refs', '--case', 'p1'], h.deps)
     expect(h.logs).toContain('plugins: no claude')
     const args = (exec.mock.calls[0] as unknown as [string, string[]])[1]
-    expect(args).not.toContain('--settings')
+    expect(args).toContain('{"advisorModel":""}')
   })
 
   it('records a case whose labeled pillar is not judged instead of verifying it', async () => {

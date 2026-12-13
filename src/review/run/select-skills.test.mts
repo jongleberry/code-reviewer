@@ -100,7 +100,10 @@ describe('selectSkills', () => {
     expect(args[args.indexOf('--model') + 1]).toBe('haiku')
     expect(args[args.indexOf('--tools') + 1]).toBe('')
     expect(args).toContain('--strict-mcp-config')
-    expect(JSON.parse(args[args.indexOf('--settings') + 1] as string)).toEqual(settings)
+    expect(JSON.parse(args[args.indexOf('--settings') + 1] as string)).toEqual({
+      ...settings,
+      advisorModel: '',
+    })
     expect(JSON.parse(args[args.indexOf('--json-schema') + 1] as string)).toEqual(
       SKILL_SELECTION_SCHEMA,
     )
@@ -237,7 +240,9 @@ describe('selectSkills', () => {
   it('runs without plugin settings when none are given', async () => {
     const exec = vi.fn(async () => answer([]))
     await selectSkills({ ...base, exec })
-    expect((exec.mock.calls[0] as unknown as [string, string[]])[1]).not.toContain('--settings')
+    expect((exec.mock.calls[0] as unknown as [string, string[]])[1]).toContain(
+      '{"advisorModel":""}',
+    )
   })
 
   it('offers targets by name and when, uses the extended schema, ignores unknown names, and degrades when targets is absent', async () => {
