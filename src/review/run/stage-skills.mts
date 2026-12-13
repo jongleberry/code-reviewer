@@ -1,10 +1,19 @@
-import { cpSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
 /** Where the configured rule skills are copied in the run directory. */
 export const STAGED_SKILLS_DIR = 'rule-skills'
 
-export const ruleSkillIndex = (out: string) => join(out, STAGED_SKILLS_DIR, 'INDEX.md')
+const ruleSkillIndex = (out: string) => join(out, STAGED_SKILLS_DIR, 'INDEX.md')
+
+export function ruleSkillPrompt(out: string): { withoutSkillTool?: string } {
+  const index = ruleSkillIndex(out)
+  return existsSync(index)
+    ? {
+        withoutSkillTool: `For other rule skills required by repository instructions or this pillar, look up their SKILL.md paths in \`${index}\`.`,
+      }
+    : {}
+}
 
 /**
  * Copies each skill's directory (its `SKILL.md` and the reference files beside it) into
