@@ -1,9 +1,12 @@
 import {
   accessSync,
+  closeSync,
   constants,
   existsSync,
   lstatSync,
+  openSync,
   readdirSync,
+  readSync,
   readFileSync,
   realpathSync,
   statSync,
@@ -23,6 +26,19 @@ export function analysisShim(path: string[], cwd: string): string | undefined {
   return undefined
 }
 
+// Standalone Linux installs need only the executable. The sandbox version
+// probe still has to succeed before this grant reaches a review.
+function isElf(file: string): boolean {
+  const fd = openSync(file, 'r')
+  try {
+    const magic = Buffer.alloc(4)
+    readSync(fd, magic)
+    return magic.toString('hex') === '7f454c46'
+  } finally {
+    closeSync(fd)
+  }
+}
+
 export function reviewerTool(shim: string): { launcher: string; files: string[] } {
   const unsupported = { launcher: shim, files: [] }
   const real = realpathSync(shim)
@@ -32,6 +48,7 @@ export function reviewerTool(shim: string): { launcher: string; files: string[] 
   const npm = join(prefix, 'lib/node_modules/no-mistakes')
   if (shim === join(prefix, 'bin/no-mistakes') && real === join(npm, 'bin/no-mistakes.js'))
     return { launcher: real, files: [npm] }
+  if (isElf(real)) return { launcher: real, files: [real] }
   // pnpm records the absolute entry point at the end of its shell shim.
   // Only accept the per-package global layout, never a shared global directory.
   const stat = lstatSync(real)

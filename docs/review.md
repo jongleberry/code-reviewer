@@ -26,6 +26,7 @@ On Linux the importer wrapper adds a deadline and calls the installed launcher. 
 native commands to the platform binary and handles package-only commands such as
 `planning-impact` in JavaScript. The profile probes the installation and grants read access
 to the npm package directory or the package-specific pnpm install and linked packages.
+For standalone Linux installations it grants only the resolved executable.
 The schema goes in through `--output-schema` and the answer is
 read from the `-o` file. Codex runs no-tools steps only when the candidate also sets
 `noToolsShell: true`. Its offline shell remains available in a private empty working directory

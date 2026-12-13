@@ -186,3 +186,27 @@ it('probes and runs an npm symlink through its entry point with only its package
     rmSync(prefix, { recursive: true, force: true })
   }
 })
+
+it('probes the resolved standalone Linux binary without granting its directory', async () => {
+  using _platform = vi.spyOn(os, 'platform').mockReturnValue('linux')
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'codex-cargo-')))
+  try {
+    const binary = join(root, 'versioned-cli')
+    writeFileSync(binary, Buffer.from('7f454c46', 'hex'), { mode: 0o700 })
+    symlinkSync(binary, join(root, 'no-mistakes'))
+    const exec = vi.fn<Exec>(async (_, args) => {
+      if (args.includes('sandbox')) return 'no-mistakes 1'
+      writeFileSync(after(args, '-o'), '{}')
+      return fixture('codex-ok.jsonl')
+    })
+    await harness.run(request({ env: { PATH: binary + ':' + root } }), exec)
+    expect(exec.mock.calls[0]?.[1].slice(-2)).toEqual([binary, '--version'])
+    const [, args = [], options] = exec.mock.calls[1] ?? []
+    expect(options?.env?.CODE_REVIEWER_LAUNCHER).toBe(binary)
+    const profile = args.find((arg) => arg.startsWith('permissions.reviewer.filesystem='))
+    expect(profile).toContain(`"${binary}"="read"`)
+    expect(profile).not.toContain(`"${root}"=`)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
