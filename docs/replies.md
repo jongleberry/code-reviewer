@@ -62,11 +62,12 @@ than what the context reads is left out and listed under `unjudged`.
 
 The verdict is derived again with the verifier's rules (`deriveVerdict`) from the findings still open, at
 their current severities: the review's findings with the settled ones removed and the lowered ones at their
-new severity. A verdict only ever becomes less strict, never stricter. It changes a verdict only when the findings, as they stood, give the posted verdict
+new severity. A verdict only ever becomes less strict, never stricter. It changes a verdict only when the findings, as they stood, explain the posted verdict under the current or earlier policy
 (otherwise something outside them shaped it and a full review should decide).
 
-None of this applies to a moved head: there the verdict stays as posted. A Comment whose findings
-give an Approve is not turned into one: the findings do not explain the Comment, so a full review decides.
+None of this applies to a moved head: there the verdict stays as posted. Under the earlier policy, a high finding alone gave Comment.
+Settling that high finding on the same head can now give Approve if there were no open questions
+or blockers. An unexplained mismatch still requires a full review.
 
 The command claims the pull request the way `run` does, with the in-progress label, and gives it back on
 every exit. It declines when another run, a review request or a hold holds the pull request. A run that

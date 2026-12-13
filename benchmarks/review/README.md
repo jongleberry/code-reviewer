@@ -15,6 +15,12 @@ and rows older than the date. The format is in [docs/benchmarks.md](../../docs/b
 
 ## Current results
 
+**2026-12-12 policy change.** The dated verifier results (including follow-up reviews and
+follow-up rounds) and pillar results using the shared severity contract below have not been
+remeasured under the [new verdict policy](HISTORY.md#2026-12-12-verdict-and-verifier-prompt-no-run-only-blockers-request-changes).
+These scores, including verdict grades for high findings, describe the earlier policy and are
+not comparable with new runs. Evals are paused.
+
 Two runs. The mined-case table and the notes under it come from 2026-11-16, at the commit that added this table:
 reviewer Sonnet 5.5, selection Haiku, judge Opus, 3 attempts with the installed rule skills (`--select`) and 3
 without (`--no-rules`). Rule plugins then: `no-mistakes-rules` 0.109.60 and `skills` 0480fabddb14 (since renamed and

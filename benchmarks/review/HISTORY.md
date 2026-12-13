@@ -8,7 +8,12 @@ This supersedes the 2026-11-27 rule. Without blockers, only an open author quest
 Comment. Follow-ups add new non-blocking findings only when cheap to list.
 All `bench-verifier` rows using the changed prompt (including `followup-*` and `followup-round-*`)
 are non-comparable. All `bench` pillar rows using the shared severity contract are also
-non-comparable, including verdict grades for high findings without blockers. Evals are paused, so no benchmark ran.
+non-comparable, including verdict grades for high findings without blockers.
+
+The owner chose to ship without a benchmark while evals are paused. No benchmark ran.
+`followup-fixed-new-defect` rewards a cheap finding, but the previous prompt already passed it.
+[Issue #511](https://github.com/jongleberry/code-reviewer/issues/511) tracks the contrasting
+case where a new non-blocking finding would cost the author another round.
 
 `src/review/render.test.mts` covers the policy in “approves high findings without author questions
 and requests changes for blockers” and “makes an open question a Comment, but never softens a
