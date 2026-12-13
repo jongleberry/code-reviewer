@@ -38,7 +38,13 @@ export const harness: Harness = {
       const view = request.can.files
         ? request
         : { cwd: mkdtempSync(join(dir, 'empty-')), addDirs: [] }
-      const profile = await reviewProfile(view, exec)
+      const env = { ...request.env }
+      const scratch: string[] = []
+      if (request.can.files) {
+        env.MISE_STATE_DIR = mkdtempSync(join(dir, 'mise-'))
+        scratch.push(env.MISE_STATE_DIR)
+      }
+      const profile = await reviewProfile({ ...view, env }, exec, scratch)
       const args = codexArgs(
         stdin === undefined ? request : { ...request, prompt: '-' },
         files,
@@ -52,7 +58,7 @@ export const harness: Harness = {
         ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
         // `codex exec --json` prints each event as it happens.
         ...(request.stallTimeoutMs === undefined ? {} : { stallTimeoutMs: request.stallTimeoutMs }),
-        ...(request.env === undefined ? {} : { env: request.env }),
+        env,
       })
       const last = readLast(files.lastMessage)
       const usage = codexUsage(stdout, request.model)

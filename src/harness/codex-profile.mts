@@ -135,20 +135,24 @@ export function readProfile(request: View): string[] {
 }
 
 // Keep the mandatory isolation probe on the final profile, even after a tool failure.
-export async function reviewProfile(request: View, exec: Exec): Promise<string[]> {
+export async function reviewProfile(
+  request: View,
+  exec: Exec,
+  scratch: string[] = [],
+): Promise<string[]> {
   const cwd = resolve(request.cwd ?? process.cwd())
   const path = searchPath(request)
   const roots = profileRoots(request, path)
-  if (!existsSync(join(cwd, '.git'))) return permissions(roots)
+  if (!existsSync(join(cwd, '.git'))) return permissions(roots, scratch)
   const shim = analysisShim(path, cwd)
-  if (!shim) return permissions(roots)
+  if (!shim) return permissions(roots, scratch)
   try {
     const files = reviewerTool(shim)
     if (files.length === 0 && !shim.startsWith(miseInstalls() + '/')) {
       process.emitWarning('Unsupported no-mistakes installation. Continuing with text search.')
-      return permissions(roots)
+      return permissions(roots, scratch)
     }
-    const candidate = permissions(new Set([...roots, ...files]))
+    const candidate = permissions(new Set([...roots, ...files]), scratch)
     await exec('codex', [...candidate, 'sandbox', '--', shim, '--version'], {
       cwd,
       ...(request.env && { env: request.env }),
@@ -157,12 +161,13 @@ export async function reviewProfile(request: View, exec: Exec): Promise<string[]
     return candidate
   } catch {
     process.emitWarning('Codex could not run no-mistakes. Continuing with text search.')
-    return permissions(roots)
+    return permissions(roots, scratch)
   }
 }
 
-function permissions(roots: Set<string>): string[] {
+function permissions(roots: Set<string>, scratch: string[] = []): string[] {
   const entries = [...roots].map((root) => JSON.stringify(root) + '="read"')
+  for (const dir of scratch) entries.push(JSON.stringify(dir) + '="write"')
   return [
     '-c',
     'default_permissions="reviewer"',

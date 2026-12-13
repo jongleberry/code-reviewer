@@ -21,6 +21,11 @@ describe('codex harness run', () => {
       checkArgs: expect.arrayContaining(['sandbox', after(args, '--output-schema')]),
     })
     const schema = after(args, '--output-schema')
+    const state = options?.env?.MISE_STATE_DIR
+    expect(state).toMatch(/codex-step-[^/]+\/mise-/u)
+    const profile = args.find((arg) => arg.startsWith('permissions.reviewer.filesystem='))
+    expect(profile).toContain(JSON.stringify(state) + '="write"')
+    expect(options?.checkArgs).toContain(profile)
     const last = after(args, '-o')
     expect(args).toStrictEqual([
       'exec',
@@ -67,6 +72,7 @@ describe('codex harness run', () => {
     expect(options).toMatchObject({ cwd: expect.stringContaining('empty-') })
     expect(args?.join(' ')).not.toContain(JSON.stringify(tmpdir()) + '="read"')
     expect(args?.join(' ')).not.toContain('/unused')
+    expect(args?.join(' ')).not.toContain('="write"')
   })
   it('writes the schema for the run and removes its files afterward', async () => {
     let schemaFile = ''

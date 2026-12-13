@@ -18,9 +18,10 @@ reads and searches, or no tools, with Grok's subagents, web search and MCP gatew
 user's Claude and Cursor skills, rules, hooks and MCP servers not loaded. It refuses a step that
 needs enforced shell prefixes or required web hosts. It omits optional web references.
 
-Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` with a read-only permission profile,
-`--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so no write access, user config or rules
-are loaded, and web search is off. The schema goes in through `--output-schema` and the answer is
+Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` with the reviewer permission profile,
+`--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so user config and rules are skipped
+and web search is off. The checkout stays read-only. Steps with file access can write
+only to a private mise state directory that the harness removes after the step. The schema goes in through `--output-schema` and the answer is
 read from the `-o` file. Codex runs no-tools steps only when the candidate also sets
 `noToolsShell: true`. Its offline shell remains available in a private empty working directory
 with only the toolchain. The step records
