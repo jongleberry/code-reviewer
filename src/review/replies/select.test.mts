@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { PrConversation, PrReview, ReviewThread, ThreadComment } from '../context-query.mts'
+import { full, light } from '../follow-up.mts'
 import { renderBodyFinding, renderHeader, reviewMarker } from '../render.mts'
 import { replyMarker } from './marker.mts'
 import { asFinding } from './reassess.mts'
@@ -81,6 +82,9 @@ const planned = (conversation: PrConversation): ReplyPlan => {
 describe('planReplies', () => {
   it.each([
     ['resolved', true, false, HEAD, 'full', true],
+    ['resolved', true, false, HEAD, 'light', false],
+    ['outdated', false, true, HEAD, 'light', false],
+    ['resolved', true, false, HEAD, 'medium', true],
     ['active', false, false, HEAD, 'full', false],
     ['outdated', false, true, HEAD, 'full', true],
     ['resolved', true, false, OLD, 'full', false],
@@ -89,9 +93,10 @@ describe('planReplies', () => {
   ] as const)(
     'claimed fix on a %s thread (resolved=%s, outdated=%s) after %s %s review: quiet=%s',
     (_kind, isResolved, isOutdated, sha, kind, quiet) => {
+      const scope = kind === 'light' ? light(OLD) : full(kind === 'medium' ? 'medium' : 'high')
       const header = renderHeader(
         {
-          effort: 'high',
+          effort: scope.effort,
           summary: '',
           skipped: [],
           questions: [],
@@ -116,7 +121,7 @@ describe('planReplies', () => {
         pull({
           reviews: {
             nodes: [
-              review(reviewMarker(sha, 'Request Changes', 'high')),
+              review(reviewMarker(OLD, 'Request Changes', 'high')),
               review(prefix + header, 'R2'),
             ],
           },
