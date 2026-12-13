@@ -78,18 +78,28 @@ may have seen only part of a staged file or diff (`ran.truncatedReviewInput`).
 For full-file reads with `cat` or `nl`, the reviewer also checks whether the files named
 by a glob or list in the run directory exceed 40,000 bytes in total. Codex can ignore the
 request for larger outputs. Its events omit the limit each call used, so the warning uses
-the measured default.
+a 40,000-byte threshold. A shorter read can still be incomplete.
 
-For Codex pillars and the verifier, the harness sends `review-context.md` in the user
-prompt through stdin when the file exceeds 40,000 bytes and fits the requested
-100,000-byte limit. The model then has the whole file before any command runs.
-A verified repeat read of that same content skips the size warning. Other inputs
-and larger context files still use the default cutoff.
+Codex gets a shared 100,000-byte budget for file content in the user prompt.
+The rules pillar gets first priority for the repository’s staged instructions and
+policies and the selected `SKILL.md` files, even when each is small. If any are missing
+or do not fit, the Models table shows “Partial rules in prompt” and the rules entry
+in `ran[]` records `partialRules: true`. This tracks prompt delivery even when the
+model later opens the files.
 
-Each Codex pillar in `pillars/<step>.json` and `report.json` records two arrays in the same
-order as `commands`. `commandOutputBytes` counts UTF-8 bytes and `commandOutputCutMarker`
+For every pillar and the verifier, the harness then considers files over 40,000 bytes.
+It starts with `review-context.md`, then takes the staged indexes named in the prompt
+in path order, including `incoming/INDEX.md` and `rule-skills/INDEX.md`. For each file
+that exceeds the remaining budget, the prompt asks Codex to read it in parts under
+40,000 bytes per command. Only a verified single-file re-read matching both the path
+and full text supplied in the prompt skips the size warning.
+
+Each Codex pillar records three parallel arrays in `pillars/<step>.json` and under
+`pillars[]` in `report.json`. For each entry in `commands`, `commandOutputBytes`
+counts UTF-8 bytes and `commandOutputCutMarker`
 records whether the logged output contains an elision such as `…5392 tokens truncated…`.
-Codex can show the model an elision while logging the whole file.
+Codex can show the model an elision while logging the whole file. For truncation,
+`ran[]` carries only `truncatedReviewInput`.
 
 Codex runs history in its offline read-only sandbox. It can run command evidence there
 only when no source in the evidence run sets an environment variable.

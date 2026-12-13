@@ -48,6 +48,8 @@ export type ReviewContextInput = {
 
 /** The path of the written file, or the one line the report records for why there is none. */
 export type ReviewContext = {
+  /** Full paths after staging, including the installed fallback when a copy failed. */
+  skillFiles?: string[]
   file?: string
   note?: string
   linked?: LinkedCommit[]
@@ -96,6 +98,7 @@ export async function buildReviewContext(
   )
   const exec: Exec = (command, args, opts) =>
     steps.exec(command, args, { ...opts, signal: controller.signal })
+  const staged: Pick<ReviewContext, 'skillFiles'> = {}
   try {
     const unreadable: string[] = []
     const skills = stageRuleSkills(
@@ -103,6 +106,8 @@ export async function buildReviewContext(
       options.out,
       skillChoice.selected,
     ).filter((skill) => skillChoice.selected.includes(skill.name))
+    // A context timeout need not discard the full skills already staged for the rules pillar.
+    if (skills.length > 0) staged.skillFiles = skills.map((skill) => skill.file)
     // Only a follow-up reads this machine's earlier review, and only when the state directory is known.
     const followUp = typeof prepared.plan?.sinceSha === 'string' && steps.stateDir !== undefined
     const built = await Promise.race([
@@ -154,19 +159,20 @@ export async function buildReviewContext(
     const kept = built.notes.filter((note) => note !== failed)
     if (forPillars.length === 0) {
       const note = `no section had anything to say${kept.map((n) => `; ${n}`).join('')}`
-      return { note, ...splitField, ...previousFields }
+      return { note, ...staged, ...splitField, ...previousFields }
     }
     const file = join(options.out, CONTEXT_FILE)
     writeFileSync(file, renderContext({ sections: forPillars, notes: [...unreadable, ...kept] }))
     const linked = built.sections.find((section) => section.linked !== undefined)?.linked
     return {
       file,
+      ...staged,
       ...(linked === undefined || linked.length === 0 ? {} : { linked }),
       ...splitField,
       ...previousFields,
     }
   } catch (error) {
-    return { note: (error as Error).message.split('\n')[0] as string }
+    return { ...staged, note: (error as Error).message.split('\n')[0] as string }
   } finally {
     clearTimeout(timer)
   }

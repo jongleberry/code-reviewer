@@ -44,13 +44,16 @@ async function run(
   rulePlugins: readonly string[],
   plugins: PluginInfo,
   models?: ReviewSteps['models'],
+  selected = ['ratchet-workflows:documentation'],
 ) {
   const out = mkdtempSync(join(tmpdir(), 'review-rules-'))
   dirs.push(out)
   const seen: string[][] = []
-  const exec: Exec = async (command, args) => {
+  let codexPrompt: string | undefined
+  const exec: Exec = async (command, args, options) => {
     if (command === 'git') return ''
     if (command === 'codex') {
+      codexPrompt = options?.stdin
       writeFileSync(args[args.indexOf('-o') + 1] as string, JSON.stringify({ findings: [] }))
       const context = join(out, 'review-context.md')
       writeFileSync(context, 'é\n')
@@ -74,7 +77,7 @@ async function run(
     }
     seen.push(args)
     if (args[args.indexOf('--tools') + 1] === '') {
-      return result({ skills: ['ratchet-workflows:documentation'] })
+      return result({ skills: selected })
     }
     if ((args[1] as string).includes('VERIFIER prompt text')) {
       return result({ summary: 's', pullRequestSummary: 'p', findings: [] })
@@ -85,6 +88,14 @@ async function run(
   const steps = {
     claim: async () => ({ claimed: true }),
     prepare: async () => {
+      mkdirSync(join(out, 'rules', 'repo', '.no-mistakes', 'rules'), { recursive: true })
+      writeFileSync(
+        join(out, 'rules', 'repo', '.no-mistakes', 'rules', 'test.yml'),
+        'policy: sample',
+      )
+      mkdirSync(join(out, 'rules', 'repo', 'src'), { recursive: true })
+      writeFileSync(join(out, 'rules', 'INDEX.md'), '- repo/src/AGENTS.md')
+      writeFileSync(join(out, 'rules', 'repo', 'src', 'AGENTS.md'), 'Keep exports typed.')
       mkdirSync(join(out, 'diff'), { recursive: true })
       writeFileSync(join(out, 'diff', 'INDEX.md'), '- a.ts')
       writeFileSync(join(out, 'diff.patch'), 'diff --git a/a.ts b/a.ts\n+x\n')
@@ -107,7 +118,7 @@ async function run(
     tree: '/tree',
     jobs: 1,
   })
-  return { outcome, out, seen, abort }
+  return { outcome, out, seen, abort, codexPrompt }
 }
 
 const pillarCalls = (seen: string[][]) =>
@@ -116,6 +127,53 @@ const systemOf = (args: string[]) => args[args.indexOf('--append-system-prompt')
 const settingsOf = (args: string[]) => args[args.indexOf('--settings') + 1]
 
 describe('runReview models', () => {
+  it.each([3, 8])(
+    'delivers repository rules and flags incomplete delivery for %i selected skills',
+    async (count) => {
+      const installPath = mkdtempSync(join(tmpdir(), 'rule-plugin-'))
+      dirs.push(installPath)
+      const skills = Array.from({ length: count + 1 }, (_, n) => {
+        const dir = join(installPath, 'skills', `skill-${n}`)
+        mkdirSync(dir, { recursive: true })
+        const text = `---\nname: skill-${n}\ndescription: Check rule ${n}.\n---\n`.padEnd(
+          14_000,
+          String(n),
+        )
+        writeFileSync(join(dir, 'SKILL.md'), text)
+        return { name: `ratchet-workflows:skill-${n}`, text }
+      })
+      const plan = resolveModelPlan(undefined, {
+        'pillar.rules': [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
+      })
+      const { out, codexPrompt } = await run(
+        ['ratchet-workflows'],
+        {
+          ...WITH_SKILLS,
+          installs: [{ name: 'ratchet-workflows', installPath }],
+        },
+        { plan },
+        skills.slice(0, count).map((skill) => skill.name),
+      )
+      expect(codexPrompt).toContain('Keep exports typed.')
+      expect(codexPrompt).toContain('policy: sample')
+      for (const skill of skills.slice(0, Math.min(count, 7))) {
+        expect(codexPrompt).toContain(JSON.stringify(skill.text))
+      }
+      expect(codexPrompt).not.toContain(JSON.stringify(skills[count]?.text))
+      const report = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'))
+      const row = report.ran.find((entry: { step: string }) => entry.step === 'rules')
+      const markdown = readFileSync(join(out, 'report.md'), 'utf8')
+      if (count === 8) {
+        expect(codexPrompt).not.toContain(JSON.stringify(skills[7]?.text))
+        expect(row.partialRules).toBe(true)
+        expect(markdown).toContain('Partial rules')
+      } else {
+        expect(row.partialRules).toBeUndefined()
+        expect(markdown).not.toContain('Partial rules')
+      }
+    },
+  )
+
   it('records Codex command byte counts in both the pillar file and the report', async () => {
     const plan = resolveModelPlan(undefined, {
       'pillar.rules': [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],

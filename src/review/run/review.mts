@@ -88,6 +88,7 @@ async function review(
       jobs: options.jobs,
       ...texts,
       skills: skillChoice.selected,
+      skillFiles: context.skillFiles,
       analysis,
       contextFile: context.file,
       ...(web === undefined ? {} : { web }),

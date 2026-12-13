@@ -48,6 +48,7 @@ export type PillarsInput = {
   /** The configured pillars; one of them is built from its config, not read from a file. */
   extra?: readonly ExtraPillarConfig[]
   skills: readonly string[]
+  skillFiles?: readonly string[] | undefined
   settings?: object
   /** The harness and model of each pillar; the default tiers when absent. */
   models?: StepModels
@@ -108,6 +109,9 @@ async function runOne(
       : buildExtraPillarPrompt(configured, { ...common, text: input.runText, skills: [] })
   const request: StepRequest = {
     ...ruleSkillPrompt(input.run.out),
+    ...(pillar === 'rules' && {
+      rules: { out: input.run.out, skills: input.skillFiles ?? [], selected: input.skills.length },
+    }),
     prompt: prompt(web),
     offlinePrompt: prompt,
     system: pillarSystem(input.contract),
