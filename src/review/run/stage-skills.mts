@@ -1,4 +1,4 @@
-import { cpSync, writeFileSync } from 'node:fs'
+import { cpSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
 /** Where the configured rule skills are copied in the run directory. */
@@ -17,6 +17,7 @@ export function stageRuleSkills<T extends { name: string; file: string }>(
   out: string,
   selected: readonly string[],
 ): T[] {
+  rmSync(join(out, STAGED_SKILLS_DIR), { recursive: true, force: true })
   const entries: string[] = []
   const staged = skills.map((skill) => {
     const plugin = skill.name.split(':')[0] as string
