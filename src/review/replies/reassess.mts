@@ -14,7 +14,7 @@ export const asFinding = (item: StandingFinding): Finding & Standing => ({
   pillar: item.pillar as Pillar,
   severity: item.severity,
   title: item.title,
-  body: 'Still open from the earlier review.',
+  body: item.body ?? 'Still open from the earlier review.',
   ...(item.path === null ? {} : { path: item.path }),
   ...(item.line === null ? {} : { line: item.line }),
   // A threaded finding is already in its thread; only a body finding is written into the body again.
