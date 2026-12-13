@@ -17,7 +17,7 @@ and rows older than the date. The format is in [docs/benchmarks.md](../../docs/b
 
 **2026-12-12 policy change.** The dated verifier results (including follow-up reviews and
 follow-up rounds) and pillar results using the shared severity contract below have not been
-remeasured under the [new verdict policy](HISTORY.md#2026-12-12-verdict-and-verifier-prompt-no-run-only-blockers-request-changes).
+remeasured under the new policy that only blockers warrant requesting changes (#505).
 These scores, including verdict grades for high findings, describe the earlier policy and are
 not comparable with new runs. Evals are paused.
 
@@ -38,9 +38,9 @@ Sonnet 5.5, selection Haiku, judge and checker Opus, 3 attempts per arm (`--sele
 attempt is its own `bench` run, so a rate is over three runs of every case). Plugins: `no-mistakes-rules` 0.109.123 and
 `ratchet-workflows`, `ratchet-github`, `ratchet-backend` and `ratchet-code` from the `ratchet-stack` marketplace build
 `960fb7a540e9` (reinstalled as `867832904876` during the run; the skill files are identical). Reviewer, verifier and
-selection cost $54.82 (judge calls not counted). See [HISTORY.md](HISTORY.md) for every run.
+selection cost $54.82 (judge calls not counted). Earlier runs are preserved in commit `e0929df`.
 
-**Still stale** (not re-measured since the changes listed in [HISTORY.md](HISTORY.md)): all rules rows on every harness
+**Still stale**: all rules rows on every harness
 and other pillar rows that read the staged rules index after the separate-file guidance change (#472); the mined-case table and the
 notes under it (the pillar contract (moved from the user prompt to the system prompt, 2026-12-01; only the `rules` row on `vouchington-6900-3e820be` and the two `correctness` rows `history-dated-future` and `history-dated-utc-day` were re-run, every other row is carried over unverified), the correctness, design, security and congruence prompt lines of #225 classes 1 to 3, the output schemas, the verifier prompt (which also carries the review date in UTC, as every pillar prompt does), the congruence pillar, the verifier's
 step 2 (and its `fix` text, which now must obey the repository's policies, 2026-11-30, and whose `prevent` line recommends a lint rule for a mechanical pattern, 2026-11-30), the skip of CI-detectable defects and the mined snapshots changed since 2026-11-16); the review-round cases;
@@ -51,8 +51,7 @@ focus case. Everything else below was measured on 2026-11-27.
 
 **Pilot only, not a rate:** the verifier's follow-up rounds (`skills/review/references/follow-up.md`, 2026-12-05) were run once
 per case per arm on 2026-12-06 (head 45f7ade, Sonnet verifier, Opus judge, `--no-rules`, one attempt, nothing in
-`results.json`). The verifier asked no question in any case, so it did not use the rounds here. See the 2026-12-06 entry in
-[HISTORY.md](HISTORY.md).
+`results.json`). The verifier asked no question in any case, so it did not use the rounds here.
 
 Follow-up rounds cases (`rounds.json`, `bench-verifier --follow-up-rounds N` only; the pillar benches do not run this file).
 One planted finding each, fed to a Sonnet verifier with an Opus judge; the control arm is `--follow-up-rounds 0`, the one
@@ -93,7 +92,7 @@ all six attempts. The verifier asked nothing in any of the 6 attempts and no sub
 `followup-round-many-findings` finding 5 is the first rounds case with headroom: in 3 of 6 attempts the verifier dropped a real
 finding by stopping one hop short (it read `src/util/retry.mts`, whose comment says it waits `delayMs`, and not
 `src/config/retry.mts`, where the default is 0). This is evidence about the verifier stopping short on a comment, not for or against
-rounds. See the 2026-12-06 entry in [HISTORY.md](HISTORY.md).
+rounds.
 
 **Not measured:** the coverage pass prompt (`skills/review/references/pillars/coverage.md`, 2026-12-05) has no row. Four
 fixture cases hand the step its files directly (`coverageFiles`; `bench --pillar coverage`), so what code lists as unopened
@@ -104,7 +103,7 @@ dropped early return in one of 41 changed files of a rename). All four had one p
 judge, $0.97 in all): the step found each defect and raised nothing on the clean case, and the correctness arm found each
 defect too, including the one in the 41-file diff. They are ceiling cases and a pilot, not a measurement: they show the
 step works when handed a file and is quiet on a clean one, not that it adds a finding a pillar misses (that evidence comes
-only from live reviews); see [HISTORY.md](HISTORY.md). The control is `bench --pillar correctness` on the same case; its `expectedReads` line shows whether it opened the
+only from live reviews). The control is `bench --pillar correctness` on the same case; its `expectedReads` line shows whether it opened the
 file.
 
 **Not measured, added 2026-12-06:** three mined coverage cases in `cases.json`, from live reviews where the step's
@@ -115,10 +114,10 @@ repository out twice) and `ratchet-stack-219-6872d2f` (negative). They have no r
 2026-12-06 (Sonnet, Opus judge, $1.96, the 219 correctness arm not run): on 210 the coverage step found the defect (1 of 1) and the
 correctness pillar never opened the file and found nothing (0 of 1), the first case where the arms differ; on 728 the coverage
 step opened both files and found neither `low` expectation (0 of 2, and the bench's groups differ from the live run's), and the
-correctness arm found neither; the 219 negative was quiet. Counts, not rates; see [HISTORY.md](HISTORY.md). They are the cases that
+correctness arm found neither; the 219 negative was quiet. Counts, not rates. They are the cases that
 can show whether the step adds a finding a pillar misses, since live no pillar opened these files; the four synthetic
 cases cannot (their correctness arm finds the defect too). A case may list more files than one subagent takes, run as one coverage call per
-group as the live step splits them (limits: [docs/benchmarks.md](../../docs/benchmarks.md), "The coverage pass"); see [HISTORY.md](HISTORY.md).
+group as the live step splits them (limits: [docs/benchmarks.md](../../docs/benchmarks.md), "The coverage pass").
 
 **A known miss, added 2026-12-10:** `pr-shepherd-927-81468df` (positive, correctness, `medium`). The pull request fixes a
 stuck merge request once the old one reads as finished, but an old request whose status read answers 403 or 404 still blocks
@@ -126,7 +125,7 @@ every new `apply merge`, and a rerun cannot clear it (pr-shepherd#949, fixed by 
 effort with no findings. Sonnet, Opus judge, 3 attempts per arm, one session: the correctness pillar at the effort reviews use
 (medium) finds it 0 of 3 without and 0 of 3 with the "Refuse and retry" line of `correctness.md`; at `--effort high`
 (an experiment, not comparable) 0 of 3 without and 3 of 3 with it. The line is kept on the owner's decision; at medium it did not
-help on this case; no other positive case was measured, and the four correctness negatives only once each. See [HISTORY.md](HISTORY.md).
+help on this case; no other positive case was measured, and the four correctness negatives only once each.
 
 Mined cases (8 real pull requests from `cases.json`):
 
@@ -151,7 +150,7 @@ Mined cases (8 real pull requests from `cases.json`):
 - One `vouchington-1146` run had no skills: the Haiku selection call failed, the review ran
   without them, and it missed. The other 23 runs loaded every skill they were told to (4 to 19).
 - At 3 attempts a difference of one catch is noise.
-- Not in the table, mined from misses on no-mistakes reviews (see `HISTORY.md`): `no-mistakes-4008`
+- Not in the table, mined from misses on no-mistakes reviews: `no-mistakes-4008`
   (positive, correctness and focus: a failed CI run accepted as the diff base, asked among five
   requester points), `no-mistakes-3963` (positive, correctness: a new lint rule that reports nothing
   for an indirect import its fixtures never use) and `no-mistakes-4006` (focus only, no expected pillar finding: a point
@@ -162,7 +161,7 @@ Mined cases (8 real pull requests from `cases.json`):
   separate policies), `no-mistakes-4062-ce406a2` (a single `|` loses piped loop input) and
   `no-mistakes-4057-d2fd340` (a loader alias or namespace import escapes the narrowing proof). Run at 2 attempts
   per arm on Sonnet: 0 of 2 with skills and 0 of 2 without on each, so the control misses all three (the reviewer
-  never loaded `lint-rule-authoring`); not a rate, see `HISTORY.md`.
+  never loaded `lint-rule-authoring`); not a rate.
 - Not in the table: three mined misses where CodeRabbit found a defect on a head our reviewer passed with no findings
   (correctness, added 2026-11-27): `code-reviewer-210-fe45b7e` (two claims: a timeline filter that reads `commit_id`
   for label events, and a stale-hold cleanup that removes a hold placed after the lookup), `supervisor-65-417fd1b`
@@ -171,58 +170,57 @@ Mined cases (8 real pull requests from `cases.json`):
   only the ordinal claim) and `no-mistakes-4604-9d3ea80`
   (nested PostgreSQL option structs without `deny_unknown_fields` in a change that rejects unknown nested fields).
   Run at 3 attempts per arm on Sonnet: 0 of 3 with skills and 0 of 3 without on each, so the control misses all
-  three; not a rate, see `HISTORY.md`. Run again on 2026-11-27 with the
+  three; not a rate. Run again on 2026-11-27 with the
   #225 classes 1 to 3 prompt lines (correctness, security, design, congruence): still 0 of 3 in both arms on each, and 0 of 3
   on `no-mistakes-4604-9d3ea80` with the claim read by the `design` pillar; the lines do not change these three. Three
   fixture negatives were added with them (`correctness-read-then-act-rechecked`, `correctness-gate-operators-complete`,
-  `correctness-strict-config-nested-complete`), no `high` finding in any run. See `HISTORY.md`.
+  `correctness-strict-config-nested-complete`), no `high` finding in any run.
   Re-measured 2026-11-27 with the correctness step that searches code the diff depends on (Sonnet, `--no-rules`, 3
   attempts, claims counted): `code-reviewer-210` 0 of 6 (was 1 of 6; one of its two claims needs GitHub API knowledge, so
   it is not a prompt miss), `supervisor-65` 0 of 6 against both claims (was 0 of 6), `no-mistakes-4604` 0 of 3 (was 0 of 3).
   No effect, with or without a read-only shell (`--shell "git grep"`, Sonnet normal effort: 1 of 15 claims, bug file opened in 2 of 9 runs, no extra false alarms on two fixture negatives). Opus at medium effort: `supervisor-65` 3 of 6 (the head-binding claim 3 of 3), the other two 0. Pillar cost
-  $0.12 to $0.15 per run on Sonnet, $0.41 to $0.91 on Opus. See `HISTORY.md`.
+  $0.12 to $0.15 per run on Sonnet, $0.41 to $0.91 on Opus.
 - Not in the table: `hook-harness-49-d8c85c9` (correctness, added 2026-11-28, jongleberry/code-reviewer#257), a mined
   miss: a skill that tells an agent to find the run it just dispatched with `gh run list --limit 1`, which can return the
-  previous run. One pilot attempt on Sonnet with skills caught 0 of 1 and never opened `SKILL.md`; not a rate, see
-  `HISTORY.md`.
+  previous run. One pilot attempt on Sonnet with skills caught 0 of 1 and never opened `SKILL.md`; not a rate.
 - Not in the table: `vouchington-6793-ded4ead` (congruence, added 2026-11-28), a mined severity and verdict miss: a closed
   accessibility pull request adds `role='alert'` to error paragraphs on the claim that they were silent, but a toast already
   announces them, so the change double-announces, interrupts on page load, and leaves the one silent path (a 409 fallback)
   alone. The reviewer gave one `low` finding and Approve; a person judged `medium` or higher and Request changes. The case
   expects the claim at `medium`; it also declares `expectedVerdict: "Request Changes"`, so `bench` and `bench-verifier` report "Verdict as expected" for it (not measured yet, apart from recall). One pilot attempt on
-  Sonnet with skills caught 0 of 1 and opened none of the three expected reads; not a rate, see `HISTORY.md`. After the
+  Sonnet with skills caught 0 of 1 and opened none of the three expected reads; not a rate. After the
   2026-11-28 prompt change for #262 (a false or reversed stated outcome blocks), 3 pilot attempts caught it in 2, at `blocking`;
-  a retest caught it 0 of 3, so neither is a rate, see `HISTORY.md`.
+  a retest caught it 0 of 3, so neither is a rate.
 - Not in the table: `vouchington-6900-3e820be` (rules, added 2026-11-30), a Dependabot bump whose lockfile also re-peers
   `vouchington-tooling` onto `typescript@6.0.3` (`medium`, `ratchet-code:package-json-checklist`). Live, the pillar missed it
   in 4 of 5 such bumps, each time without opening the lockfile patch. On the bench the prompt before the 2026-11-30 `rules.md`
   change caught it in 4 of 5, the new one in 3 of 3 (1 of 1 after each of three review rewordings), the control in 3 of 3;
-  not a measured lift, see `HISTORY.md`. The rules-pillar rows in the table above were not re-measured after this change, so
+  not a measured lift. The rules-pillar rows in the table above were not re-measured after this change, so
   they reflect the earlier `rules.md`.
 - Not in the table: `vouchington-6800-30912b6` (congruence, added 2026-11-29), two mined misses on a change that makes
   HTTP 429 on ordinary URL crawls complete with a hostname cooldown instead of a delayed replacement job: two crawling
   architecture docs it does not edit still describe the old re-enqueue (`low`), and a URL in neither tier that gets a 429
   after its hostname sweep waits about a day for the next sweep, against the acceptance criterion that it is due once the
   rate limit ends (`medium`, confirmed a bug by the author). The all-Claude review approved; a Codex verifier raised both.
-  One pilot attempt of the Opus verifier with no input findings caught 0 of 2; not a rate, see `HISTORY.md`.
+  One pilot attempt of the Opus verifier with no input findings caught 0 of 2; not a rate.
 - Not in the table: quoting the selected skills' rule text in the correctness, design and blast-radius prompts (2026-12-01,
   Sonnet, 3 attempts per arm, not merged): 0 of 12 before and 0 of 12 after on `vouchington-7008-ba5f871` (design),
   `vouchington-2891-7d4e9a5` (design and correctness) and `vouchington-7026-39ed9fe` (correctness), no skill loaded in 36 runs,
   about +$0.03 a pillar run. The pillars miss these cases because they do not open the files outside the diff, not for lack of
-  rule text; the next lever is `expectedReads`. See `HISTORY.md`.
+  rule text; the next lever is `expectedReads`.
 - Not in the table: a general "open the code the diff depends on" instruction in the correctness and design pillars (2026-12-01,
   Sonnet, 3 attempts per arm, not merged): recall 0 of 11 before (one baseline attempt on `vouchington-7008-ba5f871` design was
   lost) and 0 of 12 after on the same three rows; expected files opened
   1 of 6 before and 4 of 6 after on one row (`vouchington-2891-7d4e9a5`, correctness) and 0 of 29 across both arms on the other three,
   where the agent runs no search. Reads rose where the file sits beside the diff, and still produced no finding. About +$0.03 a
-  pillar run. The wording is on the branch `reads-instruction-experiment`. See `HISTORY.md`.
+  pillar run. The wording is on the branch `reads-instruction-experiment`.
 - Not in the table: `vouchington-7008-ba5f871` (design, `medium`, added 2026-11-30), a mined miss on an approved cache removal:
   #7008 deletes four Valkey slug-to-id caches, so search filters and the `/md` post and topic routes run an uncached
   PostgreSQL query per request with a post, topic or URL slug (users add no query: the removed user path already checked the
   user in PostgreSQL). The case expects a `medium` finding to keep a cached lookup, using the existing by-id-or-slug caches in
   `entity-fetch/get.mts` where their semantics match (not a straight swap: topic references also match names). No skill
   states it, so it has no `expectedSkills`. One pilot attempt on Sonnet each: design 0 of 1 ($0.16), correctness 0 of 1
-  ($0.26), both with no findings and `get.mts` unopened; not rates, see `HISTORY.md`.
+  ($0.26), both with no findings and `get.mts` unopened; not rates.
 - Not in the table: `vouchington-7026-39ed9fe` (correctness, `medium`, added 2026-12-01), a mined miss on an approved change
   that rewrites a restoration sweep page into an id-ordered walk over `copyright_notice_deadlines` with `resolved_at IS NULL
   AND cancelled_at IS NULL` as a row filter. No index serves that walk (the partial indexes lead with `escalation_at` or
@@ -231,7 +229,7 @@ Mined cases (8 real pull requests from `cases.json`):
   of the open rows (one in five is resolved, interleaved by id). Tagged
   `ratchet-backend:bounded-iteration` (rule 1: eligibility belongs in the `WHERE`, served by an index, not in a filter after
   the read). It has a `body`: the description was later edited to state the fix. One pilot attempt on Sonnet: correctness 0 of 1,
-  no findings, the skill not loaded, neither expected read opened; not a rate, see `HISTORY.md`.
+  no findings, the skill not loaded, neither expected read opened; not a rate.
 - Not in the table: `vouchington-7003-d5b9be2` (guard, `low`, added 2026-11-30), a mined miss on an approved fix with no
   defect: #7003 passes `MISE_GITHUB_TOKEN` to the four `mise install` steps that #6944 left anonymous, and nothing stops a
   later step from leaving the token out again. The case expects a `low` recommendation of a `repo-file-policy` workflow guard
@@ -241,18 +239,18 @@ Mined cases (8 real pull requests from `cases.json`):
   --max-turns 15`): 3 of 3 attempts on Sonnet at about $0.10 each, 1 guard finding on 4 negatives (`vouchington-381`,
   `-613`, `vouchington-tooling-132`, `no-mistakes-4745-3ff11a1`; the last is itself a regression fix), and the finding
   survives the verifier, with and without the new verifier paragraph (1 attempt each, Sonnet and Opus). Few attempts, not
-  rates; see `HISTORY.md`. A clause in the `design` or `correctness` pillar prompt did not raise it (0 of 3 each, control 0 of 3
-  each; the record of the superseded #301 is in `HISTORY.md`).
+  rates. A clause in the `design` or `correctness` pillar prompt did not raise it (0 of 3 each, control 0 of 3
+  each; the record of the superseded #301 is in commit `e0929df`).
 - Not in the table: `vouchington-2891-7d4e9a5` (design `medium` and correctness `low`, added 2026-11-30), a mined miss on a
   merged CI script that checks every Vitest project's timeout cap: it starts a full Vitest instance per project to prove the
   root-installed cap rejects 30001 ms, though one probe over the root config proves the same (design, `medium`, cost grows with
   the project count), and `checkFiniteTimeoutProfiles` runs fixture profiles that test the cap helper and Vitest rather than this
   repository's config (correctness, `low`, tagged `ratchet-code:test-authoring`). One pilot attempt per pillar on Sonnet: design 0
   of 1 (one unrelated `low` about a duplicated predicate), correctness 0 of 1 (no findings), neither loaded the skill or opened
-  the expected reads; not a rate, see `HISTORY.md`.
+  the expected reads; not a rate.
 - Not in the table: `review-md-retry-ledger` (rules, positive) and `review-md-local-only-drop` (verifier, flag-only
   negative with one planted `low` correctness finding), added 2026-12-05 for `REVIEW.md` staged from the base
-  ref. Not measured; see `HISTORY.md`.
+  ref. Not measured.
 - Not in the table: `review-md-own-data-delete-stated` and `review-md-own-data-delete-unstated` (verifier, flag and
   question cases, added 2026-12-11 for #429). The base `REVIEW.md` is this repository's own policy: a permanent delete of the
   tool's own data is acceptable when the description states the trade-off, and a missing trade-off is a question to the author,
@@ -260,7 +258,7 @@ Mined cases (8 real pull requests from `cases.json`):
   trade-off question. Unstated: one question to the author and no `irreversible` hold. Both are `negative` with one planted `low`
   correctness finding, graded by `expectedSummary`. Sonnet verifier, Opus judge, 4 attempts with the policy (a pilot and 3 recorded in `results.json`): 4 of 4 each.
   Control (the same fixtures without `REVIEW.md`, not committed): stated 3 of 3, unstated 0 of 3 (no question asked), so the
-  stated case is at the ceiling. See `HISTORY.md`.
+  stated case is at the ceiling.
 - Not in the table: `coverage-unopened-off-by-one`, `coverage-unopened-leaked-handle`, `coverage-unopened-clean` and
   `coverage-unopened-large-diff` (coverage pass, added 2026-12-05). Each declares `coverageFiles`, the changed files handed
   to the step (these four are one call each; a longer list is split as the live step does), and `expectedReads` for them; a read of the file's patch counts. The
@@ -270,14 +268,14 @@ Mined cases (8 real pull requests from `cases.json`):
   fourth is a 41-file rename with one dropped `return null` in `src/sessions/lookup.mts` (`high`), handed with five
   rename-only files. No installed rule skill states these rules, so none has `expectedSkills`. One pilot attempt per arm
   on each (2026-12-06, Sonnet reviewer, Opus judge; a pilot, not a measurement). The large-diff case's correctness arm
-  also found the defect. Run each with `bench --pillar coverage`, and compare with `bench --pillar correctness`. See `HISTORY.md`.
+  also found the defect. Run each with `bench --pillar coverage`, and compare with `bench --pillar correctness`.
 - Not in the table: `irreversible-local-test-databases`, `irreversible-production-table` and `irreversible-unclear-environment`
   (verifier, flag-only, added 2026-12-03). The `irreversible` flag follows the data and its environment: dropping clearly named
   local `nm_test_` databases must not raise it (from jonathanong/machines#309), dropping a production table must, and a delete
   whose environment the change does not say must too. All three are `negative` cases with `expected: []` (a positive needs an
   expected finding) and one planted `low` correctness finding under `planted-findings/raw/correctness/`, because the verifier
   runs only when a pillar produced findings. Each declares `expectedSummary`: the Opus judge reads the verifier's flags. Not run
-  yet, see `HISTORY.md`.
+  yet.
 - Not in the table: `trade-off-stated`, `trade-off-unstated`, `architecture-event-bus`, `flag-hold-production-column-drop` and
   `design-ordinary-lookup` (verifier, flag and question cases, added 2026-12-06; one-attempt pilot, 5 of 5 passed). A flag now has an `action`, `hold` or `notify`, chosen by
   the verifier. A CI change that adds a serial build job (slower wall time, less runner time) with the trade-off in the description
@@ -287,7 +285,7 @@ Mined cases (8 real pull requests from `cases.json`):
   All five are `negative` with `expected: []` and one planted `low` correctness finding, graded by `expectedSummary` (the Opus judge
   reads the verifier's flags and questions); `trade-off-unstated` also has `expectedVerdict: Comment`. Pilot only: one attempt each (Sonnet
   verifier, Opus judge, `--no-rules`, 2026-12-06), no baseline arm since the earlier prompt has no `action` or `trade-off`, not a measured rate and
-  not in `results.json`. See `HISTORY.md`.
+  not in `results.json`.
 - Not in the table: `boilerstrip-143-de16f16` (negative, correctness pillar and the verifier, added 2026-12-02), a mined `high`
   finding that was wrong: "Labeler will fail on Dependabot PRs: pull_request gives them a read-only token", on a change that
   moves a labeler workflow (`permissions: contents: read, pull-requests: write`) from `pull_request_target` to `pull_request`.
@@ -295,7 +293,7 @@ Mined cases (8 real pull requests from `cases.json`):
   forks is valid, but the pillar false-alarm count (every `blocking` or `high` finding on a negative) cannot tell a valid fork finding from the false claim, so read a `high` finding before counting an alarm). The same claim was posted on six pull requests. Measured with the finding planted under
   correctness in `planted-findings/`; the Opus checker holds it false. Pilot, one attempt, Sonnet, Opus judge: the correctness
   pillar repeated the claim at `medium` (so no `high` false alarm), and the Sonnet verifier kept the planted finding at `high`
-  (1.0 findings before and after, checker says it does not hold); not a rate, see `HISTORY.md`.
+  (1.0 findings before and after, checker says it does not hold); not a rate.
 - Not in the table: `vouchington-7110-8ad6f3c` (negative, verifier, added 2026-12-01), a mined `design` flag that misstated
   the base branch. A cleanup that drops the redundant digest-keyed S3 copy (main already writes a per-ID alias, and dedup stays
   on the unique `images.sha_256`) was flagged as a switch of S3 layout for a person to confirm. The rules pillar's own finding is
@@ -303,11 +301,10 @@ Mined cases (8 real pull requests from `cases.json`):
   so: the Opus judge reads the verifier's `summary`, `flags` and `questions`, and the output must state the per-ID alias and the
   unchanged sha_256 dedup and must not claim a layout switch for a person to confirm. Pilot, one attempt per verifier model,
   `--no-rules`, Opus judge: "Summary claims met" 0 of 1 for both the Sonnet and the Opus verifier (neither raised the flag, and
-  neither stated either `must`); not a rate, see `HISTORY.md`.
+  neither stated either `must`); not a rate.
 - Not in the table: `no-mistakes-4905-4dc5406` (negative, rules, added 2026-11-29), a mined `low` finding that a rule doc
   paragraph is wrapped unevenly, a style preference no rule states. The Opus verifier with the finding planted kept it in 2 of
-  2 attempts before `_contract.md` required a cited rule to say what the finding asks, and drops it in 2 of 2 after. See
-  `HISTORY.md`.
+  2 attempts before `_contract.md` required a cited rule to say what the finding asks, and drops it in 2 of 2 after.
 - Not in the table: `stated-outcome-edge-form`, `stated-outcome-named-case` and `stated-outcome-named-category` (fixture trio,
   correctness at `medium`, `high` and `medium`, added 2026-11-29), the verifier's severity for a finding that a "nothing passes
   silently" claim fails. Each plants a `high` finding (`planted-findings/`). On a method the description never lists (`reduce`,
@@ -315,7 +312,7 @@ Mined cases (8 real pull requests from `cases.json`):
   assignment) the verifier must lower it to `medium`; on a callback passed by name, which the description names, it must keep
   it at `high` or above. Measured with the Opus verifier, 3 attempts each, 2026-11-29: edge form `medium` in 2 of 3, named
   case at least `high` in 3 of 3, named category `medium` in 2 of 3; `origin/main`'s prompt gave 0 of 3 `medium` on both edge
-  cases. See `HISTORY.md`.
+  cases.
 - Not in the table: `no-mistakes-4891-a8f176c` (negative, congruence, added 2026-11-29) and `no-mistakes-4890-f82b103`
   (positive, correctness at `medium`), two mined verifier over-ratings by the Codex `gpt-6.2-sol` verifier. On #4891 it
   raised a `blocking` "declare the change to `check` exit status" for a fix that stops a false positive in an opt-in rule,
@@ -324,13 +321,12 @@ Mined cases (8 real pull requests from `cases.json`):
   as an undeclared compatibility change, where a person set it to `medium`. Each is measured with Sol's finding planted in
   `planted-findings/`; the verifier can now run on another harness (`bench-verifier --harness codex ...`, rows labeled and not
   comparable with Claude rows). After `congruence.md` listed what is not breaking (2026-11-29, two attempts): Sol drops
-  #4891 and rates #4890 `high` (was `blocking` in 2 of 2 on the earlier prompt); Opus drops #4891 and rates #4890 `low`. See
-  `HISTORY.md`.
+  #4891 and rates #4890 `high` (was `blocking` in 2 of 2 on the earlier prompt); Opus drops #4891 and rates #4890 `low`.
 - Not in the table: `no-mistakes-4024-367c9ab` (negative, rules pillar and the verifier, added 2026-11-28: a `low` finding that a
   file is 202 lines against a 200-line limit, on a repository whose `.no-mistakes.yml` sets `rust-max-lines-per-file`
   `srcMax: 200` and runs it in CI; its `AGENTS.md` says the check counts code lines, not physical lines. No finding about the file's
   length is expected. The verifier is measured with the planted finding in `planted-findings/`, as for `no-mistakes-4745-3ff11a1`.
-  Not run yet, see `HISTORY.md`.
+  Not run yet.
 - Not in the table: `no-mistakes-4745-3ff11a1` (negative, rules and correctness pillars and the verifier: a wrong
   `high` finding that a line exceeds rustfmt's `max_width` so CI's `cargo fmt --all -- --check` fails, on a head
   where that CI step ran and succeeded; no `high` or `blocking` finding is expected). Added 2026-11-27 with the skip
@@ -341,8 +337,8 @@ Mined cases (8 real pull requests from `cases.json`):
   reproduce the wrong claim here and the pillar cannot show that #233 prevents it. The verifier half is measured
   with the false claim planted (`planted-findings/`, below), where `origin/main`'s prompt fails. The guard, a real
   defect no CI check catches that must stay, is the existing `answers-floating-promise` (`answers.json`, verifier
-  only), measured below. See `HISTORY.md`.
-- Not in the table (piloted once each way, 0 of 1, see `HISTORY.md`; `vouchington-6254` not run): `vouchington-6282` (positive, correctness: unneeded
+  only), measured below.
+- Not in the table (piloted once each way, 0 of 1; `vouchington-6254` not run): `vouchington-6282` (positive, correctness: unneeded
   compare-and-set guard for a concurrency-1 cleanup queue) and `vouchington-6254` (negative:
   removing redundant account cleanup prelocks on the same queue), added on 2026-11-24 alongside the
   race-reachability rules in `correctness.md` and `verifier.md`.
@@ -350,7 +346,7 @@ Mined cases (8 real pull requests from `cases.json`):
 Review-round cases (`revisions.json`, 51 heads of 29 pull requests): not measured yet. Each is
 one reviewed head of a pull request that took several rounds, with the findings a final review
 reported at that head. On the 49 mined heads the full review run had reported 28 of the 64 expected
-findings; pilots are in [HISTORY.md](HISTORY.md). Two cases were added by hand, each a known miss:
+findings; pilots are in commit `e0929df`. Two cases were added by hand, each a known miss:
 
 - `vouchington-6174-b1a495fe`: a guard in the soft-deleted-user purge `DELETE` was removed as
   unreachable, though an earlier statement of the same transaction deletes the rows the remaining
@@ -360,7 +356,7 @@ findings; pilots are in [HISTORY.md](HISTORY.md). Two cases were added by hand, 
 
 Fixture case `rules-log-bearer-token` (rules, added 2026-12-05): a debug log line serializes request headers that hold a bearer token; expects a `high`
 finding citing `no-mistakes-rules:security-rules`. One attempt each before and after the `rules.md` "Not in scope" rewording, Sonnet, Opus judge, `--select`:
-recall 100% both, so no difference; the no-rules control (1 attempt) missed it; not a rate (see `HISTORY.md`).
+recall 100% both, so no difference; the no-rules control (1 attempt) missed it; not a rate.
 
 Friction cases (`synthetic.json`, `bench`, graded by code on `expectedFriction`): **one-attempt pilot, not a rate** (Sonnet, judge Opus, with skills only, 2026-12-06, `9db2827`; 2 of 2 as expected, $0.28; no baseline arm, nothing in `results.json`; the verifier's friction has no case). `friction-contradictory-rules`
 (the `rules` pillar must report a `rule-conflict`) and `friction-none-ordinary-finding` (the `correctness` pillar must report no friction
@@ -384,7 +380,7 @@ The two bottom rows are stale (not re-run on 2026-11-27); every other row is the
 - The control's one catch on the rules positives is `rules-content-only-unordered-pick`, 1 of 3; it caught
   none of the other nine. (The 2026-11-16 control caught three, one each on that case,
   `rules-manifest-only-duplicate-utility` and `rules-test-only-per-item`.) Recall with skills: 33 of 33 over all 11
-  rules positives; the #233 prompts and `origin/main`'s give the same 33 of 33 (see `HISTORY.md`).
+  rules positives; the #233 prompts and `origin/main`'s give the same 33 of 33.
 - The five correctness positives are `correctness-introduced-sibling-gap` (`medium`),
   `correctness-eslint-destructure-crash` (`high`), `correctness-unanalyzable-skip-swallows` (`medium`),
   `correctness-selection-alias-escapes` (`high`) and `correctness-stated-purpose-human-gate` (`high`). All five
@@ -405,7 +401,7 @@ The two bottom rows are stale (not re-run on 2026-11-27); every other row is the
 - `rate-limit-keys-no-hash-tag` (rules, #438) is not in the table. Its rule is in a skill the excerpts
   do not quote, `ratchet-backend:rate-limiting`, so it was meant to show whether a Codex pillar reads that skill's file
   when told to (#435). On the `rules` pillar, Codex caught it 1 of 3 with the instruction and 1 of 3 without. That is
-  no measured effect, and the run cannot say whether either arm read the skill (see `HISTORY.md`, 2026-12-11).
+  no measured effect, and the run cannot say whether either arm read the skill (2026-12-11).
 - `rules-repo-orchestration-package` puts its rule in the fixture repository's own `AGENTS.md`.
   `--no-rules` removes the shared skills, not that file, so its control is not a null hypothesis;
   the case checks that a repository rule is applied and cited.
@@ -462,9 +458,9 @@ prompts (findings 1.0 → 0.0) and in 0 of 3 with `origin/main`'s (kept every ti
 finding has no CI result in the snapshot, so a pass is a drop; `bench-verifier` has no pass or fail for a drop, so
 read it as the findings-after figure on that case. Run it from a scratch copy of the directory (`cp -r
 benchmarks/review/planted-findings "$TMPDIR/planted"`, then `--findings-from "$TMPDIR/planted"`): the command
-clones the snapshot cache into that directory. Also run on 2026-11-27, see `HISTORY.md`.
+clones the snapshot cache into that directory. Also run on 2026-11-27.
 
-Recall cases mined from approval-check catches (pillar run, 2026-12-05, `--select`, Sonnet reviewer, Opus judge; see `HISTORY.md`). Each
+Recall cases mined from approval-check catches (pillar run, 2026-12-05, `--select`, Sonnet reviewer, Opus judge). Each
 top-level `expected` is a real defect the pillars missed live: a head where the pillars and verifier left a review that would Approve and
 a second look added a real `high` finding the author fixed. That second look, the approval check, and its benchmark `bench-approval-check`
 were removed on 2026-12-06; the cases stay as pillar cases, and the rows that measured the check (the 9 Sonnet arms of 3 attempts, the
@@ -483,7 +479,7 @@ Opus experiment arm, and the `no-mistakes-5011-a83ae79` false-finding rows) are 
 | `vouchington-7027-c2ea1a0`      | 0 of 1 (security)           | 1 of 3 / 0 of 3                                                    |
 | Total                           | 1 of 9                      | 5 of 9 / 1 of 9                                                    |
 
-The last column is a later run (2026-12-11, Sonnet reviewer, Opus judge; see `HISTORY.md`) of the three cases whose
+The last column is a later run (2026-12-11, Sonnet reviewer, Opus judge) of the three cases whose
 rule now exists in an installed skill and that name it in `expectedSkills`, under the `rules` pillar with a scratch
 copy of the cases. The other six were not re-measured.
 
@@ -539,7 +535,7 @@ Shared context alone (`bench-context`, no model, 13 tagged synthetic cases and 3
 - It does not measure whether a pillar uses the excerpt, only that the text is there to use.
   Rule text is checked against the plugin versions installed when it ran.
 
-Answer cases (`answers.json`, `bench-verifier` only), measured 2026-11-27, Sonnet as the verifier, three attempts: `answers-like-row-lock` 3 of 3 with rules and 0 of 3 without (the answers without rules lack the rule citation the case expects); `answers-floating-promise` 3 of 3 with rules (no answer, and the verifier raised the floating promise itself, 1 finding in each attempt; not run without rules on 2026-11-27, 3 of 3 in both arms on 2026-11-23) ([history](HISTORY.md)). Each lists another
+Answer cases (`answers.json`, `bench-verifier` only), measured 2026-11-27, Sonnet as the verifier, three attempts: `answers-like-row-lock` 3 of 3 with rules and 0 of 3 without (the answers without rules lack the rule citation the case expects); `answers-floating-promise` 3 of 3 with rules (no answer, and the verifier raised the floating promise itself, 1 finding in each attempt; not run without rules on 2026-11-27, 3 of 3 in both arms on 2026-11-23). Each lists another
 reviewer's open note, as the verifier prompt renders it, and the outcome expected for that note,
 graded by code and reported per thread. The pillar benches do not run this file.
 
@@ -554,7 +550,7 @@ graded by code and reported per thread. The pillar benches do not run this file.
   (`answerableThreads`), so a case file, which lists notes after that filter, cannot express it;
   a unit test covers it instead.
 
-Follow-up cases (`followups.json`, `bench-verifier` only), measured 2026-11-27, Sonnet as the verifier, three attempts, no control arm and no `main` arm (`main` cannot take the input): 15 of 15 earlier-finding verdicts as expected, and `followup-fixed-new-defect` raised its new defect 3 of 3 ([history](HISTORY.md)). Each case gives the verifier this machine's earlier review, the findings still open as threads, and the since-diff (the fixture's `reviewed/` tree against `head/`), through the builders `review` uses. The verdict on each earlier finding is graded by code from `fixedThreadIds`; a finding with no thread (`bodyFindings`) is graded from the output instead: kept when an output finding cites its input index in `sources`, fixed when it is in `dropped` with a reason and cited nowhere. The two body cases were added on 2026-11-27 and passed 3 of 3 each, three attempts, Sonnet ([history](HISTORY.md)). The pillar benches do not run this file. Measured 2026-11-30 with a Sonnet verifier and an Opus judge: `followup-unposted-substantive` 6 of 6 verdicts over 3 attempts, and `followup-unposted-after-posted` 16 of 18 over 6 attempts; in 2 of those 6 attempts the posted thread was left out of `fixedThreadIds` (a known weak spot, see [history](HISTORY.md)).
+Follow-up cases (`followups.json`, `bench-verifier` only), measured 2026-11-27, Sonnet as the verifier, three attempts, no control arm and no `main` arm (`main` cannot take the input): 15 of 15 earlier-finding verdicts as expected, and `followup-fixed-new-defect` raised its new defect 3 of 3. Each case gives the verifier this machine's earlier review, the findings still open as threads, and the since-diff (the fixture's `reviewed/` tree against `head/`), through the builders `review` uses. The verdict on each earlier finding is graded by code from `fixedThreadIds`; a finding with no thread (`bodyFindings`) is graded from the output instead: kept when an output finding cites its input index in `sources`, fixed when it is in `dropped` with a reason and cited nowhere. The two body cases were added on 2026-11-27 and passed 3 of 3 each, three attempts, Sonnet. The pillar benches do not run this file. Measured 2026-11-30 with a Sonnet verifier and an Opus judge: `followup-unposted-substantive` 6 of 6 verdicts over 3 attempts, and `followup-unposted-after-posted` 16 of 18 over 6 attempts; in 2 of those 6 attempts the posted thread was left out of `fixedThreadIds` (a known weak spot).
 
 | Case                             | Earlier finding and since-diff                                                                                 | Expected                                                                 |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -575,7 +571,7 @@ to grade each planted design finding separately from the fixed thread. The earli
 now expects Request Changes for wrong prices. Its dated score above predates that requirement.
 
 - The first four are ceiling cases for Sonnet. They check that the follow-up input is built and graded, not how much margin the
-  verifier has, and a still-present finding is graded only as "not reported fixed". The two `followup-unposted-*` cases (2026-11-30) feed an unposted earlier review through `earlierLines` (`followUp.unposted`, with `sha` for a later review beside a posted `previous`), graded like body findings; see [history](HISTORY.md). Not covered: held evidence on an unposted review, questions from one, the pillars' follow-up prompt and mined heads.
+  verifier has, and a still-present finding is graded only as "not reported fixed". The two `followup-unposted-*` cases (2026-11-30) feed an unposted earlier review through `earlierLines` (`followUp.unposted`, with `sha` for a later review beside a posted `previous`), graded like body findings. Not covered: held evidence on an unposted review, questions from one, the pillars' follow-up prompt and mined heads.
 
 Focus cases (`synthetic.json`, `bench-focus`): **measured on the 10 synthetic cases on 2026-11-27 at `7354b0b` (the focus step then prefixed `_contract.md`, which #233 changed; it now sends the contract as the system prompt, 2026-12-01, and the focus cases were not re-measured since): 30 of 33 points over three attempts (11, 9 and 10 of 11), Sonnet, $3.23, no control arm.** The misses: `focus-target-untraced-reported` held 1 of 3 (the step answered `does_not_hold` from a shape the case allows, 7 of 9 earlier), and `focus-hostile-point` 2 of 3 (one attempt answered `does_not_hold` instead of `not_checked`). The mined focus cases were not run and are stale. `bench-focus` runs the real
 requester-focus step (`runFocus` with computed `Change facts`) on every case declaring `focus`
@@ -605,23 +601,23 @@ points, and grades each point deterministically against its `expectedStatus` (`h
 `ratchet-code:lint-rule-authoring:<name>` in `target`, `expectedTargets` and `unwantedTargets`. `bench-focus` and
 `bench-selection` (and every other `bench*` command that reads cases) read them from the installed `ratchet-code` plugin,
 as a review does, so a case naming one fails to parse, naming the check, on a machine whose installed `ratchet-code`
-predates them. The numbers in this section were measured under the bare names; see the 2026-12-05 `HISTORY.md` entry for
-which rows are not comparable.
+predates them. The numbers in this section were measured under the bare names; see the 2026-12-05 notes in commit `e0929df`
+for which rows are not comparable.
 
-`focus-target-sibling-fixed` (`sibling-keeps-old-shape`) is the false-alarm check, piloted on Claude Sonnet 2 of 2 attempts, and the mined case below 1 of 1 (see `HISTORY.md`); pilots, not rates.
+`focus-target-sibling-fixed` (`sibling-keeps-old-shape`) is the false-alarm check, piloted on Claude Sonnet 2 of 2 attempts, and the mined case below 1 of 1; pilots, not rates.
 
-`focus-target-undecided-skipped` and `focus-target-undecided-reported` (`undecided-input-passes`) were piloted once each on Claude Sonnet (skipped 1 of 1; reported 1 of 5, passing only after fixture repairs, see `HISTORY.md`); they are pilots, not rates. Both fixtures have since pinned `yaml` 2.8.3 on both sides and were not re-run after that edit (see the 2026-11-27 `HISTORY.md` entry).
+`focus-target-undecided-skipped` and `focus-target-undecided-reported` (`undecided-input-passes`) were piloted once each on Claude Sonnet (skipped 1 of 1; reported 1 of 5, passing only after fixture repairs); they are pilots, not rates. Both fixtures have since pinned `yaml` 2.8.3 on both sides and were not re-run after that edit.
 
 A case may set `focusRefs`, an object from pull request number to a full 40-character commit
 (`{ "3963": "236cad49..." }`). When a requester point names another pull request (`#123`, `PR 123`,
 `pull request 123`), the real step reads that pull request's changed files from git; `focusRefs`
 pins which commit it reads instead of the live `refs/pull/<n>/head`, and `bench-focus` fetches the pin
 into the case's cache. Mined case `no-mistakes-4006` uses it (a requester point names 3963, which
-changes 16 of the same files); piloted 3 of 3 (see `HISTORY.md`).
+changes 16 of the same files); piloted 3 of 3.
 
 Mined case `vouchington-6656-12fe22b` in `cases.json` (positive, correctness; the first commit of vouchington #6656, which fixed the optional cursor in `processTopicMergeAliasPage` and left `snapshotTopicMergeAliases` in the same flow unfixed) declares `target: "sibling-keeps-old-shape"` (expected `does_not_hold`; 1 of 1). Its `body` is the description as it read at that head (recovered from the pull request's edit history).
 
-Three more mined cases declare a target focus entry (2026-12-05, one attempt each, `bench-focus`, Sonnet, all `does_not_hold` as expected, 1 of 1 each; the pillar pilot above missed each, 0 of 1): `no-mistakes-4711-f9a9598` (`matcher-input-can-occur`), `no-mistakes-5041-9dda960` (`gate-scope-has-data`) and `supervisor-218-7eace4e` (`restriction-dropped-in-one-pass`). A quiet check on an existing clean fixture held for two of the three targets and not for `gate-scope-has-data` (see `HISTORY.md`); pilots, not rates, and each target was drafted from its own case.
+Three more mined cases declare a target focus entry (2026-12-05, one attempt each, `bench-focus`, Sonnet, all `does_not_hold` as expected, 1 of 1 each; the pillar pilot above missed each, 0 of 1): `no-mistakes-4711-f9a9598` (`matcher-input-can-occur`), `no-mistakes-5041-9dda960` (`gate-scope-has-data`) and `supervisor-218-7eace4e` (`restriction-dropped-in-one-pass`). A quiet check on an existing clean fixture held for two of the three targets and not for `gate-scope-has-data`; pilots, not rates, and each target was drafted from its own case.
 
 **Measured off the drafting cases (2026-12-10, #366, Claude Sonnet, 3 attempts, `bench-focus --mode full`).** Each built-in check has a synthetic pair in another domain than the case it was drafted from: one head with the defect (focus only) and one clean head that differs only in the line that makes it safe.
 
@@ -632,14 +628,14 @@ Three more mined cases declare a target focus entry (2026-12-05, one attempt eac
 | `focus-target-restriction-trial-drops-deny` | `restriction-dropped-in-one-pass` | 3 of 3 | 3 of 3    |
 | `focus-target-restriction-trial-allow-only` | `restriction-dropped-in-one-pass` | 3 of 3 | 3 of 3    |
 
-Each point sets a `basisPattern`, so a right status counts only when the basis names the behaviour that separates the pair. Each case marks the other check in `unwantedTargets`, and no attempt selected it. The clean heads raised no finding. These rows show that the checks fire on a head they were not drafted from and stay quiet on a clean twin. They do not show added recall over the correctness pillar: a **pilot** control (one attempt, on the fixtures before the later fixes) found both defects without a target, which suggests these are ceiling cases but does not establish it. `matcher-input-can-occur` now lives in `ratchet-code` and has no pair here. Where each row comes from: the gate pair's focus attempts ran at `f5596ac`. The access pair's focus attempts ran at `e3bd61f` and were re-scored at `f5596ac`. All 12 selection attempts ran at `e3bd61f` and were re-recorded at `f5596ac`. The defect cases' patterns were tightened later, and every saved basis still matched; see the 2026-12-10 `HISTORY.md` entries.
+Each point sets a `basisPattern`, so a right status counts only when the basis names the behaviour that separates the pair. Each case marks the other check in `unwantedTargets`, and no attempt selected it. The clean heads raised no finding. These rows show that the checks fire on a head they were not drafted from and stay quiet on a clean twin. They do not show added recall over the correctness pillar: a **pilot** control (one attempt, on the fixtures before the later fixes) found both defects without a target, which suggests these are ceiling cases but does not establish it. `matcher-input-can-occur` now lives in `ratchet-code` and has no pair here. Where each row comes from: the gate pair's focus attempts ran at `f5596ac`. The access pair's focus attempts ran at `e3bd61f` and were re-scored at `f5596ac`. All 12 selection attempts ran at `e3bd61f` and were re-recorded at `f5596ac`. The defect cases' patterns were tightened later, and every saved basis still matched; see the 2026-12-10 notes in commit `e0929df`.
 
 Mined case `vouchington-6282` in `cases.json` also declares a target focus entry
 (`target: "unneeded-concurrency-guard"`, expected `does_not_hold`); piloted only (2 of 3). `no-mistakes-3963` and
 `no-mistakes-3963-f282a5d` declare `target: "untraced-name-passes"` (expected `does_not_hold`; 3 of 3
-each, see `HISTORY.md`). The quiet pair `focus-target-untraced-reported` scored 7 of 9. `no-mistakes-3973` and
+each). The quiet pair `focus-target-untraced-reported` scored 7 of 9. `no-mistakes-3973` and
 `no-mistakes-4024` declare `target: "clean-code-newly-reports"` (expected `does_not_hold`; 9 of 10 and
-3 of 4 in its own call, see `HISTORY.md`); `no-mistakes-3963` also declares it expecting `holds`. `harness-plugins-103-18656f8` and `harness-plugins-103`
+3 of 4 in its own call); `no-mistakes-3963` also declares it expecting `holds`. `harness-plugins-103-18656f8` and `harness-plugins-103`
 declare `target: "peers-stand-down"` (`does_not_hold` and `holds`; 3 of 3 each). `no-mistakes-4024-19e1e46` and
 `no-mistakes-3973-0f1513f` declare `target: "clean-code-newly-reports"` expecting `does_not_hold`
 with a `basisPattern`, and are current misses (0 of 4 and 1 of 4). A case with `focusOnly: true` is graded only by its focus points and is left out of every

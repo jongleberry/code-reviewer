@@ -29,8 +29,8 @@
 - Run the learnings read eval with `pnpm exec code-reviewer bench-learnings --cases benchmarks/review/learnings.json --out <dir> --attempts 3`
   (add `--case <id>`, and `--model haiku` and `--model sonnet` in two `--out`s to compare tiers); it makes one call per
   attempt with no tools and grades by code: every `expected` id kept and no `excluded` one. A case's `offered` stands in
-  for the search, so a case names only learnings a search for its `paths` could return. It has no `--record` yet: record
-  its numbers in `HISTORY.md`.
+  for the search, so a case names only learnings a search for its `paths` could return. It has no `--record` yet. Add
+  its scores to `benchmarks/review/README.md`.
 - Pilot a new case with one attempt. Before quoting a number, run 3 attempts with `--select` (what
   `review` does: Haiku picks the skills, and only the `rules` pillar is told to load them; `--select-all-pillars` forces
   them on every pillar for comparison) and 3 with `--no-rules` in the same session, then score
@@ -54,19 +54,19 @@
   changed files falls under what its installed description governs. Process skills (`implementing-changes`,
   `pr-description`, `git-commit-checklist`, `planning`, `technical-writing`), `documentation` when no doc or
   comment changes, and a domain skill for a technology absent from the diff (SQL, React, workflows, ...)
-  qualify. When in doubt leave it out, never list an expected skill, and note in `HISTORY.md` which plugin
+  qualify. When in doubt leave it out. Never list an expected skill. Note in the pull request which plugin
   versions the labels were read against. Re-read the descriptions when those plugins update.
 - A fixture case quotes the rule sentence from the installed skill in its `reason`. A mined case
   keeps its original claim and only names the skill: its tag is a judgment about which skill covers
-  a real finding, so say in `HISTORY.md` when a tag is a loose fit. A mined positive case that no
+  a real finding, so say in its `reason` when a tag is a loose fit. A mined positive case that no
   installed rule backs stays in the suite with that note; do not drop it for lacking a rule.
 - Keep a fixture case only if the no-rules control misses it. Replace a case the control catches.
 - Fixtures are synthetic. Never copy code from a private repository into a fixture.
 - A mined case snapshots a real pull request. Do not rewrite its expected claim to fit a skill.
-- A change to a case, fixture, grader, pillar prompt, or bench prompt updates `README.md` and adds
-  a `HISTORY.md` entry in the same change, with or without a run.
+- A change to a case, fixture, grader, pillar prompt, or bench prompt updates `README.md`
+  in the same change, with or without a run.
 - A prompt change that alters what the reviewer does (any step: pillar, verifier, focus, replies or
-  selection) adds a case the earlier prompt fails (positive or negative), or its `HISTORY.md` entry
-  says why no case can show it, naming the unit test that covers it if one does.
-- Raw results stay out of the repository. Record the numbers in `HISTORY.md` before deleting them.
+  selection) adds a case the earlier prompt fails (positive or negative), or the pull request
+  explains why no case can show it, naming the unit test that covers it if one does.
+- Raw results stay out of the repository. Update the scores in `benchmarks/review/README.md` before deleting them.
 - After a run you quote, record it with `bench ... --record benchmarks/review/results.json` (also `bench-verifier`, `bench-focus`, `bench-selection` and `bench-replies`); `results.json` is machine-written, never edit it by hand. Experiment runs are skipped. Print it with `pnpm exec code-reviewer bench-results --results benchmarks/review/results.json --older-than <date>`. Existing README prose rows stay until their case is re-measured.

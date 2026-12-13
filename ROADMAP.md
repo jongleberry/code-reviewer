@@ -18,7 +18,7 @@ Planned work that is not yet an issue or a PR.
 
 - Parked on 2026-12-01 by the owner. Two prompt experiments did not raise recall on Sonnet: quoting rule text (#309) and a general
   "open the code the diff depends on" instruction (#310). Both found 0 of the expected issues on the 7026, 7008 and 2891 rows; see
-  `benchmarks/review/HISTORY.md`.
+  [benchmark scores](benchmarks/review/README.md#current-results).
 - Two problems, not one: the pillars rarely open the files that prove the bug (0 of 29 on three rows), and when they do (2891
   correctness) they still do not conclude.
 - Untried levers, for when this is picked up:
