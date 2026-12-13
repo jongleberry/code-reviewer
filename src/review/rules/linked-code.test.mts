@@ -71,7 +71,20 @@ async function fixture() {
 
 it('pins a selected dependency and consumer to the fetched default ref without touching the working tree', async () => {
   const { stage, read, dir, out, name, latest, old, tree } = await fixture()
+  await runGit(['-C', dir, 'tag', 'local-only'])
+  await runGit(['-C', dir, 'config', 'fetch.prune', 'true'])
+  await runGit(['-C', dir, 'config', 'fetch.pruneTags', 'true'])
+  await runGit([
+    '-C',
+    dir,
+    'config',
+    '--add',
+    'remote.origin.fetch',
+    '+refs/heads/trunk:refs/heads/other',
+  ])
   const staged = await stage()
+  expect((await runGit(['-C', dir, 'branch', '--list', 'other'])).trim()).toBe('')
+  expect((await runGit(['-C', dir, 'tag', '--list', 'local-only'])).trim()).toBe('local-only')
   expect(staged.related).toEqual([name])
   expect(staged.consumers).toEqual([name])
   expect(staged.warnings).toBeUndefined()
