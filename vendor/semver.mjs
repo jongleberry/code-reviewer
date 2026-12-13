@@ -1389,9 +1389,28 @@ var require_satisfies = __commonJS({
   }
 });
 
+// node_modules/.pnpm/semver@7.8.6/node_modules/semver/ranges/valid.js
+var require_valid = __commonJS({
+  "node_modules/.pnpm/semver@7.8.6/node_modules/semver/ranges/valid.js"(exports, module) {
+    "use strict";
+    var Range = require_range();
+    var validRange = (range, options) => {
+      try {
+        return new Range(range, options).range || "*";
+      } catch (er) {
+        return null;
+      }
+    };
+    module.exports = validRange;
+  }
+});
+
 // <stdin>
 var import_satisfies = __toESM(require_satisfies());
+var import_valid = __toESM(require_valid());
 var export_satisfies = import_satisfies.default;
+var export_validRange = import_valid.default;
 export {
-  export_satisfies as satisfies
+  export_satisfies as satisfies,
+  export_validRange as validRange
 };

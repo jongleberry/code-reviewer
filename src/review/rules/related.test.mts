@@ -310,6 +310,8 @@ it.each([
 it.each([
   [range, 'package.json', 'dependencies', '^2', false],
   [lockOnly, 'package.json', 'devDependencies', '~1.4.0', false],
+  [lockOnly, 'package.json', 'dependencies', 'catalog:', true],
+  [lockOnly, 'package.json', 'dependencies', 'latest', true],
   [site, 'apps/site/package.json', 'dependencies', '>=1.6 <2', true],
   [site, 'apps/site/package.json', 'devDependencies', '1.5.0', false],
   [range, 'package.json', 'dependencies', '^1.3', true],

@@ -15,7 +15,8 @@ const pkg = JSON.parse(readFileSync(here('../node_modules/semver/package.json'),
 
 const result = await build({
   stdin: {
-    contents: "export { default as satisfies } from 'semver/functions/satisfies.js'",
+    contents:
+      "export { default as satisfies } from 'semver/functions/satisfies.js'; export { default as validRange } from 'semver/ranges/valid.js'",
     resolveDir: here('..'),
   },
   bundle: true,

@@ -1,5 +1,5 @@
 import { posix } from 'node:path'
-import { satisfies } from '../../../vendor/semver.mjs'
+import { satisfies, validRange } from '../../../vendor/semver.mjs'
 import { parseYamlConfig } from './yaml-config.mts'
 
 export type Change = { projects: Set<string>; locks: Set<string>; manifest: boolean }
@@ -98,7 +98,7 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
       }
       for (const section of sections) {
         const range = manifest[section]?.[name]
-        if (range !== undefined && (typeof range !== 'string' || !satisfies(version, range)))
+        if (typeof range === 'string' && validRange(range) !== null && !satisfies(version, range))
           return skip('manifest-lock-mismatch')
       }
       return { version }
