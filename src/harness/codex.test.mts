@@ -8,29 +8,8 @@ import { ReviewError } from '../review/finding.mts'
 import { codexTools } from './codex-output.mts'
 import { runStep } from './runner.mts'
 import { harness } from './codex.mts'
-import { NO_TOOLS, READ_ONLY, type HarnessRun } from './types.mts'
-
-const fixture = (name: string) =>
-  readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')
-const request = (overrides: Partial<HarnessRun> = {}): HarnessRun => ({
-  prompt: 'P',
-  env: { PATH: '/usr/bin:/bin' },
-  label: 'Step',
-  model: 'gpt-x',
-  maxTurns: 4,
-  schema: { type: 'object' },
-  can: READ_ONLY,
-  readsOutsideCheckout: true,
-  ...overrides,
-})
-const after = (args: string[], flag: string) => args[args.indexOf(flag) + 1] ?? ''
-
-/** A fake `codex exec` that writes `answer` to the `-o` file and prints `stdout`. */
-const fakeExec = (answer: string | undefined, stdout = fixture('codex-ok.jsonl')) =>
-  vi.fn(async (_command: string, args: string[], _options?: object) => {
-    if (answer !== undefined) writeFileSync(after(args, '-o'), answer)
-    return stdout
-  })
+import { NO_TOOLS, READ_ONLY } from './types.mts'
+import { after, fakeExec, fixture, request } from './codex-fake-io.mts'
 
 describe('codex harness run', () => {
   it('runs a read-only step with exactly these arguments', async () => {
@@ -42,6 +21,11 @@ describe('codex harness run', () => {
       checkArgs: expect.arrayContaining(['sandbox', after(args, '--output-schema')]),
     })
     const schema = after(args, '--output-schema')
+    const state = options?.env?.MISE_STATE_DIR
+    expect(state).toMatch(/codex-step-[^/]+\/mise-/u)
+    const profile = args.find((arg) => arg.startsWith('permissions.reviewer.filesystem='))
+    expect(profile).toContain(JSON.stringify(state) + '="write"')
+    expect(options?.checkArgs).toContain(profile)
     const last = after(args, '-o')
     expect(args).toStrictEqual([
       'exec',
@@ -69,6 +53,10 @@ describe('codex harness run', () => {
       '-c',
       'project_doc_max_bytes=0',
       '-c',
+      'allow_login_shell=false',
+      '-c',
+      'shell_environment_policy.exclude=["BASH_ENV"]',
+      '-c',
       `developer_instructions=${JSON.stringify('For each command, set max_output_tokens to 25000 on exec_command and write_stdin. When using functions.exec, start each call with // @exec: {"max_output_tokens":32768} on its own line. Read files separately.')}`,
       '-c',
       'tool_output_token_limit=32768',
@@ -84,6 +72,7 @@ describe('codex harness run', () => {
     expect(options).toMatchObject({ cwd: expect.stringContaining('empty-') })
     expect(args?.join(' ')).not.toContain(JSON.stringify(tmpdir()) + '="read"')
     expect(args?.join(' ')).not.toContain('/unused')
+    expect(args?.join(' ')).not.toContain('="write"')
   })
   it('writes the schema for the run and removes its files afterward', async () => {
     let schemaFile = ''
@@ -389,6 +378,12 @@ describe('codex classifyFailure', () => {
       )
       expect(result.ran.readsConfined).toBe(true)
       expect(result.ran.truncatedReviewInput).toBe(true)
+    })
+
+    it.each(['/bin/bash', 'bash', '/bin/zsh'])('counts reads in non-login %s shells', (shell) => {
+      const log = command(`${shell} -c 'cat codex-ok.jsonl'`, 0, fixture('codex-ok.jsonl'))
+      const cwd = join(import.meta.dirname, 'fixtures')
+      expect(codexTools(log, { cwd, addDirs: [] }).reads).toStrictEqual(['codex-ok.jsonl'])
     })
 
     it('lists distinct reads and searches only for a transcript step', async () => {

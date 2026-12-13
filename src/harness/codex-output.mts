@@ -42,7 +42,7 @@ export function codexErrorMessage(events: Events): string | undefined {
 }
 
 const SEARCHERS = new Set(['rg', 'grep', 'egrep', 'fgrep', 'find', 'fd', 'ag', 'ls', 'tree'])
-const SHELL_WRAPPERS = ['/bin/bash -lc ', '/bin/sh -c ', 'bash -lc ', 'sh -c ', '/bin/zsh -lc ']
+const SHELL_WRAPPER = /^(?:(?:\/bin\/)?(?:bash|sh)|\/bin\/zsh) -l?c /u
 const PRINTS_FILE =
   /(?:^|[;&|\n]\s*|-exec(?:dir)?\s+)(?:(?:do|then)\s+|xargs\s+(?:-\S+\s+(?:\d+\s+)?)*)?(?:cat|sed|head|tail|nl)\b/u
 const OUTPUT_LIMIT = 300
@@ -63,7 +63,7 @@ function codexCommands(events: Events): Command[] {
 
 /** The command a shell wrapper runs: Codex reports `/bin/bash -lc "sed -n 1,9p a.ts"`. */
 function unwrapped(command: string): string {
-  const wrapper = SHELL_WRAPPERS.find((prefix) => command.startsWith(prefix))
+  const wrapper = SHELL_WRAPPER.exec(command)?.[0]
   if (wrapper === undefined) return command
   const inner = command.slice(wrapper.length).trim()
   const quote = inner[0]

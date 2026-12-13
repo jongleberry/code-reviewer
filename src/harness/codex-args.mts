@@ -52,6 +52,11 @@ export function codexArgs(request: HarnessRun, files: CodexFiles, profile: strin
     'web_search="disabled"',
     '-c',
     'project_doc_max_bytes=0',
+    // Keep the inherited PATH but skip mise activation in login profiles and Bash startup hooks.
+    '-c',
+    'allow_login_shell=false',
+    '-c',
+    'shell_environment_policy.exclude=["BASH_ENV"]',
     '-c',
     `developer_instructions=${JSON.stringify(OUTPUT_INSTRUCTIONS)}`,
     '-c',
