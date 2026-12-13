@@ -80,9 +80,12 @@ export async function checkoutHead(args: TreeArgs): Promise<Tree> {
       '--quiet',
       '--filter=blob:none',
       '--no-checkout',
+      // Keep the checkout mount intact (including symlinks) without mounting Git config.
+      '--separate-git-dir=' + join(base, 'git'),
       args.remote(args.repo),
       path,
     ])
+    await git(['-C', path, 'config', 'core.worktree', path])
     await git(['-C', path, 'fetch', '--quiet', 'origin', headSha])
     await git(['-C', path, 'checkout', '--quiet', '--detach', headSha])
     return { path, kind: 'clone', remove: async () => cleanup() }

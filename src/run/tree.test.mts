@@ -123,6 +123,8 @@ describe('checkoutHead', () => {
     const { origin, head } = makeOrigin()
     const first = await checkoutHead(args(undefined, origin, head))
     expect(first.kind).toBe('clone')
+    expect(git(first.path, 'rev-parse', '--absolute-git-dir')).toBe(join(first.path, '..', 'git'))
+    expect(git(first.path, 'config', '--local', 'core.worktree')).toBe(first.path)
     expect(readFileSync(join(first.path, 'file.txt'), 'utf8')).toBe('first\n')
     await first.remove()
     const second = await checkoutHead(args(join(root, 'missing'), origin, head))

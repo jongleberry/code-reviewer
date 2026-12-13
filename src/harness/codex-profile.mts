@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { delimiter, join, resolve } from 'node:path'
+import { basename, delimiter, join, resolve } from 'node:path'
 
 import type { HarnessRun } from './types.mts'
 
@@ -18,7 +18,7 @@ function formatConfig(common: string): string[] {
 
 // A denied config gives Git EACCES. Mounting only these entries makes it absent
 // instead, and also excludes hooks, credential files, logs and nested repositories.
-function metadata(dir: string, common: string): string[] {
+function metadata(dir: string, common: string, shared: string): string[] {
   const entries = (root: string, names: string[]) =>
     names
       .map((name) => join(root, name))
@@ -27,6 +27,7 @@ function metadata(dir: string, common: string): string[] {
         return stat?.isFile() || stat?.isDirectory()
       })
   return [
+    ...entries(dir, shared ? [basename(shared)] : []),
     ...entries(dir, ['HEAD', 'index', 'commondir', 'gitdir', 'refs', 'reftable']),
     ...entries(common, ['objects', 'refs', 'reftable', 'packed-refs', 'shallow', 'info/exclude']),
     ...formatConfig(common),
@@ -49,6 +50,7 @@ function worktreeFiles(cwd: string, inputs: string[]): string[] {
     '--absolute-git-dir',
     '--git-common-dir',
   ).split('\n') as [string, string]
+  const shared = git('rev-parse', '--shared-index-path')
   for (const input of inputs) {
     const root = realpathSync(input)
     for (const path of [dir, common]) {
@@ -60,21 +62,25 @@ function worktreeFiles(cwd: string, inputs: string[]): string[] {
   if (dir === common) {
     if (dir === join(realpathSync(cwd), '.git')) {
       // Grant the checkout's children individually so .git isn't implicitly included.
-      const files = readdirSync(cwd, { withFileTypes: true })
-        .filter((entry) => entry.name !== '.git' && !entry.isSymbolicLink())
+      const children = readdirSync(cwd, { withFileTypes: true })
+      if (children.some((entry) => entry.isSymbolicLink())) {
+        throw new Error('Codex requires a separate Git directory for top-level symlinks')
+      }
+      const files = children
+        .filter((entry) => entry.name !== '.git')
         .map((entry) => join(cwd, entry.name))
-      return [...files, ...metadata(dir, common)]
+      return [...files, ...metadata(dir, common, shared)]
     }
-    // A submodule stores its backlink in the module's own config.
+    // A separate Git directory or submodule stores its backlink in the module's own config.
     const worktree = git('config', '--local', '--get', 'core.worktree')
-    if (resolve(dir, worktree) === realpathSync(cwd)) return [cwd, ...metadata(dir, common)]
+    if (resolve(dir, worktree) === realpathSync(cwd)) return [cwd, ...metadata(dir, common, shared)]
   } else {
     const backlink = join(dir, 'gitdir')
     if (
       lstatSync(backlink, { throwIfNoEntry: false })?.isFile() &&
       resolve(dir, readFileSync(backlink, 'utf8').trimEnd()) === realpathSync(file)
     ) {
-      return [cwd, ...metadata(dir, common)]
+      return [cwd, ...metadata(dir, common, shared)]
     }
   }
   throw new Error('Git metadata does not point back to this checkout')

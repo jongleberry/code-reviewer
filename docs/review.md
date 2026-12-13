@@ -33,10 +33,12 @@ on `PATH`. Activate the tools before starting the reviewer. A shim alone does no
 Codex enforces the profile with bubblewrap on Linux and sandbox-exec on macOS. Before each model
 call, `codex sandbox` must see a readable, non-writable checkout and fail to see the private step
 schema. In a Git checkout it must also resolve HEAD and read its commit object.
-The profile grants Git only the index, HEAD, worktree pointers, refs, objects, shallow boundary
+The profile grants Git only the index (including its shared part), HEAD, worktree pointers, refs, objects, shallow boundary
 and exclude file. It leaves out hooks, credential files, worktree config and ordinary repository
-config. For an in-tree Git directory, the profile grants individual top-level checkout entries
-and skips symlinks so a link cannot grant its target. Extra input directories must stay separate
+config. The reviewer keeps a temporary clone’s Git directory beside the checkout so tracked symlinks
+stay intact. For an in-tree Git directory, the profile grants individual top-level checkout
+entries. A top-level symlink in that layout stops the candidate because mounting it separately
+would change the file type Git sees. Extra input directories must stay separate
 from Git metadata. Reftable and SHA-256 checkouts need a minimal format config. The profile
 withholds configs with remotes, HTTP headers or other unrelated settings. External object
 alternates are outside the profile. Use a self-contained clone if HEAD depends on an alternate.

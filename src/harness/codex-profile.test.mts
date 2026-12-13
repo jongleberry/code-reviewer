@@ -8,7 +8,7 @@ import {
   rmSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { it, expect, vi } from 'vitest'
 
 import { defaultExec } from '../review/benchmark/exec.mts'
@@ -42,6 +42,7 @@ it('grants activated mise installations and explicit run inputs', () => {
 
 const layouts = [
   'clone',
+  'separate',
   'linked',
   'bare',
   'relative',
@@ -67,7 +68,11 @@ it.each(layouts)(
         source,
       )
       writeFileSync(join(source, 'tracked'), 'before\n')
-      await git(source, 'add', 'tracked')
+      if (kind === 'separate') {
+        symlinkSync('tracked', join(source, 'alias'))
+        symlinkSync('../private', join(source, 'outside'))
+      }
+      await git(source, 'add', '.')
       await git(
         source,
         '-c',
@@ -87,6 +92,9 @@ it.each(layouts)(
       const checkoutOnly = readProfile({ cwd })
       if (kind === 'clone') {
         await git(root, 'clone', '-q', source, cwd)
+      } else if (kind === 'separate') {
+        await git(root, 'clone', '--separate-git-dir=' + parent, source, cwd)
+        await git(cwd, 'config', 'core.worktree', cwd)
       } else if (kind === 'submodule') {
         await git(root, 'init', '-q', parent)
         await git(
@@ -114,10 +122,16 @@ it.each(layouts)(
       }
       const dir = await git(cwd, 'rev-parse', '--absolute-git-dir')
       const common = await git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir')
+      if (kind === 'linked' || kind === 'clone') await git(cwd, 'update-index', '--split-index')
       writeFileSync(join(cwd, 'tracked'), 'after\n')
       const run = join(root, 'run')
       mkdirSync(run)
       const profile = readProfile({ cwd, addDirs: [run] })
+      if (kind === 'linked' || kind === 'clone') {
+        const index = await git(cwd, 'rev-parse', '--shared-index-path')
+        expect(index).toContain('sharedindex.')
+        expect(profile.join(' ')).toContain(JSON.stringify(resolve(cwd, index)))
+      }
       for (const input of ['/', root, dir, join(common, 'objects')]) {
         expect(() => readProfile({ cwd, addDirs: [input] })).toThrow(
           'overlaps private Git metadata',
@@ -186,6 +200,10 @@ it.each(layouts)(
           'check',
           ...privateFiles,
         )
+        if (kind === 'separate') {
+          expect(await sandbox('cat', 'alias')).toBe('after\n')
+          await expect(sandbox('cat', 'outside')).rejects.toThrow()
+        }
         if (kind !== 'sha256' && kind !== 'reftable') {
           expect(await sandbox('git', 'log', '-1', '--format=%s')).toBe('initial\n')
           expect(await sandbox('git', 'diff')).toContain('+after')
@@ -193,8 +211,13 @@ it.each(layouts)(
           expect(await sandbox('git', 'status', '--short')).toBe(' M tracked\n')
         }
       }
-      if (kind === 'clone') return
-      if (kind === 'submodule') await git(cwd, 'config', 'core.worktree', source)
+      if (kind === 'clone') {
+        symlinkSync('tracked', join(cwd, 'alias'))
+        expect(() => readProfile({ cwd })).toThrow('separate Git directory')
+        return
+      }
+      if (kind === 'submodule' || kind === 'separate')
+        await git(cwd, 'config', 'core.worktree', source)
       else writeFileSync(join(dir, 'gitdir'), join(source, '.git'))
       expect(() => readProfile({ cwd })).toThrow('does not point back')
     } finally {
