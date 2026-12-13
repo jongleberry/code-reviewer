@@ -6,6 +6,7 @@ import { FOCUS_PILLAR, type FocusAnswer, type FocusPoint } from '../focus.mts'
 import type { FocusCall } from './focus-kept.mts'
 import type { StepModels } from '../models.mts'
 import { attemptPillar } from './pillar-attempts.mts'
+import { ruleSkillPrompt } from './stage-skills.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput, type PillarOutput } from './pillar-output.mts'
 import { pillarSystem, type RunDir } from './pillar-prompt.mts'
@@ -69,6 +70,7 @@ async function runFocusCall(input: FocusInput, points: readonly FocusPoint[]): P
   const blocks = [...(changeFacts === undefined ? [] : [changeFacts]), ...named]
   const facts = blocks.length === 0 ? undefined : blocks.join('\n\n')
   const request: StepRequest = {
+    ...ruleSkillPrompt(input.run.out),
     prompt: buildFocusPrompt(
       { text: input.runText, run: input.run, contextFile: input.contextFile, skills: [] },
       points,

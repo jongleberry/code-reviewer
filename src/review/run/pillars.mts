@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { StepAnalysis, StepRequest } from '../../harness/runner.mts'
@@ -15,7 +15,7 @@ import {
 import type { Model } from '../plan.mts'
 import { WEB_PILLARS, pillarCapabilities } from './pillar-capabilities.mts'
 import type { ExtraPillarConfig } from '../rules/pillars-parse.mts'
-import { ruleSkillIndex } from './stage-skills.mts'
+import { ruleSkillPrompt } from './stage-skills.mts'
 import { buildExtraPillarPrompt } from './extra-pillar-prompt.mts'
 import { buildPillarRunPrompt, forcedSkills, pillarSystem, type RunDir } from './pillar-prompt.mts'
 import type { RunText } from './run-text.mts'
@@ -106,13 +106,8 @@ async function runOne(
           pillarText: [text, ...referencesBlock(references)].join('\n\n'),
         })
       : buildExtraPillarPrompt(configured, { ...common, text: input.runText, skills: [] })
-  const index = ruleSkillIndex(input.run.out)
   const request: StepRequest = {
-    ...(existsSync(index)
-      ? {
-          withoutSkillTool: `For other rule skills required by repository instructions or this pillar, look up their SKILL.md paths in \`${index}\`.`,
-        }
-      : {}),
+    ...ruleSkillPrompt(input.run.out),
     prompt: prompt(web),
     offlinePrompt: prompt,
     system: pillarSystem(input.contract),

@@ -8,6 +8,7 @@ import { COVERAGE_MAX_TURNS, COVERAGE_PILLAR } from '../coverage.mts'
 import type { SkippedPillar } from '../finding.mts'
 import { stepKeys, type StepModels } from '../models.mts'
 import { attemptPillar } from './pillar-attempts.mts'
+import { ruleSkillPrompt } from './stage-skills.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput } from './pillar-output.mts'
 import { mergeCoverageRuns } from './coverage-merge.mts'
@@ -86,6 +87,7 @@ export function coveragePillarText(prompt: string, files: readonly ReviewedFile[
 
 function request(input: CoverageInput, files: readonly ReviewedFile[]): StepRequest {
   return {
+    ...ruleSkillPrompt(input.run.out),
     prompt: buildPillarRunPrompt({
       text: input.runText,
       run: input.run,

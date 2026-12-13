@@ -2,6 +2,13 @@
 
 Newest first. Every measured run and every change to what is measured gets an entry.
 
+## 2026-12-12 (live review, no run) Show focus and coverage the skill index (#443)
+
+Focus and coverage now get the same index path as planned pillars on harnesses without a Skill
+tool. All benchmark rows remain comparable. No benchmark case can show this because the bench
+does not stage `rule-skills/`. The unit tests `points Grok focus at the staged rule skill index`
+and `points every Codex coverage call at the staged rule skill index` cover the two requests.
+
 ## 2026-12-12 (live review, no run) Index all configured rule skills (#443)
 
 Live pillars without a Skill tool now get a run-local index for skills outside selection.

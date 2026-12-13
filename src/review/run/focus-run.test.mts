@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -54,6 +54,21 @@ const flag = (call: unknown, name: string) => {
 }
 
 describe('runFocus', () => {
+  it('points Grok focus at the staged rule skill index', async () => {
+    const plan = resolveModelPlan(undefined, { focus: [{ harness: 'grok', model: 'grok-x' }] })
+    const exec = vi.fn(async (_command: string, _args: string[]) =>
+      JSON.stringify({ structuredOutput: HOLDS }),
+    )
+    const input = setup({ exec, models: { plan } })
+    const dir = join(input.run.out, 'rule-skills')
+    mkdirSync(dir)
+    const index = join(dir, 'INDEX.md')
+    writeFileSync(index, '- team:locks: team/locks/SKILL.md')
+    const { answers } = await runFocus({ ...input, points: POINTS })
+    expect(answers[0]?.status).toBe('holds')
+    expect(exec.mock.calls[0]?.[1][1]).toContain(index)
+  })
+
   it('drops the friction its answer carries, which only the pillars and the verifier keep', async () => {
     const exec = vi.fn(async () =>
       answer({ ...HOLDS, friction: [{ kind: 'tool-denied', what: 'Read was denied.' }] }),

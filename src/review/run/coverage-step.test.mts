@@ -1,4 +1,12 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -204,6 +212,24 @@ describe('runCoverage', () => {
     expect(covered.report.covered).not.toContain('src/s2.py')
     expect(covered.report.covered).not.toContain('src/s3.py')
     expect(seen.length).toBeGreaterThan(0)
+  })
+
+  it('points every Codex coverage call at the staged rule skill index', async () => {
+    const plan = resolveModelPlan(undefined, {
+      coverage: [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
+    })
+    const prompts: string[] = []
+    const { out, input } = setup({ models: { plan } }, async (_command, args) => {
+      prompts.push(args.at(-1) as string)
+      writeFileSync(args[args.indexOf('-o') + 1] as string, JSON.stringify({ findings: [] }))
+      return JSON.stringify({ type: 'turn.completed', usage: {} })
+    })
+    mkdirSync(join(out, 'rule-skills'))
+    const index = join(out, 'rule-skills', 'INDEX.md')
+    writeFileSync(index, '- team:locks: team/locks/SKILL.md')
+    await runCoverage(input)
+    expect(prompts).toHaveLength(2)
+    for (const prompt of prompts) expect(prompt).toContain(index)
   })
 
   it('keeps the shell commands of subagents on Codex, in run order', async () => {
