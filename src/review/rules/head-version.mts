@@ -4,7 +4,6 @@ import { parseYamlConfig } from './yaml-config.mts'
 export type Change = {
   path: string
   range?: string
-  lock?: string
   installed?: string
   importerVersion?: string
   versions: Set<string>
@@ -20,7 +19,11 @@ function exact(value: unknown): string | undefined {
 }
 
 function npm(text: string): Lock {
-  const { packages } = JSON.parse(text) as { packages: Record<string, Package> }
+  const { packages, dependencies } = JSON.parse(text) as {
+    packages?: Record<string, Package>
+    dependencies: Record<string, Package>
+  }
+  if (!packages) return (name) => exact(dependencies[name]?.version)
   return (name, workspace, change) => {
     const key = 'node_modules/' + name
     const path = change.range ? posix.join(workspace, key) : change.installed
@@ -37,7 +40,7 @@ function pnpm(text: string): Lock {
   }
   const locators = new Set(
     [...Object.keys(lock.packages ?? {}), ...Object.keys(lock.snapshots ?? {})].map(
-      (key) => key.split('(')[0],
+      (key) => key.replace(/^\//u, '').split('(')[0],
     ),
   )
   function direct(importer: Importer, name: string): string | undefined {
@@ -47,7 +50,7 @@ function pnpm(text: string): Lock {
     }
     return undefined
   }
-  const importers = lock.importers ?? {}
+  const importers = lock.importers ?? { '.': lock as Importer }
   return (name, workspace, change) => {
     if (change.range) return direct(importers[workspace] ?? {}, name)
     // A lockfile-only hunk may omit the workspace key. Match its version against
@@ -95,7 +98,7 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
     for (;;) {
       for (const [file, parse] of formats) {
         const path = posix.join(root, file)
-        if (!change.range && change.lock !== path) continue
+        if (!change.range && change.path !== path) continue
         try {
           if (!cache.has(path)) {
             const text = await readHead(path)
@@ -113,7 +116,7 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
       root = posix.dirname(root)
     }
     if (!change.range) return { note: name + ': missing head lockfile' }
-    const version = change.range.replace(/^[~^]/u, '')
+    const version = /[0-9]+\.[0-9]+\.[0-9]+(?:-[\w.-]+)?/u.exec(change.range)![0]
     return version === change.range
       ? { version }
       : { version, note: name + ': no head lockfile, using manifest range ' + change.range }

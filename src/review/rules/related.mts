@@ -50,8 +50,8 @@ function contentLines(diff: string): Line[] {
 }
 
 // The patch identifies changed requests and install paths. Only the head resolves them.
-function dependencyChanges(diff: string): Map<string, Change> {
-  const changes = new Map<string, Change>()
+function dependencyChanges(diff: string): Map<string, Map<string, Change>> {
+  const changes = new Map<string, Map<string, Change>>()
   let path = ''
   let install: string | undefined
   let key: string | undefined
@@ -64,29 +64,36 @@ function dependencyChanges(diff: string): Map<string, Change> {
     }
     if (!/(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u.test(path)) continue
     const text = line.slice(1).trim()
+    if (PACKAGE_JSON.test(path)) {
+      const manifest = /^"([^"]+)":\s*"([~^<>=\s]*\d+\.\d+\.\d+[^"]*)"/u.exec(text)
+      if (line.startsWith('+') && manifest && manifest[1] !== 'version') {
+        const name = manifest[1] as string
+        const range = manifest[2] as string
+        const byPath = changes.get(name) ?? new Map<string, Change>()
+        byPath.set(path, { path, range, versions: new Set() })
+        changes.set(name, byPath)
+      }
+      continue
+    }
     const entry =
       /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)["']?:\s*["']?([~^]?\d+\.\d+\.\d+(?:-[\w.-]+)?)(?=["',\s(]|$)/u.exec(
         text,
       )
     const locator =
-      /^["']?(@?[\w.-]+(?:\/[\w.-]+)?)@(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?=["':(]|$)/u.exec(text)
+      /^["']?\/?(@?[\w.-]+(?:\/[\w.-]+)?)@(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?=["':(]|$)/u.exec(text)
     const value = /^["']?version["']?:?\s+["']?(\d+\.\d+\.\d+(?:-[\w.-]+)?)/u.exec(text)
     const pair = locator ?? entry
     const name = value ? key : pair?.[1]
     const version = value?.[1] ?? pair?.[2]
     if (line.startsWith('+') && name && version) {
-      const change: Change = changes.get(name) ?? { path, versions: new Set() }
-      if (PACKAGE_JSON.test(path)) {
-        change.range = version
-        change.path = path
-      } else {
-        change.lock = path
-        change.versions.add(version)
-        if (value && path.endsWith('pnpm-lock.yaml')) change.importerVersion = version
-        if (value && install && (!change.installed || install === 'node_modules/' + name))
-          change.installed = install
-      }
-      changes.set(name, change)
+      const byPath = changes.get(name) ?? new Map<string, Change>()
+      const change: Change = byPath.get(path) ?? { path, versions: new Set() }
+      change.versions.add(version)
+      if (value && path.endsWith('pnpm-lock.yaml')) change.importerVersion = version
+      if (value && install && (!change.installed || install === 'node_modules/' + name))
+        change.installed = install
+      byPath.set(path, change)
+      changes.set(name, byPath)
     }
     if (!value && !text.startsWith('specifier:')) {
       install = /^"([^"]*node_modules\/[^"]+)":/u.exec(text)?.[1]
@@ -125,19 +132,23 @@ export async function findRelated(
     if (candidate.name === exclude) continue
     const packages: string[] = []
     const notes: string[] = []
-    const named: string[] = []
+    const named = new Set<string>()
     const releases = new Set<string>()
     let where: string | undefined
     for (const name of await packageNames(candidate.reader)) {
-      const bump = versions.get(name)
-      if (bump) {
+      const byPath = versions.get(name)
+      if (byPath) {
         packages.push(name)
-        where = bump.path
-        const { version, note } = await resolve(name, bump)
-        if (note) notes.push(note)
-        if (version) {
-          named.push(name + '@' + version)
-          releases.add('v' + version)
+        const changes = [...byPath.values()]
+        const manifests = changes.filter((item) => item.range)
+        for (const bump of manifests.length ? manifests : changes) {
+          where = bump.path
+          const { version, note } = await resolve(name, bump)
+          if (note) notes.push(note)
+          if (version) {
+            named.add(name + '@' + version)
+            releases.add('v' + version)
+          }
         }
         continue
       }
@@ -157,7 +168,7 @@ export async function findRelated(
       packages,
       where,
       ...(notes.length && { notes }),
-      ...(named.length && { tags: [...named, ...releases] }),
+      ...(named.size && { tags: [...named, ...releases] }),
     })
   }
   return related

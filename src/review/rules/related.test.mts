@@ -164,6 +164,34 @@ it.each([
     direct + snapshots + '  pear@1.5.0: {}\n',
     '1.5.0',
   ],
+  [
+    'compound Yarn range',
+    range.replace('^1.3.0', '^1.3.0 || ^2.0.0'),
+    'yarn.lock',
+    'pear@^1.3.0:\n  version "1.3.1"\n"pear@^1.3.0 || ^2.0.0":\n  version "2.1.0"',
+    '2.1.0',
+  ],
+  [
+    'npm v1',
+    'diff --git a/package-lock.json b/package-lock.json\n     "pear": {\n+      "version": "1.5.0"',
+    'package-lock.json',
+    '{"lockfileVersion":1,"dependencies":{"pear":{"version":"1.5.0"}}}',
+    '1.5.0',
+  ],
+  [
+    'pnpm v6',
+    range,
+    'pnpm-lock.yaml',
+    'dependencies:\n  pear: {version: 1.5.0}\npackages:\n  /pear@1.5.0: {}',
+    '1.5.0',
+  ],
+  [
+    'standalone locator',
+    pnpm + '+  /pear@1.5.0: {}',
+    'pnpm-lock.yaml',
+    'packages: {/pear@1.5.0: {}}',
+    '1.5.0',
+  ],
   ['unchanged pnpm lock', range, 'pnpm-lock.yaml', direct, '1.5.0'],
   [
     'unchanged npm lock',
@@ -187,6 +215,13 @@ it.each([
     direct + '  apps/site:\n    devDependencies:\n      pear: 1.6.0\n',
     '1.6.0',
   ],
+  [
+    'manifest release metadata',
+    range + '\n+  "version": "1.0.0",\n+  "description": "fruit"',
+    'pnpm-lock.yaml',
+    direct,
+    '1.5.0',
+  ],
   ['no lockfile', range, '', '', '1.3.0'],
 ])('selects the head release for %s', async (_, diff, path, contents, version) => {
   const hits = await findRelated([candidate('fruit', { 'package.json': pkg('pear') })], diff, {
@@ -197,6 +232,12 @@ it.each([
 })
 
 it.each([
+  [
+    range.replaceAll('package.json', 'apps/leaf/package.json'),
+    'pnpm-lock.yaml',
+    direct,
+    'unresolved in head pnpm-lock.yaml',
+  ],
   [range, 'pnpm-lock.yaml', snapshots, 'unresolved in head pnpm-lock.yaml'],
   [range, 'package-lock.json', '{"packages":{}}', 'unresolved in head package-lock.json'],
   [range, 'package-lock.json', '{', 'could not read head package-lock.json'],
@@ -213,4 +254,21 @@ it.each([
   })
   expect(hits[0]?.tags).toBeUndefined()
   expect(hits[0]?.notes).toEqual(['pear: ' + reason])
+})
+
+it('resolves sibling lockfiles independently for the same package', async () => {
+  const diff = ['one', 'two']
+    .map(
+      (dir, i) =>
+        pnpm.replaceAll('pnpm-lock.yaml', dir + '/pnpm-lock.yaml') + '+  pear@1.' + i + '.0: {}',
+    )
+    .join('\n')
+  const hits = await findRelated([candidate('fruit', { 'package.json': pkg('pear') })], diff, {
+    readHead: async (path) =>
+      reader({
+        'one/pnpm-lock.yaml': 'packages: {pear@1.0.0: {}}',
+        'two/pnpm-lock.yaml': 'packages: {pear@1.1.0: {}}',
+      }).read(path),
+  })
+  expect(hits[0]?.tags).toEqual(['pear@1.0.0', 'pear@1.1.0', 'v1.0.0', 'v1.1.0'])
 })
