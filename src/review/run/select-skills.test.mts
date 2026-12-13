@@ -205,7 +205,7 @@ describe('selectSkills', () => {
     const plan = resolveModelPlan(undefined, {
       select: [
         { harness: 'claude', model: 'haiku' },
-        { harness: 'codex', model: 'm', readsOutsideCheckout: true },
+        { harness: 'codex', model: 'm', readsOutsideCheckout: true, noToolsShell: true },
       ],
     })
     const exec = vi

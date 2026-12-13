@@ -64,7 +64,7 @@ it.each([
   const result = await runStep(
     { ...REQUEST, can, offlinePrompt: () => 'Offline' },
     [
-      { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true },
+      { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true, noToolsShell: true },
       { harness: 'claude', model: 'opus' },
     ],
     async (command) => {
@@ -101,7 +101,12 @@ describe('runStep', () => {
   })
 
   it('keeps the auth class without exposing a no-tools error or inventing an exit code', async () => {
-    const candidate = { harness: 'codex', model: 'm', readsOutsideCheckout: true as const }
+    const candidate = {
+      harness: 'codex',
+      model: 'm',
+      readsOutsideCheckout: true as const,
+      noToolsShell: true as const,
+    }
     await expect(
       runStep({ ...REQUEST, can: NO_TOOLS }, [candidate], async () => {
         throw new Error('unauthorized: private detail')

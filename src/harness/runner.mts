@@ -113,7 +113,14 @@ export async function runStep(
       }
       try {
         const prepared = forAdapter(request, adapter, candidate)
-        if (adapter.sandboxedShell && !prepared.can.files) ran.toolsUnenforced = true
+        if (adapter.sandboxedShell && !prepared.can.files) {
+          if (candidate.noToolsShell !== true) {
+            throw new HarnessRefusal(
+              `${adapter.name} requires noToolsShell: true for no-tools steps`,
+            )
+          }
+          ran.toolsUnenforced = true
+        }
         if (request.can.web.length > 0 && prepared.can.web.length === 0) ran.webOmitted = true
         if (adapter.sandboxedShell && prepared.can.readOnlyShell && prepared.can.shell.length > 0)
           ran.shellPrefixesUnenforced = true

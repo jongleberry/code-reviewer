@@ -5,12 +5,12 @@ import { stepProblems } from './step-check.mts'
 /**
  * `--model step=harness:model` flags. A step named twice gets its candidates in flag order, as
  * fallbacks. A model ending in `+outside` marks that candidate `readsOutsideCheckout`, as the
- * config key does. Throws a message fit for a usage error.
+ * config key does. Append `+shell` after `+outside` to opt into the shell on no-tools steps. Throws a message fit for a usage error.
  */
 export function parseModelOverrides(values: readonly string[]): Record<string, Candidate[]> {
   const found: Record<string, Candidate[]> = {}
   for (const value of values) {
-    const match = /^([^=]+)=([^:=]+):(.+?)(\+outside)?$/u.exec(value)
+    const match = /^([^=]+)=([^:=]+):(.+?)(\+outside(?:\+shell)?)?$/u.exec(value)
     if (match === null) throw new Error(`--model ${value}: expected step=harness:model.`)
     const [, step, harness, model, outside] = match as unknown as [
       string,
@@ -31,7 +31,12 @@ export function parseModelOverrides(values: readonly string[]): Record<string, C
     }
     found[step] = [
       ...(found[step] ?? []),
-      outside === undefined ? { harness, model } : { harness, model, readsOutsideCheckout: true },
+      {
+        harness,
+        model,
+        ...(outside === undefined ? {} : { readsOutsideCheckout: true }),
+        ...(outside === '+outside+shell' ? { noToolsShell: true } : {}),
+      },
     ]
   }
   for (const [step, list] of Object.entries(found)) {

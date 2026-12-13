@@ -221,7 +221,7 @@ describe('replies', () => {
   it('records failed Codex replies without inventing a reassessment or posting', async () => {
     const fake = setup()
     fake.deps.exec.mockRejectedValue(new ExecError('private detail', 7, '', undefined))
-    const line = await run(fake, { ...VALUES, model: ['replies=codex:m+outside'] })
+    const line = await run(fake, { ...VALUES, model: ['replies=codex:m+outside+shell'] })
     const attempt = {
       harness: 'codex',
       model: 'm',
@@ -246,7 +246,7 @@ describe('replies', () => {
     fake.deps.exec.mockRejectedValue(new ExecError('failure', 1, '', undefined))
     const line = await run(fake, {
       ...VALUES,
-      model: ['replies=codex:m+outside', 'replies=claude:sonnet'],
+      model: ['replies=codex:m+outside+shell', 'replies=claude:sonnet'],
     })
     expect(line.ran).toMatchObject({
       harness: 'claude',

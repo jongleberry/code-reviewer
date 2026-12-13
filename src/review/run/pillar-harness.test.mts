@@ -1,3 +1,5 @@
+import { candidatesFor, resolveModelPlan } from '../models.mts'
+import { renderRan } from './report-models.mts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -132,7 +134,7 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
         prompt: can.web.length ? 'Review with references' : 'Review',
         offlinePrompt: () => 'Review',
       },
-      [{ harness, model: 'review-model', readsOutsideCheckout: true }],
+      [{ harness, model: 'review-model', readsOutsideCheckout: true, noToolsShell: true }],
       exec,
     )
     const reason = refusals.get(`${harness}/${step}`)
@@ -155,4 +157,43 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
     if (step === 'correctness')
       expect(parsePillarOutput(result, step).findings).toEqual([{ ...finding, pillar: step }])
   })
+})
+
+it('uses Codex for a pillar but skips its shell for selection on the same tier', async () => {
+  const plan = resolveModelPlan({
+    tiers: {
+      medium: [
+        { harness: 'codex', model: 'm', readsOutsideCheckout: true },
+        { harness: 'claude', model: 'sonnet' },
+      ],
+    },
+    steps: { select: 'medium' },
+  })
+  const commands: string[] = []
+  const run = (step: 'pillars' | 'select') =>
+    runStep(
+      {
+        label: step,
+        prompt: 'Review',
+        maxTurns: 4,
+        can: step === 'select' ? NO_TOOLS : pillarCapabilities('design'),
+        schema: step === 'select' ? SKILL_SELECTION_SCHEMA : PILLAR_OUTPUT_SCHEMA,
+      },
+      candidatesFor(plan, [step], step === 'select' ? 'small' : 'medium'),
+      async (command, args) => {
+        commands.push(command)
+        if (command === 'codex') {
+          writeFileSync(after(args, '-o'), JSON.stringify({ findings: [], friction: null }))
+          return fixture('codex-ok.jsonl')
+        }
+        return JSON.stringify({ type: 'result', structured_output: { skills: [] } })
+      },
+    )
+  expect((await run('pillars')).ran.harness).toBe('codex')
+  const { ran } = await run('select')
+  expect(commands).toEqual(['codex', 'claude'])
+  expect(ran.harness).toBe('claude')
+  expect(renderRan([{ step: 'selection', ...ran }])[2]).toContain(
+    'skipped codex m: refused (codex requires noToolsShell',
+  )
 })
