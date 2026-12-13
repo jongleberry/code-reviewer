@@ -562,7 +562,7 @@ spent. `run` holds it for a human (see [Unattended runs](run.md#when-the-cost-ce
 `--max-cost USD` on `review` and `run` sets the ceiling for that run and beats the config. A
 value that is not a number above 0 is a usage error.
 
-With `stallTimeoutSeconds` unset, a hung run waits for `runTimeoutSeconds`.
+Before an answer arrives, a hung run waits for `runTimeoutSeconds` if `stallTimeoutSeconds` is unset.
 When a pillar, verifier or evidence process writes nothing to stdout or stderr for the configured
 interval, the runner kills it and retries the same candidate once without waiting. A second stall
 on that candidate counts as a timeout and moves the step to the next candidate, if any.
@@ -572,7 +572,15 @@ that print while they work (Claude with its transcript output, and Codex), never
 prints once at the end. It must be less than `runTimeoutSeconds` (the built-in 1800 when unset);
 otherwise the command stops before any work with an error naming both keys.
 
-A run that passes `runTimeoutSeconds` or `selectTimeoutSeconds` fails as a step does today: it is
+Claude can print a structured answer while an explorer is still working. Each successful top-level
+result starts a 30-second wait for the CLI to exit, even with `stallTimeoutSeconds` unset.
+Any further stdout or stderr cancels that wait until the next result. After 30 seconds of silence
+the runner sends SIGTERM, then SIGKILL if the CLI is still alive five seconds later. This also
+applies to Claude steps that print one JSON object. If the runner ends the CLI after its answer,
+including at an earlier run deadline, it keeps the answer and sets `ran.killedAfterResult` to
+`true`. The progress line and the Models table in `report.md` identify the hang.
+
+Otherwise a run that passes `runTimeoutSeconds` or `selectTimeoutSeconds` fails as a step does today: it is
 reported, the review goes on, and a review missing a step never approves.
 
 ## `labels` and `checkRun`

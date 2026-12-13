@@ -104,7 +104,8 @@ export async function watchStep<T extends { ran: StepRan; usage: Costed }>(
     watch.spentUsd += cost ?? 0
     const price = cost === null ? '' : `, ${dollars(cost)}`
     const took = seconds(watch.now() - started)
-    watch.write?.(`code-reviewer: ${label(step, result.ran)} done in ${took}${price}\n`)
+    const hang = result.ran.killedAfterResult ? ', CLI hung after result' : ''
+    watch.write?.(`code-reviewer: ${label(step, result.ran)} done in ${took}${price}${hang}\n`)
     return result
   } catch (error) {
     const { message, usage, ran } = describe(error)

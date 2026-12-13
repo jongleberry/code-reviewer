@@ -61,6 +61,17 @@ describe('progress lines', () => {
     ])
   })
 
+  it('notes a recovered hang on the completion line', async () => {
+    const { lines, models } = watched()
+    await runModelStep(models, STEP, REQUEST, async (_command, _args, options) => {
+      options?.onKillAfterResult?.()
+      return answer(0.5)
+    })
+    expect(lines[1]).toBe(
+      'code-reviewer: select claude:a done in 1.0s, $0.50, CLI hung after result\n',
+    )
+  })
+
   it('leaves the cost out when the harness reported none', async () => {
     const { lines, models } = watched()
     await runModelStep(models, STEP, REQUEST, async () => answer(null))

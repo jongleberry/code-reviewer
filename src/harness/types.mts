@@ -73,6 +73,7 @@ export type HarnessRun = {
 }
 
 export type HarnessResult = {
+  killedAfterResult?: true
   /** The JSON the step returned; undefined when it returned none. */
   structured: unknown
   /** Distinct skills the step loaded; always empty without `transcript`. */

@@ -1,5 +1,5 @@
 import { claudeArgs } from './claude-args.mts'
-import { readResult, readTranscript } from './claude-stream.mts'
+import { isFinalResult, readResult, readTranscript } from './claude-stream.mts'
 import { classifyFailure } from './claude-classify.mts'
 import { describeFailure } from './claude-usage.mts'
 import type { Harness, HarnessResult, HarnessRun } from './types.mts'
@@ -12,7 +12,12 @@ export const harness: Harness = {
   recordsReads: true,
   takesSystem: true,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
+    let killedAfterResult = false
     const options = {
+      isFinal: isFinalResult,
+      onKillAfterResult: () => {
+        killedAfterResult = true
+      },
       ...(request.cwd === undefined ? {} : { cwd: request.cwd }),
       ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
       // Only the stream-json output (`transcript`) writes while the step works; `json` prints at the end.
@@ -22,11 +27,10 @@ export const harness: Harness = {
       ...(request.env === undefined ? {} : { env: request.env }),
     }
     const args = claudeArgs(request)
-    const stdout =
-      Object.keys(options).length === 0
-        ? await exec(BINARY, args)
-        : await exec(BINARY, args, options)
-    return request.transcript === true ? readTranscript(stdout, request.label) : readResult(stdout)
+    const stdout = await exec(BINARY, args, options)
+    const result =
+      request.transcript === true ? readTranscript(stdout, request.label) : readResult(stdout)
+    return killedAfterResult ? { ...result, killedAfterResult } : result
   },
   describeFailure,
   classifyFailure,

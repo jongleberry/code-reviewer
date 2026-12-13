@@ -25,10 +25,11 @@ tracker is machine-local, the tool never syncs it, and it holds private pull req
 do not publish it. A tracker failure is reported as `trackerProblem` in the command's output and
 never fails a review or a post.
 
-When a step fails because of its harness (the main agent reads these when it files improvement issues, see `skills/improvement-issues`), the
-tracker also appends one line per step to `harness-failures.jsonl` beside it:
-`{at, harness, step, kind, run}`, `run` being `repo#pr@head`, which keeps a review that is
-recorded twice from counting twice. It holds no error text. The kind comes from `report.json`'s
+The tracker records harness failures and recovered hangs in `harness-failures.jsonl` beside it.
+A step with `ran.killedAfterResult` has kind `killed_after_result`. Count those rows separately
+from failures because the step kept its answer. Each line stores
+`{at, harness, step, kind, run}`. The `run` key (`repo#pr@head`) prevents double counting
+when the same review is recorded twice. It holds no error text. The kind comes from `report.json`'s
 `ran` list; a review that fails before its report (the verifier, skill selection, or every pillar
 failing) leaves the failed steps in `failed-steps.json` in the run directory, which is read the
 same way. The harness version is not recorded: only a stream-json run prints it, and a step that

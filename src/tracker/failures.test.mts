@@ -37,6 +37,21 @@ describe('recordFailures', () => {
     ])
   })
 
+  it('counts recovered hangs across runs separately from failures and deduplicates replays', () => {
+    const io = memoryTracker()
+    const step = { step: 'verifier', harness: 'claude' }
+    const recovered = { ...step, killedAfterResult: true }
+    recordFailures(io, 'a', [{ ...step, failure: 'timeout' }])
+    recordFailures(io, 'a', [recovered])
+    recordFailures(io, 'a', [recovered])
+    recordFailures(io, 'b', [recovered])
+    expect(readFailures(io).map(({ run, kind }) => [run, kind])).toEqual([
+      ['a', 'timeout'],
+      ['a', 'killed_after_result'],
+      ['b', 'killed_after_result'],
+    ])
+  })
+
   it('writes nothing for a report with no ran list', () => {
     const io = memoryTracker()
     recordFailures(io, 'r#1@h', undefined)

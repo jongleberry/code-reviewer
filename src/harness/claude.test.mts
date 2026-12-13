@@ -65,11 +65,17 @@ describe('claude harness run', () => {
         '--add-dir',
         '/out',
       ],
-      { cwd: '/tree', timeoutMs: 5000, env: { TOKEN: 't' } },
+      {
+        isFinal: expect.any(Function),
+        onKillAfterResult: expect.any(Function),
+        cwd: '/tree',
+        timeoutMs: 5000,
+        env: { TOKEN: 't' },
+      },
     ])
   })
 
-  it('runs a json step with no tools and passes no options object when it has none', async () => {
+  it('watches for the answer on a JSON step with no tools', async () => {
     const exec = vi.fn(async (_command: string, _args: string[], _options?: object) => result())
     await harness.run(request({ can: NO_TOOLS }), exec)
     expect(exec.mock.calls[0]).toStrictEqual([
@@ -95,13 +101,14 @@ describe('claude harness run', () => {
         '--settings',
         '{"advisorModel":""}',
       ],
+      { isFinal: expect.any(Function), onKillAfterResult: expect.any(Function) },
     ])
   })
 
-  it('passes only the options it was given', async () => {
+  it('passes the requested working directory', async () => {
     const exec = vi.fn(async (_command: string, _args: string[], _options?: object) => result())
     await harness.run(request({ cwd: '/snap' }), exec)
-    expect(exec.mock.calls[0]?.[2]).toStrictEqual({ cwd: '/snap' })
+    expect(exec.mock.calls[0]?.[2]).toMatchObject({ cwd: '/snap' })
   })
 
   it('reads a json step: the structured output, no skills, and the result usage', async () => {
@@ -184,15 +191,17 @@ describe('claude harness stall timeout', () => {
 
   it('passes it on a transcript step, whose stream-json output prints as the step works', async () => {
     expect(await stallOf({ transcript: true, stallTimeoutMs: 90_000 })).toStrictEqual({
+      isFinal: expect.any(Function),
+      onKillAfterResult: expect.any(Function),
       stallTimeoutMs: 90_000,
     })
   })
 
   it('does not pass it on a json step, which prints only at the end', async () => {
-    expect(await stallOf({ stallTimeoutMs: 90_000 })).toBeUndefined()
+    expect(await stallOf({ stallTimeoutMs: 90_000 })).not.toHaveProperty('stallTimeoutMs')
   })
 
   it('passes none when the request has none', async () => {
-    expect(await stallOf({ transcript: true })).toStrictEqual(undefined)
+    expect(await stallOf({ transcript: true })).not.toHaveProperty('stallTimeoutMs')
   })
 })

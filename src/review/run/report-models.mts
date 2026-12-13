@@ -36,7 +36,7 @@ export function renderRan(rows: readonly RanRow[]): string[] {
       '| --- | --- | --- | --- |',
       ...rows.map(
         (row) =>
-          `| ${row.step} | ${row.harness} | ${row.model} | ${Math.round(row.waitedMs / 1000)}s |`,
+          `| ${row.step} | ${row.harness}${row.killedAfterResult ? ' (CLI hung after result)' : ''} | ${row.model} | ${Math.round(row.waitedMs / 1000)}s |`,
       ),
     ].join('\n'),
     ...(notes.length > 0 ? [notes.join('\n')] : []),

@@ -115,7 +115,10 @@ describe('judgeSummary', () => {
     const grade = await judgeSummary(spec, output, 'opus', exec)
     expect(grade).toEqual({ must: [true, false], mustNot: [true], passed: false })
     expect(exec).toHaveBeenCalledTimes(1)
-    expect(exec).toHaveBeenCalledWith('claude', expect.arrayContaining(['--model', 'opus']))
+    expect(exec).toHaveBeenCalledWith('claude', expect.arrayContaining(['--model', 'opus']), {
+      isFinal: expect.any(Function),
+      onKillAfterResult: expect.any(Function),
+    })
   })
 })
 

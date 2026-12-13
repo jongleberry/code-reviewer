@@ -50,6 +50,11 @@ describe('renderRan', () => {
     )
   })
 
+  it('shows a recovered hang in the affected harness cell', () => {
+    const [, table] = renderRan([{ step: 'verifier', ...ran('opus'), killedAfterResult: true }])
+    expect(table).toContain('| verifier | claude (CLI hung after result) | opus |')
+  })
+
   it('notes each candidate a step moved past and why', () => {
     const skipped = [
       {
