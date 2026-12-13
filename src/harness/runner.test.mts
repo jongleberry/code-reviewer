@@ -9,7 +9,7 @@ import {
   runStep,
   type StepRuntime,
 } from './runner.mts'
-import { READ_ONLY } from './types.mts'
+import { NO_TOOLS, READ_ONLY } from './types.mts'
 
 const REQUEST = { prompt: 'P', label: 'Step', maxTurns: 2, schema: {}, can: READ_ONLY }
 const OK = JSON.stringify({ type: 'result', structured_output: { ok: true } })
@@ -54,6 +54,7 @@ const A = { harness: 'claude', model: 'a' }
 const B = { harness: 'claude', model: 'b' }
 
 it.each([
+  { can: NO_TOOLS, flag: 'toolsUnenforced' },
   { can: { ...READ_ONLY, web: ['docs.example.org'] }, flag: 'webOmitted' },
   {
     can: { ...READ_ONLY, shell: ['git log'], readOnlyShell: true },

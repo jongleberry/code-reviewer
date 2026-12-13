@@ -44,9 +44,9 @@ const refusals = new Map([
   ['grok/evidence', 'shell prefixes'],
   ['agy/history', 'shell prefixes'],
   ['agy/evidence', 'shell prefixes'],
-  ['codex/selection', 'no-tools steps'],
-  ['codex/learnings', 'no-tools steps'],
-  ['codex/replies', 'no-tools steps'],
+  ['grok/selection', 'no-tools steps'],
+  ['grok/learnings', 'no-tools steps'],
+  ['grok/replies', 'no-tools steps'],
   ['agy/selection', 'no-tools steps'],
   ['agy/learnings', 'no-tools steps'],
   ['agy/replies', 'no-tools steps'],
@@ -153,6 +153,7 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
       ['codex', 'grok'].includes(harness) && ['correctness', 'security', 'verifier'].includes(step)
     const sandboxed = harness === 'codex' && ['history', 'evidence'].includes(step)
     expect(result.ran.shellPrefixesUnenforced).toBe(sandboxed ? true : undefined)
+    expect(result.ran.toolsUnenforced).toBe(harness === 'codex' && !can.files ? true : undefined)
     expect(result.ran.webOmitted).toBe(offline ? true : undefined)
     if (step === 'correctness')
       expect(parsePillarOutput(result, step).findings).toEqual([{ ...finding, pillar: step }])

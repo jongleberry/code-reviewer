@@ -14,15 +14,17 @@ pull request's diff and files to that provider. The provider can also receive st
 linked code read during the review. Choose it only where sharing that content is acceptable.
 
 Grok (`src/harness/grok.mts`) is a second adapter, run as `grok -p`. It runs read-only steps: file
-reads and searches, or no tools, with Grok's subagents, web search and MCP gateway off and the
+reads and searches, with Grok's subagents, web search and MCP gateway off and the
 user's Claude and Cursor skills, rules, hooks and MCP servers not loaded. It refuses a step that
-needs enforced shell prefixes or required web hosts. It omits optional web references.
+declares no tools or needs enforced shell prefixes or required web hosts. It omits optional web references.
 
 Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` in its `read-only` sandbox with
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so no write access, user config or rules
 are loaded, and web search is off. The schema goes in through `--output-schema` and the answer is
-read from the `-o` file. Codex reads files through its one shell tool, so it refuses no-tools steps
-and steps requiring strict shell prefixes or web access. The sandbox already reads the run directory, so
+read from the `-o` file. Codex runs no-tools steps in the same offline read-only sandbox.
+Its shell remains available, so it can read files the step did not need. The step records
+`toolsUnenforced: true` in `ran`, and the Models table in `report.md` shows “No-tools restriction
+unenforced” under Limitations. Codex refuses steps requiring strict shell prefixes or web access. The sandbox already reads the run directory, so
 `addDirs` is not passed (Codex's `--add-dir` grants write access). `project_doc_max_bytes=0` stops
 Codex loading the checkout's `AGENTS.md`, so a pull request cannot change the instructions that
 govern its own review. The schema is rewritten for Codex's strict structured outputs (every

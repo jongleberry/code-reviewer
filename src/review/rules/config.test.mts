@@ -297,7 +297,7 @@ describe('loadRepoConfigs', () => {
       mkdirSync(join(dir, 'acme'))
       const models = JSON.stringify({
         models: {
-          tiers: { small: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }] },
+          tiers: { small: [{ harness: 'grok', model: 'm' }] },
           steps: { select: 'medium', 'pillar.history': 'medium' },
         },
       })

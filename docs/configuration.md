@@ -273,7 +273,7 @@ and its layer, never the token.
 Beside the pillars, the review sends the service the repository name and the changed paths, never
 the diff or the title, and reads the learnings of the default branch saved for those paths and
 their folders, searched with `countUsage: false`. One call on the `learnings` step of
-[`models`](#models) (default `small`, which matched `medium` on the [read benchmark](../benchmarks/review/README.md)), with no tools,
+[`models`](#models) (default `small`, which matched `medium` on the [read benchmark](../benchmarks/review/README.md)), requesting no tools,
 keeps the ones that apply. Only those are read in full, so the service counts a use only for a
 learning a review read. The candidates searched, the learnings kept and each one's length are
 bounded; the limits are in `src/learnings/client.mts` and `src/review/run/learnings-read.mts`. The verifier gets them as data with the
@@ -486,9 +486,10 @@ A free model (an id ending `-free`) may not run `verifier`,
 For correctness, security and verifier, Grok and Codex omit optional [references](#references)
 and [record the omission](review.md#running-a-review).
 
-`select` and, when a learnings service is configured, `learnings` each need at least one
-candidate that accepts a request without tools. Claude and Grok accept these requests.
-Codex and agy refuse them even with `readsOutsideCheckout: true`.
+`select`, `replies` and, when a learnings service is configured, `learnings` request no tools.
+Each needs Claude or a Codex candidate with `readsOutsideCheckout: true`. Claude disables tools.
+Codex keeps its offline read-only shell and [records the limitation](review.md#running-a-review).
+Grok and agy refuse these steps.
 
 A step tries its candidates in order. A rate limit or an overloaded API waits (the delay the
 harness reports, else exponential backoff with a cap) and retries the same candidate until

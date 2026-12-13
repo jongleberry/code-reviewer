@@ -22,9 +22,13 @@ export function ranRows(input: {
 }
 
 function limitations(
-  row: Pick<StepRan, 'webOmitted' | 'shellPrefixesUnenforced' | 'truncatedReviewInput'>,
+  row: Pick<
+    StepRan,
+    'toolsUnenforced' | 'webOmitted' | 'shellPrefixesUnenforced' | 'truncatedReviewInput'
+  >,
 ): string {
   return [
+    ...(row.toolsUnenforced ? ['No-tools restriction unenforced'] : []),
     ...(row.webOmitted ? ['Web references omitted'] : []),
     ...(row.shellPrefixesUnenforced ? ['Shell prefixes unenforced'] : []),
     ...(row.truncatedReviewInput ? ['Review input possibly truncated'] : []),

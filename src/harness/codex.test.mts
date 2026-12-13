@@ -125,7 +125,7 @@ describe('codex harness run', () => {
 
   it.each([
     ['reads-outside', { readsOutsideCheckout: false }, 'reads outside the checkout'],
-    ['no-tools', { can: NO_TOOLS }, 'no-tools steps'],
+    ['no-tools', { can: NO_TOOLS, readsOutsideCheckout: false }, 'reads outside the checkout'],
     ['shell', { can: { ...READ_ONLY, shell: ['git log'] } }, 'shell prefixes'],
     ['web', { can: { ...READ_ONLY, web: ['a.test'] } }, 'web hosts'],
   ])('refuses %s before running anything', async (_name, overrides, what) => {

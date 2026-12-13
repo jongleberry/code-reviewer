@@ -7,6 +7,7 @@ export type SkippedCandidate = {
   harness: string
   model: string
   why: string
+  toolsUnenforced?: true
   webOmitted?: true
   shellPrefixesUnenforced?: true
   /** Set when the candidate was skipped for a usage limit; callers match on it, not on `why`. */
@@ -18,9 +19,11 @@ export function skippedCandidate(
   {
     harness,
     model,
+    toolsUnenforced,
     webOmitted,
     shellPrefixesUnenforced,
-  }: Candidate & Pick<SkippedCandidate, 'webOmitted' | 'shellPrefixesUnenforced'>,
+  }: Candidate &
+    Pick<SkippedCandidate, 'toolsUnenforced' | 'webOmitted' | 'shellPrefixesUnenforced'>,
   error: unknown,
   failure: FailureClass,
   waited: boolean,
@@ -40,6 +43,7 @@ export function skippedCandidate(
     harness,
     model,
     why,
+    ...(toolsUnenforced ? { toolsUnenforced } : {}),
     ...(webOmitted ? { webOmitted } : {}),
     ...(shellPrefixesUnenforced ? { shellPrefixesUnenforced } : {}),
     ...(failure.kind === 'usage_limit' ? { usageLimit: true as const } : {}),

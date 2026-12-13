@@ -49,8 +49,8 @@ describe('parseModelOverrides', () => {
   })
 
   it('reads the other registered harnesses', () => {
-    expect(parseModelOverrides(['select=grok:g', 'pillar.design=grok:a/b'])).toEqual({
-      select: [{ harness: 'grok', model: 'g' }],
+    expect(parseModelOverrides(['focus=grok:g', 'pillar.design=grok:a/b'])).toEqual({
+      focus: [{ harness: 'grok', model: 'g' }],
       'pillar.design': [{ harness: 'grok', model: 'a/b' }],
     })
   })
@@ -58,6 +58,9 @@ describe('parseModelOverrides', () => {
   it('rejects a free model for the verifier and a refused shell step', () => {
     expect(() => parseModelOverrides(['verifier=grok:grok-code-free'])).toThrow(
       '--model verifier: step "verifier" cannot use the free model',
+    )
+    expect(() => parseModelOverrides(['select=grok:g'])).toThrow(
+      'grok cannot confine: no-tools steps',
     )
     expect(() => parseModelOverrides(['pillar.history=grok:g'])).toThrow(
       '--model pillar.history: step "pillar.history" has no candidate',

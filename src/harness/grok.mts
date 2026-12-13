@@ -5,7 +5,7 @@ import type { Harness, HarnessResult, HarnessRun } from './types.mts'
 const BINARY = 'grok'
 
 /**
- * Grok, run headless with `grok -p`. It runs read-only steps: files and no tools. It refuses
+ * Grok, run headless with `grok -p`. It runs read-only file steps. It refuses no-tools steps and
  * shell and web grants it cannot confine, and ignores `explorer`, `skills` and `settings`.
  */
 export const harness: Harness = {

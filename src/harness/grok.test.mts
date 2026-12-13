@@ -66,12 +66,6 @@ describe('grok harness run', () => {
     ])
   })
 
-  it('runs a no-tools step with an empty --tools', async () => {
-    const exec = okExec()
-    await harness.run(request({ can: NO_TOOLS }), exec)
-    expect(exec.mock.calls[0]?.[1]).toStrictEqual([...head(''), ...tail('4')])
-  })
-
   it('passes effort, add-dirs, cwd, timeout, and merges env with the switches winning', async () => {
     const exec = okExec()
     await harness.run(
@@ -109,6 +103,7 @@ describe('grok harness run', () => {
   })
 
   it.each([
+    ['no-tools', NO_TOOLS, 'no-tools steps'],
     ['shell', { shell: ['git log'] }, 'shell prefixes'],
     ['web', { web: ['a.test'] }, 'web hosts'],
   ])('refuses %s before running anything', async (_name, can, what) => {

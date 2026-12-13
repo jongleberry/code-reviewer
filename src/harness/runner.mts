@@ -16,6 +16,7 @@ export type StepRan = Pick<HarnessResult, 'killedAfterResult' | 'truncatedReview
   harness: string
   model: string
   waitedMs: number
+  toolsUnenforced?: true
   webOmitted?: true
   shellPrefixesUnenforced?: true
   /** Candidates tried before this one, in order; omitted when the first candidate ran. */
@@ -112,6 +113,8 @@ export async function runStep(
       }
       try {
         const prepared = forAdapter(request, adapter, candidate)
+        if (adapter.sandboxedShell && !prepared.can.files && prepared.readsOutsideCheckout)
+          ran.toolsUnenforced = true
         if (request.can.web.length > 0 && prepared.can.web.length === 0) ran.webOmitted = true
         if (adapter.sandboxedShell && prepared.can.readOnlyShell && prepared.can.shell.length > 0)
           ran.shellPrefixesUnenforced = true
