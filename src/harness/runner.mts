@@ -113,8 +113,7 @@ export async function runStep(
       }
       try {
         const prepared = forAdapter(request, adapter, candidate)
-        if (adapter.sandboxedShell && !prepared.can.files && prepared.readsOutsideCheckout)
-          ran.toolsUnenforced = true
+        if (adapter.sandboxedShell && !prepared.can.files) ran.toolsUnenforced = true
         if (request.can.web.length > 0 && prepared.can.web.length === 0) ran.webOmitted = true
         if (adapter.sandboxedShell && prepared.can.readOnlyShell && prepared.can.shell.length > 0)
           ran.shellPrefixesUnenforced = true
@@ -152,6 +151,7 @@ export async function runStep(
           waits || failure.kind === 'auth' || error instanceof HarnessRefusal || kind !== undefined
         if (!moveOn || last) {
           if (error instanceof HarnessRefusal) {
+            delete ran.toolsUnenforced
             delete ran.webOmitted
             delete ran.shellPrefixesUnenforced
           }
