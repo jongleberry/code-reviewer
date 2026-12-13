@@ -8,29 +8,8 @@ import { ReviewError } from '../review/finding.mts'
 import { codexTools } from './codex-output.mts'
 import { runStep } from './runner.mts'
 import { harness } from './codex.mts'
-import { NO_TOOLS, READ_ONLY, type HarnessRun } from './types.mts'
-
-const fixture = (name: string) =>
-  readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')
-const request = (overrides: Partial<HarnessRun> = {}): HarnessRun => ({
-  prompt: 'P',
-  env: { PATH: '/usr/bin:/bin' },
-  label: 'Step',
-  model: 'gpt-x',
-  maxTurns: 4,
-  schema: { type: 'object' },
-  can: READ_ONLY,
-  readsOutsideCheckout: true,
-  ...overrides,
-})
-const after = (args: string[], flag: string) => args[args.indexOf(flag) + 1] ?? ''
-
-/** A fake `codex exec` that writes `answer` to the `-o` file and prints `stdout`. */
-const fakeExec = (answer: string | undefined, stdout = fixture('codex-ok.jsonl')) =>
-  vi.fn(async (_command: string, args: string[], _options?: object) => {
-    if (answer !== undefined) writeFileSync(after(args, '-o'), answer)
-    return stdout
-  })
+import { NO_TOOLS, READ_ONLY } from './types.mts'
+import { after, fakeExec, fixture, request } from './codex-fake-io.mts'
 
 describe('codex harness run', () => {
   it('runs a read-only step with exactly these arguments', async () => {
