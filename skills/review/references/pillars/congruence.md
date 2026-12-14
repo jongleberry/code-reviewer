@@ -38,7 +38,9 @@ Does the code match what the pull request says?
 ## One real run
 
 When the change alters behavior a user or caller can see, load `ratchet-github:pr-description` and
-apply its "Show one real run" rule.
+apply its "Show one real run" rule. Without a Skill tool, find `ratchet-github:pr-description`
+in the run directory's `rule-skills/INDEX.md` and read its staged `SKILL.md`, even if the
+skill was not selected.
 
 - Raise one `low` finding when the description does not let a reader see what the change does on
   one realistic input (the input, the command or call, and the real output).

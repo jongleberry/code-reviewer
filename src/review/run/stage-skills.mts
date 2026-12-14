@@ -10,7 +10,7 @@ export function ruleSkillPrompt(out: string): { withoutSkillTool?: string } {
   const index = ruleSkillIndex(out)
   return existsSync(index)
     ? {
-        withoutSkillTool: `For other rule skills required by repository instructions or this pillar, look up their SKILL.md paths in \`${index}\`.`,
+        withoutSkillTool: `For any required rule skill, including one that was not selected, read the SKILL.md listed in \`${index}\`.`,
       }
     : {}
 }
