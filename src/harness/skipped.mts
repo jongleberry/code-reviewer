@@ -1,3 +1,4 @@
+import { harnessNamed } from './registry.mts'
 import type { HarnessFailureKind } from './failure-kind.mts'
 import { HarnessRefusal } from './refusal.mts'
 import type { Candidate, FailureClass } from './types.mts'
@@ -10,6 +11,7 @@ export type SkippedCandidate = {
   toolsUnenforced?: true
   webOmitted?: true
   shellPrefixesUnenforced?: true
+  optedOut?: true
   /** Set when the candidate was skipped for a usage limit; callers match on it, not on `why`. */
   usageLimit?: true
 }
@@ -47,5 +49,34 @@ export function skippedCandidate(
     ...(webOmitted ? { webOmitted } : {}),
     ...(shellPrefixesUnenforced ? { shellPrefixesUnenforced } : {}),
     ...(failure.kind === 'usage_limit' ? { usageLimit: true as const } : {}),
+  }
+}
+
+/** Keep opt-outs in report order without counting them as attempts. If none can run, report the last refusal. */
+export function* stepCandidates(candidates: readonly Candidate[], files: boolean) {
+  let before: SkippedCandidate[] = []
+  // A trailing opt-out must not replace the last runnable candidate's quota reset.
+  const optOuts = candidates.map(
+    ({ harness, model, readsOutsideCheckout }): SkippedCandidate | undefined =>
+      !files && harnessNamed(harness)?.sandboxedShell && readsOutsideCheckout !== true
+        ? {
+            harness,
+            model,
+            why: `refused (${harness} requires readsOutsideCheckout: true)`,
+            optedOut: true,
+          }
+        : undefined,
+  )
+  const lastEligible = optOuts.findLastIndex((skip) => skip === undefined)
+  for (const [position, candidate] of candidates.entries()) {
+    const optOut = optOuts[position]
+    const last = position === lastEligible || position === candidates.length - 1
+    if (optOut && !last) {
+      before.push(optOut)
+      continue
+    }
+    const after = last ? optOuts.slice(position + 1).filter((skip) => skip !== undefined) : []
+    yield { candidate, last, optOut, before, after }
+    before = []
   }
 }
