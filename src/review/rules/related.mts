@@ -94,11 +94,9 @@ function dependencyChanges(diff: string): Map<string, Change> {
     const change = changes.get(name) ?? {
       projects: new Set<string>(),
       locks: new Set<string>(),
-      manifest: false,
       unidentified: new Set<string>(),
     }
     if (PACKAGE_JSON.test(path)) {
-      change.manifest = true
       change.projects.add(posix.dirname(path))
     } else {
       change.locks.add(path)

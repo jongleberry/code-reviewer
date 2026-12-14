@@ -5,7 +5,6 @@ import { parseYamlConfig } from './yaml-config.mts'
 export type Change = {
   projects: Set<string>
   locks: Set<string>
-  manifest: boolean
   unidentified: Set<string>
 }
 type Entry = { name?: string; version?: string }
@@ -91,8 +90,7 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
     }
     try {
       // Locate lockfiles only. Never search parent node_modules directories.
-      const dir = change.manifest ? project : posix.dirname([...files][0] as string)
-      const parts = dir === '.' ? [] : dir.split('/')
+      const parts = project === '.' ? [] : project.split('/')
       for (let i = 0; i <= parts.length; i++) {
         for (const file of [
           'npm-shrinkwrap.json',
