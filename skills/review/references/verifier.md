@@ -11,6 +11,11 @@ review; unresolved findings, with thread ids or marked as review-body findings w
 thread; the open questions the last review asked; and other reviewers' notes), `diff/INDEX.md` (and `since/INDEX.md` when `plan.sinceSha` is set; `push.json` and `merges/INDEX.md` when the run has a Merge resolutions block), `pillars/*.json`, and the worktree at
 `tree/`. Read files by path with offsets; do not load the whole diff.
 
+For every rule skill these steps or congruence require, use the Skill tool when available.
+Without it, look up `plugin:skill` in the run directory's `rule-skills/INDEX.md` and read the
+staged `SKILL.md` and any references it directs you to read. The index includes skills that
+were not selected for `context.md`.
+
 ## Steps
 
 1. **Congruence.** Perform the [congruence pillar](pillars/congruence.md) yourself, reading the title, description, and closing issues from `context.md`, not from GitHub.

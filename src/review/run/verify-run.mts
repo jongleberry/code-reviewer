@@ -7,6 +7,7 @@ import { keepUnanswered } from './body-carry.mts'
 import { keepBlockingAgainstLearnings, withLearnings } from './learnings-verify.mts'
 import { readOwnChangeLines } from '../own-change-prepare.mts'
 import { keepChangedCode } from './since-filter.mts'
+import { ruleSkillPrompt } from './stage-skills.mts'
 import { saveFailedSteps } from './failed-steps.mts'
 import { withExtraPillars } from './extra-pillar-schema.mts'
 import { verifierCapabilities } from './pillar-capabilities.mts'
@@ -53,6 +54,7 @@ export async function runReviewVerifier(
     {
       prompt: buildVerifierRunPrompt({ ...input, impact }),
       offlinePrompt: () => buildVerifierRunPrompt({ ...input, impact, web: undefined }),
+      ...ruleSkillPrompt(input.run.out),
       label: 'Verifier run',
       maxTurns: REVIEW_MAX_TURNS,
       schema: withExtraPillars(

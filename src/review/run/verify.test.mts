@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -314,11 +314,7 @@ describe('runReviewVerifier', () => {
     expect(value('-p')).toContain('WEB RULES')
   })
 
-  it('runs the Codex verifier with the same prompt as a review without references', async () => {
-    const web = {
-      sources: [{ name: 'aws', description: 'AWS docs', domains: ['docs.aws.amazon.com'] }],
-      guidance: 'WEB RULES',
-    }
+  function codexVerifier() {
     const plan = resolveModelPlan(undefined, {
       verifier: [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
     })
@@ -329,6 +325,29 @@ describe('runReviewVerifier', () => {
       )
       return '{"type":"turn.completed"}'
     })
+    return { plan, exec }
+  }
+
+  it('points the Codex verifier to the index of unselected rule skills', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'verifier-'))
+    dirs.push(out)
+    const index = join(out, 'rule-skills', 'INDEX.md')
+    mkdirSync(join(out, 'rule-skills'))
+    writeFileSync(index, '- ratchet-github:pr-description: /rules/pr-description/SKILL.md\n')
+    const { plan, exec } = codexVerifier()
+    await runReviewVerifier(
+      { ...INPUT, run: { ...INPUT.run, out }, findings: [] },
+      { model: 'opus', mode: 'full', tree: '/t', models: { plan }, exec },
+    )
+    expect(exec.mock.calls[0]?.[1].at(-1)).toContain(index)
+  })
+
+  it('runs the Codex verifier with the same prompt as a review without references', async () => {
+    const web = {
+      sources: [{ name: 'aws', description: 'AWS docs', domains: ['docs.aws.amazon.com'] }],
+      guidance: 'WEB RULES',
+    }
+    const { plan, exec } = codexVerifier()
     const input = { ...INPUT, findings: [], impact: true, now: new Date('2026-12-12T00:00:00Z') }
     const result = await runReviewVerifier(
       { ...input, web },
