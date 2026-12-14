@@ -141,20 +141,31 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
     let version: string | undefined
     const projects = new Set(change.projects)
     const locks = new Map(change.locks)
+    const pnpmLock = (path: string) => cachedLock(path, 'pnpm-lock.yaml').catch(() => undefined)
     // A hunk can omit the workspace header. Check even ineligible owners so another importer cannot mask them.
     for (const path of change.unidentified) {
       if (!projects.size) return ambiguous
-      const lock = await cachedLock(path, 'pnpm-lock.yaml').catch(() => undefined)
+      const lock = await pnpmLock(path)
       if (!lock?.importers) return ambiguous
-      const owners = new Set(locks.get(path))
-      locks.set(path, owners)
       for (const [workspace, importer] of Object.entries(lock.importers)) {
         if (importerSections.some((section) => importer?.[section]?.[name] !== undefined)) {
-          const project = posix.join(posix.dirname(path), workspace)
-          projects.add(project)
-          owners.add(project)
+          projects.add(posix.join(posix.dirname(path), workspace))
         }
       }
+    }
+    // A range-only edit can leave the importer out of the lockfile diff.
+    // Match the full lock against known projects without adding unchanged siblings.
+    for (const [path, declared] of locks) {
+      if (!path.endsWith('pnpm-lock.yaml')) continue
+      const lock = await pnpmLock(path)
+      const owners = new Set(declared)
+      for (const project of projects) {
+        const workspace = posix.relative(posix.dirname(path), project) || '.'
+        // Ancestor locks already participate in the full project path search.
+        if ((workspace === '..' || workspace.startsWith('../')) && lock?.importers?.[workspace])
+          owners.add(project)
+      }
+      locks.set(path, owners)
     }
     const resolvedChange = { ...change, projects, locks }
     for (const project of projects) {

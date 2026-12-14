@@ -115,6 +115,22 @@ const localFiles = { [localPath]: lock }
 const parentChange = header('pnpm-lock.yaml') + declared
 const cases = [
   ...associations,
+  ...['none', 'two/package-lock.json'].map((path) => ({
+    source: 'range-only sibling in a shared relocated lock',
+    dir: '.',
+    diff: [
+      header('two/package.json') + '+  "pear": "^1.2.0"',
+      header('locks/pnpm-lock.yaml') + root.replace('   .:', '   ../one:'),
+      '   ../two:\n     dependencies:\n       pear:\n-        specifier: ^1\n+        specifier: ^1.2.0\n         version: 1.5.0',
+    ].join('\n'),
+    files: {
+      'locks/pnpm-lock.yaml':
+        lock.replace('  .:', '  ../one:').replace('apps/site', '../two') +
+        '\n  ../untouched:\n    dependencies:\n      pear: 1.3.0',
+    },
+    path,
+    pin: path === 'none',
+  })),
   ...['none', 'pnpm-lock.yaml', 'npm-shrinkwrap.json'].map((path) => ({
     source: 'root importer with a relocated lock',
     dir: '.',
@@ -148,6 +164,8 @@ it.each(cases)('checks $source under $dir with extra lock $path', async (row) =>
   const clean: Record<string, string> = files
   const locks = { ...clean }
   if (path !== 'none') locks[path] = path.endsWith('pnpm-lock.yaml') ? lock : '{}'
+  if (path === 'two/package-lock.json')
+    locks[path] = npmLock.replaceAll('apps/site/', '').replace('apps/site', '')
   const [head] = await findRelated([fruit], diff, { readHead: async (file) => locks[file] })
   expect(head?.packages).toEqual(['pear'])
   expect(head?.pin?.tags).toEqual(pin ? ['pear@1.5.0', 'v1.5.0'] : undefined)
