@@ -18,9 +18,15 @@ function quote(text: string): string {
 }
 
 /** The command a human runs to post the review a run left in `runDir`. */
-export function postText(pull: PullTarget, headSha: string, runDir: string): string {
+export function postText(
+  pull: PullTarget,
+  headSha: string,
+  runDir: string,
+  clones?: string,
+): string {
+  const root = clones === undefined ? '' : ` --clones ${quote(clones)}`
   const input = quote(join(runDir, 'review.json'))
-  return `code-reviewer post --repo ${pull.repo} --pr ${pull.pr} --head-sha ${headSha} --input ${input}`
+  return `code-reviewer post --repo ${pull.repo} --pr ${pull.pr} --head-sha ${headSha} --input ${input}${root}`
 }
 
 /**

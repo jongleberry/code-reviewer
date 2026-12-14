@@ -55,7 +55,7 @@ export type ReviewDeps = {
   /** Labels as the local `gh` login, whatever the review auth is: the requester's, not the reviewer's. */
   createLoginLabelIo(target: PullTarget): LabelIo
   /** Replies in review threads, as the identity that posts the review. */
-  createAnswerIo(target: PullTarget): AnswerIo
+  createAnswerIo(target: PullTarget, paths?: ReadonlySet<string>): AnswerIo
   createPrepareIo(target: PullTarget): PrepareIo
   /** Reads evidence guides from clones under `clones`, else `CODE_REVIEWER_CLONE_ROOT`. */
   guideReader(clones: string | undefined): GuideReader
@@ -153,7 +153,7 @@ export function createDefaultDeps(
     createIo: (target) => createGhReviewIo(target, forTarget(target), identity, sharedFor(target)),
     createLabelIo: (target) => createGhLabelIo(target, forTarget(target)),
     createLoginLabelIo: (target) => createGhLabelIo(target, runGh),
-    createAnswerIo: (target) => createGhAnswerIo(target, forTarget(target)),
+    createAnswerIo: (target, paths) => createGhAnswerIo(target, forTarget(target), paths),
     createPrepareIo: (target) =>
       createGhPrepareIo(
         target,

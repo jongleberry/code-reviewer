@@ -19,6 +19,11 @@ afterEach(() => {
 })
 
 describe('postText', () => {
+  it('keeps the clone root available for a manual release', () => {
+    expect(postText(PULL, 'a'.repeat(40), '/runs/x', '/my clones')).toContain(
+      " --clones '/my clones'",
+    )
+  })
   it('names the post command with the run directory unquoted when it is plain', () => {
     expect(postText(PULL, 'a'.repeat(40), '/runs/x')).toBe(
       `code-reviewer post --repo acme/widgets --pr 4 --head-sha ${'a'.repeat(40)} --input /runs/x/review.json`,

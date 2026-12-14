@@ -22,12 +22,16 @@ const MUTATION = `mutation($id: ID!, $body: String!) {
 }`
 
 /** Builds `AnswerIo` on `run`; the body goes in as a raw field, so it is never read as a file. */
-export function createGhAnswerIo(target: PullTarget, run: RunTextCommand): AnswerIo {
+export function createGhAnswerIo(
+  target: PullTarget,
+  run: RunTextCommand,
+  paths?: ReadonlySet<string>,
+): AnswerIo {
   assertPullTarget(target)
   return {
     conversation: (trusted, options) => fetchConversation(target, run, { trusted, ...options }),
     async reply(thread, body) {
-      checkSecrets(body)
+      checkSecrets(body, paths)
       await run([
         'api',
         'graphql',

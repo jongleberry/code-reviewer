@@ -61,6 +61,8 @@ export async function postFinalReview(
   headSha: string,
   options: {
     dryRun?: boolean
+    /** Head tree paths, extended with changed files for subsequent answer writes. */
+    paths?: Set<string>
     limits?: BuildLimits
     textLimits?: TextLimits
     /** The pull request author when the run already knows it; saves a lookup. */
@@ -81,6 +83,8 @@ export async function postFinalReview(
       ? ['review.json has no reviewId, so a repeated post of it cannot be detected as a duplicate.']
       : []
   const files = await io.listFiles(headSha)
+  const paths = options.paths ?? new Set<string>()
+  for (const file of files) paths.add(file.filename)
   const index = indexReviewFiles(files)
   const placements = findingPlacements(actionable(input.findings), index)
   const verdict = deriveVerdict(input.findings, input.questions)
@@ -120,7 +124,7 @@ export async function postFinalReview(
     }
   }
   // Internal dry runs build the preview before run makes its hold decision.
-  checkReview(reviews, input.answers)
+  checkReview(reviews, paths, input.answers)
   const earlier = given === undefined ? {} : await postedParts(io, reviews, headSha, given)
   const existing = earlier.parts
   if (existing !== undefined) {
@@ -143,7 +147,7 @@ export async function postFinalReview(
     confirmed,
     warnings: confirmation,
     ...posted
-  } = await postReviews(io, reviews, undefined, earlier.baseline)
+  } = await postReviews(io, reviews, undefined, earlier.baseline, paths)
   const sent = { ...choice, ...posted }
   const landed = confirmed.length > 0
   // The old request is dismissed only once the new review is read back from the pull request, so

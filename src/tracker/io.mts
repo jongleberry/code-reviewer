@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import {
   appendFileSync,
   chmodSync,
@@ -47,10 +48,10 @@ export function createTrackerIo(env: Record<string, string | undefined>): Tracke
       appendFileSync(path, text, mode === undefined ? undefined : { mode })
     },
     // Written beside the target and renamed over it, so a reader never sees half a file.
-    write: (path, text) => {
+    write: (path, text, mode) => {
       mkdirSync(dirname(path), { recursive: true })
-      const temp = `${path}.${process.pid}.tmp`
-      writeFileSync(temp, text)
+      const temp = `${path}.${randomUUID()}.tmp`
+      writeFileSync(temp, text, { flag: 'wx', mode })
       renameSync(temp, path)
     },
     now: () => new Date(),

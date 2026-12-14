@@ -45,6 +45,6 @@ export type TrackerIo = {
   /** Appends `text` in one write, creating the directory first. `mode` makes the file that private, as created and when it already exists; absent leaves permissions alone. */
   append(path: string, text: string, mode?: number): void
   /** Replaces the file with `text` atomically, creating the directory first. */
-  write(path: string, text: string): void
+  write(path: string, text: string, mode?: number): void
   now(): Date
 }

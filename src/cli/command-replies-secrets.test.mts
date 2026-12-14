@@ -50,3 +50,20 @@ it.each(['automatic', 'post hold', 'local login', 'resolved', 'both texts'])(
     expect(fake.graphql).not.toHaveBeenCalled()
   },
 )
+
+it.each([true, false])('checks reply paths with changed files available: %s', async (available) => {
+  const filename = 'src/Widgets/PaymentFlow/QuickExport-V2/BuildSummary.ts'
+  const fake = setup({
+    answer: model([{ thread: 'T1', outcome: 'open', why: 'See `' + filename + ':12`' }]),
+  })
+  if (available) fake.io.listFiles.mockResolvedValue([{ filename }])
+  else fake.io.listFiles.mockRejectedValue(new Error('offline'))
+  const line = await run(fake)
+  expect(line.outcome).toBe(available ? 'applied' : 'held')
+  if (available)
+    expect(fake.deps.createAnswerIo).toHaveBeenCalledWith(
+      { repo: 'acme/widgets', pr: 4 },
+      new Set([filename]),
+    )
+  expect(fake.reply).toHaveBeenCalledTimes(available ? 1 : 0)
+})

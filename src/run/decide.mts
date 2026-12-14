@@ -5,6 +5,7 @@ import { parseReviewInput, type PullTarget } from '../review/index.mts'
 import { postCommand, type PostResult } from '../cli/command-post.mts'
 import { PossibleSecret } from '../review/secrets.mts'
 import { renderFindingBody } from '../review/render.mts'
+import { headPaths, savePaths } from '../cli/head-paths.mts'
 import { checkUnposted } from '../review/draft.mts'
 import { resolveAnswers } from '../review/settings.mts'
 import type { RunSettings } from '../review/rules/run-parse.mts'
@@ -53,12 +54,15 @@ export async function postOrHold(
   pull: PullTarget,
   values: { input: string; 'head-sha': string },
   held: HoldDecision['held'],
+  tree?: string,
 ): Promise<PostResult | { secret?: PossibleSecret }> {
+  const head = values['head-sha']
+  const paths = await headPaths(deps, pull.repo, head, tree)
+  let secret: PossibleSecret | undefined
   try {
-    if (held.length === 0) return await postCommand(values, pull, deps)
+    if (held.length === 0) return await postCommand(values, pull, deps, paths)
     const input = parseReviewInput(JSON.parse(deps.readFile(values.input)))
     if (!resolveAnswers(deps.configs(), pull.repo).enabled) input.answers = []
-    const head = values['head-sha']
     // Without placement data we can still render the findings in the body.
     const files = await deps
       .createIo(pull)
@@ -75,10 +79,12 @@ export async function postOrHold(
           extra.push({ source: `possible inline ${i + 1}`, text: renderFindingBody(finding) })
       })
     }
-    checkUnposted(input, head, files ?? [], extra)
-    return {}
+    for (const file of files ?? []) paths.add(file.filename)
+    checkUnposted(input, head, files ?? [], paths, extra)
   } catch (error) {
     if (!(error instanceof PossibleSecret)) throw error
-    return { secret: error }
+    secret = error
   }
+  savePaths(deps, values.input, head, paths)
+  return secret === undefined ? {} : { secret }
 }

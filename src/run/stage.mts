@@ -52,7 +52,7 @@ export async function finish(
   const { deps, flags, pre, signal } = stage
   const { pull } = flags
   const input = join(out, 'review.json')
-  const command = postText(pull, pre.headSha, out)
+  const command = postText(pull, pre.headSha, out, stage.clones)
   try {
     const facts = runFacts(out)
     const values = { 'head-sha': pre.headSha, input }
@@ -63,7 +63,7 @@ export async function finish(
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
     // Not in `attention`: a stale config key is not a reason to look at this review.
     const removedKeys = settings.removed.map((key) => `${key}: removed setting, ignored; delete it`)
-    const result = await postOrHold(deps, pull, values, held)
+    const result = await postOrHold(deps, pull, values, held, stage.tree.path)
     if (!('outcome' in result)) {
       const { secret } = result
       if (held.length) recordHeld(deps, out, held, facts.reviewId)
@@ -83,9 +83,9 @@ export async function finish(
         released,
         explainPath: explain.path,
         postCommand: command,
-        problems: [...problems, ...extra, ...removedKeys].map(maskSecrets),
+        problems: [...problems, ...extra, ...removedKeys].map((text) => maskSecrets(text)),
         attention: [...new Set([...reasons, ...notifyLines(facts), ...problems, ...extra])].map(
-          maskSecrets,
+          (text) => maskSecrets(text),
         ),
       })
     }

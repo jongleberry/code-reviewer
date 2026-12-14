@@ -74,6 +74,7 @@ export async function applyWrites(
   plan: ReplyPlan,
   judgments: readonly Judgment[],
   result: Reassessment,
+  paths: Set<string>,
 ): Promise<Write> {
   const out: Write = { review: undefined, replied: [], resolved: [], problems: [] }
   const io = deps.createIo(pull)
@@ -84,6 +85,7 @@ export async function applyWrites(
       io,
       headSha: plan.headSha,
       input: replyReviewInput(plan, result, judgments),
+      paths,
       dryRun: false,
       author: plan.author,
     })
@@ -91,7 +93,7 @@ export async function applyWrites(
     out.problems.push(...posted.outcome.warnings)
     if (posted.checkProblem !== undefined) out.problems.push(posted.checkProblem)
   }
-  const answers = deps.createAnswerIo(pull)
+  const answers = deps.createAnswerIo(pull, paths)
   const { owner, name } = splitRepo(pull.repo)
   for (const judgment of judgments) {
     try {

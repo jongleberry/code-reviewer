@@ -81,13 +81,10 @@ function unsure(part: number, cause: unknown): ReviewError {
   )
 }
 
-/**
- * Posts one part. A transient failure may still have created the review, so before any retry the
- * pull request is read back: found means it landed (no second post), absent means a retry is safe.
- * Without a baseline or a read-back the post is not repeated.
- */
+/** Retry a transient failure only when a read-back proves the part did not land. */
 async function postPart(
   io: ReviewIo,
+  paths: ReadonlySet<string> | undefined,
   review: SanitizedReview,
   part: number,
   base: Baseline | undefined,
@@ -95,7 +92,7 @@ async function postPart(
 ): Promise<string> {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await io.postReview(review)
+      return await io.postReview(review, paths)
     } catch (error) {
       if (error instanceof ReviewRejectedError) throw error
       const failure = classifyFailure(error)
@@ -171,6 +168,7 @@ export async function postReviews(
   reviews: SanitizedReview[],
   retrier: Retrier = processRetrier,
   known?: Baseline,
+  paths?: ReadonlySet<string>,
 ): Promise<Submitted> {
   const [first, ...rest] = reviews
   if (first === undefined) return { urls: [], event: 'COMMENT', confirmed: [], warnings: [] }
@@ -179,15 +177,15 @@ export async function postReviews(
   let sent = first
   let downgraded: Downgrade | undefined
   try {
-    urls.push(await postPart(io, first, 0, base, retrier))
+    urls.push(await postPart(io, paths, first, 0, base, retrier))
   } catch (error) {
     if (!(error instanceof ReviewRejectedError) || first.event === 'COMMENT') throw error
     sent = { ...first, event: 'COMMENT' }
     downgraded = 'rejected'
-    urls.push(await postPart(io, sent, 0, base, retrier))
+    urls.push(await postPart(io, paths, sent, 0, base, retrier))
   }
   for (const [at, review] of rest.entries()) {
-    urls.push(await postPart(io, review, at + 1, base, retrier))
+    urls.push(await postPart(io, paths, review, at + 1, base, retrier))
   }
   const checked = await confirm(io, [sent, ...rest], base, urls, retrier)
   return {

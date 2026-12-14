@@ -159,7 +159,7 @@ export function fakeDeps(options: FakeOptions) {
     runner: vi.fn(() => gh),
     readFile: vi.fn((path) => readFileSync(path, 'utf8')),
     writeFile: vi.fn(),
-    findClone: vi.fn(),
+    findClone: vi.fn(() => async () => undefined),
     tracker: vi.fn(() => tracker),
     listPlugins: vi.fn(),
     buildInfo: vi.fn(() => ({ running: 'b' })),

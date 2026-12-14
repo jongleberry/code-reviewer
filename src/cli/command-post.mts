@@ -9,6 +9,7 @@ import {
   type ReviewInput,
   type ReviewIo,
 } from '../review/index.mts'
+import { postPaths } from './head-paths.mts'
 import { checkReview } from '../review/draft.mts'
 import { resolveAnswers } from '../review/settings.mts'
 import { actionable } from '../review/render.mts'
@@ -26,6 +27,7 @@ export type PostCommandValues = PostValues & {
   'head-sha'?: string | undefined
   input?: string | undefined
   'dry-run'?: boolean | undefined
+  clones?: string | undefined
 }
 
 export type PostResult = {
@@ -55,21 +57,23 @@ export type PreparedPost = {
   /** Path to the review input JSON when posting from a run directory. */
   inputPath?: string
   textLimits?: TextLimits
+  paths: Set<string>
   author?: string
 }
 
 /** Complete the check only after all parts post, then record the review and answer threads. */
 export async function postPreparedReview(args: PreparedPost): Promise<PostResult> {
-  const { pull, deps, io, headSha, input, dryRun, inputPath, textLimits, author } = args
+  const { pull, deps, io, headSha, input, dryRun, inputPath, textLimits, author, paths } = args
   const enabled = resolveAnswers(deps.configs(), pull.repo).enabled
   const outgoing = enabled ? input : { ...input, answers: [] }
   const outcome = await postFinalReview(io, outgoing, headSha, {
+    paths,
     dryRun,
     ...(textLimits === undefined ? {} : { textLimits }),
     ...(author === undefined ? {} : { author }),
   })
   if (dryRun) {
-    checkReview(outcome.reviews, outgoing.answers)
+    checkReview(outcome.reviews, paths, outgoing.answers)
     return { outcome, printed: withoutPlacements(outcome) }
   }
   const lifecycle = await completeReview(deps.createLabelIo(pull), await labelsFor(deps, pull.repo))
@@ -119,7 +123,7 @@ export async function postPreparedReview(args: PreparedPost): Promise<PostResult
           outcome.placements,
         )
   const trusted = () => io.trustedAuthors()
-  const answered = await answersFor(deps, pull, input, trusted, outcome.confirmed, enabled)
+  const answered = await answersFor(deps, pull, input, trusted, outcome.confirmed, enabled, paths)
   const problems = [saved.trackerProblem, tracked.trackerProblem].filter((p) => p !== undefined)
   const printed = {
     ...withoutPlacements(outcome),
@@ -138,6 +142,7 @@ export async function postCommand(
   values: PostCommandValues,
   pull: PullTarget,
   deps: ReviewDeps,
+  paths?: Set<string>,
 ): Promise<PostResult> {
   if (values['head-sha'] === undefined || values.input === undefined) {
     throw new Error('post needs --head-sha and --input.')
@@ -149,6 +154,7 @@ export async function postCommand(
     pull,
     deps,
     io: deps.createIo(pull),
+    paths: paths ?? (await postPaths(deps, pull.repo, headSha, values.input, values.clones)),
     headSha,
     input,
     dryRun: values['dry-run'] === true,
@@ -163,13 +169,7 @@ export async function postCommand(
   return { ...posted, reviewId: landed }
 }
 
-/**
- * The `code-reviewer post` a person runs: `postCommand`, then a record of the release of the rules
- * the run was held for. The automatic post of `run` calls `postCommand` and never releases. A dry
- * run releases nothing. A rerun that finds the held review already posted records the release an
- * earlier run could not (its read-back failed); a repeated line is harmless, as the newest wins. A
- * failure to write the record is reported beside the post and never fails it.
- */
+/** Only manual posts record a release. Repeating a release after a failed read-back is harmless. */
 export async function postAndRelease(
   values: PostCommandValues,
   pull: PullTarget,
