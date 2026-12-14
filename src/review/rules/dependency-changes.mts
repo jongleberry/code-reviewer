@@ -69,14 +69,13 @@ export function dependencyChanges(diff: string): Map<string, Change> {
           change.uncertain = true
         else project = posix.join(posix.dirname(path), workspace)
       }
-      if (specifier && project === undefined) change.uncertain = true
       const owners = change.locks.get(path) ?? new Set<string>()
       change.locks.set(path, owners)
       if (
         importers !== false &&
         project === undefined &&
         path.endsWith('pnpm-lock.yaml') &&
-        (value || /^      \S/u.test(raw))
+        (value || specifier || /^      \S/u.test(raw))
       )
         change.unidentified.add(path)
       if (project !== undefined && !project.split('/').includes('node_modules')) {

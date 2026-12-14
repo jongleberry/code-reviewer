@@ -21,12 +21,12 @@ export async function fetchReleaseTag(
     if (!object) continue
     if (tag === first && !tags.slice(1, -1).every((name) => peeled(name) === peeled(first)))
       continue
+    await fetch(object)
     try {
-      await fetch(object)
       await verifyCommit(object)
       return { tag, object }
     } catch {
-      // An unavailable or non-commit tag cannot establish a grouped release.
+      // A fetched tag may point to a tree or blob. Try the next candidate.
     }
   }
   return undefined

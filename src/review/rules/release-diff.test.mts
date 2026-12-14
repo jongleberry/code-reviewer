@@ -89,6 +89,36 @@ it.each([
     expect(snapshot.refLabel).toBe('default branch origin/trunk at ' + latest)
 })
 
+it.each([
+  ['head', 'pear, apple: version not pinned (lookup-failed)'],
+  ['base', 'pear, apple: release diff skipped (release-diff-failed)'],
+] as const)(
+  'reports a grouped %s fetch failure even when package tags agree',
+  async (side, warning) => {
+    const { dir, out, name, old, latest } = await fixture()
+    const missing = 'f'.repeat(40)
+    snapshotGit.mockResolvedValueOnce(
+      [
+        'ref: refs/heads/trunk\tHEAD',
+        (side === 'head' ? missing : latest) + '\trefs/tags/v2.0.0',
+        latest + '\trefs/tags/pear@2.0.0',
+        latest + '\trefs/tags/apple@2.0.0',
+        missing + '\trefs/tags/v1.0.0',
+        old + '\trefs/tags/pear@1.0.0',
+        old + '\trefs/tags/apple@1.0.0',
+      ].join('\n'),
+    )
+    const warnings: string[] = []
+    const snapshot = await stageClone(out, name, { dir, ref: 'origin/trunk' }, warnings, {
+      name: 'pear, apple',
+      tags: ['pear@2.0.0', 'apple@2.0.0', 'v2.0.0'],
+      baseTags: ['pear@1.0.0', 'apple@1.0.0', 'v1.0.0'],
+    })
+    expect(warnings.filter((message) => message.startsWith('pear, apple:'))).toEqual([warning])
+    if (side === 'base') expect(snapshot.refLabel).toBe('tag v2.0.0 at ' + latest)
+  },
+)
+
 const bump =
   'diff --git a/package.json b/package.json\n-  "@orchard/pear": "1.0.0"\n+  "@orchard/pear": "2.0.0"'
 const lockFor = (version: string) =>

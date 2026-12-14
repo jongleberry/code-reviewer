@@ -117,6 +117,8 @@ const ranges = header('package.json') + '+  "pear": "^1"\n' + manifest('') + '\n
 const specifier =
   header('pnpm-lock.yaml') +
   ' importers:\n   apps/two:\n     dependencies:\n       pear:\n-        specifier: ^1\n+        specifier: ^1.2'
+const ownerless =
+  header('pnpm-lock.yaml') + '       pear:\n-        specifier: ^1\n+        specifier: ^1.2'
 const npmRange = '       "dependencies": {\n-        "pear": "^1"\n+        "pear": "^1.2"'
 const workspaceRange =
   header('package-lock.json') + '   "packages": {\n     "apps/two": {\n' + npmRange
@@ -135,10 +137,22 @@ const cases = [
   ...associations,
   ...[
     {
-      source: 'pnpm specifier without owner',
-      edit: header('pnpm-lock.yaml') + '       pear:\n+        specifier: ^1.2',
+      source: 'ownerless pnpm specifier with agreeing importers',
+      edit: ownerless,
       files: { 'pnpm-lock.yaml': lock },
+      pin: true,
+    },
+    {
+      source: 'ownerless pnpm specifier with a conflicting importer',
+      edit: ownerless,
+      files: { 'pnpm-lock.yaml': lock + '\n  apps/two:\n    dependencies:\n      pear: 1.6.0' },
       pin: false,
+    },
+    {
+      source: 'ownerless pnpm specifier and version bump',
+      edit: ownerless + '\n-        version: 1.2.0\n+        version: 1.5.0',
+      files: { 'pnpm-lock.yaml': lock },
+      pin: true,
     },
     {
       source: 'pnpm specifier only',
