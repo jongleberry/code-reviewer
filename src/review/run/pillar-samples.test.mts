@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -138,5 +138,27 @@ describe('correctness samples', () => {
     expect(results[1]?.failedAttempts).toHaveLength(2)
     expect(failedSkips(results)).toEqual([])
     expect(flattenFindings(results)).toMatchObject([{ title: 'kept' }])
+  })
+
+  it('removes obsolete pass files when the same directory is reused for a light review', async () => {
+    const { input, out } = sample(async () => answer([]), 3)
+    expect(await runPillars(input)).toHaveLength(3)
+    expect(await runPillars({ ...input, effort: 'low' })).toHaveLength(1)
+    expect(readdirSync(join(out, 'pillars'))).toEqual(['correctness.json'])
+  })
+
+  it('keeps disjoint locations separate across a higher-severity overlapping range', async () => {
+    const exec = vi
+      .fn<Exec>()
+      .mockResolvedValueOnce(answer([finding('same')]))
+      .mockResolvedValueOnce(
+        answer([{ ...finding('same'), startLine: 3, line: 5, severity: 'blocking' }]),
+      )
+      .mockResolvedValueOnce(answer([{ ...finding('same'), line: 5 }]))
+    const { input } = sample(exec, 3)
+    expect(flattenFindings(await runPillars(input))).toMatchObject([
+      { severity: 'blocking', sampleSources: [1, 2] },
+      { severity: 'high', sampleSources: [3] },
+    ])
   })
 })

@@ -11,23 +11,27 @@ type Candidate = Finding & { sampleSources?: number[] }
 export function groupFindings(pillars: readonly PillarResult[]) {
   const findings: Candidate[] = []
   const indices: number[] = []
+  const members: Finding[][] = []
   for (const { sample, findings: raw } of pillars) {
     for (const finding of raw) {
       const index =
         sample === undefined
           ? -1
           : findings.findIndex(
-              (other) =>
+              (other, at) =>
                 other.sampleSources !== undefined &&
                 !other.sampleSources.includes(sample) &&
-                sameClaim(other, finding),
+                (members[at] as Finding[]).every((member) => sameClaim(member, finding)),
             )
       if (index < 0 || sample === undefined) {
+        members.push([finding])
         indices.push(findings.length)
         findings.push(sample === undefined ? finding : { ...finding, sampleSources: [sample] })
         continue
       }
       indices.push(index)
+      const group = members[index] as Finding[]
+      group.push(finding)
       const prior = findings[index] as Candidate
       const strongest =
         SEVERITIES.indexOf(finding.severity) < SEVERITIES.indexOf(prior.severity) ? finding : prior

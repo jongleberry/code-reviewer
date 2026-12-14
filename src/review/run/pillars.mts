@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { StepAnalysis, StepRequest } from '../../harness/runner.mts'
@@ -154,6 +154,10 @@ async function runOne(
 export async function runPillars(input: PillarsInput): Promise<PillarResult[]> {
   const dir = join(input.run.out, 'pillars')
   mkdirSync(dir, { recursive: true })
+  // A reused run directory is readable by both the passes and the verifier.
+  for (const name of readdirSync(dir)) {
+    if (/^correctness(?:\.\d+)?\.json$/.test(name)) unlinkSync(join(dir, name))
+  }
   const results: PillarResult[] = []
   // The first pillar of each prefix writes the contract to the prompt cache; the others wait for it.
   const written = new Map<string, Promise<void>>()
