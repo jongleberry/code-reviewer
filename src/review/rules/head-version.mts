@@ -3,6 +3,7 @@ import { satisfies, validRange } from '../../../vendor/semver.mjs'
 import { parseYamlConfig } from './yaml-config.mts'
 
 export type Change = {
+  uncertain: boolean
   projects: Set<string>
   locks: Map<string, Set<string>>
   unidentified: Set<string>
@@ -139,6 +140,7 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
   async function resolve(name: string, change: Change): Promise<Resolution> {
     const ambiguous = { note: name + ': version not pinned (ambiguous-importer)' }
     let version: string | undefined
+    if (change.uncertain) return ambiguous
     const projects = new Set(change.projects)
     const locks = new Map(change.locks)
     const pnpmLock = (path: string) => cachedLock(path, 'pnpm-lock.yaml').catch(() => undefined)

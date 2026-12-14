@@ -1,5 +1,5 @@
-import { posix } from 'node:path'
-import { headVersion, type Change } from './head-version.mts'
+import { dependencyChanges, FILE_HEADER, PACKAGE_JSON } from './dependency-changes.mts'
+import { headVersion } from './head-version.mts'
 import type { RuleReader } from './reader.mts'
 
 export type Candidate = { name: string; reader: RuleReader; codeHint: string }
@@ -12,9 +12,6 @@ export type Related = {
 }
 
 const MAX_RELATED = 5
-const PACKAGE_JSON = /(?:^|\/)package\.json$/u
-const FILE_HEADER = /^diff --git (?:"a\/.*"|a\/.*) (?:"b\/(.*)"|b\/(.*))$/u
-
 function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 }
@@ -47,75 +44,6 @@ function contentLines(diff: string): Line[] {
     }
   }
   return lines
-}
-
-// The patch identifies packages and projects only. Never render its values as policy.
-function dependencyChanges(diff: string): Map<string, Change> {
-  const changes = new Map<string, Change>()
-  let path = ''
-  let key: string | undefined
-  let project: string | undefined
-  let importers: boolean | undefined
-  for (const line of diff.split('\n')) {
-    const header = FILE_HEADER.exec(line)
-    if (header) path = (header[1] ?? header[2]) as string
-    if (!/^[+ ]/u.test(line)) {
-      if (!line.startsWith('-')) {
-        key = project = undefined
-        importers = undefined
-      }
-      continue
-    }
-    if (!/(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/u.test(path)) continue
-    const raw = line.slice(1)
-    const text = raw.trim()
-    if (path.endsWith('pnpm-lock.yaml')) {
-      if (/^\S/u.test(raw)) importers = text === 'importers:'
-      if (!importers) project = undefined
-      else if (/^  \S/u.test(raw))
-        project = posix.join(posix.dirname(path), text.slice(0, -1).replace(/["']/gu, ''))
-    }
-    const value = /^["']?version["']?:?\s+["']?\d/u.test(text)
-    if (!value && !text.startsWith('specifier:')) {
-      key = /^["']?(?:.*node_modules\/)?(@?[\w.-]+(?:\/[\w.-]+)?)(?:@.*)?["']?:\s*\{?$/u.exec(
-        text,
-      )?.[1]
-      if (path.endsWith('package-lock.json')) {
-        const install = /^"((?:.*\/)?)node_modules\/[^"]+":/u.exec(text)
-        project = install
-          ? posix.join(posix.dirname(path), (install[1] as string).slice(0, -1))
-          : undefined
-      }
-    }
-    if (!line.startsWith('+')) continue
-    const entry = /^["']?\/?(@?[\w.-]+(?:\/[\w.-]+)?)(?:["']?:\s*["']?[~^<>=\s]*|@)\d/u.exec(text)
-    const name = value ? key : entry?.[1]
-    if (!name) continue
-    const change = changes.get(name) ?? {
-      projects: new Set<string>(),
-      locks: new Map<string, Set<string>>(),
-      unidentified: new Set<string>(),
-    }
-    if (PACKAGE_JSON.test(path)) {
-      change.projects.add(posix.dirname(path))
-    } else {
-      const owners = change.locks.get(path) ?? new Set<string>()
-      change.locks.set(path, owners)
-      if (
-        importers !== false &&
-        project === undefined &&
-        path.endsWith('pnpm-lock.yaml') &&
-        (value || /^      \S/u.test(raw))
-      )
-        change.unidentified.add(path)
-      if (project !== undefined && !project.split('/').includes('node_modules')) {
-        change.projects.add(project)
-        owners.add(project)
-      }
-    }
-    changes.set(name, change)
-  }
-  return changes
 }
 
 /** Match changed dependencies, imports and workflow actions in candidate order. */

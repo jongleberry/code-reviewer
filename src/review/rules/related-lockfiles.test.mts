@@ -113,8 +113,72 @@ const localPath = 'apps/site/pnpm-lock.yaml'
 const localChange = header(localPath) + root
 const localFiles = { [localPath]: lock }
 const parentChange = header('pnpm-lock.yaml') + declared
+const ranges = header('package.json') + '+  "pear": "^1"\n' + manifest('') + '\n'
+const specifier =
+  header('pnpm-lock.yaml') +
+  ' importers:\n   apps/two:\n     dependencies:\n       pear:\n-        specifier: ^1\n+        specifier: ^1.2'
+const npmRange = '       "dependencies": {\n-        "pear": "^1"\n+        "pear": "^1.2"'
+const workspaceRange =
+  header('package-lock.json') + '   "packages": {\n     "apps/two": {\n' + npmRange
+function rangeFiles(version: string) {
+  const packages: Record<string, unknown> = {}
+  for (const dir of ['', 'apps/site', 'apps/two', 'untouched']) {
+    packages[dir] = { dependencies: { pear: '^1.2' } }
+    packages[(dir ? dir + '/' : '') + 'node_modules/pear'] = {
+      version: dir === 'apps/two' ? version : dir === 'untouched' ? '1.3.0' : '1.5.0',
+    }
+  }
+  return { 'package-lock.json': JSON.stringify({ packages }) }
+}
+
 const cases = [
   ...associations,
+  ...[
+    {
+      source: 'pnpm specifier without owner',
+      edit: header('pnpm-lock.yaml') + '       pear:\n+        specifier: ^1.2',
+      files: { 'pnpm-lock.yaml': lock },
+      pin: false,
+    },
+    {
+      source: 'pnpm specifier only',
+      edit: specifier,
+      files: {
+        'pnpm-lock.yaml':
+          lock +
+          '\n  apps/two:\n    dependencies:\n      pear: 1.5.0\n  untouched:\n    dependencies:\n      pear: 1.3.0',
+      },
+      pin: true,
+    },
+    {
+      source: 'conflicting pnpm specifier',
+      edit: specifier,
+      files: { 'pnpm-lock.yaml': lock + '\n  apps/two:\n    dependencies:\n      pear: 1.6.0' },
+      pin: false,
+    },
+    { source: 'npm workspace range', edit: workspaceRange, files: rangeFiles('1.5.0'), pin: true },
+    {
+      source: 'conflicting npm workspace range',
+      edit: workspaceRange,
+      files: rangeFiles('1.6.0'),
+      pin: false,
+    },
+    {
+      source: 'npm range without owner',
+      edit: header('package-lock.json') + npmRange,
+      files: rangeFiles('1.5.0'),
+      pin: false,
+    },
+  ].map(({ source, edit, files, pin }) => ({
+    source,
+    diff: ranges + edit,
+    files,
+    pin,
+    path: 'none',
+    dir: '.',
+    headOnly: true,
+  })),
+
   ...['none', 'two/package-lock.json'].map((path) => ({
     source: 'range-only sibling in a shared relocated lock',
     dir: '.',
@@ -171,7 +235,7 @@ it.each(cases)('checks $source under $dir with extra lock $path', async (row) =>
   expect(head?.pin?.tags).toEqual(pin ? ['pear@1.5.0', 'v1.5.0'] : undefined)
 
   // Two changed locks already prevent a head pin, so there is no base lookup.
-  if ('bothChanged' in row) return
+  if ('bothChanged' in row || 'headOnly' in row) return
   const [base] = await findRelated([fruit], diff, {
     readHead: async (file) => clean[file],
     readBase: async (file) => locks[file]?.replaceAll('1.5.0', '1.2.0'),

@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { createCommandRunner } from '../../gh-cli/index.mts'
 import { exclusions } from './archive-exclusions.mts'
 import type { Related } from './related.mts'
+import { fetchReleaseTag } from './release-tag.mts'
 import { stageRelease } from './release-diff.mts'
 import { gitReader, type RuleReader } from './reader.mts'
 
@@ -83,17 +84,6 @@ const fetchFlags = [
   '--no-write-fetch-head',
 ]
 
-// Grouped pins list each package tag followed by the shared release tag.
-function releaseTag(tags: string[], refs: Map<string, string>) {
-  if (tags.length <= 2) return tags.find((tag) => refs.has(tag))
-  const shared = tags.at(-1) as string
-  if (refs.has(shared)) return shared
-  const commit = (tag: string) => refs.get(tag + '^{}') ?? refs.get(tag)
-  const first = tags[0] as string
-  const sha = commit(first)
-  return sha && tags.slice(1, -1).every((tag) => commit(tag) === sha) ? first : undefined
-}
-
 /** Keep the rules and code on one commit without writing tags into the user's clone. */
 export async function stageClone(
   out: string,
@@ -109,7 +99,12 @@ export async function stageClone(
   let stale = false
   let tag: string | undefined
   const fetch = async (source: string) => git(['-C', dir, 'fetch', ...fetchFlags, 'origin', source])
-  let baseObject: string | undefined
+  const refs = new Map<string, string>()
+  const releaseTag = (names: string[]) =>
+    fetchReleaseTag(names, refs, fetch, (object) =>
+      git(['-C', dir, 'rev-parse', '--verify', object + '^{commit}']),
+    )
+
   let object: string | undefined
   try {
     const patterns = [...tags, ...(pin?.baseTags ?? [])].flatMap((name) => [
@@ -117,18 +112,12 @@ export async function stageClone(
       'refs/tags/' + name + '^{}',
     ])
     const head = await git(['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD', ...patterns])
-    const refs = new Map(
-      Array.from(head.matchAll(/^([a-f0-9]+)\trefs\/tags\/(.+)$/gmu), (m) => [
-        m[2] as string,
-        m[1] as string,
-      ]),
-    )
-    tag = releaseTag(tags, refs)
-    if (tag) {
-      object = refs.get(tag) as string
-      await fetch(object)
-      const baseTag = releaseTag(pin?.baseTags ?? [], refs)
-      if (baseTag) baseObject = refs.get(baseTag)
+    for (const match of head.matchAll(/^([a-f0-9]+)\trefs\/tags\/(.+)$/gmu))
+      refs.set(match[2] as string, match[1] as string)
+    const release = await releaseTag(tags)
+    if (release) {
+      tag = release.tag
+      object = release.object
     } else {
       const branch = /^ref: refs\/heads\/(.+)\tHEAD$/mu.exec(head)?.[1]
       if (!branch) throw new Error('No default branch')
@@ -171,14 +160,12 @@ export async function stageClone(
   const source = { reader: gitReader(dir, sha, git), refLabel: `${label} at ${sha}` }
   let release = ''
   if (tag && pin?.baseTags) {
-    if (!baseObject) warnings.push(pin.name + ': release diff skipped (no-base-tag)')
-    else {
-      try {
-        await fetch(baseObject)
-        release = await stageRelease(out, name, dir, baseObject, sha)
-      } catch {
-        warnings.push(pin.name + ': release diff skipped (release-diff-failed)')
-      }
+    try {
+      const base = await releaseTag(pin.baseTags)
+      if (!base) warnings.push(pin.name + ': release diff skipped (no-base-tag)')
+      else release = await stageRelease(out, name, dir, base.object, sha)
+    } catch {
+      warnings.push(pin.name + ': release diff skipped (release-diff-failed)')
     }
   }
   try {
