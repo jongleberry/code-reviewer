@@ -29,6 +29,11 @@ function layouts(dir: string) {
   const files = { [path]: lock }
   return [
     { source: 'manifest', diff: manifest(dir), files },
+    {
+      source: 'relocated pnpm lock',
+      diff: header(dir + 'locks/pnpm-lock.yaml') + declared.replace('apps/site', '../apps/site'),
+      files: { [dir + 'locks/pnpm-lock.yaml']: lock.replace('apps/site', '../apps/site') },
+    },
     { source: 'declared pnpm importer', diff: header(path) + declared, files },
     { source: 'discovered pnpm importer', diff: header(path) + discovered, files },
     {
@@ -43,6 +48,40 @@ const associations = ['', 'two/'].flatMap((dir) => {
   const inputs = layouts(dir)
   if (dir) {
     const sibling = header('one/pnpm-lock.yaml') + root
+    const relocated = header('two/locks/pnpm-lock.yaml')
+    const relocatedFiles = {
+      'one/locks/pnpm-lock.yaml': lock.replace('  .:', '  ..:'),
+      'two/locks/pnpm-lock.yaml': lock
+        .replace('  .:', '  ..:')
+        .replace('apps/site', '../apps/site'),
+    }
+    const first = header('one/locks/pnpm-lock.yaml') + root.replace('   .:', '   ..:') + '\n'
+    inputs.push(
+      {
+        source: 'sibling manifest with a transitive snapshot',
+        diff:
+          sibling +
+          '\n' +
+          manifest(dir) +
+          '\n' +
+          header('two/pnpm-lock.yaml') +
+          ' snapshots:\n+  pear@1.5.0: {}',
+        files: {
+          'one/pnpm-lock.yaml': lock,
+          'two/pnpm-lock.yaml': lock + '\nsnapshots:\n  pear@1.5.0: {}',
+        },
+      },
+      {
+        source: 'declared relocated siblings',
+        diff: first + relocated + declared.replace('apps/site', '../apps/site'),
+        files: relocatedFiles,
+      },
+      {
+        source: 'discovered relocated sibling',
+        diff: first + relocated + '@@ -24,3 +24,3 @@\n' + bump,
+        files: relocatedFiles,
+      },
+    )
     inputs.push({
       source: 'importer discovered in a sibling lock',
       diff: sibling + '\n' + header('two/pnpm-lock.yaml') + '@@ -24,3 +24,3 @@\n' + bump,
@@ -76,6 +115,14 @@ const localFiles = { [localPath]: lock }
 const parentChange = header('pnpm-lock.yaml') + declared
 const cases = [
   ...associations,
+  ...['none', 'pnpm-lock.yaml', 'npm-shrinkwrap.json'].map((path) => ({
+    source: 'root importer with a relocated lock',
+    dir: '.',
+    diff: header('locks/pnpm-lock.yaml') + root.replace('   .:', '   ..:'),
+    files: { 'locks/pnpm-lock.yaml': lock.replace('  .:', '  ..:') },
+    path,
+    pin: path === 'none',
+  })),
   ...[
     { source: 'manifest with its own lock', diff: manifest(''), path: 'none', pin: true },
     { source: 'local lock only', diff: localChange, path: 'none', pin: true },

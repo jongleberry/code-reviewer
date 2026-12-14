@@ -93,13 +93,14 @@ function dependencyChanges(diff: string): Map<string, Change> {
     if (!name) continue
     const change = changes.get(name) ?? {
       projects: new Set<string>(),
-      locks: new Set<string>(),
+      locks: new Map<string, Set<string>>(),
       unidentified: new Set<string>(),
     }
     if (PACKAGE_JSON.test(path)) {
       change.projects.add(posix.dirname(path))
     } else {
-      change.locks.add(path)
+      const owners = change.locks.get(path) ?? new Set<string>()
+      change.locks.set(path, owners)
       if (
         importers !== false &&
         project === undefined &&
@@ -107,18 +108,17 @@ function dependencyChanges(diff: string): Map<string, Change> {
         (value || /^      \S/u.test(raw))
       )
         change.unidentified.add(path)
-      if (project !== undefined && !project.split('/').includes('node_modules'))
+      if (project !== undefined && !project.split('/').includes('node_modules')) {
         change.projects.add(project)
+        owners.add(project)
+      }
     }
     changes.set(name, change)
   }
   return changes
 }
 
-/**
- * Candidate repositories whose published packages the diff imports or bumps, or
- * whose `owner/name` a workflow `uses:`; at most five, in candidate order.
- */
+/** Match changed dependencies, imports and workflow actions in candidate order. */
 export async function findRelated(
   candidates: readonly Candidate[],
   diff: string,

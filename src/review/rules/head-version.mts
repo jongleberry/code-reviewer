@@ -4,7 +4,7 @@ import { parseYamlConfig } from './yaml-config.mts'
 
 export type Change = {
   projects: Set<string>
-  locks: Set<string>
+  locks: Map<string, Set<string>>
   unidentified: Set<string>
 }
 type Entry = { name?: string; version?: string }
@@ -82,7 +82,12 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
     ) => ({ note: name + ': version not pinned (' + code + ')' })
     if (project.split('/').includes('..')) return skip('invalid-importer')
     const files = new Set<string>()
-    for (const path of change.locks) {
+    for (const [path, owners] of change.locks) {
+      // A relocated lock may name projects outside its directory.
+      if (owners.size) {
+        if (owners.has(project)) files.add(path)
+        continue
+      }
       const dir = posix.dirname(path)
       const applies = (candidate: string) =>
         dir === '.' || candidate === dir || candidate.startsWith(dir + '/')
@@ -107,7 +112,7 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
       const [file] = files
       if (!file) return skip('missing-lockfile')
       if (files.size !== 1) return skip('ambiguous-lockfile')
-      const lock = await cache.get(file)
+      const lock = await cachedLock(file, posix.basename(file))
       if (!lock) return skip('missing-lockfile')
       const value = direct(lock, file, project, name)
       const version =
@@ -135,17 +140,23 @@ export function headVersion(readHead: (path: string) => Promise<string | undefin
     const ambiguous = { note: name + ': version not pinned (ambiguous-importer)' }
     let version: string | undefined
     const projects = new Set(change.projects)
+    const locks = new Map(change.locks)
     // A hunk can omit the workspace header. Check even ineligible owners so another importer cannot mask them.
     for (const path of change.unidentified) {
       if (!projects.size) return ambiguous
       const lock = await cachedLock(path, 'pnpm-lock.yaml').catch(() => undefined)
       if (!lock?.importers) return ambiguous
+      const owners = new Set(locks.get(path))
+      locks.set(path, owners)
       for (const [workspace, importer] of Object.entries(lock.importers)) {
-        if (importerSections.some((section) => importer?.[section]?.[name] !== undefined))
-          projects.add(posix.join(posix.dirname(path), workspace))
+        if (importerSections.some((section) => importer?.[section]?.[name] !== undefined)) {
+          const project = posix.join(posix.dirname(path), workspace)
+          projects.add(project)
+          owners.add(project)
+        }
       }
     }
-    const resolvedChange = { ...change, projects }
+    const resolvedChange = { ...change, projects, locks }
     for (const project of projects) {
       const result = await projectVersion(name, resolvedChange, project)
       if ('note' in result) return projects.size === 1 ? result : ambiguous
