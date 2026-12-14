@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { StepAnalysis, StepRequest } from '../../harness/runner.mts'
 import { EFFORT, type RuleSkillFile } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
+import type { Effort } from '../finding.mts'
 import type { Pillar } from '../pillar-name.mts'
 import {
   DEFAULT_STEP_MODELS,
@@ -21,6 +22,7 @@ import { buildPillarRunPrompt, forcedSkills, pillarSystem, type RunDir } from '.
 import type { RunText } from './run-text.mts'
 import { referenceDomains, referencesBlock, type WebReferences } from './references-prompt.mts'
 import { attemptPillar } from './pillar-attempts.mts'
+import { passName } from './pillar-samples.mts'
 import { delay, pool } from './pool.mts'
 import { parsePillarOutput } from './pillar-output.mts'
 import { PILLAR_OUTPUT_SCHEMA } from './pillar-schema.mts'
@@ -39,6 +41,7 @@ export type PillarsInput = {
   tree: string
   run: RunDir
   mode: 'light' | 'full'
+  effort?: Effort
   jobs: number
   contract: string
   /** The fixed sentences of the prompt, from the pillars directory's `_run.md`. */
@@ -154,15 +157,29 @@ export async function runPillars(input: PillarsInput): Promise<PillarResult[]> {
   const results: PillarResult[] = []
   // The first pillar of each prefix writes the contract to the prompt cache; the others wait for it.
   const written = new Map<string, Promise<void>>()
-  await pool(input.pillars, input.jobs, async (entry) => {
+  const count = input.effort === 'high' ? (input.models?.plan.samples?.correctness ?? 1) : 1
+  const passes = input.pillars.flatMap((entry) =>
+    Array.from({ length: entry.pillar === 'correctness' ? count : 1 }, (_, index) => ({
+      entry,
+      sample: index + 1,
+    })),
+  )
+  function save(result: PillarResult) {
+    writeFileSync(join(dir, `${passName(result)}.json`), `${JSON.stringify(result, null, 2)}\n`)
+  }
+  await pool([...passes.entries()], input.jobs, async ([index, { entry, sample }]) => {
     const key = prefixKey(input, entry)
     const earlier = written.get(key)
     if (earlier === undefined) written.set(key, delay(input.staggerMs ?? 0))
     else await earlier
     const result = await runOne(input, entry)
-    writeFileSync(join(dir, `${entry.pillar}.json`), `${JSON.stringify(result, null, 2)}\n`)
-    results.push(result)
+    if (entry.pillar === 'correctness' && count > 1) results[index] = { ...result, sample }
+    else {
+      results[index] = result
+      save(result)
+    }
   })
-  const order = input.pillars.map((entry) => entry.pillar)
-  return results.sort((a, b) => order.indexOf(a.pillar) - order.indexOf(b.pillar))
+  // Passes can read the run directory. Publish their answers only after all have finished.
+  for (const result of results) if (result.sample !== undefined) save(result)
+  return results
 }

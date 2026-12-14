@@ -1,5 +1,6 @@
 import type { StepRan } from '../../harness/runner.mts'
 import type { EvidenceReport } from './evidence-types.mts'
+import { passName } from './pillar-samples.mts'
 import type { PillarResult, SkillChoice } from './types.mts'
 
 /** Which harness and model ran a step, and how long it waited on rate limits first. */
@@ -20,7 +21,7 @@ export function ranRows(input: {
   const steps: Array<[string, StepRan | undefined]> = [
     ['selection', input.skillSelection.ran],
     ['learnings', input.learnings?.ran],
-    ...input.pillars.map((pillar): [string, StepRan | undefined] => [pillar.pillar, pillar.ran]),
+    ...input.pillars.map((pillar): [string, StepRan | undefined] => [passName(pillar), pillar.ran]),
     ['verifier', input.verifier?.ran],
     ['evidence', input.evidence?.ran],
   ]

@@ -1,6 +1,7 @@
 import type { ReviewVerifierOutput } from './verify-output.mts'
 import type { Usage } from '../benchmark/usage.mts'
 import type { Finding } from '../finding.mts'
+import { groupFindings } from './pillar-samples.mts'
 import { joinedCommands } from './pillar-output.mts'
 import type { PillarResult } from './types.mts'
 
@@ -28,10 +29,9 @@ export function markDropped(
   output: ReviewVerifierOutput | undefined,
 ): ReportPillar[] {
   const kept = new Set(output?.sources.flat() ?? [])
-  return pillars.map((result, position) => {
-    const start = pillars
-      .slice(0, position)
-      .reduce((total, earlier) => total + earlier.findings.length, 0)
+  const { indices } = groupFindings(pillars)
+  let position = 0
+  return pillars.map((result) => {
     return {
       pillar: result.pillar,
       model: result.model,
@@ -41,8 +41,8 @@ export function markDropped(
       usage: result.usage,
       ...(result.error === undefined ? {} : { error: result.error }),
       failedAttempts: result.failedAttempts,
-      findings: result.findings.map((finding, at): ReportFinding => {
-        const here = start + at
+      findings: result.findings.map((finding): ReportFinding => {
+        const here = indices[position++] as number
         if (output === undefined || kept.has(here)) return { ...finding, dropped: false }
         const reason = output.dropped.get(here)
         return {

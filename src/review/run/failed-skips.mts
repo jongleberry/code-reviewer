@@ -8,10 +8,15 @@ import type { PillarResult } from './types.mts'
  * coverage pass is not listed here either: it names each failed subagent and its files itself.
  */
 export function failedSkips(results: readonly PillarResult[]) {
+  const answered = new Set(
+    results.filter((result) => result.error === undefined).map((result) => result.pillar),
+  )
   return results
     .filter(
       (result) =>
         result.error !== undefined &&
+        !answered.has(result.pillar) &&
+        (result.sample ?? 1) === 1 &&
         result.pillar !== GUARD_PILLAR &&
         result.pillar !== COVERAGE_PILLAR,
     )

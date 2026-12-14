@@ -39,7 +39,7 @@ const result = (structured: unknown, cost: number) =>
   })
 const CLEAN = { summary: 's', pullRequestSummary: 'p', findings: [] }
 
-async function run(options: { ceilingUsd?: number; evidence?: boolean }) {
+async function run(options: { samples?: number; ceilingUsd?: number; evidence?: boolean }) {
   const out = mkdtempSync(join(tmpdir(), 'review-ceiling-'))
   dirs.push(out)
   const lines: string[] = []
@@ -86,7 +86,10 @@ async function run(options: { ceilingUsd?: number; evidence?: boolean }) {
       readGuide: async () => 'guide',
     }),
     rulePlugins: ['ratchet-workflows'],
-    models: { plan: DEFAULT_MODEL_PLAN, watch },
+    models: {
+      plan: { ...DEFAULT_MODEL_PLAN, samples: { correctness: options.samples ?? 1 } },
+      watch,
+    },
     exec,
     references: fixture('references'),
   } as unknown as ReviewSteps
@@ -97,6 +100,13 @@ async function run(options: { ceilingUsd?: number; evidence?: boolean }) {
 }
 
 describe('runReview cost ceiling', () => {
+  it('counts the second correctness pass before starting the verifier', async () => {
+    const { outcome, prompts, exists } = await run({ samples: 2, ceilingUsd: 0.35 })
+    expect(outcome.summary).toMatchObject({ costCeilingReached: true })
+    expect(exists('pillars/correctness.2.json')).toBe(true)
+    expect(prompts.some((prompt) => prompt.includes('VERIFIER prompt text'))).toBe(false)
+  })
+
   it('approves with no ceiling, however much the steps cost', async () => {
     const { outcome } = await run({})
     expect(outcome.summary).toMatchObject({ verdict: 'Approve' })

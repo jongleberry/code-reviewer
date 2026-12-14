@@ -65,6 +65,7 @@ export async function settings(
       steps: modelTable(models.plan),
       tiers: models.plan.tiers,
       retry: models.plan.retry,
+      ...(models.plan.samples && { samples: models.plan.samples }),
       from: models.from,
     },
     limits,

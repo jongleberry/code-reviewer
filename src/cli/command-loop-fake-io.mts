@@ -51,6 +51,7 @@ const CONFIGS: RepoConfigs = {
             tiers: { small: [{ harness: 'claude', model: 'sonnet' }] },
             steps: { select: 'small', 'pillar.design': [{ harness: 'claude', model: 'opus' }] },
             retry: { maxWaitSeconds: 30 },
+            samples: { correctness: 2 },
           },
         },
         'owner',

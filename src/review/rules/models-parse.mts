@@ -79,6 +79,20 @@ function parseSteps(raw: unknown, where: string, problems: string[]): ModelConfi
   return steps
 }
 
+function parseSamples(raw: unknown, where: string, problems: string[]): ModelConfig['samples'] {
+  if (!isRecord(raw)) {
+    problems.push(`${where}: must be an object`)
+    return undefined
+  }
+  problems.push(...unknownKeys(raw, ['correctness'], where))
+  const count = raw.correctness
+  if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1) {
+    problems.push(`${where}.correctness: must be a positive integer`)
+    return undefined
+  }
+  return { correctness: count }
+}
+
 function parseRetry(raw: unknown, where: string, problems: string[]): ModelConfig['retry'] {
   if (!isRecord(raw)) {
     problems.push(`${where}: must be an object`)
@@ -109,11 +123,14 @@ export function parseModels(
     return undefined
   }
   const found: string[] = []
-  found.push(...unknownKeys(raw, ['tiers', 'steps', 'retry'], where))
+  found.push(...unknownKeys(raw, ['tiers', 'steps', 'retry', 'samples'], where))
   const tiers = raw.tiers === undefined ? undefined : parseTiers(raw.tiers, `${where}.tiers`, found)
   const steps = raw.steps === undefined ? undefined : parseSteps(raw.steps, `${where}.steps`, found)
   const retry = raw.retry === undefined ? undefined : parseRetry(raw.retry, `${where}.retry`, found)
+  const samples =
+    raw.samples === undefined ? undefined : parseSamples(raw.samples, `${where}.samples`, found)
   const config: ModelConfig = {
+    ...(samples && { samples }),
     ...(tiers === undefined ? {} : { tiers }),
     ...(steps === undefined ? {} : { steps }),
     ...(retry === undefined ? {} : { retry }),

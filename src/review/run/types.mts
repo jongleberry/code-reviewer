@@ -10,6 +10,7 @@ export type FailedAttempt = { error: string; usage: Usage | null }
 
 /** One pillar's outcome, saved as `pillars/<pillar>.json`. `error` is set when it never answered. */
 export type PillarResult = {
+  sample?: number
   pillar: Pillar
   model: string
   skills: string[]

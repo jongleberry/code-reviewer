@@ -516,6 +516,30 @@ repository's own file cannot set it, and says `models is machine-only; ignored`.
 machine layer that sets it is used whole. `code-reviewer settings` prints the resolved table.
 `bench` ignores this key and always runs the defaults, so scores stay comparable across machines.
 
+### Correctness passes at high effort
+
+To run correctness twice, add `samples` to the existing machine `models` block.
+
+```yaml
+models:
+  samples:
+    correctness: 2
+```
+
+The count is a positive integer and defaults to 1. Only a high-effort review that already
+includes correctness runs extra passes. Each uses the same model settings and inputs, shares
+the `--jobs` limit and counts toward the cost ceiling. Extra passes can consume more quota and time.
+
+The Models table lists each pass. The run directory keeps `pillars/correctness.json`,
+`pillars/correctness.2.json` and so on. If one pass fails, the others still contribute.
+Before verification, identical titles and bodies with the same pre-existing status on overlapping
+lines of the same file and diff side share one entry with the highest severity and all pass numbers.
+The verifier judges differently worded claims.
+
+**Rollout.** Upgrade every reviewer that reads the machine file before adding `samples`.
+Older builds flag the unknown key, discard the whole `models` block and stop affected reviews
+during configuration validation. Remove `samples` before rolling back, even if the count is 1.
+
 ## `limits`
 
 ```yaml

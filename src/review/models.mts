@@ -26,6 +26,7 @@ export type StepModel = Tier | Candidate[]
 export type ModelConfig = {
   tiers?: Partial<Record<Tier, Candidate[]>>
   steps?: Record<string, StepModel>
+  samples?: { correctness: number }
   retry?: { maxWaitSeconds: number }
 }
 
@@ -34,6 +35,7 @@ export type ModelPlan = {
   tiers: Record<Tier, Candidate[]>
   /** Only the steps something set; a step not here takes the default its call site passes. */
   steps: Record<string, StepModel>
+  samples?: ModelConfig['samples']
   retry: { maxWaitSeconds: number }
 }
 
@@ -104,6 +106,7 @@ export function resolveModelPlan(
   return {
     tiers: { ...DEFAULT_TIERS, ...config?.tiers },
     steps: { ...config?.steps, ...overrides },
+    ...(config?.samples && { samples: config.samples }),
     retry: config?.retry ?? DEFAULT_MODEL_PLAN.retry,
   }
 }

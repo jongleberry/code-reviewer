@@ -11,6 +11,20 @@ function parse(raw: unknown) {
 }
 
 describe('parseModels', () => {
+  it('accepts a positive correctness sample count', () => {
+    const config = { samples: { correctness: 2 } }
+    expect(parse(config)).toEqual({ config, problems: [] })
+  })
+
+  it.each([null, {}, { correctness: 0 }, { correctness: 1.5 }, { correctness: 2, rules: 2 }])(
+    'rejects invalid samples %j',
+    (samples) => {
+      const { config, problems } = parse({ samples })
+      expect(config).toBeUndefined()
+      expect(problems[0]).toContain(WHERE + '.samples')
+    },
+  )
+
   it('reads tiers, steps and the wait budget', () => {
     const { config, problems } = parse({
       tiers: { small: [claude('a')], large: [claude('b'), claude('c')] },

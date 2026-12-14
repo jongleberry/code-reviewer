@@ -68,6 +68,7 @@ async function review(
   const ranPillars = await runPillarsAndFocus(
     {
       pillars: plan.pillars,
+      effort: plan.effort,
       extra: steps.pillars?.extra ?? [],
       run,
       mode,

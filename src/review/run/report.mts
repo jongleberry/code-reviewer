@@ -22,6 +22,7 @@ import { byStep, evidenceUsages, failedReplyCosts } from './report-usage.mts'
 import { reportAdvice, type ReportAdvice } from './report-advice.mts'
 import { reportFocus, type ReportFocus } from './focus-report.mts'
 import { ranRows, type RanRow } from './report-models.mts'
+import { groupFindings } from './pillar-samples.mts'
 import { markDropped, type ReportPillar } from './report-pillars.mts'
 import { reportStack, type ReportStack } from './stack-report.mts'
 import type { PillarResult, SkillChoice } from './types.mts'
@@ -108,7 +109,7 @@ export type ReportInput = {
 
 /** Raw findings in the order the verifier saw them, so `sources` and `dropped` index into them. */
 export const flattenFindings = (pillars: readonly PillarResult[]): Finding[] =>
-  pillars.flatMap((result) => result.findings)
+  groupFindings(pillars).findings
 
 export function buildReport(input: ReportInput): ReportData {
   const output = input.verifier?.output

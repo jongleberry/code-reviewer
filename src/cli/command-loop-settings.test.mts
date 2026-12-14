@@ -111,6 +111,7 @@ describe('settings', () => {
         },
         tiers: { ...UNSET.models.tiers, small: [{ harness: 'claude', model: 'sonnet' }] },
         retry: { maxWaitSeconds: 30 },
+        samples: { correctness: 2 },
         from: 'machine owner',
       },
       problems: ['bob.json: bad'],
