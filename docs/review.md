@@ -22,7 +22,10 @@ Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` with the 
 `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so user config and rules are skipped
 and web search is off. The checkout stays read-only. Steps with file access can write
 only to private mise state and, on Linux, a no-mistakes cache. The harness removes both after the step.
-On Linux the importer wrapper adds a deadline and calls the installed launcher. It routes
+On Linux the wrapper keeps the invocation lock in the step cache for every no-mistakes command.
+It runs the installed launcher under an external 30-second deadline because the internal timer
+can abort in the offline sandbox. It honors `--timeout` in seconds, `--invocation-timeout-ms` in
+milliseconds and the `--profile ci` override that disables all execution and lock deadlines. The launcher routes
 native commands to the platform binary and handles package-only commands such as
 `planning-impact` in JavaScript. The profile probes the installation and grants read access
 to the npm package directory or the package-specific pnpm install and linked packages.
