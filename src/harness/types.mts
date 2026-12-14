@@ -118,7 +118,6 @@ export type Candidate = {
   harness: string
   model: string
   readsOutsideCheckout?: true
-  noToolsShell?: true
 }
 
 /** When a usage limit resets: the text the CLI printed, and the instant it names when that can be told. */

@@ -47,15 +47,12 @@ describe('parseModels', () => {
     expect(parse({ steps })).toEqual({ config: { steps }, problems: [] })
   })
 
-  it('loads a shared tier without shell consent and accepts only true for noToolsShell', () => {
+  it('ignores the deprecated noToolsShell key on a shared tier', () => {
     const candidate = { harness: 'codex', model: 'm', readsOutsideCheckout: true }
     const config = (entry: unknown) => ({ tiers: { medium: [entry] }, steps: { select: 'medium' } })
     for (const entry of [candidate, { ...candidate, noToolsShell: true }]) {
-      expect(parse(config(entry))).toEqual({ config: config(entry), problems: [] })
+      expect(parse(config(entry))).toEqual({ config: config(candidate), problems: [] })
     }
-    expect(parse(config({ ...candidate, noToolsShell: 'true' })).problems).toEqual([
-      `${WHERE}.tiers.medium[0]: "noToolsShell" must be true when set; models ignored`,
-    ])
   })
 
   it('accepts readsOutsideCheckout only as true', () => {

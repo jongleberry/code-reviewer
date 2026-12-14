@@ -64,7 +64,7 @@ it.each([
   const result = await runStep(
     { ...REQUEST, can, offlinePrompt: () => 'Offline' },
     [
-      { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true, noToolsShell: true },
+      { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true },
       { harness: 'claude', model: 'opus' },
     ],
     async (command) => {
@@ -105,7 +105,6 @@ describe('runStep', () => {
       harness: 'codex',
       model: 'm',
       readsOutsideCheckout: true as const,
-      noToolsShell: true as const,
     }
     await expect(
       runStep({ ...REQUEST, can: NO_TOOLS }, [candidate], async () => {

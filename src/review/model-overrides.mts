@@ -5,7 +5,7 @@ import { stepProblems } from './step-check.mts'
 /**
  * `--model step=harness:model` flags. A step named twice gets its candidates in flag order, as
  * fallbacks. A model ending in `+outside` marks that candidate `readsOutsideCheckout`, as the
- * config key does. Append `+shell` after `+outside` to opt into the shell on no-tools steps. Throws a message fit for a usage error.
+ * config key does. The legacy suffix `+outside+shell` means the same thing. Throws a message fit for a usage error.
  */
 export function parseModelOverrides(values: readonly string[]): Record<string, Candidate[]> {
   const found: Record<string, Candidate[]> = {}
@@ -35,7 +35,6 @@ export function parseModelOverrides(values: readonly string[]): Record<string, C
         harness,
         model,
         ...(outside === undefined ? {} : { readsOutsideCheckout: true }),
-        ...(outside === '+outside+shell' ? { noToolsShell: true } : {}),
       },
     ]
   }

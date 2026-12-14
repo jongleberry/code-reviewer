@@ -169,7 +169,7 @@ describe('judgeReplies', () => {
   it('withholds free text from a reply when the model could read local files', async () => {
     const plan = resolveModelPlan({
       steps: {
-        replies: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true, noToolsShell: true }],
+        replies: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }],
       },
     })
     const result = await judgeReplies([candidate('T1')], 'rule', {
