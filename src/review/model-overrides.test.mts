@@ -12,6 +12,12 @@ describe('parseModelOverrides', () => {
     })
   })
 
+  it('accepts +outside+shell as an alias of +outside', () => {
+    expect(parseModelOverrides(['select=codex:m+outside+shell'])).toEqual(
+      parseModelOverrides(['select=codex:m+outside']),
+    )
+  })
+
   it('marks a candidate readsOutsideCheckout only by a +outside suffix on the model', () => {
     expect(
       parseModelOverrides(['verifier=agy:gemini-4-hydrogen+outside', 'verifier=agy:b']),

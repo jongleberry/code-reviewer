@@ -486,10 +486,8 @@ For correctness, security and verifier, Grok and Codex omit optional [references
 and [record the omission](review.md#running-a-review).
 
 When checking for SQL in code, `select` can read files and, on supported harnesses, run `ast-grep scan --config`. Otherwise it requests no tools, as do `replies` and `learnings`.
-Claude and Grok disable tools. Codex needs both `readsOutsideCheckout: true` and `noToolsShell: true`.
-Without the second flag, the runner skips Codex and records the reason under Models. A shared tier
-can therefore use Codex for pillars and fall through to Claude or Grok for these steps. To allow the
-shell for only one step, set both flags on its own candidate list.
+Claude and Grok disable tools. With `readsOutsideCheckout: true`, Codex runs these steps
+even on a shared tier. The deprecated `noToolsShell` key is accepted and ignored.
 Codex keeps its offline read-only shell and [records the limitation](review.md#running-a-review).
 agy requires `readsOutsideCheckout: true`. Both agy and Grok record the no-tools limitation.
 
@@ -508,8 +506,8 @@ wait budget, or the kind of harness failure. `report.json` carries the same as `
 config. Repeat it for a step to give that step ordered fallbacks. A model ending in `+outside`
 (`--model followUp=agy:gemini-4-hydrogen+outside`) sets `readsOutsideCheckout: true` on that candidate,
 accepting what the config key accepts; it is never implied by the harness, so a Codex or agy
-candidate without it refuses every step. For no-tools steps, use `+outside+shell` to set both flags
-(for example, `--model select=codex:m+outside+shell`). A bad step, harness or value, or
+candidate without it refuses every step. Use `--model select=codex:m+outside` for selection.
+The deprecated suffix `+outside+shell` is an alias of `+outside`. A bad step, harness or value, or
 a free verifier or shell-less history or evidence list, is a usage error.
 
 An unknown tier, step or harness, an empty list, a candidate a step cannot use as above, or a value of the wrong type is a problem naming

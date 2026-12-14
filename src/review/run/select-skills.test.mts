@@ -192,7 +192,7 @@ describe('selectSkills', () => {
   })
 
   it.each(['first', 'last', 'absent'])(
-    'keeps the usage limit and reset when a shell without consent is %s',
+    'keeps the usage limit and reset when Codex without outside-read permission is %s',
     async (position) => {
       const event = {
         type: 'result',
@@ -205,7 +205,7 @@ describe('selectSkills', () => {
       const limited = vi.fn(async () => {
         throw new ExecError('claude exited with 1', 1, JSON.stringify(event), undefined)
       })
-      const codex = { harness: 'codex', model: 'm', readsOutsideCheckout: true as const }
+      const codex = { harness: 'codex', model: 'm' }
       const claude = { harness: 'claude', model: 'haiku' }
       const select =
         position === 'absent' ? [claude] : position === 'first' ? [codex, claude] : [claude, codex]
@@ -219,7 +219,9 @@ describe('selectSkills', () => {
         harness: 'claude',
         ...(position === 'absent'
           ? {}
-          : { skipped: [{ harness: 'codex', why: expect.stringContaining('noToolsShell') }] }),
+          : {
+              skipped: [{ harness: 'codex', why: expect.stringContaining('readsOutsideCheckout') }],
+            }),
         failure: 'usage_limit',
         usageLimit: { resetText: 'Dec 4, 11pm (America/Los_Angeles)' },
       })
@@ -267,7 +269,7 @@ describe('selectSkills', () => {
     const plan = resolveModelPlan(undefined, {
       select: [
         { harness: 'claude', model: 'haiku' },
-        { harness: 'codex', model: 'm', readsOutsideCheckout: true, noToolsShell: true },
+        { harness: 'codex', model: 'm', readsOutsideCheckout: true },
       ],
     })
     const exec = vi

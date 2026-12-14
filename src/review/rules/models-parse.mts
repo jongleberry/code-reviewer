@@ -21,12 +21,17 @@ function candidate(raw: unknown, where: string, problems: string[]): Candidate |
   if (typeof model !== 'string' || model.trim() === '') {
     problems.push(`${where}: "model" must be a non-empty string`)
   }
-  for (const key of ['readsOutsideCheckout', 'noToolsShell']) {
-    if (raw[key] !== undefined && raw[key] !== true) {
-      problems.push(`${where}: "${key}" must be true when set`)
-    }
+  // Accept the deprecated noToolsShell key above, but leave it out of the model plan.
+  if (raw.readsOutsideCheckout !== undefined && raw.readsOutsideCheckout !== true) {
+    problems.push(`${where}: "readsOutsideCheckout" must be true when set`)
   }
-  return problems.length === before ? (raw as Candidate) : undefined
+  if (problems.length !== before || typeof harness !== 'string' || typeof model !== 'string')
+    return undefined
+  return {
+    harness,
+    model,
+    ...(raw.readsOutsideCheckout === true ? { readsOutsideCheckout: true } : {}),
+  }
 }
 
 function candidates(raw: unknown, where: string, problems: string[]): Candidate[] | undefined {

@@ -31,8 +31,8 @@ native commands to the platform binary and handles package-only commands such as
 to the npm package directory or the package-specific pnpm install and linked packages.
 For standalone Linux installations it grants only the resolved executable.
 The schema goes in through `--output-schema` and the answer is
-read from the `-o` file. Codex runs no-tools steps only when the candidate also sets
-`noToolsShell: true`. Its offline shell remains available in a private empty working directory
+read from the `-o` file. Codex runs no-tools steps on a best-effort basis with `readsOutsideCheckout: true`.
+Its offline shell remains available in a private empty working directory
 with only the toolchain. The step records
 `toolsUnenforced: true` in `ran`, and the Models table in `report.md` shows “No-tools restriction
 unenforced” under Limitations. Codex refuses steps requiring strict shell prefixes or web access. For steps with files, the profile grants read access to the checkout,

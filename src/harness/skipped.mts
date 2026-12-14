@@ -56,15 +56,16 @@ export function skippedCandidate(
 export function* stepCandidates(candidates: readonly Candidate[], files: boolean) {
   let before: SkippedCandidate[] = []
   // A trailing opt-out must not replace the last runnable candidate's quota reset.
-  const optOuts = candidates.map(({ harness, model, noToolsShell }): SkippedCandidate | undefined =>
-    !files && harnessNamed(harness)?.sandboxedShell && noToolsShell !== true
-      ? {
-          harness,
-          model,
-          why: `refused (${harness} requires noToolsShell: true for no-tools steps)`,
-          optedOut: true,
-        }
-      : undefined,
+  const optOuts = candidates.map(
+    ({ harness, model, readsOutsideCheckout }): SkippedCandidate | undefined =>
+      !files && harnessNamed(harness)?.sandboxedShell && readsOutsideCheckout !== true
+        ? {
+            harness,
+            model,
+            why: `refused (${harness} requires readsOutsideCheckout: true)`,
+            optedOut: true,
+          }
+        : undefined,
   )
   const lastEligible = optOuts.findLastIndex((skip) => skip === undefined)
   for (const [position, candidate] of candidates.entries()) {

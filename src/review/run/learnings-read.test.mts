@@ -76,9 +76,7 @@ describe('readLearnings', () => {
   it('withholds local file text and reports the Codex learning attempt', async () => {
     const plan = resolveModelPlan({
       steps: {
-        learnings: [
-          { harness: 'codex', model: 'm', readsOutsideCheckout: true, noToolsShell: true },
-        ],
+        learnings: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }],
       },
     })
     const read = await readLearnings({
@@ -113,9 +111,7 @@ describe('readLearnings', () => {
   it('reports the Codex failure class and exit code without command text or output', async () => {
     const plan = resolveModelPlan({
       steps: {
-        learnings: [
-          { harness: 'codex', model: 'm', readsOutsideCheckout: true, noToolsShell: true },
-        ],
+        learnings: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }],
       },
     })
     const stdout = JSON.stringify({
@@ -144,7 +140,7 @@ describe('readLearnings', () => {
     const plan = resolveModelPlan({
       steps: {
         learnings: [
-          { harness: 'codex', model: 'm', readsOutsideCheckout: true, noToolsShell: true },
+          { harness: 'codex', model: 'm', readsOutsideCheckout: true },
           { harness: 'claude', model: 'sonnet' },
         ],
       },
