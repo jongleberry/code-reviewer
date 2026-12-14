@@ -55,11 +55,11 @@ describe('parseModelOverrides', () => {
     })
   })
 
-  it('rejects a free model for the verifier and a refused shell step', () => {
+  it('rejects a free model for the verifier and a missing outside-read opt-in', () => {
     expect(() => parseModelOverrides(['verifier=grok:grok-code-free'])).toThrow(
       '--model verifier: step "verifier" cannot use the free model',
     )
-    expect(() => parseModelOverrides(['pillar.history=grok:g'])).toThrow(
+    expect(() => parseModelOverrides(['pillar.history=agy:g'])).toThrow(
       '--model pillar.history: step "pillar.history" has no candidate',
     )
     expect(parseModelOverrides(['pillar.history=grok:g', 'pillar.history=claude:haiku'])).toEqual({

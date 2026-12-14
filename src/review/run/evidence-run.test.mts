@@ -134,6 +134,45 @@ describe('buildEvidenceRunPrompt', () => {
 describe('runEvidenceModel', () => {
   const offlineAws = { ...AWS, source: { ...AWS.source, env: {} } }
 
+  it.each(['agy', 'grok'])(
+    'discards command results from %s and retries on Claude when available',
+    async (harness) => {
+      const candidate = { harness, model: 'm', readsOutsideCheckout: true as const }
+      const answer = {
+        ...ANSWER,
+        claims: [{ claim: 'Retries', effect: 'supports', note: 'Recorded' }],
+      }
+      const exec = vi.fn(async (command: string) => {
+        if (command === 'claude') return result(ANSWER)
+        return JSON.stringify(
+          command === 'agy' ? { result: JSON.stringify(answer) } : { structuredOutput: answer },
+        )
+      })
+      const offlineDD = { ...DD, source: { ...DD.source, env: {} } }
+      const input = { ...INPUT, sources: [offlineAws, offlineDD] }
+      const run = (evidence: { harness: string; model: string }[]) =>
+        runEvidenceModel(input, {
+          ...OPTIONS,
+          exec,
+          models: { plan: resolveModelPlan({ steps: { evidence } }) },
+        })
+      expect(await run([candidate])).toMatchObject({
+        output: {
+          sources: [
+            { name: 'aws', status: 'blocked', queries: [] },
+            { name: 'dd', status: 'not-applicable', reason: 'No metrics.' },
+          ],
+          findings: [],
+          claims: [],
+        },
+      })
+      expect(await run([candidate, { harness: 'claude', model: 'sonnet' }])).toMatchObject({
+        ran: { harness: 'claude', skipped: [{ harness, shellPrefixesUnenforced: true }] },
+        output: ANSWER,
+      })
+    },
+  )
+
   it.each([true, false])(
     'requires prefix enforcement when any source sets env (fallback: %s)',
     async (fallback) => {

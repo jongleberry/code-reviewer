@@ -4,12 +4,9 @@ import type { Harness, HarnessResult, HarnessRun } from './types.mts'
 
 const BINARY = 'grok'
 
-/**
- * Grok, run headless with `grok -p`. It runs read-only steps: files and no tools. It refuses
- * shell and web grants it cannot confine, and ignores `explorer`, `skills` and `settings`.
- */
 export const harness: Harness = {
   name: 'grok',
+  readToolsOnly: true,
   offline: true,
   assertCan: assertGrokCan,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {

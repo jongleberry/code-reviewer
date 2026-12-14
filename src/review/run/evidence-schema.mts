@@ -1,3 +1,4 @@
+import { harnessNamed } from '../../harness/registry.mts'
 import { ReviewError } from '../finding.mts'
 import { isObject } from '../../harness/json.mts'
 import {
@@ -136,6 +137,7 @@ function effectOf(raw: Record<string, unknown>): EvidenceEffect {
 export function validateEvidenceOutput(
   structured: unknown,
   known: { sources: readonly string[]; findings: readonly string[] },
+  harness = 'claude',
 ): EvidenceOutput {
   if (!isObject(structured)) throw new ReviewError('Evidence run returned no structured output.')
   const given = new Set<string>()
@@ -147,6 +149,22 @@ export function validateEvidenceOutput(
       return fresh
     })
     .map(sourceOf)
+  if (harnessNamed(harness)?.readToolsOnly) {
+    return {
+      sources: sources.map((source) =>
+        source.status === 'checked'
+          ? {
+              name: source.name,
+              status: 'blocked',
+              reason: 'No shell available to run source commands.',
+              queries: [],
+            }
+          : { ...source, queries: [] },
+      ),
+      findings: [],
+      claims: [],
+    }
+  }
   const findings = entries(structured.findings, 'findings')
     .filter((item) => known.findings.includes(text(item.id, 16)))
     .map((item): EvidenceFindingNote => {

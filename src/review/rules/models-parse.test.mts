@@ -42,7 +42,7 @@ describe('parseModels', () => {
     expect(parse({ steps })).toEqual({ config: { steps }, problems: [] })
   })
 
-  it('loads a paid agy-only replies list even though agy refuses the call at runtime', () => {
+  it('loads a paid agy-only replies list', () => {
     const steps = { replies: [{ harness: 'agy', model: 'm', readsOutsideCheckout: true }] }
     expect(parse({ steps })).toEqual({ config: { steps }, problems: [] })
   })
@@ -76,7 +76,7 @@ describe('parseModels', () => {
     expect(free.problems).toEqual([
       `${WHERE}: step "replies" cannot use the free model "x/y-free"; set models.steps.replies to a paid model; models ignored`,
     ])
-    const history = parse({ steps: { 'pillar.history': [{ harness: 'grok', model: 'g' }] } })
+    const history = parse({ steps: { 'pillar.history': [{ harness: 'agy', model: 'g' }] } })
     expect(history.config).toBeUndefined()
     expect(history.problems[0]).toContain(`${WHERE}: step "pillar.history" has no candidate`)
   })

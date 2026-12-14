@@ -127,19 +127,10 @@ describe('runReviewBenchCli --harness', () => {
     expect(h.calls).toEqual([])
   })
 
-  it('names the history pillar when the adapter refuses its shell grant', async () => {
+  it('names the history pillar when agy lacks outside-read consent', async () => {
     const h = setup()
     const error = await runReviewBenchCli(
-      [
-        ...BASE,
-        '--pillar',
-        'history',
-        '--harness',
-        'agy',
-        '--model',
-        'm',
-        '--reads-outside-checkout',
-      ],
+      [...BASE, '--pillar', 'history', '--harness', 'agy', '--model', 'm'],
       h.deps,
     ).catch((e) => e)
     expect(error.message).toContain('cannot run the history pillar')

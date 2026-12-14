@@ -1,4 +1,4 @@
-import { HarnessRefusal } from './refusal.mts'
+import { assertReadTools } from './read-tools.mts'
 import type { HarnessRun } from './types.mts'
 
 const READ_TOOLS = 'read_file,list_dir,grep'
@@ -15,17 +15,8 @@ export const GROK_ENV: Record<string, string> = Object.fromEntries(
   ),
 )
 
-/**
- * Throws before anything runs when the step needs what Grok cannot confine. Grok has no proven
- * way to allow only some shell prefixes or some web hosts, so those are refused, never loosened.
- */
 export function assertGrokCan(request: HarnessRun): void {
-  if (request.can.shell.length > 0) {
-    throw new HarnessRefusal(`grok cannot confine: shell prefixes (${request.label})`)
-  }
-  if (request.can.web.length > 0) {
-    throw new HarnessRefusal(`grok cannot confine: web hosts (${request.label})`)
-  }
+  assertReadTools('grok', request, request.can.web)
 }
 
 /** The `grok -p` argument list for one step: read tools only, no gateway, no subagents, no web search. */

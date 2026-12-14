@@ -120,10 +120,10 @@ export async function runStep(
       try {
         if (optOut) throw new HarnessRefusal(optOut.why)
         const prepared = forAdapter(request, adapter, candidate)
-        if (adapter.sandboxedShell && !prepared.can.files) ran.toolsUnenforced = true
-        if (request.can.web.length > 0 && prepared.can.web.length === 0) ran.webOmitted = true
-        if (adapter.sandboxedShell && prepared.can.readOnlyShell && prepared.can.shell.length > 0)
-          ran.shellPrefixesUnenforced = true
+        const bestEffort = adapter.sandboxedShell || adapter.readToolsOnly
+        if (bestEffort && !prepared.can.files) ran.toolsUnenforced = true
+        if (request.can.web.length > 0 && adapter.offline) ran.webOmitted = true
+        if (bestEffort && prepared.can.shell.length > 0) ran.shellPrefixesUnenforced = true
         const result = await adapter.run(prepared, exec)
         if (result.truncatedReviewInput) ran.truncatedReviewInput = true
         if (result.readsConfined !== undefined) ran.readsConfined = result.readsConfined
