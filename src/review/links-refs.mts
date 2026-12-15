@@ -54,8 +54,10 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 const PROSE =
   /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
-// Lowercase only: a capitalized `Via #7` may name a repository. `before` and `until` stay out, so
-// "after #7 but before #8" does not make #8 a prerequisite.
+// A reference after one of these is a deadline, not a prerequisite.
+const DEADLINE = /^(?:before|until|till)$/iu
+
+// Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =
   /^(?:the|an?|this|that|these|those|its|our|their|my|your|each|every|any|some|about|above|across|against|along|among|around|at|behind|below|beside|besides|between|beyond|but|despite|during|except|inside|into|like|near|outside|over|past|per|since|than|through|towards?|under|unlike|upon|via|within|without)$/u
 
@@ -167,13 +169,16 @@ export function dependencyRefs(
         .flatMap(({ index, ref }) => {
           const name = line[index] === '#' ? precedingName(line, index, self) : undefined
           if (!name) return [ref]
+          // "after #7 but before #8": #8 is a deadline, not a prerequisite.
+          if (DEADLINE.test(name)) return []
           const repo = repositories?.found.get(name.toLowerCase())
           if (repo === null) return []
           if (repo?.toLowerCase() === self.repo.toLowerCase()) return [ref]
+          // A word looked up under every owner and found nowhere is prose: "turn #8" stays local.
+          // Without a complete lookup, the reference is left out.
+          if (!repo) return repositories?.probed.has(name.toLowerCase()) ? [ref] : []
           // Only echo the author's text. A canonical name or even a confirmed match may be private.
-          if (repo || repositories?.probed.has(name.toLowerCase()))
-            report?.(`Please clarify which repository you mean by \`${name} #${ref.number}\`.`)
-          if (!repo) return []
+          report?.(`Please clarify which repository you mean by \`${name} #${ref.number}\`.`)
           return [{ ...ref, repo }]
         })
     }),

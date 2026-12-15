@@ -96,7 +96,7 @@ describe('prepareLinks', () => {
 
   it.each([
     ['Orbit ', 'acme/Orbit', 'acme/Orbit#7', 'Orbit #7'],
-    ['ghost ', undefined, undefined, 'ghost #7'],
+    ['ghost ', undefined, '#7', undefined],
     ['Orbit ', null, undefined, undefined],
     ['', undefined, '#7', undefined],
   ] as const)('prepares %s#7 with lookup %s', async (prefix, repo, on, issue) => {
@@ -116,10 +116,10 @@ describe('prepareLinks', () => {
         'acme/' + prefix.trim(),
         'nova/' + prefix.trim(),
       ])
-      expect(io.linked.mock.calls.flatMap(([refs]) => refs)).not.toContainEqual({
-        repo: 'acme/widgets',
-        number: 7,
-      })
+      const linked = io.linked.mock.calls.flatMap(([refs]) => refs)
+      // A name the lookup cannot see is prose and stays local; a found or failed one does not.
+      if (repo === undefined) expect(linked).toContainEqual({ repo: 'acme/widgets', number: 7 })
+      else expect(linked).not.toContainEqual({ repo: 'acme/widgets', number: 7 })
     } else expect(io.repositories).not.toHaveBeenCalled()
     if (issue) {
       expect(summary.dependencyProblem).toContain(issue)

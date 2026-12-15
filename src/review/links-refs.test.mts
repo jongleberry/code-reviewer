@@ -141,6 +141,19 @@ describe('dependencyRefs', () => {
     expect(problems).toEqual([])
   })
 
+  it('keeps any word that names no repository local, and asks only about a found one', () => {
+    const text = 'Must land after turn #8 and after Orbit #3.'
+    const problems: string[] = []
+    const repositories = {
+      found: new Map<string, string | null>([['orbit', 'nova/Orbit']]),
+      probed: new Set(['turn', 'orbit']),
+    }
+    expect(
+      dependencyRefs(text, SELF, repositories, (problem) => problems.push(problem)).map(refKey),
+    ).toEqual(['acme/widgets#8', 'nova/Orbit#3'])
+    expect(problems).toEqual(['Please clarify which repository you mean by `Orbit #3`.'])
+  })
+
   it('still probes a capitalized word and keeps a reference after before unresolved', () => {
     expect(repositoryCandidates('Depends on Via #7', SELF, 8)).toEqual(['acme/Via'])
     expect(dependencyRefs('Merge after #7 but before #8', SELF).map(refKey)).toEqual([
