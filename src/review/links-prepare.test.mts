@@ -95,7 +95,7 @@ describe('prepareLinks', () => {
   const args = { ...ARGS, body: '', headlines: ['headline only'] }
 
   it.each([
-    ['Orbit ', 'acme/Orbit', 'acme/Orbit#7', 'acme/Orbit#7'],
+    ['Orbit ', 'acme/Orbit', 'acme/Orbit#7', 'Orbit #7'],
     ['ghost ', undefined, undefined, 'ghost #7'],
     ['Orbit ', null, undefined, undefined],
     ['', undefined, '#7', undefined],
@@ -121,14 +121,33 @@ describe('prepareLinks', () => {
         number: 7,
       })
     } else expect(io.repositories).not.toHaveBeenCalled()
-    if (issue) expect(summary.dependencyProblem).toContain(issue)
-    else expect(summary.dependencyProblem).toBeUndefined()
+    if (issue) {
+      expect(summary.dependencyProblem).toContain(issue)
+      expect(summary.dependencyProblem).not.toContain('acme/Orbit')
+    } else expect(summary.dependencyProblem).toBeUndefined()
     if (repo === null) expect(summary.problems).toContain('lookup failed')
     if (on)
       expect(JSON.parse(readFileSync(join(out, 'dependencies.json'), 'utf8'))).toMatchObject([
         { on },
       ])
     else expect(summary.written).not.toContain('dependencies.json')
+  })
+
+  it('uses the explicit link destination and keeps coordinated local numbers local', async () => {
+    const io = prepareIo()
+    io.self = { repo: 'acme/widgets', number: 9 }
+    const pull = conversation(null)
+    pull.body =
+      'Depends on both #7 and #8. Depends on [Orbit #3](https://github.com/nova/Orbit/pull/3).'
+    io.conversation.mockResolvedValue(pull)
+    const summary = await prepareReview(io, { out })
+    expect(summary.dependencyProblem).toBeUndefined()
+    expect(io.repositories).not.toHaveBeenCalled()
+    expect(JSON.parse(readFileSync(join(out, 'dependencies.json'), 'utf8'))).toMatchObject([
+      { on: '#7' },
+      { on: '#8' },
+      { on: 'nova/Orbit#3' },
+    ])
   })
 
   it('does not decline a name whose fallback owner was beyond the probe limit', async () => {

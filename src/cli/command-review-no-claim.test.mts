@@ -12,6 +12,7 @@ vi.mock('../review/run/review.mts', () => ({
 }))
 
 import { runReview, type ReviewSteps } from '../review/run/review.mts'
+import { HeadMovedError } from '../review/head-moved.mts'
 import { NO_CONFIGS } from '../review/rules/config.mts'
 import { prepareCommand } from './command-loop.mts'
 import { reviewCommand } from './command-review.mts'
@@ -84,6 +85,16 @@ describe('reviewCommand --no-claim', () => {
       expect(call).not.toHaveBeenCalled()
     }
     expect(append).not.toHaveBeenCalled()
+  })
+
+  it('leaves the claim for a follow-up when the prepared head has moved', async () => {
+    const { deps, run, labelIo } = fake()
+    const steps = await wired(deps, false)
+    await expect(steps.declineDependency('Unknown Orbit #7', 'b'.repeat(40))).rejects.toThrow(
+      HeadMovedError,
+    )
+    expect(run).not.toHaveBeenCalled()
+    expect(labelIo.remove).not.toHaveBeenCalled()
   })
 
   it('posts the dependency correction for a claimed review', async () => {

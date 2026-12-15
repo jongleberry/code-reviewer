@@ -15,7 +15,14 @@ const DEPENDS =
   /\b(?:depends?\s+on|dependent\s+on|blocked\s+by|waiting\s+(?:on|for)|requires?|needs|after|stacked\s+on|based\s+on|builds?\s+on|merge\s+after|land\s+after)\b/iu
 
 const withoutCode = (text: string) =>
-  text.replace(/```[\s\S]*?```/gu, ' ').replace(/`[^`\n]*`/gu, ' ')
+  text
+    .replace(/```[\s\S]*?```/gu, ' ')
+    .replace(/`[^`\n]*`/gu, ' ')
+    // A Markdown link already gives the repository. Its label is not a second reference.
+    .replace(
+      /\[[^\]\n]*\]\((https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+\b[^)\s]*)\)/gu,
+      '$1',
+    )
 
 type Hit = { index: number; ref: Ref }
 
@@ -36,7 +43,7 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 }
 
 const PROSE =
-  /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
+  /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|both|either|neither|nor|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
 function precedingName(text: string, index: number, self: Ref): string | undefined {
   const word = /(?:^|[^#\w./-])((?=[\w.-]*\w)[\w.-]{1,100})[ \t]+$/u.exec(text.slice(0, index))?.[1]
@@ -133,16 +140,11 @@ export function dependencyRefs(
           if (!name) return [ref]
           const repo = repositories?.found.get(name.toLowerCase())
           if (repo === null) return []
-          const written = `\`${name} #${ref.number}\``
-          if (!repo) {
-            if (repositories?.probed.has(name.toLowerCase()))
-              report?.(`The repository in ${written} could not be found.`)
-            return []
-          }
-          if (repo.toLowerCase() === self.repo.toLowerCase()) return [ref]
-          report?.(
-            `${written} resolves to \`${repo}#${ref.number}\`, while \`#${ref.number}\` points to \`${refKey(ref)}\`.`,
-          )
+          if (repo?.toLowerCase() === self.repo.toLowerCase()) return [ref]
+          // Only echo the author's text. A canonical name or even a confirmed match may be private.
+          if (repo || repositories?.probed.has(name.toLowerCase()))
+            report?.(`Please clarify which repository you mean by \`${name} #${ref.number}\`.`)
+          if (!repo) return []
           return [{ ...ref, repo }]
         }),
     ),

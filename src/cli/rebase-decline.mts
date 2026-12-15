@@ -1,3 +1,4 @@
+import { HeadMovedError } from '../review/head-moved.mts'
 import { abortReview, type PullTarget } from '../review/index.mts'
 import {
   commentDecline,
@@ -37,6 +38,10 @@ export async function decline(
   headSha: string,
   block: RebaseBlock | { reason: 'dependency'; problem: string },
 ) {
+  if (block.reason === 'dependency') {
+    const current = await deps.createIo(target).headSha()
+    if (current !== headSha) throw new HeadMovedError(current, headSha)
+  }
   const { owner, name } = splitRepo(target.repo)
   const run = deps.runner(owner, name)
   let note = ''
