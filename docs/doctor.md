@@ -40,9 +40,10 @@ code-reviewer doctor [--repo owner/name | --owner LOGIN] [--clones DIR] [--offli
 | `clone-owners`            | every clone's owner is set up (or there is no clone root) |                                                                     |                                            |
 | `outcomes-sweep:<owner>`  | the last daily sweep (run by `wait`) was today (UTC)      | the last sweep is older than a day, or none has succeeded           |                                            |
 
+- A partial sweep shows `last attempt <time> partial: N PRs behind` using the last completed batch's count. Earlier failures stay in the record.
 - The `outcomes-sweep:<owner>` detail says why a warning stands: `last attempt <time> failed` when `wait` tried after the last successful day ended, `not attempted since` when it has not tried since, and `never attempted` when it has neither succeeded nor tried.
 - While a sweep holds its running marker (`outcomes-sweep.running`, taken less than 20 minutes ago) and the last attempt came after it was taken, the detail says `attempt <time> in progress` instead of failed.
-- When the record has `failedSince`, the detail adds `failing since <day>`; during an attempt in progress, only a day before today counts, since the attempt itself writes today's.
+- For other attempts with `failedSince`, the detail adds `failing since <day>`; during an attempt in progress, only a day before today counts, since the attempt itself writes today's.
 - It reads `outcomes-sweep-<owner>.json` in the state directory; the status is unchanged.
 
 ## Clone owners

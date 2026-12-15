@@ -28,6 +28,32 @@ describe('sweepChecks', () => {
     ])
   })
 
+  it('reports one PR left on the first partial sweep', () => {
+    expect(
+      checks({ [FILE]: '{"day":null,"attemptAt":"2026-03-01T00:00:00Z","behind":1}' }),
+    ).toMatchObject([
+      {
+        status: 'warn',
+        detail: 'no sweep has succeeded; last attempt 2026-03-01T00:00:00Z partial: 1 PR behind',
+      },
+    ])
+  })
+
+  it('shows the remaining count for a partial attempt after a failure', () => {
+    expect(
+      checks({
+        [FILE]:
+          '{"day":"2026-02-26","attemptAt":"2026-02-28T09:00:00Z","failedSince":"2026-02-27","behind":15}',
+      }),
+    ).toMatchObject([
+      {
+        status: 'warn',
+        detail:
+          'last sweep 2026-02-26, before today (UTC); last attempt 2026-02-28T09:00:00Z partial: 15 PRs behind',
+      },
+    ])
+  })
+
   it('says the last attempt failed when it came after the last successful day ended', () => {
     expect(
       checks({ [FILE]: '{"day":"2026-02-27","attemptAt":"2026-02-28T09:00:00Z"}' }),

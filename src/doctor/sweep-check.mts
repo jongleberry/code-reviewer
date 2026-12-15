@@ -9,7 +9,7 @@ const SWEEP_FILE = /^outcomes-sweep-.+\.json$/u
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
- * Whether the last attempt failed: `wait` records the attempt before it runs and the day only on success,
+ * For attempts without a partial count or running marker, `wait` records the attempt before it runs and the day only on success,
  * so an attempt after the last successful day ended (or any attempt, when none has succeeded) failed.
  */
 function attemptNote(day: string | null, attemptAt: string | null): string {
@@ -58,18 +58,23 @@ export function sweepChecks({ io }: Context): Check[] {
           .filter((at): at is string => at !== null && at >= since)
           .sort()
           .at(-1)
-  return records.map(({ owner, day, attemptAt, failedSince }) => {
+  return records.map(({ owner, day, attemptAt, failedSince, behind }) => {
     const name = `outcomes-sweep:${owner}`
     if (day !== null && day >= today) return { name, status: 'ok', detail: `last sweep ${day}` }
     const lead = day === null ? 'no sweep has succeeded' : `last sweep ${day}, before today (UTC)`
     // The attempt writes today's failedSince as it starts; only an earlier day is a failure yet.
     const running = current !== undefined && attemptAt === current
     const failing = running ? failedSince !== null && failedSince < today : failedSince !== null
-    const note = running ? `attempt ${attemptAt} in progress` : attemptNote(day, attemptAt)
+    const note =
+      behind !== undefined
+        ? `last attempt ${attemptAt} partial: ${behind} PR${behind === 1 ? '' : 's'} behind`
+        : running
+          ? `attempt ${attemptAt} in progress`
+          : attemptNote(day, attemptAt)
     return {
       name,
       status: 'warn',
-      detail: `${lead}; ${note}${failing ? `, failing since ${failedSince}` : ''}`,
+      detail: `${lead}; ${note}${behind === undefined && failing ? `, failing since ${failedSince}` : ''}`,
       fix: `run code-reviewer wait --owner ${owner} (it retries hourly); see its problems`,
     }
   })
