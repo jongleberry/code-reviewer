@@ -1,5 +1,6 @@
 import { codexUsage } from './codex-usage.mts'
 import { modelOutput } from './transcript.mts'
+import { gitConfigEnv } from './git-read.mts'
 import { gitStep } from './git-step.mts'
 import {
   symlinkSync,
@@ -50,7 +51,7 @@ export const harness: Harness = {
       const view = request.can.files
         ? request
         : { cwd: mkdtempSync(join(dir, 'empty-')), addDirs: [] }
-      const env = { ...request.env }
+      const env: Record<string, string> = { ...request.env, ...gitConfigEnv }
       if (git) {
         const home = join(dir, 'codex')
         mkdirSync(join(home, 'rules'), { recursive: true })

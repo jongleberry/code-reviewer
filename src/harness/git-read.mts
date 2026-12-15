@@ -2,6 +2,10 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 // This file also runs as a standalone executable in a private step directory.
+// Git can abort on EPERM or EACCES when reading host config. Keep repository
+// config available to the wrapper for checkout formats such as SHA-256.
+export const gitConfigEnv = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' }
+
 const patch = ['--stat', '--name-only', '--name-status', '--oneline', '-p', '-U0', '--no-patch']
 const flags = new Map([
   ['log', [...patch, '--follow', '--all', '--format=%s', '--format=%H', '--format=%h %s']],
@@ -120,6 +124,7 @@ export function runGitRead(checkout: URL, argv: string[]) {
       env: {
         PATH: '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',
         HOME: home,
+        ...gitConfigEnv,
         GIT_DIR: gitDir,
         GIT_WORK_TREE: cwd,
         GIT_NO_LAZY_FETCH: '1',
