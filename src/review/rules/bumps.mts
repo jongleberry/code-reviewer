@@ -106,13 +106,13 @@ function versions(
   return result
 }
 
-// Lockfile keys can include the version. Pair only unique removals and additions.
+// Lockfile keys can include the version. Cancel unchanged occurrences before pairing the remaining versions.
 function unmatched(a: Versions, b: Versions) {
-  const versions = new Map<string, Set<string>>()
+  const versions = new Map<string, string[]>()
   for (const [key, { name, version }] of a) {
     if (b.has(key)) continue
-    const values = versions.get(name) ?? new Set<string>()
-    values.add(version)
+    const values = versions.get(name) ?? []
+    values.push(version)
     versions.set(name, values)
   }
   return versions
@@ -150,8 +150,8 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
       const added = unmatched(after, before)
       for (const [name, removed] of unmatched(before, after)) {
         const values = added.get(name)
-        if (removed.size === 1 && values?.size === 1)
-          add(name, [...removed][0] as string, [...values][0] as string)
+        if (values?.length !== removed.length) continue
+        for (const [i, old] of removed.entries()) add(name, old, values[i] as string)
       }
     } catch {
       missing.push('Changelogs: could not read versions in ' + JSON.stringify(path))
@@ -167,8 +167,8 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
   try {
     for (const config of await Promise.all([readBase('.npmrc'), readHead('.npmrc')])) {
       for (const match of (config ?? '').matchAll(/^\s*(?:(@[^:\s]+):)?registry\s*=\s*(\S+)/gmu)) {
-        if (!/^https:\/\/registry\.npmjs\.org\/?$/iu.test(match[2] as string))
-          scopes.add(match[1] ?? '*')
+        const registry = (match[2] as string).replace(/^(['"])(.*)\1$/u, '$2')
+        if (!/^https:\/\/registry\.npmjs\.org\/?$/iu.test(registry)) scopes.add(match[1] ?? '*')
       }
     }
   } catch {

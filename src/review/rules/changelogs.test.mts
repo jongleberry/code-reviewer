@@ -336,3 +336,38 @@ it('ignores Yarn metadata and accepts the default npm registry', async () => {
     ),
   ).toEqual([{ ...bump, name: 'pear' }])
 })
+
+it('pairs jobs converging on one action series', async () => {
+  const job = (tag: string) => 'uses: fruit/job@' + tag
+  const changes = await bumps(
+    input({
+      changedPaths: [workflow],
+      readBase: async () => [job('v3'), job('v4')].join('\n'),
+      readHead: async () => [job('v5'), job('v5')].join('\n'),
+    }),
+    [],
+  )
+  expect(changes.map((item) => [item.old, item.next])).toEqual([
+    ['3', '5'],
+    ['4', '5'],
+  ])
+})
+it('orders dotted prerelease identifiers by semver', () => {
+  expect(inRange('1.0.0-beta.1', [{ ...bump, old: '1.0.0-beta', next: '1.0.0-beta.2' }])).toBe(true)
+})
+it.each(['"', "'"])('accepts a public registry quoted with %s', async (quote) => {
+  const data = (version: string) => async (path: string) =>
+    path === '.npmrc'
+      ? 'registry=' + quote + 'https://registry.npmjs.org/' + quote
+      : manifest.replace('VERSION', version)
+  expect(
+    await bumps(
+      input({
+        changedPaths: ['package.json'],
+        readBase: data(bump.old),
+        readHead: data(bump.next),
+      }),
+      [],
+    ),
+  ).toEqual([bump])
+})
