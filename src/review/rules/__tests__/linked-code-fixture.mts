@@ -7,7 +7,7 @@ import { parseRepoConfig } from '../config.mts'
 import { cloneCandidates } from '../sources.mts'
 import { stageRuleSources } from '../stage.mts'
 
-export async function fixture(manifest?: string) {
+export async function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'linked repo-'))
   onTestFinished(() => rmSync(root, { recursive: true, force: true }))
   const origin = join(root, 'acme', 'lib')
@@ -24,13 +24,9 @@ export async function fixture(manifest?: string) {
     return (await git('rev-parse', 'HEAD')).trim()
   }
   await runGit(['init', '-q', '-b', 'trunk', origin])
-  if (manifest) {
-    mkdirSync(join(origin, manifest), { recursive: true })
-    writeFileSync(join(origin, manifest, 'package.json'), '{"name":"@orchard/pear"}')
-  }
   const old = await commit('old')
   await runGit(['clone', '-q', origin, dir])
-  if (!manifest) await runGit(['clone', '-q', origin, join(clones, 'unused')])
+  await runGit(['clone', '-q', origin, join(clones, 'unused')])
   await runGit(['-C', dir, 'switch', '-qc', 'topic'])
   writeFileSync(join(dir, 'caller.ts'), 'uncommitted')
   symlinkSync(dir, join(origin, 'external'))
@@ -61,14 +57,12 @@ export async function fixture(manifest?: string) {
     byOwner: new Map(),
     problems: [],
   }
-  const stage = (diff = '', lock?: string, base?: string) =>
+  const stage = () =>
     stageRuleSources(out, {
       related,
       repoId: 'acme/app',
       configs,
-      readBase: async (path) => (path === 'pnpm-lock.yaml' ? base : undefined),
-      readHead: async (path) => (path === 'pnpm-lock.yaml' ? lock : undefined),
-      diff,
+      diff: '',
       changedPaths: ['a'],
       missing: [],
     })

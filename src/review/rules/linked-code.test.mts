@@ -6,66 +6,6 @@ import { fixture } from './__tests__/linked-code-fixture.mts'
 import { clearLinkedCode, stageClone } from './linked-code.mts'
 import { ruleSummary, stageRuleSources } from './stage.mts'
 
-it.each([
-  ['package.json', '-  "@orchard/pear": "1.1.0"\n+  "@orchard/pear": "1.2.0"', 'v1.2.0', '.'],
-  [
-    'pnpm-lock.yaml',
-    " importers:\n   .:\n     dependencies:\n       '@orchard/pear':\n+        version: 1.2.0",
-    '@orchard/pear@1.2.0',
-    'libs/pear',
-  ],
-  [
-    'package-lock.json',
-    '     "node_modules/@orchard/pear": {\n-      "version": "1.1.0",\n+      "version": "1.2.0",',
-    '',
-    'libs/pear',
-  ],
-])('stages the dependency bumped only in %s', async (file, patch, tag, manifest) => {
-  const { related, origin, name, old, latest, tree, read, out, dir } = await fixture(manifest)
-  if (tag) await runGit(['-C', origin, 'tag', tag, old])
-  const result = await stageRuleSources(out, {
-    related,
-    changedPaths: [file],
-    readHead: async (path) => {
-      if (path !== (file === 'package.json' ? 'pnpm-lock.yaml' : file)) return undefined
-      return path === 'pnpm-lock.yaml'
-        ? 'importers: {".": {dependencies: {"@orchard/pear": {version: 1.2.0}}}}'
-        : '{"packages":{"":{"dependencies":{"@orchard/pear":"1.2.0"}},"node_modules/@orchard/pear":{"version":"1.2.0"}}}'
-    },
-    diff: `diff --git a/${file} b/${file}\n${patch}`,
-    missing: [],
-  })
-  expect(result.related).toEqual([name])
-  if (!tag) expect(result.warnings).toEqual(['@orchard/pear: version not pinned (no-tag)'])
-  expect(read('INDEX.md')).toContain(
-    tag ? `tag ${tag} at ${old}` : `default branch origin/trunk at ${latest}`,
-  )
-  expect(read('INDEX.md')).toContain(tree)
-  expect(read('INDEX.md')).not.toContain(dir)
-  expect(read(join(tree, 'caller.ts'))).toBe(tag ? 'old' : 'new')
-  expect(read(join('deps', name, 'AGENTS.md'))).toBe(tag ? 'old' : 'new')
-})
-
-it('keeps a tagged dependency separate from its default-branch consumer', async () => {
-  const { stage, name, origin, old, latest, read, tree } = await fixture('modules/pear')
-  await runGit(['-C', origin, 'tag', 'v1.2.0', old])
-  const result = await stage(
-    'diff --git a/package.json b/package.json\n+  "@orchard/pear": "^1.1.0"',
-    'importers: {".": {dependencies: {"@orchard/pear": {version: 1.2.0}}}}',
-  )
-  expect(result.related).toEqual([name])
-  expect(result.consumers).toEqual([name])
-  expect(read(join(tree, 'caller.ts'))).toBe('old')
-  expect(read(join('deps', name, 'AGENTS.md'))).toBe('old')
-  expect(read(join('consumers', name, 'AGENTS.md'))).toBe('new')
-  expect(read(join('linked', name, 'consumer-tree', 'caller.ts'))).toBe('new')
-  const [deps, consumers] = read('INDEX.md').split('## Consumers')
-  expect(deps).toContain('tag v1.2.0 at ' + old)
-  expect(deps).toContain(tree + '/')
-  expect(consumers).toContain('default branch origin/trunk at ' + latest)
-  expect(consumers).toContain('linked/' + name + '/consumer-tree/')
-})
-
 it('pins a selected dependency and consumer to the fetched default ref without touching the working tree', async () => {
   const { stage, read, dir, out, name, latest, old, tree } = await fixture()
   await runGit(['-C', dir, 'tag', 'local-only'])
@@ -146,6 +86,7 @@ it('keeps the local ref when remote discovery succeeds but fetch cannot update i
 
 it('does not substitute a topic HEAD when no default branch is known', async () => {
   const { dir, out, name, origin } = await fixture()
+  clearLinkedCode(out)
   const warnings: string[] = []
   await runGit(['-C', origin, 'switch', '--detach'])
   const snapshot = await stageClone(out, name, { dir, ref: 'HEAD' }, warnings)

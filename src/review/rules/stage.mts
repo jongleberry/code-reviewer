@@ -10,6 +10,7 @@ import {
   skillPaths,
 } from './collect.mts'
 import type { RepoConfigs } from './config.mts'
+import { stageChangelogs } from './changelogs.mts'
 import { stageLinks } from './stage-links.mts'
 import { renderIndex, type Staged } from './index-render.mts'
 import type { Clone } from './linked-code.mts'
@@ -105,6 +106,7 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
   const index = renderIndex({
     ...(repo === undefined ? {} : { repo }),
     checks,
+    changelogs: await stageChangelogs(files, input, missing),
     deps,
     consumers,
     missing,

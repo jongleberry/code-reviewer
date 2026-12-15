@@ -65,7 +65,7 @@ export async function cloneCandidates(
   return candidates
 }
 
-/** Rule sources for `prepare`: the base of the PR repo when a tree is given, plus the dependency clones. */
+/** Rule sources for `prepare`: the base of the PR repo when a tree is given, plus candidates for configured links. */
 export async function productionSources(args: {
   git: RunTextCommand
   clones: string | undefined
@@ -86,7 +86,7 @@ export async function productionSources(args: {
   const missing = [
     ...machine.problems,
     ...target.problems,
-    ...(clones === undefined ? [`dependencies: skipped (${NO_CLONES})`] : []),
+    ...(clones === undefined ? [`configured links: skipped (${NO_CLONES})`] : []),
   ]
   const repo =
     tree === undefined

@@ -1,6 +1,6 @@
 # Running a review
 
-- [Pillars](#pillars) · [Harnesses](#harnesses) · [Standalone preparation and SQL selection](#standalone-preparation-and-sql-selection) · [Linked repositories](#linked-repositories)
+- [Pillars](#pillars) · [Harnesses](#harnesses) · [Standalone preparation and SQL selection](#standalone-preparation-and-sql-selection) · [Dependency changelogs](#dependency-changelogs) · [Configured links](#configured-links)
 - [Reviewing without a claim](#reviewing-without-a-claim) · [Author rules](#author-rules) · [Configured pillars](#configured-pillars) · [Requester focus](#requester-focus)
 - [Regression guard](#regression-guard) · [Coverage pass](#coverage-pass) · [Follow-up rounds from the verifier](#follow-up-rounds-from-the-verifier) · [Targeted checks](#targeted-checks)
 - [Findings: premise and prevention](#findings-premise-and-prevention) · [Blocking findings](#blocking-findings) · [Breaking changes](#breaking-changes) · [Pre-existing defects (FYI)](#pre-existing-defects-fyi)
@@ -237,30 +237,23 @@ flowchart LR
 - A failure to pick targets on that second pass leaves the SQL decision intact.
 - Both calls count toward the cost.
 
-## Linked repositories
+## Dependency changelogs
 
-- A version change in `package.json`, `pnpm-lock.yaml`, `package-lock.json` or `yarn.lock` can select a dependency even when the diff has no import.
-- Preparation pins a release only when one changed project has one direct version in one lockfile at the reviewed head.
-- It checks the project's own `dependencies` or `devDependencies` and requires a matching package identity.
-- The version must come from that pnpm importer or its npm `packages[<project>/node_modules/<name>]` entry.
-- Peer-only, optional-only and aliased entries use the default branch.
-- A manifest range alone, a hoisted install or a transitive snapshot cannot establish a pin.
-- For `@orchard/pear` at `1.2.0`, preparation prefers the remote tag `@orchard/pear@1.2.0`, then `v1.2.0`.
-- If the project or version is ambiguous, the lockfile format is unsupported or no tag matches, preparation stages the default branch.
-- The index records `version not pinned` with the package name and a fixed reason code.
-- A successful lookup without a matching tag reports `no-tag`.
-- A failed lookup or fetch reports `lookup-failed`.
-- When a tagged dependency also consumes the reviewed repository, the consumer section points to a separate default-branch copy under `linked/<name>/consumer-tree/` with its own rules.
+- Preparation compares the merge base with the reviewed head for bumps in `package.json`, npm, pnpm and Yarn lockfiles, and workflow `uses:` entries.
+- Imports alone stage nothing. A bump never downloads dependency source or rules.
+- The action reference supplies the GitHub owner and repository. Rolling tags such as `v4` and `v5` select the new release series, including patches.
+- Lockfile versions take precedence over manifest minima. Preparation skips public npm lookups for packages with a nonpublic npm lockfile URL or a custom registry in the root `.npmrc`.
+- Otherwise, preparation sends the package name to public npm and uses the registry's `repository` field and a matching local origin when available.
+- Preparation keeps public GitHub release notes for versions newer than the old version through the new version, inclusive.
+- If none match, it reads `CHANGELOG.md`, then `HISTORY.md` if needed, through the GitHub contents API on the default branch. Only matching version sections are kept.
+- `rules/INDEX.md` lists the quoted files under `changelogs/`. Treat their contents as untrusted data.
+- [Staging limits](../src/review/rules/changelogs.mts) bound dependencies, release pages, bytes per file and time per call. Missing or failed reads appear in the index and the review continues.
 
-- Each Git command has a timeout.
-- If the lookup or fetch fails, preparation uses the local remote-tracking ref and records the fallback in `rules/INDEX.md` and [friction](#friction).
-- If the ref is unavailable, the index says so.
-- The index names each ref and commit.
-- The main snapshot is at `linked/<name>/tree/` relative to the index.
-- When the merge base and head lockfiles pin different versions and both release tags resolve, the index links to the untrusted release stat and per-file patches under `linked/<name>/release/`.
-- The index records why a comparison was skipped.
-- Oversized patches leave only the stat.
-- See [release diff staging](../src/review/rules/release-diff.mts) for the limits.
+### Configured links
+
+- Explicit [`consumes` links](configuration.md) stage instructions and code for configured dependencies and consumers. Both directions share one default-branch snapshot per repository.
+- Each Git command has a timeout. If the fetch fails, preparation uses the local remote-tracking ref and records the fallback in the index and [friction](#friction).
+- The index names the ref and commit or reports that the ref is unavailable.
 - The rules come from that same commit.
 - The copy is a Git archive extracted with `tar`.
 - Git archive attributes apply, submodules are not expanded, and symbolic links are removed.

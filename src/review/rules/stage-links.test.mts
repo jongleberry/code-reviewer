@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { parseRepoConfig, type RepoConfigs } from './config.mts'
-import { input, reader, skill } from './stage-fixture.mts'
+import { input, reader } from './stage-fixture.mts'
 import { stageRuleSources, type StageInput } from './stage.mts'
 
 function configs(files: Record<string, unknown>): RepoConfigs {
@@ -27,50 +27,7 @@ afterEach(() => rmSync(out, { recursive: true, force: true }))
 const read = (path: string) => readFileSync(join(out, path), 'utf8')
 
 describe('stageRuleSources', () => {
-  it('copies a dependency tree for fixtures and points the code hint at it', async () => {
-    const base = input()
-    const [lib] = base.related as [StageInput['related'][number]]
-    const result = await stageRuleSources(out, {
-      ...base,
-      related: [{ ...lib, stageCode: true }],
-    })
-    expect(read('rules/deps/lib/src/index.ts')).toBe('export {}')
-    expect(read('rules/INDEX.md')).toContain('Code: deps/lib/\n')
-    expect(result.written).toContain('rules/deps/lib/package.json')
-  })
-
-  it('lists a uses-only dependency, truncates long descriptions, and notes unreadable sources', async () => {
-    const long = 'd'.repeat(300)
-    const result = await stageRuleSources(out, {
-      changedPaths: ['.github/workflows/ci.yml'],
-      diff: 'diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml\n+ - uses: acme/act@v1\n+import "long"\n',
-      repo: { reader: reader({}, true), refLabel: 'base' },
-      related: [
-        { name: 'act', reader: reader({}, true), refLabel: 'r', codeHint: 'h', stageCode: false },
-        {
-          name: 'long',
-          reader: reader({
-            'package.json': '{"name":"long"}',
-            'skills/t/SKILL.md': skill('t', long),
-          }),
-          refLabel: 'r',
-          codeHint: 'h',
-          stageCode: false,
-        },
-      ],
-      missing: [],
-    })
-    expect(result.missing).toEqual([
-      'This repository: could not list files at mem',
-      'act: could not list files at mem',
-    ])
-    const index = read('rules/INDEX.md')
-    expect(index).toContain('### act: used in .github/workflows/ci.yml (r)')
-    expect(index).toContain(`${'d'.repeat(197)}...`)
-    expect(index).not.toContain('d'.repeat(198))
-  })
-
-  it('stages declared dependencies ahead of imported ones and consumers under their own heading', async () => {
+  it('stages declared dependencies only and consumers under their own heading', async () => {
     const base = input()
     const [lib] = base.related as [StageInput['related'][number]]
     const linked = (name: string, files: Record<string, string>) => ({
@@ -98,7 +55,6 @@ describe('stageRuleSources', () => {
         }),
       ],
     })
-    // Five declared dependencies leave no room for the imported one.
     expect(result.related).toEqual(['a', 'b', 'c', 'd', 'e'])
     expect(result.consumers).toEqual(['web'])
     expect(result.missing).toEqual([
@@ -146,4 +102,27 @@ describe('stageRuleSources', () => {
       '### web: consumes this repository; this change touches src/routes/a.ts (ref)',
     )
   })
+})
+
+it('truncates skill descriptions and lists unreadable configured repositories', async () => {
+  const long = 'd'.repeat(300)
+  await stageRuleSources(
+    out,
+    input({
+      repoId: 'acme/app',
+      configs: configs({
+        'acme/app': { consumes: [{ repo: 'acme/lib' }, { repo: 'acme/unused' }] },
+      }),
+      related: input().related.map((item) => ({
+        ...item,
+        reader: reader(
+          { 'skills/t/SKILL.md': '---\nname: t\ndescription: ' + long + '\n---\nbody' },
+          item.name === 'unused',
+        ),
+      })),
+    }),
+  )
+  const index = read('rules/INDEX.md')
+  expect(index).toContain('d'.repeat(197) + '...')
+  expect(index).toContain('unused: could not list files at mem')
 })

@@ -52,7 +52,7 @@ export async function listAll(
 }
 
 /** Every top-level name under `rules/` that `stageRuleSources` writes. */
-const STAGED_NAMES = ['INDEX.md', 'repo', 'deps', 'consumers', 'linked']
+const STAGED_NAMES = ['INDEX.md', 'repo', 'deps', 'consumers', 'linked', 'changelogs']
 
 export function clearStagedRules(out: string) {
   // A reused output directory must hold only this run's rules, not files an earlier base staged.

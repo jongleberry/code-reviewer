@@ -87,12 +87,10 @@ describe('stageRuleSources', () => {
     expect(read('rules/mine/a.md')).toBe('keep')
   })
 
-  it('stages repo and dependency rules and writes the index', async () => {
+  it('stages repo rules without imported dependencies and writes the index', async () => {
     const result = await stageRuleSources(out, input())
     expect(result.written).toEqual([
       'rules/INDEX.md',
-      'rules/deps/lib/AGENTS.md',
-      'rules/deps/lib/skills/s/SKILL.md',
       'rules/repo/.agents/skills/x/SKILL.md',
       'rules/repo/AGENTS.md',
       'rules/repo/src/CLAUDE.md',
@@ -100,7 +98,7 @@ describe('stageRuleSources', () => {
     expect(existsSync(join(out, 'rules/repo/docs/AGENTS.md'))).toBe(false)
     expect(read('rules/repo/AGENTS.md')).toBe('root rules')
     expect(result).toMatchObject({
-      related: ['lib'],
+      related: [],
       missing: [],
     })
     expect(read('rules/INDEX.md')).toBe(
@@ -117,15 +115,6 @@ describe('stageRuleSources', () => {
         '- repo/src/CLAUDE.md',
         'Skills:',
         '- repo/.agents/skills/x/SKILL.md: x — Repo skill',
-        '',
-        '## Dependencies',
-        '',
-        '### lib: package `@acme/lib` used in src/a.test.ts (default branch origin/main)',
-        'Code: clone /c/lib',
-        'Instructions:',
-        '- deps/lib/AGENTS.md',
-        'Skills:',
-        '- deps/lib/skills/s/SKILL.md: s — Lib skill',
         '',
       ].join('\n'),
     )

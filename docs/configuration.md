@@ -68,7 +68,7 @@ consumes:
 - Only the consumer's config declares the link.
 - `prepare` uses it in both directions, for repositories cloned under the clone root (matched by their `origin` URL, or by directory name without one):
 - A pull request in the consumer stages the consumed repository's instructions, skills, and code
-  location as a dependency, ahead of dependencies found by imports or version changes in manifests and lockfiles.
+  location as a dependency.
 - A pull request in the consumed repository that touches `paths` stages the consumer under
   "Consumers" in `rules/INDEX.md`, for the blast-radius pillar. Only machine configs are
   searched for consumers, because a consumer's own file is read when its pull request is reviewed.

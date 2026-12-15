@@ -105,7 +105,7 @@ describe('productionSources', () => {
     expect(sources.repo).toBeUndefined()
     expect(sources.repoId).toBe('acme/self')
     expect(sources.related).toEqual([])
-    expect(sources.missing).toEqual([expect.stringContaining('dependencies: skipped')])
+    expect(sources.missing).toEqual([expect.stringContaining('configured links: skipped')])
   })
 
   it('loads the configs and reports their problems as missing', async () => {
