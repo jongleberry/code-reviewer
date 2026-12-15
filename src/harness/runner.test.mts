@@ -80,6 +80,7 @@ it.each([
       {
         harness: 'codex',
         model: 'gpt-x',
+        failure: 'crash',
         why: can.files ? 'crash' : 'codex failed (crash, exit 1)',
         [flag]: true,
       },
@@ -130,7 +131,11 @@ describe('runStep', () => {
     const run = await runStep(REQUEST, [A, B], exec, runtime)
     expect(seen).toEqual(['a', 'a', 'a', 'b', 'b'])
     expect(sleeps).toEqual([5000])
-    expect(run.ran).toEqual({ ...B, waitedMs: 5000, skipped: [{ ...A, why: 'timeout' }] })
+    expect(run.ran).toEqual({
+      ...B,
+      waitedMs: 5000,
+      skipped: [{ ...A, failure: 'timeout', why: 'timeout' }],
+    })
   })
 
   it('waits out a rate limit with a doubling, capped backoff and retries the same candidate', async () => {
@@ -230,7 +235,7 @@ describe('runStep', () => {
     )
     expect(run.ran.model).toBe('c')
     expect(run.ran.skipped).toEqual([
-      { harness: 'claude', model: 'a', why: 'crash' },
+      { harness: 'claude', model: 'a', failure: 'crash', why: 'crash' },
       { harness: 'claude', model: 'b', why: 'overload wait budget spent' },
     ])
   })

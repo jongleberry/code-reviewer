@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 
+import { readFailures } from '../tracker/failures.mts'
 import type { TrackerIo } from '../tracker/types.mts'
 import { readOutcomes } from './store.mts'
 import { count, escape, tally } from './group.mts'
@@ -73,6 +74,17 @@ export function renderDigest(rows: readonly OutcomeRow[], day: string): string {
 export function writeDigest(io: TrackerIo, day: string, out: string | undefined): string {
   if (!DAY_RE.test(day)) throw new Error('--day must be YYYY-MM-DD.')
   const path = join(out ?? io.dir, `outcomes-${day}.md`)
-  io.write(path, renderDigest(readOutcomes(io), day))
+  const counts = new Map<string, number>()
+  for (const { at, harness, fallbackFrom, kind } of readFailures(io)) {
+    if (!at.startsWith(day) || fallbackFrom === undefined) continue
+    const label = `${escape(harness)} ${escape(fallbackFrom)} (${kind})`
+    counts.set(label, (counts.get(label) ?? 0) + 1)
+  }
+  const lines = [...counts].map(([label, total]) => `- ${label}: ${total}`)
+  const digest = renderDigest(readOutcomes(io), day)
+  io.write(
+    path,
+    lines.length ? [digest, '## First candidate failures', '', ...lines, ''].join('\n') : digest,
+  )
   return path
 }

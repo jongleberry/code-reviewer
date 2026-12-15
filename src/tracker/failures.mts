@@ -20,6 +20,8 @@ export type HarnessFailureRow = {
   step: string
   kind: HarnessFailureKind | 'killed_after_result'
   run: string
+  /** Present only when the first candidate failed and the step moved on. */
+  fallbackFrom?: string
 }
 
 const kindOf = (value: unknown) => HARNESS_FAILURE_KINDS.find((kind) => kind === value)
@@ -34,7 +36,10 @@ function parseRow(value: unknown): HarnessFailureRow | undefined {
   if (kind === undefined || at === null || harness === null || step === null || run === null) {
     return undefined
   }
-  return Number.isNaN(Date.parse(at)) ? undefined : { at, harness, step, kind, run }
+  const fallbackFrom = asString(record.fallbackFrom)
+  return Number.isNaN(Date.parse(at))
+    ? undefined
+    : { at, harness, step, kind, run, ...(fallbackFrom === null ? {} : { fallbackFrom }) }
 }
 
 /** Every recorded failure or recovered hang; a line that is not one is skipped. */
@@ -63,6 +68,17 @@ export function readFailedSteps(
   }
 }
 
+export function firstFallback(entry: unknown) {
+  const { step, skipped } = asRecord(entry)
+  const first = asRecord(Array.isArray(skipped) ? skipped[0] : undefined)
+  const harness = asString(first.harness)
+  const fallbackFrom = asString(first.model)
+  const kind = kindOf(first.failure)
+  if (typeof step !== 'string' || harness === null || fallbackFrom === null || kind === undefined)
+    return []
+  return [{ step, harness, fallbackFrom, kind }]
+}
+
 /**
  * Appends a row for each step of a review's `report.json` `ran` list that carries a harness
  * failure or recovered hang, unless this review already recorded that step. No model reads anything.
@@ -74,16 +90,24 @@ export function recordFailures(io: TrackerIo, run: string, ran: unknown): void {
     const harness = asString(record.harness)
     const step = asString(record.step)
     const kind = record.killedAfterResult === true ? 'killed_after_result' : kindOf(record.failure)
-    if (harness === null || step === null || kind === undefined) return []
-    const row = { at: io.now().toISOString(), harness, step, kind, run }
-    return known.some(
-      (old) =>
-        old.run === run &&
-        old.step === step &&
-        (old.kind === 'killed_after_result') === (kind === 'killed_after_result'),
+    const at = io.now().toISOString()
+    const events: HarnessFailureRow[] = firstFallback(record).map((failure) => ({
+      ...failure,
+      at,
+      run,
+    }))
+    if (harness !== null && step !== null && kind !== undefined)
+      events.push({ at, harness, step, kind, run })
+    return events.filter(
+      (event) =>
+        !known.some(
+          (old) =>
+            old.run === run &&
+            old.step === step &&
+            old.fallbackFrom === event.fallbackFrom &&
+            (old.kind === 'killed_after_result') === (event.kind === 'killed_after_result'),
+        ),
     )
-      ? []
-      : [row]
   })
   if (rows.length === 0) return
   io.append(join(io.dir, FAILURES_FILE), rows.map((row) => `${JSON.stringify(row)}\n`).join(''))

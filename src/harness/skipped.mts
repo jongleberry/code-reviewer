@@ -12,6 +12,7 @@ export type SkippedCandidate = {
   webOmitted?: true
   shellPrefixesUnenforced?: true
   optedOut?: true
+  failure?: HarnessFailureKind
   /** Set when the candidate was skipped for a usage limit; callers match on it, not on `why`. */
   usageLimit?: true
 }
@@ -45,6 +46,12 @@ export function skippedCandidate(
     harness,
     model,
     why,
+    ...(kind === 'crash' ||
+    kind === 'timeout' ||
+    kind === 'unsupported_flag' ||
+    kind === 'unparseable'
+      ? { failure: kind }
+      : {}),
     ...(toolsUnenforced ? { toolsUnenforced } : {}),
     ...(webOmitted ? { webOmitted } : {}),
     ...(shellPrefixesUnenforced ? { shellPrefixesUnenforced } : {}),

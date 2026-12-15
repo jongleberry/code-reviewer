@@ -26,6 +26,7 @@ describe('runFacts', () => {
       reviewId: expect.any(String),
       flags: [],
       friction: [],
+      fallbacks: [],
       partial: [],
       truncated: [],
       tokens: { input: 150, output: 30 },

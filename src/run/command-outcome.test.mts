@@ -40,6 +40,46 @@ afterEach(() => {
 })
 
 describe('run reading the post outcome', () => {
+  it('reports only a first candidate failure without holding the review', async () => {
+    const crash = {
+      harness: 'codex',
+      model: 'x',
+      failure: 'crash',
+      why: 'codex failed (crash, exit 1)',
+    }
+    const ran = [
+      { step: 'design', harness: 'claude', model: 'y', skipped: [crash] },
+      {
+        step: 'selection',
+        harness: 'claude',
+        model: 'y',
+        skipped: [{ ...crash, failure: undefined, why: 'auth' }, crash],
+      },
+    ]
+    const { lines } = await runWith(setup({}, { overrides: { report: { ran } } }), stdout)
+    expect(lines[0]?.outcome).toBe('posted')
+    expect(lines[0]?.attention).toEqual(['design: fell back from codex x (crash)'])
+  })
+
+  it('keeps the first failure when the replacement also fails', async () => {
+    const failedSteps = [
+      {
+        step: 'selection',
+        harness: 'claude',
+        failure: 'timeout',
+        skipped: [{ harness: 'codex', model: 'x', failure: 'unsupported_flag' }],
+      },
+    ]
+    const { lines } = await runWith(
+      setup({}, { ok: false, error: 'selection failed', failedSteps }),
+      stdout,
+    )
+    expect(lines[0]?.attention).toEqual([
+      'selection failed',
+      'selection: fell back from codex x (unsupported_flag)',
+    ])
+  })
+
   it.each([
     'automatic',
     'post-hold',

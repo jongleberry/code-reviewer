@@ -9,6 +9,7 @@ const facts = (friction: RunFacts['friction']): RunFacts => ({
   friction,
   flags: [],
   reviewId: null,
+  fallbacks: [],
   partial: [],
   truncated: [],
   tokens: { input: 1, output: 1 },
