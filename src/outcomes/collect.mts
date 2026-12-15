@@ -9,10 +9,9 @@ import {
   type CheckedMap,
 } from './checked.mts'
 import { classifyReview } from './classify.mts'
-import { findMisses } from './misses.mts'
 import { originOf, readOrigins } from './origin.mts'
 import { readPull } from './read-pull.mts'
-import type { MissRow, OutcomeRow, OutcomesIo, ReviewData } from './types.mts'
+import type { OutcomeRow, OutcomesIo } from './types.mts'
 
 export const DEFAULT_SINCE_DAYS = 30
 /** Pull requests checked per run; the rest are reported as not checked. */
@@ -28,7 +27,6 @@ export type CollectOptions = {
 
 export type Collected = {
   rows: OutcomeRow[]
-  misses: MissRow[]
   pulls: number
   /** Pull requests left for a later run by the cap; a run with any is not a complete one. */
   notChecked: number
@@ -108,12 +106,9 @@ export async function collectOutcomes(
   const groups = readOrder(open, (group) => last.get(keyOf(group)), newest)
   const checked: CheckedMap = new Map()
   const rows: OutcomeRow[] = []
-  const misses: MissRow[] = []
   const unread: string[] = []
   const notRead = new Set<string>()
   const moves = new Map<string, string>()
-  /** Pull requests whose threads were searched for misses, by the name GitHub resolves. */
-  const searched = new Set<string>()
   for (const group of groups.slice(0, MAX_PULLS)) {
     const { repo, pr } = group[0] as TrackerRow
     const read = (state: string) =>
@@ -123,14 +118,12 @@ export async function collectOutcomes(
       read(pull.state)
       if (pull.truncated) problems.push(`${repo}#${pr} has more reviews or threads than were read.`)
       const ctx = { repo, source, pr, pull, io, now: now.toISOString(), problems }
-      const mine: ReviewData[] = []
       for (const entry of group) {
         const review = pull.reviews.find((candidate) => candidate.id === entry.reviewId)
         if (review === undefined) {
           problems.push(`${repo}#${pr}: review ${entry.reviewId} is no longer on the pull request.`)
           continue
         }
-        mine.push(review)
         const found = await classifyReview(ctx, review)
         const origins = readOrigins((path) => tracker.read(path), entry.runDir)
         rows.push(
@@ -140,13 +133,6 @@ export async function collectOutcomes(
             origin: originOf(origins, found),
           })),
         )
-      }
-      // Reviews recorded under a moved repository's old and new names are two groups of one pull
-      // request: its threads are searched once, by a group that has reviews of this reviewer on it.
-      const resolved = checkedKey(source, pr)
-      if (mine.length > 0 && !searched.has(resolved)) {
-        searched.add(resolved)
-        misses.push(...(await findMisses(ctx, mine)))
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
@@ -160,7 +146,6 @@ export async function collectOutcomes(
   }
   return {
     rows,
-    misses,
     pulls: Math.min(groups.length, MAX_PULLS),
     notChecked: Math.max(groups.length - MAX_PULLS, 0),
     behind: groups.slice(MAX_PULLS).filter((group) => {

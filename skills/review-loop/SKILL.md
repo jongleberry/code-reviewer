@@ -304,9 +304,8 @@ unless that attempt is still running: `doctor`'s `outcomes-sweep:<owner>` detail
 says `failing since <day>`.
 The digest is the day's `outcomes-DAY.md` in the state directory; no model runs.
 
-What the loop still does is read the digest. Its "Caught by others, not by us (candidates)" section lists threads other reviewers raised that we did not.
-Triage each into a mined benchmark case (per `benchmarks/review/AGENTS.md`: only if the no-rules control
-misses it), a rule or prompt change, or "not a real miss".
+What the loop still does is read the digest. Triage each of its rejected and disputed findings and each
+proposal into a rule or prompt change, or "nothing to change".
 
 With a document connector, put the digest's text in the same document as Step 4 as a section for
 that day (headed with the date), the way each pull request has one; without one, the local file

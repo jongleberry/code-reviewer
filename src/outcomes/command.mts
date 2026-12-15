@@ -5,7 +5,7 @@ import { saveChecked } from './checked.mts'
 import { collectOutcomes, DEFAULT_SINCE_DAYS, MAX_PULLS } from './collect.mts'
 import { writeDigest } from './digest.mts'
 import { SWEEP_TOKEN_ENV, runningFile, withLock } from './lock.mts'
-import { saveMisses, saveOutcomes } from './store.mts'
+import { saveOutcomes } from './store.mts'
 import { OUTCOMES, type OutcomesIo } from './types.mts'
 
 export type OutcomesValues = {
@@ -38,7 +38,7 @@ export async function outcomesCommand(
   if (repos.length === 0 && values.owner === undefined) {
     throw new Error('outcomes needs --repo or --owner.')
   }
-  const { rows, misses, pulls, notChecked, behind, settled, checked, unread, problems, warnings } =
+  const { rows, pulls, notChecked, behind, settled, checked, unread, problems, warnings } =
     await collectOutcomes(
       {
         repos,
@@ -50,7 +50,6 @@ export async function outcomesCommand(
       io,
     )
   const stored = saveOutcomes(tracker, rows)
-  saveMisses(tracker, misses)
   saveChecked(tracker, checked)
   const byOutcome = Object.fromEntries(
     OUTCOMES.map((outcome) => [outcome, rows.filter((row) => row.outcome === outcome).length]),
@@ -64,7 +63,6 @@ export async function outcomesCommand(
       pulls,
       findings: rows.length,
       stored: stored.length,
-      candidateMisses: misses.length,
       notChecked,
       behind,
       settled,

@@ -20,7 +20,7 @@ export const SWEEP_TOKEN_ENV = 'CODE_REVIEWER_SWEEP_TOKEN'
 
 /**
  * One file for the whole state directory, present only while a sweep or a manual `outcomes` run is
- * writing the shared store (`outcomes.jsonl`, `misses.jsonl`).
+ * writing the shared store (`outcomes.jsonl`).
  */
 export const runningFile = (dir: string) => join(dir, 'outcomes-sweep.running')
 
