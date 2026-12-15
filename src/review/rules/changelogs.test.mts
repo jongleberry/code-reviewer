@@ -208,3 +208,131 @@ it('reads version comments on SHA-pinned workflow actions', async () => {
   const config = source(workflow, 'uses: fruit/job@' + 'a'.repeat(40) + ' # vVERSION')
   expect(await bumps(config, [])).toEqual([{ ...bump, name: 'fruit/job', action: true }])
 })
+
+it('includes new action series patches and excludes prior series on rolling tags', async () => {
+  const { out, read } = setup(
+    JSON.stringify(
+      ['4.3.0', '5.0.0', '5.1.0', '6.0.0'].map((tag_name) => ({ tag_name, body: 'fix' })),
+    ),
+  )
+  await stageRuleSources(
+    out,
+    input({
+      changedPaths: [workflow],
+      readBase: async () => 'uses: fruit/job@v4',
+      readHead: async () => 'uses: fruit/job@v5',
+    }),
+  )
+  const text = read('changelogs/1.md')
+  expect(text).toContain('5.1.0')
+  expect(text).toContain('5.0.0')
+  expect(text).not.toMatch(/4\.3|6\.0/u)
+})
+it('cancels unchanged workflow uses before pairing versions', async () => {
+  const same = 'uses: fruit/job@v5'
+  expect(
+    await bumps(
+      input({
+        changedPaths: [workflow],
+        readBase: async () => 'uses: fruit/job@v4\n' + same,
+        readHead: async () => same,
+      }),
+      [],
+    ),
+  ).toEqual([])
+})
+it('uses resolved package versions and alias identities before manifest minima', async () => {
+  const lock = (version: string) =>
+    JSON.stringify({
+      packages: {
+        'node_modules/alias': {
+          name: bump.name,
+          version,
+          resolved: 'https://registry.npmjs.org/pear',
+        },
+      },
+    })
+  const data = (version: string) => (path: string) =>
+    path === 'package-lock.json'
+      ? lock(version)
+      : manifest.replace('VERSION', version === '1.2.0' ? '1.0.0' : version)
+  expect(
+    await bumps(
+      input({
+        changedPaths: ['package.json', 'package-lock.json'],
+        readBase: async (path) => data(bump.old)(path),
+        readHead: async (path) => data(bump.next)(path),
+      }),
+      [],
+    ),
+  ).toEqual([bump])
+})
+it('tracks Yarn selectors when a shared version splits', async () => {
+  expect(
+    await bumps(
+      input({
+        changedPaths: ['yarn.lock'],
+        readBase: async () => '"pear@^1", "pear@~1.2":\n  version "1.2.0"',
+        readHead: async () => '"pear@^1":\n  version "1.10.0"\n"pear@~1.2":\n  version "1.2.0"',
+      }),
+      [],
+    ),
+  ).toEqual([{ ...bump, name: 'pear' }])
+})
+it('keeps numbered subheadings under setext versions', () => {
+  expect(cutChangelog('1.10.0\n---\n### 1. Breaking changes\nkept\n1.2.0\n===\nold', [bump])).toBe(
+    '1.10.0\n---\n### 1. Breaking changes\nkept',
+  )
+})
+it.each([
+  '@fruit:registry=https://internal.example/',
+  'registry=https://internal.example/',
+  'error',
+  'lock',
+])('avoids public lookup for private registry evidence %s', async (config) => {
+  const { out, read, urls } = setup()
+  const file = config === 'lock' ? 'package-lock.json' : 'package.json'
+  const data = (version: string) => async (path: string) => {
+    if (path !== '.npmrc')
+      return (
+        config === 'lock'
+          ? '{"packages":{"node_modules/@fruit/pear":{"version":"VERSION","resolved":"https://internal.example/pear"}}}'
+          : manifest
+      ).replace('VERSION', version)
+    if (config === 'error') throw new Error('unavailable')
+    return config
+  }
+  await stageRuleSources(
+    out,
+    input({ changedPaths: [file], readBase: data(bump.old), readHead: data(bump.next) }),
+  )
+  expect(urls).toEqual([])
+  expect(read()).toContain('public npm registry not confirmed')
+})
+
+it('does not count narrowing a floating tag to a patch as an upgrade', async () => {
+  expect(
+    await bumps(
+      input({
+        changedPaths: [workflow],
+        readBase: async () => 'uses: fruit/job@v4',
+        readHead: async () => 'uses: fruit/job@v4.2.1',
+      }),
+      [],
+    ),
+  ).toEqual([])
+})
+it('ignores Yarn metadata and accepts the default npm registry', async () => {
+  const yarn = (version: string) => '__metadata:\n  version: 8\npear@^1:\n  version: ' + version
+  expect(
+    await bumps(
+      input({
+        changedPaths: ['yarn.lock'],
+        readBase: async (path) => (path === '.npmrc' ? undefined : yarn(bump.old)),
+        readHead: async (path) =>
+          path === '.npmrc' ? 'registry=https://registry.npmjs.org/' : yarn(bump.next),
+      }),
+      [],
+    ),
+  ).toEqual([{ ...bump, name: 'pear' }])
+})

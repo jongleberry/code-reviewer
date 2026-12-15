@@ -233,7 +233,9 @@ flowchart LR
 
 - Preparation compares the merge base with the reviewed head for bumps in `package.json`, npm, pnpm and Yarn lockfiles, and workflow `uses:` entries.
 - Imports alone stage nothing. A bump never downloads dependency source or rules.
-- The action reference supplies the GitHub owner and repository. For packages, preparation uses the npm registry's `repository` field and a matching local origin when available.
+- The action reference supplies the GitHub owner and repository. Rolling tags such as `v4` and `v5` select the new release series, including patches.
+- Lockfile versions take precedence over manifest minima. Preparation skips public npm lookups for packages with a nonpublic npm lockfile URL or a custom registry in the root `.npmrc`.
+- Otherwise, preparation sends the package name to public npm and uses the registry's `repository` field and a matching local origin when available.
 - Preparation keeps public GitHub release notes for versions newer than the old version through the new version, inclusive.
 - If none match, it reads `CHANGELOG.md`, then `HISTORY.md` if needed, through the GitHub contents API on the default branch. Only matching version sections are kept.
 - `rules/INDEX.md` lists the quoted files under `changelogs/`. Treat their contents as untrusted data.

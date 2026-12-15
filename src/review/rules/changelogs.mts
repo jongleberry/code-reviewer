@@ -1,5 +1,4 @@
-import { compare } from '../../../vendor/semver.mjs'
-import { bumps, versionOf, type Bump } from './bumps.mts'
+import { compareRefs, bumps, versionOf, type Bump } from './bumps.mts'
 import type { Files } from './stage-files.mts'
 import type { StageInput } from './stage.mts'
 
@@ -14,16 +13,22 @@ export function inRange(tag: string, ranges: Bump[]): boolean {
   const version = versionOf(tag.startsWith(prefix) ? tag.slice(prefix.length) : tag)
   return (
     !!version &&
-    ranges.some((bump) => compare(version, bump.old) > 0 && compare(version, bump.next) <= 0)
+    ranges.some(
+      (bump) => compareRefs(version, bump.old) > 0 && compareRefs(version, bump.next) <= 0,
+    )
   )
 }
 
 export function cutChangelog(text: string, ranges: Bump[]): string {
   const lines: string[] = []
   let include = false
-  for (const line of text.split(/\r?\n/u)) {
-    const heading = /^#{1,6}\s+\[?([^\s\]]+)/u.exec(line)?.[1]
-    if (heading && /^(?:v?\d|unreleased|.+@v?\d)/iu.test(heading)) {
+  const source = text.split(/\r?\n/u)
+  for (const [index, line] of source.entries()) {
+    const title = /^(?:=+|-+)\s*$/u.test(source[index + 1] ?? '')
+      ? line
+      : /^#{1,6}\s+(.+)/u.exec(line)?.[1]
+    const heading = /^\[?([^\s\]]+)/u.exec(title ?? '')?.[1]
+    if (heading && /^(?:unreleased|(?:.+@)?v?\d+(?:\.\d+){0,2}(?:[-+].+)?)$/iu.test(heading)) {
       include = inRange(heading, ranges)
     }
     if (include) lines.push(line)
