@@ -18,7 +18,8 @@ Track what happened to posted findings. GitHub access is read-only.
 
 ### Read limits
 
-- Read each PR once. Fetch reviews, then review threads, with up to 5 GraphQL pages each.
+- Read each PR once. Fetch reviews and review threads together in one GraphQL call.
+  Request more pages only for the connection that needs them, up to 5 pages each.
 - Read at most 50 PRs per run. Prioritize unread PRs, then least recently read, then newest activity. Repeated runs work through the backlog.
 - `outcomes-checked.json` in the state directory records each pull request's last read, its state then (`UNREAD` when the read failed, so it waits behind the others next time), and the oldest review that read covered.
 - A pull request that was merged or closed at its last read, with no review posted since and none older than that read covered (a wider `--since` reaches older ones), is settled and is not read again (`settled` counts them). stderr says how many more were not checked, and a pull request cut short by the page bound is named there too.

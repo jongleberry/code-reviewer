@@ -107,19 +107,15 @@ export function fakeGh(pulls: Record<number, FakePull>, compare: Json | Error = 
     const after = Number(args.find((arg) => arg.startsWith('after='))?.slice(6) ?? 0)
     const pull = pulls[number] as FakePull
     if (pull.fails === true) throw new Error('HTTP 502')
-    const field = query.includes('reviewThreads') ? 'reviewThreads' : 'reviews'
-    const all = (field === 'reviews' ? pull.reviews : pull.threads) ?? []
     const size = pull.pageSize ?? 100
-    const nodes = all.slice(after, after + size)
-    const more = after + size < all.length
-    const connection = { nodes, pageInfo: { hasNextPage: more, endCursor: String(after + size) } }
-    return JSON.stringify({
-      data: {
-        repository: {
-          pullRequest: { state: pull.state ?? 'OPEN', headRefOid: HEAD, [field]: connection },
-        },
-      },
+    const connection = (all: Json[] = []) => ({
+      nodes: all.slice(after, after + size),
+      pageInfo: { hasNextPage: after + size < all.length, endCursor: String(after + size) },
     })
+    const pullRequest: Json = { state: pull.state ?? 'OPEN', headRefOid: HEAD }
+    if (query.includes('reviews(')) pullRequest.reviews = connection(pull.reviews)
+    if (query.includes('reviewThreads(')) pullRequest.reviewThreads = connection(pull.threads)
+    return JSON.stringify({ data: { repository: { pullRequest } } })
   })
   return { run, calls }
 }
