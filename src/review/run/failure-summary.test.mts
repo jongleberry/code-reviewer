@@ -1,3 +1,4 @@
+import { StallError } from '../benchmark/exec.mts'
 import { describe, expect, it, vi } from 'vitest'
 
 import { DiffUnavailableError } from '../diff-unavailable.mts'
@@ -65,4 +66,19 @@ describe('failureSummary when a step failed after it was billed', () => {
     const summary = await failureSummary(new CostCeilingReached('verifier', 3.5, 3), undefined)
     expect(summary).toMatchObject({ costCeilingReached: true, costUsd: 3.5 })
   })
+})
+
+it('keeps stall details local and sends a safe cancellation reason to the check', async () => {
+  const abort = vi.fn(async () => undefined)
+  const detail = 'Verifier stalled\npending tool: Bash cat private.txt\n' + 'ghp_' + 'x'.repeat(36)
+  const error = new StepFailure(
+    detail,
+    null,
+    { harness: 'codex', model: 'm', waitedMs: 0, failure: 'timeout' },
+    new StallError(detail, null, '', null),
+  )
+  const summary = await failureSummary(error, { abort })
+  expect(summary.error).toContain('pending tool: Bash cat private.txt')
+  expect(summary.error).not.toContain('ghp_')
+  expect(abort).toHaveBeenCalledWith('A review step stalled without a verdict.')
 })

@@ -1,3 +1,5 @@
+import { maskSecrets } from '../secrets.mts'
+import { StallError } from '../benchmark/exec.mts'
 import { StepFailure } from '../../harness/runner.mts'
 import { DiffUnavailableError } from '../diff-unavailable.mts'
 import { HeadMovedError } from '../head-moved.mts'
@@ -14,7 +16,13 @@ export async function failureSummary(
   error: unknown,
   steps: Pick<ReviewSteps, 'abort' | 'keepClaimOnMove'> | undefined,
 ): Promise<Record<string, unknown>> {
-  const summary: Record<string, unknown> = { claimed: true, error: message(error) }
+  // A stalled tool's command, path and output belong only in the local diagnostic.
+  const stalled = error instanceof StepFailure && error.cause instanceof StallError
+  const detail = message(error)
+  const summary: Record<string, unknown> = {
+    claimed: true,
+    error: stalled ? maskSecrets(detail) : detail,
+  }
   if (error instanceof HeadMovedError && steps?.keepClaimOnMove === true) {
     // The caller reviews the new head under the same claim, so the claim stays.
     summary.headMoved = true
@@ -29,7 +37,7 @@ export async function failureSummary(
   }
   if (error instanceof DiffUnavailableError && error.tooLarge) summary.diffTooLarge = true
   try {
-    await steps?.abort(message(error))
+    await steps?.abort(stalled ? 'A review step stalled without a verdict.' : detail)
   } catch (abortError) {
     summary.abortError = message(abortError)
   }
