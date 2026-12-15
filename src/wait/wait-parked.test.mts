@@ -106,14 +106,47 @@ describe('wait: requests parked for a usage limit', () => {
 it('offers a busy request on the next wait without replacing its requester', async () => {
   const fake = start({
     labels: [REQUESTED, 'final-review:in-progress'],
-    calls: [result([labelEvent(4)])],
+    calls: [result([labelEvent(4)]), result([])],
   })
   const busy = await fake.go()
   expect(busy.requests).toEqual([])
+  expect(busy.problems).toHaveLength(1)
   expect(busy.problems.join(' ')).toContain('no active check')
   fake.labels.pop()
   expect((await fake.go()).requests).toEqual([{ ...PULL, headSha: HEAD }])
   expect(fake.harness).toHaveBeenCalledTimes(1)
   expect(fake.labelIo.add).not.toHaveBeenCalled()
   expect(fake.labelIo.remove).not.toHaveBeenCalled()
+})
+
+it('keeps the record through the GitHub read and leaves an active claim alone', async () => {
+  const fake = start({
+    labels: [REQUESTED, 'final-review:in-progress'],
+    calls: [result([]), result([])],
+  })
+  fake.checks.runs.push({ id: 1, name: 'Final Code Review', head_sha: HEAD, status: 'in_progress' })
+  const store = fake.deps.tracker()
+  parkRequest(store, PULL, at(-1000))
+  const observed: number[] = []
+  fake.labelIo.labels.mockImplementation(async () => {
+    observed.push(parkedRequests(store).length)
+    return fake.labels
+  })
+  const out = await fake.go()
+  expect(observed).toEqual([1, 1])
+  expect(out.problems).toEqual([])
+  expect(out.requests).toEqual([])
+  expect(parkedRequests(store)).toHaveLength(1)
+})
+
+it('does not clear a replacement parked while checking the request', async () => {
+  const fake = start({ labels: [REQUESTED], calls: [result([])] })
+  const store = fake.deps.tracker()
+  parkRequest(store, PULL, at(-1000))
+  fake.labelIo.labels.mockImplementationOnce(async () => {
+    parkRequest(store, PULL, at(HOUR), 'hold')
+    return []
+  })
+  expect((await fake.go()).requests).toEqual([])
+  expect(parkedRequests(store)).toMatchObject([{ ...PULL, post: 'hold' }])
 })

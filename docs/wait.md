@@ -38,11 +38,11 @@ but two machines can still claim before either opens its check. If the in-progre
 no active check on the current head, verify whether another machine is starting a review or
 following a push before clearing the label.
 
-A request that `run` parked for a usage limit (`parked-<owner>-<repo>-<pr>.json` in the state
+A request that `run` parked for a usage limit (`parked-<owner>@<repo>-<pr>.json` in the state
 directory, see [When a usage limit stops the review](run.md#when-a-usage-limit-stops-the-review))
 is not an event: `wait` looks for one of its `--owner`s (another owner's stays for that owner's `wait`) after each poll, and before the first when a cursor is saved (with none, the first poll comes first so the cursor is saved before work is returned). Once its time has passed
-the record is deleted and the request goes through the checks of any request (open, request label
-still on, head not handled), then is returned in `requests`. A request that was parked under `--post hold` is returned with `post: "hold"`, which the loop passes on to `run`; one parked before this field existed has none. A request that was reviewed or closed
+the request goes through the checks of any request (open, request label
+still on, head not handled), then the record is cleared and the request is returned in `requests`. A request that was parked under `--post hold` is returned with `post: "hold"`, which the loop passes on to `run`; one parked before this field existed has none. A request that was reviewed or closed
 meanwhile is dropped. Nothing is returned before the time.
 
 ## Request labels

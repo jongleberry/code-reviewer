@@ -114,11 +114,16 @@ export async function handleRequests(
       }
     }
   }
-  await vetRequests(newest, ctx, batch, false)
+  await vetRequests(newest, ctx, batch)
 }
 
 /** A request to check: its pull request, the head the event named, and the post mode it was parked with. */
-export type Parcel = { pull: PullTarget; headSha: string | null; post?: 'hold' }
+export type Parcel = {
+  pull: PullTarget
+  headSha: string | null
+  post?: 'hold'
+  finish?: () => void
+}
 
 /**
  * Adds a request; one for a pull request the batch already has is not added twice (an event and a
@@ -127,7 +132,6 @@ export type Parcel = { pull: PullTarget; headSha: string | null; post?: 'hold' }
 function addRequest(batch: Batch, request: WaitRequest): void {
   const same = batch.requests.find(({ repo, pr }) => key({ repo, pr }) === key(request))
   if (same === undefined) batch.requests.push(request)
-  else if (request.post !== undefined) same.post = request.post
 }
 
 /** Checks each request still stands (`handleRequests`) and adds it to the batch. */
@@ -135,32 +139,34 @@ export async function vetRequests(
   newest: ReadonlyMap<string, Parcel>,
   ctx: HandleContext,
   batch: Batch,
-  parked: boolean,
 ): Promise<void> {
-  for (const { pull, headSha, post } of newest.values()) {
+  for (const { pull, headSha, post, finish } of newest.values()) {
     const kept = post === undefined ? {} : { post }
     try {
       if (!(await ctx.io.isReviewable(pull))) {
+        finish?.()
         drop(batch, 'closed')
         continue
       }
       const found = await preflight(ctx.deps, pull, false)
       if (found.noop === 'already in progress') {
         const store = ctx.deps.tracker()
-        parkRequest(store, pull, store.now().toISOString(), post)
+        if (!finish) parkRequest(store, pull, store.now().toISOString(), post)
         if (found.problem) {
           const problem = `${key(pull)}: ${found.problem}`
           if (!batch.problems.includes(problem)) batch.problems.push(problem)
         }
         drop(batch, 'already in progress')
+        continue
       } else if (found.noop !== undefined) drop(batch, 'head already handled')
       else if (!found.labels.some((name) => ctx.labels.has(name.toLowerCase()))) {
-        if (parked)
+        if (finish)
           batch.problems.push(
             `${key(pull)}: queued request lost its request label; check whether it was withdrawn`,
           )
         drop(batch, 'no request label')
       } else addRequest(batch, { ...pull, headSha: found.headSha, ...kept })
+      finish?.()
     } catch (error) {
       batch.problems.push(`${pull.repo}#${pull.pr}: could not check the request: ${message(error)}`)
       addRequest(batch, { ...pull, headSha, ...kept })

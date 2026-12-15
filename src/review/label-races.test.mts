@@ -25,7 +25,7 @@ it('keeps the winning review’s claim when both swaps added it', async () => {
   expect(await claimReview(io, DEFAULT_LABELS, { liveClaim: async () => live })).toMatchObject({
     reason: 'claim lost',
   })
-  expect([...io.set]).toEqual([IN_PROGRESS_LABEL])
+  expect([...io.set]).toEqual([IN_PROGRESS_LABEL, REQUESTED_LABEL])
 })
 
 it('restores a lost request without releasing a pre-existing claim', async () => {

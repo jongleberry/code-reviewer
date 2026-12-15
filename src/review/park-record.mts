@@ -24,7 +24,7 @@ export type UsageLimitRecord = {
 
 const limitPath = (store: TrackerIo) => join(store.dir, 'usage-limit.json')
 const parkedPath = (store: TrackerIo, pull: PullTarget) =>
-  join(store.dir, `parked-${pull.repo.toLowerCase().replace('/', '-')}-${pull.pr}.json`)
+  join(store.dir, `parked-${pull.repo.toLowerCase().replace('/', '@')}-${pull.pr}.json`)
 
 /** When to try again: the parsed reset plus the margin, or the fixed interval when it is unknown or implausible. */
 export function parkUntil(
@@ -74,12 +74,12 @@ export function parkRequest(
   )
   const hold = post === 'hold' || kept?.post === 'hold'
   store.write(
-    parkedPath(store, pull),
+    kept?.path ?? parkedPath(store, pull),
     JSON.stringify({ repo: pull.repo, pr: pull.pr, until, ...(hold ? { post: 'hold' } : {}) }),
   )
 }
 
-type Parked = PullTarget & ParkedPost & { until: string }
+type Parked = PullTarget & ParkedPost & { until: string; path: string; observed: string }
 
 /** Every parked request; an empty or unreadable file is none. */
 export function parkedRequests(store: TrackerIo): Parked[] {
@@ -92,8 +92,11 @@ export function parkedRequests(store: TrackerIo): Parked[] {
   const found: Parked[] = []
   for (const name of names.filter((file) => /^parked-.+\.json$/u.test(file))) {
     try {
-      const record = JSON.parse(store.read(join(store.dir, name)) || 'null') as Parked | null
-      if (record !== null && Number.isFinite(Date.parse(record.until))) found.push(record)
+      const path = join(store.dir, name)
+      const observed = store.read(path) || 'null'
+      const record = JSON.parse(observed) as Parked | null
+      if (record !== null && Number.isFinite(Date.parse(record.until)))
+        found.push({ ...record, path, observed })
     } catch {
       // An unreadable record is dropped; the request label still shows the request in `queue`.
     }
@@ -101,14 +104,11 @@ export function parkedRequests(store: TrackerIo): Parked[] {
   return found
 }
 
-/**
- * Takes the parked requests of `owners` whose time has passed, once: their records are deleted. A
- * request of any other owner stays for the `wait` of that owner.
- */
-export function takeDueParked(
+/** Leave the record on disk until wait has checked the pull request. */
+export function dueParked(
   store: TrackerIo,
   owners: readonly string[],
-): Array<PullTarget & ParkedPost> {
+): Array<PullTarget & ParkedPost & { finish: () => void }> {
   const now = store.now().getTime()
   const mine = new Set(owners.map((owner) => owner.toLowerCase()))
   const due = parkedRequests(store).filter(
@@ -116,6 +116,14 @@ export function takeDueParked(
       Date.parse(parked.until) <= now &&
       mine.has((parked.repo.split('/')[0] as string).toLowerCase()),
   )
-  for (const { repo, pr } of due) store.write(parkedPath(store, { repo, pr }), '')
-  return due.map(({ repo, pr, post }) => ({ repo, pr, ...(post === 'hold' ? { post } : {}) }))
+  return due.map(({ repo, pr, post, path, observed }) => {
+    return {
+      repo,
+      pr,
+      ...(post === undefined ? {} : { post }),
+      finish() {
+        if (store.read(path) === observed) store.write(path, '')
+      },
+    }
+  })
 }

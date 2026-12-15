@@ -12,7 +12,7 @@ import {
   parkRequest,
   parkUntil,
   parkedRequests,
-  takeDueParked,
+  dueParked,
   writeLimit,
   type UsageLimitRecord,
 } from './park-record.mts'
@@ -100,19 +100,31 @@ describe('parked requests', () => {
 
   it('are taken once, when their time has passed', () => {
     parkRequest(store(), pull, new Date(T0.getTime() + HOUR).toISOString())
-    expect(takeDueParked(store(), ['acme'])).toEqual([])
+    expect(dueParked(store(), ['acme'])).toMatchObject([])
     clock = new Date(T0.getTime() + HOUR)
-    expect(takeDueParked(store(), ['ACME'])).toEqual([pull])
-    expect(takeDueParked(store(), ['acme'])).toEqual([])
+    expect(dueParked(store(), ['ACME'])).toMatchObject([pull])
+    dueParked(store(), ['acme'])[0]?.finish()
+    expect(dueParked(store(), ['acme'])).toMatchObject([])
   })
 
   it('are listed with their repository as given, and skip a record that cannot be read', () => {
     parkRequest(store(), pull, T0.toISOString())
     writeFileSync(join(dir, 'parked-acme-widgets-5.json'), '{not json')
-    expect(parkedRequests(store())).toEqual([{ ...pull, until: T0.toISOString() }])
+    expect(parkedRequests(store())).toMatchObject([
+      { ...pull, until: T0.toISOString(), path: join(dir, 'parked-acme@widgets-4.json') },
+    ])
   })
 
   it('are none when the state directory does not exist', () => {
     expect(parkedRequests({ ...store(), dir: join(dir, 'missing') })).toEqual([])
   })
+})
+
+it('keeps both queued reviews when a hyphen moves across the owner boundary', () => {
+  const a = { repo: 'acme-tools/widgets', pr: 4 }
+  const b = { repo: 'acme/tools-widgets', pr: 4 }
+  parkRequest(store(), a, T0.toISOString(), 'hold')
+  parkRequest(store(), b, T0.toISOString())
+  expect(dueParked(store(), ['acme-tools'])).toMatchObject([{ ...a, post: 'hold' }])
+  expect(dueParked(store(), ['acme'])).toMatchObject([b])
 })

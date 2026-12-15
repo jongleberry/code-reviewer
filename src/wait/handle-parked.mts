@@ -1,4 +1,4 @@
-import { takeDueParked } from '../review/park-record.mts'
+import { dueParked } from '../review/park-record.mts'
 import { key, vetRequests, type Batch, type HandleContext, type Parcel } from './handle.mts'
 
 /**
@@ -12,8 +12,8 @@ export async function handleParked(
   batch: Batch,
 ): Promise<void> {
   const newest = new Map<string, Parcel>()
-  for (const { post, ...pull } of takeDueParked(ctx.deps.tracker(), owners)) {
-    newest.set(key(pull), { pull, headSha: null, ...(post === undefined ? {} : { post }) })
+  for (const { post, finish, ...pull } of dueParked(ctx.deps.tracker(), owners)) {
+    newest.set(key(pull), { pull, finish, headSha: null, ...(post === undefined ? {} : { post }) })
   }
-  await vetRequests(newest, ctx, batch, true)
+  await vetRequests(newest, ctx, batch)
 }

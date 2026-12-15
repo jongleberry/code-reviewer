@@ -227,6 +227,7 @@ describe('runLoopCommand', () => {
       headReviewed: false,
       reviewedSince: expect.any(Function),
     })
+    await expect(vi.mocked(claimReview).mock.lastCall?.[2]?.liveClaim?.()).resolves.toBe(false)
     expect(reviewStatus).not.toHaveBeenCalled()
   })
 
@@ -255,6 +256,11 @@ describe('runLoopCommand', () => {
       headSha: 'h'.repeat(40),
       liveHeadSha: 'h'.repeat(40),
     })
+    const live = vi.mocked(claimReview).mock.lastCall?.[2]?.liveClaim
+    run.mockResolvedValueOnce(finishedCheck({ status: 'in_progress', conclusion: null }))
+    await expect(live?.()).resolves.toBe(true)
+    run.mockResolvedValueOnce(finishedCheck())
+    await expect(live?.()).resolves.toBe(false)
   })
 
   it('claims a reviewed head whose check is not completed, so a partial post is finished', async () => {

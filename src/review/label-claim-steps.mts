@@ -88,8 +88,7 @@ export async function claimLost(
     if (matches(after) && !(await options.reviewedSince?.())) return false
     if (outcome.added.includes(names.processing)) {
       // Two swaps can both report adding the same label. Leave a running check alone.
-      if (!matches(after) && (await options.liveClaim?.())) return true
-      await io.remove(names.processing)
+      if (matches(after) || !(await options.liveClaim?.())) await io.remove(names.processing)
     }
   } catch (error) {
     // Keep restore failures outside this rollback to avoid a second add.
