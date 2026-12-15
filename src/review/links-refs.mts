@@ -54,8 +54,9 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 const PROSE =
   /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
-// A reference after one of these is a deadline, not a prerequisite.
-const DEADLINE = /^(?:before|until|till)$/iu
+// A reference after one of these is a deadline, not a prerequisite. Lowercase only: `Before #7` may
+// name a repository.
+const DEADLINE = /^(?:before|until|till)$/u
 
 // Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =

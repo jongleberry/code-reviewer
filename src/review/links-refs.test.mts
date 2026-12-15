@@ -159,6 +159,13 @@ describe('dependencyRefs', () => {
     expect(dependencyRefs('Merge after #7 but before #8', SELF).map(refKey)).toEqual([
       'acme/widgets#7',
     ])
+    const repositories = {
+      found: new Map([['before', 'nova/Before']]),
+      probed: new Set(['before']),
+    }
+    expect(dependencyRefs('Depends on Before #7', SELF, repositories).map(refKey)).toEqual([
+      'nova/Before#7',
+    ])
   })
 
   it('keeps the dependency phrase inside a link and uses only its destination', () => {
