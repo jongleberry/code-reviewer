@@ -147,7 +147,7 @@ describe('codex harness run', () => {
     expect(result.skills).toStrictEqual([])
     expect(result.reportedUsage).toStrictEqual(result.usage)
     const used = {
-      inputTokens: 1200,
+      inputTokens: 400,
       outputTokens: 30,
       cacheReadTokens: 800,
       cacheCreationTokens: 50,
@@ -161,13 +161,13 @@ describe('codex harness run', () => {
     })
   })
 
-  it('reads missing usage fields as zero over zero turns', async () => {
+  it('keeps missing usage unknown on a completed turn', async () => {
     const result = await harness.run(
       request(),
       fakeExec('{"a":1}', 'not json\n{"type":"turn.completed","usage":3}\n[1]'),
     )
     expect(result.usage.turns).toBe(1)
-    expect(result.usage.inputTokens).toBe(0)
+    expect(result.usage.inputTokens).toBeNull()
   })
 
   it.each([undefined, '', 'not json'])('rejects an unparseable final message %j', async (text) => {
@@ -197,7 +197,7 @@ describe('codex harness run', () => {
     const run = harness.run(request(), fakeExec('not json'))
     await expect(run).rejects.toBeInstanceOf(ReviewError)
     const error = await run.catch((caught: unknown) => caught)
-    expect(harness.describeFailure(error).usage).toMatchObject({ turns: 1, inputTokens: 1200 })
+    expect(harness.describeFailure(error).usage).toMatchObject({ turns: 1, inputTokens: 400 })
   })
 
   it('has no usage to keep when no turn completed', async () => {

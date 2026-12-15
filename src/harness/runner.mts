@@ -2,6 +2,7 @@ import { ExecError, StallError, type Exec } from '../review/benchmark/exec.mts'
 import { addUsage, type Usage } from '../review/benchmark/usage.mts'
 import { harness as claude } from './claude.mts'
 import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
+import { pricedResult, priceUsage, type Prices } from './pricing.mts'
 import { forAdapter } from './for-adapter.mts'
 import { HarnessRefusal } from './refusal.mts'
 import { harnessNamed } from './registry.mts'
@@ -31,6 +32,7 @@ export type StepRan = Pick<
 
 /** What a step does around its model calls; tests inject `sleep` and `now`. */
 export type StepRuntime = {
+  prices?: Prices | undefined
   /** Shared only across attempts of a single pillar or evidence step. */
   stalls?: Map<Candidate, number>
   /** Total time one call may spend waiting on rate limits and overload, across its candidates. */
@@ -125,13 +127,12 @@ export async function runStep(
         if (request.can.web.length > 0 && adapter.offline) ran.webOmitted = true
         if (bestEffort && prepared.can.shell.length > 0) ran.shellPrefixesUnenforced = true
         const result = await adapter.run(prepared, exec)
-        if (result.truncatedReviewInput) ran.truncatedReviewInput = true
-        if (result.readsConfined !== undefined) ran.readsConfined = result.readsConfined
-        if (result.killedAfterResult) ran.killedAfterResult = true
-        return { ...result, usage: addUsage(failedUsage, result.usage) as Usage, ran, failedUsage }
+        return pricedResult(result, ran, failedUsage, runtime.prices)
       } catch (error) {
         const { message: detail, usage } = adapter.describeFailure(error)
-        failedUsage = addUsage(failedUsage, usage)
+        if (usage) {
+          failedUsage = addUsage(failedUsage, priceUsage(usage, candidate.model, runtime.prices))
+        }
         const stalled = error instanceof StallError
         if (stalled) {
           const count = (stalls.get(candidate) ?? 0) + 1

@@ -4,11 +4,13 @@ export type ModelUsage = {
   outputTokens: number | null
   cacheReadTokens: number | null
   cacheCreationTokens: number | null
+  estimated?: true
   costUsd: number | null
 }
 
 /** Cost and size of one headless run; a field is null when the result event lacks it. */
 export type Usage = {
+  estimated?: true
   costUsd: number | null
   turns: number | null
   durationMs: number | null
@@ -46,14 +48,17 @@ export function addUsage(a: Usage | null, b: Usage | null): Usage | null {
       prior === undefined
         ? used
         : {
+            ...((prior.estimated || used.estimated) && { estimated: true as const }),
             inputTokens: plus(prior.inputTokens, used.inputTokens),
             outputTokens: plus(prior.outputTokens, used.outputTokens),
             cacheReadTokens: plus(prior.cacheReadTokens, used.cacheReadTokens),
             cacheCreationTokens: plus(prior.cacheCreationTokens, used.cacheCreationTokens),
-            costUsd: plus(prior.costUsd, used.costUsd),
+            costUsd:
+              prior.costUsd === null || used.costUsd === null ? null : prior.costUsd + used.costUsd,
           }
   }
   return {
+    ...((a.estimated || b.estimated) && { estimated: true as const }),
     costUsd: plus(knownCost(a), knownCost(b)),
     turns: plus(a.turns, b.turns),
     durationMs: plus(a.durationMs, b.durationMs),

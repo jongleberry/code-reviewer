@@ -42,10 +42,17 @@ export function failedReplyCosts(steps: ReportData['usageByModel'] = []) {
   for (const step of steps) {
     // Only failed replies store an aggregate on the usage entry. A null total can still have model costs.
     if (step.name !== 'replies' || step.costUsd === undefined) continue
-    const attributed = step.models.reduce((sum, model) => sum + model.costUsd, 0)
+    const attributed = step.models.reduce((sum, model) => sum + (model.costUsd ?? 0), 0)
     const amount = step.costUsd ?? attributed
     failedReplies += amount
     unattributedReplies += Math.max(0, amount - attributed)
   }
   return { failedReplies, unattributedReplies }
+}
+
+export function totalLabel(data: Pick<ReportData, 'usageByModel'>, amount: string): string {
+  const rows = (data.usageByModel ?? []).flatMap((group) => group.models)
+  return rows.some((row) => row.costUsd === null)
+    ? `unknown (${amount} known)`
+    : amount + (rows.some((row) => row.estimated) ? ' (includes API-equivalent estimates)' : '')
 }

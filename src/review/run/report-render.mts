@@ -1,4 +1,5 @@
 import { renderIncompleteRules } from './report-friction.mts'
+import { totalLabel } from './report-usage.mts'
 import type { Usage } from '../benchmark/usage.mts'
 import { renderModelTable } from '../benchmark/usage-summary.mts'
 import { renderAnswer, type Answer } from '../answers.mts'
@@ -21,7 +22,7 @@ import { costBreakdown, type ReportData } from './report.mts'
 import { renderPillarSkills, type ReportFinding, type ReportPillar } from './report-pillars.mts'
 
 function money(value: number | null): string {
-  return value === null ? 'n/a' : `$${value.toFixed(4)}`
+  return value === null ? 'unknown' : `$${value.toFixed(4)}`
 }
 
 function quote(text: string): string {
@@ -102,9 +103,9 @@ function tokenTable(data: ReportData, unattributedReplies: number): string[] {
   ]
 }
 
-/** The report section for one pull request; a pure function of `report.json`. */
 export function renderReport(data: ReportData): string {
   const cost = costBreakdown(data)
+  const total = totalLabel(data, money(cost.total))
   const sections = [
     `## ${data.repo}#${data.pr}: ${data.title}`,
     `[${data.url}](${data.url}) · head \`${data.headSha.slice(0, 7)}\``,
@@ -121,7 +122,7 @@ export function renderReport(data: ReportData): string {
     sections.push(
       `**Skipped:** ${data.skipReason}`,
       ...renderRan(data.ran ?? []),
-      `Total cost: ${money(cost.total)}`,
+      `Total cost: ${total}`,
       ...(cost.failedReplies > 0 ? tokenTable(data, cost.unattributedReplies) : []),
     )
     return `${sections.join('\n\n')}\n`
@@ -190,7 +191,7 @@ export function renderReport(data: ReportData): string {
     ...renderRan(data.ran ?? []),
     ...renderReplies(data.replies),
     '### Cost',
-    `Total: ${money(cost.total)} (skill selection ${money(cost.selection)}, pillars ${money(cost.pillars)}, verifier ${money(cost.verifier)}${data.verifier === null ? '' : `, ${data.verifier.model}`}${data.evidence === undefined ? '' : `, evidence ${money(cost.evidence)}`}${data.followUps === undefined || data.followUps.rounds === 0 ? '' : `, follow-ups ${money(cost.followUps)}`}${data.learnings === undefined ? '' : `, learnings ${money(cost.learnings)}`}${cost.failedReplies > 0 ? `, failed replies ${money(cost.failedReplies)}` : ''})`,
+    `Total: ${total} (skill selection ${money(cost.selection)}, pillars ${money(cost.pillars)}, verifier ${money(cost.verifier)}${data.verifier === null ? '' : `, ${data.verifier.model}`}${data.evidence === undefined ? '' : `, evidence ${money(cost.evidence)}`}${data.followUps === undefined || data.followUps.rounds === 0 ? '' : `, follow-ups ${money(cost.followUps)}`}${data.learnings === undefined ? '' : `, learnings ${money(cost.learnings)}`}${cost.failedReplies > 0 ? `, failed replies ${money(cost.failedReplies)}` : ''})`,
     ...tokenTable(data, cost.unattributedReplies),
   )
   return `${sections.join('\n\n')}\n`

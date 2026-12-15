@@ -35,7 +35,7 @@ it.each([
     codex,
     '{"type":"item.completed","item":{"type":"command_execution","command":"rg test","exit_code":0}}\n' +
       fixture('codex-ok.jsonl'),
-    1200,
+    400,
   ],
 ] as const)(
   'reads $0.name output from the retained transcript',
@@ -51,7 +51,10 @@ it.each([
     const result = await adapter.run(request({ cwd: dir, transcript: true }), inRun(exec, dir))
     expect(result.structured).toEqual({ answer: adapter === codex ? 5 : 4 })
     expect(result.usage.inputTokens).toBe(tokens)
-    if (adapter === codex) expect(result.commands).toEqual(['exit 0: rg test'])
+    if (adapter === codex) {
+      expect(result.usage.cacheReadTokens).toBe(800)
+      expect(result.commands).toEqual(['exit 0: rg test'])
+    }
     expect(files()).toHaveLength(1)
     expect(readFileSync(files()[0]!, 'utf8')).toBe(output)
   },

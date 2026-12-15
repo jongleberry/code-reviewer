@@ -1,3 +1,4 @@
+import { priceChecks } from './price-checks.mts'
 import { cloneOwnerChecks } from './clone-owner-checks.mts'
 import { cloneCheck, configCheck, dirChecks } from './dir-checks.mts'
 import { harnessChecks } from './harness-checks.mts'
@@ -19,6 +20,7 @@ const GROUPS: Array<{ name: string; run: (ctx: Context) => Check[] | Promise<Che
   },
   { name: 'auth', run: authChecks },
   { name: 'machine-config', run: (ctx) => [configCheck(ctx)] },
+  { name: 'model-prices', run: priceChecks },
   { name: 'rule-plugins', run: pluginChecks },
   { name: 'harness', run: ({ io }) => harnessChecks(io) },
   { name: 'dirs', run: dirChecks },
