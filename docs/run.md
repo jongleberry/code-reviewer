@@ -120,16 +120,16 @@ flowchart LR
 | `repo`, `pr`, `headSha`, `postMerge`         | PR and revision. `postMerge` is `true` if already merged at review time, otherwise `false`.         |
 | `outcome`, `exitCode`, `reason`, `problems`  | Command result                                                                                      |
 | `verdict`, `event`, `reviewUrl`, `reviewIds` | Decision, actual posted event, URL and IDs read back by `post` (one per part)                       |
-| `held`, `released`                           | Matched rules and rules skipped after [human release](#released-holds)                              |
+| `held`, `released`                           | Reasons posting stopped and rules skipped after [human release](#released-holds)                    |
 | `findings`, `questions`, `flags`             | Counts by severity, questions and flag kinds for both `hold` and `notify`                           |
 | `friction`                                   | Preparation and model [reports about the reviewer](review.md#friction) as `{step, kind, what}` rows |
 | `costUsd`, `tokens`, `mode`, `tree`          | Usage, review mode and checkout type (`worktree` or `clone`)                                        |
 | `runDir`, `explainPath`, `postCommand`       | Artifacts and manual posting command                                                                |
-| `attention`                                  | Held rules, problems and one line per `notify` flag even after posting                              |
+| `attention`                                  | Matching reasons, problems and one line per `notify` flag even after posting                        |
 | `usageLimit`, `parkedUntil`                  | [Usage limit and retry time](#when-a-usage-limit-stops-the-review)                                  |
 
 - Fields that do not apply are `null`, or `[]` for lists.
-- `attention` is a list of short reasons a person should look; it is empty when a clean review was posted.
+- `attention` is a list of short reasons a person should look; it includes a notice when the reviewer posts with the local `gh` login.
 - A posted review's `attention` also carries the warnings `post` printed: a duplicate review, an earlier request for changes left undismissed, or a review it could not confirm.
 - Warnings about the wording itself (text over its length target, narration) are not in `attention`; they are in `post`'s own output.
 - `explainPath` is a Markdown file `run` always writes with the output of `explain`, for posted and held runs alike.
@@ -139,19 +139,18 @@ flowchart LR
 
 ## Hold rules
 
-- A hold rule keeps a finished review from being posted.
-- Every rule is on by default and can be switched off in machine config.
+- Finished reviews post by default. The loop shows matching reasons in `attention`.
+- Add a rule to `run.hold` to wait for a person when it matches. The list defaults to `[]`.
 - `--post hold` holds every run (`held` lists `post-hold`).
-- No rule matches file names or holds for size.
-- Whether a large change, or one to auth, a migration, a workflow or infrastructure, needs a person is the verifier's call, by the rules for [flags](review.md#flags): it holds harm that is hard to undo (`irreversible`, `safeguard-weakened`, `new-service`) and notifies for a decision a person should see.
+- No rule matches file names or holds for size. The verifier chooses the action for each [flag](review.md#flags).
+- Without a configured GitHub App, the reviewer posts with the local `gh` login and reports it in `attention`. A broken App configuration stops the run before it claims the pull request. The reviewer never falls back to the login.
 
-| Rule               | Holds when                                                                                                                                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unclear-intent`   | The review has open questions, including the question that asks an author to state an unstated trade-off (see [Flags](review.md#flags)); with this rule on, such a Comment is held like any review with an open question. |
-| `flagged`          | The review raised a flag with action `hold` (or none): a concern only a person can settle (see [Flags](review.md#flags)). A `notify` flag does not hold. Posted text does not change.                                     |
-| `cut-short`        | The diff was cut short, or the conversation was (see [what the conversation read covers](review.md#what-the-conversation-read-covers)), so the review did not see the whole change. Size alone holds nothing.             |
-| `partial-failure`  | A pillar, the evidence run or the verifier failed or was blocked.                                                                                                                                                         |
-| `not-app-identity` | Calls use the local `gh` login and not the GitHub App.                                                                                                                                                                    |
+| Rule              | Matches when                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unclear-intent`  | The review has open questions, including the question that asks an author to state an unstated trade-off (see [Flags](review.md#flags)). The review waits only if `run.hold` includes `unclear-intent`.       |
+| `flagged`         | The review raised a flag with action `hold` (or none): a concern only a person can settle (see [Flags](review.md#flags)). A `notify` flag does not hold. Posted text does not change.                         |
+| `cut-short`       | The diff was cut short, or the conversation was (see [what the conversation read covers](review.md#what-the-conversation-read-covers)), so the review did not see the whole change. Size alone holds nothing. |
+| `partial-failure` | A pillar, the evidence run or the verifier failed or was blocked.                                                                                                                                             |
 
 - A held run releases the claim and sets the `held` label (default `final-review:held`) instead of the request label, so the pull request stays visible in `queue` but another machine's loop, which would read a request label as a fresh request, does not claim it.
 - A person who adds the request label again does not undo the hold: `claim` declines it, and only `run --force`, `claim --force`, `post`, `skip` or `abort` clears it.
@@ -183,8 +182,8 @@ flowchart LR
 ### Released holds
 
 - A person who posts a held review releases the rules it was held for.
-- Later runs of the same pull request on the same machine skip a released `cut-short` or `not-app-identity`; every other rule still holds.
-- `unclear-intent`, `flagged` and `partial-failure` are never carried over, because they describe one run's content: a new open question, flag or failure holds again.
+- Later runs of the same pull request on the same machine skip a released `cut-short` hold and still report the incomplete read in `attention`.
+- `unclear-intent`, `flagged` and `partial-failure` are never carried over, because they describe one run's content: a new match holds again if the rule is in `run.hold`.
 - `--post hold` is not a rule and is never released.
 - **Where it is stored.** A held run writes `held.json` (the rules) into its run directory. When a
   person runs `code-reviewer post` on that run, the command appends one line (repo, pull request,
@@ -258,12 +257,14 @@ flowchart LR
 ```json
 {
   "run": {
-    "rules": { "not-app-identity": false }
+    "hold": ["cut-short", "partial-failure"]
   }
 }
 ```
 
-- `run.rules`: each rule above, `true` or `false`.
+- This example holds incomplete reviews. Open questions and verifier flags still reach a person through `attention`.
+- For one release, `run.rules` and `not-app-identity` are ignored and listed in `problems`.
+- Delete the old settings and list any rules that should block posting in `run.hold`.
 
 ## Using it from another agent session
 

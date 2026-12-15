@@ -10,9 +10,18 @@ function parsed(raw: unknown) {
 }
 
 describe('parseRun', () => {
-  it('reads rule switches', () => {
-    expect(parsed({ rules: { 'not-app-identity': false, 'cut-short': true } })).toEqual({
-      run: { rules: { 'not-app-identity': false, 'cut-short': true } },
+  it('ignores the old switches and retired identity rule', () => {
+    expect(
+      parsed({ rules: { 'not-app-identity': true }, hold: ['not-app-identity', 'flagged'] }),
+    ).toEqual({
+      run: {
+        hold: ['flagged'],
+        removed: [
+          'acme.json run rules',
+          'acme.json run rules.not-app-identity',
+          'acme.json run hold.not-app-identity',
+        ],
+      },
       problems: [],
     })
   })
@@ -21,26 +30,24 @@ describe('parseRun', () => {
     expect(parsed(undefined)).toEqual({ run: undefined, problems: [] })
   })
 
-  it('reports an unknown rule name, a non-boolean switch and an unknown key', () => {
-    const { problems } = parsed({ rules: { 'no-such-rule': true, 'cut-short': 'no' }, extra: 1 })
-    expect(problems).toEqual([
-      'acme.json run: unknown key "extra" ignored',
-      'acme.json run rules: unknown key "no-such-rule" ignored',
-      'acme.json run rules: "cut-short" must be true or false',
+  it('reports each invalid entry', () => {
+    expect(parsed({ hold: ['typo', false] }).problems).toEqual([
+      'acme.json run hold: unknown rule "typo"',
+      'acme.json run hold: unknown rule false',
     ])
   })
 
   it('reports a section of the wrong type', () => {
     expect(parsed('x').problems).toEqual(['acme.json run: must be an object'])
-    expect(parsed({ rules: [] }).problems).toEqual(['acme.json run rules: must be an object'])
+    expect(parsed({ hold: 'flagged' }).problems).toEqual(['acme.json run hold: must be an array'])
   })
 })
 
 describe('run in a config file', () => {
   it('is read from machine files and ignored from the repository file', () => {
-    const text = JSON.stringify({ run: { rules: { 'cut-short': false } } })
-    expect(parseRepoConfig(text, 'acme/a.json').run).toEqual({ rules: { 'cut-short': false } })
-    expect(parseRepoConfig(text, 'acme.json', 'owner').run?.rules).toEqual({ 'cut-short': false })
+    const text = JSON.stringify({ run: { hold: ['cut-short'] } })
+    expect(parseRepoConfig(text, 'acme/a.json').run).toEqual({ hold: ['cut-short'] })
+    expect(parseRepoConfig(text, 'acme.json', 'owner').run?.hold).toEqual(['cut-short'])
     const target = parseRepoConfig(text, '.code-reviewer.json', 'target')
     expect(target.run).toBeUndefined()
     expect(target.problems).toEqual(['.code-reviewer.json: run settings are machine-only; ignored'])
@@ -50,11 +57,9 @@ describe('run in a config file', () => {
 describe('resolveRun', () => {
   const configs: RepoConfigs = {
     byOwner: new Map([
-      ['acme', parseRepoConfig('{"run":{"rules":{"cut-short":false}}}', 'acme.json', 'owner')],
+      ['acme', parseRepoConfig('{"run":{"hold":["cut-short"]}}', 'acme.json', 'owner')],
     ]),
-    byRepo: new Map([
-      ['acme/a', parseRepoConfig('{"run":{"rules":{"not-app-identity":false}}}', 'acme/a.json')],
-    ]),
+    byRepo: new Map([['acme/a', parseRepoConfig('{"run":{"hold":[]}}', 'acme/a.json')]]),
     problems: [],
   }
 
@@ -66,11 +71,16 @@ describe('resolveRun', () => {
 
   it('lets the repository file win over the owner file, for the whole key', () => {
     const run = resolveRun(configs, 'acme/a')
-    expect(run.rules['not-app-identity']).toBe(false)
-    expect(run.rules['cut-short']).toBe(true)
+    expect(run.hold).toEqual([])
   })
 
   it('uses the owner file for a repository without its own', () => {
-    expect(resolveRun(configs, 'acme/b').rules['cut-short']).toBe(false)
+    expect(resolveRun(configs, 'acme/b').hold).toEqual(['cut-short'])
+  })
+
+  it('carries the removed settings the chosen file sets', () => {
+    const stale = parseRepoConfig('{"run":{"rules":[]}}', 'acme/c.json')
+    const withStale = { ...configs, byRepo: new Map([['acme/c', stale]]) }
+    expect(resolveRun(withStale, 'acme/c').removed).toEqual(['acme/c.json run rules'])
   })
 })

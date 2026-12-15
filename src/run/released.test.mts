@@ -83,7 +83,7 @@ describe('recordRelease and readReleased', () => {
       postedAt: '2026-12-01T00:00:00.000Z',
     }
     io.append(join(io.dir, RELEASED_FILE), `${JSON.stringify(old)}\n`, 0o600)
-    expect(readReleased(io, 'acme/widgets', 4)).toEqual({ 'not-app-identity': { head: 'aaaa' } })
+    expect(readReleased(io, 'acme/widgets', 4)).toEqual({})
   })
 
   it('never carries unclear-intent, flagged, partial-failure or text-too-long', () => {

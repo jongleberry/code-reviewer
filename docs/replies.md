@@ -95,13 +95,14 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 - A possible secret holds the entire batch before any thread or verdict changes.
 - The hold message points to a private `held-replies-*.json` file in the local run directory.
 - It lists thread IDs, outcomes, severities and reasons.
-- The `matches` list includes masked text from the proposed review and replies, even under `--post hold` or a local login hold.
+- The `matches` list includes masked text from the proposed review and replies, even under `--post hold`.
 - Inspect it locally.
 - If an earlier finding or question is repeated, have the reviewer correct the source on GitHub or request a fresh review that supersedes it.
 - A retry can reproduce the same hold.
 - There is no apply command for this file.
 - A new `replies` invocation judges the threads again.
-- `--post hold`, and the `not-app-identity` hold rule under the `gh` login, write nothing: the line says `held` and `applyCommand` is the command that applies it (the model call is made again).
+- Without a configured App, replies use the local `gh` login and report it in `attention`.
+- `--post hold` writes nothing. The line says `held` and `applyCommand` runs the model again to apply the replies.
 - A configured App that fails is a configuration problem, never a fall back to the login.
 
 ## Cost and trace

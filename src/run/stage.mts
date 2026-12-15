@@ -58,10 +58,12 @@ export async function finish(
     const values = { 'head-sha': pre.headSha, input }
     const target = await deps.targetConfig(pull.repo)
     const settings = resolveRun(deps.configs(), pull.repo, target.config)
-    const { held, released } = decide(deps, stage.flags, facts, settings)
+    const { held, attention, released } = decide(deps, stage.flags, facts, settings)
     signal.throwIfAborted()
     const fields = reviewFields(stage.base, summary, facts)
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
+    const warnings = flags.post === 'hold' ? problems : requestProblems
+    const notes = [...attention, ...notifyLines(facts), ...warnings]
     // Not in `attention`: a stale config key is not a reason to look at this review.
     const removedKeys = settings.removed.map((key) => `${key}: removed setting, ignored; delete it`)
     const result = await postOrHold(deps, pull, values, held, stage.tree.path)
@@ -85,9 +87,7 @@ export async function finish(
         explainPath: explain.path,
         postCommand: command,
         problems: [...problems, ...extra, ...removedKeys].map((text) => maskSecrets(text)),
-        attention: [...new Set([...reasons, ...notifyLines(facts), ...problems, ...extra])].map(
-          (text) => maskSecrets(text),
-        ),
+        attention: [...new Set([...reasons, ...notes, ...extra])].map((text) => maskSecrets(text)),
       })
     }
     const { outcome, printed, checkProblem } = result
@@ -102,20 +102,18 @@ export async function finish(
     const extra = [tracked, explain.problem, ...unconfirmed, checkProblem].filter(
       (p) => p !== undefined,
     )
+    const identity = deps.authMode() === 'gh' ? ['calls use the local gh login'] : []
     return runLine('posted', RUN_EXIT.posted, {
       ...fields,
       released,
       verdict: outcome.verdict,
       event: outcome.event,
-      // `post` always sends at least one review.
       reviewUrl: outcome.urls[0] as string,
       reviewIds: outcome.reviewIds,
       explainPath: explain.path,
       postCommand: checkProblem === undefined ? null : command,
       problems: [...problems, ...extra, ...removedKeys],
-      attention: [
-        ...new Set([...notifyLines(facts), ...problems, ...extra, ...worthALook(outcome)]),
-      ],
+      attention: [...new Set([...identity, ...notes, ...extra, ...worthALook(outcome)])],
     })
   } catch (error) {
     if (error instanceof HeadMovedError) throw error // `run` reviews the new head
@@ -188,9 +186,11 @@ export async function reviewStage(stage: Stage): Promise<RunLine> {
     return parkFailed(failedLine(base, summary, deps.tracker()), pull, names, deps, flags.post)
   if (summary.review === null) {
     // A skip plan already posted its skip review and closed the labels.
+    const identity = deps.authMode() === 'gh' ? ['calls use the local gh login'] : []
     return runLine('posted', RUN_EXIT.posted, {
       ...base,
       verdict: 'Skipped',
+      attention: identity,
       mode: 'skip',
       costUsd: 0,
       reason: 'the plan skipped this pull request',

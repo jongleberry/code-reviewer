@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_RUN } from '../review/rules/run-parse.mts'
+import { DEFAULT_RUN, HOLD_RULES } from '../review/rules/run-parse.mts'
 import { holdDecision, type HoldFacts } from './hold.mts'
 import type { Released } from './released.mts'
 
@@ -9,10 +9,10 @@ const CLEAN: HoldFacts = {
   flags: [],
   truncated: [],
   partial: [],
-  authMode: 'app',
 }
 
-const names = (facts: Partial<HoldFacts>, settings = DEFAULT_RUN) =>
+const ALL = { ...DEFAULT_RUN, hold: [...HOLD_RULES] }
+const names = (facts: Partial<HoldFacts>, settings = ALL) =>
   holdDecision({ ...CLEAN, ...facts }, settings).held.map((held) => held.rule)
 
 const hold = (kind: string) => ({ kind, action: 'hold' as const })
@@ -20,7 +20,7 @@ const notify = (kind: string) => ({ kind, action: 'notify' as const })
 
 describe('holdDecision', () => {
   it('holds nothing for a clean review under the App', () => {
-    expect(holdDecision(CLEAN, DEFAULT_RUN).held).toEqual([])
+    expect(holdDecision(CLEAN, ALL).held).toEqual([])
   })
 
   it('holds on an open question', () => {
@@ -30,85 +30,61 @@ describe('holdDecision', () => {
   it('holds on a hold flag, naming each kind once, and not without one', () => {
     expect(names({ flags: [] })).toEqual([])
     expect(
-      holdDecision(
-        { ...CLEAN, flags: [hold('irreversible'), hold('design'), hold('design')] },
-        DEFAULT_RUN,
-      ).held,
+      holdDecision({ ...CLEAN, flags: [hold('irreversible'), hold('design'), hold('design')] }, ALL)
+        .held,
     ).toEqual([{ rule: 'flagged', why: '3 flag(s): irreversible, design' }])
   })
 
   it('does not hold on notify flags, and names only the hold flags when mixed', () => {
     expect(names({ flags: [notify('architecture'), notify('trade-off')] })).toEqual([])
     expect(
-      holdDecision({ ...CLEAN, flags: [notify('architecture'), hold('irreversible')] }, DEFAULT_RUN)
-        .held,
+      holdDecision({ ...CLEAN, flags: [notify('architecture'), hold('irreversible')] }, ALL).held,
     ).toEqual([{ rule: 'flagged', why: '1 flag(s): irreversible' }])
   })
 
-  it('keeps unclear-intent as it was, and flagged separate from it', () => {
-    expect(DEFAULT_RUN.rules['unclear-intent']).toBe(true)
-    expect(names({ questions: 1, flags: [hold('design')] })).toEqual(['unclear-intent', 'flagged'])
-    const off = { ...DEFAULT_RUN, rules: { ...DEFAULT_RUN.rules, 'unclear-intent': false } }
-    expect(names({ questions: 1 }, off)).toEqual([])
-    expect(names({ questions: 1, flags: [hold('design')] }, off)).toEqual(['flagged'])
-    const unflagged = { ...DEFAULT_RUN, rules: { ...DEFAULT_RUN.rules, flagged: false } }
-    expect(names({ flags: [hold('design')] }, unflagged)).toEqual([])
+  it('reports every match by default and holds only listed rules', () => {
+    const facts = {
+      ...CLEAN,
+      questions: 1,
+      flags: [hold('design')],
+      partial: ['failed'],
+      truncated: ['short'],
+    }
+    expect(holdDecision(facts, DEFAULT_RUN)).toEqual({
+      held: [],
+      released: [],
+      attention: [
+        'unclear-intent: 1 open question(s) need an answer',
+        'flagged: 1 flag(s): design',
+        'cut-short: short',
+        'partial-failure: failed',
+      ],
+    })
+    expect(names(facts, { ...DEFAULT_RUN, hold: ['flagged'] })).toEqual(['flagged'])
   })
 
   it('holds a review whose read was cut short, and never for size alone', () => {
-    const held = holdDecision({ ...CLEAN, truncated: ['diff skipped'] }, DEFAULT_RUN).held
+    const held = holdDecision({ ...CLEAN, truncated: ['diff skipped'] }, ALL).held
     expect(held).toEqual([{ rule: 'cut-short', why: 'diff skipped' }])
-    expect(holdDecision(CLEAN, DEFAULT_RUN).held).toEqual([])
-  })
-
-  it('holds on a partial failure and on the local gh login', () => {
-    expect(names({ partial: ['pillar design failed'] })).toEqual(['partial-failure'])
-    expect(names({ authMode: 'gh' })).toEqual(['not-app-identity'])
-  })
-
-  it('lists every matching rule in a fixed order', () => {
-    expect(names({ authMode: 'gh', questions: 1, truncated: ['diff skipped'] })).toEqual([
-      'unclear-intent',
-      'cut-short',
-      'not-app-identity',
-    ])
-  })
-
-  it('skips a rule that is switched off', () => {
-    const off = { ...DEFAULT_RUN, rules: { ...DEFAULT_RUN.rules, 'not-app-identity': false } }
-    expect(names({ authMode: 'gh' }, off)).toEqual([])
+    expect(holdDecision(CLEAN, ALL).held).toEqual([])
   })
 
   describe('after a person released a hold', () => {
     const head = 'b'.repeat(40)
     const at = { head }
     const decide = (facts: Partial<HoldFacts>, released: Released) =>
-      holdDecision({ ...CLEAN, ...facts }, DEFAULT_RUN, released)
+      holdDecision({ ...CLEAN, ...facts }, ALL, released)
 
     it('keeps a released cut-short hold released, and says so', () => {
       const decision = decide({ truncated: ['diff skipped'] }, { 'cut-short': at })
       expect(decision.held).toEqual([])
+      expect(decision.attention).toEqual(['cut-short: diff skipped'])
       expect(decision.released).toEqual(['cut-short released at bbbbbbbbbbbb'])
     })
 
-    it('keeps a released not-app-identity released', () => {
-      const released: Released = { 'not-app-identity': at }
-      const facts: HoldFacts = { ...CLEAN, authMode: 'gh' }
-      const decision = holdDecision(facts, DEFAULT_RUN, released)
-      expect(decision.held).toEqual([])
-      expect(decision.released).toEqual(['not-app-identity released at bbbbbbbbbbbb'])
-    })
-
     it('still holds every rule that was not released', () => {
-      const decision = decide(
-        { questions: 1, flags: [hold('design')], authMode: 'gh' },
-        { 'cut-short': at },
-      )
-      expect(decision.held.map((held) => held.rule)).toEqual([
-        'unclear-intent',
-        'flagged',
-        'not-app-identity',
-      ])
+      const decision = decide({ questions: 1, flags: [hold('design')] }, { 'cut-short': at })
+      expect(decision.held.map((held) => held.rule)).toEqual(['unclear-intent', 'flagged'])
     })
 
     it('never carries a per-run rule, even if handed one', () => {
@@ -123,7 +99,7 @@ describe('holdDecision', () => {
         flags: [hold('design')],
         partial: ['pillar x failed'],
       }
-      expect(holdDecision(facts, DEFAULT_RUN, wrong).held.map((held) => held.rule)).toEqual([
+      expect(holdDecision(facts, ALL, wrong).held.map((held) => held.rule)).toEqual([
         'unclear-intent',
         'flagged',
         'partial-failure',

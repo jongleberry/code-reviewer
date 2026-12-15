@@ -142,8 +142,11 @@ export function resolveRun(configs: RepoConfigs, scope: string, target?: RepoCon
     ([, candidate]) => candidate?.run !== undefined,
   )?.[1]?.run
   return {
-    rules: { ...DEFAULT_RUN.rules, ...run?.rules },
-    removed: candidates(configs, scope, target).flatMap(([, config]) => config?.removed ?? []),
+    hold: run?.hold ?? DEFAULT_RUN.hold,
+    removed: [
+      ...(run?.removed ?? []),
+      ...candidates(configs, scope, target).flatMap(([, config]) => config?.removed ?? []),
+    ],
   }
 }
 
