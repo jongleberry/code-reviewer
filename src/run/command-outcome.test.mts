@@ -241,6 +241,20 @@ describe('run reading the post outcome', () => {
     expect(fake.io.postReview).toHaveBeenCalledTimes(2)
   })
 
+  it.each(['app', 'gh'] as const)('reports a skip plan posted via %s', async (authMode) => {
+    const fake = setup({ authMode })
+    vi.mocked(reviewCommand).mockResolvedValue({
+      ok: true,
+      summary: { claimed: true, review: null },
+    })
+    const { code, lines } = await runWith(fake, stdout)
+    const line = lines[0]!
+    expect(line.attention).toEqual(authMode === 'gh' ? ['calls use the local gh login'] : [])
+    expect(code).toBe(0)
+    expect(line).toMatchObject({ outcome: 'posted', verdict: 'Skipped', mode: 'skip' })
+    expect(line.reason).toContain('skipped')
+  })
+
   it('posts with the local login and reports open questions and hold flags by default', async () => {
     const review = {
       questions: [{ question: 'Shared?', askOf: 'author', why: 'Sets TTL.' }],

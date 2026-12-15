@@ -62,8 +62,8 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   from report.json.
   run is the unattended path: it checks the rule plugins, settings and auth, declines a head already
   reviewed or held, requests and claims the pull request, checks the head out in a temporary
-  directory, runs review, then posts the review or holds it for a human (--post hold always holds;
-  the hold rules are in docs/run.md). It prints one JSON line and exits 0 posted, 10 held, 11 nothing
+  directory, runs review, then posts by default. Matching rules go to attention unless listed in
+  run.hold (default []). --post hold always holds. It prints one JSON line and exits 0 posted, 10 held, 11 nothing
   to do, 12 precondition or config failure, 13 review or post failure. A held review stays in the run
   directory with the request label back and the command that posts it in postCommand.
   replies re-assesses this reviewer's newest review of a pull request from the author's new replies on its open threads, in one model call that requests no tools. Codex retains its offline read-only shell, so the reviewer withholds its free-text reasons (docs/replies.md). It prints one JSON line and exits like run: 0 applied, 10 held, 11 nothing to do (including a head that moved), 12 precondition, 13 failure.

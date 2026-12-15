@@ -165,18 +165,6 @@ describe('runCommand posting', () => {
     })
   })
 
-  it('reports a skip plan as posted with the Skipped verdict', async () => {
-    const fake = setup()
-    vi.mocked(reviewCommand).mockResolvedValue({
-      ok: true,
-      summary: { claimed: true, review: null },
-    })
-    const { code, line } = await run(fake)
-    expect(code).toBe(0)
-    expect(line).toMatchObject({ outcome: 'posted', verdict: 'Skipped', mode: 'skip' })
-    expect(line.reason).toContain('skipped')
-  })
-
   it('reports a tracker failure beside a posted review', async () => {
     const fake = setup({ trackerPostedFails: true })
     const { code, line } = await run(fake)

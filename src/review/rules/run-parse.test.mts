@@ -26,6 +26,22 @@ describe('parseRun', () => {
     })
   })
 
+  it('rejects obsolete size and path keys even inside legacy switches', () => {
+    expect(
+      parsed({
+        rules: { 'risky-change': false, 'large-change': true, 'text-too-long': false },
+        riskyPaths: [],
+        largeChange: {},
+      }).problems,
+    ).toEqual([
+      'acme.json run: unknown key "riskyPaths" ignored',
+      'acme.json run: unknown key "largeChange" ignored',
+      'acme.json run rules: unknown key "risky-change" ignored',
+      'acme.json run rules: unknown key "large-change" ignored',
+      'acme.json run rules: unknown key "text-too-long" ignored',
+    ])
+  })
+
   it('has no run for an absent key', () => {
     expect(parsed(undefined)).toEqual({ run: undefined, problems: [] })
   })
