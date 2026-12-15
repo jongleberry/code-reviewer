@@ -1,3 +1,4 @@
+import { failedOutput, type Transcript } from './transcript.mts'
 import { ReviewError } from '../review/finding.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import type { ModelUsage, Usage } from '../review/benchmark/usage.mts'
@@ -9,8 +10,10 @@ function count(value: unknown): number | null {
 }
 
 /** The final `result` event of a run, which carries `subtype`, cost, turns, and token counts. */
-export function resultEvent(stdout: string): Record<string, unknown> | undefined {
-  return jsonEvents(stdout).findLast((event) => event.type === 'result')
+export function resultEvent(stdout: string | Transcript): Record<string, unknown> | undefined {
+  let last
+  for (const event of jsonEvents(stdout)) if (event.type === 'result') last = event
+  return last
 }
 
 function parseModels(value: unknown): Record<string, ModelUsage> {
@@ -68,7 +71,7 @@ export function describeFailure(error: unknown): { message: string; usage: Usage
   if (!(error instanceof ExecError)) {
     return { message: error instanceof Error ? error.message : String(error), usage: null }
   }
-  const event = resultEvent(error.stdout)
+  const event = resultEvent(failedOutput(error))
   if (event === undefined) return { message: error.message, usage: null }
   // The exit text would carry the whole result event, and its subtype reads `success`.
   const limit = usageLimitOf(event)

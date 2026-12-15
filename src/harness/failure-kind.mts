@@ -1,3 +1,4 @@
+import { failedOutput } from './transcript.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import { resultEvent } from './claude-usage.mts'
 import { HarnessRefusal } from './refusal.mts'
@@ -42,5 +43,5 @@ export function harnessFailureKind(
   if (!(error instanceof ExecError)) return 'unparseable'
   if ((error.cause as { killed?: unknown } | undefined)?.killed === true) return 'timeout'
   if (UNSUPPORTED_FLAG.test(error.message)) return 'unsupported_flag'
-  return resultEvent(error.stdout) === undefined ? 'crash' : undefined
+  return resultEvent(failedOutput(error)) === undefined ? 'crash' : undefined
 }

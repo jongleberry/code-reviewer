@@ -1,3 +1,5 @@
+import { codexUsage } from './codex-usage.mts'
+import { modelOutput } from './transcript.mts'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os, { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,7 +8,7 @@ import { probeArgs, reviewProfile } from './codex-profile.mts'
 import { inlineContext } from './codex-context.mts'
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
-import { codexTools, codexUsage, describeCodexFailure, readCodexAnswer } from './codex-output.mts'
+import { codexTools, describeCodexFailure, readCodexAnswer } from './codex-output.mts'
 import type { FailureClass, Harness, HarnessResult, HarnessRun } from './types.mts'
 
 const BINARY = 'codex'
@@ -66,41 +68,51 @@ export const harness: Harness = {
         files,
         profile,
       )
-      const stdout = await exec(BINARY, args, {
-        // The parent can read the schema. A shell that can see it ignored the profile.
-        checkArgs: probeArgs(profile, view.cwd ?? process.cwd(), files.schema),
-        ...(stdin === undefined ? {} : { stdin }),
-        ...(view.cwd === undefined ? {} : { cwd: view.cwd }),
-        ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
-        // `codex exec --json` prints each event as it happens.
-        ...(request.stallTimeoutMs === undefined ? {} : { stallTimeoutMs: request.stallTimeoutMs }),
-        env,
-      })
-      const last = readLast(files.lastMessage)
-      const usage = codexUsage(stdout, request.model)
-      const answer = readCodexAnswer(stdout, last, request.label, usage)
-      const structured = dropOptionalNulls(answer, request.schema)
-      const tools =
-        request.transcript === true
-          ? codexTools(stdout, {
-              cwd: view.cwd ?? process.cwd(),
-              addDirs: view.addDirs ?? [],
-              context,
-            })
-          : { reads: [], searches: [] }
-      return {
-        readsConfined: true,
-        structured,
-        skills: [],
-        ...(request.rules && {
-          inlinedSkills: request.rules.skills
-            .filter((skill) => context.some(({ path }) => path === skill.file))
-            .map((skill) => skill.name),
-        }),
-        ...tools,
-        usage,
-        reportedUsage: usage,
-      }
+      return await modelOutput(
+        exec,
+        request.label,
+        BINARY,
+        args,
+        {
+          // The parent can read the schema. A shell that can see it ignored the profile.
+          checkArgs: probeArgs(profile, view.cwd ?? process.cwd(), files.schema),
+          ...(stdin === undefined ? {} : { stdin }),
+          ...(view.cwd === undefined ? {} : { cwd: view.cwd }),
+          ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
+          // `codex exec --json` prints each event as it happens.
+          ...(request.stallTimeoutMs === undefined
+            ? {}
+            : { stallTimeoutMs: request.stallTimeoutMs }),
+          env,
+        },
+        (stdout) => {
+          const last = readLast(files.lastMessage)
+          const usage = codexUsage(stdout, request.model)
+          const answer = readCodexAnswer(stdout, last, request.label, usage)
+          const structured = dropOptionalNulls(answer, request.schema)
+          const tools =
+            request.transcript === true
+              ? codexTools(stdout, {
+                  cwd: view.cwd ?? process.cwd(),
+                  addDirs: view.addDirs ?? [],
+                  context,
+                })
+              : { reads: [], searches: [] }
+          return {
+            readsConfined: true,
+            structured,
+            skills: [],
+            ...(request.rules && {
+              inlinedSkills: request.rules.skills
+                .filter((skill) => context.some(({ path }) => path === skill.file))
+                .map((skill) => skill.name),
+            }),
+            ...tools,
+            usage,
+            reportedUsage: usage,
+          }
+        },
+      )
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

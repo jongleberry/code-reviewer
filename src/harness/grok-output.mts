@@ -1,3 +1,4 @@
+import { document, failedOutput } from './transcript.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import type { ModelUsage, Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
@@ -81,7 +82,7 @@ export function describeGrokFailure(error: unknown): { message: string; usage: U
   if (!(error instanceof ExecError)) {
     return { message: error instanceof Error ? error.message : String(error), usage: null }
   }
-  const message = errorMessage(parseObject(error.stdout))
+  const message = errorMessage(parseObject(document(failedOutput(error))))
   if (message === undefined) return { message: error.message, usage: null }
   const [first = ''] = error.message.split('\n')
   return { message: `${first}: ${message}`, usage: null }

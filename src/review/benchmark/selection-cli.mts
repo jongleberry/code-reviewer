@@ -1,3 +1,4 @@
+import { inRun } from './exec.mts'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -80,7 +81,7 @@ async function runAll(
       ...(targets.length === 0 ? {} : { targets }),
       settings,
       models: options.models,
-      exec: deps.exec,
+      exec: inRun(deps.exec, options.out),
       cwd: dir,
     })
     // The saved attempt records its model, so `--record` knows what it measured, and the target

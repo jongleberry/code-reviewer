@@ -66,6 +66,7 @@ describe('claude harness run', () => {
         '/out',
       ],
       {
+        stdoutFile: expect.any(Function),
         isFinal: expect.any(Function),
         onKillAfterResult: expect.any(Function),
         cwd: '/tree',
@@ -101,7 +102,11 @@ describe('claude harness run', () => {
         '--settings',
         '{"advisorModel":""}',
       ],
-      { isFinal: expect.any(Function), onKillAfterResult: expect.any(Function) },
+      {
+        stdoutFile: expect.any(Function),
+        isFinal: expect.any(Function),
+        onKillAfterResult: expect.any(Function),
+      },
     ])
   })
 
@@ -191,6 +196,7 @@ describe('claude harness stall timeout', () => {
 
   it('passes it on a transcript step, whose stream-json output prints as the step works', async () => {
     expect(await stallOf({ transcript: true, stallTimeoutMs: 90_000 })).toStrictEqual({
+      stdoutFile: expect.any(Function),
       isFinal: expect.any(Function),
       onKillAfterResult: expect.any(Function),
       stallTimeoutMs: 90_000,

@@ -131,6 +131,7 @@ describe('runPillar', () => {
       }),
     )
     expect(options).toEqual({
+      stdoutFile: expect.any(Function),
       isFinal: expect.any(Function),
       onKillAfterResult: expect.any(Function),
       cwd: '/snap',

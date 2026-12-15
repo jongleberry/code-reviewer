@@ -1,3 +1,4 @@
+import { inRun } from './exec.mts'
 import { benchTargets } from './bench-targets.mts'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -177,6 +178,7 @@ export async function runReviewBenchCli(
     ...excerpts,
     ...(values.baseline === undefined ? {} : { baseline: values.baseline }),
   }
+  deps = { ...deps, exec: inRun(deps.exec, options.out) }
   await runAll(cases, pillars, options, deps)
   if (options.judge !== undefined) {
     await judgeAll(

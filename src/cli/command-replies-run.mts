@@ -1,3 +1,4 @@
+import { inRun } from '../review/benchmark/exec.mts'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -78,9 +79,11 @@ async function moved(run: Assessment): Promise<string | undefined> {
 export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   const { deps, pull, plan, held } = run
   const base = { repo: pull.repo, pr: pull.pr }
+  // The report belongs to the head that was reviewed, even if the pull request has moved.
+  const runDir = postedRunDirFor(deps, pull.repo, pull.pr, plan.reviewedSha)
   const judged = await judgeReplies(plan.candidates, run.rule, {
     models: run.models,
-    exec: deps.exec,
+    exec: inRun(deps.exec, runDir),
     cwd: run.env.tmp,
   })
   const where = {
@@ -90,8 +93,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     headSha: plan.headSha,
     costUsd: judged.usage?.costUsd ?? null,
   }
-  // The report belongs to the head that was reviewed, even if the pull request has moved.
-  const runDir = postedRunDirFor(deps, pull.repo, pull.pr, plan.reviewedSha)
+
   if (judged.error !== undefined) {
     const problem = recordCost(deps, runDir, undefined, judged)
     return line({

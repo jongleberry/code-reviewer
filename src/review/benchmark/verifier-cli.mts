@@ -1,3 +1,4 @@
+import { inRun } from './exec.mts'
 import { describeStepFailure } from '../../harness/runner.mts'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -182,6 +183,7 @@ export async function runReviewVerifierBenchCli(
   }
   let ran: string[] | undefined
   if (!scoreOnly) {
+    deps = { ...deps, exec: inRun(deps.exec, out) }
     const judge = { out: findingsFrom, model: options.judge, jobs: options.jobs }
     await judgeAll(cases, BENCH_PILLARS, judge, deps)
     ran = await runAll(cases, options, deps)

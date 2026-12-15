@@ -907,6 +907,11 @@ cost. `review` prints the line above on stderr, then the JSON summary on stdout 
 
 ## Headless runs
 
+Each model attempt writes its output to a separate file under `transcripts/` in the run directory.
+You can inspect a failed attempt even after a retry succeeds. Keep these files private because tool
+output can include repository contents. Claude and Codex event streams are read one event at a time.
+Codex supplies its answer separately through its last-message file.
+
 Every headless Claude run passes `--strict-mcp-config --setting-sources user` and
 `--settings '{"enabledPlugins":{...},"advisorModel":""}'` listing each enabled plugin, true only for the configured rule
 plugins (`rulePlugins`; by default `no-mistakes-rules`, `ratchet-workflows`, `ratchet-github`, `ratchet-backend` and `ratchet-code`, and none for `[]`). That keeps fixed context near 17k tokens instead of

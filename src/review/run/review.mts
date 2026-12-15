@@ -1,3 +1,4 @@
+import { inRun } from '../benchmark/exec.mts'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { clearLinkedCode } from '../rules/linked-code.mts'
@@ -181,7 +182,12 @@ export async function runReview(steps: ReviewSteps, options: ReviewOptions): Pro
     // Inside the guard: a claim must be dropped when the output directory cannot be made.
     mkdirSync(options.out, { recursive: true })
     clearComplete(options.out)
-    return await review(steps, options, closed, runText).finally(() => clearLinkedCode(options.out))
+    return await review(
+      { ...steps, exec: inRun(steps.exec, options.out) },
+      options,
+      closed,
+      runText,
+    ).finally(() => clearLinkedCode(options.out))
   } catch (error) {
     return { ok: false, summary: await failureSummary(error, closed.value ? undefined : steps) }
   }

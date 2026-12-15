@@ -1,5 +1,5 @@
+import { type Transcript } from './transcript.mts'
 import { ReviewError } from '../review/finding.mts'
-import type { Usage } from '../review/benchmark/usage.mts'
 import type { HarnessResult } from './types.mts'
 import { IncompleteRun, parseUsage, resultEvent } from './claude-usage.mts'
 import { isObject, jsonEvents, jsonLines } from './json.mts'
@@ -117,7 +117,7 @@ type Tools = { skills: string[]; reads: string[]; searches: string[] }
  * each `Skill`, `Read`, `Grep` or `Glob` tool_use whose tool_result came back without an error. A
  * request that failed or got no result does not count; a subagent's calls count like any other.
  */
-function toolUses(events: readonly Record<string, unknown>[]): Tools {
+function toolUses(events: Iterable<Record<string, unknown>>): Tools {
   const requested = new Map<unknown, Use>()
   const succeeded = new Set<unknown>()
   for (const event of events) {
@@ -139,25 +139,20 @@ function toolUses(events: readonly Record<string, unknown>[]): Tools {
   return { skills: pick('skills'), reads: pick('reads'), searches: pick('searches') }
 }
 
-export type RunStream = {
-  /** `structured_output` of the last top-level answer after all agents finish; undefined when none does. */
-  structured: unknown
-  skills: string[]
-  /** Distinct `file_path` of each successful `Read`, as the model gave it. */
-  reads: string[]
-  /** Distinct pattern (with path or glob) of each successful `Grep` or `Glob`. */
-  searches: string[]
-  usage: Usage
-}
+type RunStream = Pick<HarnessResult, 'structured' | 'reads' | 'searches' | 'skills' | 'usage'>
 
 /** Use the last top-level answer after agent completion and the last result for usage. */
-export function readStream(stdout: string, what: string): RunStream {
-  if (jsonLines(stdout).length === 0) throw new ReviewError(`${what} did not print JSON.`)
-  const events = jsonEvents(stdout)
+export function readStream(stdout: string | Transcript, what: string): RunStream {
+  let printed = false
+  const events = jsonLines(stdout)
   const observe = trackAgents()
   let answer: Record<string, unknown> | undefined
   let incomplete = false
+  let result
   for (const event of events) {
+    printed = true
+    if (!isObject(event)) continue
+    if (event.type === 'result') result = event
     if (!observe(event)) {
       incomplete = true
       answer = undefined
@@ -166,17 +161,18 @@ export function readStream(stdout: string, what: string): RunStream {
       incomplete = false
     }
   }
-  const final = events.findLast((event) => event.type === 'result') ?? answer
+  if (!printed) throw new ReviewError(`${what} did not print JSON.`)
+  const final = result ?? answer
   if (incomplete) throw new IncompleteRun(what, parseUsage(final))
   return {
     structured: answer?.structured_output,
-    ...toolUses(events),
+    ...toolUses(jsonEvents(stdout)),
     usage: parseUsage(final),
   }
 }
 
 /** A `stream-json` run: the stream's answer, skills, reads and searches, and what its last result event reported. */
-export function readTranscript(stdout: string, what: string): HarnessResult {
+export function readTranscript(stdout: string | Transcript, what: string): HarnessResult {
   const stream = readStream(stdout, what)
   const event = resultEvent(stdout)
   return { ...stream, reportedUsage: event === undefined ? null : parseUsage(event) }
