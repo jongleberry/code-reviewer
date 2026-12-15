@@ -42,6 +42,13 @@ describe('parseRun', () => {
     ])
   })
 
+  it('ignores the retired rules value even when it is not a map', () => {
+    expect(parsed({ rules: [] })).toEqual({
+      run: { removed: ['acme.json run rules'] },
+      problems: [],
+    })
+  })
+
   it('has no run for an absent key', () => {
     expect(parsed(undefined)).toEqual({ run: undefined, problems: [] })
   })
@@ -94,9 +101,15 @@ describe('resolveRun', () => {
     expect(resolveRun(configs, 'acme/b').hold).toEqual(['cut-short'])
   })
 
-  it('carries the removed settings the chosen file sets', () => {
-    const stale = parseRepoConfig('{"run":{"rules":[]}}', 'acme/c.json')
+  it.each([
+    [{ rules: { 'unclear-intent': false } }, 'rules'],
+    [{ hold: ['not-app-identity'] }, 'hold.not-app-identity'],
+  ] as const)('inherits owner holds when a repo only sets %j', (run, key) => {
+    const stale = parseRepoConfig(JSON.stringify({ run }), 'acme/c.json')
     const withStale = { ...configs, byRepo: new Map([['acme/c', stale]]) }
-    expect(resolveRun(withStale, 'acme/c').removed).toEqual(['acme/c.json run rules'])
+    expect(resolveRun(withStale, 'acme/c')).toEqual({
+      hold: ['cut-short'],
+      removed: [`acme/c.json run ${key}`],
+    })
   })
 })

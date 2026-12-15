@@ -52,7 +52,7 @@ export function parseRun(raw: unknown, where: string, problems: string[]): RunCo
     }
   } else if (raw.hold !== undefined) problems.push(`${where} hold: must be an array`)
   return {
-    hold,
+    ...(Array.isArray(raw.hold) && (raw.hold.length === 0 || hold.length > 0) ? { hold } : {}),
     ...(removed.length === 0 ? {} : { removed }),
   }
 }

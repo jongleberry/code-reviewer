@@ -133,18 +133,13 @@ export function resolveRequestFocus(
   return { enabled: value?.enabled ?? false, from }
 }
 
-/**
- * The `run` settings for `owner/name`: the highest machine layer that sets the key, over the
- * defaults. Only removed-setting notices come from the repository file.
- */
+// Only removed-setting notices come from the reviewed repository.
 export function resolveRun(configs: RepoConfigs, scope: string, target?: RepoConfig): RunSettings {
-  const run = candidates(configs, scope, undefined).find(
-    ([, candidate]) => candidate?.run !== undefined,
-  )?.[1]?.run
+  const layers = candidates(configs, scope, undefined).map(([, candidate]) => candidate?.run)
   return {
-    hold: run?.hold ?? DEFAULT_RUN.hold,
+    hold: layers.find((run) => run?.hold !== undefined)?.hold ?? DEFAULT_RUN.hold,
     removed: [
-      ...(run?.removed ?? []),
+      ...layers.flatMap((run) => run?.removed ?? []),
       ...candidates(configs, scope, target).flatMap(([, config]) => config?.removed ?? []),
     ],
   }
