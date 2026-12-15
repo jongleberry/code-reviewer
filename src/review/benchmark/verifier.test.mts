@@ -74,7 +74,7 @@ describe('collectVerifierInput', () => {
         },
       },
       'f/raw/rules/p1.json': { error: 'boom' },
-      'f/raw/security/p1.json': { findings: [finding({ pillar: 'security' })] },
+      'f/raw/history/p1.json': { findings: [finding({ pillar: 'history' })] },
     })
     const input = collectVerifierInput(ITEM, 'f', 'sonnet', deps)
     expect(input?.real).toEqual([
@@ -89,7 +89,7 @@ describe('collectVerifierInput', () => {
       ['correctness', 'c0'],
       ['design', 'd0'],
       ['design', 'd1'],
-      ['security', 't'],
+      ['history', 't'],
       ['design', 'c0'],
       ['correctness', 'd1'],
     ])

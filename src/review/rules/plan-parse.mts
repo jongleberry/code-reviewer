@@ -3,13 +3,11 @@ import { isRecord, unknownKeys } from './settings-parse.mts'
 
 /** The `plan` key as a config file sets it; every part may be absent. */
 export type PlanConfig = {
-  /** Globs of repository paths that also trigger the security pillar. */
-  securityPaths?: string[]
   /** Globs of repository paths that count as generated, like lockfiles and build output. */
   generatedPaths?: string[]
   /** Per-author review rules; see `AuthorRule`. */
   authors?: AuthorRule[]
-  /** A first review of at most this many reviewable lines, with no security trigger, is light. */
+  /** A first review of at most this many reviewable lines, is light. */
   smallChangeLines?: number
   /** Globs of repository paths that count as SQL: a small change to one is reviewed in full. */
   sqlPaths?: string[]
@@ -22,7 +20,6 @@ export type PlanConfig = {
 export type PlanFileScope = 'repo' | 'owner' | 'target' | 'trusted'
 
 type PlanKey =
-  | 'securityPaths'
   | 'generatedPaths'
   | 'authors'
   | 'smallChangeLines'
@@ -31,7 +28,6 @@ type PlanKey =
   | 'followUpSourceLines'
 
 const KEYS: readonly PlanKey[] = [
-  'securityPaths',
   'generatedPaths',
   'authors',
   'smallChangeLines',
@@ -84,13 +80,13 @@ function refusal(fileScope: PlanFileScope, key: PlanKey): string | undefined {
   if (key === 'authors') {
     return fileScope === 'target' || fileScope === 'trusted' ? 'machine-only' : undefined
   }
-  if (key === 'securityPaths' || key === 'sqlPaths') return undefined
+  if (key === 'sqlPaths') return undefined
   return fileScope === 'target' ? 'machine-only unless trustRepoConfig is on' : undefined
 }
 
 /**
  * The `plan` key: values the dispatcher otherwise fixes. A repository's own file (`target`) may
- * add `securityPaths` and `sqlPaths`, which only makes a review stricter. `generatedPaths`, `smallChangeLines`, `followUpSourceLines` and `sqlInCode`
+ * add `sqlPaths`, which only makes a review stricter. `generatedPaths`, `smallChangeLines`, `followUpSourceLines` and `sqlInCode`
  * reduce review, so a repository file sets them only when `trusted`; `authors` is machine-only.
  * A value that is refused or invalid is ignored with a problem naming the file and key.
  */
@@ -117,12 +113,6 @@ export function parsePlan(
     problems.push(`${where}.${key}: ${why}; ignored`)
     return undefined
   }
-  const securityPaths = parseStrings(
-    value('securityPaths'),
-    `${where}.securityPaths`,
-    'glob patterns',
-    problems,
-  )
   const generatedPaths = parseStrings(
     value('generatedPaths'),
     `${where}.generatedPaths`,
@@ -145,7 +135,6 @@ export function parsePlan(
   const lines = count('smallChangeLines')
   const followUpLines = count('followUpSourceLines')
   return {
-    ...(securityPaths === undefined ? {} : { securityPaths }),
     ...(generatedPaths === undefined ? {} : { generatedPaths }),
     ...(authors === undefined ? {} : { authors }),
     ...(sqlPaths === undefined ? {} : { sqlPaths }),

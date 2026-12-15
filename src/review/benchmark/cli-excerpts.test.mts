@@ -13,7 +13,7 @@ const CASES = [
     headSha: 'b'.repeat(40),
     kind: 'positive',
     reason: '',
-    expected: [{ pillar: 'security', severity: 'high', path: 'a.ts', lines: null, claim: 'c' }],
+    expected: [{ pillar: 'history', severity: 'high', path: 'a.ts', lines: null, claim: 'c' }],
   },
 ]
 const BASE = ['--cases', 'cases.json', '--out', 'out', '--prompts', 'prompts', '--select']
@@ -22,7 +22,7 @@ function harness() {
   const files = new Map([
     ['cases.json', JSON.stringify(CASES)],
     ['prompts/_run.md', SHIPPED_RUN_MD],
-    ['prompts/security.md', 'P'],
+    ['prompts/history.md', 'P'],
     ['/snap/p1/.review/pr.md', '# T'],
   ])
   const prompts: string[] = []
@@ -61,13 +61,13 @@ describe('runReviewBenchCli --excerpts', () => {
       expect(h.files.has('/snap/p1/.review/review-context.md')).toBe(true)
       expect(h.prompts[0]).toContain('`.review/review-context.md` is reference data')
       expect(h.prompts[0]?.includes('## Quoted rules replace loading')).toBe(arm === 'replace')
-      expect(JSON.parse(h.files.get('out/raw/security/p1.json') as string).excerpts).toBe(arm)
+      expect(JSON.parse(h.files.get('out/raw/history/p1.json') as string).excerpts).toBe(arm)
       const saved = JSON.parse(h.files.get('out/summary.json') as string)[0]
       expect(saved.excerpts).toBe(arm)
       expect(saved.skillLoads).toEqual({ runs: 1, total: 0, mean: 0 })
       const markdown = h.files.get('out/summary.md') as string
       expect(markdown).toContain(`Excerpts: ${arm}.`)
-      expect(markdown).toContain(`| security | ${arm} | 1 | 0 | 0.0 |`)
+      expect(markdown).toContain(`| history | ${arm} | 1 | 0 | 0.0 |`)
     },
   )
 

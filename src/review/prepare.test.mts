@@ -428,7 +428,7 @@ describe('prepareReview', () => {
       expect(existsSync(join(out, 'incoming', '0001.patch'))).toBe(true)
     })
 
-    it('adds the security pillar for a resolution that touches a trigger path', async () => {
+    it('records the resolution patch and reviews it for correctness', async () => {
       const resolved = {
         ...CLEAN,
         merges: [
@@ -443,7 +443,7 @@ describe('prepareReview', () => {
       const io = fakeIo({ reviewed: OLD, push: inspection(resolved) })
       const summary = await prepareReview(io, { out, tree: '/tree' })
       expect(summary.push).toMatchObject({ resolved: 1, resolvedPaths: ['src/auth.ts'] })
-      expect(summary.plan.pillars.map(({ pillar }) => pillar)).toEqual(['correctness', 'security'])
+      expect(summary.plan.pillars.map(({ pillar }) => pillar)).toEqual(['correctness'])
       expect(existsSync(join(out, 'merges', `${'m'.repeat(12)}.patch`))).toBe(true)
     })
 

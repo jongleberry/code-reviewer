@@ -64,7 +64,7 @@ describe('runFacts', () => {
 
   it('names a failed pillar, a failed or blocked evidence source and a verifier that did not run', () => {
     const report = {
-      pillars: [{ pillar: 'security', error: 'timed out', failedAttempts: [], findings: [] }],
+      pillars: [{ pillar: 'design', error: 'timed out', failedAttempts: [], findings: [] }],
       evidence: {
         error: 'failed twice',
         sources: [
@@ -75,7 +75,7 @@ describe('runFacts', () => {
       verifier: null,
     }
     expect(facts({ report }).partial).toEqual([
-      'pillar security failed',
+      'pillar design failed',
       'evidence run failed',
       'evidence source aws blocked',
       'verifier did not run',

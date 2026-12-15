@@ -5,13 +5,11 @@ import { candidates } from './settings.mts'
 
 /** The values the dispatcher plans with; each list adds to what the dispatcher already knows. */
 export type PlanValues = {
-  /** Globs of paths that also trigger the security pillar. */
-  securityPaths: readonly string[]
   /** Globs of paths that also count as generated. */
   generatedPaths: readonly string[]
   /** Per-author review rules; the first rule naming a login wins. */
   authors: readonly AuthorRule[]
-  /** A first review of at most this many reviewable lines, with no security trigger, is light. */
+  /** A first review of at most this many reviewable lines, is light. */
   smallChangeLines: number
   /** Globs of paths that also count as SQL: a small change to one is not light. */
   sqlPaths: readonly string[]
@@ -21,7 +19,7 @@ export type PlanValues = {
   followUpSourceLines: number
 }
 
-/** A first review of at most this many reviewable lines, with no security trigger path, is light. */
+/** A first review of at most this many reviewable lines, is light. */
 export const SMALL_PR_LINES = 100
 
 /**
@@ -33,7 +31,6 @@ export const SMALL_PR_LINES = 100
 export const FOLLOW_UP_SOURCE_LINES = 100
 
 export const DEFAULT_PLAN_VALUES: PlanValues = {
-  securityPaths: [],
   generatedPaths: [],
   authors: [],
   smallChangeLines: SMALL_PR_LINES,
@@ -55,7 +52,7 @@ const unique = (lists: readonly (readonly string[] | undefined)[]): string[] => 
 /**
  * The plan values for `owner/name` (or `owner`). The path lists are the union of every layer that
  * sets them (`sqlPaths` too); `smallChangeLines`, `followUpSourceLines` and `sqlInCode` come from the highest layer that sets it. The repository's own
- * file (`target`) always adds `securityPaths`, which only makes a review stricter, and counts for
+ * file (`target`) always adds `sqlPaths`, which only makes a review stricter, and counts for
  * `generatedPaths`, `smallChangeLines`, `followUpSourceLines` and `sqlInCode` only when a machine layer sets `trustRepoConfig`.
  * `authors` comes from machine layers only; the highest layer's rule for a login wins.
  */
@@ -71,7 +68,6 @@ export function resolvePlanValues(
   )
   const machine = candidates(configs, scope, undefined).map(([, config]) => config?.plan)
   return {
-    securityPaths: unique(all.map((plan) => plan?.securityPaths)),
     generatedPaths: unique(granted.map((plan) => plan?.generatedPaths)),
     authors: machine.flatMap((plan) => plan?.authors ?? []),
     smallChangeLines:

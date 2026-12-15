@@ -34,8 +34,8 @@ const UNSET = {
     disabled: [],
     extra: [],
     modes: {
-      light: ['rules', 'correctness', 'security'],
-      full: ['rules', 'correctness', 'design', 'blast-radius', 'security', 'history'],
+      light: ['rules', 'correctness'],
+      full: ['rules', 'correctness', 'design', 'blast-radius', 'history'],
     },
     from: { disabled: 'default', extra: 'default' },
     problems: [],
@@ -194,8 +194,8 @@ describe('settings', () => {
       from: { disabled: 'repository file', extra: 'repository file' },
       extra: [{ name: 'a11y', modes: ['full'], uses: 'prompt' }],
       modes: {
-        light: ['rules', 'correctness', 'security'],
-        full: ['rules', 'correctness', 'design', 'blast-radius', 'security', 'a11y'],
+        light: ['rules', 'correctness'],
+        full: ['rules', 'correctness', 'design', 'blast-radius', 'a11y'],
       },
     })
   })

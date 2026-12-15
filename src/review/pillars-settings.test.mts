@@ -46,14 +46,14 @@ describe('resolvePillars', () => {
   })
 
   it('reads the owner file for an owner scope and ignores the repository file there', () => {
-    const owner = file({ disabled: ['security'] }, 'owner')
+    const owner = file({ disabled: ['design'] }, 'owner')
     const target = file({ disabled: ['rules'] }, 'target')
     const resolved = resolvePillars(configs(undefined, owner), 'acme', target)
-    expect(resolved.disabled).toEqual(['security'])
+    expect(resolved.disabled).toEqual(['design'])
     expect(resolved.from.disabled).toBe('machine owner')
   })
 
-  const all = ['rules', 'correctness', 'design', 'blast-radius', 'security', 'history']
+  const all = ['rules', 'correctness', 'design', 'blast-radius', 'history']
 
   it('is a problem to disable every built-in with no extra for a mode', () => {
     const none = resolvePillars(configs(file({ disabled: all })), 'acme/widgets')
@@ -80,7 +80,7 @@ describe('requirePillars', () => {
   it('returns the settings, and throws on a problem', () => {
     const ok = requirePillars(configs(file({ disabled: ['history'] })), 'acme/widgets')
     expect(ok.disabled).toEqual(['history'])
-    const all = ['rules', 'correctness', 'design', 'blast-radius', 'security', 'history']
+    const all = ['rules', 'correctness', 'design', 'blast-radius', 'history']
     expect(() => requirePillars(configs(file({ disabled: all })), 'acme/widgets')).toThrow(
       /every built-in pillar is disabled/u,
     )
@@ -90,7 +90,7 @@ describe('requirePillars', () => {
 describe('describePillars', () => {
   it('lists the pillars that may run per mode, and the extras without their text', () => {
     const settings = file({
-      disabled: ['security', 'history'],
+      disabled: ['history'],
       extra: [
         extra('a11y', { when: 'UI changes', modes: ['full'] }),
         { name: 'native', run: '/code-review low', modes: ['light'] },
@@ -105,7 +105,7 @@ describe('describePillars', () => {
       { name: 'a11y', modes: ['full'], when: 'UI changes', uses: 'prompt' },
       { name: 'native', modes: ['light'], uses: 'run' },
     ])
-    expect(described.disabled).toEqual(['security', 'history'])
+    expect(described.disabled).toEqual(['history'])
     expect(JSON.stringify(described)).not.toContain('Check a11y')
   })
 })

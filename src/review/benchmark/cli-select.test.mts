@@ -16,7 +16,7 @@ const CASES = [
     headSha: 'b'.repeat(40),
     kind: 'positive',
     reason: '',
-    expected: [...expected('rules'), ...expected('security')],
+    expected: [...expected('rules'), ...expected('history')],
   },
 ]
 const BASE = ['--cases', 'cases.json', '--out', 'out', '--prompts', 'prompts', '--select']
@@ -27,7 +27,7 @@ function harness() {
     ['cases.json', JSON.stringify(CASES)],
     ['prompts/_run.md', SHIPPED_RUN_MD],
     ['prompts/rules.md', 'RULES'],
-    ['prompts/security.md', 'SECURITY'],
+    ['prompts/history.md', 'HISTORY PILLAR MARKER'],
     ['/snap/p1/.review/pr.md', '# T'],
   ])
   const prompts: string[] = []
@@ -64,7 +64,7 @@ describe('bench --select', () => {
     const { deps, prompts } = harness()
     await runReviewBenchCli(BASE, deps)
     expect(forcedIn(prompts, 'RULES')).toBe(true)
-    expect(forcedIn(prompts, 'SECURITY')).toBe(false)
+    expect(forcedIn(prompts, 'HISTORY PILLAR MARKER')).toBe(false)
   })
 
   it('forces them on every pillar with --select-all-pillars', async () => {
@@ -72,7 +72,7 @@ describe('bench --select', () => {
     const { deps, prompts } = harness()
     await runReviewBenchCli([...BASE, '--select-all-pillars'], deps)
     expect(forcedIn(prompts, 'RULES')).toBe(true)
-    expect(forcedIn(prompts, 'SECURITY')).toBe(true)
+    expect(forcedIn(prompts, 'HISTORY PILLAR MARKER')).toBe(true)
   })
 
   it('needs --select for --select-all-pillars', async () => {

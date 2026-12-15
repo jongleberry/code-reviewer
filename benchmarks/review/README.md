@@ -1,5 +1,8 @@
 # Code review benchmarks
 
+The rules pillar now owns cases for installed security rules. Earlier scores for the retired
+security pillar describe the old prompts and do not measure the rules pillar.
+
 This suite measures the reviewer's pillar runs, skill selection and verifier on labeled pull
 requests. A score answers one question: does the reviewer find the defect a case expects, and
 does it find more with the installed rule skills than without them? Clean changes are in the

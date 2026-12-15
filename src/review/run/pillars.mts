@@ -55,7 +55,7 @@ export type PillarsInput = {
   models?: StepModels
   /** Read-only analysis tools every pillar may run; none when absent. */
   analysis?: StepAnalysis | undefined
-  /** Web references; only the correctness and security pillars get them. */
+  /** Web references; only the correctness pillar gets them. */
   web?: WebReferences
   /** The built context file the pillars may read; absent when none was built. */
   contextFile?: string | undefined
@@ -67,7 +67,7 @@ export type PillarsInput = {
   exec: Exec
 }
 
-/** The web references a pillar may use: only the correctness and security pillars get any. */
+/** The web references a pillar may use: only the correctness pillar gets any. */
 function webOf(input: PillarsInput, pillar: Pillar): WebReferences | undefined {
   return WEB_PILLARS.includes(pillar) ? input.web : undefined
 }

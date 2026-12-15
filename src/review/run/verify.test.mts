@@ -33,7 +33,7 @@ const INPUT: VerifierInput = {
   references: '/refs',
   run: { out: '/run', sinceSha: null, hasRules: true },
   findings: FINDINGS,
-  skipped: [{ pillar: 'security', reason: 'No security trigger paths changed.' }],
+  skipped: [{ pillar: 'history', reason: 'No reverts found.' }],
   threads: ['T1', 'T2'],
 }
 
@@ -64,7 +64,7 @@ describe('buildVerifierRunPrompt', () => {
     expect(prompt).toContain('`/run/diff/INDEX.md`')
     expect(prompt).toContain('`/refs/pillars/congruence.md`')
     expect(prompt).toContain('`/run/plan.json`')
-    expect(prompt).toContain('No security trigger paths changed.')
+    expect(prompt).toContain('No reverts found.')
   })
 
   it('adds nothing for a flat pull request: the legend is followed by the untrusted-data line', () => {

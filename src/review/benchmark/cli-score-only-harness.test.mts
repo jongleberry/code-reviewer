@@ -11,13 +11,13 @@ const CASE = {
   headSha: 'b'.repeat(40),
   kind: 'positive',
   reason: '',
-  expected: [{ pillar: 'security', severity: 'high', path: 'src/a.ts', lines: [5, 6], claim: 'c' }],
+  expected: [{ pillar: 'history', severity: 'high', path: 'src/a.ts', lines: [5, 6], claim: 'c' }],
   expectedSkills: ['p:s'],
 }
 const HIT = [
-  { pillar: 'security', severity: 'high', title: 'T', body: 'B', path: 'src/a.ts', line: 5 },
+  { pillar: 'history', severity: 'high', title: 'T', body: 'B', path: 'src/a.ts', line: 5 },
 ]
-const SCORE_ONLY = ['--cases', 'cases.json', '--out', 'out', '--pillar', 'security', '--score-only']
+const SCORE_ONLY = ['--cases', 'cases.json', '--out', 'out', '--pillar', 'history', '--score-only']
 
 function setup(files: Record<string, unknown>) {
   const store = new Map(Object.entries(files).map(([path, value]) => [path, JSON.stringify(value)]))
@@ -45,7 +45,7 @@ describe('bench --score-only on a run from another harness', () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = setup({
       'cases.json': [CASE],
-      'out/raw/security/p1.json': { findings: HIT, harness: 'codex', model: 'gpt-x' },
+      'out/raw/history/p1.json': { findings: HIT, harness: 'codex', model: 'gpt-x' },
     })
     await runReviewBenchCli(SCORE_ONLY, h.deps)
     const markdown = h.store.get('out/summary.md') as string
@@ -57,14 +57,14 @@ describe('bench --score-only on a run from another harness', () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const two = setup({
       'cases.json': [CASE, { ...CASE, id: 'p2' }],
-      'out/raw/security/p1.json': { findings: HIT, harness: 'codex', model: 'gpt-x' },
-      'out/raw/security/p2.json': { findings: HIT, harness: 'codex', model: 'gpt-y' },
+      'out/raw/history/p1.json': { findings: HIT, harness: 'codex', model: 'gpt-x' },
+      'out/raw/history/p2.json': { findings: HIT, harness: 'codex', model: 'gpt-y' },
     })
     await runReviewBenchCli(SCORE_ONLY, two.deps)
     expect(two.store.get('out/summary.md')).toContain('on codex, models gpt-x and gpt-y;')
     const none = setup({
       'cases.json': [CASE],
-      'out/raw/security/p1.json': { findings: HIT, harness: 'codex' },
+      'out/raw/history/p1.json': { findings: HIT, harness: 'codex' },
     })
     await runReviewBenchCli(SCORE_ONLY, none.deps)
     expect(none.store.get('out/summary.md')).toContain('on codex, model not recorded;')
@@ -74,8 +74,8 @@ describe('bench --score-only on a run from another harness', () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = setup({
       'cases.json': [CASE],
-      'out/raw/security/p1.json': { findings: HIT, harness: 'codex', model: 'gpt-x' },
-      'ctl/raw/security/p1.json': { findings: HIT, skills: [], skillTool: false },
+      'out/raw/history/p1.json': { findings: HIT, harness: 'codex', model: 'gpt-x' },
+      'ctl/raw/history/p1.json': { findings: HIT, skills: [], skillTool: false },
     })
     await runReviewBenchCli(SCORE_ONLY, h.deps)
     const plain = JSON.parse(h.store.get('out/summary.json') as string)[0]

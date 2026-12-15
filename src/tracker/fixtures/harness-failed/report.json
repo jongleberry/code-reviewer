@@ -1,7 +1,7 @@
 {
   "ran": [
     { "step": "selection", "harness": "claude", "model": "m", "waitedMs": 0 },
-    { "step": "security", "harness": "claude", "model": "m", "waitedMs": 0, "failure": "timeout" },
+    { "step": "design", "harness": "claude", "model": "m", "waitedMs": 0, "failure": "timeout" },
     {
       "step": "my-private-pillar",
       "harness": "grok",

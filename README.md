@@ -12,8 +12,8 @@ This reviewer applies your own rules to a pull request. It is meant to run besid
 systems, not to be the only reviewer.
 
 - **Rules first.** Its main job is to apply the installed rule skills and the repository's
-  `AGENTS.md` and `CLAUDE.md`. Other reviewers are expected to cover what those rules do not, such
-  as general security review. A repository may disable any pillar.
+  `AGENTS.md` and `CLAUDE.md`. The rules pass applies installed security rules. Other reviewers
+  cover risks outside those rules. A repository may disable any pillar.
 - **Recall over precision.** It reports a finding that is likely real, and lets a question or a
   comment carry the doubt, instead of holding it back to stay precise. A missed defect or a false
   finding is a signal to improve the guidance, not a reason to add a more complex verifier.

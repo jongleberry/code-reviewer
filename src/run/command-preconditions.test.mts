@@ -98,6 +98,41 @@ describe('runCommand preconditions', () => {
     expect(line.attention).toEqual([])
   })
 
+  it('reports retired pillar settings from both config sources without flagging the review', async () => {
+    const ownerConfig = {
+      pillars: { disabled: ['security'] },
+      models: { steps: { 'pillar.security': 'obsolete' } },
+    }
+    const fake = setup({ ownerConfig })
+    const own = {
+      pillars: {
+        enabled: ['security'],
+        disabled: ['security', 'history'],
+        extra: [{ name: 'security', prompt: 'Old' }],
+      },
+      models: ownerConfig.models,
+      plan: { securityPaths: ['infra/**'] },
+    }
+    const config = parseRepoConfig(JSON.stringify(own), 'own.json', 'target')
+    expect(config.problems).toEqual([])
+    expect(config.pillars).toEqual({ disabled: ['history'] })
+    vi.mocked(fake.deps.targetConfig).mockResolvedValue({ config, problems: config.problems })
+    const { code, line } = await run(fake)
+    expect(code).toBe(0)
+    expect(line.problems).toEqual(
+      [
+        'acme.json pillars.disabled: security',
+        'acme.json models.steps["pillar.security"]',
+        'own.json pillars.disabled: security',
+        'own.json pillars.enabled: security',
+        'own.json pillars.extra: security',
+        'own.json models.steps["pillar.security"]',
+        'own.json plan.securityPaths',
+      ].map((key) => `${key}: removed setting, ignored; delete it`),
+    )
+    expect(line.attention).toEqual([])
+  })
+
   it('needs no plugin when the configured list is empty', async () => {
     const fake = setup({ ownerConfig: { rulePlugins: [] }, plugins: [] })
     await run(fake)

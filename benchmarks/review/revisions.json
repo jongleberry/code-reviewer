@@ -878,7 +878,7 @@
         "claim": "The hook calls toast.success with a literal English message instead of the onSuccess callback and a catalog string, against the web AGENTS.md convention. Use onSuccess with a localized catalog entry."
       },
       {
-        "pillar": "security",
+        "pillar": "rules",
         "severity": "low",
         "path": "backend/services/users/authentication-flows.mts",
         "lines": [41, 42],

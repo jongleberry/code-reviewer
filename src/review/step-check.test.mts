@@ -59,7 +59,7 @@ describe('stepProblems', () => {
   })
 
   it('leaves steps without static shell needs to the run-time refusal', () => {
-    expect(stepProblems('pillar.security', [grok('grok-4')])).toEqual([])
+    expect(stepProblems('pillar.correctness', [grok('grok-4')])).toEqual([])
   })
 })
 

@@ -13,7 +13,7 @@ const PREVIOUS: PreviousReview = {
   posted: true,
   reviewUrl: 'https://example.test/pull/1#pullrequestreview-1',
   findings: [
-    { severity: 'blocking', title: 'Token logged', pillar: 'security', path: 'a.ts', line: 3 },
+    { severity: 'blocking', title: 'Token logged', pillar: 'rules', path: 'a.ts', line: 3 },
   ],
 }
 

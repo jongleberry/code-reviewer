@@ -164,9 +164,4 @@ describe('planReview small and instruction-file changes', () => {
       'Only docs and tests changed: light review.',
     ])
   })
-
-  it('does not run security on an instruction file named for auth', () => {
-    const result = plan({ paths: ['skills/auth-review/SKILL.md'], reviewableLines: 10 })
-    expect(names(result)).not.toContain('security')
-  })
 })

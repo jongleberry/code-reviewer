@@ -30,7 +30,7 @@ rule skills (see the contract), never from the pull request head.
 ## Not in scope
 
 Logic bugs (correctness), approach and simplicity (design), consumer breakage (blast-radius),
-vulnerabilities no rule states (security), and whether the description matches the code
+vulnerabilities no rule states, and whether the description matches the code
 (congruence). A break of a security rule that an installed rule skill or this repository's
 instructions state is in scope like any other rule.
 

@@ -62,7 +62,7 @@ export function requirePillars(
 }
 
 /** The built-in pillars that can run in a light review; a full review can run every one. */
-const LIGHT_BUILTINS: readonly DispatchedPillar[] = ['rules', 'correctness', 'security']
+const LIGHT_BUILTINS: readonly DispatchedPillar[] = ['rules', 'correctness']
 
 /** What `settings` prints: each extra without its text, and the pillars that may run per mode. */
 export function describePillars(resolved: ResolvedPillars) {

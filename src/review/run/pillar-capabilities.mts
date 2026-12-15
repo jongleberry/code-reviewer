@@ -3,7 +3,7 @@ import { GUARD_PILLAR } from '../guard.mts'
 import type { Pillar } from '../pillar-name.mts'
 
 /** The pillars that may look things up in the configured web references. */
-export const WEB_PILLARS: readonly Pillar[] = ['correctness', 'security']
+export const WEB_PILLARS: readonly Pillar[] = ['correctness']
 
 /** The history pillar reads git history through the shell, and nothing else. */
 const HISTORY_COMMANDS: readonly string[] = ['git log', 'git show']
@@ -24,7 +24,7 @@ export function pillarCapabilities(
   const base = { ...READ_ONLY, explorer: true, skills: skills && pillar !== GUARD_PILLAR, shell }
   if (pillar === 'history')
     return { ...base, shell: [...HISTORY_COMMANDS, ...shell], readOnlyShell: shell.length === 0 }
-  // Only the correctness and security pillars look things up on the web.
+  // Only the correctness pillar looks things up on the web.
   return WEB_PILLARS.includes(pillar) ? { ...base, web: domains } : base
 }
 

@@ -70,7 +70,6 @@ describe('planReview full reviews', () => {
     expect(names(result)).toEqual(['rules', 'correctness', 'design', 'blast-radius'])
     expect(result.pillars.every((p) => p.model === 'sonnet')).toBe(true)
     expect(skipped(result)).toEqual({
-      security: 'No security trigger paths changed.',
       history: 'History not checked.',
     })
   })
@@ -90,12 +89,6 @@ describe('planReview full reviews', () => {
     const result = plan({ paths: ['a.test.ts'], requested: 'high' })
     expect(names(result)).toEqual(['rules', 'correctness', 'design'])
     expect(skipped(result)['blast-radius']).toBe('Test- or docs-only change.')
-  })
-
-  it('adds security with a reason on trigger paths', () => {
-    const result = plan({ paths: ['src/auth.ts'] })
-    expect(names(result)).toContain('security')
-    expect(result.reasons).toEqual(['Security trigger: src/auth.ts.'])
   })
 
   it('adds history on haiku when history hits exist', () => {
@@ -119,28 +112,19 @@ describe('planReview follow-ups', () => {
 
   it('defaults to a low follow-up on the new commits', () => {
     const result = plan({
-      context: reviewed({ unresolved: [finding('security'), finding('congruence')] }),
+      context: reviewed({ unresolved: [finding('design'), finding('congruence')] }),
       since,
     })
     expect(result.mode).toBe('light')
     expect(result.effort).toBe('low')
     expect(result.sinceSha).toBe(OLD)
-    expect(names(result)).toEqual(['correctness', 'security'])
+    expect(names(result)).toEqual(['correctness', 'design'])
     expect(result.verifierModel).toBe('sonnet')
     expect(skipped(result).rules).toBe('Low-effort follow-up without an open finding.')
     expect(skipped(result).history).toBe('Low-effort follow-up without an open finding.')
     expect(result.reasons).toEqual([
       'Follow-up after an earlier review: light review of the new commits.',
     ])
-  })
-
-  it('adds security from since paths and never history on low', () => {
-    const result = plan({
-      context: reviewed(),
-      since: { ...since, paths: ['src/auth.ts'] },
-      history: ['hotfix'],
-    })
-    expect(names(result)).toEqual(['correctness', 'security'])
   })
 
   it('keeps a sonnet verifier for large light follow-ups', () => {
@@ -209,7 +193,7 @@ describe('planReview skip', () => {
     expect(result.reasons).toEqual([
       'Dependabot pull request that changes only lockfiles: approved without a review.',
     ])
-    expect(result.skipped).toHaveLength(6)
+    expect(result.skipped).toHaveLength(5)
   })
 
   it.each(['dependabot[bot]', 'app/dependabot'])('recognizes the login %s', (authorLogin) => {
@@ -279,22 +263,9 @@ describe('planReview light first reviews', () => {
     expect(skipped(result)).toEqual({
       design: 'Light review.',
       'blast-radius': 'Light review.',
-      security: 'Light review.',
       history: 'Light review.',
     })
     expect(result.reasons).toEqual(['Dependabot pull request: light review.'])
-  })
-
-  it('does not count manifests, lockfiles, or workflows as security triggers for Dependabot', () => {
-    const paths = ['package.json', 'pnpm-lock.yaml', '.github/workflows/ci.yml', 'Cargo.toml']
-    expect(names(plan({ ...dependabot, paths }))).toEqual(['rules', 'correctness'])
-    expect(names(plan({ paths }))).toContain('security')
-  })
-
-  it('still triggers security for other Dependabot paths', () => {
-    const result = plan({ ...dependabot, paths: ['package.json', 'scripts/deploy.sh'] })
-    expect(names(result)).toEqual(['rules', 'correctness', 'security'])
-    expect(result.reasons).toContain('Security trigger: scripts/deploy.sh.')
   })
 
   it('counts reviewable lines, not raw lines, for the small threshold', () => {
@@ -318,11 +289,11 @@ describe('planReview light first reviews', () => {
       reviewableLines: 0,
     })
     expect(result).toMatchObject({ mode: 'light', verifierModel: 'sonnet' })
-    expect(names(result)).toEqual(['rules', 'correctness', 'security'])
+    expect(names(result)).toEqual(['rules', 'correctness'])
   })
 
-  it('does not let a generated trigger path make a small pull request large', () => {
-    const result = plan({ paths: ['dist/handler.js', 'src/a.ts'], reviewableLines: 10 })
+  it('keeps a small change light regardless of path names', () => {
+    const result = plan({ paths: ['src/handler.js', 'src/auth.ts'], reviewableLines: 10 })
     expect(result.mode).toBe('light')
   })
 
@@ -340,7 +311,7 @@ describe('planReview light first reviews', () => {
     })
   })
 
-  it('is light for tests-only and mixed docs and tests, without the security rule for docs', () => {
+  it('is light for tests-only and mixed docs and tests', () => {
     expect(plan({ paths: ['a.test.ts', 'README.md'] })).toMatchObject({
       mode: 'light',
       effort: 'low',
@@ -350,12 +321,6 @@ describe('planReview light first reviews', () => {
     expect(docs).toMatchObject({ mode: 'light' })
     expect(docs.pillars).toEqual([{ pillar: 'rules', model: 'haiku' }])
     expect(docs.reasons).toEqual(['Only docs and tests changed: light review.'])
-  })
-
-  it('adds security to a tests-only change that touches a trigger path', () => {
-    const result = plan({ paths: ['src/auth.test.ts'] })
-    expect(result.mode).toBe('light')
-    expect(names(result)).toEqual(['rules', 'correctness', 'security'])
   })
 
   it('is light for a small pull request up to the threshold', () => {
@@ -371,24 +336,9 @@ describe('planReview light first reviews', () => {
     expect(plan({ context: context({ lines: SMALL_PR_LINES + 1 }) }).mode).toBe('full')
   })
 
-  it('is never small when a security trigger path changed', () => {
-    const result = plan({ paths: ['src/auth.ts'], context: context({ lines: 5 }) })
-    expect(result).toMatchObject({ mode: 'full', effort: 'high', verifierModel: 'sonnet' })
-    expect(names(result)).toContain('security')
-  })
-
   it('lets an explicit effort win over a small pull request', () => {
     const result = plan({ context: context({ lines: 5 }), requested: 'medium' })
     expect(result).toMatchObject({ mode: 'full', effort: 'medium' })
-  })
-
-  it('adds security to a light follow-up whose new commits touch a trigger path', () => {
-    const result = plan({
-      context: context({ reviewedSha: OLD }),
-      since: { status: 'ahead', paths: ['.github/workflows/ci.yml'], lines: 10 },
-    })
-    expect(result.mode).toBe('light')
-    expect(names(result)).toEqual(['correctness', 'security'])
   })
 })
 
@@ -398,24 +348,8 @@ describe('configured plan values', () => {
     ...overrides,
   })
 
-  it('runs the security pillar for a path only a configured pattern matches', () => {
-    const paths = ['infra/network.tf']
-    expect(names(plan({ paths }))).not.toContain('security')
-    const configured = plan({ paths, values: values({ securityPaths: ['infra/**'] }) })
-    expect(names(configured)).toContain('security')
-    expect(configured.reasons).toContain('Security trigger: infra/network.tf.')
-  })
-
-  it('keeps a small change full while a configured security path changes with it', () => {
-    const paths = ['infra/network.tf']
-    expect(plan({ paths, reviewableLines: 5 }).mode).toBe('light')
-    expect(
-      plan({ paths, reviewableLines: 5, values: values({ securityPaths: ['infra/**'] }) }).mode,
-    ).toBe('full')
-  })
-
-  it('does not count a configured generated path toward size or security triggers', () => {
-    const paths = ['gen/auth.ts']
+  it('excludes generated SQL files from full review', () => {
+    const paths = ['gen/query.sql']
     expect(plan({ paths, reviewableLines: 5 }).mode).toBe('full')
     expect(
       plan({ paths, reviewableLines: 5, values: values({ generatedPaths: ['gen/**'] }) }).mode,

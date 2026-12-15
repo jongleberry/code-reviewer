@@ -107,11 +107,10 @@ export function planReview(input: PlanInput): ReviewPlan {
       : sinceSha === null
         ? input.paths
         : (input.since as SinceDiff).paths
-  const { run, why, security, extra, fellBack } = selectPillars(input, choice, paths)
+  const { run, why, extra, fellBack } = selectPillars(input, choice, paths)
   if (fellBack && run.size + extra.length > 0) {
     reasons.push('No light pillar is enabled: the enabled full pillars review the change.')
   }
-  if (security.length > 0) reasons.push(`Security trigger: ${security.slice(0, 5).join(', ')}.`)
   const docsOnly = choice.push === undefined && isDocsOnly(paths)
   const pillars: ReviewPlan['pillars'] = [
     ...DISPATCHED_PILLARS.filter((pillar) => run.has(pillar)).map((pillar) => ({

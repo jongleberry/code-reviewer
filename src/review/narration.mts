@@ -14,7 +14,7 @@ const PATTERNS: readonly { kind: string; pattern: RegExp }[] = [
   {
     kind: 'a pillar',
     pattern:
-      /\b(?:the (?:(?:correctness|design|security|rules|history|congruence|blast-radius|blast radius) )?pillars? (?:found|flagged|reported|raised|checked|reviewed)|(?:found|flagged|raised|reported) by the (?:[\w-]+ )?pillar)\b/iu,
+      /\b(?:the (?:(?:correctness|design|rules|history|congruence|blast-radius|blast radius) )?pillars? (?:found|flagged|reported|raised|checked|reviewed)|(?:found|flagged|raised|reported) by the (?:[\w-]+ )?pillar)\b/iu,
   },
   {
     kind: 'first-person process',

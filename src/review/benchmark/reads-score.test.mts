@@ -27,8 +27,8 @@ if (positive === undefined || negative === undefined || plain === undefined)
 describe('expectedReadsFor', () => {
   it('applies to the expected pillars of a positive and to every pillar of a negative', () => {
     expect(expectedReadsFor(positive, 'rules')).toEqual(['a.ts', 'b.ts'])
-    expect(expectedReadsFor(positive, 'security')).toEqual([])
-    expect(expectedReadsFor(negative, 'security')).toEqual(['a.ts'])
+    expect(expectedReadsFor(positive, 'history')).toEqual([])
+    expect(expectedReadsFor(negative, 'history')).toEqual(['a.ts'])
     expect(expectedReadsFor(plain, 'rules')).toEqual([])
   })
 })

@@ -12,7 +12,7 @@ import { PULL, runWith, setup, type Fake } from './harness.mts'
 import type { RunLine } from './output.mts'
 
 const STOPPED =
-  'cost ceiling reached ($4.20 of $4.00): pillar.security did not start, so no review was produced'
+  'cost ceiling reached ($4.20 of $4.00): pillar.design did not start, so no review was produced'
 
 let root: string
 let stdout: string[]

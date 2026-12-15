@@ -215,7 +215,6 @@ describe('runPillars', () => {
     const ALL: PillarsInput['pillars'] = [
       { pillar: 'rules', model: 'sonnet' },
       { pillar: 'correctness', model: 'sonnet' },
-      { pillar: 'security', model: 'sonnet' },
       { pillar: 'history', model: 'haiku' },
     ]
     const argsOf = async (overrides: Partial<PillarsInput>) => {
@@ -230,20 +229,18 @@ describe('runPillars', () => {
       return args[args.indexOf(name) + 1]
     }
 
-    it('gives only correctness and security the block, WebFetch for the domains, and no settings file', async () => {
+    it('gives only correctness the block, WebFetch for the domains, and no settings file', async () => {
       const exec = await argsOf({ web })
-      for (const pillar of ['correctness', 'security']) {
-        const [call] = forPillar(exec, pillar)
-        expect(promptOf(call as unknown[])).toContain(
-          `PILLAR ${pillar}\n\n## References\n\nYou have the WebFetch tool for these hosts only`,
-        )
-        expect(promptOf(call as unknown[])).toContain('WEB RULES')
-        expect(flag(call, '--tools')).toBe('Read,Grep,Glob,Agent,Skill,WebFetch')
-        expect(flag(call, '--allowedTools')).toBe(
-          'Read,Grep,Glob,Agent,Skill,WebFetch(domain:docs.aws.amazon.com)',
-        )
-        expect(flag(call, '--setting-sources')).toBe('')
-      }
+      const [call] = forPillar(exec, 'correctness')
+      expect(promptOf(call as unknown[])).toContain(
+        `PILLAR correctness\n\n## References\n\nYou have the WebFetch tool for these hosts only`,
+      )
+      expect(promptOf(call as unknown[])).toContain('WEB RULES')
+      expect(flag(call, '--tools')).toBe('Read,Grep,Glob,Agent,Skill,WebFetch')
+      expect(flag(call, '--allowedTools')).toBe(
+        'Read,Grep,Glob,Agent,Skill,WebFetch(domain:docs.aws.amazon.com)',
+      )
+      expect(flag(call, '--setting-sources')).toBe('')
       for (const pillar of ['rules', 'history']) {
         const [call] = forPillar(exec, pillar)
         expect(promptOf(call as unknown[])).not.toContain('References')
@@ -397,7 +394,7 @@ describe('runPillars staggering', () => {
     { pillar: 'rules' as const, model: 'sonnet' as const },
     { pillar: 'history' as const, model: 'haiku' as const },
     { pillar: 'design' as const, model: 'sonnet' as const },
-    { pillar: 'security' as const, model: 'sonnet' as const },
+    { pillar: 'correctness' as const, model: 'sonnet' as const },
   ]
 
   it('starts only the first pillar of each prompt-cache prefix at once, the rest after the wait', async () => {
@@ -415,11 +412,11 @@ describe('runPillars staggering', () => {
       const { input } = setup(exec, { pillars: planned, jobs: 4, staggerMs: 3000, web })
       const done = runPillars(input)
       await vi.advanceTimersByTimeAsync(2999)
-      // rules and design share a grant; history has a shell and security has the web.
-      expect(started.toSorted()).toEqual(['history', 'rules', 'security'])
+      // rules and design share a grant; history has a shell and correctness has the web.
+      expect(started.toSorted()).toEqual(['correctness', 'history', 'rules'])
       await vi.advanceTimersByTimeAsync(1)
       await done
-      expect(started.toSorted()).toEqual(['design', 'history', 'rules', 'security'])
+      expect(started.toSorted()).toEqual(['correctness', 'design', 'history', 'rules'])
     } finally {
       vi.useRealTimers()
     }

@@ -255,6 +255,18 @@ describe('parseRepoConfig rulePlugins', () => {
 })
 
 describe('parseRepoConfig models', () => {
+  it('keeps active steps and still rejects unknown steps alongside a retired one', () => {
+    const parse = (step: string) =>
+      parseRepoConfig(
+        JSON.stringify({
+          models: { steps: { 'pillar.security': 'obsolete', [step]: 'large' } },
+        }),
+        FILE,
+      )
+    expect(parse('select')).toMatchObject({ models: { steps: { select: 'large' } }, problems: [] })
+    expect(parse('selecct').problems.join(' ')).toContain('selecct')
+  })
+
   const models = '{"models":{"steps":{"select":"large"},"retry":{"maxWaitSeconds":9}}}'
 
   it('reads the key from machine files, JSON and YAML alike', () => {

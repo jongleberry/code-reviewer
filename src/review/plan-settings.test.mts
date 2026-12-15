@@ -21,7 +21,6 @@ const configs: RepoConfigs = {
     [
       'acme',
       config({
-        securityPaths: ['a/**', 'shared/**'],
         authors: [{ login: 'owner-bot', review: 'skip' }],
       }),
     ],
@@ -30,7 +29,6 @@ const configs: RepoConfigs = {
     [
       'acme/web',
       config({
-        securityPaths: ['shared/**', 'r/**'],
         generatedPaths: ['gen/**'],
         authors: [{ login: 'repo-bot', review: 'light' }],
         smallChangeLines: 20,
@@ -47,7 +45,6 @@ const configs: RepoConfigs = {
 }
 
 const own = config({
-  securityPaths: ['own/**'],
   generatedPaths: ['own-gen/**'],
   authors: [{ login: 'own-bot', review: 'skip' }],
   smallChangeLines: 500,
@@ -63,7 +60,6 @@ describe('resolvePlanValues', () => {
 
   it('unions the lists across machine layers and takes the threshold from the highest', () => {
     expect(resolvePlanValues(configs, 'Acme/web')).toEqual({
-      securityPaths: ['shared/**', 'r/**', 'a/**'],
       generatedPaths: ['gen/**'],
       authors: [
         { login: 'repo-bot', review: 'light' },
@@ -75,7 +71,6 @@ describe('resolvePlanValues', () => {
       followUpSourceLines: SMALL_FOLLOW_UP,
     })
     expect(resolvePlanValues(configs, 'acme/plain')).toMatchObject({
-      securityPaths: ['a/**', 'shared/**'],
       smallChangeLines: SMALL_PR_LINES,
     })
   })
@@ -86,9 +81,8 @@ describe('resolvePlanValues', () => {
     ])
   })
 
-  it('takes only security paths from an untrusted repository file', () => {
+  it('ignores restricted settings from an untrusted repository file', () => {
     expect(resolvePlanValues(configs, 'acme/plain', own)).toEqual({
-      securityPaths: ['a/**', 'shared/**', 'own/**'],
       generatedPaths: [],
       authors: [{ login: 'owner-bot', review: 'skip' }],
       smallChangeLines: SMALL_PR_LINES,
@@ -100,7 +94,6 @@ describe('resolvePlanValues', () => {
 
   it('takes paths and the threshold, never authors, from a trusted repository file', () => {
     expect(resolvePlanValues(configs, 'acme/trusting', own)).toEqual({
-      securityPaths: ['a/**', 'shared/**', 'own/**'],
       generatedPaths: ['own-gen/**'],
       authors: [{ login: 'owner-bot', review: 'skip' }],
       smallChangeLines: 60,

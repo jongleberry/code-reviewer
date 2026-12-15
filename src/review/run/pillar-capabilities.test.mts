@@ -43,14 +43,7 @@ describe('pillarCapabilities', () => {
     })
   })
 
-  it('gives the security pillar the same WebFetch rules as correctness', () => {
-    expect(toolFlags('security', true, ['a.example.com'])).toEqual(
-      toolFlags('correctness', true, ['a.example.com']),
-    )
-    expect(toolFlags('security')).toEqual({ tools: PILLAR_TOOLS, allowedTools: PILLAR_TOOLS })
-  })
-
-  it('gives only the correctness and security pillars WebFetch, allowed per domain', () => {
+  it('gives only the correctness pillar WebFetch, allowed per domain', () => {
     expect(toolFlags('correctness', true, ['a.example.com', 'b.example.com'])).toEqual({
       tools: `${PILLAR_TOOLS},WebFetch`,
       allowedTools: `${PILLAR_TOOLS},WebFetch(domain:a.example.com),WebFetch(domain:b.example.com)`,

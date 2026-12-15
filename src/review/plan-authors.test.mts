@@ -42,16 +42,16 @@ const SUSPENDED = 'Commits by others on a dependabot[bot] pull request: normal r
 const pillars = (result: ReturnType<typeof plan>) => result.pillars.map((p) => p.pillar)
 
 describe('planReview author rules', () => {
-  it('reviews a pull request by a light-rule author lightly, without dependency-file security triggers', () => {
+  it('reviews a pull request by a light-rule author lightly', () => {
     const result = plan()
     expect(result.mode).toBe('light')
-    expect(pillars(result)).not.toContain('security')
+    expect(pillars(result)).not.toContain('design')
   })
 
-  it('applies the normal plan, with security back on, once someone else pushed', () => {
+  it('applies the normal plan, once someone else pushed', () => {
     const result = plan({ authorSuspended: SUSPENDED })
     expect(result.mode).toBe('full')
-    expect(pillars(result)).toContain('security')
+    expect(pillars(result)).toContain('design')
     expect(result.reasons).toContain(SUSPENDED)
   })
 
@@ -75,12 +75,7 @@ describe('planReview author rules', () => {
     const skip = values([{ login: 'dependabot', review: 'skip' }])
     const result = plan({ values: skip, authorSuspended: SUSPENDED })
     expect(result.mode).toBe('full')
-    expect(pillars(result)).toContain('security')
-  })
-
-  it('keeps security triggers for a skip-rule author when a review is forced', () => {
-    const skip = values([{ login: 'dependabot', review: 'skip' }])
-    expect(pillars(plan({ values: skip, requested: 'high' }))).toContain('security')
+    expect(pillars(result)).toContain('design')
   })
 
   it('lets a configured rule override the built-in Dependabot rule', () => {

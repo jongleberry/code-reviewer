@@ -31,7 +31,7 @@
       "findings": []
     },
     {
-      "pillar": "security",
+      "pillar": "rules",
       "model": "sonnet",
       "skills": [],
       "usage": null,
