@@ -119,6 +119,17 @@ describe('dependencyRefs', () => {
     expect(dependencyRefs(text, SELF, repositories).map(refKey)).toEqual(['nova/Orbit#3'])
   })
 
+  it('lets an outer declaration govern the list and a linked subject govern its destination', () => {
+    const text =
+      'Depends on [Requires the API change](https://github.com/nova/Orbit/pull/1) and Orbit #7. [This PR depends on Orbit #3](https://github.com/nova/Orbit/pull/3)'
+    const repositories = { found: new Map([['orbit', 'nova/Orbit']]), probed: new Set(['orbit']) }
+    expect(dependencyRefs(text, SELF, repositories).map(refKey)).toEqual([
+      'nova/Orbit#1',
+      'nova/Orbit#7',
+      'nova/Orbit#3',
+    ])
+  })
+
   it('keeps the dependency phrase inside a link and uses only its destination', () => {
     expect(
       dependencyRefs('[Depends on Orbit #3](https://github.com/nova/Orbit/pull/3)', SELF),
