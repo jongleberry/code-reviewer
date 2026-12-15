@@ -161,14 +161,13 @@ export async function runSweep(
         // A killed continuation leaves the last finished batch's count as the latest known backlog.
         if (signal.aborted && behind !== undefined) {
           partial.set(owner, behind)
-          break
+          continue
         }
         problems.push(
           signal.aborted
             ? `outcomes sweep for ${owner} stopped after ${Math.round(timeoutMs / 1000)}s; it is retried in an hour`
             : `outcomes sweep for ${owner} failed: ${(error as Error).message}`,
         )
-        if (signal.aborted) break
       } finally {
         problems.push(...warningLines(owner, warnings))
       }
