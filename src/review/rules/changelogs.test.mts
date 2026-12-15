@@ -405,7 +405,9 @@ it('compares by job and step id across reorderings', async () => {
     }),
     [],
   )
-  expect(changes.map((item) => [item.old, item.next])).toEqual([
+  expect(
+    changes.map((item) => [item.old, item.next]).sort((a, b) => String(a).localeCompare(String(b))),
+  ).toEqual([
     ['1', '2'],
     ['4', '5'],
   ])
@@ -432,4 +434,55 @@ it.each([
   )
   expect(changes).toHaveLength(count)
   expect(notes).toHaveLength(1 - count)
+})
+
+it.each(['', '"'])(
+  'handles workflow aliases, a new step id and trailing SHA comment text %s',
+  async (quote) => {
+    const data = (version: string, id: string) =>
+      'env: &shared {A: b}\njobs:\n  a:\n    env: *shared\n    steps:\n      - uses: ' +
+      quote +
+      'fruit/job@' +
+      'a'.repeat(40) +
+      quote +
+      ' # v' +
+      version +
+      ' pinned by automation\n' +
+      id
+    expect(
+      await bumps(
+        input({
+          changedPaths: [workflow],
+          readBase: async () => data(bump.old, ''),
+          readHead: async () => data(bump.next, '        id: check'),
+        }),
+        [],
+      ),
+    ).toEqual([{ ...bump, name: 'fruit/job', action: true }])
+  },
+)
+it('keeps the importer upgrade separate from a new install', async () => {
+  const lock = (version: string, extra: boolean) =>
+    JSON.stringify({
+      importers: {
+        app: { dependencies: { pear: { version } } },
+        ...(extra && { new: { dependencies: { pear: { version: '2.0.0' } } } }),
+      },
+      packages: { ['pear@' + version]: {}, ...(extra && { 'pear@2.0.0': {} }) },
+    })
+  expect(
+    await bumps(
+      input({
+        changedPaths: ['pnpm-lock.yaml'],
+        readBase: async () => lock(bump.old, false),
+        readHead: async () => lock(bump.next, true),
+      }),
+      [],
+    ),
+  ).toEqual([{ ...bump, name: 'pear' }])
+})
+it('notes malformed workflows', async () => {
+  const notes: string[] = []
+  expect(await bumps(source(workflow, '- uses: ['), notes)).toEqual([])
+  expect(notes.join()).toContain('could not read versions')
 })

@@ -1,4 +1,5 @@
-import { compareRefs, bumps, versionOf, type Bump } from './bumps.mts'
+import { compareRefs, versionOf } from './changelog-versions.mts'
+import { bumps, type Bump } from './bumps.mts'
 import type { Files } from './stage-files.mts'
 import type { StageInput } from './stage.mts'
 

@@ -1,4 +1,5 @@
-import { compare, valid } from '../../../vendor/semver.mjs'
+import { compareRefs, versionOf } from './changelog-versions.mts'
+import { parseDocument } from '../../../vendor/yaml.mjs'
 import type { StageInput } from './stage.mts'
 import { parseYamlConfig } from './yaml-config.mts'
 
@@ -8,28 +9,10 @@ const sections = ['dependencies', 'devDependencies', 'optionalDependencies', 'pe
 const dependencyFile =
   /(?:^|\/)(?:package(?:-lock)?\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock)$/u
 
-export function versionOf(text: string): string | undefined {
-  const match = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?([-+].*)?$/u.exec(text)
-  if (!match) return undefined
-  return (
-    valid([match[1], match[2] ?? '0', match[3] ?? '0'].join('.') + (match[4] ?? '')) ?? undefined
-  )
-}
-
 function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {}
-}
-
-// A rolling action tag covers its release series, including later patches.
-export function compareRefs(a: string, b: string) {
-  const left = versionOf(a) as string
-  const right = versionOf(b) as string
-  const rolling = /^\d+(?:\.\d+)?$/u
-  if (rolling.test(b) && a.startsWith(b + '.')) return -1
-  if (rolling.test(a) && b.startsWith(a + '.')) return 1
-  return compare(left, right)
 }
 
 function versions(
@@ -47,8 +30,13 @@ function versions(
   if (action) {
     const counts = new Map<string, number>()
     // Preserve the version comments on SHA pins before parsing workflow data.
-    const yaml = text.replace(/(@)[a-f\d]{40}(['"]?)[ \t]+#[ \t]*(v?\d[\w.+-]*)/giu, '$1$3$2')
-    const jobs = record(record(parseYamlConfig(yaml)).jobs)
+    const yaml = text.replace(
+      /(@)[a-f\d]{40}(['"]?)[ \t]+#[ \t]*(v?\d[\w.+-]*)[^\r\n]*/giu,
+      '$1$3$2',
+    )
+    const document = parseDocument(yaml)
+    if (document.errors.length) throw new Error('Malformed workflow')
+    const jobs = record(record(document.toJS({ maxAliasCount: 50 })).jobs)
     for (const [jobId, value] of Object.entries(jobs)) {
       const job = record(value)
       for (const step of Array.isArray(job.steps) ? job.steps.map(record) : [job]) {
@@ -58,11 +46,14 @@ function versions(
         const name = match[1] as string
         const tag = match[3] as string
         if (!versionOf(tag)) continue
-        const scope = JSON.stringify([jobId, step.id, name, match[2]])
+        const scope = JSON.stringify([jobId, name, match[2]])
         const key = scope + '@' + tag
         const count = counts.get(key) ?? 0
         counts.set(key, count + 1)
-        result.set(key + '#' + count, { name, version: tag, scope })
+        result.set(
+          typeof step.id === 'string' ? JSON.stringify([scope, step.id]) : key + '#' + count,
+          { name, version: tag, scope },
+        )
       }
     }
     return result
@@ -150,15 +141,19 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
         if (compareRefs(old, next) < 0)
           target.set(name + ':' + old + ':' + next, { name, action, old, next })
       }
+      const matched = new Set<string>()
       for (const [key, { name, version }] of after) {
         const previous = before.get(key)
-        if (previous?.name === name) add(name, previous.version, version)
+        if (previous?.name === name) {
+          matched.add(name)
+          add(name, previous.version, version)
+        }
       }
       const added = unmatched(after, before)
       for (const [scope, { name, values: removed }] of unmatched(before, after)) {
         const values = added.get(scope)?.values
-        if (!values) continue
-        if (removed.size > 1 && values.size > 1) {
+        if (!values || (!action && matched.has(name))) continue
+        if (action ? removed.size > 1 && values.size > 1 : removed.size > 1 || values.size > 1) {
           missing.push(name + ': could not pair changed versions')
           continue
         }
