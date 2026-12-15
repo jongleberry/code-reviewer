@@ -161,6 +161,7 @@ export async function prepareReview(
   written.push('plan.json', 'rules/INDEX.md')
   return {
     headSha,
+    ...(conversation.headRefName ? { headRefName: conversation.headRefName } : {}),
     descriptionHash: context.descriptionHash,
     baseSha: context.baseSha,
     files: paths.length,

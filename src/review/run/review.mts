@@ -98,6 +98,9 @@ async function review(
   })
   const [{ focus, droppedTargets }, { judged, extraPillars }] = [ranPillars, covered]
   const judgedReview = await judgeReview(steps, {
+    repo: options.repo,
+    pr: options.pr,
+    branch: prepared.headRefName,
     ...harness,
     out,
     title,

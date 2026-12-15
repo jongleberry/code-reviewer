@@ -4,7 +4,11 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import type { LearningsClient } from '../../learnings/client.mts'
+import {
+  configuredLearnings,
+  type LearningsClient,
+  type LearningsFetch,
+} from '../../learnings/client.mts'
 import type { Exec } from '../benchmark/exec.mts'
 import type { ReviewPlan } from '../plan.mts'
 import { runReview, type ReviewSteps } from './review.mts'
@@ -35,13 +39,19 @@ const BLOCKING = {
 }
 const SERVICE: LearningsClient = {
   search: async () => [
-    { id: 'L1', title: 'Cache', description: 'd', paths: ['/a.ts'], branch: null },
+    {
+      id: 'L1',
+      title: 'Cache',
+      description: 'd',
+      paths: ['/other', '/folder/', '/a.ts'],
+      branch: null,
+    },
   ],
   get: async (id) => ({
     id,
     title: 'Cache',
     description: 'd',
-    paths: ['/a.ts'],
+    paths: ['/other', '/folder/', '/a.ts'],
     branch: null,
     markdown: 'The cache is rebuilt on start.',
   }),
@@ -49,7 +59,7 @@ const SERVICE: LearningsClient = {
 const result = (structured: unknown) =>
   JSON.stringify({ type: 'result', total_cost_usd: 0, num_turns: 1, structured_output: structured })
 
-async function run(learnings: LearningsClient | undefined) {
+async function run(learnings: LearningsClient | undefined, extra: object = {}) {
   const out = mkdtempSync(join(tmpdir(), 'review-learnings-'))
   dirs.push(out)
   const verifier: string[] = []
@@ -69,6 +79,7 @@ async function run(learnings: LearningsClient | undefined) {
         findings: [],
         dropped: [{ index: 0, reason: 'The cache is rebuilt on start.' }],
         learningUses: [{ id: 'L1', inputs: [0] }],
+        ...extra,
       })
     }
     return result({ findings: [BLOCKING] })
@@ -80,7 +91,12 @@ async function run(learnings: LearningsClient | undefined) {
       writeFileSync(join(out, 'diff', 'INDEX.md'), '- a.ts')
       writeFileSync(join(out, 'diff.patch'), 'diff --git a/a.ts b/a.ts\n+x\n')
       writeFileSync(join(out, 'context.json'), JSON.stringify({ title: 'T' }))
-      return { headSha: 'd'.repeat(40), baseSha: 'c'.repeat(40), plan: PLAN }
+      return {
+        headRefName: 'feature/cache',
+        headSha: 'd'.repeat(40),
+        baseSha: 'c'.repeat(40),
+        plan: PLAN,
+      }
     },
     abort: async () => undefined,
     preview: async () => ({ verdict: 'Request Changes', reviews: [] }),
@@ -93,6 +109,7 @@ async function run(learnings: LearningsClient | undefined) {
   } as unknown as ReviewSteps
   await runReview(steps, { repo: 'acme/widgets', pr: 4, out, tree: '/tree', jobs: 1 })
   return {
+    out,
     prompt: verifier[0] as string,
     schema: schemas[0] as string,
     review: JSON.parse(readFileSync(join(out, 'review.json'), 'utf8')),
@@ -104,6 +121,7 @@ async function run(learnings: LearningsClient | undefined) {
 describe('runReview with a learnings service', () => {
   it('gives the verifier the kept learning, and keeps a blocking finding it dropped for it', async () => {
     const { prompt, schema, review, report, rendered } = await run(SERVICE)
+    expect(schema).not.toContain('learningProposals')
     expect(schema).toContain('learningUses')
     expect(report.learnings).toEqual({
       offered: 1,
@@ -133,4 +151,109 @@ describe('runReview with a learnings service', () => {
     expect(review.findings).toEqual([])
     expect(review).not.toHaveProperty('flags')
   })
+})
+
+const proof = { pr: 4, head: 'd'.repeat(40), path: 'a.ts' }
+const stale = {
+  ...proof,
+  kind: 'stale',
+  id: 'L1',
+  change: 'contradicted',
+}
+const dropped = { ...proof, kind: 'false', index: 0 }
+const missed = { ...proof, kind: 'missed', title: 'Missing cache key' }
+const records = (out: string) => JSON.parse(readFileSync(join(out, 'learnings-write.json'), 'utf8'))
+
+it('asks only the verifier for evidence and saves validated notes on the PR branch', async () => {
+  const requests: string[] = []
+  const fetchJson: LearningsFetch = async (url, init) => {
+    requests.push(
+      JSON.stringify({ url, method: init.method, note: JSON.parse(init.body as string) }),
+    )
+    return { ok: true, status: 201, json: async () => ({ learning: { id: 'saved' } }) }
+  }
+  const client = configuredLearnings(
+    { url: 'https://learn.example', tokenEnv: 'TOKEN', write: true },
+    { TOKEN: 'fake' },
+    fetchJson,
+  )
+  const { out, prompt, schema } = await run(
+    { ...client, ...SERVICE },
+    {
+      learningUses: [],
+      findings: [{ ...BLOCKING, title: missed.title, sources: [] }],
+      learningProposals: [
+        dropped,
+        missed,
+        stale,
+        { ...stale, pr: 5 },
+        { ...stale, head: 'other' },
+        { ...stale, path: 'other.ts' },
+        { ...stale, id: 'unknown' },
+        { ...stale, change: 'All caches must expire.' },
+        stale,
+        null,
+      ],
+    },
+  )
+  expect(prompt).toContain('No rules, principles')
+  expect(prompt).toContain('Exclude merges and duplicates')
+  expect(prompt).toContain('empty sources')
+  expect(prompt).toContain('contradicted or outdated')
+  expect(prompt).toContain(proof.head)
+  expect(schema).toContain('learningProposals')
+  expect(requests.map((r) => JSON.parse(r))).toEqual(
+    ['The cache is rebuilt on start.', missed.title, 'Learning L1 is contradicted'].map((text) => ({
+      url: 'https://learn.example/v1/learnings',
+      method: 'POST',
+      note: expect.objectContaining({
+        repository: 'acme/widgets',
+        branch: 'feature/cache',
+        paths: ['/a.ts'],
+        markdown: expect.stringContaining(text),
+        source: expect.objectContaining({ pr: 4, commit: proof.head }),
+      }),
+    })),
+  )
+  expect(records(out).slice(3)).toEqual(Array(7).fill({ status: 'rejected' }))
+})
+
+it('rejects a restored blocking finding and records failed writes without interrupting review', async () => {
+  const { out, review } = await run(
+    {
+      ...SERVICE,
+      write: async () => {
+        throw new Error('private failure')
+      },
+    },
+    { learningProposals: [dropped, stale] },
+  )
+  expect(records(out)).toEqual([{ status: 'rejected' }, { status: 'write failed' }])
+  expect(review.findings).toHaveLength(1)
+})
+it('rejects malformed proposal batches', async () => {
+  const { out } = await run(
+    { ...SERVICE, write: async () => 'unexpected' },
+    { learningProposals: 'bad' },
+  )
+  expect(records(out)).toEqual([{ status: 'invalid batch' }])
+})
+it('ignores missing proposals and rejects claims that a pillar finding was missed', async () => {
+  const service = { ...SERVICE, write: async () => 'unexpected' }
+  expect(records((await run(service)).out)).toEqual([])
+  const { out } = await run(service, {
+    learningUses: [],
+    findings: [{ ...BLOCKING, sources: [] }],
+    learningProposals: [missed, { ...missed, title: BLOCKING.title }],
+  })
+  expect(records(out)).toEqual([{ status: 'rejected' }, { status: 'rejected' }])
+})
+it('records a malformed service acknowledgement as a failed write', async () => {
+  const client = configuredLearnings(
+    { url: 'https://learn.example', tokenEnv: 'TOKEN', write: true },
+    { TOKEN: 'fake' },
+    async () => ({ ok: true, status: 201, json: async () => ({}) }),
+  )
+  const { out } = await run({ ...client, ...SERVICE }, { learningProposals: [stale] })
+  expect(records(out)).toEqual([{ status: 'write failed' }])
 })

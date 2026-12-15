@@ -259,6 +259,7 @@ those that apply to the change.
 
 ```yaml
 learnings:
+  write: false # opt in to saving observations from the verifier
   url: https://learnings.example.com # https://, or http:// to 127.0.0.1 or localhost
   tokenEnv: AGENT_LEARNINGS_TOKEN # default; the variable that holds the bearer token
 ```
@@ -283,6 +284,17 @@ pre-existing for a learning stays at `blocking`, counted toward the verdict, and
 settles it. `learnings.json` in the run directory and the report record what was offered, kept and
 why, and any failure; a failed read leaves the review without learnings and never stops it. The
 step's cost is in the report's cost and counts toward `limits.maxCostUsd`.
+
+With `write: true`, the final verifier can propose a false positive with its dismissal reason,
+a defect the pillars missed, or a correction to a note it read. The reviewer checks the pull
+request, head commit, changed file and supporting finding or learning before saving a note.
+It records the verifier model and harness with the evidence. Keep rules in skills or AGENTS.md.
+
+Each note belongs to the pull request branch. A correction names the earlier note and leaves
+the default branch untouched, as the [service API](https://github.com/jongleberry/agent-learnings/blob/main/docs/api.md)
+requires for unmerged changes. The default-branch read does not pick up branch notes.
+The reviewer does not promote them on merge. `learnings-write.json` records saved IDs,
+rejections and failures in proposal order. A failed write leaves the verdict unchanged.
 
 ## `trustRepoConfig`
 

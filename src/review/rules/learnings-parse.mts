@@ -7,7 +7,7 @@ export const DEFAULT_LEARNINGS_TOKEN_ENV = 'AGENT_LEARNINGS_TOKEN'
  * The `learnings` key: the agent-learnings service a review reads from. Absent means no learnings
  * are read. The token is never in a config file: `tokenEnv` names the variable that holds it.
  */
-export type LearningsConfig = { url: string; tokenEnv: string }
+export type LearningsConfig = { url: string; tokenEnv: string; write?: boolean }
 
 const ENV_NAME = /^[A-Z_][A-Z0-9_]*$/u
 
@@ -38,7 +38,9 @@ export function parseLearnings(
     problems.push(`${where}: must be an object`)
     return undefined
   }
-  const found = unknownKeys(raw, ['url', 'tokenEnv'], where)
+  const found = unknownKeys(raw, ['url', 'tokenEnv', 'write'], where)
+  if (raw.write !== undefined && typeof raw.write !== 'boolean')
+    found.push(`${where}.write: must be a boolean`)
   const url = serviceUrl(raw.url)
   if (url === undefined)
     found.push(`${where}.url: must be an https:// URL, or http:// to 127.0.0.1 or localhost`)
@@ -51,5 +53,5 @@ export function parseLearnings(
     problems.push(...found)
     return undefined
   }
-  return { url, tokenEnv }
+  return { url, tokenEnv, ...(raw.write === true ? { write: true } : {}) }
 }
