@@ -32,10 +32,9 @@
 | `pr.md`                 | the title on the first line (`# ...`), then the description.                                                                                                                             |
 | `context.md` (optional) | copied to `.review/context.md`, written like the "Other reviewers and comments" section of the live run. The pillar prompt mentions that file only when present.                         |
 
-- `repos/<name>/` (optional): dependency repositories, each with a `package.json` name, its own
-  `AGENTS.md` or skills, and code. A package import or version bump in a manifest or lockfile
-  selects the repository as a dependency, code included, as `prepare` stages a dependency clone. The
-  fixture also stages repositories its configs list as consumed by the case's `repoId` (matched by directory name). A repository
+- `repos/<name>/` (optional) holds repositories with instructions, skills and code.
+  The fixture stages repositories its configs list as consumed by the case's `repoId`
+  (matched by directory name). A repository
   configured as consuming that `repoId` is staged as a consumer.
 - `configs/<owner>/<name>.json` (optional): reviewer configs for the fixture, in the format of
   the machine config directory.

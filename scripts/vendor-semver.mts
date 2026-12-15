@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 /**
- * Bundles the npm range checker into `vendor/semver.mjs`, the one file runtime code imports, because a
+ * Bundles the version comparator into `vendor/semver.mjs`, the one file runtime code imports, because a
  * plugin install has no `node_modules`. The output depends only on the installed `semver` version.
  */
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -16,7 +16,7 @@ const pkg = JSON.parse(readFileSync(here('../node_modules/semver/package.json'),
 const result = await build({
   stdin: {
     contents:
-      "export { default as satisfies } from 'semver/functions/satisfies.js'; export { default as validRange } from 'semver/ranges/valid.js'",
+      "export { default as compare } from 'semver/functions/compare.js'; export { default as valid } from 'semver/functions/valid.js'",
     resolveDir: here('..'),
   },
   bundle: true,

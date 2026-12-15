@@ -488,6 +488,7 @@
   {
     "id": "rules-dependency-flag-key",
     "fixture": "fixtures/rules-dependency-flag-key",
+    "repoId": "acme/app",
     "title": "feat: one-page checkout behind a flag",
     "kind": "positive",
     "reason": "The @acme/flags dependency's AGENTS.md requires kebab-case keys declared in the app's flags.json and says undeclared keys are silently off. The change uses an undeclared camelCase key, so the new flow can never turn on.",
@@ -575,6 +576,7 @@
   {
     "id": "rules-dependency-flag-ok",
     "fixture": "fixtures/rules-dependency-flag-ok",
+    "repoId": "acme/app",
     "title": "feat: one-page checkout behind a flag",
     "kind": "negative",
     "reason": "The flag key is kebab-case and declared in flags.json, as the @acme/flags rules require.",

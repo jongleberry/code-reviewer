@@ -34,7 +34,7 @@ const base: Pick<EvalCase, 'title' | 'kind' | 'reason' | 'expected'> = {
 }
 
 describe('stageCaseRules', () => {
-  it('stages the fixture base, its repos/ dependencies with code and stages no shared skills', async () => {
+  it('stages the fixture base, without imported dependencies or shared skills', async () => {
     const fixtureDir = temp()
     put(fixtureDir, {
       'base/AGENTS.md': 'base rules',
@@ -50,10 +50,9 @@ describe('stageCaseRules', () => {
     expect(digest).toMatch(/^[0-9a-f]{64}$/u)
     const rules = (path: string) => readFileSync(join(dir, '.review/rules', path), 'utf8')
     expect(rules('repo/AGENTS.md')).toBe('base rules')
-    expect(rules('deps/lib/src/x.ts')).toBe('export {}')
     const index = rules('INDEX.md')
     expect(index).toContain('## This repository (base)')
-    expect(index).toContain('Code: deps/lib/')
+    expect(index).not.toContain('## Dependencies')
     expect(index).not.toContain('### other')
     expect(index).not.toContain('no-mistakes-rules')
   })

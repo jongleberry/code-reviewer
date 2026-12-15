@@ -3,8 +3,6 @@ import { join, resolve } from 'node:path'
 
 import { createCommandRunner } from '../../gh-cli/index.mts'
 import { exclusions } from './archive-exclusions.mts'
-import type { Related } from './related.mts'
-import { stageRelease } from './release-diff.mts'
 import { gitReader, type RuleReader } from './reader.mts'
 
 const timeoutMs = 30_000
@@ -89,50 +87,33 @@ export async function stageClone(
   name: string,
   clone: Clone,
   warnings: string[],
-  pin?: Related['pin'],
-  tree: 'tree' | 'consumer-tree' = 'tree',
 ): Promise<Snapshot> {
   const { dir } = clone
-  const tags = pin?.tags ?? []
   let ref = clone.ref
   let stale = false
-  let tag: string | undefined
-  const fetch = async (source: string) => git(['-C', dir, 'fetch', ...fetchFlags, 'origin', source])
-  let baseObject: string | undefined
-  let object: string | undefined
   try {
-    const patterns = [...tags, ...(pin?.baseTags ?? [])].map((name) => 'refs/tags/' + name)
-    const head = await git(['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD', ...patterns])
-    const refs = new Map(
-      Array.from(head.matchAll(/^([a-f0-9]+)\trefs\/tags\/(.+)$/gmu), (m) => [m[2], m[1]]),
-    )
-    tag = tags.find((name) => refs.has(name))
-    if (tag) {
-      object = refs.get(tag) as string
-      await fetch(object)
-      baseObject = pin?.baseTags?.map((candidate) => refs.get(candidate)).find(Boolean)
-    } else {
-      const branch = /^ref: refs\/heads\/(.+)\tHEAD$/mu.exec(head)?.[1]
-      if (!branch) throw new Error('No default branch')
-      ref = 'origin/' + branch
-      await fetch(`+refs/heads/${branch}:refs/remotes/${ref}`)
-    }
+    const head = await git(['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD'])
+    const branch = /^ref: refs\/heads\/(.+)\tHEAD$/mu.exec(head)?.[1]
+    if (!branch) throw new Error('No default branch')
+    ref = 'origin/' + branch
+    await git([
+      '-C',
+      dir,
+      'fetch',
+      ...fetchFlags,
+      'origin',
+      `+refs/heads/${branch}:refs/remotes/${ref}`,
+    ])
   } catch {
     stale = true
-    object = undefined
-    tag = undefined
   }
-  if (pin && !tag)
-    warnings.push(`${pin.name}: version not pinned (${stale ? 'lookup-failed' : 'no-tag'})`)
-  const code = 'linked/' + name + '/' + tree
+  const code = 'linked/' + name + '/tree'
   const dest = resolve(out, 'rules', code)
   let sha: string
   try {
     // HEAD alone could be a developer's topic branch. Never present it as the default.
-    if (!object && !ref.startsWith('origin/')) throw new Error('No local default ref')
-    sha = (
-      await git(['-C', dir, 'rev-parse', '--verify', `${object ?? 'refs/remotes/' + ref}^{commit}`])
-    ).trim()
+    if (!ref.startsWith('origin/')) throw new Error('No local default ref')
+    sha = (await git(['-C', dir, 'rev-parse', '--verify', `refs/remotes/${ref}^{commit}`])).trim()
   } catch {
     warnings.push(
       `${name}: could not resolve the default branch after fetch. No linked code or rules available.`,
@@ -149,28 +130,16 @@ export async function stageClone(
   }
   if (stale)
     warnings.push(`${name}: fetch failed. Using local ${ref} at ${sha}, which may be stale.`)
-  const label = tag ? 'tag ' + tag : 'default branch ' + ref
+  const label = 'default branch ' + ref
   const source = { reader: gitReader(dir, sha, git), refLabel: `${label} at ${sha}` }
-  let release = ''
-  if (tag && pin?.baseTags) {
-    if (!baseObject) warnings.push(pin.name + ': release diff skipped (no-base-tag)')
-    else {
-      try {
-        await fetch(baseObject)
-        release = await stageRelease(out, name, dir, baseObject, sha)
-      } catch {
-        warnings.push(pin.name + ': release diff skipped (release-diff-failed)')
-      }
-    }
-  }
   try {
     await exportCode(dir, sha, dest)
-    return { ...source, codeHint: JSON.stringify(code + '/') + release }
+    return { ...source, codeHint: JSON.stringify(code + '/') }
   } catch (error) {
     rmSync(dest, { recursive: true, force: true })
     warnings.push(
-      `${name}: could not export ${tag ?? ref} at ${sha}: ${String(error)}. Linked code unavailable.`,
+      `${name}: could not export ${ref} at ${sha}: ${String(error)}. Linked code unavailable.`,
     )
-    return { ...source, codeHint: 'unavailable' + release }
+    return { ...source, codeHint: 'unavailable' }
   }
 }

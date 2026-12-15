@@ -1,2 +1,2 @@
-export function satisfies(version: string, range: string): boolean
-export function validRange(range: string): string | null
+export function compare(a: string, b: string): number
+export function valid(version: string): string | null

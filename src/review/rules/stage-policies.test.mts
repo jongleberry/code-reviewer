@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => rmSync(out, { recursive: true, force: true }))
 
 describe('stageRuleSources policies', () => {
-  it("stages the repository's and a dependency's no-mistakes policy files and lists them", async () => {
+  it("stages the repository's no-mistakes policy files and lists them", async () => {
     const result = await stageRuleSources(out, {
       changedPaths: ['src/a.test.ts'],
       diff: "diff --git a/src/a.test.ts b/src/a.test.ts\n+import { y } from '@acme/lib'\n",
@@ -34,7 +34,6 @@ describe('stageRuleSources policies', () => {
     })
     expect(result.written).toEqual([
       'rules/INDEX.md',
-      'rules/deps/lib/.no-mistakes/rules/policies.yml',
       'rules/repo/.no-mistakes/rules/nested/more.yaml',
       'rules/repo/.no-mistakes/rules/policies.yml',
       'rules/repo/AGENTS.md',
@@ -51,9 +50,6 @@ describe('stageRuleSources policies', () => {
         '- repo/.no-mistakes/rules/nested/more.yaml',
         '- repo/.no-mistakes/rules/policies.yml',
       ].join('\n'),
-    )
-    expect(index).toContain(
-      'Policies (enforced in CI):\n- deps/lib/.no-mistakes/rules/policies.yml',
     )
     expect(index).not.toContain('References')
   })

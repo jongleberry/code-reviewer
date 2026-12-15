@@ -102,7 +102,7 @@ export async function headFile(
   }
 }
 
-/** Resolve the old side once, only when a dependency has a head pin. */
+/** Resolve the old side once, when comparing dependency versions. */
 export function mergeBaseReader(
   git: RunTextCommand,
   run: RunTextCommand,
