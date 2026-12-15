@@ -130,6 +130,44 @@ describe('dependencyRefs', () => {
     ])
   })
 
+  it('reads an article or preposition before #N as prose, not a repository', () => {
+    const text = 'Depends on the #7080. Must land after outside #6611.'
+    expect(repositoryCandidates(text, SELF, 8)).toEqual([])
+    const problems: string[] = []
+    const repositories = { found: new Map<string, string | null>(), probed: new Set<string>() }
+    expect(
+      dependencyRefs(text, SELF, repositories, (problem) => problems.push(problem)).map(refKey),
+    ).toEqual(['acme/widgets#7080', 'acme/widgets#6611'])
+    expect(problems).toEqual([])
+  })
+
+  it('keeps any word that names no repository local, and asks only about a found one', () => {
+    const text = 'Must land after turn #8 and after Orbit #3.'
+    const problems: string[] = []
+    const repositories = {
+      found: new Map<string, string | null>([['orbit', 'nova/Orbit']]),
+      probed: new Set(['turn', 'orbit']),
+    }
+    expect(
+      dependencyRefs(text, SELF, repositories, (problem) => problems.push(problem)).map(refKey),
+    ).toEqual(['acme/widgets#8', 'nova/Orbit#3'])
+    expect(problems).toEqual(['Please clarify which repository you mean by `Orbit #3`.'])
+  })
+
+  it('still probes a capitalized word and keeps a reference after before unresolved', () => {
+    expect(repositoryCandidates('Depends on Via #7', SELF, 8)).toEqual(['acme/Via'])
+    expect(dependencyRefs('Merge after #7 but before #8', SELF).map(refKey)).toEqual([
+      'acme/widgets#7',
+    ])
+    const repositories = {
+      found: new Map([['before', 'nova/Before']]),
+      probed: new Set(['before']),
+    }
+    expect(dependencyRefs('Depends on Before #7', SELF, repositories).map(refKey)).toEqual([
+      'nova/Before#7',
+    ])
+  })
+
   it('keeps the dependency phrase inside a link and uses only its destination', () => {
     expect(
       dependencyRefs('[Depends on Orbit #3](https://github.com/nova/Orbit/pull/3)', SELF),
