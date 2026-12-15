@@ -52,7 +52,12 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 }
 
 const PROSE =
-  /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of|the|an?|this|that|these|those|its|our|their|my|your|each|every|any|some|about|above|across|against|along|among|around|at|before|behind|below|beside|besides|between|beyond|but|despite|during|except|inside|into|like|near|outside|over|past|per|since|than|through|till|towards?|under|unlike|until|upon|via|within|without)$/iu
+  /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
+
+// Lowercase only: a capitalized `Via #7` may name a repository. `before` and `until` stay out, so
+// "after #7 but before #8" does not make #8 a prerequisite.
+const LOWERCASE_PROSE =
+  /^(?:the|an?|this|that|these|those|its|our|their|my|your|each|every|any|some|about|above|across|against|along|among|around|at|behind|below|beside|besides|between|beyond|but|despite|during|except|inside|into|like|near|outside|over|past|per|since|than|through|towards?|under|unlike|upon|via|within|without)$/u
 
 // Use the same reference forms for the next list item as for the first one.
 function isList(tail: string, self: Ref): boolean {
@@ -72,6 +77,7 @@ function precedingName(text: string, index: number, self: Ref): string | undefin
     (/^(?:both|either|neither)$/iu.test(word) && isList(text.slice(index), self)) ||
     (/^nor$/iu.test(word) && /#\d+\s+nor\s+$/iu.test(text.slice(0, index))) ||
     PROSE.test(word.replace(/^[.]{3,}/u, '')) ||
+    LOWERCASE_PROSE.test(word) ||
     word.toLowerCase() === self.repo.split('/')[1]?.toLowerCase()
   )
     return undefined

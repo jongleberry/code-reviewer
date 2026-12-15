@@ -141,6 +141,13 @@ describe('dependencyRefs', () => {
     expect(problems).toEqual([])
   })
 
+  it('still probes a capitalized word and keeps a reference after before unresolved', () => {
+    expect(repositoryCandidates('Depends on Via #7', SELF, 8)).toEqual(['acme/Via'])
+    expect(dependencyRefs('Merge after #7 but before #8', SELF).map(refKey)).toEqual([
+      'acme/widgets#7',
+    ])
+  })
+
   it('keeps the dependency phrase inside a link and uses only its destination', () => {
     expect(
       dependencyRefs('[Depends on Orbit #3](https://github.com/nova/Orbit/pull/3)', SELF),
