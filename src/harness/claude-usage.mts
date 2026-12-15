@@ -1,6 +1,6 @@
 import { failedOutput, type Transcript } from './transcript.mts'
 import { ReviewError } from '../review/finding.mts'
-import { ExecError } from '../review/benchmark/exec.mts'
+import { ExecError, StallError } from '../review/benchmark/exec.mts'
 import type { ModelUsage, Usage } from '../review/benchmark/usage.mts'
 import { isObject, jsonEvents } from './json.mts'
 import { usageLimitMessage, usageLimitOf } from './usage-limit.mts'
@@ -76,7 +76,11 @@ export function describeFailure(error: unknown): { message: string; usage: Usage
   // The exit text would carry the whole result event, and its subtype reads `success`.
   const limit = usageLimitOf(event)
   if (limit !== undefined) {
-    return { message: usageLimitMessage('claude', limit), usage: parseUsage(event) }
+    const message = usageLimitMessage('claude', limit)
+    return {
+      message: error instanceof StallError ? `${error.message}\n${message}` : message,
+      usage: parseUsage(event),
+    }
   }
   const [first = '', ...rest] = error.message.split('\n')
   const subtype = typeof event.subtype === 'string' ? ` (${event.subtype})` : ''

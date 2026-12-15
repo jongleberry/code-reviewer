@@ -1,5 +1,5 @@
 import { type Transcript, failedOutput } from './transcript.mts'
-import { ExecError } from '../review/benchmark/exec.mts'
+import { ExecError, StallError } from '../review/benchmark/exec.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
 import { suppliedInPrompt, type CommandLocation } from './codex-context.mts'
@@ -179,6 +179,8 @@ export function describeCodexFailure(error: unknown): { message: string; usage: 
   const message = codexErrorMessage(jsonEvents(failedOutput(error)))
   const commands = failedCommands(failedOutput(error))
   if (message === undefined) return { message: withCommands(error.message, commands), usage: null }
+  if (error instanceof StallError)
+    return { message: withCommands(`${error.message}\n${message}`, commands), usage: null }
   const [first = ''] = error.message.split('\n')
   return { message: withCommands(`${first}: ${message}`, commands), usage: null }
 }

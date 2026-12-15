@@ -1,3 +1,4 @@
+import { stallSummary } from './stall-summary.mts'
 import fs from 'node:fs'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -162,3 +163,50 @@ it.each(['success', 'failure', 'abort'] as const)(
     expect(readFileSync(file, 'utf8')).toBe('answer\n')
   },
 )
+
+it('summarizes partial tool metadata without exposing the raw transcript', () => {
+  const file = join(dir, 'partial.jsonl')
+  writeFileSync(
+    file,
+    JSON.stringify({
+      type: 'assistant',
+      message: {
+        content: [
+          { type: 'tool_use', id: 'a' },
+          { type: 'tool_use', id: 'b', name: 'Agent', input: {} },
+          { type: 'tool_use', id: 'c', name: 'Bash', input: { command: 'a'.repeat(180) } },
+        ],
+      },
+    }) + '\n{}',
+  )
+  expect(stallSummary(file)).toBe(
+    `last complete event: assistant\npending tool: unknown tool\npending tool: Agent\npending tool: Bash ${'a'.repeat(120)}`,
+  )
+  expect(stallSummary(join(dir, 'missing'))).toBe('transcript unavailable')
+})
+
+it('masks tool names and inputs before a shortened diagnostic can expose a partial credential', () => {
+  const file = join(dir, 'pending.jsonl')
+  const token = 'ghp_' + 'x'.repeat(36)
+  const prefix = 'echo ' + 'a'.repeat(99) + ' '
+  const content = [{ type: 'tool_use', id: 'a', name: token, input: { command: prefix + token } }]
+  writeFileSync(file, JSON.stringify({ type: 'assistant', message: { content } }))
+  expect(stallSummary(file)).toBe(
+    `last complete event: assistant\npending tool: [REDACTED] ${prefix}[REDACTED]`,
+  )
+})
+
+it.each([
+  "PASSWORD='a b c'",
+  'API_KEY="short value"',
+  String.raw`TOKEN="one \"two\" three"`,
+  "SECRET='longlonglonglong tail'",
+])('masks the entire quoted assignment in a pending Bash command %s', (assignment) => {
+  const file = join(dir, 'quoted.jsonl')
+  const command = `env ${assignment} echo 'ordinary text'`
+  const content = [{ type: 'tool_use', id: 'a', name: 'Bash', input: { command } }]
+  writeFileSync(file, JSON.stringify({ type: 'assistant', message: { content } }))
+  expect(stallSummary(file)).toBe(
+    "last complete event: assistant\npending tool: Bash env [REDACTED] echo 'ordinary text'",
+  )
+})

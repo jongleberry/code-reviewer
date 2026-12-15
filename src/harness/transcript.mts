@@ -26,7 +26,11 @@ export async function modelOutput<T>(
     return file
   }
   try {
-    const text = await exec(binary, args, { ...options, stdoutFile })
+    const text = await exec(binary, args, {
+      ...options,
+      stdoutFile,
+      ...(options?.stallTimeoutMs === undefined ? {} : { stepLabel: label }),
+    })
     return read(file === undefined ? text : { file })
   } finally {
     if (temporary && file) rmSync(file, { force: true })
