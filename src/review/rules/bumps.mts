@@ -3,7 +3,7 @@ import type { StageInput } from './stage.mts'
 import { parseYamlConfig } from './yaml-config.mts'
 
 export type Bump = { name: string; action: boolean; old: string; next: string }
-type Versions = Map<string, { name: string; version: string }>
+type Versions = Map<string, { name: string; version: string; scope?: string }>
 const sections = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
 const dependencyFile =
   /(?:^|\/)(?:package(?:-lock)?\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock)$/u
@@ -46,17 +46,24 @@ function versions(
   }
   if (action) {
     const counts = new Map<string, number>()
-    for (const match of text.matchAll(
-      /^\s*(?:-\s*)?uses:\s*['"]?([\w.-]+\/[\w.-]+)(?:\/[\w./-]+)?@([^'"\s#]+)['"]?(?:[ \t]+#[ \t]*(v?\d[\w.+-]*))?/gmu,
-    )) {
-      const name = match[1] as string
-      const ref = match[2] as string
-      const tag = (/^[a-f\d]{40}$/iu.test(ref) && match[3] ? match[3] : ref).replace(/^v/u, '')
-      if (!versionOf(tag)) continue
-      const key = name + '@' + tag
-      const count = counts.get(key) ?? 0
-      counts.set(key, count + 1)
-      result.set(key + '#' + count, { name, version: tag })
+    // Preserve the version comments on SHA pins before parsing workflow data.
+    const yaml = text.replace(/(@)[a-f\d]{40}(['"]?)[ \t]+#[ \t]*(v?\d[\w.+-]*)/giu, '$1$3$2')
+    const jobs = record(record(parseYamlConfig(yaml)).jobs)
+    for (const [jobId, value] of Object.entries(jobs)) {
+      const job = record(value)
+      for (const step of Array.isArray(job.steps) ? job.steps.map(record) : [job]) {
+        if (typeof step.uses !== 'string') continue
+        const match = /^([\w.-]+\/[\w.-]+)(\/[\w./-]+)?@v?(.+)$/u.exec(step.uses)
+        if (!match) continue
+        const name = match[1] as string
+        const tag = match[3] as string
+        if (!versionOf(tag)) continue
+        const scope = JSON.stringify([jobId, step.id, name, match[2]])
+        const key = scope + '@' + tag
+        const count = counts.get(key) ?? 0
+        counts.set(key, count + 1)
+        result.set(key + '#' + count, { name, version: tag, scope })
+      }
     }
     return result
   }
@@ -108,12 +115,12 @@ function versions(
 
 // Lockfile keys can include the version. Cancel unchanged occurrences before pairing the remaining versions.
 function unmatched(a: Versions, b: Versions) {
-  const versions = new Map<string, string[]>()
-  for (const [key, { name, version }] of a) {
+  const versions = new Map<string, { name: string; values: Set<string> }>()
+  for (const [key, { name, version, scope }] of a) {
     if (b.has(key)) continue
-    const values = versions.get(name) ?? []
-    values.push(version)
-    versions.set(name, values)
+    const group = versions.get(scope ?? name) ?? { name, values: new Set<string>() }
+    group.values.add(version)
+    versions.set(scope ?? name, group)
   }
   return versions
 }
@@ -148,10 +155,14 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
         if (previous?.name === name) add(name, previous.version, version)
       }
       const added = unmatched(after, before)
-      for (const [name, removed] of unmatched(before, after)) {
-        const values = added.get(name)
-        if (values?.length !== removed.length) continue
-        for (const [i, old] of removed.entries()) add(name, old, values[i] as string)
+      for (const [scope, { name, values: removed }] of unmatched(before, after)) {
+        const values = added.get(scope)?.values
+        if (!values) continue
+        if (removed.size > 1 && values.size > 1) {
+          missing.push(name + ': could not pair changed versions')
+          continue
+        }
+        for (const old of removed) for (const next of values) add(name, old, next)
       }
     } catch {
       missing.push('Changelogs: could not read versions in ' + JSON.stringify(path))

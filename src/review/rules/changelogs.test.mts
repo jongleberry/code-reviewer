@@ -41,8 +41,18 @@ it.each(['## [1.10.0] - today', '# v1.10.0', '### [1.10.0](url)'])('cuts %s', (h
 
 const manifest = '{"dependencies":{"@fruit/pear":"^VERSION"}}'
 const workflow = '.github/workflows/build.yml'
-const uses = '  - uses: fruit/pear/sub@vVERSION'
+const uses = '- uses: fruit/pear/sub@vVERSION'
+function steps(text: string) {
+  return (
+    'jobs:\n  build:\n    steps:\n' +
+    text
+      .split('\n')
+      .map((line) => '      ' + line)
+      .join('\n')
+  )
+}
 function source(path: string, template: string) {
+  if (path === workflow) template = steps(template)
   return input({
     changedPaths: [path],
     readBase: async () => template.replaceAll('VERSION', bump.old),
@@ -149,7 +159,7 @@ it('ignores unsupported specs, non-install entries, removals and downgrades', as
     'package.json': '{"dependencies":{"x":"latest","bad":false,"stay":"1.0.0"}}',
     'package-lock.json': '{"packages":{"":{}}}',
     'pnpm-lock.yaml': 'packages: {local: {}}',
-    [workflow]: 'uses: acme/job@main',
+    [workflow]: steps('- uses: acme/job@main'),
     'yarn.lock': 'x@1:\n  version "1.0.0"',
   }
   const missing: string[] = []
@@ -205,7 +215,7 @@ it('stops at the page limit and reports oversized or unmatched fallback files', 
 })
 
 it('reads version comments on SHA-pinned workflow actions', async () => {
-  const config = source(workflow, 'uses: fruit/job@' + 'a'.repeat(40) + ' # vVERSION')
+  const config = source(workflow, '- uses: fruit/job@' + 'a'.repeat(40) + ' # vVERSION')
   expect(await bumps(config, [])).toEqual([{ ...bump, name: 'fruit/job', action: true }])
 })
 
@@ -219,8 +229,8 @@ it('includes new action series patches and excludes prior series on rolling tags
     out,
     input({
       changedPaths: [workflow],
-      readBase: async () => 'uses: fruit/job@v4',
-      readHead: async () => 'uses: fruit/job@v5',
+      readBase: async () => steps('- uses: fruit/job@v4'),
+      readHead: async () => steps('- uses: fruit/job@v5'),
     }),
   )
   const text = read('changelogs/1.md')
@@ -229,13 +239,13 @@ it('includes new action series patches and excludes prior series on rolling tags
   expect(text).not.toMatch(/4\.3|6\.0/u)
 })
 it('cancels unchanged workflow uses before pairing versions', async () => {
-  const same = 'uses: fruit/job@v5'
+  const same = '- uses: fruit/job@v5'
   expect(
     await bumps(
       input({
         changedPaths: [workflow],
-        readBase: async () => 'uses: fruit/job@v4\n' + same,
-        readHead: async () => same,
+        readBase: async () => steps('- uses: fruit/job@v4\n' + same),
+        readHead: async () => steps(same),
       }),
       [],
     ),
@@ -315,8 +325,8 @@ it('does not count narrowing a floating tag to a patch as an upgrade', async () 
     await bumps(
       input({
         changedPaths: [workflow],
-        readBase: async () => 'uses: fruit/job@v4',
-        readHead: async () => 'uses: fruit/job@v4.2.1',
+        readBase: async () => steps('- uses: fruit/job@v4'),
+        readHead: async () => steps('- uses: fruit/job@v4.2.1'),
       }),
       [],
     ),
@@ -338,12 +348,12 @@ it('ignores Yarn metadata and accepts the default npm registry', async () => {
 })
 
 it('pairs jobs converging on one action series', async () => {
-  const job = (tag: string) => 'uses: fruit/job@' + tag
+  const job = (tag: string) => '- uses: fruit/job@' + tag
   const changes = await bumps(
     input({
       changedPaths: [workflow],
-      readBase: async () => [job('v3'), job('v4')].join('\n'),
-      readHead: async () => [job('v5'), job('v5')].join('\n'),
+      readBase: async () => steps([job('v3'), job('v4')].join('\n')),
+      readHead: async () => steps([job('v5'), job('v5')].join('\n')),
     }),
     [],
   )
@@ -370,4 +380,56 @@ it.each(['"', "'"])('accepts a public registry quoted with %s', async (quote) =>
       [],
     ),
   ).toEqual([bump])
+})
+
+it('compares by job and step id across reorderings', async () => {
+  const base = {
+    jobs: {
+      lint: { uses: 'fruit/job/workflow.yml@v1' },
+      test: {
+        steps: [{ id: 'check', uses: 'fruit/job@v4' }, { run: 'echo hello' }, { uses: './local' }],
+      },
+    },
+  }
+  const head = {
+    jobs: {
+      test: { steps: [{ id: 'check', uses: 'fruit/job@v5' }] },
+      lint: { uses: 'fruit/job/workflow.yml@v2' },
+    },
+  }
+  const changes = await bumps(
+    input({
+      changedPaths: [workflow],
+      readBase: async () => JSON.stringify(base),
+      readHead: async () => JSON.stringify(head),
+    }),
+    [],
+  )
+  expect(changes.map((item) => [item.old, item.next])).toEqual([
+    ['1', '2'],
+    ['4', '5'],
+  ])
+})
+it.each([
+  ['1,1', '2', 1],
+  ['1,4', '2,5', 0],
+] as const)('handles unnamed steps from %s to %s', async (old, next, count) => {
+  const list = (tags: string) =>
+    steps(
+      tags
+        .split(',')
+        .map((tag) => '- uses: fruit/job@v' + tag)
+        .join('\n'),
+    )
+  const notes: string[] = []
+  const changes = await bumps(
+    input({
+      changedPaths: [workflow],
+      readBase: async () => list(old),
+      readHead: async () => list(next),
+    }),
+    notes,
+  )
+  expect(changes).toHaveLength(count)
+  expect(notes).toHaveLength(1 - count)
 })
