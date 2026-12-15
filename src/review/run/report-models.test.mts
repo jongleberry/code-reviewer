@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { readAgyResult } from '../../harness/agy-output.mts'
+import { renderModelTable, summarizeModels } from '../benchmark/usage-summary.mts'
 import { ranRows, renderRan } from './report-models.mts'
 
 const ran = (model: string, waitedMs = 0) => ({ harness: 'claude', model, waitedMs })
@@ -39,13 +41,17 @@ describe('renderRan', () => {
   })
 
   it('renders a table with the wait in whole seconds', () => {
-    const [heading, table] = renderRan([{ step: 'rules', ...ran('opus', 61_400) }]) as string[]
+    const [heading, table] = renderRan([
+      { step: 'rules', ...ran('opus', 61_400) },
+      { step: 'verifier', harness: 'agy', model: 'gemini-4-neon-medium', waitedMs: 0 },
+    ]) as string[]
     expect(heading).toBe('### Models')
     expect(table).toBe(
       [
         '| Step | Harness | Model | Waited on rate limits | Limitations |',
         '| --- | --- | --- | --- | --- |',
         '| rules | claude | opus | 61s | — |',
+        '| verifier | agy | gemini-4-neon-medium | 0s | — |',
       ].join('\n'),
     )
   })
@@ -109,4 +115,13 @@ describe('renderRan', () => {
       '- verifier: skipped agy gemini-4-neon: refused (agy cannot confine: web hosts (Verifier))',
     )
   })
+})
+
+it('lists agy tokens even when the CLI omits cost', () => {
+  const stdout = JSON.stringify({
+    usage: { input_tokens: 10, cache_read_tokens: 30, output_tokens: 2 },
+  })
+  const { usage } = readAgyResult(stdout, 'verifier', 'gemini-4-neon-medium')
+  const table = renderModelTable([{ name: 'verifier', models: summarizeModels([usage]) }])
+  expect(table).toContain('| verifier | gemini-4-neon-medium | 1 | 40 | 2 | $0.00 |')
 })

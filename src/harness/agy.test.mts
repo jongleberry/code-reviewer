@@ -187,7 +187,15 @@ describe('agy harness run', () => {
       outputTokens: 2,
       cacheReadTokens: null,
       cacheCreationTokens: null,
-      byModel: {},
+      byModel: {
+        m1: {
+          costUsd: 0.5,
+          inputTokens: 10,
+          outputTokens: 2,
+          cacheReadTokens: null,
+          cacheCreationTokens: null,
+        },
+      },
     })
   })
 
