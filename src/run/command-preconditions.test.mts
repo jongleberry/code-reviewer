@@ -157,6 +157,17 @@ describe('runCommand preconditions', () => {
     expect((await run(fake)).line.reason).toContain('settings invalid: Acme/Widgets.json')
   })
 
+  it('reviews widgets despite a config problem in widgets.tools', async () => {
+    const fake = setup()
+    const other = parseRepoConfig('{"run":{"riskyPaths":[]}}', 'acme/widgets.tools.json')
+    expect(other.problems).toEqual([
+      'acme/widgets.tools.json run: unknown key "riskyPaths" ignored',
+    ])
+    vi.mocked(fake.deps.configs).mockReturnValue({ ...NO_CONFIGS, problems: other.problems })
+    await run(fake)
+    expect(reviewCommand).toHaveBeenCalled()
+  })
+
   it('refuses a config kept in two formats, naming both files', async () => {
     const fake = setup()
     const both = 'acme.json and acme.jsonc: more than one file for the same config; none is used'
