@@ -13,7 +13,7 @@ export function removeSecuritySettings(raw: Record<string, unknown>, file: strin
       )
       if (entries.length === keep.length) continue
       removed.push(`${file} pillars.${key}: security`)
-      if (keep.length) pillars[key] = keep
+      if (keep.length || key === 'disabled') pillars[key] = keep
       else delete pillars[key]
     }
   }
