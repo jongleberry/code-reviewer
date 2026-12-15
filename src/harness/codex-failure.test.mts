@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ExecError } from '../review/benchmark/exec.mts'
+import { ExecError, StallError } from '../review/benchmark/exec.mts'
 import { harness } from './codex.mts'
 
 describe('codex describeFailure', () => {
@@ -40,4 +40,24 @@ describe('codex describeFailure', () => {
     expect(harness.describeFailure(new Error('x'))).toStrictEqual({ message: 'x', usage: null })
     expect(harness.describeFailure('y')).toStrictEqual({ message: 'y', usage: null })
   })
+})
+
+it('keeps the stall summary, CLI error and failed commands together', () => {
+  const summary = 'Verifier run: codex stalled\nlast complete event: error'
+  const stdout = [
+    JSON.stringify({
+      type: 'item.completed',
+      item: {
+        type: 'command_execution',
+        command: 'cat missing',
+        exit_code: 1,
+        aggregated_output: 'not found',
+      },
+    }),
+    JSON.stringify({ type: 'error', message: 'connection closed' }),
+  ].join('\n')
+  const failure = harness.describeFailure(new StallError(summary, null, stdout, null))
+  expect(failure.message).toBe(
+    `${summary}\nconnection closed\nFailed commands:\nexit 1: cat missing -> not found`,
+  )
 })

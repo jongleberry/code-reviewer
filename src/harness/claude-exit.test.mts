@@ -126,7 +126,7 @@ it('keeps the stall context when the final event reports a usage limit', async (
   const child = fakeChild()
   const failure = expect(runStep(request, [candidate], defaultExec)).rejects.toMatchObject({
     message:
-      'Step: claude stalled: no output for 90 seconds\nlast complete event: result (usage_limit_reached)',
+      'Step: claude stalled: no output for 90 seconds\nlast complete event: result (usage_limit_reached)\nclaude usage limit reached',
   })
   await vi.advanceTimersByTimeAsync(90_000)
   child.stdout.write(
