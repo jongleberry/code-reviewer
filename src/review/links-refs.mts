@@ -21,7 +21,8 @@ const withoutCode = (text: string) =>
     // A Markdown link already gives the repository. Its label is not a second reference.
     .replace(
       /\[([^\]\n]*)\]\((https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+\b[^)\s]*)\)/gu,
-      (_link, label: string, url: string) => (DEPENDS.test(label) ? `Depends on ${url}` : url),
+      (_link, label: string, url: string) =>
+        label.trim().search(DEPENDS) === 0 ? `Depends on ${url}. ` : url,
     )
 
 type Hit = { index: number; ref: Ref }
@@ -45,12 +46,22 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 const PROSE =
   /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
+// Use the same reference forms for the next list item as for the first one.
+function isList(tail: string, self: Ref): boolean {
+  const rest = /^#\d+[ \t]*(?:,|(?:and|or|nor)\b)[ \t]*(\S+(?:[ \t]+#\d+)?)/iu.exec(tail)?.[1]
+  return (
+    rest !== undefined &&
+    hitsOf(rest, self.repo).some(
+      ({ index }) => index === 0 || /^[\w.-]+[ \t]+$/u.test(rest.slice(0, index)),
+    )
+  )
+}
+
 function precedingName(text: string, index: number, self: Ref): string | undefined {
   const word = /(?:^|[^#\w./-])((?=[\w.-]*\w)[\w.-]{1,100})[ \t]+$/u.exec(text.slice(0, index))?.[1]
   if (
     !word ||
-    (/^(?:both|either|neither)$/iu.test(word) &&
-      /^#\d+[ \t]*(?:,|(?:and|or|nor)\b)[ \t]*#\d+/iu.test(text.slice(index))) ||
+    (/^(?:both|either|neither)$/iu.test(word) && isList(text.slice(index), self)) ||
     (/^nor$/iu.test(word) && /#\d+\s+nor\s+$/iu.test(text.slice(0, index))) ||
     PROSE.test(word.replace(/^[.]{3,}/u, '')) ||
     word.toLowerCase() === self.repo.split('/')[1]?.toLowerCase()
