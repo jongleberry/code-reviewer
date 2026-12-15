@@ -6,10 +6,9 @@ code-reviewer final-review withdraw PR... [--repo owner/name] [--json]
 code-reviewer final-review status   PR... [--repo owner/name] [--json]
 ```
 
-An orchestrator asks for the bot's final review of a pull request with the request label (default
-`final-review:requested`; `labels.requested` in [configuration](configuration.md#labels-and-checkrun)).
-This command does that for many pull requests in one call, with the checks that otherwise cost a
-turn each. Each `PR` is `owner/repo#N` or a pull request URL; `#N` or `N` works with `--repo`.
+- An orchestrator asks for the bot's final review of a pull request with the request label (default `final-review:requested`; `labels.requested` in [configuration](configuration.md#labels-and-checkrun)).
+- This command does that for many pull requests in one call, with the checks that otherwise cost a turn each.
+- Each `PR` is `owner/repo#N` or a pull request URL; `#N` or `N` works with `--repo`.
 
 It reads each pull request once (GraphQL: state, head, labels and reviews), then:
 
@@ -23,19 +22,22 @@ It reads each pull request once (GraphQL: state, head, labels and reviews), then
 | `withdraw` | `withdrawn`                                                       | the label is removed; a label that is not there is fine                                                                                                                                                |
 | `status`   | `head <sha> label on\|off reviewed <state\|no>`                   | nothing is changed; the state is the reviewer's newest non-pending review of the head that carries the head's marker, `DISMISSED` included                                                             |
 
-The label is written through the issues labels endpoint, so a label the repository has not
-defined is created, and as the local `gh` login even when reviews use the GitHub App: the person
-or orchestrator is the requester, as with a manual `gh api` call. Under a `gh` login that is the
-reviewer's own identity, `wait` drops its own label events, so `request` first writes the same
-one-use record `abort --requeue` writes (and clears it if the label call fails). Under App auth
-only a review by the App itself counts as the bot's review, never a user whose login matches its
-slug. A bad configuration file for a repository stops the command (`settings invalid:`).
+- The label is written through the issues labels endpoint, so a label the repository has not defined is created, and as the local `gh` login even when reviews use the GitHub App: the person or orchestrator is the requester, as with a manual `gh api` call.
+- Under a `gh` login that is the reviewer's own identity, `wait` drops its own label events, so `request` first writes the same one-use record `abort --requeue` writes (and clears it if the label call fails).
+- Under App auth only a review by the App itself counts as the bot's review, never a user whose login matches its slug.
+- A bad configuration file for a repository stops the command (`settings invalid:`).
 
-Output is one line per pull request, in the order given; `--json` prints an array of
-`{pr, outcome, message, headSha?, labelOn?, reviewState?}` instead. Every pull request is
-processed even when another fails (a bad reference, an API error: outcome `error`); the exit code
-is 1 if any failed. An unreadable configuration (the App is configured but cannot act for a
-repository, or the reviewer identity is unknown) stops the command before any change, exit 2.
-Nothing is retried in a loop and nothing waits.
+| Input or output     | Behavior                                                            |
+| ------------------- | ------------------------------------------------------------------- |
+| `--repo owner/name` | Accept short PR references                                          |
+| Default             | One line per PR in input order                                      |
+| `--json`            | Array of `{pr, outcome, message, headSha?, labelOn?, reviewState?}` |
+| Read limits         | Newest 100 reviews and first 100 labels per PR                      |
 
-The reviews are read from the newest 100 on a pull request, and the labels from its first 100.
+| Exit | Result                                                                                                                          |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Success                                                                                                                         |
+| 1    | At least one `error` (bad reference or API failure). Process every PR.                                                          |
+| 2    | Unreadable configuration, including an App unable to act for a repository or an unknown reviewer identity. Stop before changes. |
+
+- No retry loop or wait.
