@@ -120,7 +120,7 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
   const { readBase, readHead } = input
   if (!readBase || !readHead) return []
   const changes = new Map<string, Bump>()
-  const manifests = new Map<string, Bump>()
+  const manifests: { path: string; key: string; bump: Bump }[] = []
   const locked = new Set<string>()
   const privateNames = new Set<string>()
   for (const path of input.changedPaths) {
@@ -135,24 +135,25 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
       const before = versions(path, base, action, privateNames)
       const after = versions(path, head, action, privateNames)
       const manifest = /(?:^|\/)package\.json$/u.test(path)
+      const root = path.slice(0, path.lastIndexOf('/') + 1)
       function add(name: string, old: string, next: string) {
-        if (!manifest && !action) locked.add(name)
-        const target = manifest ? manifests : changes
-        if (compareRefs(old, next) < 0)
-          target.set(name + ':' + old + ':' + next, { name, action, old, next })
+        if (!manifest && !action) locked.add(root + ':' + name)
+        if (compareRefs(old, next) >= 0) return
+        const key = name + ':' + old + ':' + next
+        const bump = { name, action, old, next }
+        if (manifest) manifests.push({ path, key, bump })
+        else changes.set(key, bump)
       }
       for (const [key, { name, version }] of after) {
         const previous = before.get(key)
-        if (previous?.name === name) {
-          add(name, previous.version, version)
-        }
+        if (previous?.name === name) add(name, previous.version, version)
       }
       const added = unmatched(after, before)
       for (const [scope, { name, values: removed }] of unmatched(before, after)) {
         const values = added.get(scope)?.values
         if (!values) continue
         if (action ? removed.size > 1 && values.size > 1 : removed.size > 1 || values.size > 1) {
-          if (!action) locked.add(name)
+          if (!action) locked.add(root + ':' + name)
           missing.push(name + ': could not pair changed versions')
           continue
         }
@@ -162,10 +163,13 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
       missing.push('Changelogs: could not read versions in ' + JSON.stringify(path))
     }
   }
-  const items = [
-    ...changes.values(),
-    ...[...manifests.values()].filter((item) => !locked.has(item.name)),
-  ]
+  for (const { path, key, bump } of manifests) {
+    const covered = Array.from(path.matchAll(/^|\//gu), (m) =>
+      path.slice(0, m.index + m[0].length),
+    ).some((root) => locked.has(root + ':' + bump.name))
+    if (!covered) changes.set(key, bump)
+  }
+  const items = [...changes.values()]
   if (!items.some((item) => !item.action)) return items
   // Never send names routed to another registry to public npm.
   const scopes = new Set<string>()

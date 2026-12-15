@@ -59,3 +59,24 @@ it('reports an ambiguous Yarn split without substituting manifest minima', async
   expect(items).toEqual([])
   expect(notes).toEqual(['@fruit/pear: could not pair changed versions'])
 })
+
+it('limits ambiguous lockfile precedence to its own directory tree', async () => {
+  const files = (lock: string, version: string) => async (path: string) =>
+    path === 'frontend/yarn.lock'
+      ? lock
+      : manifest.replace('VERSION', path.startsWith('frontend/') ? '2' + version : version)
+  const notes: string[] = []
+  const items = await bumps(
+    input({
+      changedPaths: ['frontend/app/package.json', 'frontend/yarn.lock', 'tools/package.json'],
+      readBase: files('"@fruit/pear@^1":\n  version "1.9.0"', bump.old),
+      readHead: files(
+        '"@fruit/pear@^2":\n  version "2.9.0"\n"@fruit/pear@^3":\n  version "3.9.0"',
+        bump.next,
+      ),
+    }),
+    notes,
+  )
+  expect(items).toEqual([bump])
+  expect(notes).toEqual(['@fruit/pear: could not pair changed versions'])
+})
