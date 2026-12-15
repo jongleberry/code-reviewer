@@ -14,6 +14,7 @@ import { checkedSplitProposal } from './split-prompt.mts'
 import { droppedReasons } from './verify-dropped.mts'
 
 export type ReviewVerifierOutput = ReturnType<typeof validateVerifierOutput> & {
+  learningProposals?: unknown
   pullRequestSummary: string
   /** Reasons the verifier gave for input findings it dropped, by input index. */
   dropped: Map<number, string>

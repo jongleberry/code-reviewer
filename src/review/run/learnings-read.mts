@@ -12,6 +12,7 @@ export type KeptLearning = Learning & { why: string }
 
 /** What the read step found: what it offered the model, what it kept, and what went wrong. */
 export type LearningsRead = {
+  paths?: readonly string[]
   offered: number
   kept: KeptLearning[]
   /** Why the read failed; the review goes on without learnings. */

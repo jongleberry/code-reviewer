@@ -11,6 +11,7 @@ import type { buildAnalysis } from './analysis-prompt.mts'
 import { withEarlier } from './earlier-run.mts'
 import { applyEvidence } from './evidence-step.mts'
 import type { FocusRun } from './focus-run.mts'
+import { writeLearnings } from './learnings-write.mts'
 import { learningsReport, type LearningsRead } from './learnings-read.mts'
 import type { WebReferences } from './references-prompt.mts'
 import { withCarriedCoverage } from './review-coverage.mts'
@@ -26,6 +27,9 @@ type Built = Awaited<ReturnType<typeof buildReviewContext>>
 type Analysis = Awaited<ReturnType<typeof buildAnalysis>>
 
 export type JudgeInput = {
+  repo: string
+  pr: number
+  branch: string | undefined
   out: string
   tree: string
   title: string
@@ -54,21 +58,24 @@ export type JudgeInput = {
 export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
   const { out, tree, headSha, mode, run, judged, models } = input
   const harness = { tree, settings: input.settings, models, exec: input.exec, headSha }
+  const pillars = flattenFindings(judged)
   const { findings, blocks } = await withEarlier({
     out,
     tree,
     headSha,
     exec: input.exec,
-    findings: flattenFindings(judged),
+    findings: pillars,
   })
   const extraPillars = withCarriedCoverage(input.extraPillars, findings)
   const learned = await input.learnings
+  const write = steps.learnings?.write
   const {
     output,
     report: followUps,
     skipped: followUpSkips,
   } = await verifyWithFollowUps(
     {
+      ...(write ? { learningEvidence: { pr: input.pr, head: headSha } } : {}),
       verifierPrompt: read(join(steps.references, 'verifier.md')),
       references: steps.references,
       run,
@@ -108,6 +115,7 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
     ...harness,
   })
   throwIfStopped(models.watch)
+  if (write && learned) await writeLearnings(write, { ...input, pillars, learned, output })
   const learnings = learned === undefined ? undefined : learningsReport(learned)
   return { findings, output, skipped, evidence, verified, followUps, learnings }
 }

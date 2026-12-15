@@ -12,6 +12,7 @@ import { saveFailedSteps } from './failed-steps.mts'
 import { withExtraPillars } from './extra-pillar-schema.mts'
 import { verifierCapabilities } from './pillar-capabilities.mts'
 import { referenceDomains } from './references-prompt.mts'
+import { proposalSchema } from './learnings-write.mts'
 import { withRaisedBy } from './restate-prompt.mts'
 import { checkedAnswers, withAnswers, type AnswerRules } from './answers-prompt.mts'
 import { checkedImpact, withImpact } from './impact-prompt.mts'
@@ -43,6 +44,15 @@ export async function runReviewVerifier(
     exec: Exec
   },
 ): Promise<ReviewVerifierOutput & FollowUpAsked & { ran: StepRan }> {
+  const schema = input.learningEvidence
+    ? {
+        ...REVIEW_VERIFIER_SCHEMA,
+        properties: {
+          ...REVIEW_VERIFIER_SCHEMA.properties,
+          learningProposals: proposalSchema,
+        },
+      }
+    : REVIEW_VERIFIER_SCHEMA
   const impact = options.mode === 'full'
   const open = input.followUps?.open === true
   const run = await runModelStep(
@@ -63,10 +73,7 @@ export async function runReviewVerifier(
             withAnswers(
               withRaisedBy(
                 withSplitProposal(
-                  withRegressionPrevent(
-                    withImpact(REVIEW_VERIFIER_SCHEMA, impact),
-                    input.regression,
-                  ),
+                  withRegressionPrevent(withImpact(schema, impact), input.regression),
                   input.split,
                 ),
                 input.restate,
@@ -112,6 +119,9 @@ export async function runReviewVerifier(
   })()
   const output = {
     ...parsed,
+    ...(input.learningEvidence
+      ? { learningProposals: (run.structured as { learningProposals?: unknown }).learningProposals }
+      : {}),
     ...checkedImpact((run.structured as { impact?: unknown }).impact, impact),
     ...answersOf(run, input, options.answerRules),
     ...(open

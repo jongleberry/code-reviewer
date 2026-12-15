@@ -41,17 +41,19 @@ export async function startLearnings(
   if (client === undefined) return undefined
   const found = await (async (): Promise<LearningsRead> => {
     try {
-      return await readLearnings({
+      const paths = await changedPaths(steps, input.tree, input.baseSha, input.headSha)
+      const result = await readLearnings({
         client,
         repository: input.repo,
         instructions: read(join(steps.references, 'learnings.md')),
         title: input.title,
-        paths: await changedPaths(steps, input.tree, input.baseSha, input.headSha),
+        paths,
         models: input.models,
         settings: input.settings,
         exec: steps.exec,
         cwd: input.tree,
       })
+      return client.write ? { ...result, paths } : result
     } catch (error) {
       return { offered: 0, kept: [], error: (error as Error).message, usage: null }
     }

@@ -19,7 +19,25 @@ export type Learning = LearningSummary & { markdown: string }
 /** A review's search: one repository and its changed paths, among learnings of the default branch. */
 export type LearningsSearch = { repository: string; paths: readonly string[] }
 
+export type LearningWrite = {
+  repository: string
+  branch: string
+  paths: string[]
+  title: string
+  description: string
+  markdown: string
+  source: {
+    harness: string
+    model: string
+    sessionId: string
+    pr: number
+    commit: string
+    evidence: string
+  }
+}
+
 export type LearningsClient = {
+  write?: (note: LearningWrite) => Promise<string>
   search(query: LearningsSearch): Promise<LearningSummary[]>
   get(id: string): Promise<Learning>
 }
@@ -60,7 +78,7 @@ const rooted = (path: string) => (path.startsWith('/') ? path : `/${path}`)
  * with the status and route, never the token.
  */
 function createLearningsClient(
-  config: { url: string; token: string },
+  config: { url: string; token: string; write: boolean },
   fetchJson: LearningsFetch = fetch as unknown as LearningsFetch,
 ): LearningsClient {
   const headers = {
@@ -81,6 +99,21 @@ function createLearningsClient(
     return response.json()
   }
   return {
+    ...(config.write
+      ? {
+          async write(note: LearningWrite) {
+            const answer = await call('POST', '/v1/learnings', note)
+            if (
+              !isObject(answer) ||
+              !isObject(answer.learning) ||
+              typeof answer.learning.id !== 'string' ||
+              !answer.learning.id
+            )
+              throw new Error('Missing saved learning id')
+            return answer.learning.id
+          },
+        }
+      : {}),
     async search({ repository, paths }) {
       const filters = {
         repository,
@@ -119,15 +152,15 @@ function createLearningsClient(
  * whose token variable is empty is a configuration problem: it throws before any work.
  */
 export function configuredLearnings(
-  config: { url: string; tokenEnv: string } | undefined,
+  config: { url: string; tokenEnv: string; write?: boolean } | undefined,
   env: Readonly<Record<string, string | undefined>>,
   fetchJson?: LearningsFetch,
 ): LearningsClient | undefined {
   if (config === undefined) return undefined
   const token = env[config.tokenEnv]
-  if (token === undefined || token === '')
+  if (token === undefined || token.trim() === '')
     throw new Error(
       `learnings: ${config.tokenEnv} is not set; set it to the learnings service token or remove the machine config's learnings key`,
     )
-  return createLearningsClient({ url: config.url, token }, fetchJson)
+  return createLearningsClient({ url: config.url, token, write: config.write === true }, fetchJson)
 }

@@ -29,6 +29,7 @@ export function conversation(
     headRefOid: HEAD,
     baseRefOid: BASE,
     baseRefName: 'main',
+    headRefName: 'topic',
     additions: lines,
     deletions: 0,
     reviews: {

@@ -52,6 +52,7 @@ export function carriedSummary(file: CarriedFile): CarriedSummary {
 
 /** What `prepare` returns: the plan and the files it wrote for the pillars and the verifier. */
 export type PrepareSummary = {
+  headRefName?: string
   headSha: string
   /** Hash of the title and description this review read; the posted review records it. */
   descriptionHash?: string | undefined
