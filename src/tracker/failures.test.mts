@@ -1,4 +1,4 @@
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { memoryTracker } from '../outcomes/github-fake-io.mts'
@@ -94,6 +94,50 @@ describe('readFailedSteps', () => {
     ['JSON that is not a list', '{"step":"verifier"}'],
   ])('reads no steps from %s', (_name, text) => {
     expect(readFailedSteps(() => text, '/run')).toEqual([])
+  })
+
+  it('recovers the first model’s retry crash from skills when the verifier stops', () => {
+    const io = memoryTracker()
+    const first = { harness: 'claude', model: 'a' }
+    const skipped = [
+      { ...first, why: 'auth' },
+      { ...first, model: 'b', failure: 'timeout' },
+      { ...first, failure: 'crash' },
+    ]
+    io.write(join(io.dir, 'skills.json'), JSON.stringify({ ran: { skipped } }))
+    io.write(
+      join(io.dir, 'failed-steps.json'),
+      JSON.stringify([{ step: 'verifier', harness: 'claude', failure: 'timeout' }]),
+    )
+    recordReview(io, { ...review, out: io.dir, ok: false })
+    expect(readFailures(io)).toMatchObject([
+      { step: 'selection', fallbackFrom: 'a', kind: 'crash' },
+      { step: 'verifier', kind: 'timeout' },
+    ])
+  })
+
+  it('keeps a terminal selection failure alongside its fallback only once', () => {
+    const io = memoryTracker()
+    const ran = {
+      harness: 'claude',
+      failure: 'timeout',
+      skipped: [{ harness: 'codex', model: 'x', failure: 'crash' }],
+    }
+    io.write(join(io.dir, 'skills.json'), JSON.stringify({ ran }))
+    io.write(join(io.dir, 'failed-steps.json'), JSON.stringify([{ step: 'selection', ...ran }]))
+    expect(readFailedSteps((path) => io.read(path), io.dir)).toEqual([
+      { step: 'selection', ...ran },
+    ])
+  })
+
+  it('ignores a later candidate crash after an opt-out', () => {
+    const io = memoryTracker()
+    const skipped = [
+      { harness: 'codex', model: 'a', optedOut: true },
+      { harness: 'claude', model: 'b', failure: 'crash' },
+    ]
+    recordFailures(io, 'r#1@h', [{ step: 'design', skipped }])
+    expect(readFailures(io)).toEqual([])
   })
 
   it('reads the saved list', () => {

@@ -16,6 +16,7 @@ import {
 } from '../models.mts'
 import type { Model } from '../plan.mts'
 import type { Pillar } from '../pillar-name.mts'
+import { keepFallback } from './failed-steps.mts'
 import { joinedCommands, type PillarOutput } from './pillar-output.mts'
 import type { FailedAttempt, PillarResult } from './types.mts'
 
@@ -54,7 +55,7 @@ export async function attemptPillar<T extends PillarOutput>(
         input.exec,
         stalls,
       )
-      ran = run.ran
+      ran = keepFallback(ran, run.ran)
       reported = addUsage(run.failedUsage, run.reportedUsage)
       const parsed = input.parse(run)
       const { findings, friction, skills, reads, searches, usage } = parsed
@@ -75,7 +76,7 @@ export async function attemptPillar<T extends PillarOutput>(
       return { result, parsed }
     } catch (error) {
       const { message, usage, ran: failedRun } = describeStepFailure(error)
-      ran = failedRun ?? ran
+      if (failedRun) ran = keepFallback(ran, failedRun)
       // A run that answered but failed validation still cost what its result event says.
       failedAttempts.push({ error: message, usage: usage ?? reported })
       if (error instanceof ExhaustedStepFailure) break

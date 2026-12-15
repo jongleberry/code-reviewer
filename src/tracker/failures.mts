@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 
 import { HARNESS_FAILURE_KINDS, type HarnessFailureKind } from '../harness/failure-kind.mts'
-import { asRecord, asString } from './json.mts'
+import { asRecord, asString, readJson } from './json.mts'
 import type { TrackerIo } from './types.mts'
 
 /** Beside a review's `report.json`; see `saveFailedSteps`. */
@@ -56,10 +56,7 @@ export function readFailures(io: TrackerIo): HarnessFailureRow[] {
 }
 
 /** The steps a review that stopped before its report saved as failed; none when it saved none. */
-export function readFailedSteps(
-  read: (path: string) => string | undefined,
-  out: string,
-): unknown[] {
+function savedSteps(read: (path: string) => string | undefined, out: string): unknown[] {
   try {
     const parsed: unknown = JSON.parse(read(join(out, FAILED_STEPS_FILE)) ?? '[]')
     return Array.isArray(parsed) ? parsed : []
@@ -68,12 +65,34 @@ export function readFailedSteps(
   }
 }
 
+// Selection is already saved before later steps can stop the review.
+export function readFailedSteps(
+  read: (path: string) => string | undefined,
+  out: string,
+): unknown[] {
+  const rows = savedSteps(read, out)
+  if (rows.some((row) => asRecord(row).step === 'selection')) return rows
+  const { skipped } = asRecord(readJson(read, join(out, 'skills.json')).ran)
+  const selection = { step: 'selection', skipped }
+  if (firstFallback(selection).length) rows.unshift(selection)
+  return rows
+}
+
 export function firstFallback(entry: unknown) {
   const { step, skipped } = asRecord(entry)
-  const first = asRecord(Array.isArray(skipped) ? skipped[0] : undefined)
+  if (!Array.isArray(skipped)) return []
+  const first = asRecord(skipped[0])
   const harness = asString(first.harness)
   const fallbackFrom = asString(first.model)
-  const kind = kindOf(first.failure)
+  const failed = skipped
+    .map(asRecord)
+    .find(
+      (candidate) =>
+        candidate.harness === harness &&
+        candidate.model === fallbackFrom &&
+        candidate.failure !== undefined,
+    )
+  const kind = kindOf(failed?.failure)
   if (typeof step !== 'string' || harness === null || fallbackFrom === null || kind === undefined)
     return []
   return [{ step, harness, fallbackFrom, kind }]
@@ -84,7 +103,13 @@ export function firstFallback(entry: unknown) {
  * failure or recovered hang, unless this review already recorded that step. No model reads anything.
  */
 export function recordFailures(io: TrackerIo, run: string, ran: unknown): void {
-  const known = readFailures(io)
+  const identity = (row: HarnessFailureRow) =>
+    JSON.stringify([row.step, row.fallbackFrom, row.kind === 'killed_after_result'])
+  const known = new Set(
+    readFailures(io)
+      .filter((row) => row.run === run)
+      .map(identity),
+  )
   const rows = (Array.isArray(ran) ? ran : []).flatMap((entry: unknown) => {
     const record = asRecord(entry)
     const harness = asString(record.harness)
@@ -98,16 +123,12 @@ export function recordFailures(io: TrackerIo, run: string, ran: unknown): void {
     }))
     if (harness !== null && step !== null && kind !== undefined)
       events.push({ at, harness, step, kind, run })
-    return events.filter(
-      (event) =>
-        !known.some(
-          (old) =>
-            old.run === run &&
-            old.step === step &&
-            old.fallbackFrom === event.fallbackFrom &&
-            (old.kind === 'killed_after_result') === (event.kind === 'killed_after_result'),
-        ),
-    )
+    return events.filter((event) => {
+      const key = identity(event)
+      if (known.has(key)) return false
+      known.add(key)
+      return true
+    })
   })
   if (rows.length === 0) return
   io.append(join(io.dir, FAILURES_FILE), rows.map((row) => `${JSON.stringify(row)}\n`).join(''))

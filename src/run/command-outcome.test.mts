@@ -53,7 +53,7 @@ describe('run reading the post outcome', () => {
         step: 'selection',
         harness: 'claude',
         model: 'y',
-        skipped: [{ ...crash, failure: undefined, why: 'auth' }, crash],
+        skipped: [{ ...crash, model: 'other', failure: undefined, why: 'auth' }, crash],
       },
     ]
     const { lines } = await runWith(setup({}, { overrides: { report: { ran } } }), stdout)

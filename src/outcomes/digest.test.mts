@@ -136,7 +136,7 @@ describe('writeDigest', () => {
     const day = tracker.now().toISOString().slice(0, 10)
     const skipped = [{ harness: 'codex', model: 'x', failure: 'timeout' }]
     const ran = [{ step: 'design', harness: 'claude', skipped, failure: 'crash' }]
-    for (const run of ['a', 'a', 'b']) recordFailures(tracker, run, ran)
+    for (const run of ['a', 'a', 'b']) recordFailures(tracker, run, [...ran, ...ran])
     const digest = readFileSync(writeDigest(tracker, day, undefined), 'utf8')
     expect(digest).toContain('- codex x (timeout): 2')
     expect(digest).not.toContain('claude')
