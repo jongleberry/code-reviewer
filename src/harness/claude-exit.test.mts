@@ -120,13 +120,11 @@ it.each([
 })
 
 it('keeps the stall context when the final event reports a usage limit', async () => {
-  fakeChild()
   const child = fakeChild()
   const failure = expect(runStep(request, [candidate], defaultExec)).rejects.toMatchObject({
     message:
       'Step: claude stalled: no output for 90 seconds\nlast complete event: result (usage_limit_reached)\nclaude usage limit reached',
   })
-  await vi.advanceTimersByTimeAsync(90_000)
   child.stdout.write(
     JSON.stringify({ type: 'result', is_error: true, api_error: 'usage_limit_reached' }),
   )
@@ -134,14 +132,12 @@ it('keeps the stall context when the final event reports a usage limit', async (
   await failure
 })
 
-it('reports unmatched calls and the last complete event before a torn line on retry', async () => {
-  fakeChild()
+it('reports unmatched calls and the last complete event before a torn line', async () => {
   const child = fakeChild()
   const failure = expect(runStep(request, [candidate], defaultExec)).rejects.toMatchObject({
     message:
       'Step: claude stalled: no output for 90 seconds\nlast complete event: user\npending tool: Bash cat src/a.ts\npending tool: Read src/b.ts',
   })
-  await vi.advanceTimersByTimeAsync(90_000)
   child.stdout.write(
     JSON.stringify({
       type: 'assistant',
