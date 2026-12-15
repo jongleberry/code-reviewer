@@ -1,6 +1,6 @@
 import { abortReview, type PullTarget } from '../review/index.mts'
 import {
-  commentRebase,
+  commentDecline,
   findRebaseBlock,
   rebaseStep,
   type RebaseBlock,
@@ -28,17 +28,37 @@ export async function declineIfRebaseNeeded(deps: ReviewDeps, target: PullTarget
   const run = deps.runner(owner, name)
   const block = await findRebaseBlock(run, target.repo, target.pr)
   if (block === undefined) return undefined
+  return decline(deps, target, headSha, block)
+}
+
+export async function decline(
+  deps: ReviewDeps,
+  target: PullTarget,
+  headSha: string,
+  block: RebaseBlock | { reason: 'dependency'; problem: string },
+) {
+  const { owner, name } = splitRepo(target.repo)
+  const run = deps.runner(owner, name)
   let note = ''
   try {
     const { login } = await deps.authIdentity()
-    await commentRebase(run, target.repo, target.pr, headSha, block, login)
+    await commentDecline(run, target.repo, target.pr, headSha, block, login)
   } catch (error) {
     note = ` (the comment could not be posted: ${error instanceof Error ? error.message : String(error)})`
   }
   const io = deps.createLabelIo(target)
   await abortReview(io, await labelsFor(deps, target.repo))
   const url = `https://github.com/${target.repo}/pull/${target.pr}`
-  const checkRun = await checkRunFor(deps, target, rebaseStep(block, url), headSha)
-  const reason = REASONS[block.reason](block)
+  const step =
+    block.reason === 'dependency'
+      ? {
+          conclusion: 'action_required' as const,
+          title: 'Clarify the dependency',
+          summary: block.problem,
+          url,
+        }
+      : rebaseStep(block, url)
+  const checkRun = await checkRunFor(deps, target, step, headSha)
+  const reason = block.reason === 'dependency' ? block.problem : REASONS[block.reason](block)
   return { claimed: false as const, reason: reason + note, labels: await io.labels(), checkRun }
 }

@@ -100,6 +100,10 @@ describe('extractRefs', () => {
 })
 
 describe('dependencyRefs', () => {
+  it('never assumes a named dependency is local without a lookup', () => {
+    expect(dependencyRefs('Depends on Orbit #7', SELF)).toEqual([])
+  })
+
   it('takes only the references on a line that makes them a precondition', () => {
     const text = [
       'Fixes #1.',

@@ -107,7 +107,8 @@ export function extractRefs(
     if (repo === null) return []
     if (repo) return [{ ...ref, repo }]
     // An unconfirmed proper name or slug is ambiguous. Keep ordinary lowercase prose local.
-    return /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
+    const line = text.slice(text.lastIndexOf('\n', index) + 1, index)
+    return governed(line, line.length) || /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
   })
   return unique(refs, (ref) => refKey(ref) === refKey(self))
 }
@@ -116,13 +117,34 @@ export function extractRefs(
  * The references a precondition phrase leads up to: "depends on #1 and #2", "after #3". A phrase
  * elsewhere on the line does not count, so "refs #4; the jobs require handlers" names nothing.
  */
-export function dependencyRefs(text: string, self: Ref): Ref[] {
+export function dependencyRefs(
+  text: string,
+  self: Ref,
+  repositories?: { found: ReadonlyMap<string, string | null>; probed: ReadonlySet<string> },
+  report?: (problem: string) => void,
+): Ref[] {
   const lines = withoutCode(text).split(/\r?\n/u)
   return unique(
     lines.flatMap((line) =>
       hitsOf(line, self.repo)
         .filter(({ index }) => governed(line, index))
-        .map(({ ref }) => ref),
+        .flatMap(({ index, ref }) => {
+          const name = line[index] === '#' ? precedingName(line, index, self) : undefined
+          if (!name) return [ref]
+          const repo = repositories?.found.get(name.toLowerCase())
+          if (repo === null) return []
+          const written = `\`${name} #${ref.number}\``
+          if (!repo) {
+            if (repositories?.probed.has(name.toLowerCase()))
+              report?.(`The repository in ${written} could not be found.`)
+            return []
+          }
+          if (repo.toLowerCase() === self.repo.toLowerCase()) return [ref]
+          report?.(
+            `${written} resolves to \`${repo}#${ref.number}\`, while \`#${ref.number}\` points to \`${refKey(ref)}\`.`,
+          )
+          return [{ ...ref, repo }]
+        }),
     ),
     (ref) => refKey(ref) === refKey(self),
   )

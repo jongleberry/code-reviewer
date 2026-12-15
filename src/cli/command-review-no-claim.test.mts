@@ -76,10 +76,22 @@ describe('reviewCommand --no-claim', () => {
     await expect(steps.claim()).resolves.toEqual({ claimed: true })
     await steps.skip('lockfile only', 'a'.repeat(40))
     await steps.abort('stopped')
+    await expect(steps.declineDependency('Unknown Orbit #7', 'a'.repeat(40))).resolves.toEqual({
+      claimed: false,
+      reason: 'Unknown Orbit #7',
+    })
     for (const call of [labelIo.add, labelIo.remove, labelIo.labels, reviewIo.headSha, run]) {
       expect(call).not.toHaveBeenCalled()
     }
     expect(append).not.toHaveBeenCalled()
+  })
+
+  it('posts the dependency correction for a claimed review', async () => {
+    const { deps, run } = fake()
+    const steps = await wired(deps, false)
+    const outcome = await steps.declineDependency('Unknown Orbit #7', 'a'.repeat(40))
+    expect(outcome.claimed).toBe(false)
+    expect(run.mock.calls.flat(2)).toContainEqual(expect.stringContaining('Unknown Orbit #7'))
   })
 
   it('reviews a pull request with no request label', async () => {

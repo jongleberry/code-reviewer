@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { lookupRepositories, type Linked } from './links-query.mts'
-import { prepareIssues } from './links-issues.mts'
+import { descriptionRepositories, prepareIssues } from './links-issues.mts'
 import type { PrepareIo } from './prepare-io.mts'
 
 const pull = (body: string) =>
@@ -30,7 +30,8 @@ function setup(found: Map<string, Linked> = new Map(), problems: string[] = []) 
     repositories,
     linked,
     write,
-    run: (body: string) => prepareIssues(io, '/out', write, pull(body)),
+    run: async (body: string) =>
+      prepareIssues(io, '/out', write, pull(body), await descriptionRepositories(io, body)),
   }
 }
 

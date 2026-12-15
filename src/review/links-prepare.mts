@@ -6,6 +6,7 @@ import {
   stackDependencies,
   type Dependency,
 } from './dependency.mts'
+import { descriptionRepositories, type DescriptionRepositories } from './links-issues.mts'
 import { dependencyRefs, refKey, refName, type Ref } from './links-refs.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import type { StackFile } from './stack-file.mts'
@@ -17,6 +18,7 @@ const MAX_REFS = 10
 export type LinksArgs = {
   repo: string
   pr: number
+  repositories?: DescriptionRepositories
   body: string
   /** Commit messages, or their headlines when there is no checkout. */
   commits: readonly string[]
@@ -30,15 +32,20 @@ export type LinksArgs = {
 export async function prepareDependencies(
   io: PrepareIo,
   args: LinksArgs,
-): Promise<{ dependencies: Dependency[]; problems: string[] }> {
+): Promise<{ dependencies: Dependency[]; problems: string[]; dependencyProblem?: string }> {
   const self: Ref = { repo: args.repo, number: args.pr }
-  const fromBody = dependencyRefs(args.body, self)
+  const lookup = args.repositories
+    ? { ...args.repositories, problems: [] }
+    : await descriptionRepositories(io, args.body)
+  const issues: string[] = []
+  const fromBody = dependencyRefs(args.body, self, lookup, (problem) => issues.push(problem))
+  const block = issues.length ? { dependencyProblem: issues.slice(0, 3).join(' ') } : {}
   const seen = new Set(fromBody.map(refKey))
-  const fromCommits = dependencyRefs(args.commits.join('\n'), self).filter(
+  const fromCommits = dependencyRefs(args.commits.join('\n'), self, lookup).filter(
     (ref) => !seen.has(refKey(ref)),
   )
   const refs = [...fromBody, ...fromCommits].slice(0, MAX_REFS)
-  if (refs.length === 0) return { dependencies: [], problems: [] }
+  if (refs.length === 0) return { dependencies: [], problems: lookup.problems, ...block }
   const { found, problems } = await io.linked(refs)
   const dependencies = refs.map((ref): Dependency => {
     const linked = found.get(refKey(ref))
@@ -52,7 +59,7 @@ export async function prepareDependencies(
       why: seen.has(refKey(ref)) ? 'Named in the description.' : 'Named in a commit message.',
     }
   })
-  return { dependencies, problems }
+  return { dependencies, problems: [...lookup.problems, ...problems], ...block }
 }
 
 const reason = (error: unknown) =>
@@ -70,11 +77,12 @@ export async function prepareLinks(
     tree?: string
     baseSha: string
     headSha: string
+    repositories?: DescriptionRepositories
     body: string
     headlines: readonly string[]
     stack?: StackFile
   },
-): Promise<{ written: string[]; problems: string[] }> {
+): Promise<{ written: string[]; problems: string[]; dependencyProblem?: string }> {
   const problems: string[] = []
   let commits = args.headlines
   if (args.tree !== undefined) {
@@ -90,6 +98,7 @@ export async function prepareLinks(
     repo: io.self.repo,
     pr: io.self.number,
     body: args.body,
+    ...(args.repositories ? { repositories: args.repositories } : {}),
     commits,
   })
   const dependencies = mergeDependencies(
@@ -99,5 +108,9 @@ export async function prepareLinks(
   const written = dependencies.length === 0 ? [] : [DEPENDENCIES_FILE]
   if (written.length > 0)
     write(join(out, DEPENDENCIES_FILE), `${JSON.stringify(dependencies, null, 2)}\n`)
-  return { written, problems: [...problems, ...found.problems] }
+  return {
+    written,
+    ...(found.dependencyProblem ? { dependencyProblem: found.dependencyProblem } : {}),
+    problems: [...problems, ...found.problems],
+  }
 }

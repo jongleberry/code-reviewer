@@ -47,6 +47,10 @@ async function review(
   const { out, tree } = options
   const initial = await steps.prepare()
   const { headSha, plan: initialPlan } = initial
+  if (initial.dependencyProblem) {
+    const summary = await steps.declineDependency(initial.dependencyProblem, headSha)
+    return { ok: true, summary }
+  }
   const title = titleOf(out)
   const base = { repo: options.repo, pr: options.pr, title, headSha, effort: initialPlan.effort }
   if (initialPlan.mode === 'skip')

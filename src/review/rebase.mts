@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { RunTextCommand } from '../gh-cli/index.mts'
 import { fetchDefaultBranch } from './stack-gh.mts'
 import type { CheckRunStep } from './check-run.mts'
@@ -141,14 +142,22 @@ export function rebaseStep(block: RebaseBlock, url: string): CheckRunStep {
  * reviewer already commented the same marker. `login` is the reviewer's own login, so another
  * commenter's copy of the marker does not silence it.
  */
-export async function commentRebase(
+export async function commentDecline(
   run: RunTextCommand,
   repo: string,
   pr: number,
   headSha: string,
-  block: RebaseBlock,
+  block: RebaseBlock | { reason: 'dependency'; problem: string },
   login: string | undefined,
 ): Promise<boolean> {
+  const marker =
+    block.reason === 'dependency'
+      ? `<!-- final-review-dependency sha=${headSha} problem=${createHash('sha256').update(block.problem).digest('hex')} -->`
+      : rebaseMarker(headSha, block.reason)
+  const body =
+    block.reason === 'dependency'
+      ? `${block.problem} Update the description to use \`owner/repo#number\` for another repository or \`#number\` for this one, then request the review again.\n\n${marker}`
+      : rebaseComment(block, headSha)
   const comments = `repos/${repo}/issues/${pr}/comments`
   const own = login === undefined ? '' : ` and .user.login == ${JSON.stringify(login)}`
   const seen = await run([
@@ -156,9 +165,9 @@ export async function commentRebase(
     '--paginate',
     `${comments}?per_page=100`,
     '-q',
-    `.[] | select((.body | contains(${JSON.stringify(rebaseMarker(headSha, block.reason))}))${own}) | .id`,
+    `.[] | select((.body | contains(${JSON.stringify(marker)}))${own}) | .id`,
   ])
   if (seen.trim() !== '') return false
-  await run(['api', '--method', 'POST', comments, '-f', `body=${rebaseComment(block, headSha)}`])
+  await run(['api', '--method', 'POST', comments, '-f', `body=${body}`])
   return true
 }
