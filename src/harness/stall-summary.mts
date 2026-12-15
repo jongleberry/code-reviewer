@@ -1,8 +1,15 @@
 import { maskSecrets } from '../review/secrets.mts'
 import { isObject, jsonEvents, toolParts } from './json.mts'
 
+// Mask the entire quoted value before the general detector can replace just its first word.
+const QUOTED_CREDENTIAL =
+  /(?:api[_-]?key|password|secret|token)["'`]?\s*[:=]\s*(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*")/giu
+
 function short(value: string): string {
-  return maskSecrets(value).replace(/\s+/gu, ' ').trim().slice(0, 120)
+  return maskSecrets(value.replace(QUOTED_CREDENTIAL, '[REDACTED]'))
+    .replace(/\s+/gu, ' ')
+    .trim()
+    .slice(0, 120)
 }
 
 function pendingTool(call: Record<string, unknown>): string {

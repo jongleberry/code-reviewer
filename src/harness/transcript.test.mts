@@ -195,3 +195,18 @@ it('masks tool names and inputs before a shortened diagnostic can expose a parti
     `last complete event: assistant\npending tool: [REDACTED] ${prefix}[REDACTED]`,
   )
 })
+
+it.each([
+  "PASSWORD='a b c'",
+  'API_KEY="short value"',
+  String.raw`TOKEN="one \"two\" three"`,
+  "SECRET='longlonglonglong tail'",
+])('masks the entire quoted assignment in a pending Bash command %s', (assignment) => {
+  const file = join(dir, 'quoted.jsonl')
+  const command = `env ${assignment} echo 'ordinary text'`
+  const content = [{ type: 'tool_use', id: 'a', name: 'Bash', input: { command } }]
+  writeFileSync(file, JSON.stringify({ type: 'assistant', message: { content } }))
+  expect(stallSummary(file)).toBe(
+    "last complete event: assistant\npending tool: Bash env [REDACTED] echo 'ordinary text'",
+  )
+})
