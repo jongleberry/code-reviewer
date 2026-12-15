@@ -1,0 +1,134 @@
+import fs from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+import { defaultExec, ExecError, inRun, type Exec } from '../review/benchmark/exec.mts'
+import { readTranscript } from './claude-stream.mts'
+import { harness as claude } from './claude.mts'
+import { harness as agy } from './agy.mts'
+import { harness as grok } from './grok.mts'
+import { harness as codex } from './codex.mts'
+import { request, fixture, after } from './codex-fake-io.mts'
+
+let dir: string
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'model-output-'))
+})
+afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+function files() {
+  const folder = join(dir, 'transcripts')
+  return readdirSync(folder).map((name) => join(folder, name))
+}
+
+it.each([
+  [agy, fixture('agy-synthetic-ok.json'), 10],
+  [grok, fixture('grok-ok.json'), 24750],
+  [
+    claude,
+    'null\n{"type":"result","usage":{"input_tokens":7},"structured_output":{"answer":4}}',
+    7,
+  ],
+  [
+    codex,
+    '{"type":"item.completed","item":{"type":"command_execution","command":"rg test","exit_code":0}}\n' +
+      fixture('codex-ok.jsonl'),
+    1200,
+  ],
+] as const)(
+  'reads $0.name output from the retained transcript',
+  async (adapter, output, tokens) => {
+    const exec: Exec = async (command, args, options) => {
+      if (command === 'codex') writeFileSync(after(args, '-o'), '{"answer":5}')
+      return defaultExec(process.execPath, ['-e', 'process.stdin.pipe(process.stdout)'], {
+        ...options,
+        checkArgs: ['-p', '42'],
+        stdin: output,
+      })
+    }
+    const result = await adapter.run(request({ cwd: dir, transcript: true }), inRun(exec, dir))
+    expect(result.structured).toEqual({ answer: adapter === codex ? 5 : 4 })
+    expect(result.usage.inputTokens).toBe(tokens)
+    if (adapter === codex) expect(result.commands).toEqual(['exit 0: rg test'])
+    expect(files()).toHaveLength(1)
+    expect(readFileSync(files()[0]!, 'utf8')).toBe(output)
+  },
+)
+
+it('keeps output beyond the former 256 MiB limit and returns no stdout', async () => {
+  const file = join(dir, 'large.jsonl')
+  const script = `const block = JSON.stringify({text:'x'.repeat(65536)})+'\\n'
+ for(let i=0;i<4096;i++) if(!process.stdout.write(block)) await new Promise(resolve=>process.stdout.once('drain',resolve))
+ process.stdout.write(JSON.stringify({type:'result',structured_output:{ok:true}}))`
+  expect(
+    await defaultExec(process.execPath, ['--input-type=module', '-e', script], {
+      stdoutFile: () => file,
+    }),
+  ).toBe('')
+  expect(readTranscript({ file }, 'large').structured).toEqual({ ok: true })
+  expect(statSync(file).size).toBeGreaterThan(256 * 1024 * 1024)
+}, 30000)
+
+it('classifies a failed attempt from the file even when the result exceeds the diagnostic tail', async () => {
+  const output = JSON.stringify({
+    type: 'result',
+    is_error: true,
+    api_error_status: 429,
+    result: 'x'.repeat(2000),
+  })
+  const exec: Exec = async (_command, _args, options) =>
+    defaultExec(process.execPath, ['-e', 'process.stdin.pipe(process.stdout);process.exitCode=1'], {
+      ...options,
+      stdin: output,
+    })
+  const run = () => claude.run(request(), inRun(exec, dir))
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const failure = await run().catch((error: unknown) => error)
+    expect(failure).toBeInstanceOf(ExecError)
+    expect((failure as ExecError).stdout).toBe(output.slice(-600))
+    expect(claude.classifyFailure(failure)).toEqual({ kind: 'rate_limited' })
+  }
+  expect(files()).toHaveLength(2)
+})
+
+it('keeps non-model stdout and never opens a transcript for a probe', async () => {
+  const exec = inRun(defaultExec, dir)
+  expect(await exec(process.execPath, ['-p', '42'])).toBe('42\n')
+  expect(readdirSync(dir)).toEqual([])
+})
+
+it('reports a missing binary and invalid arguments as execution failures', async () => {
+  await expect(
+    defaultExec(join(dir, 'missing'), [], { stdoutFile: () => join(dir, 'missing.jsonl') }),
+  ).rejects.toMatchObject({ code: 'ENOENT' })
+  await expect(
+    defaultExec(process.execPath, ['\0'], { stdoutFile: () => join(dir, 'invalid.jsonl') }),
+  ).rejects.toMatchObject({ code: 'ERR_INVALID_ARG_VALUE', stdout: '' })
+})
+
+it('rejects a transcript write failure even after a final answer', async () => {
+  const broken = vi.spyOn(fs, 'writeFileSync').mockImplementationOnce(() => {
+    throw new Error('disk full')
+  })
+  try {
+    await expect(
+      defaultExec(process.execPath, ['-p', '42'], {
+        isFinal: () => true,
+        stdoutFile: () => join(dir, 'full.jsonl'),
+      }),
+    ).rejects.toThrow(ExecError)
+  } finally {
+    broken.mockRestore()
+  }
+})
+
+it('keeps the answer when a buffered command times out after its result', async () => {
+  const result = await defaultExec(
+    process.execPath,
+    ['-e', "console.log('done');setInterval(()=>{},1000)"],
+    { timeoutMs: 1000, isFinal: (line) => line === 'done' },
+  )
+  expect(result).toBe('done\n')
+})

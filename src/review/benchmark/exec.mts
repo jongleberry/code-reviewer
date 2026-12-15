@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
+import { streamExec } from './stream-exec.mts'
 import { watchStall } from './stall.mts'
 
 /** Runs a binary and resolves stdout; rejects on a non-zero exit. */
@@ -9,6 +10,8 @@ export type Exec = (
   args: string[],
   /** `env` is added to this process's environment for the child only. */
   options?: {
+    stdoutFile?: (runDir?: string) => string
+    runDir?: string
     cwd?: string
     /** Require a successful probe with this binary before sending it the prompt. */
     checkArgs?: string[]
@@ -25,6 +28,11 @@ export type Exec = (
   },
 ) => Promise<string>
 
+export function inRun(exec: Exec, runDir: string): Exec {
+  return (command, args, options) =>
+    exec(command, args, options?.stdoutFile ? { ...options, runDir } : options)
+}
+
 const execFileAsync = promisify(execFile)
 
 const TAIL = 600
@@ -37,6 +45,7 @@ function tail(text: string): string {
 export class ExecError extends Error {
   readonly code: unknown
   readonly stdout: string
+  transcript?: string
 
   constructor(message: string, code: unknown, stdout: string, cause: unknown) {
     super(message, { cause })
@@ -51,22 +60,28 @@ export class StallError extends ExecError {}
 /** Runs a binary; a failure reports the exit code and output tails, never the (long) arguments. */
 export const defaultExec: Exec = async (command, args, options = {}) => {
   if (options.checkArgs) {
-    const { checkArgs, stdin: _stdin, stdinBytes: _bytes, ...probe } = options
+    const { checkArgs, stdoutFile: _file, stdin: _stdin, stdinBytes: _bytes, ...probe } = options
     await defaultExec(command, checkArgs, {
       ...probe,
       timeoutMs: Math.min(10000, options.timeoutMs ?? 10000),
     })
   }
+  const file = options.stdoutFile?.(options.runDir)
   let watcher: ReturnType<typeof watchStall> | undefined
   try {
-    const running = execFileAsync(command, args, {
+    const settings = {
       ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
       ...(options.timeoutMs === undefined ? {} : { timeout: options.timeoutMs }),
       ...(options.env === undefined ? {} : { env: { ...process.env, ...options.env } }),
       ...(options.signal === undefined ? {} : { signal: options.signal }),
-      encoding: 'utf8',
-      maxBuffer: 256 * 1024 * 1024,
-    })
+    }
+    const running = file
+      ? streamExec(command, args, settings, file, TAIL)
+      : execFileAsync(command, args, {
+          ...settings,
+          encoding: 'utf8',
+          maxBuffer: 256 * 1024 * 1024,
+        })
     let inputError: Error | undefined
     running.child.stdin
       ?.on('error', (error) => {
@@ -84,6 +99,7 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
     if (error instanceof ExecError) throw error
     // execFile errors carry the captured output as strings (empty when the binary never ran).
     const failure = error as {
+      transcript?: string
       code?: unknown
       stdout: string
       stderr: string
@@ -101,19 +117,21 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
         typeof failure.code === 'number')
     ) {
       options.onKillAfterResult?.()
-      return failure.stdout
+      return file ? '' : failure.stdout
     }
     const stalled = watcher?.state === 'stalled'
     const parts = [
       stalled
         ? `${command} stalled: no output for ${String((options.stallTimeoutMs as number) / 1000)} seconds`
         : `${command} exited with ${String(failure.code)}`,
-      tail(failure.stdout),
-      tail(failure.stderr),
+      tail(failure.stdout ?? ''),
+      tail(failure.stderr ?? ''),
     ]
     const message = parts.filter((part) => part.length > 0).join('\n')
     const Failure = stalled ? StallError : ExecError
-    throw new Failure(message, failure.code, failure.stdout, error)
+    const problem = new Failure(message, failure.code, failure.stdout ?? '', error)
+    if (failure.transcript && options.runDir) problem.transcript = failure.transcript
+    throw problem
   } finally {
     watcher?.stop()
   }

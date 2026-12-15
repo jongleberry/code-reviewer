@@ -1,3 +1,4 @@
+import { inRun } from './exec.mts'
 import { describeStepFailure } from '../../harness/runner.mts'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -104,7 +105,7 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
         input,
         run,
         options.followUpRounds,
-        deps.exec,
+        inRun(deps.exec, options.out),
         citable,
       )
       raw = {

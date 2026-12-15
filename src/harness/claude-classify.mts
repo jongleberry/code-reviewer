@@ -1,3 +1,4 @@
+import { failedOutput } from './transcript.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import { resultEvent } from './claude-usage.mts'
 import { usageLimitOf } from './usage-limit.mts'
@@ -21,7 +22,7 @@ function statusOf(event: Record<string, unknown>): number | undefined {
  */
 export function classifyFailure(error: unknown): FailureClass {
   if (!(error instanceof ExecError)) return OTHER
-  const event = resultEvent(error.stdout)
+  const event = resultEvent(failedOutput(error))
   if (event === undefined || event.is_error !== true) return OTHER
   const limit = usageLimitOf(event)
   if (limit !== undefined) return { kind: 'usage_limit', reset: limit }

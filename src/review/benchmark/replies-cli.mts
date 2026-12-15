@@ -1,10 +1,10 @@
+import { inRun } from './exec.mts'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { resolveModelPlan, type StepModels } from '../models.mts'
 import { breakingChangeRule, judgeReplies, type Judgment } from '../replies/judge.mts'
-import type { ReplyState } from '../replies/marker.mts'
-import { REPLY_STATES } from '../replies/marker.mts'
+import { REPLY_STATES, type ReplyState } from '../replies/marker.mts'
 import type { ReplyCandidate } from '../replies/select.mts'
 import { defaultReferencesDir } from '../targets.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
@@ -174,7 +174,7 @@ export async function runRepliesBenchCli(
       deps.log(`replies ${item.id} ${attempt}/${attempts}`)
       const result = await judgeReplies([item.candidate], rule, {
         models,
-        exec: deps.exec,
+        exec: inRun(deps.exec, values.out),
         cwd: process.cwd(),
       })
       const score = scoreReplies(

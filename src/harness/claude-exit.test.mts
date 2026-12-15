@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -9,7 +10,7 @@ import { READ_ONLY } from './types.mts'
 const spawn = vi.hoisted(() => vi.fn())
 vi.mock('node:child_process', async (original) => ({
   ...(await original<typeof import('node:child_process')>()),
-  execFile: Object.assign(vi.fn(), { [Symbol.for('nodejs.util.promisify.custom')]: spawn }),
+  spawn,
 }))
 
 const step = { prompt: 'P', label: 'Step', maxTurns: 2, schema: {}, can: READ_ONLY }
@@ -24,25 +25,27 @@ const answer = { type: 'result', structured_output: { ok: true }, usage: { outpu
 function fakeChild(ignoreTerm = false, code?: number) {
   const stdout = new PassThrough()
   const stderr = new PassThrough()
-  let output = ''
-  stdout.on('data', (chunk) => {
-    output += chunk.toString()
-  })
-  let exit!: () => void
-  let reject!: (error: Error) => void
-  const promise = new Promise<{ stdout: string }>((resolve, fail) => {
-    exit = () => resolve({ stdout: output })
-    reject = fail
-  })
+  const exit = () => {
+    child.exitCode = 0
+    child.emit('close', 0, null)
+  }
   const kill = vi.fn((signal = 'SIGTERM') => {
+    child.killed = true
     if (ignoreTerm && signal === 'SIGTERM') return true
-    const status = code === undefined ? { signal } : { code }
-    const failure = { stdout: output, stderr: '', killed: true, ...status }
-    reject(Object.assign(new Error('killed'), failure))
+    child.exitCode = code ?? null
+    child.signalCode = code === undefined ? signal : null
+    child.emit('close', child.exitCode, child.signalCode)
     return true
   })
-  const child = { stdout, stderr, kill, exitCode: null, signalCode: null }
-  spawn.mockReturnValueOnce(Object.assign(promise, { child }))
+  const child = Object.assign(new EventEmitter(), {
+    stdout,
+    stderr,
+    kill,
+    killed: false,
+    exitCode: null as number | null,
+    signalCode: null as string | null,
+  })
+  spawn.mockReturnValueOnce(child)
   return { stdout, stderr, kill, exit }
 }
 

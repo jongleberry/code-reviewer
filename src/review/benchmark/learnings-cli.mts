@@ -1,3 +1,4 @@
+import { inRun } from './exec.mts'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -105,7 +106,7 @@ export async function runLearningsBenchCli(
             learnings: [{ harness: 'claude', model: values.model }],
           }),
         }
-  const run = { exec: deps.exec, cwd: process.cwd() }
+  const run = { exec: inRun(deps.exec, values.out), cwd: process.cwd() }
   const scores: LearningsScore[] = []
   for (const item of cases) {
     for (let attempt = 1; attempt <= attempts; attempt += 1) {

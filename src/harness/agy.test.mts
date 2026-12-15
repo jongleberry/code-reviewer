@@ -47,7 +47,7 @@ describe('agy harness run', () => {
   it('runs a read-only step with exactly these arguments', async () => {
     const exec = okExec()
     await harness.run(request(), exec)
-    expect(exec.mock.calls[0]).toStrictEqual(['agy', BASE, {}])
+    expect(exec.mock.calls[0]).toStrictEqual(['agy', BASE, { stdoutFile: expect.any(Function) }])
   })
 
   it('passes effort, add-dirs, cwd, timeout and env, and never a permissive flag', async () => {
@@ -59,7 +59,7 @@ describe('agy harness run', () => {
     expect(exec.mock.calls[0]).toStrictEqual([
       'agy',
       [...BASE, '--effort', 'xhigh', '--add-dir', '/a', '--add-dir', '/b'],
-      { cwd: '/t', timeoutMs: 5, env: { K: 'v' } },
+      { stdoutFile: expect.any(Function), cwd: '/t', timeoutMs: 5, env: { K: 'v' } },
     ])
     const args = exec.mock.calls[0]?.[1] ?? []
     expect(args).not.toContain('--dangerously-skip-permissions')

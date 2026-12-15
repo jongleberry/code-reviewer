@@ -116,6 +116,7 @@ describe('judgeSummary', () => {
     expect(grade).toEqual({ must: [true, false], mustNot: [true], passed: false })
     expect(exec).toHaveBeenCalledTimes(1)
     expect(exec).toHaveBeenCalledWith('claude', expect.arrayContaining(['--model', 'opus']), {
+      stdoutFile: expect.any(Function),
       isFinal: expect.any(Function),
       onKillAfterResult: expect.any(Function),
     })

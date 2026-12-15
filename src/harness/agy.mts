@@ -1,3 +1,4 @@
+import { document, modelOutput } from './transcript.mts'
 import { agyArgs, assertAgyCan } from './agy-args.mts'
 import { describeAgyFailure, readAgyResult } from './agy-output.mts'
 import type { FailureClass, Harness, HarnessResult, HarnessRun } from './types.mts'
@@ -11,12 +12,18 @@ export const harness: Harness = {
   assertCan: assertAgyCan,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
     assertAgyCan(request)
-    const stdout = await exec(BINARY, agyArgs(request), {
-      ...(request.cwd === undefined ? {} : { cwd: request.cwd }),
-      ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
-      ...(request.env === undefined ? {} : { env: request.env }),
-    })
-    return readAgyResult(stdout, request.label)
+    return modelOutput(
+      exec,
+      request.label,
+      BINARY,
+      agyArgs(request),
+      {
+        ...(request.cwd === undefined ? {} : { cwd: request.cwd }),
+        ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
+        ...(request.env === undefined ? {} : { env: request.env }),
+      },
+      (source) => readAgyResult(document(source), request.label),
+    )
   },
   describeFailure: describeAgyFailure,
   classifyFailure,

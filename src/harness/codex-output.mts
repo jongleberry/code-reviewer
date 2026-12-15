@@ -1,3 +1,4 @@
+import { type Transcript, failedOutput } from './transcript.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
@@ -5,40 +6,25 @@ import { suppliedInPrompt, type CommandLocation } from './codex-context.mts'
 import { CUT_MARKER, readPaths, reviewInputCut } from './codex-reads.mts'
 import { isObject, jsonEvents } from './json.mts'
 
-type Events = Record<string, unknown>[]
-
-const count = (value: unknown): number =>
-  typeof value === 'number' && Number.isFinite(value) ? value : 0
-
-/** Usage summed over every `turn.completed` event; a turn is one such event. Codex reports no cost. */
-export function codexUsage(stdout: string, model: string): Usage {
-  const turns = jsonEvents(stdout).filter((event) => event.type === 'turn.completed')
-  const tokens = turns.map((event) => (isObject(event.usage) ? event.usage : {}))
-  const sum = (key: string) => tokens.reduce((total, entry) => total + count(entry[key]), 0)
-  const reported = tokens.some((entry) => 'cache_write_input_tokens' in entry)
-  const used = {
-    inputTokens: sum('input_tokens'),
-    outputTokens: sum('output_tokens'),
-    cacheReadTokens: sum('cached_input_tokens'),
-    cacheCreationTokens: reported ? sum('cache_write_input_tokens') : null,
-    costUsd: null,
-  }
-  return { ...used, turns: turns.length, durationMs: null, byModel: { [model]: used } }
-}
+type Events = Iterable<Record<string, unknown>>
 
 /**
  * The message of the first `error` or `turn.failed` event after the last `turn.completed`,
  * undefined when there is none: an error that a later completed turn followed was recovered from.
  */
 export function codexErrorMessage(events: Events): string | undefined {
-  const done = events.findLastIndex((event) => event.type === 'turn.completed')
-  for (const event of events.slice(done + 1)) {
-    if (event.type === 'error' && typeof event.message === 'string') return event.message
-    if (event.type === 'turn.failed' && isObject(event.error)) {
-      if (typeof event.error.message === 'string') return event.error.message
-    }
+  let failure: string | undefined
+  for (const event of events) {
+    if (event.type === 'turn.completed') failure = undefined
+    if (event.type === 'error' && typeof event.message === 'string') failure ??= event.message
+    if (
+      event.type === 'turn.failed' &&
+      isObject(event.error) &&
+      typeof event.error.message === 'string'
+    )
+      failure ??= event.error.message
   }
-  return undefined
+  return failure
 }
 
 const SEARCHERS = new Set(['rg', 'grep', 'egrep', 'fgrep', 'find', 'fd', 'ag', 'ls', 'tree'])
@@ -50,15 +36,15 @@ const OUTPUT_LIMIT = 300
 type Command = { command: string; exitCode: number | null; output: string }
 
 /** The `command_execution` items Codex finished, in order. */
-function codexCommands(events: Events): Command[] {
-  return events.flatMap((event) => {
+function* codexCommands(events: Events): Generator<Command> {
+  for (const event of events) {
     const item = event.item
-    if (event.type !== 'item.completed' || !isObject(item)) return []
-    if (item.type !== 'command_execution' || typeof item.command !== 'string') return []
+    if (event.type !== 'item.completed' || !isObject(item)) continue
+    if (item.type !== 'command_execution' || typeof item.command !== 'string') continue
     const exitCode = typeof item.exit_code === 'number' ? item.exit_code : null
     const output = typeof item.aggregated_output === 'string' ? item.aggregated_output : ''
-    return [{ command: item.command, exitCode, output }]
-  })
+    yield { command: item.command, exitCode, output }
+  }
 }
 
 /** The command a shell wrapper runs: Codex reports `/bin/bash -lc "sed -n 1,9p a.ts"`. */
@@ -81,7 +67,7 @@ function unwrapped(command: string): string {
  * read only makes the coverage pass run more.
  */
 export function codexTools(
-  stdout: string,
+  stdout: string | Transcript,
   where: CommandLocation,
 ): {
   reads: string[]
@@ -128,15 +114,15 @@ export function codexTools(
 }
 
 /** The commands that exited non-zero, one line each with the start of their output; empty when none failed. */
-export function failedCommands(stdout: string): string {
-  return codexCommands(jsonEvents(stdout))
-    .filter(({ exitCode }) => exitCode !== null && exitCode !== 0)
-    .map(({ command, exitCode, output }) => {
-      const text = output.trim().replaceAll('\n', ' ')
-      const shown = text.length > OUTPUT_LIMIT ? `${text.slice(0, OUTPUT_LIMIT)}...` : text
-      return `exit ${exitCode}: ${unwrapped(command)}${shown === '' ? '' : ` -> ${shown}`}`
-    })
-    .join('\n')
+export function failedCommands(stdout: string | Transcript): string {
+  const failures: string[] = []
+  for (const { command, exitCode, output } of codexCommands(jsonEvents(stdout))) {
+    if (exitCode === null || exitCode === 0) continue
+    const text = output.trim().replaceAll('\n', ' ')
+    const shown = text.length > OUTPUT_LIMIT ? `${text.slice(0, OUTPUT_LIMIT)}...` : text
+    failures.push(`exit ${exitCode}: ${unwrapped(command)}${shown === '' ? '' : ` -> ${shown}`}`)
+  }
+  return failures.join('\n')
 }
 
 /** A rejected answer, keeping the usage of the turns that did complete. */
@@ -162,7 +148,7 @@ function withCommands(message: string, commands: string): string {
  * or non-JSON answer, rejects with the usage the completed turns reported, null when none did.
  */
 export function readCodexAnswer(
-  stdout: string,
+  stdout: string | Transcript,
   lastMessage: string,
   what: string,
   usage: Usage,
@@ -190,8 +176,8 @@ export function describeCodexFailure(error: unknown): { message: string; usage: 
   if (!(error instanceof ExecError)) {
     return { message: error instanceof Error ? error.message : String(error), usage: null }
   }
-  const message = codexErrorMessage(jsonEvents(error.stdout))
-  const commands = failedCommands(error.stdout)
+  const message = codexErrorMessage(jsonEvents(failedOutput(error)))
+  const commands = failedCommands(failedOutput(error))
   if (message === undefined) return { message: withCommands(error.message, commands), usage: null }
   const [first = ''] = error.message.split('\n')
   return { message: withCommands(`${first}: ${message}`, commands), usage: null }

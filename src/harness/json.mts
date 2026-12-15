@@ -1,21 +1,19 @@
-/** Parses the JSON documents in a process's output: JSONL for a stream, one object for a result. */
-export function jsonLines(stdout: string): unknown[] {
-  const docs: unknown[] = []
-  for (const line of stdout.split('\n')) {
+import { lines, type Transcript } from './transcript.mts'
+
+export function* jsonLines(stdout: string | Transcript): Generator<unknown> {
+  for (const line of lines(stdout)) {
     try {
-      docs.push(JSON.parse(line))
+      yield JSON.parse(line)
     } catch {
       // Blank and non-JSON lines are ignored.
     }
   }
-  return docs
 }
 
 export function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object'
 }
 
-/** The object events in a process's output. */
-export function jsonEvents(stdout: string): Record<string, unknown>[] {
-  return jsonLines(stdout).filter(isObject)
+export function* jsonEvents(stdout: string | Transcript): Generator<Record<string, unknown>> {
+  for (const event of jsonLines(stdout)) if (isObject(event)) yield event
 }

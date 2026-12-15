@@ -1,3 +1,4 @@
+import { document, modelOutput } from './transcript.mts'
 import { claudeArgs } from './claude-args.mts'
 import { finalResultDetector, readResult, readTranscript } from './claude-stream.mts'
 import { classifyFailure } from './claude-classify.mts'
@@ -27,9 +28,11 @@ export const harness: Harness = {
       ...(request.env === undefined ? {} : { env: request.env }),
     }
     const args = claudeArgs(request)
-    const stdout = await exec(BINARY, args, options)
-    const result =
-      request.transcript === true ? readTranscript(stdout, request.label) : readResult(stdout)
+    const result = await modelOutput(exec, request.label, BINARY, args, options, (stdout) =>
+      request.transcript === true
+        ? readTranscript(stdout, request.label)
+        : readResult(document(stdout)),
+    )
     return killedAfterResult ? { ...result, killedAfterResult } : result
   },
   describeFailure,

@@ -84,6 +84,7 @@ describe('judgeFindings', () => {
     const exec = vi.fn(async () => out([{ expected: 1, finding: 0 }]))
     await expect(judgeFindings(expected, findings, 'm', exec)).resolves.toEqual([null, 0, null])
     expect(exec).toHaveBeenCalledWith('claude', expect.arrayContaining(['--model', 'm']), {
+      stdoutFile: expect.any(Function),
       isFinal: expect.any(Function),
       onKillAfterResult: expect.any(Function),
     })

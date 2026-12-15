@@ -1,3 +1,4 @@
+import { inRun } from './exec.mts'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -103,7 +104,7 @@ async function runAll(
         runText,
         ...(settings === undefined ? {} : { settings }),
         ...(models === undefined ? {} : { models }),
-        exec: deps.exec,
+        exec: inRun(deps.exec, options.out),
       })
       raw = {
         id: item.id,

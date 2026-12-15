@@ -62,7 +62,7 @@ describe('grok harness run', () => {
     expect(exec.mock.calls[0]).toStrictEqual([
       'grok',
       [...head('read_file,list_dir,grep'), ...tail('4')],
-      { env: ENV },
+      { stdoutFile: expect.any(Function), env: ENV },
     ])
   })
 
@@ -100,7 +100,12 @@ describe('grok harness run', () => {
         '--add-dir',
         '/b',
       ],
-      { cwd: '/tree', timeoutMs: 5000, env: { TOKEN: 't', ...ENV } },
+      {
+        stdoutFile: expect.any(Function),
+        cwd: '/tree',
+        timeoutMs: 5000,
+        env: { TOKEN: 't', ...ENV },
+      },
     ])
   })
 
