@@ -70,7 +70,7 @@ export function gitStep(request: HarnessRun) {
     const note =
       'For Git reads use only ' +
       executable +
-      ' <command> [options] [HEAD or hex revisions] [-- paths]. Commands: ' +
+      ' <command> [options] [HEAD, origin/HEAD or hex revisions] [-- paths]. Commands: ' +
       gitReads.join(', ') +
       '. Compare two revisions for diff. Run each command separately.'
     return { executable, note, [Symbol.dispose]: () => dir.remove() }

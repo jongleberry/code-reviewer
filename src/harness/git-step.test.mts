@@ -76,6 +76,7 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
   )
   git('worktree', 'add', '--detach', cwd, 'HEAD')
   const head = git('rev-parse', 'HEAD')
+  git('update-ref', 'refs/remotes/origin/HEAD', head)
   const step = request({ cwd })
   using wrapper = gitStep(step)
   const file = wrapper!.executable
@@ -96,6 +97,10 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
   const alternates = join(source, '.git', 'objects/info/alternates')
 
   expect(run(file, 'show', 'HEAD:tracked')).toBe('sample')
+  expect(
+    run(file, 'log', '--follow', '--oneline', '--name-status', 'origin/HEAD', '--', 'tracked'),
+  ).toContain('initial')
+  expect(run(file, 'show', '-M', head, '--', 'tracked')).toContain('+sample')
   expect(() => run(file, 'commit', '--allow-empty')).toThrow('Unsupported Git command')
   expect(() => run(file, '-c', 'alias.x=log', 'x')).toThrow('Unsupported Git command')
   const claude = claudeArgs(step, wrapper)
@@ -140,6 +145,8 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
 })
 
 it.each([
+  ['log --follow --oneline --name-status origin/HEAD -- tracked', 'origin/HEAD'],
+  ['show -M abcd123 -- old new', '-M'],
   ['log -1 --format=%s HEAD -- tracked', '--no-ext-diff'],
   ['grep pattern', 'HEAD'],
   ['grep pattern HEAD', '-e'],

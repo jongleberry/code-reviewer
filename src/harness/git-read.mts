@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 const patch = ['--stat', '--name-only', '--name-status', '--oneline', '-p', '-U0', '--no-patch']
 const flags = new Map([
   ['log', [...patch, '--follow', '--all', '--format=%s', '--format=%H', '--format=%h %s']],
-  ['show', patch],
+  ['show', [...patch, '-M']],
   ['diff', ['--stat', '--name-only', '--name-status', '-U0', '--cached']],
   ['ls-tree', ['-r', '--name-only', '-l']],
   ['ls-files', ['--stage', '-s']],
@@ -29,7 +29,7 @@ function pathAllowed(path: string): boolean {
   )
 }
 
-const revision = /^(?:HEAD|[0-9a-f]{4,64})(?:[~^][0-9]*)*$/u
+const revision = /^(?:HEAD|origin\/HEAD|[0-9a-f]{4,64})(?:[~^][0-9]*)*$/u
 
 /** Construct argv from a closed grammar. Never forward arbitrary options or pathspecs. */
 export function readArguments([command = '', ...args]: string[]): string[] {
@@ -78,7 +78,7 @@ export function readArguments([command = '', ...args]: string[]): string[] {
       arg.split(/\.{2,3}/u).every((value) => revision.test(value))
     )
       continue
-    throw new Error('Expected HEAD or object ID')
+    throw new Error('Expected HEAD, origin/HEAD or object ID')
   }
   if (
     command === 'diff' &&
@@ -108,7 +108,6 @@ export function runGitRead(checkout: URL, argv: string[]) {
       '--no-pager',
       '--literal-pathspecs',
       '--no-optional-locks',
-      '--no-lazy-fetch',
       '-c',
       'core.fsmonitor=false',
       '-c',
@@ -123,6 +122,7 @@ export function runGitRead(checkout: URL, argv: string[]) {
         HOME: home,
         GIT_DIR: gitDir,
         GIT_WORK_TREE: cwd,
+        GIT_NO_LAZY_FETCH: '1',
         GIT_ALLOW_PROTOCOL: '',
       },
     },

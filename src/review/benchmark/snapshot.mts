@@ -83,6 +83,7 @@ export async function prepareSnapshot(
 ): Promise<Snapshot> {
   if (isFixtureCase(item)) return prepareFixtureSnapshot(item, workRoot, exec, onlyPath)
   const snapshot = await prepareRepoSnapshot(item, cacheRoot, workRoot, exec, onlyPath)
-  if (harness === 'codex') await shareHistory(snapshot.dir, cacheDirOf(cacheRoot, item.repo), exec)
+  if (harness !== undefined)
+    await shareHistory(snapshot.dir, cacheDirOf(cacheRoot, item.repo), exec)
   return snapshot
 }

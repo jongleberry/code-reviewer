@@ -6,6 +6,7 @@ import { writeDiffDir } from '../write-diff.mts'
 import { isFixtureCase, type EvalCase } from './cases.mts'
 import type { Exec } from './exec.mts'
 import type { stageCaseRules } from './rules.mts'
+import { shareHistory } from './snapshot-objects.mts'
 import { cacheDirOf, fetchShas } from './snapshot-cache.mts'
 import { CONTEXT_DIR, type Snapshot } from './snapshot.mts'
 
@@ -76,6 +77,14 @@ export async function prepareFocusCase(
     // reachable from it and `runFocus` needs no network and no remote.
     const pinned = Object.values(item.focusRefs)
     await fetchShas(cacheDirOf(options.cache, item.repo), pinned, deps.exec)
+  }
+  if (!isFixtureCase(item) && existsSync(join(snapshot.dir, '.git/objects/info/alternates'))) {
+    await shareHistory(
+      snapshot.dir,
+      cacheDirOf(options.cache, item.repo),
+      deps.exec,
+      Object.values(item.focusRefs ?? {}),
+    )
   }
   const { tree, baseSha, headSha } = isFixtureCase(item)
     ? {

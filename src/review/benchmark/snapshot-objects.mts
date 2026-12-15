@@ -6,7 +6,12 @@ import type { Exec } from './exec.mts'
 /** Share whole packs only when every object is reachable from the pinned head or base.
  * A local clone of the entire cache could expose a later fix, even without its ref.
  */
-export async function shareHistory(dir: string, repo: string, exec: Exec): Promise<void> {
+export async function shareHistory(
+  dir: string,
+  repo: string,
+  exec: Exec,
+  pinned: readonly string[] = [],
+): Promise<void> {
   const git = ['-C', dir]
   const objects = join(dir, '.git', 'objects')
   const filtered = resolve(repo, 'snapshot-packs')
@@ -29,6 +34,7 @@ export async function shareHistory(dir: string, repo: string, exec: Exec): Promi
     '--objects',
     '--no-object-names',
     '--all',
+    ...pinned,
   ])
   const remaining = new Set(reachable.trim().split('\n'))
   for (const packs of [join(repo, 'objects', 'pack'), filtered]) {

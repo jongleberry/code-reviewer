@@ -76,7 +76,7 @@ stops before posting.
 1. Create a private run directory: `run=$(mktemp -d "${TMPDIR:-/tmp}/review-<name>-<n>-XXXXXX")`.
 2. Check out the head as a detached worktree at `"$run/tree"` from a local clone when one exists
    (`git -C <clone> fetch origin <head> && git -C <clone> worktree add --detach "$run/tree" <head>`),
-   otherwise from a blobless clone under `"$run"`.
+   otherwise from a full clone under `"$run"`.
 
 ## Step 2 - Run the review
 
