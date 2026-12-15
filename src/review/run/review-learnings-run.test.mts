@@ -32,7 +32,7 @@ const PLAN: ReviewPlan = {
 const BLOCKING = {
   pillar: 'rules',
   severity: 'blocking',
-  title: 'Cache never rebuilt',
+  title: 'Cache `key` never rebuilt',
   body: 'The cache is read before it is built.',
   path: 'a.ts',
   line: 1,
@@ -43,7 +43,7 @@ const SERVICE: LearningsClient = {
       id: 'L1',
       title: 'Cache',
       description: 'd',
-      paths: ['/other', '/folder/', '/a.ts'],
+      paths: ['/other', '/folder/', '/**/*.ts'],
       branch: null,
     },
   ],
@@ -51,7 +51,7 @@ const SERVICE: LearningsClient = {
     id,
     title: 'Cache',
     description: 'd',
-    paths: ['/other', '/folder/', '/a.ts'],
+    paths: ['/other', '/folder/', '/**/*.ts'],
     branch: null,
     markdown: 'The cache is rebuilt on start.',
   }),
@@ -136,7 +136,9 @@ describe('runReview with a learnings service', () => {
     expect(rendered).toContain(', learnings $')
     expect(prompt).toContain('## Learnings')
     expect(prompt).toContain('The cache is rebuilt on start.')
-    expect(review.findings).toEqual([expect.objectContaining({ title: 'Cache never rebuilt' })])
+    expect(review.findings).toEqual([
+      expect.objectContaining({ title: 'Cache `key` never rebuilt' }),
+    ])
     expect(review.flags).toEqual([
       expect.objectContaining({ kind: 'learning-dispute', action: 'notify', where: 'a.ts:1' }),
     ])
@@ -203,7 +205,11 @@ it('asks only the verifier for evidence and saves validated notes on the PR bran
   expect(prompt).toContain(proof.head)
   expect(schema).toContain('learningProposals')
   expect(requests.map((r) => JSON.parse(r))).toEqual(
-    ['The cache is rebuilt on start.', missed.title, 'Learning L1 is contradicted'].map((text) => ({
+    [
+      'Cache key never rebuilt — The cache is rebuilt on start.',
+      missed.title,
+      'Learning L1 is contradicted',
+    ].map((text) => ({
       url: 'https://learn.example/v1/learnings',
       method: 'POST',
       note: expect.objectContaining({
@@ -247,6 +253,17 @@ it('ignores missing proposals and rejects claims that a pillar finding was misse
     learningProposals: [missed, { ...missed, title: BLOCKING.title }],
   })
   expect(records(out)).toEqual([{ status: 'rejected' }, { status: 'rejected' }])
+})
+it('accepts corrections for repository-wide notes', async () => {
+  const { out } = await run(
+    {
+      ...SERVICE,
+      get: async (id) => ({ ...(await SERVICE.get(id)), paths: ['/'] }),
+      write: async () => 'corrected',
+    },
+    { learningProposals: [stale] },
+  )
+  expect(records(out)).toEqual([{ status: 'saved', id: 'corrected' }])
 })
 it('records a malformed service acknowledgement as a failed write', async () => {
   const client = configuredLearnings(

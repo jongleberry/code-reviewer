@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_PLAN_VALUES } from './plan-settings.mts'
 import { prepareReview } from './prepare.mts'
-import { HEAD, fakeIo } from './prepare-fake-io.mts'
+import { HEAD, fakeIo, conversation } from './prepare-fake-io.mts'
 
 let out: string
 beforeEach(() => {
@@ -86,4 +86,14 @@ describe('prepareReview author rules', () => {
     await prepareReview(io, { out })
     expect(io.pullCommits).not.toHaveBeenCalled()
   })
+})
+
+it('isolates a fork branch using the pull request ref', async () => {
+  const io = fakeIo()
+  io.conversation.mockResolvedValue({
+    ...conversation(null),
+    isCrossRepository: true,
+    headRefName: 'main',
+  })
+  expect((await prepareReview(io, { out })).headRefName).toBe('refs/pull/7/head')
 })

@@ -290,7 +290,7 @@ a defect the pillars missed, or a correction to a note it read. The reviewer che
 request, head commit, changed file and supporting finding or learning before saving a note.
 It records the verifier model and harness with the evidence. Keep rules in skills or AGENTS.md.
 
-Each note belongs to the pull request branch. A correction names the earlier note and leaves
+Each note belongs to the pull request branch. Forks use the unique `refs/pull/<number>/head` ref. A correction names the earlier note and leaves
 the default branch untouched, as the [service API](https://github.com/jongleberry/agent-learnings/blob/main/docs/api.md)
 requires for unmerged changes. The default-branch read does not pick up branch notes.
 The reviewer does not promote them on merge. `learnings-write.json` records saved IDs,

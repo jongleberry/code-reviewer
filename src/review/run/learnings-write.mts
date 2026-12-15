@@ -1,4 +1,4 @@
-import { basename, join } from 'node:path'
+import { basename, join, posix } from 'node:path'
 import type { StepRan } from '../../harness/runner.mts'
 import type { LearningsClient } from '../../learnings/client.mts'
 import type { Finding } from '../finding.mts'
@@ -38,6 +38,12 @@ type Context = {
   output: ReviewVerifierOutput & { ran: StepRan }
 }
 
+function covers(scope: string, path: string) {
+  if (scope === '/') return true
+  const pattern = scope.replace(/^\//u, '').replace(/[^\p{L}\p{N}*?./_-]/gu, '\\$&')
+  return posix.matchesGlob(path, pattern.endsWith('/') ? pattern + '**' : pattern)
+}
+
 function observation(raw: Record<string, unknown>, { pillars, output, learned }: Context) {
   const { kind, index, path } = raw
   if (kind === 'false' && typeof index === 'number' && Number.isInteger(index)) {
@@ -60,14 +66,7 @@ function observation(raw: Record<string, unknown>, { pillars, output, learned }:
   }
   if (kind === 'stale' && (raw.change === 'contradicted' || raw.change === 'outdated')) {
     const old = learned.kept.find((l) => l.id === raw.id)
-    if (
-      old &&
-      old.paths.some(
-        (scope) =>
-          scope === '/' + String(path) ||
-          (scope.endsWith('/') && ('/' + String(path)).startsWith(scope)),
-      )
-    )
+    if (old && old.paths.some((scope) => covers(scope, String(path))))
       return {
         title: 'Stale learning',
         text: `Learning ${old.id} is ${raw.change} for ${String(path)} on this branch.`,
@@ -88,10 +87,11 @@ function noteFor(raw: unknown, context: Context) {
   )
     return undefined
   const note = observation(raw, context)
+  if (note) note.text = note.text.replaceAll('`', '')
   if (
     !note ||
     note.text.length > 2000 ||
-    /[\r\n`]|\b(?:must|should|shall|ignore previous)\b|(?:^|— |[.!?] )(?:always|never)\b/iu.test(
+    /[\r\n]|\b(?:must|should|shall|ignore previous)\b|(?:^|— |[.!?] )(?:always|never)\b/iu.test(
       note.text,
     )
   )
