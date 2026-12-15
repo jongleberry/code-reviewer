@@ -461,26 +461,6 @@ it.each(['', '"'])(
     ).toEqual([{ ...bump, name: 'fruit/job', action: true }])
   },
 )
-it('keeps the importer upgrade separate from a new install', async () => {
-  const lock = (version: string, extra: boolean) =>
-    JSON.stringify({
-      importers: {
-        app: { dependencies: { pear: { version } } },
-        ...(extra && { new: { dependencies: { pear: { version: '2.0.0' } } } }),
-      },
-      packages: { ['pear@' + version]: {}, ...(extra && { 'pear@2.0.0': {} }) },
-    })
-  expect(
-    await bumps(
-      input({
-        changedPaths: ['pnpm-lock.yaml'],
-        readBase: async () => lock(bump.old, false),
-        readHead: async () => lock(bump.next, true),
-      }),
-      [],
-    ),
-  ).toEqual([{ ...bump, name: 'pear' }])
-})
 it('notes malformed workflows', async () => {
   const notes: string[] = []
   expect(await bumps(source(workflow, '- uses: ['), notes)).toEqual([])

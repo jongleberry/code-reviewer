@@ -141,19 +141,18 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
         if (compareRefs(old, next) < 0)
           target.set(name + ':' + old + ':' + next, { name, action, old, next })
       }
-      const matched = new Set<string>()
       for (const [key, { name, version }] of after) {
         const previous = before.get(key)
         if (previous?.name === name) {
-          matched.add(name)
           add(name, previous.version, version)
         }
       }
       const added = unmatched(after, before)
       for (const [scope, { name, values: removed }] of unmatched(before, after)) {
         const values = added.get(scope)?.values
-        if (!values || (!action && matched.has(name))) continue
+        if (!values) continue
         if (action ? removed.size > 1 && values.size > 1 : removed.size > 1 || values.size > 1) {
+          if (!action) locked.add(name)
           missing.push(name + ': could not pair changed versions')
           continue
         }
