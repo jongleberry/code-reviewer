@@ -9,12 +9,9 @@ import type { TrackerIo } from '../tracker/types.mts'
  * The rules a release carries to later heads. `unclear-intent`, `flagged` and `partial-failure`
  * describe one run's content (a new question, flag or failure is new), so they are never carried.
  */
-export const CARRIED_RULES = [
-  'cut-short',
-  'not-app-identity',
-] as const satisfies readonly HoldRule[]
+export const CARRIED_RULES = ['cut-short'] as const satisfies readonly HoldRule[]
 
-export type CarriedRule = (typeof CARRIED_RULES)[number]
+type CarriedRule = (typeof CARRIED_RULES)[number]
 
 /** The run that was held and then posted by a person. */
 export type Release = { head: string }

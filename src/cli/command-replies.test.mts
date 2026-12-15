@@ -247,12 +247,11 @@ describe('replies', () => {
     expect(report.replies?.[0]?.posted).toBe(false)
   })
 
-  it('holds under the gh login, never mixing identities', async () => {
+  it('posts under the gh login and reports it', async () => {
     const fake = setup({ authMode: 'gh' })
     const line = await run(fake)
-    expect(line.outcome).toBe('held')
+    expect(line.outcome).toBe('applied')
     expect(line.attention[0]).toContain('gh login')
-    expect(fake.io.postReview).not.toHaveBeenCalled()
   })
 
   it('does nothing when the head moves while the replies are judged', async () => {

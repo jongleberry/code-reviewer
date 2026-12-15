@@ -52,6 +52,13 @@ labels:
 - `code-reviewer settings --repo owner/name` prints the resolved values and the layer each came from.
 - An owner-wide `queue` or `settings --owner` reads machine configs only, since a repository's own file is read when the repository is named.
 
+## `run`
+
+- The machine-only `run.hold` list defaults to `[]`. Finished reviews post and report matching reasons in `attention`.
+- Set `run: { hold: [flagged] }` to wait for a person when the verifier raises a flag with action `hold`. See [Hold rules](run.md#hold-rules) for all four options.
+- An explicit `run.hold: []` in the machine's repository file clears the owner's list.
+- For one release, the reviewer ignores the former switches in `run.rules` and `not-app-identity` and lists them in `problems`. Unknown names still fail validation.
+
 ## `consumes`
 
 ```yaml

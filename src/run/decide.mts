@@ -22,11 +22,10 @@ export function decide(
   settings: RunSettings,
 ): HoldDecision {
   if (flags.post === 'hold') {
-    return { held: [{ rule: 'post-hold', why: '--post hold' }], released: [] }
+    return { held: [{ rule: 'post-hold', why: '--post hold' }], attention: [], released: [] }
   }
   const released = readReleased(deps.tracker(), flags.pull.repo, flags.pull.pr)
-  const hold = { ...facts, authMode: deps.authMode() }
-  return holdDecision(hold, settings, released)
+  return holdDecision(facts, settings, released)
 }
 
 /**

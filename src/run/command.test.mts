@@ -165,18 +165,6 @@ describe('runCommand posting', () => {
     })
   })
 
-  it('reports a skip plan as posted with the Skipped verdict', async () => {
-    const fake = setup()
-    vi.mocked(reviewCommand).mockResolvedValue({
-      ok: true,
-      summary: { claimed: true, review: null },
-    })
-    const { code, line } = await run(fake)
-    expect(code).toBe(0)
-    expect(line).toMatchObject({ outcome: 'posted', verdict: 'Skipped', mode: 'skip' })
-    expect(line.reason).toContain('skipped')
-  })
-
   it('reports a tracker failure beside a posted review', async () => {
     const fake = setup({ trackerPostedFails: true })
     const { code, line } = await run(fake)
@@ -189,7 +177,10 @@ describe('runCommand holding', () => {
   const question = { question: 'Is it shared?', askOf: 'author', why: 'Sets the TTL.' }
 
   it('holds a review with an open question and puts the request back', async () => {
-    const fake = setup({}, { overrides: { review: { questions: [question] } } })
+    const fake = setup(
+      { ownerConfig: { run: { hold: ['unclear-intent'] } } },
+      { overrides: { review: { questions: [question] } } },
+    )
     const { code, line } = await run(fake)
     expect(code).toBe(10)
     expect(line).toMatchObject({
@@ -209,7 +200,10 @@ describe('runCommand holding', () => {
   })
 
   it('does not review a held head again, and reviews it again with force', async () => {
-    const fake = setup({}, { overrides: { review: { questions: [question] } } })
+    const fake = setup(
+      { ownerConfig: { run: { hold: ['unclear-intent'] } } },
+      { overrides: { review: { questions: [question] } } },
+    )
     await run(fake)
     stdout.length = 0
     const again = await run(fake)
@@ -229,33 +223,29 @@ describe('runCommand holding', () => {
     expect(fake.io.postReview).not.toHaveBeenCalled()
   })
 
-  it('holds under the local gh login, unless that rule is switched off', async () => {
-    const held = await run(setup({ authMode: 'gh' }))
-    expect(held.line.held).toEqual(['not-app-identity'])
-    stdout.length = 0
-    const off = { run: { rules: { 'not-app-identity': false } } }
-    expect(
-      (await run(setup({ authMode: 'gh', ownerConfig: off, stateDir: join(root, 'other') }))).code,
-    ).toBe(0)
-  })
-
   it('records what a held run held for, so a later post of it is a release', async () => {
     const context = { unread: { threads: 3, ownReview: false } }
-    const { line } = await run(setup({}, { overrides: { context } }))
+    const { line } = await run(
+      setup({ ownerConfig: { run: { hold: ['cut-short'] } } }, { overrides: { context } }),
+    )
     const read = (n: string) => JSON.parse(readFileSync(join(line.runDir as string, n), 'utf8'))
     const reviewId = read('review.json').reviewId
     expect(read('held.json')).toEqual({ rules: ['cut-short'], reviewId })
     expect(line.released).toEqual([])
   })
 
-  it('holds a failed pillar and a cut-short review, and lists them as problems', async () => {
+  it('posts despite a failed pillar and a cut-short review, and lists them as problems', async () => {
     const report = {
       pillars: [{ pillar: 'design', error: 'x', failedAttempts: [], findings: [] }],
     }
     const { line } = await run(
       setup({}, { overrides: { report, context: { unread: { threads: 3, ownReview: false } } } }),
     )
-    expect(line.held).toEqual(['cut-short', 'partial-failure'])
+    expect(line.outcome).toBe('posted')
+    expect(line.attention).toEqual([
+      'cut-short: 3 older review threads were not read',
+      'partial-failure: pillar design failed',
+    ])
     expect(line.problems).toEqual(['pillar design failed', '3 older review threads were not read'])
   })
 

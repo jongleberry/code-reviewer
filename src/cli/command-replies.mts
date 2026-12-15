@@ -1,4 +1,4 @@
-import { claimReplies, releaseReplies, resolveRun } from '../review/index.mts'
+import { claimReplies, releaseReplies } from '../review/index.mts'
 import { parseModelOverrides } from '../review/model-overrides.mts'
 import { resolveModels } from '../review/models-settings.mts'
 import { breakingChangeRule } from '../review/replies/judge.mts'
@@ -64,10 +64,6 @@ export async function repliesCommand(
     throw new Precondition('the breaking-change rule is no longer in verifier.md.')
   }
   const models = resolveModels(deps.configs(), pull.repo, parseModelOverrides(values.model ?? []))
-  const identity =
-    deps.authMode() !== 'app' && resolveRun(deps.configs(), pull.repo).rules['not-app-identity']
-      ? ['calls use the local gh login, not the GitHub App']
-      : []
   const run = {
     deps,
     pull,
@@ -76,7 +72,7 @@ export async function repliesCommand(
     models: { plan: models.plan },
     rule,
     env,
-    held: [...(post === 'hold' ? ['--post hold'] : []), ...identity],
+    held: post === 'hold' ? ['--post hold'] : [],
   }
   // A held run writes nothing, so it takes no claim. A run that writes holds the in-progress label
   // until it is done, however it ends, so two runs, or a run and a review, do not write together.
@@ -100,7 +96,10 @@ export async function repliesCommand(
     () => undefined,
     (error: unknown) => `could not release the claim: ${message(error)}`,
   )
-  return problem === undefined ? result : { ...result, attention: [...result.attention, problem] }
+  const attention = [...result.attention]
+  if (deps.authMode() === 'gh') attention.push('calls use the local gh login')
+  if (problem !== undefined) attention.push(problem)
+  return { ...result, attention }
 }
 
 /** Runs `repliesCommand`, turning a failure into an error line with an exit code. */

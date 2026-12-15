@@ -87,6 +87,17 @@ describe('runCommand preconditions', () => {
     expect(vi.mocked(reviewCommand)).toHaveBeenCalled()
   })
 
+  it('runs with a removed setting in the config, and lists it in problems only', async () => {
+    const stale = { run: { rules: { 'unclear-intent': false }, hold: ['not-app-identity'] } }
+    const { code, line } = await run(setup({ ownerConfig: stale }))
+    expect(code).toBe(0)
+    expect(line.problems).toEqual([
+      'acme.json run rules: removed setting, ignored; delete it',
+      'acme.json run hold.not-app-identity: removed setting, ignored; delete it',
+    ])
+    expect(line.attention).toEqual([])
+  })
+
   it('reports retired pillar settings from both config sources without flagging the review', async () => {
     const ownerConfig = {
       pillars: { disabled: ['security'] },
@@ -146,8 +157,8 @@ describe('runCommand preconditions', () => {
   })
 
   it('refuses a machine config with a problem, naming it', async () => {
-    const line = await refused({ ownerConfig: { run: { rules: { nope: true } } } })
-    expect(line.reason).toContain('settings invalid: acme.json run rules: unknown key "nope"')
+    const line = await refused({ ownerConfig: { run: { hold: ['nope'] } } })
+    expect(line.reason).toContain('settings invalid: acme.json run hold: unknown rule "nope"')
   })
 
   it('refuses a problem in the repository machine file', async () => {

@@ -196,8 +196,11 @@ Leave the run files alone.
 ### Exit codes
 
 - 0 `posted`: the review is posted. Say nothing in the session; the verdict and `reviewUrl` go in the document if you keep one. Raise `attention` (below) when it is set.
-- 10 `held`: the review is finished and not posted because a hold rule matched (a flag the reviewer raised,
-  an open question, a read that was cut short, a partial failure, a non-App identity). Flag it to the human, one line
+  By default, open questions, verifier hold flags, incomplete reads and partial failures go to
+  `attention`. Only matches listed in `run.hold` block posting. Use of the local `gh` login
+  also appears in `attention` and never blocks posting.
+- 10 `held`: a configured rule matched, `--post hold` was requested or a safeguard stopped posting.
+  Flag it to the human, one line
   with the pull request link, `attention` and `explainPath`, and wait: they read the explainer and, when they agree, post with
   the printed `postCommand`. Do not post a held review yourself, do not rerun it to change the
   answer, and do not use `--force` unless the human asks.

@@ -80,55 +80,57 @@ describe('run reading the post outcome', () => {
     ])
   })
 
-  it.each([
-    'automatic',
-    'post-hold',
-    'not-app-identity',
-    'unclear-intent',
-    'flagged',
-    'cut-short',
-    'partial-failure',
-  ])('identifies secrets before returning a %s decision', async (rule) => {
-    const token = 'ghp_' + 'a'.repeat(36)
-    const overrides = {
-      review: {
-        summary: 'Check ' + token,
-        ...(rule === 'unclear-intent' && {
-          questions: [{ question: 'Shared?', askOf: 'author', why: 'Sets TTL.' }],
-        }),
-        ...(rule === 'flagged' && {
-          flags: [{ kind: 'irreversible', concern: 'Drops a column.' }],
-        }),
-      },
-      ...(rule === 'cut-short' && { context: { unread: { threads: 2, ownReview: false } } }),
-      report: {
-        friction: [{ step: 'verifier', kind: 'other', what: 'Note ' + token }],
-        ...(rule === 'partial-failure' && {
-          pillars: [{ pillar: 'design', error: 'failed', failedAttempts: [], findings: [] }],
-        }),
-      },
-    }
-    const fake = setup({ authMode: rule === 'not-app-identity' ? 'gh' : 'app' }, { overrides })
-    if (rule === 'post-hold') vi.mocked(fake.io.listFiles).mockRejectedValue(new Error('offline'))
-    const { lines } = await runWith(
-      fake,
-      stdout,
-      rule === 'post-hold' ? { ...PULL, post: 'hold' } : PULL,
-    )
-    const line = lines[0]!
-    expect(line.outcome).toBe('held')
-    expect(line.held).toEqual(
-      rule === 'automatic' ? ['possible-secret'] : [rule, 'possible-secret'],
-    )
-    expect(line.attention.join(' ')).toContain('Keep the draft private')
-    expect(line.friction[0]?.what).toBe('Note [REDACTED]')
-    expect(JSON.stringify(line)).not.toContain(token)
-    const explain = readFileSync(line.explainPath!, 'utf8')
-    expect(explain).toContain('Possible secret in review 1 body')
-    expect(explain).toContain('Check [REDACTED]')
-    expect(explain).not.toContain(token)
-    expect(fake.io.postReview).not.toHaveBeenCalled()
-  })
+  it.each(['automatic', 'post-hold', 'unclear-intent', 'flagged', 'cut-short', 'partial-failure'])(
+    'identifies secrets before returning a %s decision',
+    async (rule) => {
+      const token = 'ghp_' + 'a'.repeat(36)
+      const overrides = {
+        review: {
+          summary: 'Check ' + token,
+          ...(rule === 'unclear-intent' && {
+            questions: [{ question: 'Shared?', askOf: 'author', why: 'Sets TTL.' }],
+          }),
+          ...(rule === 'flagged' && {
+            flags: [{ kind: 'irreversible', concern: 'Drops a column.' }],
+          }),
+        },
+        ...(rule === 'cut-short' && { context: { unread: { threads: 2, ownReview: false } } }),
+        report: {
+          friction: [{ step: 'verifier', kind: 'other', what: 'Note ' + token }],
+          ...(rule === 'partial-failure' && {
+            pillars: [{ pillar: 'design', error: 'failed', failedAttempts: [], findings: [] }],
+          }),
+        },
+      }
+      const fake = setup(
+        {
+          ownerConfig: {
+            run: { hold: ['unclear-intent', 'flagged', 'partial-failure', 'cut-short'] },
+          },
+        },
+        { overrides },
+      )
+      if (rule === 'post-hold') vi.mocked(fake.io.listFiles).mockRejectedValue(new Error('offline'))
+      const { lines } = await runWith(
+        fake,
+        stdout,
+        rule === 'post-hold' ? { ...PULL, post: 'hold' } : PULL,
+      )
+      const line = lines[0]!
+      expect(line.outcome).toBe('held')
+      expect(line.held).toEqual(
+        rule === 'automatic' ? ['possible-secret'] : [rule, 'possible-secret'],
+      )
+      expect(line.attention.join(' ')).toContain('Keep the draft private')
+      expect(line.friction[0]?.what).toBe('Note [REDACTED]')
+      expect(JSON.stringify(line)).not.toContain(token)
+      const explain = readFileSync(line.explainPath!, 'utf8')
+      expect(explain).toContain('Possible secret in review 1 body')
+      expect(explain).toContain('Check [REDACTED]')
+      expect(explain).not.toContain(token)
+      expect(fake.io.postReview).not.toHaveBeenCalled()
+    },
+  )
 
   it.each([true, false])(
     'lists inline matches and only enabled answers on hold (enabled %s)',
@@ -239,9 +241,41 @@ describe('run reading the post outcome', () => {
     expect(fake.io.postReview).toHaveBeenCalledTimes(2)
   })
 
+  it.each(['app', 'gh'] as const)('reports a skip plan posted via %s', async (authMode) => {
+    const fake = setup({ authMode })
+    vi.mocked(reviewCommand).mockResolvedValue({
+      ok: true,
+      summary: { claimed: true, review: null },
+    })
+    const { code, lines } = await runWith(fake, stdout)
+    const line = lines[0]!
+    expect(line.attention).toEqual(authMode === 'gh' ? ['calls use the local gh login'] : [])
+    expect(code).toBe(0)
+    expect(line).toMatchObject({ outcome: 'posted', verdict: 'Skipped', mode: 'skip' })
+    expect(line.reason).toContain('skipped')
+  })
+
+  it('posts with the local login and reports open questions and hold flags by default', async () => {
+    const review = {
+      questions: [{ question: 'Shared?', askOf: 'author', why: 'Sets TTL.' }],
+      flags: [{ kind: 'design', action: 'hold', concern: 'Odd.' }],
+    }
+    const fake = setup({ authMode: 'gh' }, { overrides: { review } })
+    const { lines } = await runWith(fake, stdout)
+    expect(lines[0]?.outcome).toBe('posted')
+    expect(lines[0]?.attention).toEqual([
+      'calls use the local gh login',
+      'unclear-intent: 1 open question(s) need an answer',
+      'flagged: 1 flag(s): design',
+    ])
+  })
+
   it('holds a review with a flag, reports it in the JSON line, and does not post', async () => {
     const flags = [{ kind: 'irreversible', concern: 'Drops a column.' }]
-    const fake = setup({}, { overrides: { review: { flags } } })
+    const fake = setup(
+      { ownerConfig: { run: { hold: ['flagged'] } } },
+      { overrides: { review: { flags } } },
+    )
     const { code, lines } = await runWith(fake, stdout)
     expect(code).toBe(10)
     expect(lines[0]).toMatchObject({ outcome: 'held', held: ['flagged'], flags: ['irreversible'] })
@@ -254,7 +288,10 @@ describe('run reading the post outcome', () => {
       { kind: 'trade-off', action: 'notify', concern: 'Slower build.', where: 'ci.yml:3' },
       { kind: 'architecture', action: 'notify', concern: 'New queue.' },
     ]
-    const fake = setup({}, { overrides: { review: { flags } } })
+    const fake = setup(
+      { ownerConfig: { run: { hold: ['flagged'] } } },
+      { overrides: { review: { flags } } },
+    )
     const { code, lines } = await runWith(fake, stdout)
     expect(code).toBe(0)
     expect(lines[0]).toMatchObject({
@@ -270,7 +307,10 @@ describe('run reading the post outcome', () => {
       { kind: 'irreversible', action: 'hold', concern: 'Drops a column.' },
       { kind: 'design', action: 'notify', concern: 'Odd.' },
     ]
-    const fake = setup({}, { overrides: { review: { flags } } })
+    const fake = setup(
+      { ownerConfig: { run: { hold: ['flagged'] } } },
+      { overrides: { review: { flags } } },
+    )
     const { code, lines } = await runWith(fake, stdout)
     expect(code).toBe(10)
     expect(lines[0]?.attention).toEqual(['flagged: 1 flag(s): irreversible', 'flag design: Odd.'])
