@@ -73,3 +73,14 @@ describe('readStream reads and searches', () => {
     expect(run.reads).toEqual(['/r/sub.ts'])
   })
 })
+
+it('ignores malformed content and a skill call without an id', () => {
+  const log = stream(
+    {
+      type: 'assistant',
+      message: { content: [null, { type: 'tool_use', name: 'Skill', input: { skill: 'a' } }] },
+    },
+    { type: 'user', message: { content: [{ type: 'tool_result' }] } },
+  )
+  expect(readStream(log, 'step').skills).toEqual([])
+})

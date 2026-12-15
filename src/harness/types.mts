@@ -35,6 +35,7 @@ export type RuleSkillFile = { name: string; file: string }
 
 /** One headless step: a prompt answered with JSON under a set of capabilities. */
 export type HarnessRun = {
+  stagedSkills?: ReadonlyMap<string, string>
   prompt: string
   /** Staged reference data shared by review pillars and the verifier. */
   contextFile?: string | undefined

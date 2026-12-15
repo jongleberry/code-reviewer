@@ -1,3 +1,5 @@
+import { readPaths } from './codex-reads.mts'
+import { isObject, jsonEvents } from './json.mts'
 import { document, modelOutput } from './transcript.mts'
 import { gitStep } from './git-step.mts'
 import { agyArgs, assertAgyCan } from './agy-args.mts'
@@ -24,7 +26,43 @@ export const harness: Harness = {
         ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
         ...(request.env === undefined ? {} : { env: request.env }),
       },
-      (source) => readAgyResult(document(source), request.label, request.model),
+      (source) => {
+        if (!request.transcript || !request.stagedSkills)
+          return readAgyResult(document(source), request.label, request.model)
+        const reads = new Set<string>()
+        let answer
+        for (const event of jsonEvents(source)) {
+          if (event.event === 'result') answer = event.result
+          const step = event.step_update
+          if (
+            event.event !== 'step_update' ||
+            !isObject(step) ||
+            step.step_type !== 'tool' ||
+            step.state !== 'DONE' ||
+            step.error
+          )
+            continue
+          const tool = step.tool_info
+          if (!isObject(tool) || !isObject(tool.parameters)) continue
+          const { CommandLine, Path } = tool.parameters
+          if (tool.name === 'view_file' && typeof Path === 'string') reads.add(Path)
+          if (
+            tool.name !== 'run_command' ||
+            typeof CommandLine !== 'string' ||
+            typeof tool.output !== 'string'
+          )
+            continue
+          const read = readPaths(CommandLine, tool.output, {
+            cwd: request.cwd ?? process.cwd(),
+            addDirs: request.addDirs ?? [],
+          })
+          for (const path of read?.paths ?? []) reads.add(path)
+        }
+        return {
+          ...readAgyResult(JSON.stringify(answer) ?? '', request.label, request.model),
+          reads: [...reads],
+        }
+      },
     )
   },
   describeFailure: describeAgyFailure,

@@ -1,6 +1,7 @@
+import { resolve } from 'node:path'
 import { harness as claude } from './claude.mts'
 import type { StepRequest } from './runner.mts'
-import type { Candidate, Harness, HarnessRun } from './types.mts'
+import type { Candidate, Harness, HarnessRun, HarnessResult } from './types.mts'
 
 /** Prepare optional web and analysis grants separately for each candidate. */
 export function forAdapter(
@@ -48,4 +49,20 @@ export function forAdapter(
     return plain
   }
   return granted
+}
+
+/** Only adapter-observed reads can supplement successful Skill calls. */
+export function recordSkillReads(
+  prepared: HarnessRun,
+  adapter: Harness,
+  result: HarnessResult,
+): void {
+  if (prepared.stagedSkills && prepared.transcript && adapter.name !== 'grok') {
+    const loaded = new Set(result.skills)
+    for (const path of result.reads) {
+      const name = prepared.stagedSkills.get(resolve(prepared.cwd ?? process.cwd(), path))
+      if (name) loaded.add(name)
+    }
+    result.skills = [...loaded]
+  }
 }

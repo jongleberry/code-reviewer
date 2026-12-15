@@ -304,3 +304,31 @@ describe('agy describeFailure and classifyFailure', () => {
     expect(harness.classifyFailure('x')).toStrictEqual({ kind: 'other' })
   })
 })
+
+it('takes only completed file reads from tool events and ignores claimed skills', async () => {
+  const tool = (tool_info: unknown, error = false) => ({
+    event: 'step_update',
+    step_update: { step_type: 'tool', state: 'DONE', tool_info, error },
+  })
+  const view = { name: 'view_file', parameters: { Path: '/run/a/SKILL.md' } }
+  const events = [
+    tool(null),
+    tool(view, true),
+    tool(view),
+    tool({
+      name: 'run_command',
+      parameters: { CommandLine: 'echo /run/b/SKILL.md' },
+      output: '/run/b/SKILL.md',
+    }),
+    { event: 'result', result: { structured_output: { skills: ['b'] } } },
+  ]
+  const options = {
+    transcript: true,
+    stagedSkills: new Map([['/run/b/SKILL.md', 'b']]),
+    cwd: '/run',
+  }
+  const result = await run(events.map((event) => JSON.stringify(event)).join('\n'), options)
+  expect(result.reads).toEqual(['/run/a/SKILL.md'])
+  expect(result.skills).toEqual([])
+  await expect(run(JSON.stringify(tool(view)), options)).rejects.toThrow('did not print JSON')
+})

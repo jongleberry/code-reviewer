@@ -65,7 +65,7 @@ export function agyArgs(request: HarnessRun, git?: GitStep): string[] {
     '--model',
     request.model,
     '--output-format',
-    'json',
+    request.transcript && request.stagedSkills ? 'stream-json' : 'json',
     '--json-schema',
     JSON.stringify(request.schema),
     '--sandbox',

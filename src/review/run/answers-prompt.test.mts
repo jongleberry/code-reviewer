@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { request, fakeExec } from '../../harness/codex-fake-io.mts'
+import { runStep } from '../../harness/runner.mts'
+import { ruleSkillPrompt, stageRuleSkills } from './stage-skills.mts'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { MAX_ANSWERS } from '../answers.mts'
 import type { Answerable } from '../context/answerable.mts'
@@ -75,6 +81,72 @@ describe('checkedAnswers', () => {
       warnings: [],
     })
   })
+
+  it.each(['codex', 'claude', 'agy'])(
+    'keeps a reply using an unselected skill read by %s',
+    async (harness) => {
+      const out = mkdtempSync(join(tmpdir(), 'skill-reply-'))
+      const source = mkdtempSync(join(tmpdir(), 'skill-source-'))
+      onTestFinished(() => {
+        for (const dir of [out, source]) rmSync(dir, { recursive: true, force: true })
+      })
+      const file = join(source, 'SKILL.md')
+      writeFileSync(file, SENTENCE)
+      const skill = 'ratchet-workflows:other'
+      const [staged] = stageRuleSkills([{ name: skill, file }], out, [])
+      const path = staged?.file
+      const command = `sed -n '1p' ${path}`
+      const answer = { answers: [given('T1', { rule: { skill } })] }
+      const logs: Record<string, unknown[]> = {
+        codex: [
+          {
+            type: 'item.completed',
+            item: { type: 'command_execution', command, exit_code: 0, aggregated_output: SENTENCE },
+          },
+        ],
+        claude: [
+          {
+            type: 'assistant',
+            message: {
+              content: [{ type: 'tool_use', name: 'Read', id: 'a', input: { file_path: path } }],
+            },
+          },
+          { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'a' }] } },
+          { type: 'result', structured_output: answer },
+        ],
+        agy: [
+          {
+            event: 'step_update',
+            step_update: {
+              step_type: 'tool',
+              state: 'DONE',
+              tool_info: {
+                name: 'run_command',
+                parameters: { CommandLine: command },
+                output: SENTENCE,
+              },
+            },
+          },
+          { event: 'result', result: { structured_output: answer } },
+        ],
+      }
+      const stdout = logs[harness]?.map((event) => JSON.stringify(event)).join('\n')
+      const exec = fakeExec(harness === 'codex' ? JSON.stringify(answer) : undefined, stdout)
+      const run = await runStep(
+        { ...request({ transcript: true, addDirs: [out] }), ...ruleSkillPrompt(out) },
+        [{ harness, model: 'm', readsOutsideCheckout: true }],
+        async (binary, args, options) => {
+          const output = await exec(binary, args, options)
+          const transcript = options?.stdoutFile?.(out)
+          if (!transcript) throw new Error('Missing transcript')
+          writeFileSync(transcript, output)
+          return ''
+        },
+      )
+      expect(run.structured).toEqual(answer)
+      expect(check(answer.answers, run.skills).answers).toEqual(answer.answers)
+    },
+  )
 
   it('reads a quote across the skill line breaks, and a skill the verifier loaded', () => {
     const wrapped = { skill: 'ratchet-workflows:other', quote: SENTENCE.replace(' ', '\n  ') }
