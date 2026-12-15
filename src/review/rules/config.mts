@@ -130,7 +130,7 @@ export function parseRepoConfig(
     return { consumes: [], problems: [invalidProblem(file, error)] }
   }
   if (!isRecord(raw)) return { consumes: [], problems: [notObjectProblem(file)] }
-  const removed = removeSecuritySettings(raw, file)
+  const removed = removeSecuritySettings(raw, file, scope === 'target' || scope === 'trusted')
   const problems = unknownKeys(raw, CONFIG_KEYS, file)
   const labels = parseLabels(raw.labels, `${file} labels`, problems)
   const checkRun = parseCheckRun(raw.checkRun, `${file} checkRun`, problems)

@@ -26,6 +26,14 @@ describe('resolvePillars', () => {
     })
   })
 
+  it('keeps the repository override when only the retired pillar was disabled', () => {
+    const repo = file({ disabled: ['security'] })
+    const owner = file({ disabled: ['rules'] }, 'owner')
+    const resolved = resolvePillars(configs(repo, owner), 'acme/widgets')
+    expect(resolved.disabled).toEqual([])
+    expect(resolved.from.disabled).toBe('machine repo')
+  })
+
   it('takes each list whole from the highest layer that sets it, never appending', () => {
     const machine = file({ disabled: ['history'], extra: [extra('a11y')] })
     const owner = file({ disabled: ['design'], extra: [extra('perf'), extra('i18n')] })
