@@ -58,10 +58,12 @@ export async function verifyWithFollowUps(
   }
   // The last call's output is the review's, so what the earlier calls reported is kept apart.
   const friction: Friction[] = []
+  let previous: VerifierOptions['previous']
   const ran = await runFollowUpRounds(
     limit,
     async (followUps) => {
-      const called = await runReviewVerifier({ ...input, followUps }, options)
+      const called = await runReviewVerifier({ ...input, followUps }, { ...options, previous })
+      previous = called.ran
       friction.push(...(called.friction ?? []))
       return called
     },
