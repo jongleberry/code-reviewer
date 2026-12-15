@@ -75,18 +75,16 @@ function structuredFrom(parsed: Record<string, unknown>): unknown {
 }
 
 /** Reads usage from agy's `usage` object when it has one; every field is null otherwise. */
-function parseAgyUsage(parsed: Record<string, unknown>): Usage {
+function parseAgyUsage(parsed: Record<string, unknown>, model: string): Usage {
   const tokens = isObject(parsed.usage) ? parsed.usage : {}
-  return {
+  const used = {
     costUsd: count(parsed.total_cost_usd),
-    turns: count(parsed.num_turns),
-    durationMs: null,
     inputTokens: count(tokens.input_tokens),
     outputTokens: sum(count(tokens.output_tokens), count(tokens.thinking_tokens)),
     cacheReadTokens: count(tokens.cache_read_tokens),
     cacheCreationTokens: count(tokens.cache_creation_input_tokens),
-    byModel: {},
   }
+  return { ...used, turns: count(parsed.num_turns), durationMs: null, byModel: { [model]: used } }
 }
 
 /**
@@ -94,12 +92,12 @@ function parseAgyUsage(parsed: Record<string, unknown>): Usage {
  * so the answer is the structured output when the object has one, else the JSON the reply text
  * holds; an answer that is neither is left undefined for the caller to reject.
  */
-export function readAgyResult(stdout: string, what: string): HarnessResult {
+export function readAgyResult(stdout: string, what: string, model: string): HarnessResult {
   const parsed = parseObject(stdout)
   if (parsed === undefined) throw new ReviewError(`${what} did not print JSON.`)
   const message = errorMessage(parsed)
   if (message !== undefined) throw new ReviewError(`${what} failed: ${message}`)
-  const usage = parseAgyUsage(parsed)
+  const usage = parseAgyUsage(parsed, model)
   const structured = structuredFrom(parsed)
   const denied = deniedActions(parsed)
   if (structured === undefined && denied.length > 0) {

@@ -22,7 +22,7 @@ export const harness: Harness = {
         ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
         ...(request.env === undefined ? {} : { env: request.env }),
       },
-      (source) => readAgyResult(document(source), request.label),
+      (source) => readAgyResult(document(source), request.label, request.model),
     )
   },
   describeFailure: describeAgyFailure,
