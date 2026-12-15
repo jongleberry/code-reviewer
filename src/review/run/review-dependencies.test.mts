@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Exec } from '../benchmark/exec.mts'
 import type { ReviewPlan } from '../plan.mts'
@@ -85,6 +85,27 @@ async function run(files: Record<string, object> = {}) {
 }
 
 describe('runReview with dependencies', () => {
+  it('declines a dependency mismatch before any model or skip review', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'review-dependency-'))
+    dirs.push(out)
+    const declineDependency = vi.fn(async (reason: string) => ({ claimed: false, reason }))
+    const exec = vi.fn()
+    const steps = {
+      references: fixture('references'),
+      claim: async () => ({ claimed: true }),
+      prepare: async () => ({ headSha: SHA, plan: PLAN, dependencyProblem: 'Unknown Orbit #7' }),
+      declineDependency,
+      exec,
+    } as unknown as ReviewSteps
+    const options = { repo: 'acme/widgets', pr: 4, out, tree: '/tree', jobs: 1 }
+    expect(await runReview(steps, options)).toEqual({
+      ok: true,
+      summary: { claimed: false, reason: 'Unknown Orbit #7' },
+    })
+    expect(declineDependency).toHaveBeenCalledWith('Unknown Orbit #7', SHA)
+    expect(exec).not.toHaveBeenCalled()
+  })
+
   it('tells only the verifier, merges what it implied, and reports it', async () => {
     const { prompts, report, review } = await run({ 'dependencies.json': KNOWN })
     expect(prompts.filter((prompt) => prompt.includes('## Known dependencies'))).toHaveLength(1)

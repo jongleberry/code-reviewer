@@ -14,7 +14,7 @@ import { planReview, type PlanInput } from './plan.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import { ruleSummary, stageRuleSources } from './rules/stage.mts'
 import { summarizeStack } from './stack.mts'
-import { prepareIssues } from './links-issues.mts'
+import { descriptionRepositories, prepareIssues } from './links-issues.mts'
 import { prepareDocs } from './docs-prepare.mts'
 import { checkTreeHead, rethrowAfterHeadCheck } from './prepare-tree.mts'
 import { prepareLinks } from './links-prepare.mts'
@@ -47,10 +47,7 @@ export type PrepareOptions = {
   force?: boolean
 }
 
-/**
- * Gathers everything a review needs into `out` with no model calls: the numbered diff (whole and
- * per file), the follow-up digest, the diff since the last review, and the dispatch plan.
- */
+/** Stages the numbered diffs, follow-up context and dispatch plan in `out` without model calls. */
 export async function prepareReview(
   io: PrepareIo,
   options: PrepareOptions,
@@ -75,7 +72,8 @@ export async function prepareReview(
   )
   const values = options.values ?? DEFAULT_PLAN_VALUES
   const written = writeDiff(options.out, 'diff', patch, write)
-  const linkedIssues = await prepareIssues(io, options.out, write, conversation)
+  const repositories = await descriptionRepositories(io, conversation.body)
+  const linkedIssues = await prepareIssues(io, options.out, write, conversation, repositories)
   const intent = prepareIntent(options.out, conversation, context.intent.body, written)
   write(
     join(options.out, 'context.md'),
@@ -115,6 +113,7 @@ export async function prepareReview(
     baseSha: context.baseSha,
     headSha,
     body: conversation.body,
+    repositories,
     headlines: conversation.commits.nodes.map((node) => node.commit.messageHeadline),
     ...(stack === undefined ? {} : { stack }),
   })
@@ -167,6 +166,7 @@ export async function prepareReview(
         ? { headRefName: conversation.headRefName }
         : {}),
     descriptionHash: context.descriptionHash,
+    ...(links.dependencyProblem ? { dependencyProblem: links.dependencyProblem } : {}),
     baseSha: context.baseSha,
     files: paths.length,
     lines: context.lines,

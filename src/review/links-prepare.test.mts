@@ -4,6 +4,8 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { conversation, fakeIo as prepareIo } from './prepare-fake-io.mts'
+import { prepareReview } from './prepare.mts'
 import type { LinkedLookup } from './links-query.mts'
 import { prepareDependencies, prepareLinks } from './links-prepare.mts'
 import type { PrepareIo } from './prepare-io.mts'
@@ -91,6 +93,87 @@ describe('prepareLinks', () => {
   })
   afterEach(() => rmSync(out, { recursive: true, force: true }))
   const args = { ...ARGS, body: '', headlines: ['headline only'] }
+
+  it.each([
+    ['Orbit ', 'acme/Orbit', 'acme/Orbit#7', 'Orbit #7'],
+    ['ghost ', undefined, undefined, 'ghost #7'],
+    ['Orbit ', null, undefined, undefined],
+    ['', undefined, '#7', undefined],
+  ] as const)('prepares %s#7 with lookup %s', async (prefix, repo, on, issue) => {
+    const io = prepareIo()
+    io.self = { repo: 'acme/widgets', number: 9 }
+    const pull = conversation(null)
+    pull.body = 'Depends on ' + prefix + '#7. See nova/tools#2.'
+    io.conversation.mockResolvedValue(pull)
+    io.repositories.mockResolvedValue({
+      found: repo === undefined ? new Map() : new Map([['orbit', repo]]),
+      problems: repo === null ? ['lookup failed'] : [],
+    })
+    const summary = await prepareReview(io, { out })
+    if (prefix) {
+      expect(io.repositories).toHaveBeenCalledTimes(1)
+      expect(io.repositories).toHaveBeenCalledWith([
+        'acme/' + prefix.trim(),
+        'nova/' + prefix.trim(),
+      ])
+      expect(io.linked.mock.calls.flatMap(([refs]) => refs)).not.toContainEqual({
+        repo: 'acme/widgets',
+        number: 7,
+      })
+    } else expect(io.repositories).not.toHaveBeenCalled()
+    if (issue) {
+      expect(summary.dependencyProblem).toContain(issue)
+      expect(summary.dependencyProblem).not.toContain('acme/Orbit')
+    } else expect(summary.dependencyProblem).toBeUndefined()
+    if (repo === null) expect(summary.problems).toContain('lookup failed')
+    if (on)
+      expect(JSON.parse(readFileSync(join(out, 'dependencies.json'), 'utf8'))).toMatchObject([
+        { on },
+      ])
+    else expect(summary.written).not.toContain('dependencies.json')
+  })
+
+  it('uses the explicit link destination and keeps coordinated local numbers local', async () => {
+    const io = prepareIo()
+    io.self = { repo: 'acme/widgets', number: 9 }
+    const pull = conversation(null)
+    pull.body =
+      'Depends on both #7 and #8. Depends on [Orbit #3](https://github.com/nova/Orbit/pull/3).'
+    io.conversation.mockResolvedValue(pull)
+    const summary = await prepareReview(io, { out })
+    expect(summary.dependencyProblem).toBeUndefined()
+    expect(io.repositories).not.toHaveBeenCalled()
+    expect(JSON.parse(readFileSync(join(out, 'dependencies.json'), 'utf8'))).toMatchObject([
+      { on: '#7' },
+      { on: '#8' },
+      { on: 'nova/Orbit#3' },
+    ])
+  })
+
+  it('does not decline a name whose fallback owner was beyond the probe limit', async () => {
+    const io = prepareIo()
+    const owners = Array.from({ length: 64 }, (_, i) => `team${i}/lib#1`).join(', ')
+    const result = await prepareDependencies(io, {
+      repo: io.self.repo,
+      pr: io.self.number,
+      body: `Depends on Orbit #8. See ${owners}`,
+      commits: [],
+    })
+    expect(result).toEqual({ dependencies: [], problems: ['Repository lookup limit reached.'] })
+  })
+
+  it('keeps a repository alias that resolves back to the reviewed repository local', async () => {
+    const io = prepareIo()
+    io.repositories.mockResolvedValue({ found: new Map([['old', 'O/R']]), problems: [] })
+    const result = await prepareDependencies(io, {
+      repo: io.self.repo,
+      pr: io.self.number,
+      body: 'Depends on old #8',
+      commits: [],
+    })
+    expect(result.dependencyProblem).toBeUndefined()
+    expect(result.dependencies).toMatchObject([{ on: '#8' }])
+  })
 
   it('writes nothing when there is nothing to depend on', async () => {
     const { asIo } = fakeIo()

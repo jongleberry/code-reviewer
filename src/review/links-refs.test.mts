@@ -100,6 +100,56 @@ describe('extractRefs', () => {
 })
 
 describe('dependencyRefs', () => {
+  it('recognizes mixed lists of local, qualified and linked references', () => {
+    const text =
+      'Depends on both #7 and acme/lib#8. Requires either #2 or https://github.com/nova/Orbit/pull/3'
+    expect(repositoryCandidates(text, SELF, 8)).toEqual([])
+    expect(dependencyRefs(text, SELF).map(refKey)).toEqual([
+      'acme/widgets#7',
+      'acme/lib#8',
+      'acme/widgets#2',
+      'nova/Orbit#3',
+    ])
+  })
+
+  it('limits a linked declaration to its destination and ignores incidental verbs in titles', () => {
+    const text =
+      '[Depends on Orbit #3](https://github.com/nova/Orbit/pull/3) (see Orbit #8 for background). Related: [Fix crash after restart](https://github.com/nova/Orbit/pull/4)'
+    const repositories = { found: new Map([['orbit', 'nova/Orbit']]), probed: new Set(['orbit']) }
+    expect(dependencyRefs(text, SELF, repositories).map(refKey)).toEqual(['nova/Orbit#3'])
+  })
+
+  it('lets an outer declaration govern the list and a linked subject govern its destination', () => {
+    const text =
+      'Depends on [Requires the API change](https://github.com/nova/Orbit/pull/1) and Orbit #7. [This PR depends on Orbit #3](https://github.com/nova/Orbit/pull/3)'
+    const repositories = { found: new Map([['orbit', 'nova/Orbit']]), probed: new Set(['orbit']) }
+    expect(dependencyRefs(text, SELF, repositories).map(refKey)).toEqual([
+      'nova/Orbit#1',
+      'nova/Orbit#7',
+      'nova/Orbit#3',
+    ])
+  })
+
+  it('keeps the dependency phrase inside a link and uses only its destination', () => {
+    expect(
+      dependencyRefs('[Depends on Orbit #3](https://github.com/nova/Orbit/pull/3)', SELF),
+    ).toEqual([{ repo: 'nova/Orbit', number: 3 }])
+  })
+
+  it('treats Both as a repository name outside a coordinated list', () => {
+    expect(repositoryCandidates('Depends on both #7 and Orbit #8', SELF, 8)).toEqual(['acme/Orbit'])
+    expect(repositoryCandidates('Depends on Both #7', SELF, 8)).toEqual(['acme/Both'])
+    expect(repositoryCandidates('Depends on neither #7 nor #8', SELF, 8)).toEqual([])
+    expect(dependencyRefs('Depends on either #7 or #8', SELF)).toEqual([
+      { repo: SELF.repo, number: 7 },
+      { repo: SELF.repo, number: 8 },
+    ])
+  })
+
+  it('never assumes a named dependency is local without a lookup', () => {
+    expect(dependencyRefs('Depends on Orbit #7', SELF)).toEqual([])
+  })
+
   it('takes only the references on a line that makes them a precondition', () => {
     const text = [
       'Fixes #1.',

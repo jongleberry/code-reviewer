@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import {
-  commentRebase,
+  commentDecline,
   findRebaseBlock,
   rebaseComment,
   rebaseMarker,
@@ -133,12 +133,12 @@ describe('findRebaseBlock', () => {
   })
 })
 
-describe('commentRebase', () => {
+describe('commentDecline', () => {
   const block = { reason: 'conflict', defaultBranch: 'main', branch: 'main' } as const
 
   it('posts one comment that carries the marker for the head and reason', async () => {
     const run = runner({ pull: {} })
-    await expect(commentRebase(run, 'o/r', 5, SHA, block, 'bot')).resolves.toBe(true)
+    await expect(commentDecline(run, 'o/r', 5, SHA, block, 'bot')).resolves.toBe(true)
     const post = run.mock.calls.map(([args]) => args).find((args) => args.includes('POST'))
     expect(post).toContain('repos/o/r/issues/5/comments')
     expect(post?.find((arg) => arg.startsWith('body='))).toContain(rebaseMarker(SHA, 'conflict'))
@@ -146,7 +146,7 @@ describe('commentRebase', () => {
 
   it('does not post the same head and reason twice', async () => {
     const run = runner({ pull: {}, comments: '123\n' })
-    await expect(commentRebase(run, 'o/r', 5, SHA, block, 'bot')).resolves.toBe(false)
+    await expect(commentDecline(run, 'o/r', 5, SHA, block, 'bot')).resolves.toBe(false)
     expect(run.mock.calls.some(([args]) => args.includes('POST'))).toBe(false)
   })
 })
@@ -156,7 +156,7 @@ describe('the stack comment and check', () => {
 
   it('tells the author to retarget the stack and marks the head and reason', async () => {
     const run = runner({ pull: {} })
-    await expect(commentRebase(run, 'o/r', 5, SHA, block, undefined)).resolves.toBe(true)
+    await expect(commentDecline(run, 'o/r', 5, SHA, block, undefined)).resolves.toBe(true)
     const post = run.mock.calls.map(([args]) => args).find((args) => args.includes('POST'))
     const body = post?.find((arg) => arg.startsWith('body=')) ?? ''
     expect(body).toContain('based on `old`, not `main`')

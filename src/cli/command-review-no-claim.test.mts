@@ -12,6 +12,7 @@ vi.mock('../review/run/review.mts', () => ({
 }))
 
 import { runReview, type ReviewSteps } from '../review/run/review.mts'
+import { HeadMovedError } from '../review/head-moved.mts'
 import { NO_CONFIGS } from '../review/rules/config.mts'
 import { prepareCommand } from './command-loop.mts'
 import { reviewCommand } from './command-review.mts'
@@ -76,10 +77,32 @@ describe('reviewCommand --no-claim', () => {
     await expect(steps.claim()).resolves.toEqual({ claimed: true })
     await steps.skip('lockfile only', 'a'.repeat(40))
     await steps.abort('stopped')
+    await expect(steps.declineDependency('Unknown Orbit #7', 'a'.repeat(40))).resolves.toEqual({
+      claimed: false,
+      reason: 'Unknown Orbit #7',
+    })
     for (const call of [labelIo.add, labelIo.remove, labelIo.labels, reviewIo.headSha, run]) {
       expect(call).not.toHaveBeenCalled()
     }
     expect(append).not.toHaveBeenCalled()
+  })
+
+  it('leaves the claim for a follow-up when the prepared head has moved', async () => {
+    const { deps, run, labelIo } = fake()
+    const steps = await wired(deps, false)
+    await expect(steps.declineDependency('Unknown Orbit #7', 'b'.repeat(40))).rejects.toThrow(
+      HeadMovedError,
+    )
+    expect(run).not.toHaveBeenCalled()
+    expect(labelIo.remove).not.toHaveBeenCalled()
+  })
+
+  it('posts the dependency correction for a claimed review', async () => {
+    const { deps, run } = fake()
+    const steps = await wired(deps, false)
+    const outcome = await steps.declineDependency('Unknown Orbit #7', 'a'.repeat(40))
+    expect(outcome.claimed).toBe(false)
+    expect(run.mock.calls.flat(2)).toContainEqual(expect.stringContaining('Unknown Orbit #7'))
   })
 
   it('reviews a pull request with no request label', async () => {

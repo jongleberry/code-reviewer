@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { PrConversation } from './context-query.mts'
 import { ISSUES_FILE, type IssueText } from './issues.mts'
 import { refKey, extractRefs, repositoryCandidates, type Ref } from './links-refs.mts'
+import type { RepositoryLookup } from './links-query.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import type { Write } from './write-diff.mts'
 
@@ -11,6 +12,30 @@ const MAX_ISSUES = 8
 const MAX_REPOSITORY_PROBES = 64
 const BODY_CHARS = 1500
 const TITLE_CHARS = 200
+
+export type DescriptionRepositories = RepositoryLookup & { probed: ReadonlySet<string> }
+
+/** Share the owner-priority lookup across linked issues and dependencies. */
+export async function descriptionRepositories(
+  io: PrepareIo,
+  body: string,
+): Promise<DescriptionRepositories> {
+  const candidates = repositoryCandidates(body, io.self, MAX_REPOSITORY_PROBES + 1)
+  const batch = candidates.slice(0, MAX_REPOSITORY_PROBES)
+  const lookup = batch.length
+    ? await io.repositories(batch)
+    : { found: new Map<string, string | null>(), problems: [] as string[] }
+  // Only names whose owners were all tried can be reported as missing.
+  const probed = new Set(
+    batch.map((candidate) => candidate.slice(candidate.indexOf('/') + 1).toLowerCase()),
+  )
+  const next = candidates[batch.length]
+  if (next) {
+    lookup.problems.push('Repository lookup limit reached.')
+    probed.delete(next.slice(next.indexOf('/') + 1).toLowerCase())
+  }
+  return { ...lookup, probed }
+}
 
 const clip = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text
@@ -27,15 +52,12 @@ export async function prepareIssues(
   out: string,
   write: Write,
   pull: Pick<PrConversation, 'body' | 'closingIssuesReferences'>,
+  repositories: DescriptionRepositories,
 ): Promise<{ issues: IssueText[]; written: string[]; problems: string[] }> {
   const repo = io.self.repo
   const closing = new Set(
     pull.closingIssuesReferences.nodes.map((issue) => refKey({ repo, number: issue.number })),
   )
-  const candidates = repositoryCandidates(pull.body, io.self, MAX_REPOSITORY_PROBES)
-  const repositories = candidates.length
-    ? await io.repositories(candidates)
-    : { found: new Map<string, string>(), problems: [] }
   const refs: Ref[] = extractRefs(pull.body, io.self, repositories.found)
     .filter((ref) => !closing.has(refKey(ref)))
     .slice(0, MAX_ISSUES)

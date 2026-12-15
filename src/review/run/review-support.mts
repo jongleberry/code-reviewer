@@ -32,6 +32,7 @@ import { listRuleSkills, type RuleSkill } from './select-skills.mts'
 export type ReviewSteps = {
   claim(): Promise<{ claimed: boolean }>
   prepare(): Promise<PrepareSummary>
+  declineDependency(problem: string, headSha: string): Promise<Record<string, unknown>>
   /** Posts the skip review on `headSha`, the head `prepare` saw, and closes the labels. */
   skip(reason: string, headSha: string): Promise<unknown>
   /** `run` reviews a moved head under the same claim, so a head that moved keeps the claim. */

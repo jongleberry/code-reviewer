@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { parseRepoConfig, type RepoConfigs } from '../review/rules/config.mts'
+import { decline } from './rebase-decline.mts'
 import { claimCommand } from './command-loop.mts'
 import type { ReviewDeps } from './deps.mts'
 
@@ -75,6 +76,19 @@ function fakeDeps(options: {
 
 const writes = (run: { mock: { calls: unknown[][] } }) =>
   run.mock.calls.map(([args]) => args as string[]).filter((args) => args.includes('--method'))
+
+it('comments on a dependency mismatch and releases the claim with an action required check', async () => {
+  const { deps, labels, run } = fakeDeps({ conflicting: false })
+  await claimCommand({}, () => TARGET, deps)
+  const result = await decline(deps, TARGET, SHA, {
+    reason: 'dependency',
+    problem: 'Unknown Orbit #7',
+  })
+  expect(result.claimed).toBe(false)
+  expect([...labels]).toEqual([])
+  expect(writes(run).flat()).toContainEqual(expect.stringContaining('Unknown Orbit #7'))
+  expect(writes(run).flat()).toContain('conclusion=action_required')
+})
 
 describe('claim of a pull request that needs a rebase', () => {
   it('comments, ends the request without a hold and completes the check as action_required', async () => {

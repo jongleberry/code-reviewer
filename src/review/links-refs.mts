@@ -17,6 +17,22 @@ const DEPENDS =
 const withoutCode = (text: string) =>
   text.replace(/```[\s\S]*?```/gu, ' ').replace(/`[^`\n]*`/gu, ' ')
 
+const LINK =
+  /\[([^\]\n]*)\]\((https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+\b[^)\s]*)\)/gu
+
+/** A label may declare its own destination a dependency. It never governs the surrounding sentence. */
+function linkedLine(source: string) {
+  const declared = new Set<number>()
+  let removed = 0
+  const line = source.replace(LINK, (link: string, label: string, url: string, offset: number) => {
+    if (label.trim().search(DEPENDS) === 0 || /\bdepends?\s+on\b/iu.test(label))
+      declared.add(offset - removed)
+    removed += link.length - url.length
+    return url
+  })
+  return { line, declared }
+}
+
 type Hit = { index: number; ref: Ref }
 
 function hitsOf(text: string, selfRepo: string): Hit[] {
@@ -38,10 +54,23 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 const PROSE =
   /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
+// Use the same reference forms for the next list item as for the first one.
+function isList(tail: string, self: Ref): boolean {
+  const rest = /^#\d+[ \t]*(?:,|(?:and|or|nor)\b)[ \t]*(\S+(?:[ \t]+#\d+)?)/iu.exec(tail)?.[1]
+  return (
+    rest !== undefined &&
+    hitsOf(rest, self.repo).some(
+      ({ index }) => index === 0 || /^[\w.-]+[ \t]+$/u.test(rest.slice(0, index)),
+    )
+  )
+}
+
 function precedingName(text: string, index: number, self: Ref): string | undefined {
   const word = /(?:^|[^#\w./-])((?=[\w.-]*\w)[\w.-]{1,100})[ \t]+$/u.exec(text.slice(0, index))?.[1]
   if (
     !word ||
+    (/^(?:both|either|neither)$/iu.test(word) && isList(text.slice(index), self)) ||
+    (/^nor$/iu.test(word) && /#\d+\s+nor\s+$/iu.test(text.slice(0, index))) ||
     PROSE.test(word.replace(/^[.]{3,}/u, '')) ||
     word.toLowerCase() === self.repo.split('/')[1]?.toLowerCase()
   )
@@ -51,7 +80,7 @@ function precedingName(text: string, index: number, self: Ref): string | undefin
 
 /** Probe the reviewed owner first, then owners named elsewhere in the description. */
 export function repositoryCandidates(body: string, self: Ref, limit: number): string[] {
-  const text = withoutCode(body)
+  const text = withoutCode(body).replace(LINK, '$2')
   const hits = hitsOf(text, self.repo)
   const owners = new Set(
     [self.repo, ...hits.map(({ ref }) => ref.repo)].map((repo) => repo.split('/')[0]),
@@ -98,7 +127,7 @@ export function extractRefs(
   self: Ref,
   repositories: ReadonlyMap<string, string | null> = new Map(),
 ): Ref[] {
-  const text = withoutCode(body)
+  const text = withoutCode(body).replace(LINK, '$2')
   const refs = hitsOf(text, self.repo).flatMap(({ index, ref }) => {
     if (text[index] !== '#') return [ref]
     const name = precedingName(text, index, self)
@@ -107,7 +136,8 @@ export function extractRefs(
     if (repo === null) return []
     if (repo) return [{ ...ref, repo }]
     // An unconfirmed proper name or slug is ambiguous. Keep ordinary lowercase prose local.
-    return /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
+    const line = text.slice(text.lastIndexOf('\n', index) + 1, index)
+    return governed(line, line.length) || /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
   })
   return unique(refs, (ref) => refKey(ref) === refKey(self))
 }
@@ -116,14 +146,31 @@ export function extractRefs(
  * The references a precondition phrase leads up to: "depends on #1 and #2", "after #3". A phrase
  * elsewhere on the line does not count, so "refs #4; the jobs require handlers" names nothing.
  */
-export function dependencyRefs(text: string, self: Ref): Ref[] {
+export function dependencyRefs(
+  text: string,
+  self: Ref,
+  repositories?: { found: ReadonlyMap<string, string | null>; probed: ReadonlySet<string> },
+  report?: (problem: string) => void,
+): Ref[] {
   const lines = withoutCode(text).split(/\r?\n/u)
   return unique(
-    lines.flatMap((line) =>
-      hitsOf(line, self.repo)
-        .filter(({ index }) => governed(line, index))
-        .map(({ ref }) => ref),
-    ),
+    lines.flatMap((source) => {
+      const { line, declared } = linkedLine(source)
+      return hitsOf(line, self.repo)
+        .filter(({ index }) => declared.has(index) || governed(line, index))
+        .flatMap(({ index, ref }) => {
+          const name = line[index] === '#' ? precedingName(line, index, self) : undefined
+          if (!name) return [ref]
+          const repo = repositories?.found.get(name.toLowerCase())
+          if (repo === null) return []
+          if (repo?.toLowerCase() === self.repo.toLowerCase()) return [ref]
+          // Only echo the author's text. A canonical name or even a confirmed match may be private.
+          if (repo || repositories?.probed.has(name.toLowerCase()))
+            report?.(`Please clarify which repository you mean by \`${name} #${ref.number}\`.`)
+          if (!repo) return []
+          return [{ ...ref, repo }]
+        })
+    }),
     (ref) => refKey(ref) === refKey(self),
   )
 }

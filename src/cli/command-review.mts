@@ -23,6 +23,7 @@ import {
   resolveRulePlugins,
   type PullTarget,
 } from '../review/index.mts'
+import { decline } from './rebase-decline.mts'
 import { abortCommand, claimCommand, prepareCommand, skipCommand } from './command-loop.mts'
 import type { LoopValues } from './loop-values.mts'
 import type { ReviewDeps } from './deps.mts'
@@ -93,6 +94,9 @@ export async function reviewCommand(
             ),
       keepClaimOnMove: values.keepClaimOnMove === true,
       prepare: () => prepareCommand(resolved, targetOf, deps),
+      declineDependency: noClaim
+        ? async (reason) => ({ claimed: false, reason })
+        : (problem, headSha) => decline(deps, target, headSha, { reason: 'dependency', problem }),
       skip: noClaim
         ? async () => undefined
         : (reason, headSha) => skipCommand({ ...resolved, reason }, targetOf, deps, headSha),

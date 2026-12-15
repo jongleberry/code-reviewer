@@ -115,6 +115,7 @@ function setup(
   dirs.push(out)
   const calls: string[] = []
   const steps: ReviewSteps = {
+    declineDependency: vi.fn(),
     claim: vi.fn(async () => ({ claimed: true })),
     prepare: vi.fn(async () => {
       mkdirSync(join(out, 'diff'), { recursive: true })
