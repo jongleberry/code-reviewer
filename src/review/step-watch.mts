@@ -21,7 +21,8 @@ export type StepWatch = {
   now: () => number
   /** Total cost in US dollars at which no further step starts and the review stops; absent means no ceiling. */
   ceilingUsd?: number
-  /** Cost the harnesses have reported so far; a step that reports none adds nothing. */
+  unknownCost?: true
+  /** Lower bound when a step has unknown cost. */
   spentUsd: number
   /** The first step the ceiling kept from starting; the review is stopped once this is set. */
   stopped?: CostCeilingReached
@@ -40,7 +41,20 @@ export function createStepWatch(options: {
   }
 }
 
-type Costed = { costUsd: number | null }
+type Costed = { costUsd: number | null; byModel?: Record<string, { costUsd: number | null }> }
+
+function recordCost(watch: StepWatch, usage: Costed | null) {
+  if (!usage) return
+  if (
+    usage.costUsd === null ||
+    Object.values(usage.byModel ?? {}).some((row) => row.costUsd === null)
+  ) {
+    if (!watch.unknownCost && watch.ceilingUsd !== undefined)
+      watch.write?.('code-reviewer: unknown step cost, the ceiling covers known spending only\n')
+    watch.unknownCost = true
+  }
+  if (usage.costUsd !== null) watch.spentUsd += usage.costUsd
+}
 
 const label = (step: string, on: Pick<Candidate, 'harness' | 'model'>) =>
   `${step} ${on.harness}:${on.model}`
@@ -101,7 +115,7 @@ export async function watchStep<T extends { ran: StepRan; usage: Costed }>(
   try {
     const result = await run(onWait)
     const cost = result.usage.costUsd
-    watch.spentUsd += cost ?? 0
+    recordCost(watch, result.usage)
     const price = cost === null ? '' : `, ${dollars(cost)}`
     const took = seconds(watch.now() - started)
     const hang = result.ran.killedAfterResult ? ', CLI hung after result' : ''
@@ -109,7 +123,7 @@ export async function watchStep<T extends { ran: StepRan; usage: Costed }>(
     return result
   } catch (error) {
     const { message, usage, ran } = describe(error)
-    watch.spentUsd += usage?.costUsd ?? 0
+    recordCost(watch, usage)
     const took = seconds(watch.now() - started)
     const line = message.split('\n')[0] as string
     watch.write?.(`code-reviewer: ${label(step, ran ?? first)} failed in ${took}: ${line}\n`)

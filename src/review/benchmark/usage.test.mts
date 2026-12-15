@@ -39,7 +39,7 @@ describe('model totals', () => {
 
   it('sums input with cache tokens, counts runs per model, and sorts by id', () => {
     expect(summarizeModels(runs)).toEqual([
-      { model: 'haiku', runs: 1, inputTokens: 350, outputTokens: 0, costUsd: 0 },
+      { model: 'haiku', runs: 1, inputTokens: 350, outputTokens: 0, costUsd: null },
       { model: 'opus', runs: 2, inputTokens: 700, outputTokens: 40, costUsd: 1 },
     ])
     expect(summarizeUsage(runs).models).toHaveLength(2)
@@ -53,10 +53,10 @@ describe('model totals', () => {
     expect(table.split('\n')).toEqual([
       '| Pillar | Model | Runs | Input tokens | Output tokens | Cost |',
       '| --- | --- | --- | --- | --- | --- |',
-      '| rules | haiku | 1 | 350 | 0 | $0.00 |',
+      '| rules | haiku | 1 | 350 | 0 | unknown |',
       '| rules | opus | 1 | 350 | 20 | $0.50 |',
       '| design | opus | 1 | 350 | 20 | $0.50 |',
-      '| all | haiku | 1 | 350 | 0 | $0.00 |',
+      '| all | haiku | 1 | 350 | 0 | unknown |',
       '| all | opus | 2 | 700 | 40 | $1.00 |',
     ])
     expect(renderModelTable([], 'Run').startsWith('| Run |')).toBe(true)

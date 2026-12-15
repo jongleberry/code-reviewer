@@ -721,13 +721,14 @@ code-reviewer: verifier claude:opus failed in 9.8s: claude exited with 1
 code-reviewer: pillar.design claude:sonnet not started, review stopped: cost ceiling reached ($1.02 of $1.00): pillar.design did not start, so no review was produced
 ```
 
-- The harness and model are those that ran the step; the cost is left out when the harness reported none.
+- Progress lines show the harness and model that ran the step and omit the cost when it is unknown.
 - Stdout still carries only the JSON summary, and the lines never reach a prompt or a command line.
 - `--quiet` turns them off.
 - `--max-cost USD`, or [`limits.maxCostUsd`](configuration.md#limits), is a circuit breaker for runaway runs.
 - It is 25 US dollars unless set, well above the few dollars a normal review costs; raise it for very large pull requests.
-- Once the cost reported so far reaches it, no further step starts and the review fails whole, never as a partial review.
-- Steps that report no cost count as zero, and steps already running finish, so the total can pass the ceiling by what they cost.
+- Once known spending reaches the ceiling, no further step starts and the review fails whole, never as a partial review.
+- [API-equivalent estimates](configuration.md#models) count toward the ceiling. If any cost is unknown, the runner warns that the ceiling covers only known spending.
+- Steps already running finish, so the total can exceed the ceiling.
 - `review` prints the line above on stderr, then the JSON summary on stdout with `error` (`cost ceiling reached ($X of $Y)` and the step), `costCeilingReached: true` and `costUsd` (what the steps spent), and exits 1 like any failed review.
 - No review is written for posting.
 

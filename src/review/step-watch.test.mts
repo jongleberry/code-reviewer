@@ -201,11 +201,13 @@ describe('cost ceiling', () => {
     expect(() => throwIfStopped(watch)).toThrow(CostCeilingReached)
   })
 
-  it('counts a step that reports no cost as zero', async () => {
-    const { models, watch } = watched({ ceilingUsd: 0.01 })
+  it('keeps unknown spending separate from the known subtotal', async () => {
+    const { models, watch, lines } = watched({ ceilingUsd: 0.01 })
     await runModelStep(models, STEP, REQUEST, async () => answer(null))
     await runModelStep(models, STEP, REQUEST, async () => answer(null))
     expect(watch.spentUsd).toBe(0)
+    expect(watch.unknownCost).toBe(true)
+    expect(lines.filter((line) => line.includes('known spending only'))).toHaveLength(1)
   })
 
   it('counts what a failed step reported', async () => {
@@ -220,4 +222,21 @@ describe('cost ceiling', () => {
       CostCeilingReached,
     )
   })
+})
+
+it('counts an agy estimate before starting another step', async () => {
+  const { models, watch } = watched({
+    ceilingUsd: 1,
+    steps: { select: [{ harness: 'agy', model: 'test', readsOutsideCheckout: true }] },
+  })
+  models.plan.prices = { test: { input: 1, cachedInput: 0, output: 5 } }
+  const exec = async () =>
+    JSON.stringify({
+      structured_output: { ok: true },
+      usage: { input_tokens: 1000000, output_tokens: 0 },
+    })
+  const result = await runModelStep(models, STEP, REQUEST, exec)
+  expect(result.usage).toMatchObject({ estimated: true, costUsd: 1 })
+  expect(watch.spentUsd).toBe(1)
+  await expect(runModelStep(models, STEP, REQUEST, exec)).rejects.toThrow(CostCeilingReached)
 })

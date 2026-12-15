@@ -393,6 +393,17 @@ targets:
 
 ## `models`
 
+- Set `models.prices` in the machine file that selects the models. Rates are in USD per million tokens.
+- Omit `cacheWrite` when writes have no separate charge. The example below uses illustrative rates.
+- A cost reported by the CLI takes precedence. Otherwise the report labels estimates as API-equivalent and records `estimated: true` in `report.json`.
+- Run `doctor` to find missing Codex and agy prices. Without a price or reported cost, the report shows `unknown` and the ceiling covers only known spending.
+
+```yaml
+models:
+  prices:
+    example-model: { input: 1, cachedInput: 0.05, output: 5, cacheWrite: 2 }
+```
+
 ```yaml
 models:
   tiers:
@@ -488,11 +499,11 @@ limits:
 - The posted-text length targets (1,200 and 800 characters), the caps in the context sections and the other fixed numbers stay fixed; `post` takes `--body-target` and `--inline-target` for one run.
 - The ceiling is a circuit breaker against a runaway run, not a budget to tune a review to.
 - A normal review costs a few dollars, so the default of 25 is reached only by a run that has gone wrong; raise it for very large pull requests.
-- Before it starts each step, a review compares the cost its steps have reported so far with `maxCostUsd`.
+- Before it starts each step, a review compares known spending with `maxCostUsd`.
 - At or above it the step does not start and the review stops whole: it fails with `cost ceiling reached ($X of $Y)` and the name of the step that did not start, writes no `review.json` or report, and derives no verdict, so there is nothing to post.
 - It never produces a partial review.
 - The run directory keeps what the finished steps wrote.
-- The cost is the sum of what the harnesses reported for finished and failed steps, so a step that reports no cost counts as zero, and a step already running is never stopped.
+- Reported costs and [API-equivalent estimates](#models) count for both successful and failed attempts. Steps already running finish.
 - Steps that run at once (the pillars at `--jobs` above 1) are checked as each starts, so the total can pass the ceiling by what those steps cost; a review whose last step crosses the ceiling, with nothing left to start, finishes normally.
 - A review stopped by the ceiling is not a harness failure and adds nothing to `harness-failures.jsonl`; its tracker row is `failed` with that reason and keeps the cost spent.
 - `run` holds it for a human (see [Unattended runs](run.md#when-the-cost-ceiling-stops-a-review)).

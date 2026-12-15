@@ -1,3 +1,4 @@
+import type { Prices } from '../../harness/pricing.mts'
 import { HARNESS_NAMES } from '../../harness/registry.mts'
 import { modelConfigProblems } from '../models-check.mts'
 import { TIERS, isStepName, type Candidate, type ModelConfig, type Tier } from '../models.mts'
@@ -79,6 +80,29 @@ function parseSteps(raw: unknown, where: string, problems: string[]): ModelConfi
   return steps
 }
 
+function parsePrices(raw: unknown, where: string, problems: string[]): Prices | undefined {
+  if (!isRecord(raw)) {
+    problems.push(`${where}: must be an object keyed by model id`)
+    return undefined
+  }
+  const keys = ['input', 'cachedInput', 'output', 'cacheWrite']
+  for (const [id, price] of Object.entries(raw)) {
+    const path = `${where}.${id}`
+    if (!id.trim() || !isRecord(price)) {
+      problems.push(`${path}: expected a model id and a price object`)
+      continue
+    }
+    problems.push(...unknownKeys(price, keys, path))
+    for (const key of keys) {
+      const value = price[key]
+      if (key === 'cacheWrite' && value === undefined) continue
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+        problems.push(`${path}.${key}: expected non-negative USD per million tokens`)
+    }
+  }
+  return raw as Prices
+}
+
 function parseRetry(raw: unknown, where: string, problems: string[]): ModelConfig['retry'] {
   if (!isRecord(raw)) {
     problems.push(`${where}: must be an object`)
@@ -109,11 +133,14 @@ export function parseModels(
     return undefined
   }
   const found: string[] = []
-  found.push(...unknownKeys(raw, ['tiers', 'steps', 'retry'], where))
+  found.push(...unknownKeys(raw, ['tiers', 'steps', 'retry', 'prices'], where))
   const tiers = raw.tiers === undefined ? undefined : parseTiers(raw.tiers, `${where}.tiers`, found)
   const steps = raw.steps === undefined ? undefined : parseSteps(raw.steps, `${where}.steps`, found)
   const retry = raw.retry === undefined ? undefined : parseRetry(raw.retry, `${where}.retry`, found)
+  const prices =
+    raw.prices === undefined ? undefined : parsePrices(raw.prices, `${where}.prices`, found)
   const config: ModelConfig = {
+    ...(prices && { prices }),
     ...(tiers === undefined ? {} : { tiers }),
     ...(steps === undefined ? {} : { steps }),
     ...(retry === undefined ? {} : { retry }),

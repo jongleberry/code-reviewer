@@ -7,7 +7,8 @@ export type ModelTotals = {
   runs: number
   inputTokens: number
   outputTokens: number
-  costUsd: number
+  costUsd: number | null
+  estimated?: true
 }
 
 export type UsageSummary = {
@@ -56,7 +57,9 @@ export function summarizeModels(usages: readonly Usage[]): ModelTotals[] {
         present([used.inputTokens, used.cacheReadTokens, used.cacheCreationTokens]),
       )
       total.outputTokens += used.outputTokens ?? 0
-      total.costUsd += used.costUsd ?? 0
+      if (used.estimated) total.estimated = true
+      total.costUsd =
+        total.costUsd === null || used.costUsd === null ? null : total.costUsd + used.costUsd
       totals.set(model, total)
     }
   }
@@ -123,7 +126,7 @@ export function renderModelTable(
   const rows = groups.flatMap(({ name, models }) => models.map((total) => ({ name, total })))
   const all = summarizeTotals(groups.flatMap(({ models }) => models))
   const line = (name: string, total: ModelTotals) =>
-    `| ${name} | ${total.model} | ${total.runs} | ${whole(total.inputTokens)} | ${whole(total.outputTokens)} | ${fixed(total.costUsd, 2, '$')} |`
+    `| ${name} | ${total.model} | ${total.runs} | ${whole(total.inputTokens)} | ${whole(total.outputTokens)} | ${total.costUsd === null ? 'unknown' : fixed(total.costUsd, 2, '$') + (total.estimated ? ' (API-equivalent)' : '')} |`
   return [
     `| ${heading} | Model | Runs | Input tokens | Output tokens | Cost |`,
     '| --- | --- | --- | --- | --- | --- |',
@@ -146,7 +149,9 @@ export function summarizeTotals(models: readonly ModelTotals[]): ModelTotals[] {
     into.runs += total.runs
     into.inputTokens += total.inputTokens
     into.outputTokens += total.outputTokens
-    into.costUsd += total.costUsd
+    if (total.estimated) into.estimated = true
+    into.costUsd =
+      into.costUsd === null || total.costUsd === null ? null : into.costUsd + total.costUsd
     merged.set(total.model, into)
   }
   return [...merged.values()].sort((a, b) => a.model.localeCompare(b.model))

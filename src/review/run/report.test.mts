@@ -463,11 +463,11 @@ describe('renderReport', () => {
     expect(text).not.toContain('### Verdict')
   })
 
-  it('shows n/a for a null cost and for a result without turns', () => {
+  it('shows unknown for a null cost and n/a for missing turns', () => {
     const base = buildReport(INPUT)
     const nulls = { ...base.pillars[0], usage: parseUsage({}) } as (typeof base.pillars)[number]
     const text = renderReport({ ...base, pillars: [nulls] })
-    expect(text).toContain('Cost: n/a, n/a turns')
+    expect(text).toContain('Cost: unknown, n/a turns')
   })
 })
 

@@ -1,3 +1,4 @@
+import type { Prices } from '../harness/pricing.mts'
 import type { Exec } from './benchmark/exec.mts'
 import { watchStep, type StepLimits, type StepWatch } from './step-watch.mts'
 import {
@@ -24,6 +25,7 @@ export type StepModel = Tier | Candidate[]
 
 /** The `models` key as a config file sets it; every part is optional. */
 export type ModelConfig = {
+  prices?: Prices
   tiers?: Partial<Record<Tier, Candidate[]>>
   steps?: Record<string, StepModel>
   retry?: { maxWaitSeconds: number }
@@ -31,6 +33,7 @@ export type ModelConfig = {
 
 /** What every step resolves against: the tiers, the steps that were set, and the wait budget. */
 export type ModelPlan = {
+  prices?: Prices
   tiers: Record<Tier, Candidate[]>
   /** Only the steps something set; a step not here takes the default its call site passes. */
   steps: Record<string, StepModel>
@@ -102,6 +105,7 @@ export function resolveModelPlan(
   overrides: Record<string, Candidate[]> = {},
 ): ModelPlan {
   return {
+    ...(config?.prices && { prices: config.prices }),
     tiers: { ...DEFAULT_TIERS, ...config?.tiers },
     steps: { ...config?.steps, ...overrides },
     retry: config?.retry ?? DEFAULT_MODEL_PLAN.retry,
@@ -155,7 +159,12 @@ export function runModelStep(
     ...(stallTimeoutMs === undefined ? {} : { stallTimeoutMs }),
     ...(hosts.length === 0 ? {} : { referenceDomains: hosts }),
   }
-  const runtime = { ...realRuntime(models.plan.retry.maxWaitSeconds), ...models.clock, stalls }
+  const runtime = {
+    ...realRuntime(models.plan.retry.maxWaitSeconds),
+    ...models.clock,
+    stalls,
+    prices: models.plan.prices,
+  }
   const candidates = candidatesFor(models.plan, step.keys, step.fallback).filter(
     (candidate) => stalls.get(candidate) !== 2,
   )

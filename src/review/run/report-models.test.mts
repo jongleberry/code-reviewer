@@ -123,5 +123,5 @@ it('lists agy tokens even when the CLI omits cost', () => {
   })
   const { usage } = readAgyResult(stdout, 'verifier', 'gemini-4-neon-medium')
   const table = renderModelTable([{ name: 'verifier', models: summarizeModels([usage]) }])
-  expect(table).toContain('| verifier | gemini-4-neon-medium | 1 | 40 | 2 | $0.00 |')
+  expect(table).toContain('| verifier | gemini-4-neon-medium | 1 | 40 | 2 | unknown |')
 })
