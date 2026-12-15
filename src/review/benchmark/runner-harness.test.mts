@@ -38,9 +38,7 @@ const run = {
 } as const
 
 describe('runPillar on another harness', () => {
-  it('sends complete staged excerpts and the rules index in the Codex prompt', async ({
-    onTestFinished,
-  }) => {
+  it('sends paths for staged excerpts and the rules index to Codex', async ({ onTestFinished }) => {
     const dir = mkdtempSync(join(tmpdir(), 'bench-'))
     onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
     const out = join(dir, '.review')
@@ -58,16 +56,12 @@ describe('runPillar on another harness', () => {
       exec,
     )
     const options = exec.mock.calls[0]?.[2]
-    expect(options).toMatchObject({
-      stdin: expect.stringContaining(
-        JSON.stringify({ path: join(out, 'review-context.md'), text: context }),
-      ),
-    })
-    expect(options).toMatchObject({
-      stdin: expect.stringContaining(
-        JSON.stringify({ path: join(out, 'rules', 'INDEX.md'), text: index }),
-      ),
-    })
+    for (const path of [join(out, 'review-context.md'), join(out, 'rules', 'INDEX.md')]) {
+      expect(options).toMatchObject({ stdin: expect.stringContaining(path) })
+    }
+    for (const text of [context, index]) {
+      expect(options).toMatchObject({ stdin: expect.not.stringContaining(text) })
+    }
   })
 
   it('runs the pillar on that harness with its model and reports no cost', async () => {

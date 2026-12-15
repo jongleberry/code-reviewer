@@ -36,7 +36,6 @@ export function markDropped(
       pillar: result.pillar,
       model: result.model,
       skills: result.skills,
-      ...(result.inlinedSkills && { inlinedSkills: result.inlinedSkills }),
       ...joinedCommands([result]),
       usage: result.usage,
       ...(result.error === undefined ? {} : { error: result.error }),

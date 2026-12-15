@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import os, { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import { probeArgs, reviewProfile } from './codex-profile.mts'
 import { inlineContext } from './codex-context.mts'
@@ -44,7 +44,7 @@ export const harness: Harness = {
     try {
       const files = { schema: join(dir, 'schema.json'), lastMessage: join(dir, 'last.txt') }
       writeFileSync(files.schema, JSON.stringify(strictSchema(request.schema)))
-      const { context, instructions } = inlineContext(request)
+      const { context, instructions, required } = inlineContext(request)
       const stdin =
         instructions.length > 0 ? [request.prompt, ...instructions].join('\n\n') : undefined
       // No-tools callers may use a shared temporary directory as cwd.
@@ -125,11 +125,10 @@ export const harness: Harness = {
             readsConfined: true,
             structured,
             skills: [],
-            ...(request.rules && {
-              inlinedSkills: request.rules.skills
-                .filter((skill) => context.some(({ path }) => path === skill.file))
-                .map((skill) => skill.name),
-            }),
+            ...(required.size > 0 &&
+              !tools.reads.some((path) =>
+                required.has(resolve(view.cwd ?? process.cwd(), path)),
+              ) && { partialRules: true }),
             ...tools,
             usage,
             reportedUsage: usage,

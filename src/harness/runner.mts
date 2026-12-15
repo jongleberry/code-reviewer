@@ -14,7 +14,7 @@ export type { SkippedCandidate }
 /** Which harness and model ran a step, and how long it waited out rate limits first. */
 export type StepRan = Pick<
   HarnessResult,
-  'readsConfined' | 'killedAfterResult' | 'truncatedReviewInput'
+  'readsConfined' | 'killedAfterResult' | 'truncatedReviewInput' | 'partialRules'
 > & {
   harness: string
   model: string
