@@ -3,13 +3,12 @@ import { addUsage, type Usage } from '../review/benchmark/usage.mts'
 import { harness as claude } from './claude.mts'
 import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
 import { pricedResult, priceUsage, type Prices } from './pricing.mts'
-import { forAdapter } from './for-adapter.mts'
+import { forAdapter, recordSkillReads } from './for-adapter.mts'
 import { HarnessRefusal } from './refusal.mts'
 import { harnessNamed } from './registry.mts'
 import { stepCandidates, skippedCandidate, type SkippedCandidate } from './skipped.mts'
 import type { Candidate, Harness, HarnessResult, HarnessRun, UsageLimitReset } from './types.mts'
 import { resetOf } from './usage-limit.mts'
-
 export type { SkippedCandidate }
 
 /** Which harness and model ran a step, and how long it waited out rate limits first. */
@@ -127,6 +126,7 @@ export async function runStep(
         if (request.can.web.length > 0 && adapter.offline) ran.webOmitted = true
         if (bestEffort && prepared.can.shell.length > 0) ran.shellPrefixesUnenforced = true
         const result = await adapter.run(prepared, exec)
+        recordSkillReads(prepared, adapter, result)
         return pricedResult(result, ran, failedUsage, runtime.prices)
       } catch (error) {
         const { message: detail, usage } = adapter.describeFailure(error)

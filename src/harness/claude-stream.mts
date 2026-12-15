@@ -2,7 +2,7 @@ import { type Transcript } from './transcript.mts'
 import { ReviewError } from '../review/finding.mts'
 import type { HarnessResult } from './types.mts'
 import { IncompleteRun, parseUsage, resultEvent } from './claude-usage.mts'
-import { isObject, jsonEvents, jsonLines } from './json.mts'
+import { isObject, jsonEvents, jsonLines, toolParts } from './json.mts'
 
 export function finalResultDetector() {
   const observe = trackAgents()
@@ -121,15 +121,11 @@ function toolUses(events: Iterable<Record<string, unknown>>): Tools {
   const requested = new Map<unknown, Use>()
   const succeeded = new Set<unknown>()
   for (const event of events) {
-    const content = (event.message as { content?: unknown } | undefined)?.content
-    if (!Array.isArray(content)) continue
-    for (const part of content as Part[]) {
-      if (event.type === 'assistant' && part?.type === 'tool_use') {
-        const use = toolUseOf(part)
-        if (use !== undefined) requested.set(part.id, use)
-      } else if (event.type === 'user' && part?.type === 'tool_result' && part.is_error !== true) {
-        succeeded.add(part.tool_use_id)
-      }
+    for (const { id, call, result } of toolParts(event)) {
+      if (call) {
+        const use = toolUseOf(call)
+        if (use) requested.set(id, use)
+      } else if (result.is_error !== true) succeeded.add(id)
     }
   }
   const done = [...requested].filter(([id]) => succeeded.has(id)).map(([, use]) => use)

@@ -1,4 +1,4 @@
-import { cpSync, existsSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
 /** Where the configured rule skills are copied in the run directory. */
@@ -6,10 +6,21 @@ export const STAGED_SKILLS_DIR = 'rule-skills'
 
 const ruleSkillIndex = (out: string) => join(out, STAGED_SKILLS_DIR, 'INDEX.md')
 
-export function ruleSkillPrompt(out: string): { withoutSkillTool?: string } {
+export function ruleSkillPrompt(out: string): {
+  withoutSkillTool?: string
+  stagedSkills?: ReadonlyMap<string, string>
+} {
   const index = ruleSkillIndex(out)
   return existsSync(index)
     ? {
+        stagedSkills: new Map(
+          readFileSync(index, 'utf8')
+            .split('\n')
+            .flatMap((line) => {
+              const match = /^- (\S+?)(?: \(selected\))?: (.+\/SKILL\.md)$/u.exec(line)
+              return match ? [[match[2] as string, match[1] as string] as const] : []
+            }),
+        ),
         withoutSkillTool: `For any required rule skill, including one that was not selected, read the SKILL.md listed in \`${index}\`.`,
       }
     : {}
