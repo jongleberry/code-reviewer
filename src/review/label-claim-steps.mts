@@ -39,9 +39,7 @@ export async function swapClaim(io: LabelIo, names: LabelNames, remove: readonly
       seen = { added, before }
     })
   } catch (error) {
-    // A failure before the swap changed anything has nothing to roll back. Otherwise put back only
-    // the request the swap's own read saw (a forced claim without one stays without), and take off
-    // only the in-progress label this swap added.
+    // Restore only what this swap observed and changed.
     if (seen !== undefined) {
       const { added, before } = seen
       if (before.includes(names.requested)) await io.add([names.requested]).catch(() => undefined)
@@ -62,6 +60,8 @@ export async function undoClaim(
 }
 
 export type ClaimChecks = {
+  /** Another claimant may already have opened the review check. */
+  liveClaim?: () => Promise<boolean>
   reviewedSince?: (() => Promise<boolean>) | undefined
   /** Records a same-head retry and returns a function to withdraw it. */
   recordRetry?: () => () => void
@@ -79,25 +79,29 @@ export async function claimLost(
     labels.includes(names.processing) &&
     !labels.includes(names.requested) &&
     !labels.includes(names.held)
-  // The first read can still show the state before either write. Confirm a mismatch
-  // before backing off, and still check for a review if the swap is now visible.
+  // Confirm a mismatch because the first read may predate both writes.
   let after: string[]
   try {
     if (staleHold !== undefined && (await holdReplaced(io, names, staleHold))) return true
     after = await io.labels()
     if (!matches(after)) after = await io.labels()
     if (matches(after) && !(await options.reviewedSince?.())) return false
-    if (!outcome.added.includes(names.processing)) return true
-    await io.remove(names.processing)
+    if (outcome.added.includes(names.processing)) {
+      // Two swaps can both report adding the same label. Leave a running check alone.
+      if (!matches(after) && (await options.liveClaim?.())) return true
+      await io.remove(names.processing)
+    }
   } catch (error) {
-    // Roll back a failed check, never a failed restore: that would retry the add
-    // after its record was withdrawn.
+    // Keep restore failures outside this rollback to avoid a second add.
     await undoClaim(io, names, outcome).catch(() => undefined)
     throw error
   }
 
   // Record before delivery. If local storage fails, keep the request visible to the queue.
-  if (outcome.removed.includes(names.requested) && after.includes(names.requested)) {
+  if (
+    outcome.removed.includes(names.requested) &&
+    (after.includes(names.requested) || (staleHold !== undefined && after.includes(names.held)))
+  ) {
     let withdraw
     try {
       withdraw = options.recordRetry?.()

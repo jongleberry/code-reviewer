@@ -86,7 +86,11 @@ async function execute(
   const first = await preflight(deps, pull, flags.force)
   base.headSha = first.headSha
   if (first.noop !== undefined)
-    return runLine('noop', RUN_EXIT.noop, { ...base, reason: first.noop })
+    return runLine('noop', RUN_EXIT.noop, {
+      ...base,
+      reason: first.noop,
+      ...(first.problem ? { problems: [first.problem] } : {}),
+    })
   const retry = first.labels.includes(first.names.requested)
     ? await retryFor(deps, pull, first.names.requested)
     : undefined

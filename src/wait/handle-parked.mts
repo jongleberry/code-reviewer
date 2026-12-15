@@ -15,5 +15,5 @@ export async function handleParked(
   for (const { post, ...pull } of takeDueParked(ctx.deps.tracker(), owners)) {
     newest.set(key(pull), { pull, headSha: null, ...(post === undefined ? {} : { post }) })
   }
-  await vetRequests(newest, ctx, batch)
+  await vetRequests(newest, ctx, batch, true)
 }

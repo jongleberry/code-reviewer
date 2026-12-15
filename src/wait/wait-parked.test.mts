@@ -64,6 +64,7 @@ describe('wait: requests parked for a usage limit', () => {
     const out = await fake.go()
     expect(out.requests).toEqual([])
     expect(out.dropped).toEqual({ 'no request label': 1 })
+    expect(out.problems.join(' ')).toContain('queued request')
   })
 
   it('come back with the post mode they were parked with, when it is a hold', async () => {
@@ -100,4 +101,19 @@ describe('wait: requests parked for a usage limit', () => {
     const out = await fake.go()
     expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
   })
+})
+
+it('offers a busy request on the next wait without replacing its requester', async () => {
+  const fake = start({
+    labels: [REQUESTED, 'final-review:in-progress'],
+    calls: [result([labelEvent(4)])],
+  })
+  const busy = await fake.go()
+  expect(busy.requests).toEqual([])
+  expect(busy.problems.join(' ')).toContain('no active check')
+  fake.labels.pop()
+  expect((await fake.go()).requests).toEqual([{ ...PULL, headSha: HEAD }])
+  expect(fake.harness).toHaveBeenCalledTimes(1)
+  expect(fake.labelIo.add).not.toHaveBeenCalled()
+  expect(fake.labelIo.remove).not.toHaveBeenCalled()
 })

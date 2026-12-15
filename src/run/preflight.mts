@@ -11,6 +11,7 @@ import { parseMaxCost } from '../review/limits-settings.mts'
 import { unloadableMessage, unloadableRulePlugins } from '../review/plugins.mts'
 import { resolveRulePlugins } from '../review/grant-settings.mts'
 import { heldReview } from '../review/earlier-lookup.mts'
+import { readClaimOptions } from '../review/requeue-record.mts'
 import { swap } from '../review/label-claim-steps.mts'
 import { holdStatus } from '../review/held-head.mts'
 import { stoppedAtCeiling } from './preflight-ceiling.mts'
@@ -116,7 +117,7 @@ export async function checkPreconditions(
 }
 
 export type Preflight =
-  | { noop: string; headSha: string }
+  | { noop: string; headSha: string; problem?: string }
   | {
       noop?: undefined
       headSha: string
@@ -146,30 +147,31 @@ export async function preflight(
   // A changed description is requested again. A review covers its head only once its check
   // finished (as in `claim`): no check or an open one is reviewed again, an unreadable one is an error.
   const sameHead = status.current && !status.descriptionChanged
-  let reviewed = false
-  if (sameHead) {
-    const check = await checkStateFor(deps, pull, headSha)
-    if (check.kind === 'unreadable') {
-      throw new Error(
-        `could not read the check run at ${headSha}, so whether it is reviewed is unknown: ${check.reason}`,
-      )
-    }
-    reviewed = postingFinished(check)
+  const busy = !ownClaim && labels.includes(names.processing)
+  const check = sameHead || busy ? await checkStateFor(deps, pull, headSha) : undefined
+  if (sameHead && check?.kind === 'unreadable') {
+    throw new Error(
+      `could not read the check run at ${headSha}, so whether it is reviewed is unknown: ${check.reason}`,
+    )
   }
-  if (reviewed) {
-    // A re-request on a reviewed head clears the request; the check and verdict stand. A hold or a
-    // run in progress is left alone. A follow-up run gives its own in-progress claim back in the
-    // same swap (its claim opened no check at this head).
-    const answered =
-      ownClaim || (labels.includes(names.requested) && !labels.includes(names.processing))
+  if (sameHead && check && postingFinished(check)) {
+    const retry = readClaimOptions(deps.tracker(), pull)
+    // Leave other claims and holds alone. A follow-up releases its own claim.
+    const answered = ownClaim || (labels.includes(names.requested) && !busy)
     if (answered && !labels.includes(names.held)) {
       const done = ownClaim ? [names.requested, names.processing] : [names.requested]
       await swap(deps.createLabelIo(pull), [], done)
     }
+    retry?.finish()
     return { headSha, noop: `head already reviewed (verdict ${String(status.verdict)})` }
   }
-  if (!ownClaim && labels.includes(names.processing)) {
-    return { headSha, noop: 'already in progress' }
+  if (busy) {
+    const noop = 'already in progress'
+    if (check?.kind === 'none' || check?.kind === 'completed') {
+      const problem = `${names.processing} has no active check on this head; verify the claim before clearing it`
+      return { headSha, noop, problem }
+    }
+    return { headSha, noop }
   }
   const waiting = heldReview(deps.tracker(), { repo: pull.repo, pr: pull.pr, headSha })
   if (waiting !== undefined) {
@@ -182,7 +184,6 @@ export async function preflight(
       noop: `an earlier review of this head stopped: ${stopped}; --force reviews it again`,
     }
   }
-  // Another machine's hold has no tracker row here; the label is what says a person has it.
   // A hold on an older head is stale: the new head is reviewed and the claim clears the label.
   if (labels.includes(names.held)) {
     const hold = await holdStatus(deps.createLabelIo(pull), names, headSha)

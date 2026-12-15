@@ -28,6 +28,16 @@ cursor, error}`.
 
 ## Parked requests
 
+When a request arrives during a review, `wait` parks it until the next poll and checks it
+again even after a restart. It leaves the label in place so `run` can read the original
+requester’s checks. If a queued request loses its label, `wait` reports it in `problems`
+instead of undoing a possible cancellation.
+
+GitHub labels have no owner. A losing claimant leaves an active review check’s claim alone,
+but two machines can still claim before either opens its check. If the in-progress label has
+no active check on the current head, verify whether another machine is starting a review or
+following a push before clearing the label.
+
 A request that `run` parked for a usage limit (`parked-<owner>-<repo>-<pr>.json` in the state
 directory, see [When a usage limit stops the review](run.md#when-a-usage-limit-stops-the-review))
 is not an event: `wait` looks for one of its `--owner`s (another owner's stays for that owner's `wait`) after each poll, and before the first when a cursor is saved (with none, the first poll comes first so the cursor is saved before work is returned). Once its time has passed
@@ -45,7 +55,7 @@ remain available to `run` after the event is consumed or expires.
 
 `wait` drops requests for issues and unmerged closed pull requests. It also drops requests when
 the request label is no longer on it (events replay for a day, so the label is the truth), or when
-`run`'s own first check would decline the head: already reviewed, in progress, held, or stopped at
+`run`'s own first check would decline the head: already reviewed, held, or stopped at
 the cost ceiling (`preflight`, see [Unattended runs](run.md)). Like `run`, that check clears the
 request label of a head that was already reviewed (one whose title or description changed since the
 review is not: it passes). What is left is `requests: [{repo, pr,

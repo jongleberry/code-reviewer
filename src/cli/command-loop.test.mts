@@ -199,6 +199,7 @@ describe('runLoopCommand', () => {
     expect(createLabelIo).toHaveBeenCalledWith(TARGET)
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: false,
+      liveClaim: expect.any(Function),
       recordRetry: expect.any(Function),
       headReviewed: false,
       reviewedSince: expect.any(Function),
@@ -207,6 +208,7 @@ describe('runLoopCommand', () => {
     await runLoopCommand('claim', { force: true }, target, deps)
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: true,
+      liveClaim: expect.any(Function),
       recordRetry: expect.any(Function),
       headReviewed: false,
     })
@@ -220,6 +222,7 @@ describe('runLoopCommand', () => {
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: false,
       ownClaim: true,
+      liveClaim: expect.any(Function),
       recordRetry: expect.any(Function),
       headReviewed: false,
       reviewedSince: expect.any(Function),
@@ -246,6 +249,7 @@ describe('runLoopCommand', () => {
     })
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: false,
+      liveClaim: expect.any(Function),
       recordRetry: expect.any(Function),
       headReviewed: true,
       headSha: 'h'.repeat(40),
@@ -332,6 +336,7 @@ describe('runLoopCommand', () => {
     // No `reviewedSince`: the head was reviewed before the claim began, so that check would back off.
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: false,
+      liveClaim: expect.any(Function),
       recordRetry: expect.any(Function),
       headReviewed: false,
       headSha: 'h',

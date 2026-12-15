@@ -1,3 +1,4 @@
+import { parkRequest } from '../review/park-record.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
 import type { RepliesLine } from '../cli/command-replies-line.mts'
 import type { PullTarget } from '../review/index.mts'
@@ -113,7 +114,7 @@ export async function handleRequests(
       }
     }
   }
-  await vetRequests(newest, ctx, batch)
+  await vetRequests(newest, ctx, batch, false)
 }
 
 /** A request to check: its pull request, the head the event named, and the post mode it was parked with. */
@@ -134,6 +135,7 @@ export async function vetRequests(
   newest: ReadonlyMap<string, Parcel>,
   ctx: HandleContext,
   batch: Batch,
+  parked: boolean,
 ): Promise<void> {
   for (const { pull, headSha, post } of newest.values()) {
     const kept = post === undefined ? {} : { post }
@@ -143,9 +145,20 @@ export async function vetRequests(
         continue
       }
       const found = await preflight(ctx.deps, pull, false)
-      if (found.noop === 'already in progress') drop(batch, 'already in progress')
-      else if (found.noop !== undefined) drop(batch, 'head already handled')
+      if (found.noop === 'already in progress') {
+        const store = ctx.deps.tracker()
+        parkRequest(store, pull, store.now().toISOString(), post)
+        if (found.problem) {
+          const problem = `${key(pull)}: ${found.problem}`
+          if (!batch.problems.includes(problem)) batch.problems.push(problem)
+        }
+        drop(batch, 'already in progress')
+      } else if (found.noop !== undefined) drop(batch, 'head already handled')
       else if (!found.labels.some((name) => ctx.labels.has(name.toLowerCase()))) {
+        if (parked)
+          batch.problems.push(
+            `${key(pull)}: queued request lost its request label; check whether it was withdrawn`,
+          )
         drop(batch, 'no request label')
       } else addRequest(batch, { ...pull, headSha: found.headSha, ...kept })
     } catch (error) {

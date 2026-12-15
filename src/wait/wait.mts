@@ -150,6 +150,7 @@ export async function wait(
           cursor: polled.cursor,
         })
       }
+      await handleParked(context, options.owners, batch)
       await handleRequests(
         polled.events.filter((event) => isRequestEvent(event, labels)),
         context,
@@ -165,7 +166,6 @@ export async function wait(
         context,
         batch,
       )
-      await handleParked(context, options.owners, batch)
       cursor = polled.cursor
       store.write(path, `${cursor}\n`)
       if (batch.requests.length > 0 || batch.attention.length > 0) {
