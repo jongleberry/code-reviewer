@@ -64,7 +64,7 @@ async function setupFollowUp() {
   return { steps, run, initial, exec }
 }
 
-it('keeps the SQL candidate failure after selecting again', async () => {
+it.each([true, false])('keeps the SQL failure when another selection runs: %s', async (again) => {
   const { run, steps, initial, exec } = await setupFollowUp()
   let first = true
   const attempt: Exec = async (...args) => {
@@ -82,11 +82,14 @@ it('keeps the SQL candidate failure after selecting again', async () => {
     },
   }
   const { skillChoice } = await chooseSkills(
-    { ...steps, exec: attempt },
+    { ...steps, rulePlugins: again ? steps.rulePlugins : [], exec: attempt },
     { ...run, models: { plan } },
     initial,
   )
-  expect(skillChoice.ran).toMatchObject({ model: 'a', skipped: [{ model: 'a', failure: 'crash' }] })
+  expect(skillChoice.ran).toMatchObject({
+    model: again ? 'a' : 'b',
+    skipped: [{ model: 'a', failure: 'crash' }],
+  })
 })
 
 it.each([

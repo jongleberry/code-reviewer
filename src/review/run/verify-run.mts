@@ -105,7 +105,7 @@ export async function runReviewVerifier(
     ])
     throw error
   })
-  const ran = keepFallback(options.previous, run.ran) ?? run.ran
+  const ran = keepFallback(options.previous, run.ran)
   const parsed = (() => {
     try {
       return parseReviewVerifier(

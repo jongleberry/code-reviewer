@@ -5,6 +5,11 @@ import { FAILED_STEPS_FILE } from '../../tracker/failures.mts'
 import { writeJson } from './review-support.mts'
 
 /** Keep a first-candidate failure when a later pass supplies the step's answer. */
+export function keepFallback(previous: StepRan | undefined, current: StepRan): StepRan
+export function keepFallback(
+  previous: StepRan | undefined,
+  current: StepRan | undefined,
+): StepRan | undefined
 export function keepFallback(previous: StepRan | undefined, current: StepRan | undefined) {
   const first = previous?.skipped?.[0]
   if (!first?.failure || current?.skipped?.[0]?.failure) return current
