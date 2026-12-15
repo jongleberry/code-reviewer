@@ -132,3 +132,9 @@ pnpm run actionlint      # needs actionlint (and shellcheck) on PATH, e.g. `mise
 - The plugin is installed as a plain checkout with no `node_modules`, so runtime code imports only `node:` builtins and files in this repository (lint enforces it).
 - `vendor/yaml.mjs` is the [`yaml`](https://github.com/eemeli/yaml) package bundled into one file for reading YAML config, with its license in `vendor/yaml.LICENSE`.
 - After changing the `yaml` version in `package.json` or the lockfile, regenerate it with `pnpm run vendor` and commit the result; CI fails when the committed file differs from what the installed version produces.
+
+### Local harness smoke tests
+
+Run `pnpm smoke` after changing `src/harness/**` and on both macOS and Linux before a release. Run it from a normal terminal with the CLIs signed in. It spends real model quota, skips missing CLIs, and exits nonzero if any check fails. Neither `pnpm test` nor CI runs it.
+
+Each installed CLI answers a no-tools JSON request and reads a random value from a disposable checkout. Claude and Codex run `git log` for a second value. The production agy adapter forbids shell commands, so the runner saves the output of `git log` for agy to read. With `readsOutsideCheckout` enabled, Codex and agy must also read the checkout value and report a permission denial for a file outside it. Codex checks the command transcript too. agy exposes only the model's answer for that check.

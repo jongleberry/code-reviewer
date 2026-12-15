@@ -17,6 +17,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit --project tsconfig.json",
     "test": "vitest run",
+    "smoke": "node scripts/smoke.mts",
     "test:coverage": "vitest run --coverage",
     "lint": "pnpm run oxlint && pnpm run oxfmt:check",
     "oxlint": "oxlint --type-aware --deny-warnings",
