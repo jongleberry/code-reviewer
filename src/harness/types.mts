@@ -90,8 +90,8 @@ export type HarnessResult = {
   readsConfined?: boolean
   killedAfterResult?: true
   truncatedReviewInput?: true
-  /** Selected skills supplied in full in the prompt, independent of tool use. */
-  inlinedSkills?: string[]
+  /** No required rule file read was observed. */
+  partialRules?: true
   /** The JSON the step returned; undefined when it returned none. */
   structured: unknown
   /** Distinct skills the step loaded; always empty without `transcript`. */

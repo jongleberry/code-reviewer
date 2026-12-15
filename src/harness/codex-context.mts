@@ -21,6 +21,9 @@ export type CommandLocation = {
 function stagedIndexes(run: string | undefined): string[] {
   if (run === undefined) return []
   return globSync(['*/INDEX.md', 'stack/*/INDEX.md'], { cwd: run })
+    .filter(
+      (name) => name !== join('rules', 'INDEX.md') && name !== join('rule-skills', 'INDEX.md'),
+    )
     .sort()
     .map((name) => join(run, name))
     .filter((path) => directDirectory(dirname(path), run))
@@ -39,13 +42,14 @@ function repositoryRules(out: string): string[] {
     .filter((path) => directDirectory(dirname(path), out))
 }
 
-/** Required rule text takes priority over context and indexes, even for short files. */
+/** Only non-rule indexes may be supplied inline. Shared review context includes rule excerpts. */
 export function inlineContext({
   contextFile,
   addDirs,
   prompt,
   rules,
-}: Pick<HarnessRun, 'contextFile' | 'addDirs' | 'prompt' | 'rules'>) {
+  stagedSkills,
+}: Pick<HarnessRun, 'contextFile' | 'addDirs' | 'prompt' | 'rules' | 'stagedSkills'>) {
   if (rules?.repositoryRulesIncomplete)
     throw new HarnessRefusal('repository rules could not be staged')
   // Reused run directories can retain indexes from an earlier follow-up.
@@ -53,22 +57,24 @@ export function inlineContext({
   const required = new Set(
     rules ? [...repositoryRules(rules.out), ...rules.skills.map((skill) => skill.file)] : [],
   )
-  if (rules && rules.skills.length < rules.selected)
+  if (
+    rules &&
+    (rules.skills.length < rules.selected ||
+      rules.skills.some(({ file, name }) => stagedSkills?.get(file) !== name))
+  )
     throw new HarnessRefusal('selected rule skills are missing')
+  for (const path of required) {
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile())
+      throw new HarnessRefusal('a required rule file is missing')
+  }
   const context: InlineContext[] = []
   const parts: string[] = []
   let remaining = INLINE_CONTENT_BYTES
-  for (const path of [...required, contextFile, ...indexes]) {
+  for (const path of [contextFile, ...indexes]) {
     if (path === undefined) continue
     const file = lstatSync(path, { throwIfNoEntry: false })
-    if (!file?.isFile()) {
-      if (required.has(path)) throw new HarnessRefusal('a required rule file is missing')
-      continue
-    }
-    if (!required.has(path) && file.size <= MODEL_OUTPUT_BYTES) continue
-    if (file.size > remaining) {
-      if (required.has(path))
-        throw new HarnessRefusal(`rules exceed the ${INLINE_CONTENT_BYTES}-byte prompt budget`)
+    if (!file?.isFile() || file.size <= MODEL_OUTPUT_BYTES) continue
+    if (path === contextFile || file.size > remaining) {
       parts.push(path)
       continue
     }
@@ -78,7 +84,7 @@ export function inlineContext({
   const instructions: string[] = []
   if (required.size > 0) {
     instructions.push(
-      'Use the supplied repository instructions and selected skills as loaded rule sources. Quote applicable rules verbatim under the contract. Read other sources as needed.',
+      `Read these staged rule files with the shell, one file per command, in parts under 40,000 bytes. Quote applicable sections verbatim under the contract: ${JSON.stringify([...required])}`,
     )
   }
   if (parts.length > 0) {
@@ -92,7 +98,7 @@ export function inlineContext({
       JSON.stringify(context),
     )
   }
-  return { context, instructions }
+  return { context, instructions, required }
 }
 
 /** Only a verified, single-file reread of the same prompt data can skip the size warning. */

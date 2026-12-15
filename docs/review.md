@@ -149,12 +149,10 @@ flowchart LR
 - Codex can ignore the request for larger outputs.
 - Its events omit the limit each call used, so the warning uses a 40,000-byte threshold.
 - A shorter read can still be incomplete.
-- Codex reserves 300,000 bytes for file content in the user prompt.
-- The rules pillar gets the staged repository instructions, policies and selected `SKILL.md` files first, even when each is small.
-- If a required file is missing or the rules exceed the budget, the runner skips Codex before calling it and tries the next configured candidate.
-- The Models section records why Codex was skipped.
-- For every pillar and the verifier, the harness then considers files over 40,000 bytes.
-- It starts with `review-context.md`, then takes the staged indexes named in the prompt in path order, including `incoming/INDEX.md` and `rule-skills/INDEX.md`.
+- Codex reads the rule indexes and `review-context.md` from disk because they can contain rule text.
+- The rules pillar gets paths to staged repository instructions, policies and selected skills. Their size no longer causes a fallback. Missing required files still trigger a fallback.
+- If the transcript confirms no read of any required rule file, the Models table shows “Partial rules delivery” (`ran.partialRules`). Reading an index alone does not count.
+- Codex reserves 300,000 bytes for other staged indexes over 40,000 bytes named in the prompt, in path order.
 - For each file that exceeds the remaining budget, the prompt asks Codex to read it in parts under 40,000 bytes per command.
 - Only a verified single-file re-read matching both the path and full text supplied in the prompt skips the size warning.
 - Each Codex pillar records three parallel arrays in `pillars/<step>.json` and under `pillars[]` in `report.json`.
@@ -195,8 +193,6 @@ flowchart LR
 - `report.md` and `report.json`: the pull request, mode and effort, what it does, the verdict, the
   verified findings, and the total cost. For each pillar, the report shows the model, cost,
   turns, every raw finding, and whether the verifier kept or dropped it and why.
-  For Codex pillars, "Skills inlined" lists the skills whose full text appeared in the prompt.
-  The Codex rules pillar also lists any selected skills left out of the prompt under "Skills omitted".
   "Skills loaded" lists skill loads recorded in a pillar's transcript.
   The "Tokens by model" table covers selection, pillars (including failed attempts), and the verifier.
   The "Models" table shows the harness and model each step ran on and how long it waited on rate limits.

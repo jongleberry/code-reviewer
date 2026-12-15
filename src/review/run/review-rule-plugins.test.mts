@@ -54,6 +54,7 @@ async function run(
     read: async (path) =>
       path === 'src/AGENTS.md' ? 'Keep exports typed.'.padEnd(38_230) : 'policy: sample',
   },
+  readSkill = false,
 ) {
   const out = mkdtempSync(join(tmpdir(), 'review-rules-'))
   dirs.push(out)
@@ -66,13 +67,15 @@ async function run(
       codexCalls += 1
       codexPrompt = options?.stdin
       writeFileSync(args[args.indexOf('-o') + 1] as string, JSON.stringify({ findings: [] }))
-      const context = join(out, 'review-context.md')
-      writeFileSync(context, 'é\n')
+      const context = readSkill
+        ? join(out, 'rule-skills', 'ratchet-workflows', 'skill-0', 'SKILL.md')
+        : join(out, 'review-context.md')
+      if (!readSkill) writeFileSync(context, 'é\n')
       const cut = readFileSync(
         new URL('../../harness/fixtures/codex-elision.txt', import.meta.url),
         'utf8',
       )
-      return ['é\n', '', cut]
+      return [readFileSync(context, 'utf8'), '', cut]
         .map((output, i) =>
           JSON.stringify({
             type: 'item.completed',
@@ -168,6 +171,17 @@ describe('runReview models', () => {
     },
   )
 
+  it('shows every inlined skill without an omission warning in a complete legacy report', async () => {
+    const { out } = await run(['ratchet-workflows'], WITH_SKILLS)
+    const file = join(out, 'report.json')
+    const saved = JSON.parse(readFileSync(file, 'utf8'))
+    saved.pillars[0].inlinedSkills = ['ratchet-workflows:documentation']
+    writeFileSync(file, JSON.stringify(saved))
+    const markdown = readFileSync(rerenderReport(out), 'utf8')
+    expect(markdown).toContain('Skills inlined: ratchet-workflows:documentation')
+    expect(markdown).not.toContain('Skills omitted:')
+  })
+
   it('preserves the partial rules warning when regenerating a saved report', async () => {
     const { out } = await run(['ratchet-workflows'], WITH_SKILLS)
     const saved = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'))
@@ -180,7 +194,7 @@ describe('runReview models', () => {
     expect(markdown).toContain(
       'Skills inlined: none\n\nSkills omitted: ratchet-workflows:documentation',
     )
-    expect(markdown).toContain('| rules | codex | gpt-x | 0s | Partial rules in prompt |')
+    expect(markdown).toContain('| rules | codex | gpt-x | 0s | Partial rules delivery |')
   })
 
   // Staged skill sizes from no-mistakes #6773, plus 38,244 bytes of repository rules.
@@ -188,9 +202,9 @@ describe('runReview models', () => {
     1862, 5847, 1288, 7718, 4427, 5728, 10788, 3391, 8323, 2624, 9641, 6797, 3690, 5493,
   ]
   it.each([
-    { sizes: broad, harness: 'codex' },
-    { sizes: [...broad, 190_000], harness: 'claude' },
-  ])('runs the complete rules set on $harness', async ({ sizes, harness }) => {
+    { sizes: broad, readSkill: true },
+    { sizes: [...broad, 310_000], readSkill: false },
+  ])('keeps rules on Codex with readSkill=$readSkill', async ({ sizes, readSkill }) => {
     const count = sizes.length
     const installPath = mkdtempSync(join(tmpdir(), 'rule-plugin-'))
     dirs.push(installPath)
@@ -218,32 +232,29 @@ describe('runReview models', () => {
       },
       { plan },
       skills.slice(0, count).map((skill) => skill.name),
+      undefined,
+      readSkill,
     )
     const report = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'))
     const row = report.ran.find((entry: { step: string }) => entry.step === 'rules')
-    expect(row.harness).toBe(harness)
+    expect(row.harness).toBe('codex')
+    expect(codexCalls).toBe(1)
+    expect(pillarCalls(seen)).toHaveLength(0)
+    expect(row.partialRules).toBe(readSkill ? undefined : true)
     const markdown = readFileSync(join(out, 'report.md'), 'utf8')
-    expect(markdown).not.toContain('Skills omitted:')
-    if (harness === 'claude') {
-      expect(codexCalls).toBe(0)
-      expect(pillarCalls(seen)).toHaveLength(1)
-      expect(markdown).toContain('Skills loaded: none')
-      expect(markdown).not.toContain('Skills inlined:')
-      expect(markdown).toContain(
-        'rules: skipped codex gpt-x: refused (rules exceed the 300000-byte prompt budget)',
-      )
-      return
+    expect(markdown.includes('Partial rules delivery')).toBe(!readSkill)
+    expect(markdown).toContain(`Skills loaded: ${readSkill ? 'ratchet-workflows:skill-0' : 'none'}`)
+    expect(codexPrompt).toContain(join(out, 'rules', 'INDEX.md'))
+    expect(codexPrompt).toContain(join(out, 'rule-skills', 'INDEX.md'))
+    expect(codexPrompt).toContain(join(out, 'rules', 'repo', 'src', 'AGENTS.md'))
+    expect(codexPrompt).not.toContain('Keep exports typed.')
+    expect(codexPrompt).not.toContain('policy: sample')
+    for (const [index, skill] of skills.entries()) {
+      const path = join(out, 'rule-skills', 'ratchet-workflows', `skill-${index}`, 'SKILL.md')
+      expect(codexPrompt?.includes(path)).toBe(index < count)
+      expect(codexPrompt).not.toContain(JSON.stringify(skill.text))
+      expect(readFileSync(path, 'utf8')).toBe(skill.text)
     }
-    const names = skills.slice(0, count).map((skill) => skill.name)
-    expect(markdown.split('Skills inlined: ')[1]?.split('\n')[0]?.split(', ').sort()).toEqual(
-      names.sort(),
-    )
-    expect(codexPrompt).toContain('Keep exports typed.')
-    expect(codexPrompt).toContain('policy: sample')
-    for (const skill of skills.slice(0, count)) {
-      expect(codexPrompt).toContain(JSON.stringify(skill.text))
-    }
-    expect(codexPrompt).not.toContain(JSON.stringify(skills[count]?.text))
   })
 
   it('records Codex command byte counts in both the pillar file and the report', async () => {

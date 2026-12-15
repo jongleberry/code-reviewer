@@ -250,15 +250,9 @@ describe('codex classifyFailure', () => {
       fixture('codex-ok.jsonl'),
     ].join('\n')
 
-    it.each([
-      [40_000, false, false],
-      [43_856, true, false],
-      [51_200, true, false],
-      [300_000, true, false],
-      [300_001, false, true],
-    ] as const)(
-      'delivers a %i-byte context and checks a repeat cat',
-      async (size, inline, warn) => {
+    it.each([40_000, 43_856, 300_001])(
+      'keeps a %i-byte review context with rule excerpts on disk',
+      async (size) => {
         const dir = mkdtempSync(join(tmpdir(), 'context-'))
         try {
           const contextFile = join(dir, 'review-context.md')
@@ -270,14 +264,10 @@ describe('codex classifyFailure', () => {
             exec,
           )
           const [, args = [], options] = exec.mock.calls[0] ?? []
-          if (inline) {
-            expect(args.at(-1)).toBe('-')
-            expect(options).toMatchObject({
-              stdin: expect.stringContaining(JSON.stringify({ path: contextFile, text })),
-            })
-          } else if (warn) {
-            expect(options).toMatchObject({ stdin: expect.stringContaining(contextFile) })
-            expect(options).toMatchObject({ stdin: expect.not.stringContaining(text) })
+          const warn = size > 40_000
+          if (warn) {
+            expect(options?.stdin).toContain(contextFile)
+            expect(options?.stdin).not.toContain(text)
           } else {
             expect(args.at(-1)).toBe('P')
             expect(options).not.toHaveProperty('stdin')
@@ -290,7 +280,7 @@ describe('codex classifyFailure', () => {
       },
     )
 
-    it('asks for a split incoming index read when review context takes the budget first', async () => {
+    it('inlines the incoming index and pages through shared rule excerpts', async () => {
       const dir = mkdtempSync(join(tmpdir(), 'context-'))
       try {
         const contextFile = join(dir, 'review-context.md')
@@ -305,11 +295,11 @@ describe('codex classifyFailure', () => {
         const input = request({ prompt, transcript: true, addDirs: [dir], contextFile })
         const result = await harness.run(input, exec)
         const options = exec.mock.calls[0]?.[2]
-        expect(options).toMatchObject({ stdin: expect.stringContaining(text) })
-        const split = `in parts under 40,000 bytes per command: ${JSON.stringify([index])}`
+        expect(options).toMatchObject({ stdin: expect.not.stringContaining(text) })
+        const split = `in parts under 40,000 bytes per command: ${JSON.stringify([contextFile])}`
         expect(options).toMatchObject({ stdin: expect.stringContaining(split) })
-        expect(options).toMatchObject({ stdin: expect.not.stringContaining(incoming) })
-        expect(result.truncatedReviewInput).toBe(true)
+        expect(options).toMatchObject({ stdin: expect.stringContaining(incoming) })
+        expect(result.truncatedReviewInput).toBeUndefined()
       } finally {
         rmSync(dir, { recursive: true, force: true })
       }

@@ -168,7 +168,11 @@ describe('codex reads from command output', () => {
 
   it('refuses a missing selected skill but ignores a missing optional context file', () => {
     const contextFile = join(root, 'missing.md')
-    const request = { prompt: '', contextFile }
+    const request = {
+      prompt: '',
+      contextFile,
+      stagedSkills: new Map([[join(root, 'SKILL.md'), 'team:missing']]),
+    }
     expect(inlineContext(request).context).toEqual([])
     const rules = {
       out: root,
@@ -190,9 +194,11 @@ describe('codex reads from command output', () => {
       return { path, text }
     }
     const first = stage('incoming', 'é'.repeat(125_000))
-    const second = stage('rule-skills', 'b'.repeat(size))
-    const stale = stage('since', 's'.repeat(45_000))
-    const prompt = [first, second].map((file) => `\`${file.path}\``).join('\n')
+    const second = stage('since', 'b'.repeat(size))
+    const stale = stage('stack-old', 's'.repeat(45_000))
+    const rules = stage('rules', 'r'.repeat(44_000))
+    const skills = stage('rule-skills', 'k'.repeat(44_000))
+    const prompt = [first, second, rules, skills].map((file) => `\`${file.path}\``).join('\n')
     const { context, instructions } = inlineContext({ prompt, addDirs: [run] })
     expect(instructions.join(' ')).not.toContain(stale.path)
     const reread = (file: typeof first) =>

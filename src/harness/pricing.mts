@@ -50,6 +50,7 @@ export function pricedResult(
   failedUsage: Usage | null,
   prices?: Prices,
 ): StepRun {
+  if (result.partialRules) ran.partialRules = true
   if (result.truncatedReviewInput) ran.truncatedReviewInput = true
   if (result.readsConfined !== undefined) ran.readsConfined = result.readsConfined
   if (result.killedAfterResult) ran.killedAfterResult = true

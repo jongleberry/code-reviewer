@@ -5,8 +5,6 @@ import type { PillarResult, SkillChoice } from './types.mts'
 /** Which harness and model ran a step, and how long it waited on rate limits first. */
 export type RanRow = StepRan & {
   step: string
-  /** Only present in saved reports from older runs. */
-  partialRules?: true
 }
 
 // A custom pillar can share a name with a review step. Pillar names cannot contain dots.
@@ -49,7 +47,7 @@ function limitations(
     ...(row.toolsUnenforced ? ['No-tools restriction unenforced'] : []),
     ...(row.webOmitted ? ['Web references omitted'] : []),
     ...(row.shellPrefixesUnenforced ? ['Shell prefixes unenforced'] : []),
-    ...(row.partialRules ? ['Partial rules in prompt'] : []),
+    ...(row.partialRules ? ['Partial rules delivery'] : []),
     ...(row.truncatedReviewInput ? ['Review input possibly truncated'] : []),
   ].join(', ')
 }
