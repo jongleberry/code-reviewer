@@ -42,7 +42,8 @@ code-reviewer explain (--run DIR | --repo owner/name --pr N)
 - A step with `ran.killedAfterResult` has kind `killed_after_result`.
 - Count those rows separately from failures because the step kept its answer.
 - See [what to file](../skills/improvement-issues/SKILL.md#what-to-file) for repeated hangs.
-- Each line stores `{at, harness, step, kind, run}`.
+- Each line stores `{at, harness, step, kind, run}`. When a step switches candidates after its first configured candidate crashes, times out, rejects a flag or returns unparseable output, the row also stores that candidate’s model in `fallbackFrom`.
+- `run` names the step, candidate and failure in `attention` without holding the review. `outcomes digest` counts these fallbacks by harness, model and failure kind for the selected UTC day.
 - The `run` key (`repo#pr@head`) prevents double counting when the same review is recorded twice.
 - It holds no error text.
 - The kind comes from `report.json`'s `ran` list; a review that fails before its report (the verifier, skill selection, or every pillar failing) leaves the failed steps in `failed-steps.json` in the run directory, which is read the same way.

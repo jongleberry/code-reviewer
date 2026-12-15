@@ -1,17 +1,20 @@
 import { readFailedSteps } from '../tracker/failures.mts'
 import { asRecord, asString } from '../tracker/json.mts'
 import type { TrackerIo } from '../tracker/types.mts'
-import type { RunFacts } from './facts.mts'
+import { fallbackLines, type RunFacts } from './facts.mts'
 import { RUN_EXIT, runLine, type Counts, type RunLine } from './output.mts'
 
 /** One line per `notify` flag, for a person to look at; a `hold` flag is already in the hold's own lines. */
-export function notifyLines(facts: Pick<RunFacts, 'flags'>): string[] {
-  return facts.flags
-    .filter((flag) => flag.action === 'notify')
-    .map(
-      (flag) =>
-        `flag ${flag.kind}${flag.where === undefined ? '' : ` (${flag.where})`}: ${flag.concern}`,
-    )
+export function notifyLines(facts: Pick<RunFacts, 'flags' | 'fallbacks'>): string[] {
+  return [
+    ...facts.fallbacks,
+    ...facts.flags
+      .filter((flag) => flag.action === 'notify')
+      .map(
+        (flag) =>
+          `flag ${flag.kind}${flag.where === undefined ? '' : ` (${flag.where})`}: ${flag.concern}`,
+      ),
+  ]
 }
 
 export function reviewFields(
@@ -36,12 +39,8 @@ export function reviewFields(
  * The usage limit that stopped a review, from the failed steps it saved; null when no step hit one.
  * The steps keep what the harness said, so the line carries it without parsing the reason.
  */
-export function usageLimitOf(
-  runDir: string | null | undefined,
-  io: TrackerIo,
-): RunLine['usageLimit'] {
-  if (runDir == null) return null
-  for (const step of readFailedSteps((path) => io.read(path), runDir)) {
+function usageLimitOf(steps: readonly unknown[]): RunLine['usageLimit'] {
+  for (const step of steps) {
     const row = asRecord(step)
     if (row.failure !== 'usage_limit') continue
     const reset = asRecord(row.usageLimit)
@@ -60,13 +59,15 @@ export function failedLine(
   summary: Record<string, unknown>,
   io: TrackerIo,
 ): RunLine {
+  const { runDir } = base
+  const steps = runDir == null ? [] : readFailedSteps((path) => io.read(path), runDir)
   const reason = summary.error as string
   const leftover = summary.abortError === undefined ? [] : [summary.abortError as string]
   return runLine('error', RUN_EXIT.failed, {
     ...base,
-    usageLimit: usageLimitOf(base.runDir, io),
+    usageLimit: usageLimitOf(steps),
     reason,
     problems: leftover,
-    attention: [reason, ...leftover],
+    attention: [reason, ...fallbackLines(steps), ...leftover],
   })
 }

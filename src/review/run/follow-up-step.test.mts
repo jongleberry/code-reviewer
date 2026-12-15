@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Exec } from '../benchmark/exec.mts'
+import { ExecError, type Exec } from '../benchmark/exec.mts'
 import { FOLLOW_UP_PILLAR } from '../follow-ups.mts'
 import { DEFAULT_MODEL_PLAN } from '../models.mts'
 import { createStepWatch } from '../step-watch.mts'
@@ -64,6 +64,30 @@ const options = (exec: Exec, extra: object = {}) => ({
 const kinds = (calls: Call[]) => calls.map((call) => call.kind)
 
 describe('verifyWithFollowUps', () => {
+  it('keeps a first-pass fallback after the verifier answers a follow-up', async () => {
+    const { exec } = fake([verifier({ followUps: [q(1)] }), verifier()])
+    let first = true
+    const attempt: Exec = async (...args) => {
+      if (!first) return exec(...args)
+      first = false
+      throw new ExecError('crash', 1, '', null)
+    }
+    const plan = {
+      ...DEFAULT_MODEL_PLAN,
+      steps: {
+        verifier: [
+          { harness: 'claude', model: 'a' },
+          { harness: 'claude', model: 'b' },
+        ],
+      },
+    }
+    const done = await verifyWithFollowUps(INPUT, options(attempt, { models: { plan } }), step(1))
+    expect(done.output.ran).toMatchObject({
+      model: 'a',
+      skipped: [{ model: 'a', failure: 'crash' }],
+    })
+  })
+
   it('runs each question in a fresh subagent and gives the answers to the second verifier call', async () => {
     const { exec, calls } = fake(
       [verifier({ followUps: [q(1), q(2)] }), verifier({ summary: 'second' })],

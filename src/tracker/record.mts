@@ -66,7 +66,10 @@ export function recordReview(io: TrackerIo, run: ReviewRun): Recorded {
     const review = readJson((path) => io.read(path), join(run.out, 'review.json'))
     const report = readJson((path) => io.read(path), join(run.out, 'report.json'))
     const head = asString(summary.headSha) ?? asString(context.headSha) ?? ''
-    const stopped = readFailedSteps((path) => io.read(path), run.out)
+    const stopped =
+      run.ok || summary.costCeilingReached === true
+        ? []
+        : readFailedSteps((path) => io.read(path), run.out)
     recordFailures(io, `${run.repo}#${run.pr}@${head}`, [
       ...(Array.isArray(report.ran) ? report.ran : []),
       ...stopped,

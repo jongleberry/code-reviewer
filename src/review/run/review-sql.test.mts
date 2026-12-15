@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync, mkdtempSync, rmSync, readFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it, expect, vi, beforeEach, afterEach } from 'vitest'
-import type { Exec } from '../benchmark/exec.mts'
+import { ExecError, type Exec } from '../benchmark/exec.mts'
 import { createStepWatch, CostCeilingReached } from '../step-watch.mts'
 import { DEFAULT_PLAN_VALUES } from '../plan-settings.mts'
 import { DEFAULT_STEP_MODELS } from '../models.mts'
@@ -63,6 +63,34 @@ async function setupFollowUp() {
   }
   return { steps, run, initial, exec }
 }
+
+it.each([true, false])('keeps the SQL failure when another selection runs: %s', async (again) => {
+  const { run, steps, initial, exec } = await setupFollowUp()
+  let first = true
+  const attempt: Exec = async (...args) => {
+    if (!first) return exec(...args)
+    first = false
+    throw new ExecError('crash', 1, '', null)
+  }
+  const plan = {
+    ...run.models.plan,
+    steps: {
+      select: [
+        { harness: 'claude', model: 'a' },
+        { harness: 'claude', model: 'b' },
+      ],
+    },
+  }
+  const { skillChoice } = await chooseSkills(
+    { ...steps, rulePlugins: again ? steps.rulePlugins : [], exec: attempt },
+    { ...run, models: { plan } },
+    initial,
+  )
+  expect(skillChoice.ran).toMatchObject({
+    model: again ? 'a' : 'b',
+    skipped: [{ model: 'a', failure: 'crash' }],
+  })
+})
 
 it.each([
   {

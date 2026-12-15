@@ -8,7 +8,7 @@ import { keepBlockingAgainstLearnings, withLearnings } from './learnings-verify.
 import { readOwnChangeLines } from '../own-change-prepare.mts'
 import { keepChangedCode } from './since-filter.mts'
 import { ruleSkillPrompt } from './stage-skills.mts'
-import { saveFailedSteps } from './failed-steps.mts'
+import { keepFallback, saveFailedSteps } from './failed-steps.mts'
 import { withExtraPillars } from './extra-pillar-schema.mts'
 import { verifierCapabilities } from './pillar-capabilities.mts'
 import { referenceDomains } from './references-prompt.mts'
@@ -30,6 +30,7 @@ import { parseReviewVerifier, type ReviewVerifierOutput } from './verify-output.
 export async function runReviewVerifier(
   input: VerifierInput,
   options: {
+    previous?: StepRan | undefined
     model: Model
     /** Names of the configured pillars, so their findings pass the output schema. */
     extraPillars?: readonly string[]
@@ -99,9 +100,12 @@ export async function runReviewVerifier(
     options.exec,
   ).catch((error: unknown) => {
     // The review fails with the verifier, and no report is written to carry this step's `ran`.
-    saveFailedSteps(input.run.out, [{ step: 'verifier', ran: describeStepFailure(error).ran }])
+    saveFailedSteps(input.run.out, [
+      { step: 'verifier', ran: keepFallback(options.previous, describeStepFailure(error).ran) },
+    ])
     throw error
   })
+  const ran = keepFallback(options.previous, run.ran)
   const parsed = (() => {
     try {
       return parseReviewVerifier(
@@ -113,6 +117,7 @@ export async function runReviewVerifier(
         input.split,
       )
     } catch (error) {
+      saveFailedSteps(input.run.out, [{ step: 'verifier', ran }])
       // The answer was billed: the failure keeps what it cost, so the failed review's row does too.
       throw new StepFailure(describeStepFailure(error).message, run.usage, run.ran, error)
     }
@@ -127,7 +132,7 @@ export async function runReviewVerifier(
     ...(open
       ? { followUps: checkedFollowUps((run.structured as { followUps?: unknown }).followUps, open) }
       : {}),
-    ran: run.ran,
+    ran,
   }
   // A body finding the verifier said nothing about stays as it was posted.
   const kept = keepUnanswered(

@@ -9,6 +9,11 @@ export type RanRow = StepRan & {
   partialRules?: true
 }
 
+// A custom pillar can share a name with a review step. Pillar names cannot contain dots.
+export function pillarStep(name: string): string {
+  return ['selection', 'learnings', 'verifier', 'evidence'].includes(name) ? `pillar.${name}` : name
+}
+
 /** One row per step that ran, in review order; a step whose record is absent (an older run) has none. */
 export function ranRows(input: {
   skillSelection: SkillChoice
@@ -20,7 +25,10 @@ export function ranRows(input: {
   const steps: Array<[string, StepRan | undefined]> = [
     ['selection', input.skillSelection.ran],
     ['learnings', input.learnings?.ran],
-    ...input.pillars.map((pillar): [string, StepRan | undefined] => [pillar.pillar, pillar.ran]),
+    ...input.pillars.map((pillar): [string, StepRan | undefined] => [
+      pillarStep(pillar.pillar),
+      pillar.ran,
+    ]),
     ['verifier', input.verifier?.ran],
     ['evidence', input.evidence?.ran],
   ]

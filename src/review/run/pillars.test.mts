@@ -314,6 +314,24 @@ describe('runPillars', () => {
     expect(peak).toBe(2)
   })
 
+  it('keeps the first crash when a pillar retries after both candidates fail', async () => {
+    const plan = resolveModelPlan(undefined, {
+      'pillar.rules': [
+        { harness: 'claude', model: 'a' },
+        { harness: 'claude', model: 'b' },
+      ],
+    })
+    let calls = 0
+    const exec: Exec = async (_, args) => {
+      if (args[1]?.includes('PILLAR rules') && ++calls <= 2)
+        throw new ExecError('crash', 1, '', null)
+      return answer([])
+    }
+    const [rules] = await runPillars(setup(exec, { models: { plan } }).input)
+    expect(rules?.ran).toMatchObject({ model: 'a', skipped: [{ model: 'a', failure: 'crash' }] })
+    expect(rules?.error).toBeUndefined()
+  })
+
   it('retries a failed pillar once and keeps the cost of the failed attempt', async () => {
     let tries = 0
     const exec = vi.fn(async (_command: string, args: string[]) => {

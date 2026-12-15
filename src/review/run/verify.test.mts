@@ -198,6 +198,37 @@ describe('runReviewVerifier', () => {
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
   })
 
+  it('saves a first crash when the next verifier hits its turn limit', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'verifier-'))
+    dirs.push(out)
+    const plan = resolveModelPlan(undefined, {
+      verifier: [
+        { harness: 'claude', model: 'a' },
+        { harness: 'claude', model: 'b' },
+      ],
+    })
+    const exec = vi
+      .fn()
+      .mockRejectedValueOnce(new ExecError('crash', 1, '', null))
+      .mockRejectedValueOnce(
+        new ExecError(
+          'turn limit',
+          1,
+          JSON.stringify({ type: 'result', is_error: true, subtype: 'error_max_turns' }),
+          null,
+        ),
+      )
+    await expect(
+      runReviewVerifier(
+        { ...INPUT, run: { ...INPUT.run, out } },
+        { model: 'opus', mode: 'full', tree: '/t', exec, models: { plan } },
+      ),
+    ).rejects.toThrow()
+    const [row] = JSON.parse(readFileSync(join(out, 'failed-steps.json'), 'utf8'))
+    expect(row.failure).toBeUndefined()
+    expect(row.skipped).toMatchObject([{ model: 'a', failure: 'crash' }])
+  })
+
   it('saves a verifier that timed out for the tracker and still throws', async () => {
     const out = mkdtempSync(join(tmpdir(), 'verifier-'))
     dirs.push(out)

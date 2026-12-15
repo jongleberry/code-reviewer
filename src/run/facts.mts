@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { firstFallback } from '../tracker/failures.mts'
 import type { ReviewInput } from '../review/finding.mts'
 import { actionOf, type FlagAction } from '../review/flag.mts'
 import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
@@ -16,6 +17,7 @@ export type RunFacts = {
   reviewId: string | null
   /** What the model steps reported about the reviewer itself, from `report.json`; empty is the normal case. */
   friction: FrictionRow[]
+  fallbacks: string[]
   partial: string[]
   truncated: string[]
   tokens: { input: number; output: number }
@@ -42,6 +44,15 @@ function partialFailures(report: ReportData): string[] {
   ]
 }
 
+export function fallbackLines(ran: readonly unknown[]): string[] {
+  return ran
+    .flatMap(firstFallback)
+    .map(
+      ({ step, harness, fallbackFrom, kind }) =>
+        `${step}: fell back from ${harness} ${fallbackFrom} (${kind})`,
+    )
+}
+
 /** Reads `review.json`, `report.json`, `context.json` and `stack.json` from the run directory. */
 export function runFacts(out: string): RunFacts {
   const review = json<ReviewInput>(out, 'review.json')
@@ -63,6 +74,7 @@ export function runFacts(out: string): RunFacts {
       concern: flag.concern,
       ...(flag.where === undefined ? {} : { where: flag.where }),
     })),
+    fallbacks: fallbackLines(report.ran ?? []),
     partial: partialFailures(report),
     truncated: [
       ...(context.unread !== undefined && context.unread.threads > 0

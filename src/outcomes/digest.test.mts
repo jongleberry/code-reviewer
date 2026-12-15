@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { proposals, renderDigest, writeDigest } from './digest.mts'
+import { recordFailures } from '../tracker/failures.mts'
 import { memoryTracker } from './github-fake-io.mts'
 import { readOutcomes, saveOutcomes } from './store.mts'
 import { OUTCOMES_FILE } from './store.mts'
@@ -130,6 +131,20 @@ describe('renderDigest', () => {
 })
 
 describe('writeDigest', () => {
+  it('counts first candidate failures once per run and step on the recording day', () => {
+    const tracker = memoryTracker()
+    const day = tracker.now().toISOString().slice(0, 10)
+    const skipped = [{ harness: 'codex', model: 'x', failure: 'timeout' }]
+    const ran = [{ step: 'design', harness: 'claude', skipped, failure: 'crash' }]
+    for (const run of ['a', 'a', 'b']) recordFailures(tracker, run, [...ran, ...ran])
+    const digest = readFileSync(writeDigest(tracker, day, undefined), 'utf8')
+    expect(digest).toContain('- codex x (timeout): 2')
+    expect(digest).not.toContain('claude')
+    expect(readFileSync(writeDigest(tracker, '2000-01-01', undefined), 'utf8')).not.toContain(
+      'codex',
+    )
+  })
+
   it('writes outcomes-DAY.md beside the rows by default, and into --out when given', () => {
     const tracker = memoryTracker()
     saveOutcomes(tracker, [row('fixed')])

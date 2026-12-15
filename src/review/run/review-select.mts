@@ -1,3 +1,4 @@
+import type { StepRan } from '../../harness/runner.mts'
 import { join } from 'node:path'
 
 import { diffExcerpt, splitDiff } from '../diff-files.mts'
@@ -10,7 +11,7 @@ import { loadPluginTargets } from './plugin-targets.mts'
 import { ReviewError } from '../finding.mts'
 import type { StepModels } from '../models.mts'
 import type { ReviewPlan } from '../plan.mts'
-import { saveFailedSteps } from './failed-steps.mts'
+import { keepFallback, saveFailedSteps } from './failed-steps.mts'
 import { enabledReviewTargets } from './review-focus.mts'
 import { read, writeJson, type ReviewSteps } from './review-support.mts'
 import { selectSkills, type RuleSkill } from './select-skills.mts'
@@ -40,7 +41,13 @@ export async function chooseSkills(
   const sqlEffort = first.skillChoice.sqlEffort ?? 'unknown'
   const plan = initial.sqlReview.highEffort(sqlEffort)
   writeJson(join(run.out, 'plan.json'), plan)
-  const { skillChoice, declared } = await selectForPlan(steps, run, plan, undefined)
+  const { skillChoice, declared } = await selectForPlan(
+    steps,
+    run,
+    plan,
+    undefined,
+    first.skillChoice.ran,
+  )
   skillChoice.sqlEffort = sqlEffort
   skillChoice.usage = addUsage(first.skillChoice.usage, skillChoice.usage)
   writeJson(join(run.out, 'skills.json'), skillChoice)
@@ -52,6 +59,7 @@ async function selectForPlan(
   run: SelectionRun,
   plan: ReviewPlan,
   sqlReview: PrepareSummary['sqlReview'],
+  previous?: StepRan,
 ) {
   const declared =
     plan.mode === 'full' && steps.targets?.disabled !== 'all'
@@ -90,6 +98,8 @@ async function selectForPlan(
     cwd: run.tree,
   })
   throwIfStopped(run.models.watch)
+  const ran = keepFallback(previous, choice.ran)
+  if (ran) choice.ran = ran
   const ignored = declared?.ignored ?? []
   if (ignored.length > 0) choice.ignoredTargets = [...ignored]
   writeJson(join(run.out, 'skills.json'), choice)

@@ -8,7 +8,7 @@ vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 import { reviewCommand } from '../cli/command-review.mts'
 import { fakeDeps } from './fake-deps.mts'
 import { PULL, runWith, setup, type Fake } from './harness.mts'
-import { usageLimitOf } from './stage-fields.mts'
+import { failedLine } from './stage-fields.mts'
 import type { RunLine } from './output.mts'
 
 const RESET = 'Dec 4, 11pm (America/Los_Angeles)'
@@ -47,10 +47,14 @@ async function run(fake: Fake) {
   return { code, line: lines[0] as RunLine }
 }
 
-describe('usageLimitOf', () => {
+describe('failedLine', () => {
   it('is null for a run with no run directory', () => {
     expect(
-      usageLimitOf(null, fakeDeps({ stateDir: join(root, 'state') }).deps.tracker()),
+      failedLine(
+        {},
+        { error: 'no directory' },
+        fakeDeps({ stateDir: join(root, 'state') }).deps.tracker(),
+      ).usageLimit,
     ).toBeNull()
   })
 })
