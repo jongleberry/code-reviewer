@@ -199,6 +199,7 @@ describe('runLoopCommand', () => {
     expect(createLabelIo).toHaveBeenCalledWith(TARGET)
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: false,
+      liveClaim: expect.any(Function),
       recordRetry: expect.any(Function),
       headReviewed: false,
       reviewedSince: expect.any(Function),
@@ -207,6 +208,7 @@ describe('runLoopCommand', () => {
     await runLoopCommand('claim', { force: true }, target, deps)
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: true,
+      liveClaim: expect.any(Function),
       recordRetry: expect.any(Function),
       headReviewed: false,
     })
@@ -220,10 +222,12 @@ describe('runLoopCommand', () => {
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: false,
       ownClaim: true,
+      liveClaim: expect.any(Function),
       recordRetry: expect.any(Function),
       headReviewed: false,
       reviewedSince: expect.any(Function),
     })
+    await expect(vi.mocked(claimReview).mock.lastCall?.[2]?.liveClaim?.()).resolves.toBe(false)
     expect(reviewStatus).not.toHaveBeenCalled()
   })
 
@@ -246,11 +250,17 @@ describe('runLoopCommand', () => {
     })
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: false,
+      liveClaim: expect.any(Function),
       recordRetry: expect.any(Function),
       headReviewed: true,
       headSha: 'h'.repeat(40),
       liveHeadSha: 'h'.repeat(40),
     })
+    const live = vi.mocked(claimReview).mock.lastCall?.[2]?.liveClaim
+    run.mockResolvedValueOnce(finishedCheck({ status: 'in_progress', conclusion: null }))
+    await expect(live?.()).resolves.toBe(true)
+    run.mockResolvedValueOnce(finishedCheck())
+    await expect(live?.()).resolves.toBe(false)
   })
 
   it('claims a reviewed head whose check is not completed, so a partial post is finished', async () => {
@@ -332,6 +342,7 @@ describe('runLoopCommand', () => {
     // No `reviewedSince`: the head was reviewed before the claim began, so that check would back off.
     expect(claimReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
       force: false,
+      liveClaim: expect.any(Function),
       recordRetry: expect.any(Function),
       headReviewed: false,
       headSha: 'h',

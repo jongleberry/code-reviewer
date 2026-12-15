@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 
 import { reviewCommand } from '../cli/command-review.mts'
-import { PARK_FALLBACK_MS, PARK_MARGIN_MS, takeDueParked } from '../review/park-record.mts'
+import { PARK_FALLBACK_MS, PARK_MARGIN_MS, dueParked } from '../review/park-record.mts'
 import { PULL, runWith, setup, type Fake } from './harness.mts'
 import type { RunLine } from './output.mts'
 
@@ -168,21 +168,23 @@ describe('a request that arrives while the limit is in force', () => {
     await run(fake)
     await run(fake, { ...PULL, post: 'hold' })
     clock = new Date(Date.parse(UNTIL))
-    expect(takeDueParked(fake.deps.tracker(), ['acme'])).toEqual([{ ...PULLED, post: 'hold' }])
+    expect(dueParked(fake.deps.tracker(), ['acme'])).toMatchObject([{ ...PULLED, post: 'hold' }])
   })
 
   it('keeps --post hold in the parked record when the failed run parks it', async () => {
     const fake = fakeWith([KNOWN])
     await run(fake, { ...PULL, post: 'hold' })
     clock = new Date(Date.parse(UNTIL))
-    expect(takeDueParked(fake.deps.tracker(), ['acme'])).toEqual([{ ...PULLED, post: 'hold' }])
+    expect(dueParked(fake.deps.tracker(), ['acme'])).toMatchObject([{ ...PULLED, post: 'hold' }])
   })
 
   it('stores nothing extra for the default post mode', async () => {
     const fake = fakeWith([KNOWN])
     await run(fake)
     clock = new Date(Date.parse(UNTIL))
-    expect(takeDueParked(fake.deps.tracker(), ['acme'])).toEqual([PULLED])
+    const due = dueParked(fake.deps.tracker(), ['acme'])
+    expect(due).toMatchObject([PULLED])
+    expect(due[0]).not.toHaveProperty('post')
   })
 
   it('runs under --force', async () => {

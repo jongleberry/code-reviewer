@@ -8,7 +8,7 @@ vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 import { claimRetryWriter, takeRequeue, readClaimOptions } from '../review/requeue-record.mts'
 import { reviewCommand } from '../cli/command-review.mts'
 import type { RunValues } from './command.mts'
-import { APP } from './fake-deps.mts'
+import { APP, marker } from './fake-deps.mts'
 import { PULL, runWith, setup as makeFake, type Fake } from './harness.mts'
 import type { RunLine } from './output.mts'
 
@@ -101,4 +101,16 @@ describe('runCommand with --focus', () => {
     expect(fake.io.headSha).not.toHaveBeenCalled()
     expect(vi.mocked(reviewCommand)).not.toHaveBeenCalled()
   })
+})
+
+it('retires saved checks and hold when another review answered the request', async () => {
+  const fake = makeFake(root, {
+    labels: ['final-review:requested'],
+    labeledBy: APP,
+    reviews: [marker('Approve')],
+  })
+  const pull = { repo: 'acme/widgets', pr: 4 }
+  claimRetryWriter(fake.deps, pull, { hold: true, focusPoints: ['old'] })()
+  expect((await run(fake)).line.outcome).toBe('noop')
+  expect(readClaimOptions(fake.deps.tracker(), pull)).toBeUndefined()
 })

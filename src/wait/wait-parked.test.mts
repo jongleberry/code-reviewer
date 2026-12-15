@@ -4,7 +4,16 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { parkRequest, parkedRequests } from '../review/park-record.mts'
-import { HEAD, REQUESTED, labelEvent, repo, result, setup, type Setup } from './wait-fake-io.mts'
+import {
+  HEAD,
+  REQUESTED,
+  marker,
+  labelEvent,
+  repo,
+  result,
+  setup,
+  type Setup,
+} from './wait-fake-io.mts'
 import { wait } from './wait.mts'
 
 let dir: string
@@ -64,6 +73,7 @@ describe('wait: requests parked for a usage limit', () => {
     const out = await fake.go()
     expect(out.requests).toEqual([])
     expect(out.dropped).toEqual({ 'no request label': 1 })
+    expect(out.problems.join(' ')).toContain('queued request')
   })
 
   it('come back with the post mode they were parked with, when it is a hold', async () => {
@@ -100,4 +110,83 @@ describe('wait: requests parked for a usage limit', () => {
     const out = await fake.go()
     expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
   })
+})
+
+it('offers a busy request on the next wait without replacing its requester', async () => {
+  const fake = start({
+    labels: [REQUESTED, 'final-review:in-progress'],
+    calls: [result([labelEvent(4)]), result([])],
+  })
+  const busy = await fake.go()
+  expect(busy.requests).toEqual([])
+  expect(busy.problems).toHaveLength(1)
+  expect(busy.problems.join(' ')).toContain('no active check')
+  fake.labels.pop()
+  expect((await fake.go()).requests).toEqual([{ ...PULL, headSha: HEAD }])
+  expect(fake.harness).toHaveBeenCalledTimes(1)
+  expect(fake.labelIo.add).not.toHaveBeenCalled()
+  expect(fake.labelIo.remove).not.toHaveBeenCalled()
+})
+
+it('keeps the record through the GitHub read and leaves an active claim alone', async () => {
+  const fake = start({
+    labels: [REQUESTED, 'final-review:in-progress'],
+    calls: [result([]), result([])],
+  })
+  fake.checks.runs.push({ id: 1, name: 'Final Code Review', head_sha: HEAD, status: 'in_progress' })
+  const store = fake.deps.tracker()
+  parkRequest(store, PULL, at(-1000))
+  const observed: number[] = []
+  fake.labelIo.labels.mockImplementation(async () => {
+    observed.push(parkedRequests(store).length)
+    return fake.labels
+  })
+  const out = await fake.go()
+  expect(observed).toEqual([1, 1])
+  expect(out.problems).toEqual([])
+  expect(out.requests).toEqual([])
+  expect(parkedRequests(store)).toHaveLength(1)
+})
+
+it('does not clear a replacement parked while checking the request', async () => {
+  const fake = start({ labels: [REQUESTED], calls: [result([])] })
+  const store = fake.deps.tracker()
+  parkRequest(store, PULL, at(-1000))
+  fake.labelIo.labels.mockImplementationOnce(async () => {
+    parkRequest(store, PULL, at(HOUR), 'hold')
+    return []
+  })
+  expect((await fake.go()).requests).toEqual([])
+  expect(parkedRequests(store)).toMatchObject([{ ...PULL, post: 'hold' }])
+})
+
+it('hands an unreadable parked request to run once, then polls for other work', async () => {
+  const fake = start({ labels: [REQUESTED], calls: [result([labelEvent(5)])] })
+  writeFileSync(join(dir, 'wait-test.cursor'), 'saved\n')
+  parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+  fake.run.isReviewable = async ({ pr }) => {
+    if (pr === PULL.pr) throw new Error('unavailable')
+    return true
+  }
+  const first = await fake.go()
+  expect(first.requests).toEqual([{ ...PULL, headSha: null, post: 'hold' }])
+  expect(first.problems).toHaveLength(1)
+  expect((await fake.go()).requests).toEqual([{ repo, pr: 5, headSha: HEAD }])
+})
+
+it('keeps a parked hold when the claim clears between polls with a duplicate event', async () => {
+  const fake = start({ labels: [REQUESTED], calls: [result([labelEvent(4)]), result([])] })
+  fake.labelIo.labels.mockResolvedValueOnce([REQUESTED, 'final-review:in-progress'])
+  parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+  expect((await fake.go()).requests).toEqual([{ ...PULL, headSha: HEAD, post: 'hold' }])
+  expect(parkedRequests(fake.deps.tracker())).toEqual([])
+})
+
+it('reports an inactive claim even when a completed review covers the head', async () => {
+  const labels = [REQUESTED, 'final-review:in-progress']
+  const fake = start({ labels, reviews: [marker('Approve')], calls: [result([labelEvent(4)])] })
+  const out = await fake.go()
+  expect(out.requests).toEqual([])
+  expect(out.problems.join(' ')).toContain('no active check')
+  expect(fake.labels).toEqual(labels)
 })

@@ -60,6 +60,11 @@ export async function claimCommand(values: LoopValues, target: () => PullTarget,
     force,
     ...(ownClaim ? { ownClaim } : {}),
     headReviewed,
+    liveClaim: async () => {
+      if (!status) return false
+      const check = await checkStateFor(deps, target(), status.headSha)
+      return check.kind === 'in_progress' || check.kind === 'unreadable'
+    },
     recordRetry: claimRetryWriter(deps, target(), values.retry),
     headSha: values.headSha ?? status?.headSha,
     liveHeadSha: status?.headSha,

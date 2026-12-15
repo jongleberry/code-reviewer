@@ -239,7 +239,7 @@ proposed as an issue.
 `run` then parks the request instead of leaving it to be retried at once. It puts the request label
 back (the claim took it off, so `queue` still lists the request), posts nothing, and writes two
 files in the state directory: `usage-limit.json` (this machine is limited until T) and
-`parked-<owner>-<repo>-<pr>.json` (this request waits until T). T is `resetsAt` plus five minutes
+`parked-<owner>@<repo>-<pr>.json` (this request waits until T). T is `resetsAt` plus five minutes
 (`PARK_MARGIN_MS`); the line's `parkedUntil` is T. When the reset is unknown (`resetsAt` null, or
 already past, or more than eight days away, which no weekly limit is) T is 60 minutes away
 (`PARK_FALLBACK_MS`), and `problems` says so, so the loop goes on trying at the normal cadence.

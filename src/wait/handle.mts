@@ -1,3 +1,4 @@
+import { dueParked, parkRequest } from '../review/park-record.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
 import type { RepliesLine } from '../cli/command-replies-line.mts'
 import type { PullTarget } from '../review/index.mts'
@@ -95,8 +96,9 @@ export async function handleRequests(
   events: readonly HarnessEvent[],
   ctx: HandleContext,
   batch: Batch,
+  owners: readonly string[],
 ): Promise<void> {
-  const newest = new Map<string, { pull: PullTarget; headSha: string | null }>()
+  const newest = new Map<string, Parcel>()
   for (const event of events) {
     if (event.issue !== undefined && event.issue !== null) drop(batch, 'issue')
     else {
@@ -113,45 +115,60 @@ export async function handleRequests(
       }
     }
   }
+  // Vet each pull once. A duplicate event must keep the parked posting mode.
+  for (const { post, finish, ...pull } of dueParked(ctx.deps.tracker(), owners)) {
+    const headSha = newest.get(key(pull))?.headSha ?? null
+    newest.set(key(pull), { pull, headSha, finish, ...(post === undefined ? {} : { post }) })
+  }
   await vetRequests(newest, ctx, batch)
 }
 
 /** A request to check: its pull request, the head the event named, and the post mode it was parked with. */
-export type Parcel = { pull: PullTarget; headSha: string | null; post?: 'hold' }
-
-/**
- * Adds a request; one for a pull request the batch already has is not added twice (an event and a
- * parked record can name it in one poll), and a parked hold is kept on the one that is there.
- */
-function addRequest(batch: Batch, request: WaitRequest): void {
-  const same = batch.requests.find(({ repo, pr }) => key({ repo, pr }) === key(request))
-  if (same === undefined) batch.requests.push(request)
-  else if (request.post !== undefined) same.post = request.post
+type Parcel = {
+  pull: PullTarget
+  headSha: string | null
+  post?: 'hold'
+  finish?: () => void
 }
 
 /** Checks each request still stands (`handleRequests`) and adds it to the batch. */
-export async function vetRequests(
+async function vetRequests(
   newest: ReadonlyMap<string, Parcel>,
   ctx: HandleContext,
   batch: Batch,
 ): Promise<void> {
-  for (const { pull, headSha, post } of newest.values()) {
+  for (const { pull, headSha, post, finish } of newest.values()) {
     const kept = post === undefined ? {} : { post }
     try {
       if (!(await ctx.io.isReviewable(pull))) {
+        finish?.()
         drop(batch, 'closed')
         continue
       }
       const found = await preflight(ctx.deps, pull, false)
-      if (found.noop === 'already in progress') drop(batch, 'already in progress')
-      else if (found.noop !== undefined) drop(batch, 'head already handled')
+      if (found.noop !== undefined && found.problem) {
+        const problem = `${key(pull)}: ${found.problem}`
+        if (!batch.problems.includes(problem)) batch.problems.push(problem)
+      }
+      if (found.noop === 'already in progress') {
+        const store = ctx.deps.tracker()
+        if (!finish) parkRequest(store, pull, store.now().toISOString(), post)
+        drop(batch, 'already in progress')
+        continue
+      } else if (found.noop !== undefined) drop(batch, 'head already handled')
       else if (!found.labels.some((name) => ctx.labels.has(name.toLowerCase()))) {
+        if (finish)
+          batch.problems.push(
+            `${key(pull)}: queued request lost its request label; check whether it was withdrawn`,
+          )
         drop(batch, 'no request label')
-      } else addRequest(batch, { ...pull, headSha: found.headSha, ...kept })
+      } else batch.requests.push({ ...pull, headSha: found.headSha, ...kept })
     } catch (error) {
       batch.problems.push(`${pull.repo}#${pull.pr}: could not check the request: ${message(error)}`)
-      addRequest(batch, { ...pull, headSha, ...kept })
+      batch.requests.push({ ...pull, headSha, ...kept })
     }
+    // Even a failed read hands the request to run, which repeats the checks.
+    finish?.()
   }
 }
 
