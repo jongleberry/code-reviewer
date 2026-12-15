@@ -26,8 +26,9 @@ function record(value: unknown): Record<string, unknown> {
 export function compareRefs(a: string, b: string) {
   const left = versionOf(a) as string
   const right = versionOf(b) as string
-  if (a.startsWith(b + '.')) return -1
-  if (b.startsWith(a + '.')) return 1
+  const rolling = /^\d+(?:\.\d+)?$/u
+  if (rolling.test(b) && a.startsWith(b + '.')) return -1
+  if (rolling.test(a) && b.startsWith(a + '.')) return 1
   return compare(left, right)
 }
 
