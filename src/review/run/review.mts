@@ -144,6 +144,7 @@ async function review(
     skillSelection: skillChoice,
     pillars: judged,
     verifier: { model: output.ran.model, output: { ...output, findings: verified } },
+    unreadableInstructions: prepared.rules?.unreadableInstructions,
     linkedWarnings: prepared.rules?.warnings,
     evidence,
     coverage: covered.coverage,

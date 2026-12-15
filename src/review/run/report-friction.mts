@@ -20,3 +20,11 @@ export function reportFriction(
   ])
   return friction.length === 0 ? {} : { friction }
 }
+
+export function renderIncompleteRules(paths: readonly string[] = []): string[] {
+  if (!paths.length) return []
+  return [
+    '**Review rules were incomplete.** Could not read the following files.',
+    paths.map((path) => `    ${JSON.stringify(path)}`).join('\n'),
+  ]
+}
