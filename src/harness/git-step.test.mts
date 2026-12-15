@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdtempDisposableSync,
   readFileSync,
+  realpathSync,
   writeFileSync,
 } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -116,6 +117,14 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
   vi.stubEnv('CODEX_HOME', login)
   try {
     vi.stubEnv('HOME', root.path)
+    // Only the parent can see the operator's trust decision for a shared checkout.
+    const config = join(root.path, 'operator.gitconfig')
+    writeFileSync(config, '')
+    vi.stubEnv('GIT_CONFIG_GLOBAL', config)
+    vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1')
+    vi.stubEnv('GIT_TEST_ASSUME_DIFFERENT_OWNER', '1')
+    expect(() => gitStep(step)).toThrow(/dubious ownership/u)
+    writeFileSync(config, '[safe]\n\tdirectory = ' + realpathSync(cwd) + '\n')
     // A symlink loop makes the global config unreadable even for privileged runners.
     const blocked = join(root.path, '.gitconfig')
     symlinkSync(blocked, blocked)

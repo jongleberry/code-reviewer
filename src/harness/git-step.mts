@@ -10,7 +10,7 @@ import {
 } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { gitConfigEnv, gitReads } from './git-read.mts'
+import { gitReads } from './git-read.mts'
 import type { HarnessRun } from './types.mts'
 
 export function checkoutMetadata(cwd: string) {
@@ -19,7 +19,6 @@ export function checkoutMetadata(cwd: string) {
   if (lstatSync(file).isSymbolicLink()) throw new Error('Refusing symlinked Git metadata')
   const git = (...args: string[]) =>
     execFileSync('git', ['-C', cwd, ...args], {
-      env: { ...process.env, ...gitConfigEnv },
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     }).trimEnd()
