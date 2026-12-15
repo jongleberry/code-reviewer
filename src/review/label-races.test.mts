@@ -56,3 +56,21 @@ it('keeps a winner’s claim while its marked review is still posting', async ()
   expect(outcome).toMatchObject({ reason: 'claim lost' })
   expect([...io.set]).toEqual([IN_PROGRESS_LABEL])
 })
+
+it('does not recreate a released claim while the winner completes its check', async () => {
+  const io = fakeIo([REQUESTED_LABEL, IN_PROGRESS_LABEL])
+  const labels = io.labels.bind(io)
+  io.labels = async () => {
+    const initial = await labels()
+    io.labels = labels
+    io.set.clear()
+    return initial
+  }
+  const outcome = await claimReview(io, DEFAULT_LABELS, {
+    reviewedSince: async () => true,
+    liveClaim: async () => true,
+  })
+  expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
+  expect([...io.set]).toEqual([])
+  expect(io.calls).toEqual([])
+})

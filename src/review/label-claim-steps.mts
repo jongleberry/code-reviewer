@@ -7,22 +7,20 @@ export async function swap(
   io: LabelIo,
   add: readonly string[],
   remove: readonly string[],
-  /** Told what the swap added and what its own read saw, before any removal runs, so a caller can roll back only that. */
-  onAdded?: (added: string[], before: readonly string[]) => void,
+  snapshot?: readonly string[],
+  onAdded?: (added: string[]) => void,
 ) {
-  const before = await io.labels()
+  const before = snapshot ?? (await io.labels())
   const missing = add.filter((name) => !before.includes(name))
   if (missing.length > 0) await io.add(missing)
-  onAdded?.(missing, before)
+  onAdded?.(missing)
   const removed = remove.filter((name) => before.includes(name))
   for (const name of removed) await io.remove(name)
   return { added: missing, removed }
 }
 
 /**
- * After a stale hold was removed: whether the timeline shows the hold placed again since the
- * lookup that judged it stale. If so, the swap deleted a current hold, so put it back and drop our
- * in-progress label. Labels have no compare-and-set, so this narrows the window without closing it.
+ * Restore a hold placed again since the stale lookup and release our claim.
  */
 async function holdReplaced(io: LabelIo, names: LabelNames, seen: Held): Promise<boolean> {
   const now = await io.heldHead(names.held).catch(() => undefined)
@@ -32,16 +30,19 @@ async function holdReplaced(io: LabelIo, names: LabelNames, seen: Held): Promise
 }
 
 // Roll back a partial swap without masking the original removal failure.
-export async function swapClaim(io: LabelIo, names: LabelNames, remove: readonly string[]) {
-  let seen: { added: string[]; before: readonly string[] } | undefined
+export async function swapClaim(
+  io: LabelIo,
+  names: LabelNames,
+  remove: readonly string[],
+  before: readonly string[],
+) {
+  let added: string[] | undefined
   try {
-    return await swap(io, [names.processing], remove, (added, before) => {
-      seen = { added, before }
+    return await swap(io, [names.processing], remove, before, (missing) => {
+      added = missing
     })
   } catch (error) {
-    // Restore only what this swap observed and changed.
-    if (seen !== undefined) {
-      const { added, before } = seen
+    if (added !== undefined) {
       if (before.includes(names.requested)) await io.add([names.requested]).catch(() => undefined)
       if (added.includes(names.processing)) await io.remove(names.processing).catch(() => undefined)
     }

@@ -133,12 +133,19 @@ export async function claimReview(
       : `no ${names.requested} label`
     return { claimed: false, reason, labels } satisfies ClaimOutcome
   }
+  // A posting run can release both labels before its check closes. Do not recreate its claim.
+  const before = await io.labels()
+  if (options.force !== true && !before.includes(names.requested)) {
+    return { claimed: false, reason: 'claim lost', labels: before } satisfies ClaimOutcome
+  }
   // A forced claim or a stale hold is cleared. Otherwise the hold stays, so the re-read below still
   // sees a hold another machine set after our first read.
-  const outcome = await swapClaim(io, names, [
-    names.requested,
-    ...(options.force === true || staleHold !== undefined ? [names.held] : []),
-  ])
+  const outcome = await swapClaim(
+    io,
+    names,
+    [names.requested, ...(options.force === true || staleHold !== undefined ? [names.held] : [])],
+    before,
+  )
   if (options.force === true) return { claimed: true, ...outcome } satisfies ClaimOutcome
   const lost = await claimLost(io, names, outcome, options, staleHold)
   if (lost) {
