@@ -125,6 +125,11 @@ async function smoke(harness: Harness, model: string, root: string) {
   }
 }
 
+// Git hooks export repository paths that override even git -C. Clear them for
+// both fixture setup and the harness children in this standalone process.
+const localVariables = execFileSync('git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' })
+for (const name of localVariables.trim().split('\n')) delete process.env[name]
+
 for (const { harness, model } of targets) {
   const installed = spawnSync('which', [harness.name])
   if (installed.error) throw installed.error
