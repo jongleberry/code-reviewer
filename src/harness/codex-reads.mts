@@ -60,11 +60,7 @@ type Read = { files: string[]; view: (lines: string[]) => string[]; numbered?: t
 
 const all = (lines: string[]) => lines
 
-/**
- * The one read a command is, when it is exactly `cat FILE...`, `sed -n 'A,Bp' FILE`,
- * `nl -ba FILE`, `head -N FILE` or `tail -N FILE` (also `-n N`). A pipe, chain, redirect, glob,
- * variable or any other command is none, and neither is a search.
- */
+/** Accept only simple file reads. Chains, pipes, redirects, globs and searches give no proof. */
 function parse(command: string): Read | undefined {
   const list = words(command) ?? []
   const word = (at: number) => list[at] ?? ''
@@ -141,11 +137,7 @@ function content(path: string, root: string): string[] | undefined {
   }
 }
 
-/**
- * The files a command read, as `codexTools` records them. Codex events carry no working
- * directory, so a relative path alone could name the wrong file; a read counts only when `output`,
- * apart from shell startup diagnostics, matches the file at the resolved path.
- */
+/** Codex omits cwd. Match the printed text to the resolved file before counting a read. */
 export function readPaths(
   command: string,
   output: string,
@@ -167,7 +159,16 @@ export function readPaths(
   const truncated = shown !== want
   if (shown === '' || (truncated && (shown.length < PREFIX_MIN || !want.startsWith(shown))))
     return undefined
-  return { paths: paths.map((path) => (path as { name: string }).name), truncated }
+  // A clipped cat can stop before a later file. Only credit files whose text was visible.
+  let offset = 0
+  const visible = paths.filter((_, index) => {
+    if (paths.length === 1) return true
+    const text = (texts[index] as string[]).join('\n')
+    const printedPart = shown.slice(offset, offset + text.length)
+    offset += text.length + 1
+    return printedPart.trim().length > 0
+  })
+  return { paths: visible.map((path) => (path as { name: string }).name), truncated }
 }
 
 const REVIEW_INPUT =

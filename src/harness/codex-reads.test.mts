@@ -144,6 +144,8 @@ describe('codex reads from command output', () => {
     writeFileSync(skill, text('rule', 50))
     const cut = event(`cat ${skill} ${patch}`, text('rule', 50))
     expect(codexTools(cut, where).truncatedReviewInput).toBe(true)
+    expect(codexTools(cut, where).reads).toEqual([skill])
+    expect(reads(`cat ${patch} ${skill}`, big)).toEqual([patch])
     const page = event(`sed -n '1,50p' ${patch}`, text('diff', 50))
     expect(codexTools(page, where).truncatedReviewInput).toBeUndefined()
     const source = event('cat src/big.ts', text('big', 50))
