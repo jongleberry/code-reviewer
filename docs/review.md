@@ -178,7 +178,7 @@ flowchart LR
 2. Run `prepare`. Haiku selects rule skills for changed files.
 3. With rule plugins configured, stop without posting if selection fails twice or no rule skill is installed.
 4. Build [pillar context](context.md#in-a-review) when possible.
-5. Run planned pillars concurrently up to `--jobs` (default 3). Retry each once unless every candidate hit a usage limit or stalled twice.
+5. Run planned pillars concurrently up to `--jobs` (default 3). Retry each once unless every candidate hit a usage limit or stalled.
 6. Run the verifier and write the following files.
 
 - `review.json`: the input `post` accepts, with a `reviewId` made once for this review (a random
@@ -210,7 +210,7 @@ flowchart LR
 - A `skip` plan closes the pull request through `skip` (a short skip review on the head, then the labels) and writes a short report.
 - If anything fails after the claim, the claim is dropped without a requeue and the command exits 1.
 - A pillar that fails twice is posted as skipped with a short reason.
-- If every candidate either hit a usage limit or stalled twice, the pillar is skipped after the first attempt.
+- If every candidate either hit a usage limit or stalled, the pillar is skipped after the first attempt.
 - If every pillar fails, the review fails closed instead of approving unchecked code.
 
 ## Standalone preparation and SQL selection

@@ -347,14 +347,14 @@ describe('runPillars', () => {
     expect(results[0]?.failedAttempts).toEqual([{ error: 'claude crashed', usage: null }])
   })
 
-  it('stops after the runner retries a stalled candidate once', async () => {
+  it('does not retry a stalled candidate', async () => {
     const exec = vi.fn(async (_command: string, args: string[]) => {
       if ((args[1] as string).includes('PILLAR history'))
         throw new StallError('stalled', null, '', { killed: true })
       return answer([])
     })
     const results = await runPillars(setup(exec).input)
-    expect(forPillar(exec, 'history')).toHaveLength(2)
+    expect(forPillar(exec, 'history')).toHaveLength(1)
     expect(results[2]?.error).toBe('stalled')
   })
 

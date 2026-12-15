@@ -418,11 +418,11 @@ describe('runEvidenceModel', () => {
       const model = args[args.indexOf('--model') + 1] as string
       seen.push(model)
       if (model === 'sonnet') throw new StallError('stalled', null, '', { killed: true })
-      if (seen.length === 3) throw new ExecError('crash', 1, '', null)
+      if (seen.length === 2) throw new ExecError('crash', 1, '', null)
       return result(ANSWER)
     }
     const run = await runEvidenceModel(INPUT, { ...OPTIONS, exec, models: { plan } })
-    expect(seen).toEqual(['sonnet', 'sonnet', 'opus', 'opus'])
+    expect(seen).toEqual(['sonnet', 'opus', 'opus'])
     expect(run).toMatchObject({ output: ANSWER })
   })
 
@@ -451,16 +451,16 @@ describe('runEvidenceModel', () => {
       throw new StallError('stalled', null, '', { killed: true })
     })
     const run = await runEvidenceModel(INPUT, { ...OPTIONS, exec, models: { plan } })
-    expect(exec).toHaveBeenCalledTimes(3)
+    expect(exec).toHaveBeenCalledTimes(2)
     expect(run.ran).toMatchObject({ model: 'opus', failure: 'timeout' })
   })
 
-  it('stops after the runner retries a stalled candidate once', async () => {
+  it('does not retry a stalled candidate', async () => {
     const exec = vi.fn(async () => {
       throw new StallError('stalled', null, '', { killed: true })
     })
     const run = await runEvidenceModel(INPUT, { ...OPTIONS, exec })
-    expect(exec).toHaveBeenCalledTimes(2)
+    expect(exec).toHaveBeenCalledOnce()
     expect(run).toMatchObject({ error: 'stalled' })
   })
 
