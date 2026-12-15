@@ -1,7 +1,8 @@
+import { maskSecrets } from '../review/secrets.mts'
 import { isObject, jsonEvents, toolParts } from './json.mts'
 
 function short(value: string): string {
-  return value.replace(/\s+/gu, ' ').trim().slice(0, 120)
+  return maskSecrets(value).replace(/\s+/gu, ' ').trim().slice(0, 120)
 }
 
 function pendingTool(call: Record<string, unknown>): string {

@@ -184,3 +184,14 @@ it('summarizes partial tool metadata without exposing the raw transcript', () =>
   )
   expect(stallSummary(join(dir, 'missing'))).toBe('transcript unavailable')
 })
+
+it('masks tool names and inputs before a shortened diagnostic can expose a partial credential', () => {
+  const file = join(dir, 'pending.jsonl')
+  const token = 'ghp_' + 'x'.repeat(36)
+  const prefix = 'echo ' + 'a'.repeat(99) + ' '
+  const content = [{ type: 'tool_use', id: 'a', name: token, input: { command: prefix + token } }]
+  writeFileSync(file, JSON.stringify({ type: 'assistant', message: { content } }))
+  expect(stallSummary(file)).toBe(
+    `last complete event: assistant\npending tool: [REDACTED] ${prefix}[REDACTED]`,
+  )
+})
