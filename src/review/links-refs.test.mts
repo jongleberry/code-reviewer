@@ -100,6 +100,21 @@ describe('extractRefs', () => {
 })
 
 describe('dependencyRefs', () => {
+  it('keeps the dependency phrase inside a link and uses only its destination', () => {
+    expect(
+      dependencyRefs('[Depends on Orbit #3](https://github.com/nova/Orbit/pull/3)', SELF),
+    ).toEqual([{ repo: 'nova/Orbit', number: 3 }])
+  })
+
+  it('treats Both as a repository name outside a coordinated list', () => {
+    expect(repositoryCandidates('Depends on Both #7', SELF, 8)).toEqual(['acme/Both'])
+    expect(repositoryCandidates('Depends on neither #7 nor #8', SELF, 8)).toEqual([])
+    expect(dependencyRefs('Depends on either #7 or #8', SELF)).toEqual([
+      { repo: SELF.repo, number: 7 },
+      { repo: SELF.repo, number: 8 },
+    ])
+  })
+
   it('never assumes a named dependency is local without a lookup', () => {
     expect(dependencyRefs('Depends on Orbit #7', SELF)).toEqual([])
   })

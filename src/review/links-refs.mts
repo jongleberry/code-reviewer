@@ -20,8 +20,8 @@ const withoutCode = (text: string) =>
     .replace(/`[^`\n]*`/gu, ' ')
     // A Markdown link already gives the repository. Its label is not a second reference.
     .replace(
-      /\[[^\]\n]*\]\((https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+\b[^)\s]*)\)/gu,
-      '$1',
+      /\[([^\]\n]*)\]\((https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+\b[^)\s]*)\)/gu,
+      (_link, label: string, url: string) => (DEPENDS.test(label) ? `Depends on ${url}` : url),
     )
 
 type Hit = { index: number; ref: Ref }
@@ -43,12 +43,15 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 }
 
 const PROSE =
-  /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|both|either|neither|nor|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
+  /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
 function precedingName(text: string, index: number, self: Ref): string | undefined {
   const word = /(?:^|[^#\w./-])((?=[\w.-]*\w)[\w.-]{1,100})[ \t]+$/u.exec(text.slice(0, index))?.[1]
   if (
     !word ||
+    (/^(?:both|either|neither)$/iu.test(word) &&
+      /^#\d+[ \t]*(?:,|(?:and|or|nor)\b)[ \t]*#\d+/iu.test(text.slice(index))) ||
+    (/^nor$/iu.test(word) && /#\d+\s+nor\s+$/iu.test(text.slice(0, index))) ||
     PROSE.test(word.replace(/^[.]{3,}/u, '')) ||
     word.toLowerCase() === self.repo.split('/')[1]?.toLowerCase()
   )
