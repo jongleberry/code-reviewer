@@ -133,7 +133,7 @@ file named for that marker (`outcomes-sweep.running.takeover.*`), which contende
 waits that both see it abandoned cannot both hold it. The
 holder removes the marker only when it still carries the holder's own token. The sweep's `outcomes`
 child gets the token in `CODE_REVIEWER_SWEEP_TOKEN` and does not take the marker again. Waits for different owners and manual runs
-therefore never rewrite `outcomes.jsonl` and `misses.jsonl` from separate snapshots. The day is recorded only after the sweep
+therefore never rewrite `outcomes.jsonl` from separate snapshots. The day is recorded only after the sweep
 and the digest both succeeded. A failure is one line in `problems` (`outcomes sweep for <owner> failed:
 ...`, `stopped after Ns`, or `outcomes digest or sweep record failed: ...`) and never changes
 `outcome`, the exit code or the requests. [`doctor`](doctor.md) warns when an owner's last sweep is
