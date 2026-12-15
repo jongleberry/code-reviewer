@@ -1,6 +1,6 @@
 import { isRecord } from './settings-parse.mts'
 
-// One release of compatibility for machine and repository files. Remove with #433.
+// One release of compatibility for machine and repository files.
 export function removeSecuritySettings(
   raw: Record<string, unknown>,
   file: string,

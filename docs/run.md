@@ -199,8 +199,7 @@ over, because they describe one run's content: a new open question, flag or fail
 - **The ledger is private.** `released.jsonl` is written with mode 0600, and an existing file is
   restricted before the next line is appended.
 - The run line's `released` lists what was skipped, for example
-  `cut-short released at 1a2b3c4d5e6f`. A release recorded for a removed rule (`large-change`,
-  `risky-change`) is ignored.
+  `cut-short released at 1a2b3c4d5e6f`.
 
 ## When the cost ceiling stops a review
 
@@ -267,11 +266,6 @@ GitHub retry warnings stay on stderr, after the JSON line; stdout is still exact
 A machine-only key, in the files described under [Configuration](configuration.md). A repository's
 own `.code-reviewer` file cannot set it, because it comes from the reviewed repository. Unknown
 rule names and keys are a config problem, which fails the precondition check.
-
-The removed `rules.risky-change`, `rules.large-change`, `riskyPaths` and `largeChange` are still
-accepted for now and do nothing: `run`
-lists each one a config sets in `problems` (not `attention`), so it can be deleted
-([#433](https://github.com/jongleberry/code-reviewer/issues/433)).
 
 ```json
 {

@@ -87,17 +87,6 @@ describe('runCommand preconditions', () => {
     expect(vi.mocked(reviewCommand)).toHaveBeenCalled()
   })
 
-  it('runs with a removed setting in the config, and lists it in problems only', async () => {
-    const stale = { run: { rules: { 'risky-change': false }, riskyPaths: ['*.tf'] } }
-    const { code, line } = await run(setup({ ownerConfig: stale }))
-    expect(code).toBe(0)
-    expect(line.problems).toEqual([
-      'acme.json run rules.risky-change: removed setting, ignored; delete it',
-      'acme.json run riskyPaths: removed setting, ignored; delete it',
-    ])
-    expect(line.attention).toEqual([])
-  })
-
   it('reports retired pillar settings from both config sources without flagging the review', async () => {
     const ownerConfig = {
       pillars: { disabled: ['security'] },
