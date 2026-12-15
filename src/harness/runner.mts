@@ -173,7 +173,7 @@ export async function runStep(
           if (after.length) ran.skipped = [...skipped, ...after]
           const Failure = exhausted ? ExhaustedStepFailure : StepFailure
           throw new Failure(
-            message,
+            stalled && !ran.toolsUnenforced ? error.message : message,
             failedUsage,
             kind === undefined ? ran : { ...ran, failure: kind, ...resetOf(failure) },
             error,

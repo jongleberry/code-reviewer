@@ -1,3 +1,4 @@
+import { stallSummary } from './stall-summary.mts'
 import fs from 'node:fs'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -162,3 +163,24 @@ it.each(['success', 'failure', 'abort'] as const)(
     expect(readFileSync(file, 'utf8')).toBe('answer\n')
   },
 )
+
+it('summarizes partial tool metadata without exposing the raw transcript', () => {
+  const file = join(dir, 'partial.jsonl')
+  writeFileSync(
+    file,
+    JSON.stringify({
+      type: 'assistant',
+      message: {
+        content: [
+          { type: 'tool_use', id: 'a' },
+          { type: 'tool_use', id: 'b', name: 'Agent', input: {} },
+          { type: 'tool_use', id: 'c', name: 'Bash', input: { command: 'a'.repeat(180) } },
+        ],
+      },
+    }) + '\n{}',
+  )
+  expect(stallSummary(file)).toBe(
+    `last complete event: assistant\npending tool: unknown tool\npending tool: Agent\npending tool: Bash ${'a'.repeat(120)}`,
+  )
+  expect(stallSummary(join(dir, 'missing'))).toBe('transcript unavailable')
+})

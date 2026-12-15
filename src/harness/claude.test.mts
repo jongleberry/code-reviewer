@@ -199,6 +199,7 @@ describe('claude harness stall timeout', () => {
       stdoutFile: expect.any(Function),
       isFinal: expect.any(Function),
       onKillAfterResult: expect.any(Function),
+      stepLabel: expect.any(String),
       stallTimeoutMs: 90_000,
     })
   })

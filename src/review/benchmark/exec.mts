@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
+import { stallSummary } from '../../harness/stall-summary.mts'
 import { streamExec } from './stream-exec.mts'
 import { watchStall } from './stall.mts'
 
@@ -10,6 +11,7 @@ export type Exec = (
   args: string[],
   /** `env` is added to this process's environment for the child only. */
   options?: {
+    stepLabel?: string
     stdoutFile?: (runDir?: string) => string
     runDir?: string
     cwd?: string
@@ -120,11 +122,12 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
       return file ? '' : failure.stdout
     }
     const stalled = watcher?.state === 'stalled'
+    const label = stalled && options.stepLabel ? options.stepLabel + ': ' : ''
     const parts = [
       stalled
-        ? `${command} stalled: no output for ${String((options.stallTimeoutMs as number) / 1000)} seconds`
+        ? `${label}${command} stalled: no output for ${String((options.stallTimeoutMs as number) / 1000)} seconds`
         : `${command} exited with ${String(failure.code)}`,
-      tail(failure.stdout ?? ''),
+      stalled && file ? stallSummary(file) : tail(failure.stdout ?? ''),
       tail(failure.stderr ?? ''),
     ]
     const message = parts.filter((part) => part.length > 0).join('\n')

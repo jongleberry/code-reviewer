@@ -121,6 +121,55 @@ it.each([
   await failure
 })
 
+it('keeps the stall context when the final event reports a usage limit', async () => {
+  fakeChild()
+  const child = fakeChild()
+  const failure = expect(runStep(request, [candidate], defaultExec)).rejects.toMatchObject({
+    message:
+      'Step: claude stalled: no output for 90 seconds\nlast complete event: result (usage_limit_reached)',
+  })
+  await vi.advanceTimersByTimeAsync(90_000)
+  child.stdout.write(
+    JSON.stringify({ type: 'result', is_error: true, api_error: 'usage_limit_reached' }),
+  )
+  await vi.advanceTimersByTimeAsync(90_000)
+  await failure
+})
+
+it('reports unmatched calls and the last complete event before a torn line on retry', async () => {
+  fakeChild()
+  const child = fakeChild()
+  const failure = expect(runStep(request, [candidate], defaultExec)).rejects.toMatchObject({
+    message:
+      'Step: claude stalled: no output for 90 seconds\nlast complete event: user\npending tool: Bash cat src/a.ts\npending tool: Read src/b.ts',
+  })
+  await vi.advanceTimersByTimeAsync(90_000)
+  child.stdout.write(
+    JSON.stringify({
+      type: 'assistant',
+      message: {
+        content: [
+          { type: 'tool_use', id: 'a', name: 'Bash', input: { command: 'cat src/a.ts' } },
+          { type: 'tool_use', id: 'b', name: 'Read', input: { file_path: 'src/b.ts' } },
+          { type: 'tool_use', id: 'c', name: 'Agent', input: { description: 'finished' } },
+        ],
+      },
+    }) + '\n',
+  )
+  child.stdout.write(
+    JSON.stringify({
+      type: 'user',
+      message: {
+        content: [
+          { type: 'tool_result', tool_use_id: 'c', is_error: true, content: 'x'.repeat(900) },
+        ],
+      },
+    }) + '\n{"type":"partial',
+  )
+  await vi.advanceTimersByTimeAsync(90_000)
+  await failure
+})
+
 it('waits through an early top-level answer and explorer activity for the last result', async () => {
   const child = fakeChild()
   const run = runStep(request, [candidate], defaultExec)
