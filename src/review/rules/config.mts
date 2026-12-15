@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
+import { removeSecuritySettings } from './removed-settings.mts'
 import {
   conflictProblem,
   groupConfigFiles,
@@ -34,6 +35,7 @@ import {
   parseLabels,
   type CheckRunSettings,
   type LabelNames,
+  isRecord,
 } from './settings-parse.mts'
 import { parseTargets, type TargetsConfig } from './targets-parse.mts'
 
@@ -95,6 +97,7 @@ export type RepoConfig = {
   /** Built-in targeted checks to skip; a reviewed repository's own file may set it. */
   targets?: TargetsConfig
   plan?: PlanConfig
+  removed?: string[]
   problems: string[]
 }
 
@@ -106,10 +109,6 @@ export type RepoConfig = {
 export type ConfigScope = 'repo' | 'owner' | 'target' | 'trusted'
 
 type Json = Record<string, unknown>
-
-function isRecord(value: unknown): value is Json {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
 
 function unknownKeys(record: Json, known: ReadonlySet<string>, where: string): string[] {
   return Object.keys(record)
@@ -131,6 +130,7 @@ export function parseRepoConfig(
     return { consumes: [], problems: [invalidProblem(file, error)] }
   }
   if (!isRecord(raw)) return { consumes: [], problems: [notObjectProblem(file)] }
+  const removed = removeSecuritySettings(raw, file, scope === 'target' || scope === 'trusted')
   const problems = unknownKeys(raw, CONFIG_KEYS, file)
   const labels = parseLabels(raw.labels, `${file} labels`, problems)
   const checkRun = parseCheckRun(raw.checkRun, `${file} checkRun`, problems)
@@ -147,6 +147,7 @@ export function parseRepoConfig(
     ...(labels === undefined ? {} : { labels }),
     ...(checkRun === undefined ? {} : { checkRun }),
     ...machine,
+    ...(removed.length ? { removed } : {}),
     ...(pillars === undefined ? {} : { pillars }),
     ...(targets === undefined ? {} : { targets }),
     ...(plan === undefined ? {} : { plan }),

@@ -62,7 +62,7 @@ describe('holdDecision', () => {
   })
 
   it('holds on a partial failure and on the local gh login', () => {
-    expect(names({ partial: ['pillar security failed'] })).toEqual(['partial-failure'])
+    expect(names({ partial: ['pillar design failed'] })).toEqual(['partial-failure'])
     expect(names({ authMode: 'gh' })).toEqual(['not-app-identity'])
   })
 

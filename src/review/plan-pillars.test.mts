@@ -69,7 +69,6 @@ describe('planReview with configured pillars', () => {
     expect(names(full)).toEqual(['rules', 'correctness', 'blast-radius'])
     expect(full.skipped).toEqual([
       { pillar: 'design', reason: 'Disabled in config.' },
-      { pillar: 'security', reason: 'No security trigger paths changed.' },
       { pillar: 'history', reason: 'Disabled in config.' },
     ])
     const light = plan(settings({ disabled: ['rules'] }), { reviewableLines: 10 })
@@ -77,12 +76,7 @@ describe('planReview with configured pillars', () => {
     expect(names(light)).toEqual(['correctness'])
   })
 
-  it('does not run a disabled security pillar on a security path or a disabled one with an open finding', () => {
-    const risky = plan(settings({ disabled: ['security'] }), { paths: ['src/auth/login.ts'] })
-    expect(names(risky)).not.toContain('security')
-    expect(risky.skipped.find((entry) => entry.pillar === 'security')?.reason).toBe(
-      'Disabled in config.',
-    )
+  it('does not run a disabled pillar with an open finding', () => {
     const unresolved = [
       {
         threadId: 't',
@@ -155,26 +149,12 @@ describe('planReview with configured pillars', () => {
   })
 })
 
-describe('a security trigger path with the security pillar disabled', () => {
+describe('light pillar availability', () => {
   const small = { paths: ['src/auth.ts'], context: context({ lines: 5 }), reviewableLines: 5 }
 
-  it('makes a small pull request full while the pillar is enabled, and light once it is disabled', () => {
-    const enabled = plan(settings(), small)
-    expect(enabled.mode).toBe('full')
-    expect(names(enabled)).toContain('security')
-    const disabled = plan(settings({ disabled: ['security'] }), small)
-    expect(disabled).toMatchObject({ mode: 'light', effort: 'low', verifierModel: 'sonnet' })
-    expect(names(disabled)).toEqual(['rules', 'correctness'])
-    expect(disabled.reasons.join(' ')).not.toContain('Security trigger')
-    expect(disabled.skipped).toContainEqual({ pillar: 'security', reason: 'Disabled in config.' })
-  })
-
-  it.each([
-    ['with a security trigger path', small],
-    ['without one', { paths: ['src/a.ts'], context: context({ lines: 5 }), reviewableLines: 5 }],
-  ])('runs the full plan when every light pillar is disabled, %s', (_name, input) => {
-    const off = settings({ disabled: ['rules', 'correctness', 'security'] })
-    const planned = plan(off, input)
+  it('runs the full plan when every light pillar is disabled', () => {
+    const off = settings({ disabled: ['rules', 'correctness'] })
+    const planned = plan(off, small)
     expect(planned).toMatchObject({ mode: 'full', effort: 'high', verifierModel: 'sonnet' })
     expect(names(planned)).toEqual(['design', 'blast-radius'])
     expect(planned.reasons).toContain(
@@ -183,11 +163,11 @@ describe('a security trigger path with the security pillar disabled', () => {
   })
 
   it('keeps a light review when an enabled light pillar or a light extra remains', () => {
-    const rules = plan(settings({ disabled: ['correctness', 'security'] }), small)
+    const rules = plan(settings({ disabled: ['correctness'] }), small)
     expect(rules).toMatchObject({ mode: 'light' })
     expect(names(rules)).toEqual(['rules'])
     const extra = plan(
-      settings({ disabled: ['rules', 'correctness', 'security'], extra: [a11y(['light'])] }),
+      settings({ disabled: ['rules', 'correctness'], extra: [a11y(['light'])] }),
       small,
     )
     expect(extra.mode).toBe('light')
@@ -196,7 +176,7 @@ describe('a security trigger path with the security pillar disabled', () => {
 
   it('leaves the plan as it was when the full plan has no enabled pillar either', () => {
     const all = settings({
-      disabled: ['rules', 'correctness', 'design', 'blast-radius', 'security', 'history'],
+      disabled: ['rules', 'correctness', 'design', 'blast-radius', 'history'],
     })
     const planned = plan(all, small)
     expect(planned.mode).toBe('light')
@@ -204,7 +184,7 @@ describe('a security trigger path with the security pillar disabled', () => {
   })
 
   it('plans the enabled full pillars for a follow-up or push whose light pillars are all disabled, at the follow-up scope', () => {
-    const off = settings({ disabled: ['rules', 'correctness', 'security'] })
+    const off = settings({ disabled: ['rules', 'correctness'] })
     const followUp = plan(off, {
       context: context({ reviewedSha: OLD }),
       since: { status: 'ahead', paths: ['src/a.ts'], lines: 5 },
@@ -229,24 +209,5 @@ describe('a security trigger path with the security pillar disabled', () => {
     })
     expect(names(followUp)).toEqual(['correctness'])
     expect(followUp.reasons.join(' ')).not.toContain('No light pillar is enabled')
-  })
-
-  it('stays full when another pillar is disabled', () => {
-    expect(plan(settings({ disabled: ['design'] }), small).mode).toBe('full')
-  })
-
-  it('records no trigger reason for a follow-up or a merge-only push that touches a trigger path', () => {
-    const followUp = plan(settings({ disabled: ['security'] }), {
-      context: context({ reviewedSha: OLD }),
-      since: { status: 'ahead', paths: ['.github/workflows/ci.yml'], lines: 10 },
-    })
-    expect(names(followUp)).toEqual(['correctness'])
-    expect(followUp.reasons.join(' ')).not.toContain('Security trigger')
-    const merge = plan(settings({ disabled: ['security'] }), {
-      context: context({ reviewedSha: OLD }),
-      push: { kind: 'base-merges-only', resolvedPaths: ['src/auth.ts'] },
-    })
-    expect(names(merge)).toEqual(['correctness'])
-    expect(merge.reasons.join(' ')).not.toContain('Security trigger')
   })
 })

@@ -16,7 +16,7 @@ function positive(overrides: Record<string, unknown> = {}): Record<string, unkno
     headSha: SHA_B,
     kind: 'positive',
     reason: 'why',
-    expected: [{ pillar: 'security', severity: 'high', path: 'a.ts', lines: [3, 5], claim: 'bad' }],
+    expected: [{ pillar: 'history', severity: 'high', path: 'a.ts', lines: [3, 5], claim: 'bad' }],
     ...overrides,
   }
 }
@@ -48,7 +48,7 @@ describe('parseEvalCases', () => {
       kind: 'positive',
       reason: 'why',
       expected: [
-        { pillar: 'security', severity: 'high', path: 'a.ts', lines: [3, 5], claim: 'bad' },
+        { pillar: 'history', severity: 'high', path: 'a.ts', lines: [3, 5], claim: 'bad' },
       ],
     })
     expect(second).toMatchObject({ id: 'n1', reason: '', expected: [] })
@@ -323,7 +323,7 @@ describe('casesForPillar', () => {
       }),
       negative(),
     ])
-    expect(casesForPillar(cases, 'security').map((item) => item.id)).toEqual(['p1', 'n1'])
+    expect(casesForPillar(cases, 'history').map((item) => item.id)).toEqual(['p1', 'n1'])
     expect(casesForPillar(cases, 'design').map((item) => item.id)).toEqual(['n1'])
   })
 

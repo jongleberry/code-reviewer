@@ -445,7 +445,7 @@ describe('runLoopCommand', () => {
       values: DEFAULT_PLAN_VALUES,
     })
     vi.mocked(prepareReview).mockClear()
-    set({ disabled: ['rules', 'correctness', 'design', 'blast-radius', 'security', 'history'] })
+    set({ disabled: ['rules', 'correctness', 'design', 'blast-radius', 'history'] })
     await expect(runLoopCommand('prepare', { out: '/o' }, target, deps)).rejects.toThrow(
       'every built-in pillar is disabled and no extra pillar runs in light reviews',
     )

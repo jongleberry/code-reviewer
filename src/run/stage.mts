@@ -56,7 +56,8 @@ export async function finish(
   try {
     const facts = runFacts(out)
     const values = { 'head-sha': pre.headSha, input }
-    const settings = resolveRun(deps.configs(), pull.repo)
+    const target = await deps.targetConfig(pull.repo)
+    const settings = resolveRun(deps.configs(), pull.repo, target.config)
     const { held, released } = decide(deps, stage.flags, facts, settings)
     signal.throwIfAborted()
     const fields = reviewFields(stage.base, summary, facts)

@@ -24,7 +24,7 @@ const PLAN: ReviewPlan = {
   pillars: [
     { pillar: 'rules', model: 'sonnet' },
     { pillar: 'correctness', model: 'sonnet' },
-    { pillar: 'security', model: 'sonnet' },
+    { pillar: 'history', model: 'sonnet' },
   ],
   verifierModel: 'opus',
   skipped: [],

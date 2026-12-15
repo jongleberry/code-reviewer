@@ -14,7 +14,6 @@ import {
   isTestOrDocsOnly,
   isTestPath,
   reviewableLines,
-  securityTriggers,
 } from './triggers.mts'
 
 describe('isDocPath', () => {
@@ -64,10 +63,6 @@ describe('instruction files', () => {
     'MYAGENTS.md',
     'agents.md.txt',
   ])('leaves %s a doc or code as before', (path) => expect(isInstructionFile(path)).toBe(false))
-
-  it('keeps an instruction file out of the security triggers', () => {
-    expect(securityTriggers(['skills/auth-review/SKILL.md', 'README.md'])).toEqual([])
-  })
 })
 
 describe('isSqlPath', () => {
@@ -114,37 +109,6 @@ describe('isDocsOnly and isTestOrDocsOnly', () => {
     expect(isDocsOnly(['a.md', 'b.ts'])).toBe(false)
     expect(isTestOrDocsOnly(['a.md', 'b.test.ts'])).toBe(true)
     expect(isTestOrDocsOnly(['a.md', 'b.ts'])).toBe(false)
-  })
-})
-
-describe('securityTriggers', () => {
-  it('flags security-relevant paths', () => {
-    const paths = [
-      '.github/workflows/ci.yml',
-      'action.yml',
-      'sub/action.yaml',
-      'Dockerfile',
-      'svc/Dockerfile.dev',
-      'run.sh',
-      'q.sql',
-      'db/migrations/001.ts',
-      'src/auth/login.ts',
-      'src/api/handlers.ts',
-      'src/routes.ts',
-      'package.json',
-      'pnpm-lock.yaml',
-      'Cargo.toml',
-      'App.csproj',
-    ]
-    expect(securityTriggers(paths)).toEqual(paths)
-  })
-  it('ignores ordinary files and docs, even when named like triggers', () => {
-    expect(securityTriggers(['src/a.ts', 'docs/auth.md', 'auth.md'])).toEqual([])
-    expect(securityTriggers(['requirements.txt', 'py/requirements-dev.txt'])).toEqual([
-      'requirements.txt',
-      'py/requirements-dev.txt',
-    ])
-    expect(isDocsOnly(['requirements.txt'])).toBe(false)
   })
 })
 
@@ -272,12 +236,6 @@ describe('reviewableLines', () => {
 })
 
 describe('configured globs', () => {
-  it('adds security triggers without dropping the built-in ones or triggering on docs', () => {
-    const paths = ['infra/net.tf', 'src/auth.ts', 'infra/README.md', 'src/a.ts']
-    expect(securityTriggers(paths, ['infra/**'])).toEqual(['infra/net.tf', 'src/auth.ts'])
-    expect(securityTriggers(paths)).toEqual(['src/auth.ts'])
-  })
-
   it('adds generated paths and leaves lines in other files counted', () => {
     expect(isGenerated('gen/a.ts', ['gen/**'])).toBe(true)
     expect(isGenerated('gen/a.ts')).toBe(false)

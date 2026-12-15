@@ -19,7 +19,7 @@ const PLAN: ReviewPlan = {
   mode: 'full',
   effort: 'high',
   sinceSha: null,
-  pillars: ['rules', 'correctness', 'security'].map((pillar) => ({
+  pillars: ['rules', 'correctness'].map((pillar) => ({
     pillar,
     model: 'sonnet',
   })) as ReviewPlan['pillars'],
@@ -82,11 +82,11 @@ async function run(webReferences?: ReviewSteps['webReferences'], extra: Partial<
 describe('runReview web references', () => {
   const sources = [{ name: 'aws', description: 'AWS docs', domains: ['docs.aws.amazon.com'] }]
 
-  it('gives correctness, security and the verifier the references, and no other run', async () => {
+  it('gives correctness and the verifier the references, and no other run', async () => {
     const seen = await run(sources)
     const prompt = (args: string[]) => args[1] as string
     const withWeb = seen.filter((args) => args.join(' ').includes('WebFetch(domain:'))
-    const names = ['correctness prompt text', 'security prompt text', 'VERIFIER prompt text']
+    const names = ['correctness prompt text', 'VERIFIER prompt text']
     expect(withWeb.map((args) => names.find((name) => prompt(args).includes(name)))).toEqual(names)
     for (const args of withWeb) expect(prompt(args)).toContain('WEB RULES text')
     const others = seen.filter((args) => !withWeb.includes(args))
@@ -121,7 +121,7 @@ describe('runReview analysis', () => {
     const names = [
       'rules prompt text',
       'correctness prompt text',
-      'security prompt text',
+
       'VERIFIER prompt text',
     ]
     expect(granted.map((args) => names.find((name) => prompt(args).includes(name)))).toEqual(names)

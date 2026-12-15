@@ -27,7 +27,7 @@ const PLAN: ReviewPlan = {
     { pillar: 'correctness', model: 'sonnet' },
   ],
   verifierModel: 'opus',
-  skipped: [{ pillar: 'security', reason: 'No security trigger paths changed.' }],
+  skipped: [{ pillar: 'history', reason: 'No reverts found.' }],
   reasons: ['Large change.'],
 }
 

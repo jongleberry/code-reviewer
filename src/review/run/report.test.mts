@@ -92,9 +92,9 @@ const INPUT: ReportInput = {
   headSha: 'a'.repeat(40),
   mode: 'full',
   effort: 'high',
-  reasons: ['Security trigger: auth.ts.'],
+  reasons: ['Light review.'],
   verdict: 'Comment',
-  skipped: [{ pillar: 'security', reason: 'No security trigger paths changed.' }],
+  skipped: [{ pillar: 'history', reason: 'No reverts found.' }],
   skillSelection: {
     selected: ['skills:typescript-authoring'],
     available: 3,
@@ -337,7 +337,7 @@ describe('renderReport', () => {
       '[https://github.com/acme/widgets/pull/4](https://github.com/acme/widgets/pull/4)',
     )
     expect(markdown).toContain('**Mode:** full · **Effort:** high')
-    expect(markdown).toContain('- Security trigger: auth.ts.')
+    expect(markdown).toContain('- Light review.')
   })
 
   it('shows the summary, verdict, and the verified findings with their location', () => {
@@ -397,7 +397,7 @@ describe('renderReport', () => {
   })
 
   it('lists skipped pillars and the total cost', () => {
-    expect(markdown).toContain('- security: No security trigger paths changed.')
+    expect(markdown).toContain('- history: No reverts found.')
     expect(markdown).toContain(
       'Total: $1.9300 (skill selection $0.0100, pillars $0.4200, verifier $1.5000, opus)',
     )

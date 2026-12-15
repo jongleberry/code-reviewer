@@ -3,12 +3,12 @@
   "summary": "The change speeds up widget lookups with a cache, but the cache key ignores the tenant, so one tenant can read another's widgets.",
   "skipped": [
     {
-      "pillar": "security",
+      "pillar": "rules",
       "reason": "The run failed twice: timed out after 30 minutes"
     },
     {
       "pillar": "history",
-      "reason": "No history trigger paths changed."
+      "reason": "No reverts found."
     }
   ],
   "findings": [
@@ -30,7 +30,7 @@
       "line": 3
     },
     {
-      "pillar": "security",
+      "pillar": "rules",
       "severity": "blocking",
       "title": "The cache key ignores the tenant",
       "body": "Two tenants asking for widget 7 share one cache entry, so the second tenant receives the first tenant's data.\n\nInclude the tenant id in the key:\n\n```suggestion\nconst key = `${tenantId}:${widgetId}`\n```",

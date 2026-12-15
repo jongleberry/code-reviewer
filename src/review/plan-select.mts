@@ -2,7 +2,7 @@ import type { Pillar } from './pillar-name.mts'
 import { DISPATCHED_PILLARS } from './pillar-name.mts'
 import { NO_PILLARS } from './pillars-settings.mts'
 import { applyPillarSettings } from './plan-pillars.mts'
-import { securityPaths, type ModeChoice } from './mode.mts'
+import type { ModeChoice } from './mode.mts'
 import type { PlanInput } from './plan.mts'
 import { isDocsOnly, isTestOrDocsOnly } from './triggers.mts'
 
@@ -10,7 +10,6 @@ import { isDocsOnly, isTestOrDocsOnly } from './triggers.mts'
 export function selectPillars(input: PlanInput, choice: ModeChoice, paths: string[]) {
   const why = new Map<Pillar, string>()
   const run = new Set<Pillar>()
-  const security = securityPaths(input, paths)
   const reasonFor = (text: string) => DISPATCHED_PILLARS.forEach((name) => why.set(name, text))
   if (choice.push !== undefined) {
     run.add('correctness')
@@ -35,8 +34,6 @@ export function selectPillars(input: PlanInput, choice: ModeChoice, paths: strin
       why.set('blast-radius', 'Test- or docs-only change.')
     }
   }
-  if (security.length > 0) run.add('security')
-  else why.set('security', why.get('security') ?? 'No security trigger paths changed.')
   if (choice.mode === 'full' && (input.history?.length ?? 0) > 0) run.add('history')
   else if (!why.has('history')) {
     why.set('history', input.history === undefined ? 'History not checked.' : 'No reverts found.')
@@ -59,5 +56,5 @@ export function selectPillars(input: PlanInput, choice: ModeChoice, paths: strin
     for (const name of ['rules', 'correctness', 'design', 'blast-radius'] as const) run.add(name)
     extra = apply()
   }
-  return { run, why, security, extra, fellBack }
+  return { run, why, extra, fellBack }
 }

@@ -24,7 +24,7 @@ function harness() {
     ['cases.json', JSON.stringify(CASES)],
     ['prompts/_run.md', SHIPPED_RUN_MD],
     ['prompts/rules.md', 'R'],
-    ['prompts/security.md', 'S'],
+    ['prompts/history.md', 'S'],
     ['/snap/p1/.review/pr.md', '# T'],
   ])
   const calls: string[][] = []
@@ -57,11 +57,11 @@ describe('runReviewBenchCli --loads-only', () => {
   it('runs a pillar the case does not expect, with no judge, and reports loads', async () => {
     const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness()
-    await runReviewBenchCli([...BASE, '--pillar', 'security', '--loads-only'], h.deps)
+    await runReviewBenchCli([...BASE, '--pillar', 'history', '--loads-only'], h.deps)
     expect(h.calls).toHaveLength(1)
-    expect(h.files.has('out/raw/security/p1.json')).toBe(true)
+    expect(h.files.has('out/raw/history/p1.json')).toBe(true)
     const saved = JSON.parse(h.files.get('out/summary.json') as string)[0]
-    expect(saved).toMatchObject({ mode: 'loads-only', pillar: 'security', runs: 1 })
+    expect(saved).toMatchObject({ mode: 'loads-only', pillar: 'history', runs: 1 })
     expect(saved.expectations[0].missing).toEqual(['skills:one'])
     expect(String(stdout.mock.calls[0]?.[0])).toContain('Loads only')
   })
@@ -69,9 +69,9 @@ describe('runReviewBenchCli --loads-only', () => {
   it('works with --select', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness()
-    await runReviewBenchCli([...BASE, '--pillar', 'security', '--loads-only', '--select'], h.deps)
+    await runReviewBenchCli([...BASE, '--pillar', 'history', '--loads-only', '--select'], h.deps)
     expect(h.calls).toHaveLength(1)
-    expect(JSON.parse(h.files.get('out/raw/security/p1.json') as string).selected).toEqual([
+    expect(JSON.parse(h.files.get('out/raw/history/p1.json') as string).selected).toEqual([
       'skills:one',
     ])
   })
@@ -92,7 +92,7 @@ describe('runReviewBenchCli --loads-only', () => {
       'recall',
     )
     const none = harness()
-    await runReviewBenchCli([...BASE, '--pillar', 'security'], none.deps)
+    await runReviewBenchCli([...BASE, '--pillar', 'history'], none.deps)
     expect(none.calls).toHaveLength(0)
   })
 

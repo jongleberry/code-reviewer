@@ -55,6 +55,6 @@ describe('expectedFrictionFor', () => {
 
   it('grades none only on the pillars the case applies to', () => {
     expect(expectedFrictionFor(positive as never, 'correctness')).toBe('none')
-    expect(expectedFrictionFor(positive as never, 'security')).toBeUndefined()
+    expect(expectedFrictionFor(positive as never, 'history')).toBeUndefined()
   })
 })

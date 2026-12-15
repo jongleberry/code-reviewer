@@ -86,7 +86,7 @@ classified as an auth failure, so the step moves to its next candidate.
 | Review step                                         | Claude                     | Codex   | agy                        | Grok        |
 | --------------------------------------------------- | -------------------------- | ------- | -------------------------- | ----------- |
 | Rules, design, blast-radius, guard, focus, coverage | Yes                        | Yes     | Yes                        | Yes         |
-| Correctness, security, verifier                     | With configured references | Offline | With configured references | Offline     |
+| Correctness, verifier                               | With configured references | Offline | With configured references | Offline     |
 | History and command evidence without source env     | Yes                        | Offline | Reads only                 | Reads only  |
 | Evidence with source environment variables          | Yes                        | Refused | Refused                    | Refused     |
 | Selection, learnings and replies                    | Yes                        | Offline | Best effort                | Best effort |
@@ -259,10 +259,9 @@ sees the head as unreviewed. Post the result later with `post --input DIR/review
 
 ## Author rules
 
-The plan picks `skip`, `approve`, `light` or `full`. A first review that would be `light` but has no enabled light pillar (every one of `rules`, `correctness` and `security` disabled in [`pillars.disabled`](configuration.md#pillars), no light extra) is planned as `full` instead, with the reason "no light pillar is enabled". A pull request whose author has a rule
+The plan picks `skip`, `approve`, `light` or `full`. A first review that would be `light` but has no enabled light pillar (both `rules` and `correctness` disabled in [`pillars.disabled`](configuration.md#pillars), no light extra) is planned as `full` instead, with the reason "no light pillar is enabled". A pull request whose author has a rule
 ([`plan.authors`](configuration.md#plan); Dependabot has a built-in `light` one) is skipped or
-reviewed lightly, and manifest, lockfile and workflow edits do not trigger the security pillar
-under `light`. Under `light`, a pull request that changes only lockfiles gets an Approve with no
+reviewed lightly. Under `light`, a pull request that changes only lockfiles gets an Approve with no
 findings and no model run (`approve`), so a merge policy that needs this reviewer's approval can
 pass. A later push is reviewed as a follow-up of that approval: a push that
 again changes only lockfiles is approved again, any other push gets a review of the new commits.
@@ -889,7 +888,7 @@ code-reviewer: pillar.design claude:sonnet started
 code-reviewer: pillar.design claude:sonnet waiting 5.0s on a rate limit
 code-reviewer: pillar.design claude:sonnet done in 41.2s, $0.31
 code-reviewer: verifier claude:opus failed in 9.8s: claude exited with 1
-code-reviewer: pillar.security claude:sonnet not started, review stopped: cost ceiling reached ($1.02 of $1.00): pillar.security did not start, so no review was produced
+code-reviewer: pillar.design claude:sonnet not started, review stopped: cost ceiling reached ($1.02 of $1.00): pillar.design did not start, so no review was produced
 ```
 
 The harness and model are those that ran the step; the cost is left out when the harness reported

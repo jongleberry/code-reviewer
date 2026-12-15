@@ -82,14 +82,6 @@ describe('planReview for a push that only merges the base or rewrites history', 
     expect(result.reasons[0]).toContain('History was rewritten')
   })
 
-  it('adds the security pillar only for a path a resolution touched, not for incoming files', () => {
-    const quiet = plan({ push: merges, since })
-    expect(quiet.pillars.map(({ pillar }) => pillar)).toEqual(['correctness'])
-    const touched = plan({ push: { ...merges, resolvedPaths: ['src/auth.ts'] }, since })
-    expect(touched.pillars.map(({ pillar }) => pillar)).toEqual(['correctness', 'security'])
-    expect(touched.reasons).toContain('Security trigger: src/auth.ts.')
-  })
-
   it('keeps a docs-only resolution on the sonnet tier, since the merge may break code', () => {
     const result = plan({ push: { ...merges, resolvedPaths: ['README.md'] } })
     expect(result.pillars).toEqual([{ pillar: 'correctness', model: 'sonnet' }])

@@ -246,7 +246,7 @@ describe('reviewCommand', () => {
     set({ disabled: ['design'] })
     expect((await steps()).wired.pillars).toEqual({ disabled: ['design'], extra: [] })
     vi.clearAllMocks()
-    set({ disabled: ['rules', 'correctness', 'design', 'blast-radius', 'security', 'history'] })
+    set({ disabled: ['rules', 'correctness', 'design', 'blast-radius', 'history'] })
     await expect(reviewCommand({ out: 'o', tree: 't' }, TARGET, deps)).rejects.toThrow(
       'every built-in pillar is disabled',
     )

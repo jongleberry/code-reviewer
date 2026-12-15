@@ -103,7 +103,7 @@ it('runs every step with the exact claude call', async () => {
     exec,
   }
   for (const mode of ['full', 'light'] as const) {
-    for (const pillar of ['design', 'history', 'correctness', 'security'] as const) {
+    for (const pillar of ['design', 'history', 'correctness'] as const) {
       await run(`review.pillar.${pillar}.${mode}.settings`, () =>
         runPillars({ ...base, mode, pillars: [{ pillar, model: 'sonnet' }], settings, web }),
       )
@@ -217,7 +217,7 @@ it('runs every step with the exact claude call', async () => {
     posted: true,
     reviewUrl: 'https://example.test/pull/1#pullrequestreview-1',
     findings: [
-      { severity: 'blocking', title: 'Token logged', pillar: 'security', path: 'a.ts', line: 3 },
+      { severity: 'blocking', title: 'Token logged', pillar: 'rules', path: 'a.ts', line: 3 },
     ],
   }
   await run('review.verifier.previous', () =>
@@ -354,7 +354,7 @@ it('runs every step with the exact claude call', async () => {
   await run('bench.judge.settings', () =>
     judgeFindings(expected, [FINDING], 'sonnet', exec, settings),
   )
-  expect(Object.keys(captured)).toHaveLength(50)
+  expect(Object.keys(captured)).toHaveLength(48)
   vi.useRealTimers()
   expect(captured).toStrictEqual(EXPECTED)
 })

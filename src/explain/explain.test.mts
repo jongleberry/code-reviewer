@@ -246,9 +246,9 @@ describe('explainRun', () => {
     const text = explain('full')
     expect(text).toContain('- Reviewed for: correctness, design.')
     expect(text).toContain(
-      '- Not reviewed, security: The run failed twice: timed out after 30 minutes',
+      '- Not reviewed, rules: The run failed twice: timed out after 30 minutes',
     )
-    expect(text).toContain('- Not reviewed, history: No history trigger paths changed.')
+    expect(text).toContain('- Not reviewed, history: No reverts found.')
     expect(text).toContain('- Could not check against metrics: No credentials were configured.')
     expect(text).toContain('- Could not check against tickets\n')
     expect(text).toContain('- Findings were checked against 1 source(s) of real data.')
@@ -298,7 +298,7 @@ describe('explainRun', () => {
     const text = explain('report-evidence')
     expect(text).toContain('This was a light review, with fewer checks than a full one.')
     expect(text).toContain('## Verdict: Approve')
-    expect(text).toContain('- Not reviewed, security: No security trigger paths changed.')
+    expect(text).toContain('- Not reviewed, history: No reverts found.')
     expect(text).toContain('- The check against real data failed: the run failed twice')
     expect(text).not.toContain('checked against 1 source')
     expect(text).toContain('$0.05 to produce this review.')

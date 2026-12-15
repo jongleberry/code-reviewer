@@ -115,7 +115,7 @@ rather than label, or to review a head that is already reviewed. The command:
    `report.md` and writes `evidence.json`. It never changes a severity or the verdict. A source
    reported `blocked` in `report.md` (denied command, missing credentials, unreadable guide)
    was not checked: say so when you relay the review.
-   When the machine config lists `references`, the correctness and security pillars and the
+   When the machine config lists `references`, the correctness pillar and the
    verifier also get `WebFetch`, allowed only for the listed domains, to check a specific claim
    against the documentation ([web-references](references/web-references.md)).
 
@@ -130,7 +130,6 @@ every pillar fails it fails the review, not approves it.
 | correctness  | [correctness](references/pillars/correctness.md)   | Bugs, tests, data and performance                                                      |
 | design       | [design](references/pillars/design.md)             | Intent, approach, elegance, DRY, return on investment                                  |
 | blast-radius | [blast-radius](references/pillars/blast-radius.md) | Consumers across repositories, native and web clients, rollout, observability, privacy |
-| security     | [security](references/pillars/security.md)         | Only on a security trigger                                                             |
 | history      | [history](references/pillars/history.md)           | Only on a history trigger; earlier reverts and fixes                                   |
 | congruence   | [congruence](references/pillars/congruence.md)     | Performed by the [verifier](references/verifier.md)                                    |
 

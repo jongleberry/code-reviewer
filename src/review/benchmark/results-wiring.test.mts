@@ -26,14 +26,14 @@ const caseJson = (id: string, kind: 'positive' | 'negative') => ({
   reason: '',
   expected:
     kind === 'positive'
-      ? [{ pillar: 'security', severity: 'high', path: 'src/a.ts', lines: [5, 6], claim: 'c' }]
+      ? [{ pillar: 'history', severity: 'high', path: 'src/a.ts', lines: [5, 6], claim: 'c' }]
       : [],
   ...(kind === 'positive' ? { expectedVerdict: 'Approve' } : {}),
 })
 
 const SAVED = { model: 'sonnet', skillTool: true }
 const HIT = {
-  pillar: 'security',
+  pillar: 'history',
   severity: 'high',
   title: 'T',
   body: 'B',
@@ -45,7 +45,7 @@ function setup(raw: Record<string, unknown>, record?: string) {
   const files = new Map<string, string>([
     ['cases.json', JSON.stringify([caseJson('p1', 'positive'), caseJson('n1', 'negative')])],
     ...Object.entries(raw).map(([id, value]): [string, string] => [
-      `out/raw/security/${id}.json`,
+      `out/raw/history/${id}.json`,
       JSON.stringify(value),
     ]),
     ...(record === undefined ? [] : [['results.json', record] as [string, string]]),
@@ -72,7 +72,7 @@ const args = (...more: string[]) => [
   'out',
   '--score-only',
   '--pillar',
-  'security',
+  'history',
   '--record',
   'results.json',
   ...more,
@@ -109,7 +109,7 @@ describe('bench --record', () => {
     const { files, deps } = setup(normal())
     await runReviewBenchCli(args(), deps)
     const record = parseResults(files.get('results.json') ?? '', 'results.json')
-    expect(record.cases.p1?.security?.['with-skills']).toEqual({
+    expect(record.cases.p1?.history?.['with-skills']).toEqual({
       attempts: 1,
       passed: 1,
       total: 1,
@@ -119,7 +119,7 @@ describe('bench --record', () => {
       verdict: { passed: 1, total: 1 },
       runs: { out: { attempts: 1, passed: 1, total: 1, verdict: { passed: 1, total: 1 } } },
     })
-    expect(record.cases.n1?.security?.['with-skills']).toMatchObject({ passed: 1, total: 1 })
+    expect(record.cases.n1?.history?.['with-skills']).toMatchObject({ passed: 1, total: 1 })
     expect([...files.keys()].some((name) => name.endsWith('.tmp'))).toBe(false)
   })
 
@@ -131,9 +131,9 @@ describe('bench --record', () => {
     })
     await runReviewBenchCli(args(), deps)
     const record = parseResults(files.get('results.json') ?? '', 'results.json')
-    expect(record.cases.p1?.security?.['no-rules']).toMatchObject({ passed: 0, total: 1 })
-    expect(record.cases.n1?.security?.['no-rules']).toMatchObject({ passed: 0, total: 1 })
-    expect(record.cases.p1?.security?.['with-skills']).toBeUndefined()
+    expect(record.cases.p1?.history?.['no-rules']).toMatchObject({ passed: 0, total: 1 })
+    expect(record.cases.n1?.history?.['no-rules']).toMatchObject({ passed: 0, total: 1 })
+    expect(record.cases.p1?.history?.['with-skills']).toBeUndefined()
   })
 
   it('names the selection arms', async () => {
@@ -154,8 +154,8 @@ describe('bench --record', () => {
     await runReviewBenchCli(args(), deps)
     const before = files.get('results.json')
     const experiment = (extra: Record<string, unknown>) => {
-      files.set('out/raw/security/p1.json', JSON.stringify({ findings: [], ...SAVED, ...extra }))
-      files.set('out/raw/security/n1.json', JSON.stringify({ findings: [], ...SAVED, ...extra }))
+      files.set('out/raw/history/p1.json', JSON.stringify({ findings: [], ...SAVED, ...extra }))
+      files.set('out/raw/history/n1.json', JSON.stringify({ findings: [], ...SAVED, ...extra }))
     }
     experiment({ effort: 'high' })
     await runReviewBenchCli(args(), deps)
@@ -176,7 +176,7 @@ describe('bench --record', () => {
     })
     await runReviewBenchCli(args(), deps)
     expect(files.has('results.json')).toBe(false)
-    expect(logs.some((line) => line.includes('skipped security, an experiment (loads-only'))).toBe(
+    expect(logs.some((line) => line.includes('skipped history, an experiment (loads-only'))).toBe(
       true,
     )
   })
@@ -184,24 +184,21 @@ describe('bench --record', () => {
   it('refuses saved results that do not record their model or arm, or mix them', async () => {
     const old = setup({ p1: { findings: [HIT] }, n1: { findings: [], skillTool: true } })
     await runReviewBenchCli(args(), old.deps)
-    expect(old.logs).toContain('record: skipped security, the saved results do not record model')
+    expect(old.logs).toContain('record: skipped history, the saved results do not record model')
     const mixed = setup({
       p1: { findings: [HIT], ...SAVED },
       n1: { findings: [], model: 'sonnet', skillTool: false },
     })
     await runReviewBenchCli(args(), mixed.deps)
-    expect(mixed.logs).toContain('record: skipped security, the saved results mix models or arms')
+    expect(mixed.logs).toContain('record: skipped history, the saved results mix models or arms')
     expect(old.files.has('results.json')).toBe(false)
     expect(mixed.files.has('results.json')).toBe(false)
   })
 
   it('stops on a malformed record before reading any case', async () => {
-    const { files, deps } = setup(
-      {},
-      '{"version":1,"cases":{"p1":{"security":{"with-skills":{}}}}}',
-    )
+    const { files, deps } = setup({}, '{"version":1,"cases":{"p1":{"history":{"with-skills":{}}}}}')
     await expect(runReviewBenchCli(args(), deps)).rejects.toThrow(
-      'results.json: cases.p1.security.with-skills.attempts',
+      'results.json: cases.p1.history.with-skills.attempts',
     )
     expect(files.get('results.json')).toContain('"version":1')
   })

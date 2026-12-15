@@ -27,7 +27,7 @@ describe('prepare plan values', () => {
       ...NO_CONFIGS,
       byRepo: new Map([['acme/widgets', parseRepoConfig(JSON.stringify(machine), 'm.json')]]),
     })
-    const own = { plan: { securityPaths: ['infra/**'], generatedPaths: ['gen/**'] } }
+    const own = { plan: { sqlPaths: ['infra/**'], generatedPaths: ['gen/**'] } }
     targetConfig.mockResolvedValueOnce({
       config: parseRepoConfig(JSON.stringify(own), 'acme/widgets/.code-reviewer.json', 'trusted'),
       problems: [],
@@ -39,11 +39,10 @@ describe('prepare plan values', () => {
       reviewedBase: expect.any(Function),
       pillars: { disabled: [], extra: [] },
       values: {
-        securityPaths: ['infra/**'],
+        sqlPaths: ['infra/**'],
         generatedPaths: ['gen/**'],
         authors: [{ login: 'renovate', review: 'skip' }],
         smallChangeLines: 30,
-        sqlPaths: [],
         sqlInCode: true,
         followUpSourceLines: 100,
       },

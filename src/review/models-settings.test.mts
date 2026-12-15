@@ -32,6 +32,17 @@ describe('resolveModels', () => {
     })
   })
 
+  it('keeps the machine repository layer when its only step was retired', () => {
+    const stale = parseRepoConfig(
+      '{"models":{"steps":{"pillar.security":"large"}}}',
+      'acme/web.json',
+    )
+    const configs = { ...CONFIGS, byRepo: new Map([['acme/web', stale]]) }
+    const { plan, from } = resolveModels(configs, 'acme/web')
+    expect(from).toBe('machine repo')
+    expect(plan.steps).toEqual({})
+  })
+
   it('applies the overrides on top', () => {
     const { plan } = resolveModels(CONFIGS, 'acme/web', { evidence: [claude('x')] })
     expect(plan.steps).toEqual({ evidence: [claude('x')] })

@@ -132,12 +132,12 @@ describe('forcedSkills', () => {
   it('forces the selected skills on the rules pillar only', () => {
     expect(FORCED_SKILL_PILLARS).toEqual(['rules'])
     expect(forcedSkills('rules', ['s:a'])).toEqual(['s:a'])
-    for (const pillar of ['correctness', 'design', 'blast-radius', 'security', 'history', 'a11y'])
+    for (const pillar of ['correctness', 'design', 'blast-radius', 'history', 'a11y'])
       expect(forcedSkills(pillar, ['s:a'])).toEqual([])
   })
 
   it('forces them on every pillar when asked, as the bench comparison arm does', () => {
-    expect(forcedSkills('security', ['s:a'], true)).toEqual(['s:a'])
+    expect(forcedSkills('design', ['s:a'], true)).toEqual(['s:a'])
   })
 })
 

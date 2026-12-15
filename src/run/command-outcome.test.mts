@@ -64,7 +64,7 @@ describe('run reading the post outcome', () => {
       report: {
         friction: [{ step: 'verifier', kind: 'other', what: 'Note ' + token }],
         ...(rule === 'partial-failure' && {
-          pillars: [{ pillar: 'security', error: 'failed', failedAttempts: [], findings: [] }],
+          pillars: [{ pillar: 'design', error: 'failed', failedAttempts: [], findings: [] }],
         }),
       },
     }

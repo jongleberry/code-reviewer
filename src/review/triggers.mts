@@ -19,17 +19,6 @@ const SQL_RE = /\.sql$|(?:^|\/)migrations?\//iu
 /** Build and dependency manifests that look like docs (requirements.txt) are code, not docs. */
 const MANIFEST_RE = /(?:^|\/)(?:requirements[^/]*|CMakeLists)\.txt$/iu
 
-const SECURITY_RES: readonly RegExp[] = [
-  /auth|session|token|permission|crypto|secret|password|credential|oauth|jwt/iu,
-  /^\.github\/workflows\//u,
-  /(?:^|\/)action\.ya?ml$/u,
-  /(?:^|\/)Dockerfile[^/]*$|\.dockerfile$/iu,
-  /\.(?:sh|bash|zsh|sql)$/u,
-  /(?:^|\/)migrations?\//iu,
-  /handler|route|parser|upload|webhook|middleware/iu,
-  /(?:^|\/)(?:package\.json|pnpm-lock\.yaml|package-lock\.json|yarn\.lock|Cargo\.(?:toml|lock)|go\.(?:mod|sum)|requirements[^/]*\.txt|poetry\.lock|Package\.resolved|Gemfile(?:\.lock)?)$|\.csproj$/u,
-]
-
 const LOCKFILES: ReadonlySet<string> = new Set([
   'pnpm-lock.yaml',
   'package-lock.json',
@@ -166,17 +155,6 @@ export function sourceLines(
   return files.reduce(
     (sum, file) => sum + (isSourcePath(file.path, generatedPaths) ? file.lines : 0),
     0,
-  )
-}
-
-/** The changed paths that trigger the security pillar; `extra` are configured globs that trigger it too. */
-export function securityTriggers(
-  paths: readonly string[],
-  extra: readonly string[] = [],
-): string[] {
-  return paths.filter(
-    (path) =>
-      !isDocFile(path) && (SECURITY_RES.some((re) => re.test(path)) || matchesAny(path, extra)),
   )
 }
 

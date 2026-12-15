@@ -41,12 +41,12 @@ describe('parseBodyBlocks', () => {
   it('reads both forms, in order, and skips a summary that names no pillar', () => {
     const body = [
       '<details><summary>[low · rules] New (`a.ts:1`)</summary>\n\nx\n\n</details>',
-      '<details><summary>[blocking] Old</summary>\n\n<sub>security</sub>\n\nx\n\n</details>',
+      '<details><summary>[blocking] Old</summary>\n\n<sub>design</sub>\n\nx\n\n</details>',
       '<details><summary>[low] No pillar</summary>\n\nx\n\n</details>',
     ].join('\n\n')
     expect(parseBodyBlocks(body)).toEqual([
       { severity: 'low', pillar: 'rules', title: 'New (`a.ts:1`)', text: 'x' },
-      { severity: 'blocking', pillar: 'security', title: 'Old', text: 'x' },
+      { severity: 'blocking', pillar: 'design', title: 'Old', text: 'x' },
     ])
   })
 

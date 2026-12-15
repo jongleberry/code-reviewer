@@ -92,7 +92,7 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
 - A finding that cites a rule quotes the words that state it. When the cited rule does not say
   what the finding asks (a docs skill cited for how a paragraph wraps), it is a style preference:
   drop it.
-- Stay inside your pillar's scope. Another pillar owns everything listed under "Not in scope".
+- Stay inside your pillar's scope. Leave out anything listed under "Not in scope", even when no other pillar covers it.
 - Prefer few, real findings. An empty list is a good result when nothing meets the bar.
 - Use the `explorer` subagent for broad searches (finding callers, consumers, or where something is
   defined) and read only the files that matter yourself.

@@ -21,7 +21,7 @@ describe('recordFailures', () => {
     const io = memoryTracker()
     recordFailures(io, 'r#1@h', [
       { step: 'selection', harness: 'claude' },
-      { step: 'security', harness: 'claude', failure: 'timeout' },
+      { step: 'design', harness: 'claude', failure: 'timeout' },
       { step: 'design', harness: 'claude', failure: 'made-up' },
       { step: 'verifier', failure: 'crash' },
       'not a record',
@@ -30,7 +30,7 @@ describe('recordFailures', () => {
       {
         at: io.now().toISOString(),
         harness: 'claude',
-        step: 'security',
+        step: 'design',
         kind: 'timeout',
         run: 'r#1@h',
       },
@@ -60,7 +60,7 @@ describe('recordFailures', () => {
 
   it('does not count a review twice when it is recorded again', () => {
     const io = memoryTracker()
-    const ran = [{ step: 'security', harness: 'claude', failure: 'crash' }]
+    const ran = [{ step: 'design', harness: 'claude', failure: 'crash' }]
     recordFailures(io, 'r#1@h', ran)
     recordFailures(io, 'r#1@h', ran)
     recordFailures(io, 'r#1@other', ran)
@@ -109,7 +109,7 @@ describe('recordReview', () => {
     expect(
       readFailures(io).map(({ harness, step, kind, run }) => ({ harness, step, kind, run })),
     ).toEqual([
-      { harness: 'claude', step: 'security', kind: 'timeout', run },
+      { harness: 'claude', step: 'design', kind: 'timeout', run },
       { harness: 'grok', step: 'my-private-pillar', kind: 'crash', run },
     ])
   })

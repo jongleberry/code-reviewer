@@ -250,16 +250,13 @@ describe('runCommand holding', () => {
 
   it('holds a failed pillar and a cut-short review, and lists them as problems', async () => {
     const report = {
-      pillars: [{ pillar: 'security', error: 'x', failedAttempts: [], findings: [] }],
+      pillars: [{ pillar: 'design', error: 'x', failedAttempts: [], findings: [] }],
     }
     const { line } = await run(
       setup({}, { overrides: { report, context: { unread: { threads: 3, ownReview: false } } } }),
     )
     expect(line.held).toEqual(['cut-short', 'partial-failure'])
-    expect(line.problems).toEqual([
-      'pillar security failed',
-      '3 older review threads were not read',
-    ])
+    expect(line.problems).toEqual(['pillar design failed', '3 older review threads were not read'])
   })
 
   it('posts long text with a warning instead of holding it', async () => {

@@ -3,7 +3,6 @@ export const PILLARS = [
   'correctness',
   'design',
   'blast-radius',
-  'security',
   'history',
   'congruence',
 ] as const
@@ -15,7 +14,6 @@ export const DISPATCHED_PILLARS = [
   'correctness',
   'design',
   'blast-radius',
-  'security',
   'history',
 ] as const satisfies readonly BuiltinPillar[]
 export type DispatchedPillar = (typeof DISPATCHED_PILLARS)[number]

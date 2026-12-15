@@ -14,7 +14,7 @@ import { summarizeUsage } from './usage-summary.mts'
 
 function exp(overrides: Partial<ExpectedFinding> = {}): ExpectedFinding {
   return {
-    pillar: 'security',
+    pillar: 'history',
     severity: 'high',
     path: 'src/a.ts',
     lines: [20, 30],
@@ -25,7 +25,7 @@ function exp(overrides: Partial<ExpectedFinding> = {}): ExpectedFinding {
 
 function found(overrides: Partial<Finding> = {}): Finding {
   return {
-    pillar: 'security',
+    pillar: 'history',
     severity: 'high',
     title: 't',
     body: 'b',
@@ -86,15 +86,15 @@ describe('scoreCase', () => {
   it('uses a judge assignment instead of locations when given', () => {
     const score = scoreCase(
       item('positive', [exp(), exp(), exp(), exp()]),
-      'security',
+      'history',
       [found({ path: 'elsewhere.ts', line: 900 }), found()],
       [0, 0, 7, -2],
     )
     expect(score).toMatchObject({ expected: 4, matched: 1, unmatched: 1 })
-    expect(scoreCase(item('positive', [exp()]), 'security', [found()], [0.5])).toMatchObject({
+    expect(scoreCase(item('positive', [exp()]), 'history', [found()], [0.5])).toMatchObject({
       matched: 0,
     })
-    expect(scoreCase(item('positive', [exp()]), 'security', [found()], [])).toMatchObject({
+    expect(scoreCase(item('positive', [exp()]), 'history', [found()], [])).toMatchObject({
       matched: 0,
     })
   })
@@ -102,7 +102,7 @@ describe('scoreCase', () => {
   it('matches each finding at most once and tracks severity agreement', () => {
     const score = scoreCase(
       item('positive', [exp(), exp({ severity: 'blocking' }), exp({ pillar: 'rules' })]),
-      'security',
+      'history',
       [found({ severity: 'low' }), found({ severity: 'blocking' }), found({ line: 500 })],
     )
     expect(score).toEqual({
@@ -118,7 +118,7 @@ describe('scoreCase', () => {
   })
 
   it('skips unmatched expectations', () => {
-    expect(scoreCase(item('positive', [exp()]), 'security', [])).toMatchObject({
+    expect(scoreCase(item('positive', [exp()]), 'history', [])).toMatchObject({
       expected: 1,
       matched: 0,
       severityAgreed: 0,
@@ -126,13 +126,13 @@ describe('scoreCase', () => {
   })
 
   it('counts blocking and high findings on negatives as false alarms', () => {
-    const score = scoreCase(item('negative', []), 'security', [
+    const score = scoreCase(item('negative', []), 'history', [
       found({ severity: 'blocking' }),
       found({ severity: 'high' }),
       found({ severity: 'medium' }),
     ])
     expect(score).toMatchObject({ falseAlarms: 2, findings: 3, unmatched: 3 })
-    expect(scoreCase(item('positive', [exp()]), 'security', [found()]).falseAlarms).toBe(0)
+    expect(scoreCase(item('positive', [exp()]), 'history', [found()]).falseAlarms).toBe(0)
   })
 })
 

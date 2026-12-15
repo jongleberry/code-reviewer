@@ -19,7 +19,7 @@ describe('narrationWarnings', () => {
     ['The verifier confirmed this against the tree.', 'the verifier'],
     ['The correctness pillar found an off-by-one.', 'a pillar'],
     ['The pillars flagged the same loop.', 'a pillar'],
-    ['Raised by the security pillar.', 'a pillar'],
+    ['Raised by the design pillar.', 'a pillar'],
     ['I checked every caller and none pass null.', 'first-person process'],
     ['We verified the lock order.', 'first-person process'],
     ['The review found that retries never stop.', 'the review itself'],

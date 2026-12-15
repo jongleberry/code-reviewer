@@ -37,7 +37,7 @@ describe('appliesToPillar for the coverage pass', () => {
   it('runs a coverage case on the correctness pillar as the comparison arm, and on no other pillar', () => {
     expect(appliesToPillar(planted, 'correctness')).toBe(true)
     expect(appliesToPillar(planted, 'design')).toBe(false)
-    expect(appliesToPillar(planted, 'security')).toBe(false)
+    expect(appliesToPillar(planted, 'history')).toBe(false)
   })
 
   it('keeps the rule for a case with no coverageFiles', () => {
@@ -48,7 +48,7 @@ describe('appliesToPillar for the coverage pass', () => {
 
 describe('expectedFor', () => {
   it('lists the findings expected of a pillar', () => {
-    const entry = item({ expected: [finding('design'), finding('security')] })
+    const entry = item({ expected: [finding('design'), finding('history')] })
     expect(expectedFor(entry, 'design').map((found) => found.pillar)).toEqual(['design'])
   })
 

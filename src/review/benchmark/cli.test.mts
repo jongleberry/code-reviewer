@@ -7,7 +7,7 @@ import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 const SHA_A = 'a'.repeat(40)
 const SHA_B = 'b'.repeat(40)
 
-function caseJson(id: string, kind: 'positive' | 'negative', pillar = 'security') {
+function caseJson(id: string, kind: 'positive' | 'negative', pillar = 'design') {
   return {
     id,
     repo: 'acme/widgets',
@@ -120,21 +120,21 @@ describe('runReviewBenchCli runs', () => {
     const out = stdoutSpy()
     const h = harness({
       'cases.json': JSON.stringify(CASES),
-      'prompts/security.md': 'Security prompt',
+      'prompts/design.md': 'Design prompt',
     })
     await expect(runReviewBenchCli(BASE, h.deps)).resolves.toBe(0)
     expect(h.prepared.sort((a, b) => a.localeCompare(b))).toEqual(['n1', 'p1'])
     expect(h.logs).toContain('snapshot p1')
-    expect(h.logs).toContain('run security n1')
+    expect(h.logs).toContain('run design n1')
     expect(h.execCalls.map((call) => call.cwd ?? '').sort((a, b) => a.localeCompare(b))).toEqual([
       '/snap/n1',
       '/snap/p1',
     ])
-    expect(JSON.parse(h.files.get('out/raw/security/p1.json') as string).findings).toHaveLength(1)
+    expect(JSON.parse(h.files.get('out/raw/design/p1.json') as string).findings).toHaveLength(1)
     const summary = JSON.parse(h.files.get('out/summary.json') as string)
-    expect(summary[0].summary).toMatchObject({ pillar: 'security', recall: 1, falseAlarmRate: 1 })
+    expect(summary[0].summary).toMatchObject({ pillar: 'design', recall: 1, falseAlarmRate: 1 })
     const markdown = h.files.get('out/summary.md') as string
-    expect(markdown).toContain('| security | 2 | 100% |')
+    expect(markdown).toContain('| design | 2 | 100% |')
     expect(markdown).not.toContain('Errors and skipped runs')
     expect(out).toHaveBeenCalledWith(`${markdown.trimEnd()}\n`)
     // Without --excerpts nothing records an arm, so the output and the prompt are as before.
@@ -146,18 +146,18 @@ describe('runReviewBenchCli runs', () => {
 
   it('stages rules and records their digest', async () => {
     stdoutSpy()
-    const h = harness({ 'cases.json': JSON.stringify(CASES), 'prompts/security.md': 'P' })
+    const h = harness({ 'cases.json': JSON.stringify(CASES), 'prompts/design.md': 'P' })
     await runReviewBenchCli(BASE, h.deps)
     expect(h.staged.sort((a, b) => a.localeCompare(b))).toEqual(['n1', 'p1'])
-    expect(JSON.parse(h.files.get('out/raw/security/p1.json') as string).rules).toBe('digest-1')
+    expect(JSON.parse(h.files.get('out/raw/design/p1.json') as string).rules).toBe('digest-1')
   })
 
   it('stages nothing with --no-rules and records the digest as none', async () => {
     stdoutSpy()
-    const h = harness({ 'cases.json': JSON.stringify(CASES), 'prompts/security.md': 'P' })
+    const h = harness({ 'cases.json': JSON.stringify(CASES), 'prompts/design.md': 'P' })
     await runReviewBenchCli([...BASE, '--no-rules'], h.deps)
     expect(h.staged).toEqual([])
-    const raw = JSON.parse(h.files.get('out/raw/security/p1.json') as string)
+    const raw = JSON.parse(h.files.get('out/raw/design/p1.json') as string)
     expect(raw.rules).toBe('none')
     expect(raw.plugins).toEqual([])
     const args = h.execCalls[0]?.args ?? []
@@ -169,9 +169,9 @@ describe('runReviewBenchCli runs', () => {
 
   it('records the enabled plugins and gives pillars the Skill tool', async () => {
     stdoutSpy()
-    const h = harness({ 'cases.json': JSON.stringify(CASES), 'prompts/security.md': 'P' })
+    const h = harness({ 'cases.json': JSON.stringify(CASES), 'prompts/design.md': 'P' })
     await runReviewBenchCli(BASE, h.deps)
-    expect(JSON.parse(h.files.get('out/raw/security/p1.json') as string).plugins).toEqual([
+    expect(JSON.parse(h.files.get('out/raw/design/p1.json') as string).plugins).toEqual([
       'rules@m 1.2.3',
     ])
     const args = h.execCalls[0]?.args ?? []
@@ -183,11 +183,11 @@ describe('runReviewBenchCli runs', () => {
 
   it('with --select records the selected skills; only the rules pillar is told to load them', async () => {
     stdoutSpy()
-    const files = { 'cases.json': JSON.stringify(CASES), 'prompts/security.md': 'P' }
+    const files = { 'cases.json': JSON.stringify(CASES), 'prompts/design.md': 'P' }
     const h = harness({ ...files, '/snap/p1/.review/pr.md': '# T', '/snap/n1/.review/pr.md': '' })
     await runReviewBenchCli([...BASE, '--select'], h.deps)
     expect(h.execCalls[0]?.args[1]).not.toContain('call the Skill tool once')
-    expect(JSON.parse(h.files.get('out/raw/security/p1.json') as string).selected).toEqual([
+    expect(JSON.parse(h.files.get('out/raw/design/p1.json') as string).selected).toEqual([
       'skills:one',
     ])
     expect(JSON.parse(h.files.get('out/selection/p1.json') as string).available).toBe(1)
@@ -201,14 +201,14 @@ describe('runReviewBenchCli runs', () => {
     stdoutSpy()
     for (const failure of [new Error('no claude'), 'plain']) {
       const h = harness(
-        { 'cases.json': JSON.stringify(CASES), 'prompts/security.md': 'P' },
+        { 'cases.json': JSON.stringify(CASES), 'prompts/design.md': 'P' },
         undefined,
         () => {
           throw failure
         },
       )
       await runReviewBenchCli(BASE, h.deps)
-      expect(JSON.parse(h.files.get('out/raw/security/p1.json') as string).plugins).toEqual([
+      expect(JSON.parse(h.files.get('out/raw/design/p1.json') as string).plugins).toEqual([
         'unknown',
       ])
       expect(h.logs).toContain(`plugins: ${failure instanceof Error ? 'no claude' : 'plain'}`)
@@ -221,18 +221,18 @@ describe('runReviewBenchCli runs', () => {
     const h = harness({
       'cases.json': JSON.stringify(CASES),
       'prompts/_contract.md': 'Shared contract\n',
-      'prompts/security.md': 'Security prompt',
+      'prompts/design.md': 'Design prompt',
     })
     await runReviewBenchCli(BASE, h.deps)
     const args = h.execCalls[0]?.args ?? []
     expect(args[args.indexOf('--append-system-prompt') + 1]).toBe('Shared contract')
-    expect(args[1]).toMatch(/^Security prompt/)
+    expect(args[1]).toMatch(/^Design prompt/)
   })
 
   it('records run failures as errors and keeps going', async () => {
     stdoutSpy()
     const h = harness(
-      { 'cases.json': JSON.stringify(CASES), 'prompts/security.md': 'P' },
+      { 'cases.json': JSON.stringify(CASES), 'prompts/design.md': 'P' },
       async (cwd) => {
         if (cwd === '/snap/p1') throw new Error('claude exploded')
         // eslint-disable-next-line no-throw-literal
@@ -240,20 +240,20 @@ describe('runReviewBenchCli runs', () => {
       },
     )
     await runReviewBenchCli([...BASE, '--jobs', '0'], h.deps)
-    expect(JSON.parse(h.files.get('out/raw/security/p1.json') as string)).toMatchObject({
+    expect(JSON.parse(h.files.get('out/raw/design/p1.json') as string)).toMatchObject({
       error: 'claude exploded',
       rules: 'digest-1',
       plugins: ['rules@m 1.2.3'],
     })
-    expect(JSON.parse(h.files.get('out/raw/security/n1.json') as string)).toMatchObject({
+    expect(JSON.parse(h.files.get('out/raw/design/n1.json') as string)).toMatchObject({
       error: 'plain string',
       rules: 'digest-1',
       plugins: ['rules@m 1.2.3'],
     })
     const markdown = h.files.get('out/summary.md') as string
     expect(markdown).toContain('Errors and skipped runs:')
-    expect(markdown).toContain('- security p1: claude exploded')
-    expect(markdown).toContain('- security n1: plain string')
+    expect(markdown).toContain('- design p1: claude exploded')
+    expect(markdown).toContain('- design n1: plain string')
   })
 
   it('records the result subtype and usage of a failed claude run', async () => {
@@ -267,25 +267,25 @@ describe('runReviewBenchCli runs', () => {
       },
     })
     const h = harness(
-      { 'cases.json': JSON.stringify([CASES[0]]), 'prompts/security.md': 'P' },
+      { 'cases.json': JSON.stringify([CASES[0]]), 'prompts/design.md': 'P' },
       async () => {
         throw new ExecError('claude exited with 1', 1, stdout, null)
       },
     )
     await runReviewBenchCli(BASE, h.deps)
-    const raw = JSON.parse(h.files.get('out/raw/security/p1.json') as string)
+    const raw = JSON.parse(h.files.get('out/raw/design/p1.json') as string)
     expect(raw.error).toBe('claude exited with 1 (error_max_turns)')
     expect(raw.usage.costUsd).toBe(3)
     const markdown = h.files.get('out/summary.md') as string
-    expect(markdown).toContain('| security | 1 | $3.00 | $3.00 | n/a | n/a |')
+    expect(markdown).toContain('| design | 1 | $3.00 | $3.00 | n/a | n/a |')
     expect(markdown).toContain('| Group | Arm | Model | Runs | Input | Cache read |')
     expect(markdown).toContain(
-      '| security | with skills | opus | 1 of 1 of 1 | 1,000 / 1,000 | 500 / 500 | n/a | 50 / 50 | $3.00 / $3.00 |',
+      '| design | with skills | opus | 1 of 1 of 1 | 1,000 / 1,000 | 500 / 500 | n/a | 50 / 50 | $3.00 / $3.00 |',
     )
     const saved = JSON.parse(h.files.get('out/summary.json') as string)
     expect(saved[0].models).toEqual([
       {
-        group: 'security',
+        group: 'design',
         arm: 'with skills',
         runs: 1,
         covered: 1,
@@ -308,22 +308,22 @@ describe('runReviewBenchCli runs', () => {
     stdoutSpy()
     const h = harness({
       'cases.json': JSON.stringify(CASES),
-      'prompts/design.md': 'D',
-      'prompts/security.md': 'S',
+      'prompts/blast-radius.md': 'D',
+      'prompts/design.md': 'S',
     })
     await runReviewBenchCli(
-      [...BASE, '--case', 'n1', '--pillar', 'design', '--model', 'opus', '--max-turns', '7'],
+      [...BASE, '--case', 'n1', '--pillar', 'blast-radius', '--model', 'opus', '--max-turns', '7'],
       h.deps,
     )
     expect(h.prepared).toEqual(['n1'])
-    expect(h.files.has('out/raw/design/n1.json')).toBe(true)
-    expect(h.files.has('out/raw/security/n1.json')).toBe(false)
+    expect(h.files.has('out/raw/blast-radius/n1.json')).toBe(true)
+    expect(h.files.has('out/raw/design/n1.json')).toBe(false)
   })
 
   it('passes configured model and turns to claude', async () => {
     stdoutSpy()
     const seen: string[][] = []
-    const h = harness({ 'cases.json': JSON.stringify(CASES), 'prompts/security.md': 'S' })
+    const h = harness({ 'cases.json': JSON.stringify(CASES), 'prompts/design.md': 'S' })
     const exec = h.deps.exec
     h.deps.exec = async (command, args, options) => {
       if (args[0] !== 'plugin') seen.push(args)
@@ -351,14 +351,14 @@ describe('skill loads', () => {
 
   it('saves loaded skills and whether the Skill tool was available', async () => {
     stdoutSpy()
-    const files = { 'cases.json': JSON.stringify(CASES), 'prompts/security.md': 'P' }
+    const files = { 'cases.json': JSON.stringify(CASES), 'prompts/design.md': 'P' }
     const h = harness(files, async () => stream('rules:testing-rules'))
     await runReviewBenchCli(BASE, h.deps)
-    const raw = JSON.parse(h.files.get('out/raw/security/p1.json') as string)
+    const raw = JSON.parse(h.files.get('out/raw/design/p1.json') as string)
     expect(raw).toMatchObject({ skills: ['rules:testing-rules'], skillTool: true })
     const control = harness(files)
     await runReviewBenchCli([...BASE, '--no-rules'], control.deps)
-    const saved = JSON.parse(control.files.get('out/raw/security/p1.json') as string)
+    const saved = JSON.parse(control.files.get('out/raw/design/p1.json') as string)
     expect(saved).toMatchObject({ skills: [], skillTool: false })
     const summary = JSON.parse(control.files.get('out/summary.json') as string)
     expect(summary[0].summary.skills.skillsAvailable).toBe(false)
@@ -371,7 +371,7 @@ describe('skill loads', () => {
       expectedSkills: ['rules:testing-rules'],
     })
     const hit = JSON.parse(HIT).structured_output.findings.map((finding: object) => ({
-      pillar: 'security',
+      pillar: 'design',
       ...finding,
     }))
     const h = harness({
@@ -380,22 +380,22 @@ describe('skill loads', () => {
         withSkills(caseJson('p2', 'positive')),
         withSkills(caseJson('n1', 'negative')),
       ]),
-      'out/raw/security/p1.json': JSON.stringify({
+      'out/raw/design/p1.json': JSON.stringify({
         findings: hit,
         skills: ['rules:testing-rules'],
         skillTool: true,
       }),
-      'out/raw/security/p2.json': JSON.stringify({ findings: hit }),
-      'out/raw/security/n1.json': JSON.stringify({ findings: [], skills: ['other'] }),
+      'out/raw/design/p2.json': JSON.stringify({ findings: hit }),
+      'out/raw/design/n1.json': JSON.stringify({ findings: [], skills: ['other'] }),
     })
     await runReviewBenchCli(['--cases', 'cases.json', '--out', 'out', '--score-only'], h.deps)
     const markdown = h.files.get('out/summary.md') as string
-    expect(markdown).toContain('| security | 3 | 100% | 100% | 0% (1) | 0.7 | 33% | 50% |')
+    expect(markdown).toContain('| design | 3 | 100% | 100% | 0% (1) | 0.7 | 33% | 50% |')
     // Raw results saved before usage was recorded count as missing, not zero.
-    expect(markdown).toContain('| security | 0 | n/a | n/a | n/a | n/a |')
-    expect(markdown).toContain('| security | with skills | n/a | 0 of 0 of 3 | n/a |')
-    expect(markdown).toContain('- security p2: caught without rules:testing-rules')
-    expect(markdown).toContain('- security n1: missing rules:testing-rules')
+    expect(markdown).toContain('| design | 0 | n/a | n/a | n/a | n/a |')
+    expect(markdown).toContain('| design | with skills | n/a | 0 of 0 of 3 | n/a |')
+    expect(markdown).toContain('- design p2: caught without rules:testing-rules')
+    expect(markdown).toContain('- design n1: missing rules:testing-rules')
     expect(markdown).not.toContain('Control run')
     const { skills } = JSON.parse(h.files.get('out/summary.json') as string)[0].summary
     expect(skills).toMatchObject({ grounded: 1, ungrounded: 1, loadedMissed: 0, missed: 0 })
@@ -409,10 +409,10 @@ describe('runReviewBenchCli --score-only', () => {
     stdoutSpy()
     const h = harness({
       'cases.json': JSON.stringify([...CASES, caseJson('p2', 'positive')]),
-      'out/raw/security/p1.json': JSON.stringify({
+      'out/raw/design/p1.json': JSON.stringify({
         findings: [
           {
-            pillar: 'security',
+            pillar: 'design',
             severity: 'high',
             title: 'T',
             body: 'B',
@@ -421,15 +421,15 @@ describe('runReviewBenchCli --score-only', () => {
           },
         ],
       }),
-      'out/raw/security/p2.json': JSON.stringify({ error: 'boom' }),
+      'out/raw/design/p2.json': JSON.stringify({ error: 'boom' }),
     })
     await expect(runReviewBenchCli(scoreOnly, h.deps)).resolves.toBe(0)
     expect(h.prepared).toEqual([])
     expect(h.execCalls).toEqual([])
     const markdown = h.files.get('out/summary.md') as string
-    expect(markdown).toContain('- security n1: not run')
-    expect(markdown).toContain('- security p2: boom')
-    expect(markdown).toContain('| security | 1 | 100% |')
+    expect(markdown).toContain('- design n1: not run')
+    expect(markdown).toContain('- design p2: boom')
+    expect(markdown).toContain('| design | 1 | 100% |')
   })
 
   it('judges results with --judge and labels the matching mode', async () => {
@@ -437,12 +437,12 @@ describe('runReviewBenchCli --score-only', () => {
     const judgeOut = JSON.stringify({
       structured_output: { matches: [{ expected: 0, finding: 0 }] },
     })
-    const miss = { pillar: 'security', severity: 'low', title: 'T', body: 'B', path: 'x.ts' }
+    const miss = { pillar: 'design', severity: 'low', title: 'T', body: 'B', path: 'x.ts' }
     const h = harness(
       {
         'cases.json': JSON.stringify([...CASES, caseJson('p2', 'positive')]),
-        'out/raw/security/p1.json': JSON.stringify({ findings: [miss] }),
-        'out/raw/security/p2.json': JSON.stringify({ findings: [miss] }),
+        'out/raw/design/p1.json': JSON.stringify({ findings: [miss] }),
+        'out/raw/design/p2.json': JSON.stringify({ findings: [miss] }),
       },
       async () => {
         if (h.execCalls.length > 1) throw new Error('judge down')
@@ -454,25 +454,25 @@ describe('runReviewBenchCli --score-only', () => {
     expect(h.execCalls[0]?.args).toContain('haiku')
     const markdown = h.files.get('out/summary.md') as string
     expect(markdown).toContain('Matching: claims judged by haiku.')
-    expect(markdown).toMatch(/- security p[12]: not judged/u)
+    expect(markdown).toMatch(/- design p[12]: not judged/u)
     // The unjudged case is excluded, not scored by location.
-    expect(markdown).toContain('| security | 1 | 100% |')
+    expect(markdown).toContain('| design | 1 | 100% |')
   })
 
   it('passes --baseline through to a paired control summary', async () => {
     stdoutSpy()
     const withSkills = { ...caseJson('p1', 'positive'), expectedSkills: ['rules:testing-rules'] }
     const hit = JSON.parse(HIT).structured_output.findings.map((finding: object) => ({
-      pillar: 'security',
+      pillar: 'design',
       ...finding,
     }))
     const h = harness({
       'cases.json': JSON.stringify([withSkills]),
-      'out/raw/security/p1.json': JSON.stringify({
+      'out/raw/design/p1.json': JSON.stringify({
         findings: hit,
         skills: ['rules:testing-rules'],
       }),
-      'ctl/raw/security/p1.json': JSON.stringify({
+      'ctl/raw/design/p1.json': JSON.stringify({
         findings: hit,
         skills: [],
         skillTool: false,
@@ -482,10 +482,10 @@ describe('runReviewBenchCli --score-only', () => {
     await runReviewBenchCli([...scoreOnly, '--baseline', 'ctl'], h.deps)
     const markdown = h.files.get('out/summary.md') as string
     // Records saved before models were kept are n/a; the control arm is listed apart.
-    expect(markdown).toContain('| security | with skills | n/a | 0 of 0 of 1 |')
-    expect(markdown).toContain('| security | control | opus | 1 of 1 of 1 | 7 / 7 |')
+    expect(markdown).toContain('| design | with skills | n/a | 0 of 0 of 1 |')
+    expect(markdown).toContain('| design | control | opus | 1 of 1 of 1 | 7 / 7 |')
     expect(markdown).toContain('Control recall')
-    expect(markdown).toContain('- security: control caught p1: does not discriminate')
+    expect(markdown).toContain('- design: control caught p1: does not discriminate')
     await expect(
       runReviewBenchCli([...scoreOnly, '--baseline', 'nowhere'], h.deps),
     ).rejects.toThrow('--baseline nowhere has no raw results')

@@ -129,7 +129,7 @@ describe.each(HARNESS_NAMES)('%s review capabilities', (harness) => {
     const result = await run
     expect(exec).toHaveBeenCalledTimes(1)
     const offline =
-      ['codex', 'grok'].includes(harness) && ['correctness', 'security', 'verifier'].includes(step)
+      ['codex', 'grok'].includes(harness) && ['correctness', 'verifier'].includes(step)
     const sandboxed = harness !== 'claude' && ['history', 'evidence'].includes(step)
     expect(result.ran.shellPrefixesUnenforced).toBe(sandboxed ? true : undefined)
     expect(result.ran.toolsUnenforced).toBe(harness !== 'claude' && !can.files ? true : undefined)

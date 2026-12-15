@@ -26,19 +26,19 @@ function withCommits(commits: (typeof botCommit)[], paths = WORKFLOW) {
 }
 
 describe('prepareReview author rules', () => {
-  it('keeps the light plan, without security triggers, while every commit is the bot', async () => {
+  it('keeps the light plan, while every commit is the bot', async () => {
     const io = withCommits([botCommit])
     const summary = await prepareReview(io, { out })
     expect(summary.mode).toBe('light')
-    expect(summary.plan.pillars.map((p) => p.pillar)).not.toContain('security')
+    expect(summary.plan.pillars.map((p) => p.pillar)).not.toContain('design')
     expect(io.pullCommits).toHaveBeenCalledTimes(1)
   })
 
-  it('plans the normal review, with the security pillar, once a person pushed a commit', async () => {
+  it('plans the normal review, once a person pushed a commit', async () => {
     const person = { ...botCommit, sha: 'd'.repeat(40), author: 'alice', committer: 'alice' }
     const summary = await prepareReview(withCommits([person, botCommit]), { out })
     expect(summary.mode).toBe('full')
-    expect(summary.plan.pillars.map((p) => p.pillar)).toContain('security')
+    expect(summary.plan.pillars.map((p) => p.pillar)).toContain('design')
     expect(planned().reasons).toContain(
       'Commits by others on a dependabot[bot] pull request: normal review.',
     )

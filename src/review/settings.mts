@@ -135,15 +135,18 @@ export function resolveRequestFocus(
 
 /**
  * The `run` settings for `owner/name`: the highest machine layer that sets the key, over the
- * defaults. The reviewed repository's own file is never consulted, so it cannot switch off a rule.
+ * defaults. Only removed-setting notices come from the repository file.
  */
-export function resolveRun(configs: RepoConfigs, scope: string): RunSettings {
+export function resolveRun(configs: RepoConfigs, scope: string, target?: RepoConfig): RunSettings {
   const run = candidates(configs, scope, undefined).find(
     ([, candidate]) => candidate?.run !== undefined,
   )?.[1]?.run
   return {
     rules: { ...DEFAULT_RUN.rules, ...run?.rules },
-    removed: run?.removed ?? [],
+    removed: [
+      ...(run?.removed ?? []),
+      ...candidates(configs, scope, target).flatMap(([, config]) => config?.removed ?? []),
+    ],
   }
 }
 
