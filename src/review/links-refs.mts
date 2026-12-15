@@ -52,7 +52,7 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 }
 
 const PROSE =
-  /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
+  /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of|the|an?|this|that|these|those|its|our|their|my|your|each|every|any|some|about|above|across|against|along|among|around|at|before|behind|below|beside|besides|between|beyond|but|despite|during|except|inside|into|like|near|outside|over|past|per|since|than|through|till|towards?|under|unlike|until|upon|via|within|without)$/iu
 
 // Use the same reference forms for the next list item as for the first one.
 function isList(tail: string, self: Ref): boolean {

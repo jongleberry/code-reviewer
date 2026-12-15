@@ -130,6 +130,17 @@ describe('dependencyRefs', () => {
     ])
   })
 
+  it('reads an article or preposition before #N as prose, not a repository', () => {
+    const text = 'Depends on the #7080. Must land after outside #6611.'
+    expect(repositoryCandidates(text, SELF, 8)).toEqual([])
+    const problems: string[] = []
+    const repositories = { found: new Map<string, string | null>(), probed: new Set<string>() }
+    expect(
+      dependencyRefs(text, SELF, repositories, (problem) => problems.push(problem)).map(refKey),
+    ).toEqual(['acme/widgets#7080', 'acme/widgets#6611'])
+    expect(problems).toEqual([])
+  })
+
   it('keeps the dependency phrase inside a link and uses only its destination', () => {
     expect(
       dependencyRefs('[Depends on Orbit #3](https://github.com/nova/Orbit/pull/3)', SELF),
