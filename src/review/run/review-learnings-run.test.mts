@@ -32,7 +32,7 @@ const PLAN: ReviewPlan = {
 const BLOCKING = {
   pillar: 'rules',
   severity: 'blocking',
-  title: 'Cache `key` never rebuilt',
+  title: 'Cache `key-${id}` never rebuilt',
   body: 'The cache is read before it is built.',
   path: 'a.ts',
   line: 1,
@@ -137,7 +137,7 @@ describe('runReview with a learnings service', () => {
     expect(prompt).toContain('## Learnings')
     expect(prompt).toContain('The cache is rebuilt on start.')
     expect(review.findings).toEqual([
-      expect.objectContaining({ title: 'Cache `key` never rebuilt' }),
+      expect.objectContaining({ title: 'Cache `key-${id}` never rebuilt' }),
     ])
     expect(review.flags).toEqual([
       expect.objectContaining({ kind: 'learning-dispute', action: 'notify', where: 'a.ts:1' }),
@@ -206,7 +206,7 @@ it('asks only the verifier for evidence and saves validated notes on the PR bran
   expect(schema).toContain('learningProposals')
   expect(requests.map((r) => JSON.parse(r))).toEqual(
     [
-      'Cache key never rebuilt — The cache is rebuilt on start.',
+      'Cache `key-${id}` never rebuilt — The cache is rebuilt on start.',
       missed.title,
       'Learning L1 is contradicted',
     ].map((text) => ({

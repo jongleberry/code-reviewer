@@ -87,7 +87,6 @@ function noteFor(raw: unknown, context: Context) {
   )
     return undefined
   const note = observation(raw, context)
-  if (note) note.text = note.text.replaceAll('`', '')
   if (
     !note ||
     note.text.length > 2000 ||
