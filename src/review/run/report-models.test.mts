@@ -11,6 +11,7 @@ describe('ranRows', () => {
       pillars: [
         { pillar: 'rules', model: 'b', ran: ran('b', 1500) },
         { pillar: 'design', model: 'c' },
+        { pillar: 'verifier', model: 'd', ran: ran('d') },
       ] as never,
       verifier: { ran: ran('d') },
       evidence: { ran: ran('e') } as never,
@@ -18,6 +19,7 @@ describe('ranRows', () => {
     expect(rows.map((row) => [row.step, row.model, row.waitedMs])).toEqual([
       ['selection', 'a', 0],
       ['rules', 'b', 1500],
+      ['pillar.verifier', 'd', 0],
       ['verifier', 'd', 0],
       ['evidence', 'e', 0],
     ])

@@ -134,7 +134,7 @@ describe('readFailedSteps', () => {
     const io = memoryTracker()
     const skipped = [
       { harness: 'codex', model: 'a', optedOut: true },
-      { harness: 'claude', model: 'b', failure: 'crash' },
+      { harness: 'codex', model: 'a', failure: 'crash' },
     ]
     recordFailures(io, 'r#1@h', [{ step: 'design', skipped }])
     expect(readFailures(io)).toEqual([])

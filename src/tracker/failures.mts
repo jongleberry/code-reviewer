@@ -82,6 +82,7 @@ export function firstFallback(entry: unknown) {
   const { step, skipped } = asRecord(entry)
   if (!Array.isArray(skipped)) return []
   const first = asRecord(skipped[0])
+  if (first.optedOut === true) return []
   const harness = asString(first.harness)
   const fallbackFrom = asString(first.model)
   const failed = skipped

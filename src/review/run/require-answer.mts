@@ -1,4 +1,5 @@
 import { ReviewError } from '../finding.mts'
+import { pillarStep } from './report-models.mts'
 import { saveFailedSteps } from './failed-steps.mts'
 import type { PillarResult } from './types.mts'
 
@@ -15,7 +16,7 @@ export function requireAnswer(results: readonly PillarResult[], out: string): vo
   if (results.every((result) => result.error !== undefined)) {
     saveFailedSteps(
       out,
-      results.map((result) => ({ step: result.pillar, ran: result.ran })),
+      results.map((result) => ({ step: pillarStep(result.pillar), ran: result.ran })),
     )
     throw new ReviewError(
       `Every pillar failed: ${results.map((result) => `${result.pillar} (${(result.error as string).split('\n')[0]})`).join('; ')}`,
