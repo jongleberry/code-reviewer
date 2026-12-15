@@ -1,17 +1,33 @@
 import { describe, expect, it } from 'vitest'
 
 import { fetchPull } from './fetch.mts'
+import { fakeGh, review, thread } from './github-fake-io.mts'
 import { readReactions } from './reactions.mts'
 
 const answer = (pull: object) => JSON.stringify({ data: { repository: { pullRequest: pull } } })
 
 describe('fetchPull', () => {
+  it.each(['reviews', 'reviewThreads'])('pages only %s when it has more results', async (field) => {
+    const reviews = field === 'reviews' ? [review(1), review(2)] : [review(1)]
+    const threads =
+      field === 'reviewThreads' ? [thread({ id: 3 }), thread({ id: 4 })] : [thread({ id: 3 })]
+    const gh = fakeGh({ 7: { reviews, threads, pageSize: 1 } })
+    const pull = await fetchPull(gh.run, 'acme/widgets', 7)
+    expect(gh.calls).toHaveLength(2)
+    expect(gh.calls[1]).toContain('after=1')
+    const query = gh.calls[1]?.find((arg) => arg.startsWith('query='))
+    expect(query).toContain(field + '(')
+    expect(query).not.toContain(field === 'reviews' ? 'reviewThreads(' : 'reviews(')
+    expect(pull.reviews.map((item) => item.id)).toEqual(field === 'reviews' ? [1, 2] : [1])
+    expect(pull.threads.map((item) => item.comments[0]?.id)).toEqual(
+      field === 'reviewThreads' ? [3, 4] : [3],
+    )
+    expect(pull.truncated).toBe(false)
+  })
+
   it('fills defaults for fields GitHub left out', async () => {
     const thread = { comments: { nodes: [{ pullRequestReview: { databaseId: 100 } }] } }
-    const run = async (args: string[]) =>
-      args.some((arg) => arg.includes('reviewThreads('))
-        ? answer({ reviewThreads: { nodes: [thread] } })
-        : answer({ reviews: { nodes: [{}] } })
+    const run = async () => answer({ reviews: { nodes: [{}] }, reviewThreads: { nodes: [thread] } })
     const pull = await fetchPull(run, 'acme/widgets', 7)
     expect(pull).toMatchObject({ state: 'OPEN', head: '', truncated: false })
     expect(pull.reviews).toEqual([

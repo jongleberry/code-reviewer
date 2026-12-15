@@ -370,7 +370,7 @@ describe('which pull requests are read', () => {
       [100, HEAD],
       [101, 'c'.repeat(40)],
     ])
-    expect(gh.calls).toHaveLength(2)
+    expect(gh.calls.map((args) => args.slice(0, 2))).toEqual([['api', 'graphql']])
   })
 
   it('filters by repo, owner, pull request, window and state', async () => {
@@ -421,7 +421,7 @@ describe('which pull requests are read', () => {
   it('stops paging when GitHub names no next cursor', async () => {
     const gh = fakeGh({ 7: { reviews: [review(100)], threads: [] } })
     const found = await collectOutcomes(OPTIONS, seeded(), io({}, gh))
-    expect(gh.calls).toHaveLength(2)
+    expect(gh.calls).toHaveLength(1)
     expect(found.problems).toEqual([])
   })
 

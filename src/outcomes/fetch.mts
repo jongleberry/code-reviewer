@@ -8,56 +8,57 @@ export const MAX_PAGES = 5
 
 const REACTIONS = 'reactionGroups { content reactors { totalCount } }'
 
-const REVIEWS = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
-  repository(owner: $owner, name: $name) { pullRequest(number: $number) {
-    state headRefOid
-    reviews(first: 100, after: $after) {
-      pageInfo { hasNextPage endCursor }
-      nodes { databaseId state body url author { login } ${REACTIONS} }
-    }
-  } }
+const REVIEWS = `reviews(first: 100, after: $after) {
+  pageInfo { hasNextPage endCursor }
+  nodes { databaseId state body url author { login } ${REACTIONS} }
 }`
 
-const THREADS = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
-  repository(owner: $owner, name: $name) { pullRequest(number: $number) {
-    reviewThreads(first: 50, after: $after) {
-      pageInfo { hasNextPage endCursor }
-      nodes { isResolved isOutdated diffSide comments(first: 30) { nodes {
-        databaseId body url path line originalLine originalStartLine
-        originalCommit { oid } author { login } ${REACTIONS}
-        pullRequestReview { databaseId }
-      } } }
-    }
-  } }
+const THREADS = `reviewThreads(first: 50, after: $after) {
+  pageInfo { hasNextPage endCursor }
+  nodes { isResolved isOutdated diffSide comments(first: 30) { nodes {
+    databaseId body url path line originalLine originalStartLine
+    originalCommit { oid } author { login } ${REACTIONS}
+    pullRequestReview { databaseId }
+  } } }
 }`
 
 const list = (value: unknown): Json[] => (Array.isArray(value) ? value.map(asRecord) : [])
 
-type Pages = { pull: Json; nodes: Json[]; truncated: boolean }
+type Target = { owner: string; name: string; pr: number }
 
-/** One paginated read of a pull request connection, at most `MAX_PAGES` pages. */
+async function readPage(
+  run: RunTextCommand,
+  target: Target,
+  fields: string,
+  after?: string,
+): Promise<Json> {
+  const query = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
+    repository(owner: $owner, name: $name) { pullRequest(number: $number) { ${fields} } }
+  }`
+  const args = ['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${target.owner}`]
+  args.push('-f', `name=${target.name}`, '-F', `number=${target.pr}`)
+  if (after !== undefined) args.push('-f', `after=${after}`)
+  const parsed = asRecord(JSON.parse(await run(args)))
+  return asRecord(asRecord(asRecord(parsed.data).repository).pullRequest)
+}
+
 async function pages(
   run: RunTextCommand,
-  query: string,
-  field: string,
-  target: { owner: string; name: string; pr: number },
-): Promise<Pages> {
+  target: Target,
+  first: Json,
+  field: 'reviews' | 'reviewThreads',
+): Promise<{ nodes: Json[]; truncated: boolean }> {
   const nodes: Json[] = []
-  let pull: Json = {}
-  let after: string | undefined
-  for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const args = ['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${target.owner}`]
-    args.push('-f', `name=${target.name}`, '-F', `number=${target.pr}`)
-    if (after !== undefined) args.push('-f', `after=${after}`)
-    const parsed = asRecord(JSON.parse(await run(args)))
-    pull = asRecord(asRecord(asRecord(parsed.data).repository).pullRequest)
-    const connection = asRecord(pull[field])
+  let connection = asRecord(first[field])
+  for (let page = 1; ; page += 1) {
     nodes.push(...list(connection.nodes))
     const info = asRecord(connection.pageInfo)
-    after = asString(info.endCursor) ?? undefined
-    if (info.hasNextPage !== true || after === undefined) return { pull, nodes, truncated: false }
+    const after = asString(info.endCursor)
+    if (info.hasNextPage !== true || after === null) return { nodes, truncated: false }
+    if (page >= MAX_PAGES) return { nodes, truncated: true }
+    const pull = await readPage(run, target, field === 'reviews' ? REVIEWS : THREADS, after)
+    connection = asRecord(pull[field])
   }
-  return { pull, nodes, truncated: true }
 }
 
 function comment(node: Json): CommentData {
@@ -94,15 +95,16 @@ const review = (node: Json): ReviewData => ({
   reactions: readReactions(node.reactionGroups),
 })
 
-/** A pull request's state, reviews and review threads: two paginated read-only call sets. */
+/** Read both first pages together, then follow each connection's own cursor. */
 export async function fetchPull(run: RunTextCommand, repo: string, pr: number): Promise<PullData> {
   const [owner = '', name = ''] = repo.split('/')
   const target = { owner, name, pr }
-  const reviews = await pages(run, REVIEWS, 'reviews', target)
-  const threads = await pages(run, THREADS, 'reviewThreads', target)
+  const first = await readPage(run, target, `state headRefOid ${REVIEWS} ${THREADS}`)
+  const reviews = await pages(run, target, first, 'reviews')
+  const threads = await pages(run, target, first, 'reviewThreads')
   return {
-    state: asString(reviews.pull.state) ?? 'OPEN',
-    head: asString(reviews.pull.headRefOid) ?? '',
+    state: asString(first.state) ?? 'OPEN',
+    head: asString(first.headRefOid) ?? '',
     reviews: reviews.nodes.map(review),
     threads: threads.nodes.map(thread),
     truncated: reviews.truncated || threads.truncated,
