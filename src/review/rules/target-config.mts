@@ -1,4 +1,4 @@
-import type { RunTextCommand } from '../../gh-cli/index.mts'
+import { classifyFailure, type RunTextCommand } from '../../gh-cli/index.mts'
 import { defaultReferencesDir, targetNamesIn } from '../targets.mts'
 import { CONFIG_EXTENSIONS, TARGET_CONFIG_NAMES, conflictProblem } from './config-files.mts'
 import { parseRepoConfig, type RepoConfig, type RepoConfigs } from './config.mts'
@@ -15,8 +15,6 @@ export type TargetFile = { name: string; text: string }
 
 /** Resolves every config file the repository keeps (none for no file); rejects on any other failure. */
 export type TargetFileReader = () => Promise<TargetFile[]>
-
-const ABSENT = /\b404\b|not found/iu
 
 /**
  * Reads the files from the default branch through the GitHub contents API: one listing of the
@@ -45,7 +43,7 @@ export function apiFileReader(run: RunTextCommand, repo: string): TargetFileRead
         })),
       )
     } catch (error) {
-      if (error instanceof Error && ABSENT.test(error.message)) return []
+      if (classifyFailure(error).reason === 'HTTP 404') return []
       throw error
     }
   }
