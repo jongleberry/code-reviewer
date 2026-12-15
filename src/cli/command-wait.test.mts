@@ -87,7 +87,7 @@ describe('the real GitHub reads', () => {
     const sweep = createWaitRun(fake.deps).sweep!
     const signal = new AbortController().signal
     fake.deps.exec.mockResolvedValueOnce('{"unread": []}')
-    expect(await sweep.owner('acme', signal, 'tok')).toEqual({ complete: true, warnings: [] })
+    expect(await sweep.owner('acme', signal, 'tok')).toEqual({ behind: 0, warnings: [] })
     expect(fake.deps.exec).toHaveBeenCalledWith(
       process.execPath,
       [expect.stringMatching(/bin[/\\]code-reviewer\.mts$/u), 'outcomes', '--owner', 'acme'],
@@ -107,7 +107,7 @@ describe('the real GitHub reads', () => {
       }),
     )
     expect(await sweep.owner('acme', new AbortController().signal, 'tok')).toEqual({
-      complete: true,
+      behind: 0,
       failure: '2 pull request(s) could not be read: acme/a#1: HTTP 502; acme/b#2: nope',
       warnings: ['could not fetch into /clones/c'],
     })
@@ -126,7 +126,7 @@ describe('the real GitHub reads', () => {
     )
     const signal = new AbortController().signal
     expect(await sweep.owner('acme', signal, 'tok')).toEqual({
-      complete: false,
+      behind: 3,
       warnings: ['acme/a#1 has more reviews'],
     })
   })

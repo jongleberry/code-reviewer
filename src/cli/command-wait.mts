@@ -106,7 +106,7 @@ export function createWaitRun(deps: ReviewDeps): WaitRun {
           unread.length > 0
             ? `${unread.length} pull request(s) could not be read: ${unread.slice(0, 3).join('; ')}`
             : undefined
-        return { complete: behind === 0, warnings, ...(failure === undefined ? {} : { failure }) }
+        return { behind, warnings, ...(failure === undefined ? {} : { failure }) }
       },
       digest: async () => {
         await deps.exec(process.execPath, [CLI_ENTRY, 'outcomes', 'digest'])

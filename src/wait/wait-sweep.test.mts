@@ -29,11 +29,7 @@ afterEach(() => {
 
 /** A test's owner step; one that returns nothing reads as a complete run. */
 type TestSweep = Partial<Omit<Sweep, 'owner'>> & {
-  owner?: (
-    owner: string,
-    signal: AbortSignal,
-    token: string,
-  ) => Promise<{ complete: boolean } | void>
+  owner?: (owner: string, signal: AbortSignal, token: string) => Promise<{ behind: number } | void>
 }
 
 function start(
@@ -51,7 +47,7 @@ function start(
   const fake = setup({ calls: options.calls ?? [result([])], stateDir: dir, labels: [REQUESTED] })
   const owner = vi.fn(
     async (name: string, signal: AbortSignal, token: string) =>
-      (await sweep?.owner?.(name, signal, token)) ?? { complete: true },
+      (await sweep?.owner?.(name, signal, token)) ?? { behind: 0 },
   )
   const digest = vi.fn(sweep?.digest ?? (async () => undefined))
   if (sweep !== undefined) fake.run.sweep = { owner, digest }
@@ -186,12 +182,40 @@ describe('wait: the daily outcomes sweep', () => {
     expect(record().day).toBe(today())
   })
 
-  it('records no day and no failure when the cap left pull requests, and resumes in an hour', async () => {
-    writeFileSync(file(), JSON.stringify({ day: '2020-01-01', attemptAt: ago(86_400_000) }))
-    const run = start({ owner: async () => ({ complete: false }) })
+  it('drains 650 PRs under one deadline and writes one digest', async () => {
+    let remaining = 650
+    const run = start({
+      owner: async () => {
+        remaining -= 50
+        return { behind: remaining }
+      },
+    })
+    await run.go()
+    expect(run.owner).toHaveBeenCalledTimes(13)
+    expect(new Set(run.owner.mock.calls.map(([, signal]) => signal)).size).toBe(1)
+    expect(run.digest).toHaveBeenCalledOnce()
+    expect(record().day).toBe(today())
+  })
+
+  it('keeps the latest count when the deadline interrupts a later batch', async () => {
+    const owner = vi
+      .fn(waitsForAbort)
+      .mockResolvedValueOnce({ behind: 65 })
+      .mockResolvedValueOnce({ behind: 15 })
+    const run = start({ owner }, { timeoutMs: 20, owners: ['acme', 'widgets'] })
     const out = await run.go()
-    expect(run.owner).toHaveBeenCalledOnce()
-    expect(record()).toMatchObject({ day: '2020-01-01', failedSince: null })
+    expect(record()).toMatchObject({ day: null, behind: 15, failedSince: null })
+    expect(existsSync(file('widgets'))).toBe(false)
+    expect(out.problems).toEqual([])
+    expect(run.digest).toHaveBeenCalledOnce()
+  })
+
+  it('records no day and no failure when the backlog stalls, and resumes in an hour', async () => {
+    writeFileSync(file(), JSON.stringify({ day: '2020-01-01', attemptAt: ago(86_400_000) }))
+    const run = start({ owner: async () => ({ behind: 3 }) })
+    const out = await run.go()
+    expect(run.owner).toHaveBeenCalledTimes(2)
+    expect(record()).toMatchObject({ day: '2020-01-01', behind: 3, failedSince: null })
     expect(out.problems).toEqual([])
     const soon = start({})
     await soon.go()
@@ -200,7 +224,7 @@ describe('wait: the daily outcomes sweep', () => {
 
   it("reports a successful sweep's warnings, the first few and a count of the rest", async () => {
     const warnings = ['one', 'two', 'three', 'four', 'five']
-    const run = start({ owner: async () => ({ complete: true, warnings }) })
+    const run = start({ owner: async () => ({ behind: 0, warnings }) })
     const out = await run.go()
     expect(out.problems).toEqual([
       'outcomes sweep for acme: one',
@@ -215,7 +239,7 @@ describe('wait: the daily outcomes sweep', () => {
     writeFileSync(file(), JSON.stringify({ day: '2020-01-01', attemptAt: ago(86_400_000) }))
     const run = start({
       owner: async () => ({
-        complete: true,
+        behind: 0,
         failure: '1 pull request(s) could not be read',
         warnings: ['w'],
       }),

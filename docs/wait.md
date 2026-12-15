@@ -118,11 +118,12 @@ A `pull_request_review_comment` `created` event is dropped, in this order, when:
 - `outcomes` runs as a child process, and a deadline of 10 minutes for the whole sweep (`SWEEP_TIMEOUT_MS`) kills it, so `wait` is not kept alive after it prints.
 - A `gh` or `git` call the child had in flight may still finish by itself.
 - A sweep that skipped pull requests it could not read (`unread` in the `outcomes` summary) is a failure for that owner: its day is not recorded and it is retried in an hour.
-- A sweep that the per-run cap cut short (`behind` above 0: pull requests past the cap with no successful read yet that UTC day) is neither: its day is not recorded, its `failedSince` stays as it was, and it resumes with the pull requests it did not reach an hour later.
+- `wait` repeats batches of up to 50 PRs while the count still due this UTC day (`behind`) falls and time remains. All owners and batches share the same 10 minutes.
+- If progress stalls or the deadline interrupts a later batch, the attempt is partial. The record keeps the last completed batch's `behind` count and the previous `day` and `failedSince`. The next eligible wait resumes after an hour.
 - The child's `warnings`, such as a failed fetch or a compare cut off at GitHub's file limit, are added to `problems` (the first three per owner, then a count), whether or not the owner's sweep succeeded; pull requests it could not read fail the owner and are named in that failure, not again among the warnings.
 - The digest is written whenever a sweep ran, even if an owner failed, since it may have stored results before it did.
 - Two kinds of record sit in the state directory.
-- `outcomes-sweep-<owner>.json` is `{day, attemptAt, failedSince}`: the UTC day of the owner's last success, the time of its last attempt, and the UTC day of the first failed attempt since the last success (set when absent at each attempt, left out after a success).
+- `outcomes-sweep-<owner>.json` is `{day, attemptAt, failedSince, behind?}`: the UTC day of the owner's last success, the time of its last attempt, and the UTC day of the first failed attempt since the last success (set when absent at each attempt, left out after a success).
 - A sweep is due for an owner when `day` is before today and no attempt was made in the last hour (`SWEEP_RETRY_MS`); the attempt is recorded before the sweep starts, so a failed or stopped sweep is tried again an hour later, not on every poll.
 - `outcomes-sweep.running` exists only while a sweep or a manual `outcomes` run writes the store: it holds when it began, the holder's process id and a token.
 - It is taken by an exclusive create, which fails if the file exists, so of two waits started in the same instant exactly one sweeps and the other skips without a problem.
