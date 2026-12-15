@@ -47,10 +47,7 @@ export type PrepareOptions = {
   force?: boolean
 }
 
-/**
- * Gathers everything a review needs into `out` with no model calls: the numbered diff (whole and
- * per file), the follow-up digest, the diff since the last review, and the dispatch plan.
- */
+/** Stages the numbered diffs, follow-up context and dispatch plan in `out` without model calls. */
 export async function prepareReview(
   io: PrepareIo,
   options: PrepareOptions,
