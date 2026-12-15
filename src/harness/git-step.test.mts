@@ -115,8 +115,24 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
   writeFileSync(join(login, 'auth.json'), '{}')
   vi.stubEnv('CODEX_HOME', login)
   try {
+    vi.stubEnv('HOME', root.path)
+    // A symlink loop makes the global config unreadable even for privileged runners.
+    const blocked = join(root.path, '.gitconfig')
+    symlinkSync(blocked, blocked)
+    const env = { GIT_CONFIG_GLOBAL: blocked, GIT_CONFIG_NOSYSTEM: '0' }
+    expect(() =>
+      execFileSync('git', ['rev-parse', 'HEAD'], {
+        cwd,
+        env: { ...process.env, ...env },
+        stdio: 'pipe',
+      }),
+    ).toThrow(/gitconfig/u)
     let home = ''
-    await codex.run(step, async (_command, args, options) => {
+    await codex.run({ ...step, env }, async (_command, args, options) => {
+      expect(options?.env).toMatchObject({
+        GIT_CONFIG_GLOBAL: '/dev/null',
+        GIT_CONFIG_NOSYSTEM: '1',
+      })
       home = options?.env?.CODEX_HOME ?? ''
       expect(readFileSync(join(home, 'auth.json'), 'utf8')).toBe('{}')
       expect(args).not.toContain('--ignore-rules')
@@ -129,7 +145,6 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
     })
     expect(existsSync(home)).toBe(false)
     vi.stubEnv('CODEX_HOME', undefined)
-    vi.stubEnv('HOME', root.path)
     await codex.run(step, async (_command, args, options) => {
       expect(existsSync(join(options!.env!.CODEX_HOME!, 'auth.json'))).toBe(false)
       writeFileSync(after(args, '-o'), '{"answer":4}')
