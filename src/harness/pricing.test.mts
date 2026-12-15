@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { addUsage } from '../review/benchmark/usage.mts'
 import { renderModelTable, summarizeModels } from '../review/benchmark/usage-summary.mts'
 import { parseModels } from '../review/rules/models-parse.mts'
 import { readAgyResult } from './agy-output.mts'
@@ -50,4 +51,51 @@ it('validates model prices at the machine config key', () => {
     parseModels({ prices: { test: { ...prices.test, input: -1 } } }, 'machine.models', problems),
   ).toBeUndefined()
   expect(problems.join()).toContain('machine.models.prices.test.input')
+})
+
+it.each([[], { '': {} }, { test: null }])('rejects malformed model prices %j', (invalid) => {
+  const problems: string[] = []
+  expect(parseModels({ prices: invalid }, 'machine.models', problems)).toBeUndefined()
+  expect(problems.join()).toContain('machine.models.prices')
+})
+
+it('estimates aggregate tokens but leaves incomplete usage unknown', () => {
+  const usage = readAgyResult(
+    '{"usage":{"input_tokens":1000000,"output_tokens":0}}',
+    'step',
+    'test',
+  ).usage
+  expect(priceUsage({ ...usage, byModel: {} }, 'test', prices).costUsd).toBe(1)
+  expect(
+    priceUsage({ ...usage, byModel: {}, outputTokens: null }, 'test', prices).costUsd,
+  ).toBeNull()
+})
+
+it('keeps estimates across retries and the known subtotal for a partially priced call', () => {
+  const raw = readAgyResult(
+    '{"usage":{"input_tokens":1000000,"output_tokens":0}}',
+    'step',
+    'test',
+  ).usage
+  const estimated = priceUsage(raw, 'test', prices)
+  expect(addUsage(estimated, estimated)).toMatchObject({
+    costUsd: 2,
+    estimated: true,
+    byModel: { test: { estimated: true, costUsd: 2 } },
+  })
+  const other = readAgyResult(
+    '{"usage":{"input_tokens":500,"output_tokens":0}}',
+    'step',
+    'other',
+  ).usage
+  const partial = priceUsage(
+    { ...raw, byModel: { ...raw.byModel, ...other.byModel } },
+    'test',
+    prices,
+  )
+  expect(partial).toMatchObject({
+    costUsd: 1,
+    estimated: true,
+    byModel: { other: { costUsd: null } },
+  })
 })

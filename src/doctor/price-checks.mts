@@ -3,8 +3,12 @@ import type { Check, Context } from './types.mts'
 
 export function priceChecks({ io, flags }: Context): Check[] {
   const configs = io.configs()
-  const scope = flags.repo ?? flags.owner
-  const scopes = scope ? [scope] : [...configs.byOwner.keys(), ...configs.byRepo.keys()]
+  const owner = flags.owner?.toLowerCase()
+  const scopes = flags.repo
+    ? [flags.repo]
+    : [...configs.byOwner.keys(), ...configs.byRepo.keys()].filter(
+        (key) => !owner || key.split('/')[0] === owner,
+      )
   const missing = new Set<string>()
   for (const key of scopes) {
     const { plan } = resolveModels(configs, key)

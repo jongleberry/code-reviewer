@@ -50,7 +50,7 @@ export function failedReplyCosts(steps: ReportData['usageByModel'] = []) {
   return { failedReplies, unattributedReplies }
 }
 
-export function totalLabel(data: ReportData, amount: string): string {
+export function totalLabel(data: Pick<ReportData, 'usageByModel'>, amount: string): string {
   const rows = (data.usageByModel ?? []).flatMap((group) => group.models)
   return rows.some((row) => row.costUsd === null)
     ? `unknown (${amount} known)`

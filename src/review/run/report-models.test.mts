@@ -1,3 +1,4 @@
+import { totalLabel, failedReplyCosts } from './report-usage.mts'
 import { describe, expect, it } from 'vitest'
 
 import { readAgyResult } from '../../harness/agy-output.mts'
@@ -124,4 +125,22 @@ it('lists agy tokens even when the CLI omits cost', () => {
   const { usage } = readAgyResult(stdout, 'verifier', 'gemini-4-neon-medium')
   const table = renderModelTable([{ name: 'verifier', models: summarizeModels([usage]) }])
   expect(table).toContain('| verifier | gemini-4-neon-medium | 1 | 40 | 2 | unknown |')
+})
+
+it('labels estimated totals and an unknown reply cost', () => {
+  const row = {
+    model: 'test',
+    runs: 1,
+    inputTokens: 1,
+    outputTokens: 1,
+    costUsd: 1,
+    estimated: true as const,
+  }
+  const estimated = { usageByModel: [{ name: 'pillars', models: [row] }] }
+  expect(totalLabel(estimated, '$1')).toContain('includes API-equivalent estimates')
+  const unknown = {
+    usageByModel: [{ name: 'replies', costUsd: null, models: [{ ...row, costUsd: null }] }],
+  }
+  expect(failedReplyCosts(unknown.usageByModel).failedReplies).toBe(0)
+  expect(totalLabel(unknown, '$0')).toContain('unknown')
 })

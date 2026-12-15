@@ -41,14 +41,11 @@ export function createStepWatch(options: {
   }
 }
 
-type Costed = { costUsd: number | null; byModel?: Record<string, { costUsd: number | null }> }
+type Costed = { costUsd: number | null; byModel: Record<string, { costUsd: number | null }> }
 
 function recordCost(watch: StepWatch, usage: Costed | null) {
   if (!usage) return
-  if (
-    usage.costUsd === null ||
-    Object.values(usage.byModel ?? {}).some((row) => row.costUsd === null)
-  ) {
+  if (usage.costUsd === null || Object.values(usage.byModel).some((row) => row.costUsd === null)) {
     if (!watch.unknownCost && watch.ceilingUsd !== undefined)
       watch.write?.('code-reviewer: unknown step cost, the ceiling covers known spending only\n')
     watch.unknownCost = true
