@@ -150,3 +150,17 @@ it('does not clear a replacement parked while checking the request', async () =>
   expect((await fake.go()).requests).toEqual([])
   expect(parkedRequests(store)).toMatchObject([{ ...PULL, post: 'hold' }])
 })
+
+it('hands an unreadable parked request to run once, then polls for other work', async () => {
+  const fake = start({ labels: [REQUESTED], calls: [result([labelEvent(5)])] })
+  writeFileSync(join(dir, 'wait-test.cursor'), 'saved\n')
+  parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+  fake.run.isReviewable = async ({ pr }) => {
+    if (pr === PULL.pr) throw new Error('unavailable')
+    return true
+  }
+  const first = await fake.go()
+  expect(first.requests).toEqual([{ ...PULL, headSha: null, post: 'hold' }])
+  expect(first.problems).toHaveLength(1)
+  expect((await fake.go()).requests).toEqual([{ repo, pr: 5, headSha: HEAD }])
+})

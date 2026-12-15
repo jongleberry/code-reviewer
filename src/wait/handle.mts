@@ -166,11 +166,12 @@ export async function vetRequests(
           )
         drop(batch, 'no request label')
       } else addRequest(batch, { ...pull, headSha: found.headSha, ...kept })
-      finish?.()
     } catch (error) {
       batch.problems.push(`${pull.repo}#${pull.pr}: could not check the request: ${message(error)}`)
       addRequest(batch, { ...pull, headSha, ...kept })
     }
+    // Even a failed read hands the request to run, which repeats the checks.
+    finish?.()
   }
 }
 
