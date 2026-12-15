@@ -60,7 +60,7 @@ export async function runAll(
         join(options.out, 'work'),
         deps.exec,
         options.onlyPath,
-        options.harness,
+        options.harness ?? 'claude',
       ),
     )
     // The coverage step is handed the files the case names; a path the diff lacks stops the run here.

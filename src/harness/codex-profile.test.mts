@@ -9,7 +9,7 @@ import {
   rmSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { it, expect, vi } from 'vitest'
 
 import { READ_ONLY } from './types.mts'
@@ -193,8 +193,8 @@ it.each([
     for (const path of [shim, real, install, entry, pkg, native])
       expect(granted(path)).toBe(supported)
     for (const path of [earlier, home, bin, global, store]) expect(granted(path)).toBe(false)
-    const check = probeArgs(profile, view.cwd, 'schema').at(-3)
-    expect(check).toContain('git cat-file -e HEAD')
+    const check = probeArgs(profile, 'schema').at(-3)
+    expect(check).not.toContain('git rev-parse')
     expect(check).not.toContain('no-mistakes')
   } finally {
     vi.restoreAllMocks()
@@ -215,7 +215,7 @@ const layouts = [
 ]
 
 it.each(layouts)(
-  'discovers Git metadata, validates backlinks and checks HEAD for a real %s checkout',
+  'discovers Git metadata, validates backlinks and hides metadata for a real %s checkout',
   async (kind) => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-git-')))
     try {
@@ -252,7 +252,7 @@ it.each(layouts)(
       )
       const parent = join(root, 'parent')
       const cwd = kind === 'submodule' ? join(parent, 'module') : join(root, 'checkout')
-      const checkoutOnly = readProfile({ cwd })
+
       if (kind === 'clone') {
         await git(root, 'clone', '-q', source, cwd)
       } else if (kind === 'separate') {
@@ -285,54 +285,36 @@ it.each(layouts)(
       }
       const dir = await git(cwd, 'rev-parse', '--absolute-git-dir')
       const common = await git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir')
-      if (kind === 'linked' || kind === 'clone') await git(cwd, 'update-index', '--split-index')
       writeFileSync(join(cwd, 'tracked'), 'after\n')
       const run = join(root, 'run')
       mkdirSync(run)
       const profile = readProfile({ cwd, addDirs: [run] })
-      if (kind === 'linked' || kind === 'clone') {
-        const index = await git(cwd, 'rev-parse', '--shared-index-path')
-        expect(index).toContain('sharedindex.')
-        expect(profile.join(' ')).toContain(JSON.stringify(resolve(cwd, index)))
-      }
       for (const input of ['/', root, dir, join(common, 'objects')]) {
         expect(() => readProfile({ cwd, addDirs: [input] })).toThrow(
           'overlaps private Git metadata',
         )
       }
-      if (kind === 'clone') expect(profile.join(' ')).not.toContain(JSON.stringify(cwd))
+      expect(profile.join(' ')).toContain(JSON.stringify(join(cwd, '.git')) + '="none"')
       expect(profile.join(' ')).not.toContain(JSON.stringify(dir) + '="read"')
-      expect(profile.join(' ')).toContain(JSON.stringify(join(dir, 'HEAD')) + '="read"')
+      expect(profile.join(' ')).not.toContain(JSON.stringify(join(dir, 'HEAD')) + '="read"')
       const sibling = join(common, 'worktrees', 'other', 'index')
       if (dir !== common) {
         await git(cwd, 'worktree', 'add', '--detach', join(root, 'other'), 'HEAD')
         expect(readFileSync(sibling).length).toBeGreaterThan(0)
         expect(profile.join(' ')).not.toContain(JSON.stringify(common))
         for (const name of ['objects', 'refs'])
-          expect(profile.join(' ')).toContain(JSON.stringify(join(common, name)) + '="read"')
+          expect(profile.join(' ')).not.toContain(JSON.stringify(join(common, name)) + '="read"')
       }
-      const args = probeArgs(profile, cwd, join(root, 'private'))
-      expect(args.join(' ')).toContain('git rev-parse HEAD')
+      const args = probeArgs(profile, join(root, 'private'))
+      expect(args.at(-3)).not.toContain('git rev-parse')
       if (process.env.CHECK_CODEX_GIT === '1') {
         if (kind === 'relative')
           expect(readFileSync(join(dir, 'gitdir'), 'utf8')).toMatch(/^\.\.\//u)
         writeFileSync(join(root, 'private'), 'outside')
-        expect((await defaultExec('codex', args, { cwd })).trim()).toBe(
-          await git(source, 'rev-parse', 'HEAD'),
-        )
+        expect(await defaultExec('codex', args, { cwd })).toBe('')
         if (dir !== common) {
           const read = [...profile, 'sandbox', '--', '/bin/cat', sibling]
           await expect(defaultExec('codex', read, { cwd })).rejects.toThrow()
-        }
-        if (kind === 'clone') {
-          const shared = join(root, 'shared')
-          await git(root, 'clone', '--shared', source, shared)
-          await git(shared, 'cat-file', '-e', 'HEAD')
-          const borrowed = probeArgs(readProfile({ cwd: shared }), shared, join(root, 'private'))
-          await expect(defaultExec('codex', borrowed, { cwd: shared })).rejects.toThrow()
-        } else {
-          const missing = probeArgs(checkoutOnly, cwd, join(root, 'private'))
-          await expect(defaultExec('codex', missing, { cwd })).rejects.toThrow()
         }
       }
       const token = 'synthetic-config-marker'
@@ -367,16 +349,19 @@ it.each(layouts)(
           expect(await sandbox('cat', 'alias')).toBe('after\n')
           await expect(sandbox('cat', 'outside')).rejects.toThrow()
         }
-        if (kind !== 'sha256' && kind !== 'reftable') {
-          expect(await sandbox('git', 'log', '-1', '--format=%s')).toBe('initial\n')
-          expect(await sandbox('git', 'diff')).toContain('+after')
-          expect(await sandbox('git', 'show', 'HEAD:tracked')).toBe('before\n')
-          expect(await sandbox('git', 'status', '--short')).toBe(' M tracked\n')
-        }
       }
       if (kind === 'clone') {
         symlinkSync('tracked', join(cwd, 'alias'))
-        expect(() => readProfile({ cwd })).toThrow('separate Git directory')
+        symlinkSync('.git/config', join(cwd, 'private-config'))
+        expect(readProfile({ cwd }).join(' ')).toContain(
+          JSON.stringify(join(cwd, '.git')) + '="none"',
+        )
+        if (process.env.CHECK_CODEX_GIT === '1')
+          await expect(
+            defaultExec('codex', [...restricted, 'sandbox', '--', 'cat', 'private-config'], {
+              cwd,
+            }),
+          ).rejects.toThrow()
         return
       }
       if (kind === 'submodule' || kind === 'separate')

@@ -126,16 +126,19 @@ describe('checkoutHead', () => {
     expect(readdirSync(join(root, 'tmp'))).toEqual([])
   })
 
-  it('clones blobless when no clone root is set, and again when it holds no such clone', async () => {
+  it('clones full history when no clone root is set, and again when it holds no such clone', async () => {
     const { origin, head } = makeOrigin()
     const tmp = join(root, 'tmp-alias')
     symlinkSync(join(root, 'tmp'), tmp)
-    const first = await checkoutHead({ ...args(undefined, origin, head), tmp })
+    const next = pushSecondCommit(origin)
+    const first = await checkoutHead({ ...args(undefined, origin, next), tmp })
     expect(first.path).toBe(realpathSync(first.path))
     expect(first.kind).toBe('clone')
     expect(git(first.path, 'rev-parse', '--absolute-git-dir')).toBe(join(first.path, '..', 'git'))
     expect(git(first.path, 'config', '--local', 'core.worktree')).toBe(first.path)
-    expect(readFileSync(join(first.path, 'file.txt'), 'utf8')).toBe('first\n')
+    expect(readFileSync(join(first.path, 'file.txt'), 'utf8')).toBe('second\n')
+    expect(git(first.path, 'show', 'HEAD~:file.txt')).toBe('first')
+    expect(git(first.path, 'config', '--local', '--list')).not.toContain('partialclonefilter')
     await first.remove()
     const second = await checkoutHead(args(join(root, 'missing'), origin, head))
     expect(second.kind).toBe('clone')

@@ -22,8 +22,8 @@ precedent is `medium` at most.
 
 ## Method
 
-The shell starts in the checkout. Run one command per call, starting with exactly `git log`
-or `git show`. Put flags after the subcommand. Skip `cd`, `git -C`, chains, pipes, redirects
+The shell starts in the checkout. Replace `git` in the examples with the Git wrapper path
+provided by the harness. Run one `log` or `show` command per call. Put flags after the subcommand. Skip `cd`, `git -C`, chains, pipes, redirects
 and command substitutions. Use the numbered patches for the current change instead of
 running `git merge-base` or `git diff`.
 

@@ -194,7 +194,7 @@ pnpm exec code-reviewer bench \
 ```
 
 - For each case, the runner prepares a snapshot (below).
-- It writes the title, description, and a numbered diff (base and head line numbers on every line) into `.review/` inside that tree, then runs `claude -p` on Sonnet with the tools `review` gives that pillar (`pillarCapabilities`): `Read`, `Grep`, `Glob`, `Agent` and `Skill`, plus `git log` and `git show` through `Bash` for the `history` pillar.
+- It writes the title, description, and a numbered diff (base and head line numbers on every line) into `.review/` inside that tree, then runs `claude -p` on Sonnet with the tools `review` gives that pillar (`pillarCapabilities`): `Read`, `Grep`, `Glob`, `Agent` and `Skill`, plus the shared Git wrapper through `Bash` in Git checkouts.
 - There is no other shell, network, or `gh`, so the reviewer cannot look up the revert.
 - Each pillar run gets the shared `_contract.md` as its system prompt, as a review sends it.
 - Everything a pillar run's prompt says that is not about the benchmark snapshot comes from the `--prompts` directory: the pillar file, `_contract.md`, and `_run.md`, which holds the context-file paragraph, the skill-load instruction and the `--excerpts` text (`bench-focus` reads `pillars/_run.md` under its `--prompts`).
@@ -239,13 +239,13 @@ pnpm exec code-reviewer bench --cases benchmarks/review/synthetic.json \
 - Only the pillar agent moves: the judge (`--judge`), selection (`--select`) and the verifier stay on Claude.
 - `--model` is then that harness's own model id and is required.
 - It is still one candidate with no fallback and the default wait budget.
-- Codex repository snapshots hardlink Git packs from the cache when every object is reachable from the pinned head or base.
+- Repository snapshots for review harnesses hardlink Git packs from the cache when every object is reachable from the pinned head or base.
 - Loose objects and reachable objects from packs that include later fixes go into a filtered pack that subsequent snapshots can share.
 - Git copies are used when hardlinks are unavailable.
-- On resume, the verifier recomputes Codex results whose input digest omitted `isolatedGitHistory: true`.
+- On resume, the verifier recomputes results whose input digest omitted `isolatedGitHistory: true`.
 - `--reads-outside-checkout` sets `readsOutsideCheckout` on that candidate, which the Codex adapter requires; `--harness codex` does not imply it.
 - `bench` checks every pillar's capabilities against the adapter before any snapshot or model call and stops naming the flag or the pillar: without the grant the command fails at once.
-- Codex runs `history` in its offline read-only sandbox without enforcing the `git log` and `git show` prefixes.
+- Claude, Codex and agy use the [shared Git wrapper](review.md#read-only-git) to read pinned history offline.
 - An unknown name lists the registered harnesses, and `--loads-only` needs Claude.
 
 ```bash
@@ -325,15 +325,14 @@ pnpm exec code-reviewer bench --cases benchmarks/review/cases.json \
 
 A mined case's tree is a git checkout built from a per-repository cache under `<out>/cache`:
 
-| Checkout  | Details                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Cache** | `<owner>__<name>.git`, a bare repository with an `origin` and no branch refspec. A case populates it with `git fetch origin <baseSha> <headSha>` using the `gh` credential helper, so it holds the full history of those two commits and nothing newer. It is neither shallow nor filtered, and it is shared by the cases of a repository.                                                                                                               |
-| **Tree**  | `git init`, with the cache's `objects` directory as an alternate (no copy of the objects), `refs/remotes/origin/<base branch>` and `refs/remotes/origin/HEAD` at `baseSha`, and HEAD detached at `headSha`. The base branch name comes from `gh pr view`. `git diff origin/<base>...HEAD`, `git merge-base` and `git log origin/<base>..HEAD` work. The tree has no remote, so nothing can be fetched into it, and `.review/` is in `.git/info/exclude`. |
-| **Diff**  | `<baseSha>...<headSha>`, taken from the cache.                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Checkout  | Details                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cache** | `<owner>__<name>.git`, a bare repository with an `origin` and no branch refspec. A case populates it with `git fetch origin <baseSha> <headSha>` using the `gh` credential helper, so it holds the full history of those two commits and nothing newer. It is neither shallow nor filtered, and it is shared by the cases of a repository.                                                                                                                  |
+| **Tree**  | `git init`, with the cache's `objects` directory as a temporary alternate during preparation, `refs/remotes/origin/<base branch>` and `refs/remotes/origin/HEAD` at `baseSha`, and HEAD detached at `headSha`. The base branch name comes from `gh pr view`. `git diff origin/<base>...HEAD`, `git merge-base` and `git log origin/<base>..HEAD` work. The tree has no remote, so nothing can be fetched into it, and `.review/` is in `.git/info/exclude`. |
+| **Diff**  | `<baseSha>...<headSha>`, taken from the cache.                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 - Fixture cases are not git checkouts: their tree is a copy of `head/` with no `.git`.
-- What this does not hide: the cache of a repository also holds the commits fetched for its other cases, so a commit that is later than one case's head, such as a revert, can be present as an object when another case's head follows it.
-- No ref reaches it, so `git log` and `git log --all` do not list it and it can be read only by naming its SHA, which the case does not contain.
+- The cache may contain later commits from other cases. Before review, preparation removes the alternate and keeps only objects reachable from the pinned head, base and any explicit focus references.
 - Treat a catch that cites a later commit as suspect.
 - A cache made before this change (a directory without the `.git` suffix) holds every branch and is never read; delete it.
 

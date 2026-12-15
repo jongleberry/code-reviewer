@@ -35,7 +35,7 @@ export async function prepareVerifierSnapshot(
     join(options.out, 'work'),
     deps.exec,
     undefined,
-    options.harness,
+    options.harness ?? 'claude',
   )
   const rules = options.noRules ? NO_RULES : await deps.stageRules(item, snapshot)
   return { dir: snapshot.dir, rules }

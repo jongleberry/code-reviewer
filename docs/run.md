@@ -16,7 +16,7 @@ a session that dispatches it without watching. It:
    the request is reviewed, as a light follow-up with an empty diff since the reviewed head, in its own run directory so the earlier review's evidence stays. It is light only while the base is the one the earlier review used (a retarget, or an unknown base, gets the normal plan). `--force` plans as it always did.
 3. Checks the head out in a temporary git worktree under the OS temp directory, from the local
    clone in `--clones` or `CODE_REVIEWER_CLONE_ROOT` after fetching the head. Without a local
-   clone it makes a blobless clone there instead. The tree is removed on success, on failure and
+   clone it makes a full clone there instead. The tree is removed on success, on failure and
    on `SIGINT` or `SIGTERM`.
    With [`requestFocus`](configuration.md#requestfocus) enabled and no `--focus`, it first reads the
    requester's check list from the request (see

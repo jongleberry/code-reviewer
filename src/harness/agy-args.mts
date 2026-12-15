@@ -1,3 +1,4 @@
+import type { GitStep } from './git-step.mts'
 import { assertReadTools } from './read-tools.mts'
 import { HarnessRefusal } from './refusal.mts'
 import type { HarnessRun } from './types.mts'
@@ -26,15 +27,21 @@ export const AGY_TOOL_NOTE =
   'Use only your file reading and search tools; do not run shell commands.'
 
 /** The note for a step granted web hosts: curl on those hosts is the one shell use allowed. */
-export function agyToolNote(web: readonly string[]): string {
+export function agyToolNote(web: readonly string[], git?: GitStep): string {
   return web.length === 0
-    ? AGY_TOOL_NOTE
-    : `Use your file reading and search tools. To read documentation you may run \`curl -sL <https URL>\` for these hosts only: ${web.join(', ')}. Run no other shell command.`
+    ? git
+      ? 'Use file reading and search tools. ' + git.note
+      : AGY_TOOL_NOTE
+    : `Use your file reading and search tools. To read documentation you may run \`curl -sL <https URL>\` for these hosts only: ${web.join(', ')}. ${git?.note ?? 'Run no other shell command.'}`
 }
 
 /** The session-only `--settings` JSON: one `read_url` allow rule per allowed host. */
-function agySettings(hosts: readonly string[]): string {
+function agySettings(hosts: readonly string[], git?: GitStep): string {
   const allow = hosts.length === 0 ? [PLACEHOLDER_RULE] : hosts.map((host) => `read_url(${host})`)
+  if (git)
+    return JSON.stringify({
+      permissions: { allow: [...allow, 'command(' + git.executable + ')'], deny: ['command(git)'] },
+    })
   return JSON.stringify({ permissions: { allow } })
 }
 
@@ -50,11 +57,11 @@ const EFFORT_SUFFIX = /-(?:low|medium|high|xhigh)$/u
  * already ends in an effort (`-low`, `-medium`, `-high`, `-xhigh`): agy rejects a flag that
  * disagrees with the id, so the configured model's own effort wins and no flag is passed.
  */
-export function agyArgs(request: HarnessRun): string[] {
+export function agyArgs(request: HarnessRun, git?: GitStep): string[] {
   const addDirs = request.addDirs ?? []
   return [
     '-p',
-    `${request.prompt}\n\n${request.can.files ? agyToolNote(request.can.web) : 'Use only the supplied text. Do not use tools.'}`,
+    `${request.prompt}\n\n${request.can.files ? agyToolNote(request.can.web, git) : 'Use only the supplied text. Do not use tools.'}`,
     '--model',
     request.model,
     '--output-format',
@@ -63,7 +70,7 @@ export function agyArgs(request: HarnessRun): string[] {
     JSON.stringify(request.schema),
     '--sandbox',
     '--settings',
-    agySettings(allowedHosts(request)),
+    agySettings(allowedHosts(request), git),
     '--disable-slash-commands',
     ...(request.effort === undefined || EFFORT_SUFFIX.test(request.model)
       ? []

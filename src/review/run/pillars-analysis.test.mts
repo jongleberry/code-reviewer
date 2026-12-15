@@ -51,7 +51,7 @@ const flag = (args: string[], name: string) => args[args.indexOf(name) + 1]
 describe('runPillars analysis', () => {
   const analysis = { commands: ['graph dependents'], section: 'ANALYSIS SECTION' }
 
-  it('adds the commands and the section to every pillar and keeps the history git grant', async () => {
+  it('adds the commands and the section to every pillar without granting raw Git', async () => {
     const [rules, history] = await run(analysis)
     expect(rules?.[1]).toMatch(/\n\nANALYSIS SECTION$/u)
     expect(flag(rules as string[], '--allowedTools')).toBe(
@@ -59,7 +59,7 @@ describe('runPillars analysis', () => {
     )
     expect(history?.[1]).toMatch(/\n\nANALYSIS SECTION$/u)
     expect(flag(history as string[], '--allowedTools')).toBe(
-      'Read,Grep,Glob,Agent,Skill,Bash(git log:*),Bash(git show:*),Bash(graph dependents:*)',
+      'Read,Grep,Glob,Agent,Skill,Bash(graph dependents:*)',
     )
   })
 

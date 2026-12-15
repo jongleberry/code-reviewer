@@ -1,6 +1,15 @@
 import { codexUsage } from './codex-usage.mts'
 import { modelOutput } from './transcript.mts'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { gitStep } from './git-step.mts'
+import {
+  symlinkSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import os, { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -29,6 +38,7 @@ export const harness: Harness = {
   assertCan: assertCodexCan,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
     assertCodexCan(request)
+    using git = gitStep(request)
     const dir = mkdtempSync(join(tmpdir(), 'codex-step-'))
     try {
       const files = { schema: join(dir, 'schema.json'), lastMessage: join(dir, 'last.txt') }
@@ -41,6 +51,17 @@ export const harness: Harness = {
         ? request
         : { cwd: mkdtempSync(join(dir, 'empty-')), addDirs: [] }
       const env = { ...request.env }
+      if (git) {
+        const home = join(dir, 'codex')
+        mkdirSync(join(home, 'rules'), { recursive: true })
+        const auth = join(process.env.CODEX_HOME ?? join(os.homedir(), '.codex'), 'auth.json')
+        if (existsSync(auth)) symlinkSync(auth, join(home, 'auth.json'))
+        writeFileSync(
+          join(home, 'rules', 'review.rules'),
+          'prefix_rule(pattern=[' + JSON.stringify(git.executable) + '], decision="allow")\n',
+        )
+        env.CODEX_HOME = home
+      }
       const scratch: string[] = []
       if (request.can.files) {
         env.MISE_STATE_DIR = mkdtempSync(join(dir, 'mise-'))
@@ -67,6 +88,7 @@ export const harness: Harness = {
         stdin === undefined ? request : { ...request, prompt: '-' },
         files,
         profile,
+        git,
       )
       return await modelOutput(
         exec,
@@ -75,7 +97,7 @@ export const harness: Harness = {
         args,
         {
           // The parent can read the schema. A shell that can see it ignored the profile.
-          checkArgs: probeArgs(profile, view.cwd ?? process.cwd(), files.schema),
+          checkArgs: probeArgs(profile, files.schema),
           ...(stdin === undefined ? {} : { stdin }),
           ...(view.cwd === undefined ? {} : { cwd: view.cwd }),
           ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),

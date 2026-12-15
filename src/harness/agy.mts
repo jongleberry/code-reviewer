@@ -1,4 +1,5 @@
 import { document, modelOutput } from './transcript.mts'
+import { gitStep } from './git-step.mts'
 import { agyArgs, assertAgyCan } from './agy-args.mts'
 import { describeAgyFailure, readAgyResult } from './agy-output.mts'
 import type { FailureClass, Harness, HarnessResult, HarnessRun } from './types.mts'
@@ -12,11 +13,12 @@ export const harness: Harness = {
   assertCan: assertAgyCan,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
     assertAgyCan(request)
-    return modelOutput(
+    using git = gitStep(request)
+    return await modelOutput(
       exec,
       request.label,
       BINARY,
-      agyArgs(request),
+      agyArgs(request, git),
       {
         ...(request.cwd === undefined ? {} : { cwd: request.cwd }),
         ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { prepareFocusCase } from './focus-prepare.mts'
 import type { EvalCase } from './cases.mts'
 import {
   CONTEXT_DIR,
@@ -70,7 +71,7 @@ function gitVerb([command, args]: Call): string {
 }
 
 describe('prepareSnapshot', () => {
-  it('gives Codex snapshot history without later commits in the same cache', async () => {
+  it('gives review harnesses snapshot history without later commits in the same cache', async () => {
     const cache = join(root, 'cache')
     const repo = join(cache, 'acme__widgets.git')
     const work = join(root, 'work')
@@ -125,7 +126,7 @@ describe('prepareSnapshot', () => {
       work,
       exec,
       undefined,
-      'codex',
+      'claude',
     )
     const source = statSync(join(repo, 'objects', 'pack', shared))
     const linked = statSync(join(snapshot.dir, '.git', 'objects', 'pack', shared))
@@ -143,7 +144,7 @@ describe('prepareSnapshot', () => {
       work,
       exec,
       undefined,
-      'codex',
+      'agy',
     )
     expect((await git(again.dir, 'rev-list', '--count', 'HEAD')).trim()).toBe('3')
     await expect(git(again.dir, 'cat-file', '-e', later)).rejects.toThrow(ExecError)
@@ -156,6 +157,16 @@ describe('prepareSnapshot', () => {
           statSync(join(filtered, packName)).ino,
         )
       }
+    }
+    for (const focusRefs of [undefined, { '7': later }]) {
+      const focus = await prepareFocusCase(
+        { ...item, id: 'focus', baseSha, headSha, ...(focusRefs && { focusRefs }) },
+        { cache, work, noRules: true },
+        { prepare: prepareSnapshot, exec, stageRules: vi.fn() },
+      )
+      expect(existsSync(join(focus.tree, '.git/objects/info/alternates'))).toBe(false)
+      if (focusRefs) expect((await git(focus.tree, 'cat-file', '-t', later)).trim()).toBe('commit')
+      else await expect(git(focus.tree, 'cat-file', '-e', later)).rejects.toThrow(ExecError)
     }
     using link = vi.spyOn(fs, 'linkSync')
     link.mockImplementation(() => {

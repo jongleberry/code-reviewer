@@ -42,7 +42,7 @@ export type RunLine = {
   costUsd: number | null
   tokens: { input: number; output: number } | null
   mode: string | null
-  /** How the head was checked out: a worktree of a local clone, or a fresh blobless clone. */
+  /** How the head was checked out: a worktree of a local clone, or a fresh full clone. */
   tree: 'worktree' | 'clone' | null
   runDir: string | null
   /** The Markdown explainer of the review, for posted and held alike. */

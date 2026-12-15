@@ -46,7 +46,7 @@ export type TreeArgs = {
 
 /**
  * Checks out `headSha` in a new directory under the OS temporary directory: a detached worktree of
- * the local clone after fetching the head, else a blobless clone. Nothing is left behind when the
+ * the local clone after fetching the head, else a full clone. Nothing is left behind when the
  * checkout fails.
  */
 export async function checkoutHead(args: TreeArgs): Promise<Tree> {
@@ -78,7 +78,7 @@ export async function checkoutHead(args: TreeArgs): Promise<Tree> {
     await git([
       'clone',
       '--quiet',
-      '--filter=blob:none',
+      // Offline review steps cannot fetch missing historical blobs.
       '--no-checkout',
       // Keep the checkout mount intact (including symlinks) without mounting Git config.
       '--separate-git-dir=' + join(base, 'git'),
