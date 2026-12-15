@@ -41,15 +41,35 @@ describe('apiFileReader', () => {
     expect(files.map((file) => file.name)).toEqual(['.code-reviewer.json', '.code-reviewer.jsonc'])
   })
 
-  it('treats a 404 as no file and rethrows any other failure', async () => {
+  it('treats an HTTP 404 reported on stderr as no file', async () => {
     const absent = async (): Promise<string> => {
-      throw new Error('gh: Not Found (HTTP 404)')
+      throw Object.assign(new Error('Command failed: gh api'), {
+        stderr: 'gh: Not Found (HTTP 404)',
+      })
     }
     await expect(apiFileReader(absent, 'acme/web')()).resolves.toEqual([])
-    const broken = async (): Promise<string> => {
-      throw new Error('HTTP 502')
+  })
+
+  it.each(['request 404 failed (HTTP 502)', 'gh: command not found'])(
+    'preserves a config file read failure: %s',
+    async (message) => {
+      const error = new Error(message)
+      const run = async (args: string[]) => {
+        if (isListing(args)) return FILE
+        throw error
+      }
+      await expect(apiFileReader(run, 'acme/web')()).rejects.toBe(error)
+    },
+  )
+
+  it('preserves a listing failure when the repository name contains 404', async () => {
+    const run = async (args: string[]): Promise<string> => {
+      throw new Error(`Command failed: gh ${args.join(' ')}\ngh: Forbidden (HTTP 403)`)
     }
-    await expect(apiFileReader(broken, 'acme/web')()).rejects.toThrow('HTTP 502')
+    await expect(apiFileReader(run, 'acme/web-404')()).rejects.toThrow('HTTP 403')
+  })
+
+  it('rethrows non-Error failures', async () => {
     const notError = () => Promise.reject('boom')
     await expect(apiFileReader(notError, 'acme/web')()).rejects.toBe('boom')
   })
