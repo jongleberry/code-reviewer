@@ -2,7 +2,13 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import { instructionPaths, policyPaths, referencePaths, skillPaths } from './collect.mts'
+import {
+  instructionPaths,
+  isInstructionPath,
+  policyPaths,
+  referencePaths,
+  skillPaths,
+} from './collect.mts'
 import type { RepoConfigs } from './config.mts'
 import { stageLinks } from './stage-links.mts'
 import { renderIndex, type Staged } from './index-render.mts'
@@ -36,6 +42,7 @@ export type StageInput = {
 export type StageResult = {
   /** Files written, relative to `out`. */
   written: string[]
+  unreadableInstructions?: string[]
   warnings?: string[]
   repositoryRulesIncomplete?: true
   digest: string
@@ -49,11 +56,18 @@ export type StageResult = {
 
 export type RuleSummary = Pick<
   StageResult,
-  'related' | 'consumers' | 'checks' | 'missing' | 'warnings' | 'repositoryRulesIncomplete'
+  | 'unreadableInstructions'
+  | 'related'
+  | 'consumers'
+  | 'checks'
+  | 'missing'
+  | 'warnings'
+  | 'repositoryRulesIncomplete'
 >
 
 export const ruleSummary = (stage: StageResult): RuleSummary => ({
   related: stage.related,
+  ...(stage.unreadableInstructions && { unreadableInstructions: stage.unreadableInstructions }),
   ...(stage.repositoryRulesIncomplete && { repositoryRulesIncomplete: true }),
   consumers: stage.consumers,
   checks: stage.checks,
@@ -64,6 +78,7 @@ export const ruleSummary = (stage: StageResult): RuleSummary => ({
 /** Write the applicable rules and linked snapshots to the run's rules index. */
 export async function stageRuleSources(out: string, input: StageInput): Promise<StageResult> {
   const files: Files = new Map()
+  const unreadableInstructions: string[] = []
   const repositoryFailures: string[] = []
   if (input.repo === undefined) repositoryFailures.push('This repository: not staged (no --tree)')
   let repo: { label: string; staged: Staged } | undefined
@@ -76,8 +91,9 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
     checks = detectStaticChecks(all)
     const staged = await copy(files, input.repo.reader, 'repo', paths)
     for (const path of required) {
-      if (!staged.has(`repo/${path}`))
-        repositoryFailures.push(`This repository: could not read ${path}`)
+      if (staged.has(`repo/${path}`)) continue
+      if (isInstructionPath(path)) unreadableInstructions.push(path)
+      repositoryFailures.push(`This repository: could not read ${path}`)
     }
     repo = { label: input.repo.refLabel, staged: classify(staged) }
   }
@@ -103,6 +119,7 @@ export async function stageRuleSources(out: string, input: StageInput): Promise<
   }
   return {
     written,
+    ...(unreadableInstructions.length && { unreadableInstructions }),
     ...(repositoryFailures.length && { repositoryRulesIncomplete: true }),
     ...(warnings.length && { warnings }),
     digest: hash.digest('hex'),

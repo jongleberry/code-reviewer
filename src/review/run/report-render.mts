@@ -1,3 +1,4 @@
+import { renderIncompleteRules } from './report-friction.mts'
 import type { Usage } from '../benchmark/usage.mts'
 import { renderModelTable } from '../benchmark/usage-summary.mts'
 import { renderAnswer, type Answer } from '../answers.mts'
@@ -24,11 +25,7 @@ function money(value: number | null): string {
 }
 
 function quote(text: string): string {
-  return text
-    .trim()
-    .split('\n')
-    .map((line) => `> ${line}`)
-    .join('\n')
+  return `> ${text.trim().replaceAll('\n', '\n> ')}`
 }
 
 function where(finding: Finding): string {
@@ -136,6 +133,7 @@ export function renderReport(data: ReportData): string {
       : data.pullRequestSummary,
     `### Verdict: ${data.verdict ?? 'none'}`,
     data.summary,
+    ...renderIncompleteRules(data.unreadableInstructions),
     `### Verified findings (${data.findings.length})`,
     data.findings.length === 0
       ? 'None.'

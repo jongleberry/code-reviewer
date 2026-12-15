@@ -46,6 +46,7 @@ export type ReportData = {
   verdict: Verdict | null
   findings: Finding[]
   questions?: Question[] // absent in a report written before questions existed
+  unreadableInstructions?: string[]
   postWarnings?: string[] // text over a target or narrating the review; absent in an older report
   /** Threads of earlier findings that are now fixed, to resolve after posting. */
   fixedThreadIds: string[]
@@ -75,6 +76,7 @@ export type ReportData = {
   ReportFriction
 
 export type ReportInput = {
+  unreadableInstructions?: string[] | undefined
   linkedWarnings?: readonly string[] | undefined
   repo: string
   pr: number
@@ -130,6 +132,7 @@ export function buildReport(input: ReportInput): ReportData {
     verdict: input.verdict,
     findings: output?.findings ?? [],
     questions: output?.questions ?? [],
+    ...(input.unreadableInstructions && { unreadableInstructions: input.unreadableInstructions }),
     postWarnings: input.postWarnings ?? [],
     fixedThreadIds: output?.fixedThreadIds ?? [],
     pillars: markDropped(input.pillars, output),
