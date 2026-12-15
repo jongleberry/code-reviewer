@@ -24,10 +24,8 @@ export function streamExec(
     throw error
   }
   // A tool can inherit the pipes and outlive the CLI. Keep the deadline until close.
-  let stopped = false
   const stop = () => {
-    stopped = true
-    child.kill('SIGKILL')
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
     child.stdout.destroy()
     child.stderr.destroy()
   }
@@ -53,12 +51,12 @@ export function streamExec(
       failure = error
     })
     child.once('close', (code, exitSignal) => {
-      if (failure || stopped || code !== 0) {
+      if (failure || signal?.aborted || code !== 0) {
         reject(
           Object.assign(failure ?? new Error('Model process failed'), {
             code: failure && 'code' in failure ? failure.code : code,
-            signal: stopped ? 'SIGKILL' : exitSignal,
-            killed: !failure && (stopped || child.killed),
+            signal: exitSignal,
+            killed: !failure && child.killed,
             transcript: file,
             stdout,
             stderr,

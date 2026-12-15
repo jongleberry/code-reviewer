@@ -133,26 +133,29 @@ it('keeps the answer when a buffered command times out after its result', async 
   expect(result).toBe('done\n')
 })
 
-it.each(['deadline', 'abort'] as const)(
-  'closes an inherited pipe on %s after a final answer',
+it.each(['success', 'failure', 'abort'] as const)(
+  'closes inherited pipes and respects the model outcome on %s',
   async (mode) => {
     const file = join(dir, 'inherited.jsonl')
     const controller = new AbortController()
     const script = `
  const {spawn}=require('node:child_process')
  spawn(process.execPath,['-e','setTimeout(()=>{},10000)'],{stdio:['ignore','inherit','inherit']}).unref()
+ process.exitCode = Number(process.argv[1])
  console.log('answer')
  `
-    const result = defaultExec(process.execPath, ['-e', script], {
+    const result = defaultExec(process.execPath, ['-e', script, mode === 'failure' ? '7' : '0'], {
       stdoutFile: () => file,
       signal: controller.signal,
       timeoutMs: 1000,
-      isFinal: (line) => line === 'answer',
+      ...(mode === 'success' ? {} : { isFinal: (line: string) => line === 'answer' }),
     })
     if (mode === 'abort') {
       setTimeout(() => controller.abort(), 500)
       await expect(result).rejects.toThrow(ExecError)
-    } else await expect(result).resolves.toBe('')
+    } else if (mode === 'failure')
+      await expect(result).rejects.toMatchObject({ code: 7, cause: { killed: false } })
+    else await expect(result).resolves.toBe('')
     expect(readFileSync(file, 'utf8')).toBe('answer\n')
   },
 )
