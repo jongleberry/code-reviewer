@@ -113,10 +113,11 @@ export const harness: Harness = {
           const usage = codexUsage(stdout, request.model)
           const answer = readCodexAnswer(stdout, last, request.label, usage)
           const structured = dropOptionalNulls(answer, request.schema)
+          const cwd = view.cwd ?? process.cwd()
           const tools =
             request.transcript === true
               ? codexTools(stdout, {
-                  cwd: view.cwd ?? process.cwd(),
+                  cwd,
                   addDirs: view.addDirs ?? [],
                   context,
                 })
@@ -126,9 +127,9 @@ export const harness: Harness = {
             structured,
             skills: [],
             ...(required.size > 0 &&
-              !tools.reads.some((path) =>
-                required.has(resolve(view.cwd ?? process.cwd(), path)),
-              ) && { partialRules: true }),
+              !tools.reads.some((path) => required.has(resolve(cwd, path))) && {
+                partialRules: true,
+              }),
             ...tools,
             usage,
             reportedUsage: usage,

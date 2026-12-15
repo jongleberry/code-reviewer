@@ -171,6 +171,17 @@ describe('runReview models', () => {
     },
   )
 
+  it('shows every inlined skill without an omission warning in a complete legacy report', async () => {
+    const { out } = await run(['ratchet-workflows'], WITH_SKILLS)
+    const file = join(out, 'report.json')
+    const saved = JSON.parse(readFileSync(file, 'utf8'))
+    saved.pillars[0].inlinedSkills = ['ratchet-workflows:documentation']
+    writeFileSync(file, JSON.stringify(saved))
+    const markdown = readFileSync(rerenderReport(out), 'utf8')
+    expect(markdown).toContain('Skills inlined: ratchet-workflows:documentation')
+    expect(markdown).not.toContain('Skills omitted:')
+  })
+
   it('preserves the partial rules warning when regenerating a saved report', async () => {
     const { out } = await run(['ratchet-workflows'], WITH_SKILLS)
     const saved = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'))
