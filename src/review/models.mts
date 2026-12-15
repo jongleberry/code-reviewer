@@ -146,7 +146,7 @@ export function runModelStep(
   step: { keys: readonly string[]; fallback: Tier },
   asked: StepRequest,
   exec: Exec,
-  stalls = new Map<Candidate, number>(),
+  stalls = new Set<Candidate>(),
 ): Promise<StepRun> {
   const timeoutMs =
     step.keys[0] === 'select' ? models.limits?.selectTimeoutMs : models.limits?.runTimeoutMs
@@ -166,7 +166,7 @@ export function runModelStep(
     prices: models.plan.prices,
   }
   const candidates = candidatesFor(models.plan, step.keys, step.fallback).filter(
-    (candidate) => stalls.get(candidate) !== 2,
+    (candidate) => !stalls.has(candidate),
   )
   const { watch } = models
   if (watch === undefined || candidates.length === 0)

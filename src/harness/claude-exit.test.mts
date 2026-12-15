@@ -106,19 +106,17 @@ it.each([
   ['silence', ''],
   ['a subagent answer', JSON.stringify({ ...answer, parent_tool_use_id: 'agent' }) + '\n'],
   ['an error', JSON.stringify({ ...answer, is_error: true }) + '\n'],
-])('retries a stall after %s', async (_, output) => {
+])('reports a stall without retrying after %s', async (_, output) => {
   const first = fakeChild()
-  const second = fakeChild()
   const failure = expect(runStep(request, [candidate], defaultExec)).rejects.toMatchObject({
     cause: expect.any(StallError),
     ran: { failure: 'timeout' },
   })
   first.stdout.write(output)
   await vi.advanceTimersByTimeAsync(90_000)
-  expect(spawn).toHaveBeenCalledTimes(2)
-  await vi.advanceTimersByTimeAsync(90_000)
-  expect(second.kill).toHaveBeenCalledOnce()
   await failure
+  expect(spawn).toHaveBeenCalledOnce()
+  expect(first.kill).toHaveBeenCalledOnce()
 })
 
 it('waits through an early top-level answer and explorer activity for the last result', async () => {
@@ -174,11 +172,8 @@ it('resumes stall detection when stderr follows an answer', async () => {
   expect(child.kill).not.toHaveBeenCalled()
   vi.advanceTimersByTime(60_000)
   expect(child.kill.mock.calls).toEqual([[]])
-  const retry = fakeChild()
-  await vi.advanceTimersByTimeAsync(0)
-  retry.stdout.write(JSON.stringify(answer))
-  retry.exit()
-  expect((await run).ran).toEqual({ ...candidate, waitedMs: 0 })
+  await expect(run).rejects.toMatchObject({ cause: expect.any(StallError) })
+  expect(spawn).toHaveBeenCalledOnce()
 })
 
 it('keeps a non-streamed JSON answer without a trailing newline', async () => {

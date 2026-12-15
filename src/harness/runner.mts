@@ -33,7 +33,7 @@ export type StepRan = Pick<
 export type StepRuntime = {
   prices?: Prices | undefined
   /** Shared only across attempts of a single pillar or evidence step. */
-  stalls?: Map<Candidate, number>
+  stalls?: Set<Candidate>
   /** Total time one call may spend waiting on rate limits and overload, across its candidates. */
   maxWaitSeconds: number
   sleep: (ms: number) => Promise<void>
@@ -64,7 +64,7 @@ export class StepFailure extends Error {
   }
 }
 
-/** Every candidate stalled twice or hit its usage limit. */
+/** Every candidate stalled or hit its usage limit. */
 export class ExhaustedStepFailure extends StepFailure {}
 
 /** The message and usage to record for a failed step, whichever harness ran it. */
@@ -92,7 +92,7 @@ export type StepRequest = Omit<HarnessRun, 'model'> & {
 /** A step's result: `usage` counts every attempt, `failedUsage` only the ones that failed. */
 export type StepRun = HarnessResult & { ran: StepRan; failedUsage: Usage | null }
 
-/** Stalls retry once per candidate. Rate limits and overload share a wait budget across candidates. */
+/** Stalls move straight to the next candidate. Rate limits and overload share a wait budget across candidates. */
 export async function runStep(
   request: StepRequest,
   candidates: readonly Candidate[],
@@ -101,7 +101,6 @@ export async function runStep(
 ): Promise<StepRun> {
   let exhausted = true
   let waitedMs = 0
-  const stalls = runtime.stalls ?? new Map<Candidate, number>()
   let failedUsage: Usage | null = null
   const skipped: SkippedCandidate[] = []
   const budgetMs = runtime.maxWaitSeconds * 1000
@@ -134,11 +133,7 @@ export async function runStep(
           failedUsage = addUsage(failedUsage, priceUsage(usage, candidate.model, runtime.prices))
         }
         const stalled = error instanceof StallError
-        if (stalled) {
-          const count = (stalls.get(candidate) ?? 0) + 1
-          stalls.set(candidate, count)
-          if (count === 1) continue
-        }
+        if (stalled) runtime.stalls?.add(candidate)
         // Partial output from a killed process can mention an unrelated API error.
         const failure = stalled ? { kind: 'other' as const } : adapter.classifyFailure(error)
         const wait =

@@ -510,8 +510,7 @@ limits:
 - `--max-cost USD` on `review` and `run` sets the ceiling for that run and beats the config.
 - A value that is not a number above 0 is a usage error.
 - Before an answer arrives, a hung run waits for `runTimeoutSeconds` if `stallTimeoutSeconds` is unset.
-- When a pillar, verifier or evidence process writes nothing to stdout or stderr for the configured interval, the runner kills it and retries the same candidate once without waiting.
-- A second stall on that candidate counts as a timeout and moves the step to the next candidate, if any.
+- When a pillar, verifier or evidence process writes nothing to stdout or stderr for the configured interval, the runner kills it, records a timeout and moves straight to the next candidate, if any.
 - The failure message says it stalled (`no output for N seconds`) so it can be told from a run that hit `runTimeoutSeconds`.
 - It applies only to harnesses that print while they work (Claude with its transcript output, and Codex), never to a harness that prints once at the end.
 - It must be less than `runTimeoutSeconds` (the built-in 1800 when unset); otherwise the command stops before any work with an error naming both keys.

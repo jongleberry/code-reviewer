@@ -119,7 +119,7 @@ export async function runEvidenceModel(
   }
   const step = { keys: ['evidence'], fallback: 'medium' } as const
   const failedAttempts: FailedAttempt[] = []
-  const stalls = new Map<Candidate, number>()
+  const stalls = new Set<Candidate>()
   let models = options.models ?? DEFAULT_STEP_MODELS
   let reserve: Extract<EvidenceRun, { output: EvidenceOutput }> | undefined
   let ran: StepRan | undefined

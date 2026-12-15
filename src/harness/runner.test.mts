@@ -124,12 +124,12 @@ describe('runStep', () => {
     expect(sleeps).toEqual([])
   })
 
-  it('retries a stall once per candidate even after spending the rate limit budget', async () => {
+  it('falls back immediately on a stall after a rate limit retry', async () => {
     const stall = new StallError('claude stalled', null, '', { killed: true })
-    const { exec, seen } = fakeExec({ a: [stall, apiError(429), stall], b: [stall] })
+    const { exec, seen } = fakeExec({ a: [apiError(429), stall], b: [] })
     const { runtime, sleeps } = fakeRuntime(5)
     const run = await runStep(REQUEST, [A, B], exec, runtime)
-    expect(seen).toEqual(['a', 'a', 'a', 'b', 'b'])
+    expect(seen).toEqual(['a', 'a', 'b'])
     expect(sleeps).toEqual([5000])
     expect(run.ran).toEqual({
       ...B,

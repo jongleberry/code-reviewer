@@ -43,7 +43,7 @@ export async function attemptPillar<T extends PillarOutput>(
 ): Promise<{ result: PillarResult; parsed?: T }> {
   const { pillar, model } = input
   const failedAttempts: FailedAttempt[] = []
-  const stalls = new Map<Candidate, number>()
+  const stalls = new Set<Candidate>()
   let ran: StepRan | undefined
   for (let attempt = 0; attempt < (input.attempts ?? 2); attempt += 1) {
     let reported: Usage | null = null
