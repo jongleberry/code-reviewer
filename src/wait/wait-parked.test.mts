@@ -4,7 +4,16 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { parkRequest, parkedRequests } from '../review/park-record.mts'
-import { HEAD, REQUESTED, labelEvent, repo, result, setup, type Setup } from './wait-fake-io.mts'
+import {
+  HEAD,
+  REQUESTED,
+  marker,
+  labelEvent,
+  repo,
+  result,
+  setup,
+  type Setup,
+} from './wait-fake-io.mts'
 import { wait } from './wait.mts'
 
 let dir: string
@@ -163,4 +172,21 @@ it('hands an unreadable parked request to run once, then polls for other work', 
   expect(first.requests).toEqual([{ ...PULL, headSha: null, post: 'hold' }])
   expect(first.problems).toHaveLength(1)
   expect((await fake.go()).requests).toEqual([{ repo, pr: 5, headSha: HEAD }])
+})
+
+it('keeps a parked hold when the claim clears between polls with a duplicate event', async () => {
+  const fake = start({ labels: [REQUESTED], calls: [result([labelEvent(4)]), result([])] })
+  fake.labelIo.labels.mockResolvedValueOnce([REQUESTED, 'final-review:in-progress'])
+  parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+  expect((await fake.go()).requests).toEqual([{ ...PULL, headSha: HEAD, post: 'hold' }])
+  expect(parkedRequests(fake.deps.tracker())).toEqual([])
+})
+
+it('reports an inactive claim even when a completed review covers the head', async () => {
+  const labels = [REQUESTED, 'final-review:in-progress']
+  const fake = start({ labels, reviews: [marker('Approve')], calls: [result([labelEvent(4)])] })
+  const out = await fake.go()
+  expect(out.requests).toEqual([])
+  expect(out.problems.join(' ')).toContain('no active check')
+  expect(fake.labels).toEqual(labels)
 })

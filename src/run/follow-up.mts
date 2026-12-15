@@ -48,7 +48,7 @@ export async function nextPass(
   })
   if (!held) {
     const next = await preflight(deps, pull, state.force)
-    return next.noop === undefined ? { pre: next } : noop(next.noop, next.headSha)
+    return next.noop === undefined ? { pre: next } : noop(next.noop, next.headSha, next.problem)
   }
   const names = await labelsFor(deps, pull.repo)
   const io = deps.createLabelIo(pull)

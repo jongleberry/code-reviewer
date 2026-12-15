@@ -154,6 +154,12 @@ export async function preflight(
       `could not read the check run at ${headSha}, so whether it is reviewed is unknown: ${check.reason}`,
     )
   }
+  const diagnostic =
+    busy && (check?.kind === 'none' || check?.kind === 'completed')
+      ? {
+          problem: `${names.processing} has no active check on this head; verify the claim before clearing it`,
+        }
+      : {}
   if (sameHead && check && postingFinished(check)) {
     const retry = readClaimOptions(deps.tracker(), pull)
     // Leave other claims and holds alone. A follow-up releases its own claim.
@@ -163,16 +169,10 @@ export async function preflight(
       await swap(deps.createLabelIo(pull), [], done)
     }
     retry?.finish()
-    return { headSha, noop: `head already reviewed (verdict ${String(status.verdict)})` }
+    const noop = `head already reviewed (verdict ${String(status.verdict)})`
+    return { headSha, noop, ...diagnostic }
   }
-  if (busy) {
-    const noop = 'already in progress'
-    if (check?.kind === 'none' || check?.kind === 'completed') {
-      const problem = `${names.processing} has no active check on this head; verify the claim before clearing it`
-      return { headSha, noop, problem }
-    }
-    return { headSha, noop }
-  }
+  if (busy) return { headSha, noop: 'already in progress', ...diagnostic }
   const waiting = heldReview(deps.tracker(), { repo: pull.repo, pr: pull.pr, headSha })
   if (waiting !== undefined) {
     return { headSha, noop: `an unposted review of this head waits in ${waiting}` }

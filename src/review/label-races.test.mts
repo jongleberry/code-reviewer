@@ -46,3 +46,13 @@ it('restores a request when both reads show the stale hold removal in flight', a
   expect([...io.set]).toEqual([REQUESTED_LABEL])
   expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ claimed: true })
 })
+
+it('keeps a winner’s claim while its marked review is still posting', async () => {
+  const io = fakeIo([REQUESTED_LABEL])
+  const outcome = await claimReview(io, DEFAULT_LABELS, {
+    reviewedSince: async () => true,
+    liveClaim: async () => true,
+  })
+  expect(outcome).toMatchObject({ reason: 'claim lost' })
+  expect([...io.set]).toEqual([IN_PROGRESS_LABEL])
+})

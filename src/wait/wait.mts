@@ -6,7 +6,6 @@ import { Precondition } from '../run/preflight.mts'
 import type { TrustedAuthors } from '../review/trust.mts'
 import { emptyBatch, handleRequests, isRequestEvent, type Batch, type WaitIo } from './handle.mts'
 import { handleComments } from './handle-comments.mts'
-import { handleParked } from './handle-parked.mts'
 import { CursorRejected, type Harness } from './harness.mts'
 import { runSweep, type Sweep } from './sweep.mts'
 
@@ -113,7 +112,7 @@ export async function wait(
   // Requests parked for a usage limit come back once their time has passed, whatever else happens.
   // With no saved cursor the first poll does this, so the cursor is saved before work is returned.
   if (cursor !== undefined) {
-    await handleParked(context, options.owners, batch)
+    await handleRequests([], context, batch, options.owners)
     if (batch.requests.length > 0) {
       return finish({ outcome: 'work', exitCode: RUN_EXIT.posted, cursor })
     }
@@ -150,11 +149,11 @@ export async function wait(
           cursor: polled.cursor,
         })
       }
-      await handleParked(context, options.owners, batch)
       await handleRequests(
         polled.events.filter((event) => isRequestEvent(event, labels)),
         context,
         batch,
+        options.owners,
       )
       await handleComments(
         polled.events.filter(

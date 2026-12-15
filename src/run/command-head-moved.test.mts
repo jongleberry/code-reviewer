@@ -420,3 +420,15 @@ describe('run when the head moved before the post', () => {
     expect(takeRequeue(fake.deps.tracker(), PULL_TARGET, NEW)).toBe(true)
   })
 })
+
+it('reports an inactive claim on a head reached before claiming', async () => {
+  const fake = setup()
+  vi.mocked(reviewCommand).mockImplementationOnce(async () => {
+    move(fake)
+    fake.labels.push(DEFAULT_LABELS.processing)
+    return { ok: true, summary: { claimed: false, reason: 'head moved' } }
+  })
+  const { line } = await run(fake)
+  expect(line.reason).toBe('already in progress')
+  expect(line.problems.join(' ')).toContain('no active check')
+})
