@@ -219,7 +219,7 @@ describe('runPillar', () => {
     })
   })
 
-  it('gives the history pillar the git history tools `review` gives it', async () => {
+  it('withholds raw Git from history on a snapshot', async () => {
     const exec = vi.fn(async () => output([]))
     await runPillar(
       item,
@@ -234,9 +234,7 @@ describe('runPillar', () => {
       exec,
     )
     const [, args] = exec.mock.calls[0] as unknown as [string, string[]]
-    expect(args[args.indexOf('--allowedTools') + 1]).toBe(
-      `${PILLAR_TOOLS},Bash(git log:*),Bash(git show:*)`,
-    )
-    expect(args[args.indexOf('--tools') + 1]).toBe(`${PILLAR_TOOLS},Bash`)
+    expect(args[args.indexOf('--allowedTools') + 1]).toBe(`${PILLAR_TOOLS}`)
+    expect(args[args.indexOf('--tools') + 1]).toBe(PILLAR_TOOLS)
   })
 })

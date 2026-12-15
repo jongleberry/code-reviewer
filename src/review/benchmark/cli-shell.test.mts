@@ -51,12 +51,12 @@ function setup() {
 afterEach(() => vi.restoreAllMocks())
 
 describe('runReviewBenchCli --shell', () => {
-  it('grants the prefixes to the pillar run and labels every output', async () => {
+  it('grants only non-Git prefixes on a snapshot and labels every output', async () => {
     const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = setup()
     await runReviewBenchCli([...PILLAR, '--shell', 'git grep', '--shell', 'rg'], h.deps)
     const args = h.calls[0]?.[1] ?? []
-    expect(args[args.indexOf('--allowedTools') + 1]).toContain('Bash(git grep:*),Bash(rg:*)')
+    expect(args[args.indexOf('--allowedTools') + 1]).toContain('Bash(rg:*)')
     expect(JSON.parse(h.files.get('out/raw/correctness/p1.json') as string).shell).toEqual([
       'git grep',
       'rg',

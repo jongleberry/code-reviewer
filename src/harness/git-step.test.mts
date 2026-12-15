@@ -1,0 +1,154 @@
+import { execFileSync } from 'node:child_process'
+import {
+  mkdirSync,
+  symlinkSync,
+  existsSync,
+  mkdtempDisposableSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { expect, it, vi } from 'vitest'
+import { request, after, fixture } from './codex-fake-io.mts'
+import { gitStep } from './git-step.mts'
+import { readArguments, runGitRead } from './git-read.mts'
+import { harness as codex } from './codex.mts'
+import { claudeArgs } from './claude-args.mts'
+import { agyArgs } from './agy-args.mts'
+
+it.each([
+  '',
+  'diff',
+  'diff HEAD',
+  'grep',
+  'grep bad\npattern',
+  'blame',
+  'blame ../escape',
+  'rev-parse HEAD -- file',
+  'show bad:path',
+  'show HEAD:',
+  'show HEAD:file:other',
+  'push',
+  'commit',
+  'alias',
+  '-c alias.x=log x',
+  '--exec-path=/tmp log',
+  'show --output=file',
+  'log --ext-diff',
+  'diff --textconv',
+  'diff --no-index',
+  'log --format=%G?',
+  'grep -f /etc/passwd',
+  'show HEAD:../other',
+  'blame -- /etc/passwd',
+  'ls-files -- .git/config',
+  'log HEAD -- -c',
+  'log HEAD --output=file',
+])('refuses %s', (command) => expect(() => readArguments(command.split(' '))).toThrow())
+
+it('reads a pinned linked SHA-256 checkout with an origin through each adapter', async () => {
+  using root = mkdtempDisposableSync(join(tmpdir(), 'review-checkout-'))
+  const source = join(root.path, 'source')
+  const cwd = join(root.path, 'linked')
+  const run = (file: string, ...args: string[]) =>
+    execFileSync(file, args, {
+      cwd: root.path,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim()
+  const git = (...args: string[]) => run('git', '-C', source, ...args)
+  run('git', 'init', '-q', '--object-format=sha256', source)
+  git('remote', 'add', 'origin', 'https://example.invalid/test')
+  writeFileSync(join(source, 'tracked'), 'sample\n')
+  git('add', 'tracked')
+  git(
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.invalid',
+    '-c',
+    'commit.gpgsign=false',
+    'commit',
+    '-qm',
+    'initial',
+  )
+  git('worktree', 'add', '--detach', cwd, 'HEAD')
+  const head = git('rev-parse', 'HEAD')
+  const step = request({ cwd })
+  using wrapper = gitStep(step)
+  const file = wrapper!.executable
+  const result = runGitRead(pathToFileURL(join(dirname(file), 'checkout')), [
+    'cat-file',
+    '-e',
+    'HEAD',
+  ])
+  expect(result.status).toBe(0)
+  const unsafe = join(root.path, 'unsafe path')
+  mkdirSync(unsafe)
+  vi.stubEnv('TMPDIR', unsafe)
+  try {
+    expect(() => gitStep(step)).toThrow('Unsafe Git launcher path')
+  } finally {
+    vi.unstubAllEnvs()
+  }
+  const alternates = join(source, '.git', 'objects/info/alternates')
+
+  expect(run(file, 'show', 'HEAD:tracked')).toBe('sample')
+  expect(() => run(file, 'commit', '--allow-empty')).toThrow('Unsupported Git command')
+  expect(() => run(file, '-c', 'alias.x=log', 'x')).toThrow('Unsupported Git command')
+  const claude = claudeArgs(step, wrapper)
+  expect(after(claude, '--allowedTools')).toContain('Bash(' + file + ':*)')
+  expect(after(claude, '--disallowedTools')).toContain('Bash(git:*)')
+  expect(JSON.parse(after(agyArgs(step, wrapper), '--settings')).permissions).toEqual({
+    allow: ['read_url(invalid)', 'command(' + file + ')'],
+    deny: ['command(git)'],
+  })
+  const login = join(root.path, 'login')
+  mkdirSync(login)
+  writeFileSync(join(login, 'auth.json'), '{}')
+  vi.stubEnv('CODEX_HOME', login)
+  try {
+    let home = ''
+    await codex.run(step, async (_command, args, options) => {
+      home = options?.env?.CODEX_HOME ?? ''
+      expect(readFileSync(join(home, 'auth.json'), 'utf8')).toBe('{}')
+      expect(args).not.toContain('--ignore-rules')
+      const policy = readFileSync(join(home, 'rules/review.rules'), 'utf8')
+      const executable = policy.match(/pattern=\["([^"]+)"/u)?.[1] ?? ''
+      expect(args.join(' ')).toContain(executable)
+      expect(run(executable, 'rev-parse', 'HEAD')).toBe(head)
+      writeFileSync(after(args, '-o'), '{"answer":4}')
+      return fixture('codex-ok.jsonl')
+    })
+    expect(existsSync(home)).toBe(false)
+    vi.stubEnv('CODEX_HOME', undefined)
+    vi.stubEnv('HOME', root.path)
+    await codex.run(step, async (_command, args, options) => {
+      expect(existsSync(join(options!.env!.CODEX_HOME!, 'auth.json'))).toBe(false)
+      writeFileSync(after(args, '-o'), '{"answer":4}')
+      return fixture('codex-ok.jsonl')
+    })
+  } finally {
+    vi.unstubAllEnvs()
+  }
+  writeFileSync(alternates, root.path + '\n')
+  expect(() => gitStep(step)).toThrow('self-contained')
+  symlinkSync(join(source, '.git'), join(root.path, '.git'))
+  expect(() => gitStep(request({ cwd: root.path }))).toThrow('symlinked Git metadata')
+})
+
+it.each([
+  ['log -1 --format=%s HEAD -- tracked', '--no-ext-diff'],
+  ['grep pattern', 'HEAD'],
+  ['grep pattern HEAD', '-e'],
+  ['blame tracked', 'HEAD'],
+  ['blame HEAD -- tracked', '--no-textconv'],
+  ['show HEAD:tracked', '--no-textconv'],
+  ['diff HEAD~..HEAD', '--no-ext-diff'],
+  ['diff HEAD~ HEAD', '--no-textconv'],
+  ['diff --cached', '--cached'],
+])('constrains %s', (command, expected) =>
+  expect(readArguments(command.split(' '))).toContain(expected),
+)

@@ -1,3 +1,4 @@
+import type { GitStep } from './git-step.mts'
 import type { Capabilities, HarnessRun } from './types.mts'
 
 /** The model the explorer runs on unless the step's request names one. */
@@ -42,7 +43,9 @@ export function claudeTools(can: Capabilities): { tools: string; allowedTools: s
     ...(can.explorer ? ['Agent'] : []),
     ...(can.skills ? ['Skill'] : []),
   ]
-  const prefixes = [...new Set(can.shell)].map((prefix) => `Bash(${prefix}:*)`)
+  const prefixes = [
+    ...new Set(can.shell.filter((prefix) => !/(?:^|[\s/])git(?:\s|$)/u.test(prefix))),
+  ].map((prefix) => `Bash(${prefix}:*)`)
   const hosts = [...new Set(can.web)].map((host) => `WebFetch(domain:${host})`)
   return {
     tools: [
@@ -75,12 +78,15 @@ export function isolationArgs(settings?: object, isolated = false): string[] {
 }
 
 /** The `claude -p` argument list for one step. */
-export function claudeArgs(request: HarnessRun): string[] {
-  const { tools, allowedTools } = claudeTools(request.can)
+export function claudeArgs(request: HarnessRun, git?: GitStep): string[] {
+  const { tools, allowedTools } = claudeTools({
+    ...request.can,
+    shell: [...request.can.shell, ...(git ? [git.executable] : [])],
+  })
   const addDirs = request.addDirs ?? []
   return [
     '-p',
-    request.prompt,
+    git ? request.prompt + '\n\n' + git.note : request.prompt,
     ...(request.system === undefined ? [] : ['--append-system-prompt', request.system]),
     '--model',
     request.model,
@@ -95,14 +101,25 @@ export function claudeArgs(request: HarnessRun): string[] {
     'dontAsk',
     '--max-turns',
     String(request.maxTurns),
-    ...isolationArgs(request.settings, request.can.shell.length > 0 || request.can.web.length > 0),
+    ...isolationArgs(
+      request.settings,
+      !!git || request.can.shell.length > 0 || request.can.web.length > 0,
+    ),
     ...(request.effort === undefined ? [] : ['--effort', request.effort]),
+
     ...(request.can.explorer
       ? [
           '--agents',
           JSON.stringify(explorerAgents(request.explorerModel ?? DEFAULT_EXPLORER_MODEL)),
+        ]
+      : []),
+    ...(git || request.can.explorer
+      ? [
           '--disallowedTools',
-          BUILT_IN_AGENTS.map((type) => `Agent(${type})`).join(','),
+          [
+            ...(git ? ['Bash(git:*)'] : []),
+            ...(request.can.explorer ? BUILT_IN_AGENTS.map((type) => 'Agent(' + type + ')') : []),
+          ].join(','),
         ]
       : []),
     ...(addDirs.length === 0 ? [] : ['--add-dir', ...addDirs]),

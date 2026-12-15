@@ -60,11 +60,28 @@ flowchart LR
 
 ## Harnesses
 
+### Read-only Git
+
+- Claude, Codex and agy approve a private wrapper outside the sandbox for file-reading steps in a Git checkout. Each step removes its wrapper when it finishes.
+- The wrapper pins the checkout and lets Git read its repository format so linked SHA-256 and reftable checkouts can resolve HEAD without exposing private metadata to the shell.
+- Allowed commands are `log`, `show`, `diff`, `ls-tree`, `ls-files`, `rev-parse`, `merge-base`, `blame`, `grep` and `cat-file`.
+- Use the executable path in the prompt, HEAD or hexadecimal revisions, and literal paths after `--`. Compare two revisions for `diff` or use `--cached`.
+- The wrapper accepts selected flags and rejects aliases, config overrides, external diffs, text conversion and output files. Use a self-contained clone without object alternates.
+- No-tools steps and snapshots without Git metadata receive no Git grant.
+
+| Harness | Wrapper permission                                      |
+| ------- | ------------------------------------------------------- |
+| Claude  | Bash permission rules                                   |
+| Codex   | One approved executable prefix in an isolated step home |
+| agy     | A session command rule                                  |
+
+### Adapter behavior
+
 - Grok (`src/harness/grok.mts`) is a second adapter, run as `grok -p`.
 - It runs read-only steps: file reads and searches, or no tools, with Grok's subagents, web search and MCP gateway off and the user's Claude and Cursor skills, rules, hooks and MCP servers not loaded.
 - It refuses a step that needs enforced shell prefixes.
 - It omits web references.
-- Codex (`src/harness/codex.mts`) is a third, run as `codex exec --json` with the reviewer permission profile, `--ephemeral`, `--ignore-user-config` and `--ignore-rules`, so user config and rules are skipped and web search is off.
+- Codex runs `codex exec --json` with the reviewer permission profile, `--ephemeral`, `--ignore-user-config` and web search disabled. Steps without a wrapper also pass `--ignore-rules`.
 - The checkout stays read-only.
 - Steps with file access can write only to private mise state and, on Linux, a no-mistakes cache.
 - The harness removes both after the step.
@@ -79,23 +96,14 @@ flowchart LR
 - Its offline shell remains available in a private empty working directory with only the toolchain.
 - The step records `toolsUnenforced: true` in `ran`, and the Models table in `report.md` shows “No-tools restriction unenforced” under Limitations.
 - Codex refuses steps requiring strict shell prefixes or web access.
-- For steps with files, the profile grants read access to the checkout, its Git metadata, the run directory and any bundled verifier references.
+- For steps with files, the profile grants read access to the checkout, the run directory and any bundled verifier references.
 - It includes Codex's `:minimal` system dependencies, the Codex and Node executables and activated mise tools’ full installation directories on `PATH`.
 - Activate the tools before starting the reviewer.
 - A shim alone does not expose its install.
 - Codex enforces the profile with bubblewrap on Linux and sandbox-exec on macOS.
 - Before each model call, `codex sandbox` must see a readable, non-writable checkout and fail to see the private step schema.
-- In a Git checkout it must also resolve HEAD and read its commit object.
-- The profile grants Git only the index (including its shared part), HEAD, worktree pointers, refs, objects, shallow boundary and exclude file.
-- It leaves out hooks, credential files, worktree config and ordinary repository config.
-- The reviewer keeps a temporary clone’s Git directory beside the checkout so tracked symlinks stay intact.
-- For an in-tree Git directory, the profile grants individual top-level checkout entries.
-- A top-level symlink in that layout stops the candidate because mounting it separately would change the file type Git sees.
+- The probe checks that Git config is unreadable. The profile denies access to `.git` and keeps external metadata, credentials and sibling worktrees outside the shell's read grants.
 - Extra input directories must stay separate from Git metadata.
-- Reftable and SHA-256 checkouts need a minimal format config.
-- The profile withholds configs with remotes, HTTP headers or other unrelated settings.
-- External object alternates are outside the profile.
-- Use a self-contained clone if HEAD depends on an alternate.
 - A failed probe stops that candidate.
 - Successful Codex steps record `readsConfined: true` in `report.json` under `ran`.
 - Run `node --test scripts/check-codex-reads.mts` with Codex installed to check direct and symlink reads without calling a model.
@@ -153,9 +161,9 @@ flowchart LR
 - For each entry in `commands`, `commandOutputBytes` counts UTF-8 bytes and `commandOutputCutMarker` records whether the logged output contains an elision such as `…5392 tokens truncated…`.
 - Codex can show the model an elision while logging the whole file.
 - For truncation, `ran[]` carries only `truncatedReviewInput`.
-- Codex runs history in its offline read-only sandbox.
-- It can run command evidence there only when no source in the evidence run sets an environment variable.
-- It cannot restrict the shell to the requested prefixes, so the step records `shellPrefixesUnenforced: true` in `ran`. agy and Grok request no shell commands and record the same limitation.
+- Codex uses the offline Git wrapper for history.
+- Codex can run sandboxed command evidence only when no source in the evidence run sets an environment variable.
+- It cannot restrict the shell to the requested prefixes, so the step records `shellPrefixesUnenforced: true` in `ran`. agy and Grok do not grant arbitrary evidence commands and record the same limitation.
 - For these two harnesses, the reviewer keeps source applicability, marks claimed command results as blocked and drops evidence notes.
 - If any of these harnesses reports a configured evidence source as blocked and Claude is available later in the candidate list, the runner retries the evidence step.
 - It uses the retry only if it checks a blocked source and retains every checked source.
@@ -263,8 +271,7 @@ flowchart LR
 - If the export fails, the index and friction report the failed step and cause.
 - Pillars, the explorer, the verifier and follow-up questions use their existing file access to the run directory.
 - The reviewer never adds the original linked clone to a model's workspace.
-- History keeps its existing `git log` and `git show` access.
-- No other pillar needs a new shell grant.
+- History uses the shared Git wrapper for `log` and `show` in the reviewed checkout.
 - `review` removes the copies on success or failure.
 - Standalone `prepare` leaves them available for inspection.
 - Staging again in the same directory clears old copies first.

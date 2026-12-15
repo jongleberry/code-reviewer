@@ -1,0 +1,131 @@
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+
+// This file also runs as a standalone executable in a private step directory.
+const patch = ['--stat', '--name-only', '--name-status', '--oneline', '-p', '-U0', '--no-patch']
+const flags = new Map([
+  ['log', [...patch, '--follow', '--all', '--format=%s', '--format=%H', '--format=%h %s']],
+  ['show', patch],
+  ['diff', ['--stat', '--name-only', '--name-status', '-U0', '--cached']],
+  ['ls-tree', ['-r', '--name-only', '-l']],
+  ['ls-files', ['--stage', '-s']],
+  ['rev-parse', ['--verify', '--short']],
+  ['merge-base', ['--is-ancestor', '--all']],
+  ['blame', ['-w', '--porcelain', '--line-porcelain']],
+  ['grep', ['-n', '-i', '-F', '-l']],
+  ['cat-file', ['-t', '-p', '-s', '-e']],
+])
+export const gitReads = [...flags.keys()]
+
+function pathAllowed(path: string): boolean {
+  return (
+    /^[a-zA-Z0-9_.@ +/-]+$/u.test(path) &&
+    !path.startsWith('-') &&
+    path
+      .split('/')
+      .every(
+        (part) => part !== '' && part !== '.' && part !== '..' && part.toLowerCase() !== '.git',
+      )
+  )
+}
+
+const revision = /^(?:HEAD|[0-9a-f]{4,64})(?:[~^][0-9]*)*$/u
+
+/** Construct argv from a closed grammar. Never forward arbitrary options or pathspecs. */
+export function readArguments([command = '', ...args]: string[]): string[] {
+  const allowed = flags.get(command)
+  if (!allowed) throw new Error('Unsupported Git command')
+  const options: string[] = []
+  while (args[0]?.startsWith('-') && args[0] !== '--') {
+    const option = args.shift()!
+    if (!allowed.includes(option) && !(command === 'log' && /^-[1-9]\d{0,4}$/u.test(option)))
+      throw new Error('Unsupported Git option')
+    options.push(option)
+  }
+  const separator = args.indexOf('--')
+  const paths = separator < 0 ? [] : args.splice(separator).slice(1)
+  if (!paths.every(pathAllowed)) throw new Error('Invalid checkout path')
+  const result = [command]
+  if (['show', 'log', 'diff'].includes(command))
+    result.push('--no-ext-diff', '--no-textconv', '--ignore-submodules=all')
+  if (command === 'blame') result.push('--no-textconv')
+  result.push(...options)
+  if (command === 'grep') {
+    const pattern = args.shift()
+    if (!pattern || pattern.startsWith('-') || /[\r\n]/u.test(pattern))
+      throw new Error('Expected grep pattern')
+    result.push('-e', pattern)
+    if (!args.length) args.push('HEAD')
+  }
+  if (command === 'blame') {
+    if (!paths.length && args.length) paths.push(args.pop()!)
+    if (paths.length !== 1 || !pathAllowed(paths[0]!)) throw new Error('Expected blame path')
+    if (!args.length) args.push('HEAD')
+  }
+  for (const arg of args) {
+    if (revision.test(arg)) continue
+    const [ref = '', path, ...rest] = arg.split(':')
+    if (
+      ['show', 'cat-file'].includes(command) &&
+      revision.test(ref) &&
+      path &&
+      !rest.length &&
+      pathAllowed(path)
+    )
+      continue
+    if (
+      ['diff', 'log'].includes(command) &&
+      arg.split(/\.{2,3}/u).every((value) => revision.test(value))
+    )
+      continue
+    throw new Error('Expected HEAD or object ID')
+  }
+  if (
+    command === 'diff' &&
+    !options.includes('--cached') &&
+    args.length < 2 &&
+    !args[0]?.includes('..')
+  )
+    throw new Error('Expected two revisions')
+  if (
+    paths.length &&
+    !['log', 'show', 'diff', 'ls-tree', 'ls-files', 'blame', 'grep'].includes(command)
+  )
+    throw new Error('Unexpected paths')
+  return [...result, ...args, ...(paths.length ? ['--', ...paths] : [])]
+}
+
+export function runGitRead(checkout: URL, argv: string[]) {
+  const { cwd, gitDir, home } = JSON.parse(readFileSync(checkout, 'utf8')) as {
+    cwd: string
+    gitDir: string
+    home: string
+  }
+  const args = readArguments(argv)
+  const result = spawnSync(
+    'git',
+    [
+      '--no-pager',
+      '--literal-pathspecs',
+      '--no-optional-locks',
+      '--no-lazy-fetch',
+      '-c',
+      'core.fsmonitor=false',
+      '-c',
+      'core.hooksPath=/dev/null',
+      ...args,
+    ],
+    {
+      cwd,
+      stdio: ['ignore', 'inherit', 'inherit'],
+      env: {
+        PATH: '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',
+        HOME: home,
+        GIT_DIR: gitDir,
+        GIT_WORK_TREE: cwd,
+        GIT_ALLOW_PROTOCOL: '',
+      },
+    },
+  )
+  return result
+}

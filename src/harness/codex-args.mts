@@ -1,3 +1,4 @@
+import type { GitStep } from './git-step.mts'
 import { HarnessRefusal } from './refusal.mts'
 import type { HarnessRun } from './types.mts'
 
@@ -33,7 +34,12 @@ export type CodexFiles = { schema: string; lastMessage: string }
  * Use the probed profile for every step. Codex's `--add-dir` would grant write access.
  * The prompt follows `--` so one that starts with a dash is not read as a flag.
  */
-export function codexArgs(request: HarnessRun, files: CodexFiles, profile: string[]): string[] {
+export function codexArgs(
+  request: HarnessRun,
+  files: CodexFiles,
+  profile: string[],
+  git?: GitStep,
+): string[] {
   return [
     'exec',
     '-m',
@@ -42,7 +48,7 @@ export function codexArgs(request: HarnessRun, files: CodexFiles, profile: strin
     '--json',
     '--ephemeral',
     '--ignore-user-config',
-    '--ignore-rules',
+    ...(git ? [] : ['--ignore-rules']),
     '--skip-git-repo-check',
     '--output-schema',
     files.schema,
@@ -58,7 +64,7 @@ export function codexArgs(request: HarnessRun, files: CodexFiles, profile: strin
     '-c',
     'shell_environment_policy.exclude=["BASH_ENV"]',
     '-c',
-    `developer_instructions=${JSON.stringify(OUTPUT_INSTRUCTIONS)}`,
+    `developer_instructions=${JSON.stringify(git ? OUTPUT_INSTRUCTIONS + ' ' + git.note : OUTPUT_INSTRUCTIONS)}`,
     '-c',
     `tool_output_token_limit=${TOOL_OUTPUT_TOKENS}`,
     ...(request.effort === undefined ? [] : ['-c', `model_reasoning_effort="${request.effort}"`]),

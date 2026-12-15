@@ -1,4 +1,5 @@
 import { document, modelOutput } from './transcript.mts'
+import { gitStep } from './git-step.mts'
 import { claudeArgs } from './claude-args.mts'
 import { finalResultDetector, readResult, readTranscript } from './claude-stream.mts'
 import { classifyFailure } from './claude-classify.mts'
@@ -13,6 +14,7 @@ export const harness: Harness = {
   recordsReads: true,
   takesSystem: true,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
+    using git = gitStep(request)
     let killedAfterResult = false
     const options = {
       isFinal: finalResultDetector(),
@@ -27,7 +29,7 @@ export const harness: Harness = {
         : { stallTimeoutMs: request.stallTimeoutMs }),
       ...(request.env === undefined ? {} : { env: request.env }),
     }
-    const args = claudeArgs(request)
+    const args = claudeArgs(request, git)
     const result = await modelOutput(exec, request.label, BINARY, args, options, (stdout) =>
       request.transcript === true
         ? readTranscript(stdout, request.label)

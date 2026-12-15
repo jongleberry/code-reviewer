@@ -197,14 +197,12 @@ describe('runPillars', () => {
     expect(forced('history')).toBe(false)
   })
 
-  it('lets only the history pillar read git history through the shell', async () => {
+  it('withholds raw Git from history without a checkout', async () => {
     const exec = vi.fn(async (_command: string, _args: string[]) => answer([]))
     await runPillars(setup(exec).input)
     const args = (forPillar(exec, 'history')[0] as unknown as [string, string[]])[1]
-    expect(args[args.indexOf('--tools') + 1]).toBe('Read,Grep,Glob,Agent,Skill,Bash')
-    expect(args[args.indexOf('--allowedTools') + 1]).toBe(
-      'Read,Grep,Glob,Agent,Skill,Bash(git log:*),Bash(git show:*)',
-    )
+    expect(args[args.indexOf('--tools') + 1]).toBe('Read,Grep,Glob,Agent,Skill')
+    expect(args[args.indexOf('--allowedTools') + 1]).toBe('Read,Grep,Glob,Agent,Skill')
   })
 
   describe('web references', () => {

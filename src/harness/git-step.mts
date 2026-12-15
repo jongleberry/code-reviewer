@@ -1,0 +1,83 @@
+import { execFileSync } from 'node:child_process'
+import {
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  readFileSync,
+  realpathSync,
+  mkdtempDisposableSync,
+  writeFileSync,
+} from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { gitReads } from './git-read.mts'
+import type { HarnessRun } from './types.mts'
+
+export function checkoutMetadata(cwd: string) {
+  const file = join(cwd, '.git')
+  if (!existsSync(file)) return undefined
+  if (lstatSync(file).isSymbolicLink()) throw new Error('Refusing symlinked Git metadata')
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-C', cwd, ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trimEnd()
+  const [dir, common] = git(
+    'rev-parse',
+    '--path-format=absolute',
+    '--absolute-git-dir',
+    '--git-common-dir',
+  ).split('\n') as [string, string]
+  if (dir === common) {
+    if (dir === join(realpathSync(cwd), '.git')) {
+      return { dir, common }
+    }
+    // A separate Git directory or submodule stores its backlink in the module's own config.
+    const worktree = git('config', '--local', '--get', 'core.worktree')
+    if (resolve(dir, worktree) === realpathSync(cwd)) return { dir, common }
+  } else {
+    const backlink = join(dir, 'gitdir')
+    if (
+      lstatSync(backlink, { throwIfNoEntry: false })?.isFile() &&
+      resolve(dir, readFileSync(backlink, 'utf8').trimEnd()) === realpathSync(file)
+    ) {
+      return { dir, common }
+    }
+  }
+  throw new Error('Git metadata does not point back to this checkout')
+}
+
+/** Only the parent selects the checkout. A command cannot choose a different cwd or Git binary. */
+export function gitStep(request: HarnessRun) {
+  if (!request.can.files || !request.cwd) return undefined
+  const metadata = checkoutMetadata(request.cwd)
+  if (!metadata) return undefined
+  if (existsSync(join(metadata.common, 'objects/info/alternates')))
+    throw new Error('Git reads require a self-contained object store')
+  const dir = mkdtempDisposableSync(join(tmpdir(), 'review-git-'))
+  try {
+    const executable = join(dir.path, 'read.mjs')
+    if (!/^\/[a-zA-Z0-9_./-]+$/u.test(executable)) throw new Error('Unsafe Git launcher path')
+    writeFileSync(
+      join(dir.path, 'checkout'),
+      JSON.stringify({ cwd: realpathSync(request.cwd), gitDir: metadata.dir, home: homedir() }),
+    )
+    copyFileSync(new URL('./git-read.mts', import.meta.url), join(dir.path, 'git-read.mts'))
+    const entry = readFileSync(new URL('./git-entry.mjs', import.meta.url), 'utf8')
+    writeFileSync(executable, '#!' + process.execPath + '\n' + entry, {
+      mode: 0o500,
+    })
+    const note =
+      'For Git reads use only ' +
+      executable +
+      ' <command> [options] [HEAD or hex revisions] [-- paths]. Commands: ' +
+      gitReads.join(', ') +
+      '. Compare two revisions for diff. Run each command separately.'
+    return { executable, note, [Symbol.dispose]: () => dir.remove() }
+  } catch (error) {
+    dir.remove()
+    throw error
+  }
+}
+
+export type GitStep = ReturnType<typeof gitStep>
