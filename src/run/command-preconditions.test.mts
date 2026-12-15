@@ -87,17 +87,6 @@ describe('runCommand preconditions', () => {
     expect(vi.mocked(reviewCommand)).toHaveBeenCalled()
   })
 
-  it('runs with a removed setting in the config, and lists it in problems only', async () => {
-    const stale = { run: { rules: { 'risky-change': false }, riskyPaths: ['*.tf'] } }
-    const { code, line } = await run(setup({ ownerConfig: stale }))
-    expect(code).toBe(0)
-    expect(line.problems).toEqual([
-      'acme.json run rules.risky-change: removed setting, ignored; delete it',
-      'acme.json run riskyPaths: removed setting, ignored; delete it',
-    ])
-    expect(line.attention).toEqual([])
-  })
-
   it('reports retired pillar settings from both config sources without flagging the review', async () => {
     const ownerConfig = {
       pillars: { disabled: ['security'] },
@@ -166,6 +155,17 @@ describe('runCommand preconditions', () => {
     const own = parseRepoConfig('{"run":{"nope":1}}', 'Acme/Widgets.json')
     vi.mocked(fake.deps.configs).mockReturnValue({ ...NO_CONFIGS, problems: own.problems })
     expect((await run(fake)).line.reason).toContain('settings invalid: Acme/Widgets.json')
+  })
+
+  it('reviews widgets despite a config problem in widgets.tools', async () => {
+    const fake = setup()
+    const other = parseRepoConfig('{"run":{"riskyPaths":[]}}', 'acme/widgets.tools.json')
+    expect(other.problems).toEqual([
+      'acme/widgets.tools.json run: unknown key "riskyPaths" ignored',
+    ])
+    vi.mocked(fake.deps.configs).mockReturnValue({ ...NO_CONFIGS, problems: other.problems })
+    await run(fake)
+    expect(reviewCommand).toHaveBeenCalled()
   })
 
   it('refuses a config kept in two formats, naming both files', async () => {

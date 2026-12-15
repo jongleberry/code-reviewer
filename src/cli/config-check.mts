@@ -1,5 +1,6 @@
 import type { TargetConfig } from '../review/rules/target-config.mts'
 import type { ReviewDeps } from './deps.mts'
+import { CONFIG_EXTENSIONS } from '../review/rules/config-files.mts'
 import { UNKNOWN_KEY } from '../review/rules/unknown-key.mts'
 import { staleBuildHint } from './stale-build.mts'
 
@@ -19,8 +20,8 @@ function machineProblems(deps: ConfigSource, repo: string): string[] {
   const lower = repo.toLowerCase()
   const owner = lower.split('/')[0] as string
   return deps.configs().problems.filter((problem) => {
-    const text = problem.toLowerCase()
-    return text.startsWith(`${owner}.`) || text.startsWith(`${lower}.`)
+    const [file] = problem.toLowerCase().split(/[ :]/u, 1)
+    return CONFIG_EXTENSIONS.some((ext) => file === `${owner}${ext}` || file === `${lower}${ext}`)
   })
 }
 

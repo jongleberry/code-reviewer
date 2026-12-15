@@ -17,27 +17,6 @@ describe('parseRun', () => {
     })
   })
 
-  it('accepts the removed settings without a problem, and names each', () => {
-    const stale = {
-      rules: { 'risky-change': false, 'large-change': true, 'text-too-long': false },
-      riskyPaths: ['*.tf'],
-      largeChange: { files: 500, lines: 10000 },
-    }
-    expect(parsed(stale)).toEqual({
-      run: {
-        rules: {},
-        removed: [
-          'acme.json run rules.risky-change',
-          'acme.json run rules.large-change',
-          'acme.json run rules.text-too-long',
-          'acme.json run riskyPaths',
-          'acme.json run largeChange',
-        ],
-      },
-      problems: [],
-    })
-  })
-
   it('has no run for an absent key', () => {
     expect(parsed(undefined)).toEqual({ run: undefined, problems: [] })
   })
@@ -93,11 +72,5 @@ describe('resolveRun', () => {
 
   it('uses the owner file for a repository without its own', () => {
     expect(resolveRun(configs, 'acme/b').rules['cut-short']).toBe(false)
-  })
-
-  it('carries the removed settings the chosen file sets', () => {
-    const stale = parseRepoConfig('{"run":{"riskyPaths":[]}}', 'acme/c.json')
-    const withStale = { ...configs, byRepo: new Map([['acme/c', stale]]) }
-    expect(resolveRun(withStale, 'acme/c').removed).toEqual(['acme/c.json run riskyPaths'])
   })
 })
