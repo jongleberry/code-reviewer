@@ -111,8 +111,10 @@ describe('runReviewVerifierBenchCli', () => {
 
   it('verifies saved findings per case, records failures, and scores', async () => {
     const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const directories: (string | undefined)[] = []
     const prompts: string[] = []
     const h = harness(async (_command, args, options) => {
+      directories.push(options?.runDir)
       prompts.push(args[1] as string)
       if (options?.cwd === '/snap/n1') throw 'verifier crashed'
       return JSON.stringify({
@@ -127,6 +129,7 @@ describe('runReviewVerifierBenchCli', () => {
     expect(h.logs).toContain('skip x1: no pillar findings')
     expect(h.logs).toContain('verify p1')
     expect(h.logs).toContain('judge design n1')
+    expect(new Set(directories)).toEqual(new Set(['o']))
     const markdown = h.store.get('o/summary.md') as string
     expect(markdown).toContain(
       'Labels judged by opus; other blocking and high findings checked by opus.',

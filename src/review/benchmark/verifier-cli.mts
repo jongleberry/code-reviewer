@@ -105,7 +105,7 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
         input,
         run,
         options.followUpRounds,
-        inRun(deps.exec, options.out),
+        deps.exec,
         citable,
       )
       raw = {
@@ -183,6 +183,7 @@ export async function runReviewVerifierBenchCli(
   }
   let ran: string[] | undefined
   if (!scoreOnly) {
+    deps = { ...deps, exec: inRun(deps.exec, out) }
     const judge = { out: findingsFrom, model: options.judge, jobs: options.jobs }
     await judgeAll(cases, BENCH_PILLARS, judge, deps)
     ran = await runAll(cases, options, deps)

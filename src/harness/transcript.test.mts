@@ -132,3 +132,27 @@ it('keeps the answer when a buffered command times out after its result', async 
   )
   expect(result).toBe('done\n')
 })
+
+it.each(['deadline', 'abort'] as const)(
+  'closes an inherited pipe on %s after a final answer',
+  async (mode) => {
+    const file = join(dir, 'inherited.jsonl')
+    const controller = new AbortController()
+    const script = `
+ const {spawn}=require('node:child_process')
+ spawn(process.execPath,['-e','setTimeout(()=>{},10000)'],{stdio:['ignore','inherit','inherit']}).unref()
+ console.log('answer')
+ `
+    const result = defaultExec(process.execPath, ['-e', script], {
+      stdoutFile: () => file,
+      signal: controller.signal,
+      timeoutMs: 1000,
+      isFinal: (line) => line === 'answer',
+    })
+    if (mode === 'abort') {
+      setTimeout(() => controller.abort(), 500)
+      await expect(result).rejects.toThrow(ExecError)
+    } else await expect(result).resolves.toBe('')
+    expect(readFileSync(file, 'utf8')).toBe('answer\n')
+  },
+)
