@@ -6,7 +6,7 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { HeadMovedError, throwIfMoved } from '../review/head-moved.mts'
 import { runFacts } from './facts.mts'
 import { holdAtCeiling, holdDiffTooLarge } from './ceiling-hold.mts'
-import { failedLine, notifyLines, reviewFields, runSettings } from './stage-fields.mts'
+import { failedLine, reviewFields, runNotes, runSettings } from './stage-fields.mts'
 import { parkFailed } from './park.mts'
 import { release, postText, finishSkip, worthALook, writeExplain } from './finish.mts'
 import { decide, recordHeld, postOrHold } from './decide.mts'
@@ -61,8 +61,8 @@ export async function finish(
     const fields = reviewFields(stage.base, summary, facts)
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
     const warnings = flags.post === 'hold' ? problems : requestProblems
-    const notes = [...attention, ...notifyLines(facts), ...warnings]
     const result = await postOrHold(deps, pull, values, held, stage.tree.path)
+    const notes = [...attention, ...runNotes(facts, result), ...warnings]
     if (!('outcome' in result)) {
       const { secret } = result
       if (held.length) recordHeld(deps, out, held, facts.reviewId)

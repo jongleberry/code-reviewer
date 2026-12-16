@@ -329,17 +329,42 @@ describe('run reading the post outcome', () => {
   })
 
   it('posts with the local login and reports open questions and hold flags by default', async () => {
+    const path = 'src/Widgets/PaymentFlow/QuickExport-V2/BuildSummary'
     const review = {
       questions: [{ question: 'Shared?', askOf: 'author', why: 'Sets TTL.' }],
-      flags: [{ kind: 'design', action: 'hold', concern: 'Odd.' }],
+      flags: [
+        { kind: 'design', action: 'hold', concern: 'Shared cache.', where: path + ':7' },
+        { kind: 'design', action: 'hold', concern: 'No expiry.' },
+        { kind: 'trade-off', action: 'notify', concern: 'More memory.' },
+      ],
     }
     const fake = setup({ authMode: 'gh' }, { overrides: { review } })
+    vi.mocked(fake.io.listFiles).mockResolvedValue([{ filename: path, patch: '@@ -1 +1 @@\n+x\n' }])
     const { lines } = await runWith(fake, stdout)
     expect(lines[0]?.outcome).toBe('posted')
     expect(lines[0]?.attention).toEqual([
       'calls use the local gh login',
       'unclear-intent: 1 open question(s) need an answer',
+      'flagged: 2 flag(s): design',
+      `flag design (${path}:7): Shared cache.`,
+      'flag design: No expiry.',
+      'flag trade-off: More memory.',
+    ])
+  })
+
+  it('masks secrets quoted only in posted flag concerns and locations', async () => {
+    const token = 'ghp_' + 'a'.repeat(36)
+    const flags = [
+      { kind: 'design', action: 'hold', concern: 'Remove ' + token },
+      { kind: 'trade-off', action: 'notify', where: token, concern: 'Check logs.' },
+    ]
+    const fake = setup({}, { overrides: { review: { flags } } })
+    const { lines } = await runWith(fake, stdout)
+    expect(lines[0]?.outcome).toBe('posted')
+    expect(lines[0]?.attention).toEqual([
       'flagged: 1 flag(s): design',
+      'flag design: Remove [REDACTED]',
+      'flag trade-off ([REDACTED]): Check logs.',
     ])
   })
 
