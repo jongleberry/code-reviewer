@@ -14,12 +14,11 @@ export async function runSettings(deps: ReviewDeps, repo: string) {
   return { settings, removedKeys }
 }
 
-/** One line per `notify` flag, for a person to look at; a `hold` flag is already in the hold's own lines. */
-export function notifyLines(facts: Pick<RunFacts, 'flags' | 'fallbacks'>): string[] {
+export function runNotes(facts: Pick<RunFacts, 'flags' | 'fallbacks'>, posted: boolean): string[] {
   return [
     ...facts.fallbacks,
     ...facts.flags
-      .filter((flag) => flag.action === 'notify')
+      .filter((flag) => posted || flag.action === 'notify')
       .map(
         (flag) =>
           `flag ${flag.kind}${flag.where === undefined ? '' : ` (${flag.where})`}: ${flag.concern}`,

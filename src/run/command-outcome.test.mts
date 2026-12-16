@@ -265,7 +265,11 @@ describe('run reading the post outcome', () => {
   it('posts with the local login and reports open questions and hold flags by default', async () => {
     const review = {
       questions: [{ question: 'Shared?', askOf: 'author', why: 'Sets TTL.' }],
-      flags: [{ kind: 'design', action: 'hold', concern: 'Odd.' }],
+      flags: [
+        { kind: 'design', action: 'hold', concern: 'Shared cache.', where: 'cache.ts:7' },
+        { kind: 'design', action: 'hold', concern: 'No expiry.' },
+        { kind: 'trade-off', action: 'notify', concern: 'More memory.' },
+      ],
     }
     const fake = setup({ authMode: 'gh' }, { overrides: { review } })
     const { lines } = await runWith(fake, stdout)
@@ -273,7 +277,10 @@ describe('run reading the post outcome', () => {
     expect(lines[0]?.attention).toEqual([
       'calls use the local gh login',
       'unclear-intent: 1 open question(s) need an answer',
-      'flagged: 1 flag(s): design',
+      'flagged: 2 flag(s): design',
+      'flag design (cache.ts:7): Shared cache.',
+      'flag design: No expiry.',
+      'flag trade-off: More memory.',
     ])
   })
 
