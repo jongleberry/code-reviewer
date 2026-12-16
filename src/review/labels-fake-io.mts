@@ -9,28 +9,20 @@ export function fakeIo(
   pushedAfter?: string,
 ): Fake {
   const set = new Set(initial)
-  let reserved = false
-  const release = async () => {
-    reserved = false
-  }
   const calls: string[] = []
   return {
     set,
     calls,
-    async replyOwner() {
-      return reserved ? release : undefined
-    },
     async labels() {
       return [...set]
     },
-    async add(names, replyBlockers) {
-      calls.push(`add:${names.join(',')}`)
-      if (replyBlockers && (reserved || replyBlockers.some((label) => set.has(label)))) return
-      for (const name of names) set.add(name)
-      if (replyBlockers) {
-        reserved = true
-        return release
+    async add(names, unlessPresent) {
+      if (unlessPresent) {
+        const current = await this.labels()
+        if (unlessPresent.some((name) => current.includes(name))) return current
       }
+      calls.push(`add:${names.join(',')}`)
+      for (const name of names) set.add(name)
     },
     async remove(name) {
       calls.push(`remove:${name}`)

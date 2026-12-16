@@ -19,7 +19,9 @@ export async function swap(
   return { added: missing, removed }
 }
 
-/** Restore a hold placed again since the stale lookup and release our claim. */
+/**
+ * Restore a hold placed again since the stale lookup and release our claim.
+ */
 async function holdReplaced(io: LabelIo, names: LabelNames, seen: Held): Promise<boolean> {
   const now = await io.heldHead(names.held).catch(() => undefined)
   if (now === undefined || now.placements <= seen.placements) return false
@@ -117,13 +119,36 @@ export async function claimLost(
   return true
 }
 
+/** A reply-only assessment leaves the check run intact and declines a busy pull request. */
+export async function claimReplies(
+  io: LabelIo,
+  names: LabelNames,
+  options: ClaimChecks,
+): Promise<ClaimOutcome> {
+  const labels = await io.labels()
+  const blockers = [names.requested, names.processing, names.held]
+  const busy = blockers.filter((name) => labels.includes(name))
+  if (busy.length > 0) {
+    return { claimed: false, reason: `the pull request carries ${busy.join(', ')}`, labels }
+  }
+  const outcome = { added: [names.processing], removed: [] }
+  const blocked = await io.add(outcome.added, blockers)
+  if (blocked) return { claimed: false, reason: 'claim lost', labels: blocked }
+  const lost = await claimLost(io, names, outcome, options)
+  if (lost) return { claimed: false, reason: 'claim lost', labels: await io.labels() }
+  return { claimed: true, ...outcome }
+}
+
+/** Gives a re-assessment's claim back: the in-progress label goes off; a request or hold placed meanwhile stays. */
+export async function releaseReplies(io: LabelIo, names: LabelNames) {
+  return swap(io, [], [names.processing])
+}
+
 // Remove in-progress before re-adding the request so wait sees a free pull request.
-export async function requeue(io: LabelIo, names: LabelNames, release?: () => Promise<void>) {
+export async function requeue(io: LabelIo, names: LabelNames) {
   const before = await io.labels()
   const removed = [names.processing, names.held].filter((name) => before.includes(name))
   for (const name of removed) await io.remove(name)
-  // The request event can dispatch immediately. Drop the old owner before publishing it.
-  await release?.()
   if (before.includes(names.requested)) await io.remove(names.requested)
   // The labels are already off, so a failed add leaves the pull request with none: try once more,
   // then say so plainly.

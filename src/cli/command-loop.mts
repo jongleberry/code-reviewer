@@ -13,8 +13,10 @@ import {
   undoClaim,
   type PullTarget,
 } from '../review/index.mts'
+
 import { declineIfRebaseNeeded } from './rebase-decline.mts'
 import { claimRetryWriter, writeAbortRequeue } from '../review/requeue-record.mts'
+
 import { splitRepo } from '../gh-cli/index.mts'
 import { earlierFor, reviewedBaseFor } from './prepare-earlier.mts'
 import { requireValidConfig } from './config-check.mts'
@@ -95,14 +97,14 @@ export async function claimCommand(values: LoopValues, target: () => PullTarget,
 export async function abortCommand(values: LoopValues, target: () => PullTarget, deps: ReviewDeps) {
   await requireValidConfig(deps, target().repo)
   const names = await labelsFor(deps, target().repo)
-  // Record the retry before delivery so wait accepts our own label event.
+  // `wait` drops this machine's own label events, so a requeue leaves a record that lets exactly
+  // one through. It is written first and withdrawn when the label step fails.
   const withdraw =
     values.requeue === true
       ? writeAbortRequeue(deps.tracker(), target(), values.recordHead, values.retry)
       : undefined
   const labels = await abortReview(deps.createLabelIo(target()), names, {
     requeue: values.requeue === true,
-    recoverReplies: values.recoverReplies === true,
     ...(values.hold === true ? { hold: true } : {}),
   }).catch((error: unknown) => {
     withdraw?.()
@@ -183,7 +185,7 @@ export async function runLoopCommand(
     case 'claim':
       return claimCommand(values, target, deps)
     case 'abort':
-      return abortCommand({ ...values, recoverReplies: true }, target, deps)
+      return abortCommand(values, target, deps)
     case 'skip':
       return skipCommand(values, target, deps)
     case 'prepare':

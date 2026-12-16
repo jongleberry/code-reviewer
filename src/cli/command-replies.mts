@@ -89,10 +89,10 @@ export async function repliesCommand(
   try {
     result = await assessReplies(run)
   } catch (error) {
-    await releaseReplies(claim).catch(() => undefined)
+    await releaseReplies(labelIo, names).catch(() => undefined)
     throw error
   }
-  const problem = await releaseReplies(claim).then(
+  const problem = await releaseReplies(labelIo, names).then(
     () => undefined,
     (error: unknown) => `could not release the claim: ${message(error)}`,
   )

@@ -1,4 +1,3 @@
-import { replyOwner, reserveReplies, type ReleaseOwner } from './reply-owner.mts'
 import { classifyFailure, type RunTextCommand } from '../gh-cli/index.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 import type { LabelNames } from './settings.mts'
@@ -12,11 +11,11 @@ import {
   swapClaim,
 } from './label-claim-steps.mts'
 
+/** Label reads and writes for one pull request, injectable for tests. */
 export type LabelIo = {
-  replyOwner?(): Promise<ReleaseOwner | undefined>
   labels(): Promise<string[]>
-  /** In replies mode, reserve the PR first and return the owner's cleanup, or skip a busy PR. */
-  add(names: readonly string[], replyBlockers?: readonly string[]): Promise<void | ReleaseOwner>
+  /** Return the blocking snapshot without writing. GitHub cannot make the read and add atomic. */
+  add(names: readonly string[], unlessPresent?: readonly string[]): Promise<void | string[]>
   remove(name: string): Promise<void>
   /** Where the timeline puts the current hold: its head (undefined when unknown) and how often it was placed. */
   heldHead(heldLabel: string): Promise<Held>
@@ -28,7 +27,6 @@ export function createGhLabelIo(target: PullTarget, run: RunTextCommand): LabelI
   assertPullTarget(target)
   const issue = `repos/${target.repo}/issues/${target.pr}/labels`
   return {
-    replyOwner: () => replyOwner(target, run),
     async labels() {
       const out = await run(['api', '--paginate', `${issue}?per_page=100`, '-q', '.[].name'])
       return out
@@ -36,24 +34,19 @@ export function createGhLabelIo(target: PullTarget, run: RunTextCommand): LabelI
         .map((line) => line.trim())
         .filter((line) => line.length > 0)
     },
-    async add(names, replyBlockers) {
-      const release = replyBlockers
-        ? await reserveReplies(target, run, this, replyBlockers)
-        : undefined
-      if (replyBlockers && !release) return
-      try {
-        await run([
-          'api',
-          '--method',
-          'POST',
-          issue,
-          ...names.flatMap((n) => ['-f', `labels[]=${n}`]),
-        ])
-        return release
-      } catch (error) {
-        await release?.().catch(() => undefined)
-        throw error
+    async add(names, unlessPresent) {
+      if (unlessPresent) {
+        const current = await this.labels()
+        if (unlessPresent.some((name) => current.includes(name))) return current
       }
+      // The issues labels endpoint creates a missing label, so no setup step is needed.
+      await run([
+        'api',
+        '--method',
+        'POST',
+        issue,
+        ...names.flatMap((n) => ['-f', `labels[]=${n}`]),
+      ])
     },
     async remove(name) {
       try {
@@ -126,9 +119,6 @@ export async function claimReview(
     return { claimed: false, reason: 'head moved', labels } satisfies ClaimOutcome
   }
   if (options.ownClaim === true) return keepClaim(io, names, labels)
-  if (labels.includes(names.requested) && (await io.replyOwner?.())) {
-    return { claimed: false, reason: 'already in progress', labels } satisfies ClaimOutcome
-  }
   if (options.force !== true && options.headReviewed === true) {
     // The newest review covers this head: answer the request without touching the verdict.
     await swap(io, [], [names.requested])
@@ -183,16 +173,18 @@ export async function completeReview(io: LabelIo, names: LabelNames) {
   return swap(io, [], [names.processing, names.requested, names.held])
 }
 
-/** Requeue a retryable failure once, hold for a person, or drop the claim and hold. */
+/**
+ * Drops an in-progress review without posting. `requeue` asks again, for a failure worth retrying
+ * once; never requeue automatically in a loop. `hold` is for a finished review that waits for a
+ * person: it sets the held label, which no machine claims, instead of the request label, which any
+ * machine would. Without either it clears a standing hold too.
+ */
 export async function abortReview(
   io: LabelIo,
   names: LabelNames,
-  options: { requeue?: boolean; hold?: boolean; recoverReplies?: boolean } = {},
+  options: { requeue?: boolean; hold?: boolean } = {},
 ) {
   if (options.hold === true) return swap(io, [names.held], [names.processing])
-  const release = options.recoverReplies ? await io.replyOwner?.() : undefined
-  if (options.requeue === true) return requeue(io, names, release)
-  const result = await swap(io, [], [names.processing, names.held])
-  await release?.()
-  return result
+  if (options.requeue === true) return requeue(io, names)
+  return swap(io, [], [names.processing, names.held])
 }

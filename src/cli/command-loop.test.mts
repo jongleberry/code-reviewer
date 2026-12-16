@@ -37,6 +37,7 @@ const TARGET = { repo: 'acme/widgets', pr: 4 }
 const finishedCheck = (state: Record<string, unknown> = {}) =>
   `${JSON.stringify({ id: 4, slug: 'my-app', url: 'u', status: 'completed', conclusion: 'success', title: 'Approve', summary: 's', detailsUrl: null, ...state })}\n`
 const target = () => TARGET
+
 afterEach(() => void vi.clearAllMocks())
 
 describe('runLoopCommand', () => {
@@ -349,13 +350,12 @@ describe('runLoopCommand', () => {
     })
   })
 
-  it.each([true, false])('recovers replies on abort, requeue %s', async (requeue) => {
+  it('aborts with and without requeue', async () => {
     const { deps, labelIo } = fakeDeps()
-    await runLoopCommand('abort', { requeue }, target, deps)
-    expect(abortReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
-      requeue,
-      recoverReplies: true,
-    })
+    await runLoopCommand('abort', {}, target, deps)
+    expect(abortReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, { requeue: false })
+    await runLoopCommand('abort', { requeue: true }, target, deps)
+    expect(abortReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, { requeue: true })
   })
 
   it('skips a pull request with its reason and requires one', async () => {
