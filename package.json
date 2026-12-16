@@ -9,8 +9,8 @@
     "url": "git+https://github.com/jongleberry/code-reviewer.git"
   },
   "bin": {
-    "code-reviewer": "dist/code-reviewer.mjs",
-    "vouchington-reviewer": "dist/code-reviewer.mjs"
+    "code-reviewer": "bin/code-reviewer.mts",
+    "vouchington-reviewer": "bin/code-reviewer.mts"
   },
   "files": [
     "dist",
@@ -27,6 +27,13 @@
     "README.md"
   ],
   "type": "module",
+  "publishConfig": {
+    "bin": {
+      "code-reviewer": "dist/code-reviewer.mjs",
+      "vouchington-reviewer": "dist/code-reviewer.mjs"
+    },
+    "access": "public"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit --project tsconfig.json",
     "test": "vitest run",
