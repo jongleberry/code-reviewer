@@ -242,7 +242,10 @@ describe('run reading the post outcome', () => {
   })
 
   it.each(['app', 'gh'] as const)('reports a skip plan posted via %s', async (authMode) => {
-    const fake = setup({ authMode })
+    const fake = setup({
+      authMode,
+      ownerConfig: { run: { rules: { 'unclear-intent': false }, hold: ['not-app-identity'] } },
+    })
     vi.mocked(reviewCommand).mockResolvedValue({
       ok: true,
       summary: { claimed: true, review: null },
@@ -252,6 +255,10 @@ describe('run reading the post outcome', () => {
     expect(line.attention).toEqual(authMode === 'gh' ? ['calls use the local gh login'] : [])
     expect(code).toBe(0)
     expect(line).toMatchObject({ outcome: 'posted', verdict: 'Skipped', mode: 'skip' })
+    expect(line.problems).toEqual([
+      'acme.json run rules: removed setting, ignored; delete it',
+      'acme.json run hold.not-app-identity: removed setting, ignored; delete it',
+    ])
     expect(line.reason).toContain('skipped')
   })
 

@@ -4,10 +4,9 @@ import { join } from 'node:path'
 import { reviewCommand } from '../cli/command-review.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
 import { HeadMovedError, throwIfMoved } from '../review/head-moved.mts'
-import { resolveRun } from '../review/index.mts'
 import { runFacts } from './facts.mts'
 import { holdAtCeiling, holdDiffTooLarge } from './ceiling-hold.mts'
-import { failedLine, notifyLines, reviewFields } from './stage-fields.mts'
+import { failedLine, notifyLines, reviewFields, runSettings } from './stage-fields.mts'
 import { parkFailed } from './park.mts'
 import { release, postText, worthALook, writeExplain } from './finish.mts'
 import { decide, recordHeld, postOrHold } from './decide.mts'
@@ -56,16 +55,13 @@ export async function finish(
   try {
     const facts = runFacts(out)
     const values = { 'head-sha': pre.headSha, input }
-    const target = await deps.targetConfig(pull.repo)
-    const settings = resolveRun(deps.configs(), pull.repo, target.config)
+    const { settings, removedKeys } = await runSettings(deps, pull.repo)
     const { held, attention, released } = decide(deps, stage.flags, facts, settings)
     signal.throwIfAborted()
     const fields = reviewFields(stage.base, summary, facts)
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
     const warnings = flags.post === 'hold' ? problems : requestProblems
     const notes = [...attention, ...notifyLines(facts), ...warnings]
-    // Not in `attention`: a stale config key is not a reason to look at this review.
-    const removedKeys = settings.removed.map((key) => `${key}: removed setting, ignored; delete it`)
     const result = await postOrHold(deps, pull, values, held, stage.tree.path)
     if (!('outcome' in result)) {
       const { secret } = result
@@ -186,10 +182,12 @@ export async function reviewStage(stage: Stage): Promise<RunLine> {
     return parkFailed(failedLine(base, summary, deps.tracker()), pull, names, deps, flags.post)
   if (summary.review === null) {
     // A skip plan already posted its skip review and closed the labels.
+    const { removedKeys } = await runSettings(deps, pull.repo)
     const identity = deps.authMode() === 'gh' ? ['calls use the local gh login'] : []
     return runLine('posted', RUN_EXIT.posted, {
       ...base,
       verdict: 'Skipped',
+      problems: removedKeys,
       attention: identity,
       mode: 'skip',
       costUsd: 0,

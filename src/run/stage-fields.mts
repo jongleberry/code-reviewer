@@ -1,8 +1,18 @@
+import type { ReviewDeps } from '../cli/deps.mts'
+import { resolveRun } from '../review/index.mts'
 import { readFailedSteps } from '../tracker/failures.mts'
 import { asRecord, asString } from '../tracker/json.mts'
 import type { TrackerIo } from '../tracker/types.mts'
 import { fallbackLines, type RunFacts } from './facts.mts'
 import { RUN_EXIT, runLine, type Counts, type RunLine } from './output.mts'
+
+export async function runSettings(deps: ReviewDeps, repo: string) {
+  const target = await deps.targetConfig(repo)
+  const settings = resolveRun(deps.configs(), repo, target.config)
+  // A stale config key belongs in problems, never in attention.
+  const removedKeys = settings.removed.map((key) => `${key}: removed setting, ignored; delete it`)
+  return { settings, removedKeys }
+}
 
 /** One line per `notify` flag, for a person to look at; a `hold` flag is already in the hold's own lines. */
 export function notifyLines(facts: Pick<RunFacts, 'flags' | 'fallbacks'>): string[] {
