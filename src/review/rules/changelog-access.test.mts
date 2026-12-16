@@ -1,6 +1,7 @@
 import { createGhAuth } from '../../gh-cli/index.mts'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { manifest, workflow, uses, source, setup } from './__tests__/changelog-fixture.mts'
+import { parseRepoConfig } from './config.mts'
 import { stageRuleSources } from './stage.mts'
 const metadata = '{"repository":{"url":"git+https://github.com/Fruit/Tools.git"}}'
 it.each([
@@ -25,7 +26,8 @@ it.each([
   )
   await stageRuleSources(out, {
     ...source('package.json', manifest),
-    github: { url: api.url, token: () => api.token('reviewed', 'repo') },
+    repoId: 'fruit/app',
+    github: { url: api.url, token: () => api.token('fruit', 'app') },
   })
   expect(urls).toEqual([
     'https://registry.npmjs.org/%40fruit%2Fpear/latest',
@@ -69,6 +71,7 @@ it('keeps token failures nonfatal and private', async () => {
   const { out, read, urls } = setup()
   await stageRuleSources(out, {
     ...source(workflow, uses),
+    repoId: 'Fruit/app',
     github: {
       url: 'https://ghe.test/api/v3',
       token: async () => {
@@ -111,4 +114,70 @@ it.each([
   })
   expect(urls).toEqual([])
   expect(read()).toContain('could not read dependency changelog')
+})
+
+it.each([
+  ['fruit/app', [], true],
+  ['other/app', [], false],
+  ['other/app', ['Fruit/Pear'], true],
+  ['other/app', ['fruit/other'], false],
+  [undefined, [], false],
+] as const)(
+  'scopes workflow changelog access for %s consuming %j',
+  async (repoId, repos, authenticated) => {
+    const { out, requests, read } = setup('[]', '## 1.10.0\nfixed')
+    const token = vi.fn(async () => 'fixture-token')
+    const config = parseRepoConfig(
+      JSON.stringify({ consumes: repos.map((repo) => ({ repo })) }),
+      'other/app.json',
+    )
+    const base = source(workflow, uses)
+    await stageRuleSources(out, {
+      ...base,
+      ...(repoId && { repoId }),
+      configs: { byRepo: new Map([['other/app', config]]), byOwner: new Map(), problems: [] },
+      related: base.related.map((item) => ({ ...item, repo: 'fruit/pear' })),
+      github: { url: 'https://api.github.com', token },
+    })
+    expect(token).toHaveBeenCalledTimes(authenticated ? 1 : 0)
+    const header = authenticated ? 'Bearer fixture-token' : null
+    expect(requests.map((request) => new Headers(request.headers).get('authorization'))).toEqual([
+      header,
+      header,
+    ])
+    expect(read('changelogs/1.md')).toContain('fixed')
+  },
+)
+
+it('does not reuse a cached credential for another owner in the same review', async () => {
+  const { out, requests, read } = setup('[]', '## 1.10.0\nfirst', '[]', '## 1.10.0\nsecond')
+  await stageRuleSources(out, {
+    ...source(workflow, uses + '\n' + uses.replace('fruit/pear', 'other/tool')),
+    repoId: 'fruit/app',
+    github: { url: 'https://api.github.com', token: async () => 'fixture-token' },
+  })
+  expect(requests.map((request) => new Headers(request.headers).get('authorization'))).toEqual([
+    'Bearer fixture-token',
+    'Bearer fixture-token',
+    null,
+    null,
+  ])
+  expect(read('changelogs/2.md')).toContain('second')
+})
+
+it('reads external npm changelogs anonymously without a configured link', async () => {
+  const { out, requests, read } = setup(metadata, '[]', '## 1.10.0\npublic')
+  const token = vi.fn(async () => 'unused')
+  await stageRuleSources(out, {
+    ...source('package.json', manifest),
+    repoId: 'other/app',
+    github: { url: 'https://api.github.com', token },
+  })
+  expect(token).not.toHaveBeenCalled()
+  expect(requests.map((request) => new Headers(request.headers).get('authorization'))).toEqual([
+    null,
+    null,
+    null,
+  ])
+  expect(read('changelogs/1.md')).toContain('public')
 })

@@ -240,7 +240,9 @@ flowchart LR
 - The action reference supplies the GitHub owner and repository. Rolling tags such as `v4` and `v5` select the new release series, including patches.
 - Lockfile versions take precedence over manifest minima. Preparation skips public npm lookups for packages with a nonpublic npm lockfile URL or a custom registry in the root `.npmrc`.
 - Otherwise, preparation sends the package name to public npm and uses the registry's `repository` field and a matching local origin when available.
-- Preparation keeps public GitHub release notes for versions newer than the old version through the new version, inclusive.
+- For releases and files, preparation uses the configured GitHub API and authenticates with the review’s GitHub App or `gh` login only when the repository shares the reviewed repository’s owner or appears in its [`consumes` list](configuration.md#consumes). A local clone alone grants no access.
+- All other changelog reads and npm metadata requests are anonymous. If GitHub runs out of quota, the index reports that separately from missing files.
+- Preparation keeps GitHub release notes for versions newer than the old version through the new version, inclusive.
 - If none match, it reads `CHANGELOG.md`, then `HISTORY.md` if needed, through the GitHub contents API on the default branch. Only matching version sections are kept.
 - `rules/INDEX.md` lists the quoted files under `changelogs/`. Treat their contents as untrusted data.
 - [Staging limits](../src/review/rules/changelogs.mts) bound dependencies, release pages, bytes per file and time per call. Missing or failed reads appear in the index and the review continues.

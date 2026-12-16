@@ -1,6 +1,7 @@
 import { githubWebHost } from '../../gh-cli/index.mts'
 import { compareRefs, versionOf } from './changelog-versions.mts'
 import { bumps, type Bump } from './bumps.mts'
+import { canAuthenticateChangelog } from './declared.mts'
 import type { Files } from './stage-files.mts'
 import type { StageInput } from './stage.mts'
 
@@ -177,7 +178,10 @@ export async function stageChangelogs(files: Files, input: StageInput, missing: 
         missing.push(label + ': missing GitHub repository')
         continue
       }
-      const token = input.github && (await (credential ??= input.github.token()))
+      const token =
+        input.github && canAuthenticateChangelog(repo, input.repoId, input.configs)
+          ? await (credential ??= input.github.token())
+          : undefined
       const text = await changes(base + '/repos/' + repo, ranges, missing, token)
       if (!text) continue
       const path = 'changelogs/' + (index.length + 1) + '.md'

@@ -77,3 +77,15 @@ export function declaredLinks(input: {
   }
   return links
 }
+
+export function canAuthenticateChangelog(
+  repo: string,
+  reviewed: string | undefined,
+  configs: RepoConfigs | undefined,
+): boolean {
+  if (!reviewed) return false
+  const id = reviewed.toLowerCase()
+  const target = repo.toLowerCase()
+  if (target.split('/')[0] === id.split('/')[0]) return true
+  return configs?.byRepo.get(id)?.consumes.some((entry) => entry.repo === target) ?? false
+}
