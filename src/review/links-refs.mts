@@ -57,8 +57,8 @@ const PROSE =
   /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
 // A reference after one of these is a deadline, not a prerequisite. Lowercase only: `Before #7` may
-// name a repository.
-const DEADLINE = /\b(?:before|until|till)\b/u
+// name a repository. An article makes the word a modifier, as in "the before hook".
+const DEADLINE = /(?<![\w./-])(?<!\b(?:[Tt]he|[Aa]n?)\s+)(?:before|until|till)(?![\w./-])/u
 
 // Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =
@@ -123,7 +123,7 @@ function precedingProse(line: string, index: number): string {
 /** Only a precondition after the last deadline can govern this reference. */
 function governed(line: string, index: number): boolean {
   const prose = precedingProse(line, index)
-  return DEPENDS.test(prose.split(DEADLINE).at(-1) ?? '')
+  return DEPENDS.test(prose.split(DEADLINE).at(-1) as string)
 }
 
 function unique(refs: readonly Ref[], skip: (ref: Ref) => boolean): Ref[] {

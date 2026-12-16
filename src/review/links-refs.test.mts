@@ -162,6 +162,22 @@ describe('dependencyRefs', () => {
     expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(['acme/widgets#7'])
   })
 
+  it('keeps a prerequisite when before describes a hook', () => {
+    expect(dependencyRefs('Depends on the before hook from #7', SELF).map(refKey)).toEqual([
+      'acme/widgets#7',
+    ])
+  })
+
+  it('keeps a deadline word inside a repository name', () => {
+    const repositories = {
+      found: new Map([['release-before', 'nova/release-before']]),
+      probed: new Set(['release-before']),
+    }
+    expect(dependencyRefs('Depends on release-before #7', SELF, repositories).map(refKey)).toEqual([
+      'nova/release-before#7',
+    ])
+  })
+
   it('resumes prerequisites after a later precondition', () => {
     expect(
       dependencyRefs('after #7 until #8 and #9, then requires #10', { ...SELF, number: 1 }).map(
