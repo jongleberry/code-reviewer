@@ -349,15 +349,13 @@ describe('runLoopCommand', () => {
     })
   })
 
-  it('aborts with and without requeue and releases an interrupted reply claim', async () => {
+  it.each([true, false])('recovers replies on abort, requeue %s', async (requeue) => {
     const { deps, labelIo } = fakeDeps()
-    await runLoopCommand('abort', {}, target, deps)
-    expect(abortReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, { requeue: false })
-    const release = vi.fn(async () => undefined)
-    Object.assign(labelIo, { replyOwner: async () => release })
-    await runLoopCommand('abort', { requeue: true }, target, deps)
-    expect(release).toHaveBeenCalledAfter(vi.mocked(abortReview))
-    expect(abortReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, { requeue: true })
+    await runLoopCommand('abort', { requeue }, target, deps)
+    expect(abortReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, {
+      requeue,
+      recoverReplies: true,
+    })
   })
 
   it('skips a pull request with its reason and requires one', async () => {

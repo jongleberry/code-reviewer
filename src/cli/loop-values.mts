@@ -5,6 +5,8 @@ export type LoopValues = {
   repo?: string[] | undefined
   force?: boolean | undefined
   retry?: ClaimRetry
+  /** Only an explicit abort can recover a stopped reply assessment. */
+  recoverReplies?: boolean
   requeue?: boolean | undefined
   /** Internal to `run`: the claim is already held (a follow-up review); claim nothing, remove nothing. */
   ownClaim?: boolean | undefined

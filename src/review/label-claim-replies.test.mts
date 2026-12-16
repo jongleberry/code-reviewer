@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { undoClaim } from './label-claim-steps.mts'
 import { claimReplies, releaseReplies } from './reply-claim.mts'
-import { claimReview } from './labels.mts'
+import { abortReview, claimReview } from './labels.mts'
 import { fakeIo } from './labels-fake-io.mts'
 import { DEFAULT_LABELS } from './settings.mts'
 
@@ -141,6 +141,39 @@ describe('claimReplies', () => {
       }),
     ).rejects.toThrow('GitHub is down')
   })
+})
+
+describe('recovering interrupted replies', () => {
+  it('keeps an existing request if the interrupted marker cannot be removed', async () => {
+    const io = fakeIo([requested, processing])
+    const failure = new Error('marker unavailable')
+    io.replyOwner = async () => async () => {
+      throw failure
+    }
+    await expect(
+      abortReview(io, DEFAULT_LABELS, { requeue: true, recoverReplies: true }),
+    ).rejects.toBe(failure)
+    expect([...io.set]).toEqual([requested])
+  })
+
+  it.each([true, false])(
+    'clears ownership before a new request with requeue %s',
+    async (requeue) => {
+      const io = fakeIo([])
+      expect(await claimReplies(io, DEFAULT_LABELS, {})).toMatchObject({ claimed: true })
+      const add = io.add.bind(io)
+      io.add = async (names, blockers) => {
+        const result = await add(names, blockers)
+        if (names.includes(requested)) {
+          expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ claimed: true })
+        }
+        return result
+      }
+      await abortReview(io, DEFAULT_LABELS, { requeue, recoverReplies: true })
+      expect(await io.replyOwner?.()).toBeUndefined()
+      expect([...io.set]).toEqual(requeue ? [processing] : [])
+    },
+  )
 })
 
 describe('releaseReplies', () => {

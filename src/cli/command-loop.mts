@@ -31,6 +31,7 @@ import {
   labelsFor,
   prepareSettingsFor,
 } from './review-settings.mts'
+
 const pullUrl = (target: PullTarget) => `https://github.com/${target.repo}/pull/${target.pr}`
 
 /** Takes a requested review; the outcome says whether it was claimed. */
@@ -101,6 +102,7 @@ export async function abortCommand(values: LoopValues, target: () => PullTarget,
       : undefined
   const labels = await abortReview(deps.createLabelIo(target()), names, {
     requeue: values.requeue === true,
+    recoverReplies: values.recoverReplies === true,
     ...(values.hold === true ? { hold: true } : {}),
   }).catch((error: unknown) => {
     withdraw?.()
@@ -180,12 +182,8 @@ export async function runLoopCommand(
       return listQueueFor(deps, parseOwners(values.owner), values.repo ?? [])
     case 'claim':
       return claimCommand(values, target, deps)
-    case 'abort': {
-      const release = await deps.createLabelIo(target()).replyOwner?.()
-      const result = await abortCommand(values, target, deps)
-      await release?.()
-      return result
-    }
+    case 'abort':
+      return abortCommand({ ...values, recoverReplies: true }, target, deps)
     case 'skip':
       return skipCommand(values, target, deps)
     case 'prepare':

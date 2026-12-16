@@ -118,10 +118,12 @@ export async function claimLost(
 }
 
 // Remove in-progress before re-adding the request so wait sees a free pull request.
-export async function requeue(io: LabelIo, names: LabelNames) {
+export async function requeue(io: LabelIo, names: LabelNames, release?: () => Promise<void>) {
   const before = await io.labels()
   const removed = [names.processing, names.held].filter((name) => before.includes(name))
   for (const name of removed) await io.remove(name)
+  // The request event can dispatch immediately. Drop the old owner before publishing it.
+  await release?.()
   if (before.includes(names.requested)) await io.remove(names.requested)
   // The labels are already off, so a failed add leaves the pull request with none: try once more,
   // then say so plainly.

@@ -183,18 +183,16 @@ export async function completeReview(io: LabelIo, names: LabelNames) {
   return swap(io, [], [names.processing, names.requested, names.held])
 }
 
-/**
- * Drops an in-progress review without posting. `requeue` asks again, for a failure worth retrying
- * once; never requeue automatically in a loop. `hold` is for a finished review that waits for a
- * person: it sets the held label, which no machine claims, instead of the request label, which any
- * machine would. Without either it clears a standing hold too.
- */
+/** Requeue a retryable failure once, hold for a person, or drop the claim and hold. */
 export async function abortReview(
   io: LabelIo,
   names: LabelNames,
-  options: { requeue?: boolean; hold?: boolean } = {},
+  options: { requeue?: boolean; hold?: boolean; recoverReplies?: boolean } = {},
 ) {
   if (options.hold === true) return swap(io, [names.held], [names.processing])
-  if (options.requeue === true) return requeue(io, names)
-  return swap(io, [], [names.processing, names.held])
+  const release = options.recoverReplies ? await io.replyOwner?.() : undefined
+  if (options.requeue === true) return requeue(io, names, release)
+  const result = await swap(io, [], [names.processing, names.held])
+  await release?.()
+  return result
 }
