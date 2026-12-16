@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { claimReplies, releaseReplies, undoClaim } from './label-claim-steps.mts'
+import { createGhLabelIo } from './labels.mts'
 import { fakeIo } from './labels-fake-io.mts'
 import { DEFAULT_LABELS } from './settings.mts'
 
@@ -25,28 +26,81 @@ describe('claimReplies', () => {
     },
   )
 
-  it('loses the claim when a request lands after the swap, and leaves the request', async () => {
+  it.each([requested, held, processing])(
+    'sends no GitHub write when the final read sees %s',
+    async (label) => {
+      const run = vi.fn().mockResolvedValueOnce('').mockResolvedValue(label)
+      const io = createGhLabelIo({ repo: 'o/r', pr: 7 }, run)
+      expect(await claimReplies(io, DEFAULT_LABELS, {})).toMatchObject({
+        claimed: false,
+        labels: [label],
+      })
+      expect(run).toHaveBeenCalledTimes(2)
+      for (const [args] of run.mock.calls) expect(args).toContain('--paginate')
+    },
+  )
+
+  it('adds in-progress on GitHub after a clear final read', async () => {
+    const run = vi
+      .fn()
+      .mockResolvedValueOnce('')
+      .mockResolvedValueOnce('')
+      .mockResolvedValueOnce('')
+      .mockResolvedValue(processing)
+    const io = createGhLabelIo({ repo: 'o/r', pr: 7 }, run)
+    expect(await claimReplies(io, DEFAULT_LABELS, {})).toMatchObject({ claimed: true })
+    expect(run).toHaveBeenNthCalledWith(3, [
+      'api',
+      '--method',
+      'POST',
+      'repos/o/r/issues/7/labels',
+      '-f',
+      `labels[]=${processing}`,
+    ])
+  })
+
+  it.each([true, false])(
+    'keeps the winner when a paused add resumes, new request %s',
+    async (request) => {
+      const io = fakeIo([])
+      const add = io.add.bind(io)
+      io.add = async (...args) => {
+        io.add = add
+        const winner = await claimReplies(io, DEFAULT_LABELS, {})
+        expect(winner.claimed).toBe(true)
+        const result = await add(...args)
+        if (request) io.set.add(requested)
+        return result
+      }
+      const loser = await claimReplies(io, DEFAULT_LABELS, {})
+      expect(loser).toMatchObject({ claimed: false, reason: 'claim lost' })
+      expect(io.calls).toEqual([`add:${processing}`])
+      expect([...io.set]).toEqual(request ? [processing, requested] : [processing])
+      await releaseReplies(io, DEFAULT_LABELS)
+      expect([...io.set]).toEqual(request ? [requested] : [])
+    },
+  )
+
+  it.each([requested, held])('releases its own add when %s lands after it', async (label) => {
     const io = fakeIo([])
-    const labels = io.labels.bind(io)
-    let reads = 0
-    // Reads: the busy check, the swap's own, then the re-read; a request lands before the last.
-    io.labels = async () => {
-      reads += 1
-      if (reads === 3) io.set.add(requested)
-      return labels()
+    const add = io.add.bind(io)
+    io.add = async (...args) => {
+      const result = await add(...args)
+      io.set.add(label)
+      return result
     }
     const recordRetry = vi.fn(() => vi.fn())
     const outcome = await claimReplies(io, DEFAULT_LABELS, { recordRetry })
     expect(recordRetry).not.toHaveBeenCalled()
     expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
-    expect(io.set.has(processing)).toBe(false)
-    expect(io.set.has(requested)).toBe(true)
+    expect([...io.set]).toEqual([label])
   })
 
   it('loses the claim when a review of this reviewer landed since the plan was read', async () => {
     const io = fakeIo([])
     const outcome = await claimReplies(io, DEFAULT_LABELS, { reviewedSince: async () => true })
     expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
+    expect([...io.set]).toEqual([])
   })
 
   it('gives the claim back and rethrows when the re-check fails', async () => {

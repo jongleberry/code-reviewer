@@ -16,7 +16,11 @@ export function fakeIo(
     async labels() {
       return [...set]
     },
-    async add(names) {
+    async add(names, unlessPresent) {
+      if (unlessPresent) {
+        const current = await this.labels()
+        if (unlessPresent.some((name) => current.includes(name))) return current
+      }
       calls.push(`add:${names.join(',')}`)
       for (const name of names) set.add(name)
     },

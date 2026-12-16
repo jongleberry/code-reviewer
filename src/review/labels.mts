@@ -14,7 +14,8 @@ import {
 /** Label reads and writes for one pull request, injectable for tests. */
 export type LabelIo = {
   labels(): Promise<string[]>
-  add(names: readonly string[]): Promise<void>
+  /** Return the blocking snapshot without writing. GitHub cannot make the read and add atomic. */
+  add(names: readonly string[], unlessPresent?: readonly string[]): Promise<void | string[]>
   remove(name: string): Promise<void>
   /** Where the timeline puts the current hold: its head (undefined when unknown) and how often it was placed. */
   heldHead(heldLabel: string): Promise<Held>
@@ -33,7 +34,11 @@ export function createGhLabelIo(target: PullTarget, run: RunTextCommand): LabelI
         .map((line) => line.trim())
         .filter((line) => line.length > 0)
     },
-    async add(names) {
+    async add(names, unlessPresent) {
+      if (unlessPresent) {
+        const current = await this.labels()
+        if (unlessPresent.some((name) => current.includes(name))) return current
+      }
       // The issues labels endpoint creates a missing label, so no setup step is needed.
       await run([
         'api',

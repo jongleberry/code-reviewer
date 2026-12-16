@@ -126,14 +126,14 @@ export async function claimReplies(
   options: ClaimChecks,
 ): Promise<ClaimOutcome> {
   const labels = await io.labels()
-  const busy = [names.requested, names.processing, names.held].filter((name) =>
-    labels.includes(name),
-  )
+  const blockers = [names.requested, names.processing, names.held]
+  const busy = blockers.filter((name) => labels.includes(name))
   if (busy.length > 0) {
     return { claimed: false, reason: `the pull request carries ${busy.join(', ')}`, labels }
   }
-  // Nothing is removed, so a failing swap has added nothing to give back.
-  const outcome = await swap(io, [names.processing], [])
+  const outcome = { added: [names.processing], removed: [] }
+  const blocked = await io.add(outcome.added, blockers)
+  if (blocked) return { claimed: false, reason: 'claim lost', labels: blocked }
   const lost = await claimLost(io, names, outcome, options)
   if (lost) return { claimed: false, reason: 'claim lost', labels: await io.labels() }
   return { claimed: true, ...outcome }
