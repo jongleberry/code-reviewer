@@ -163,7 +163,7 @@ export async function stageChangelogs(files: Files, input: StageInput, missing: 
   if (items.length > MAX_DEPENDENCIES)
     missing.push('Changelogs: dependency limit reached (' + MAX_DEPENDENCIES + ')')
   const index: string[] = []
-  let credential: Promise<string> | undefined
+  let credential: Promise<string | undefined> | undefined
   for (const ranges of items.slice(0, MAX_DEPENDENCIES)) {
     const bump = ranges[0] as Bump
     const label = bump.name + ' ' + ranges.map((item) => item.old + ' → ' + item.next).join(', ')

@@ -95,7 +95,7 @@ describe('fetchConversation', () => {
     )
     await fetchConversation(target, run, { trusted: new Set() })
     const query = (run.mock.calls[0]![0] as string[])[3] as string
-    expect(query).toContain('title body headRefOid')
+    expect(query).toContain('url title body headRefOid')
     expect(query).toContain('closingIssuesReferences(first: 20) { nodes { number title body } }')
   })
 

@@ -165,7 +165,12 @@ it.each([
   },
 )
 
-it('binds changelog access to the reviewed repository', async () => {
+it.each([
+  ['https://ghe.test/o/r/pull/7', true],
+  ['https://github.com/o/r/pull/7', false],
+  ['https://ghe.test:8443/o/r/pull/7', false],
+  [undefined, false],
+] as const)('binds changelog access to the deployment of %s', async (prUrl, matches) => {
   const { run, git } = setup()
   const token = vi.fn(async () => 'installation')
   const io = createGhPrepareIo(
@@ -178,8 +183,13 @@ it('binds changelog access to the reviewed repository', async () => {
     {},
     { url: 'https://ghe.test/api/v3', token },
   )
-  const { github } = await io.ruleSources({ baseSha: 'base', headSha: 'tip' })
+  const { github } = await io.ruleSources({ baseSha: 'base', headSha: 'tip', prUrl })
   expect(github?.url).toBe('https://ghe.test/api/v3')
+  if (!matches) {
+    expect(await github?.token()).toBeUndefined()
+    expect(token).not.toHaveBeenCalled()
+    return
+  }
   expect(await github?.token()).toBe('installation')
   expect(token).toHaveBeenCalledWith('o', 'r')
 })

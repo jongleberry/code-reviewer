@@ -108,7 +108,8 @@ export function withTargetConsumes(
   if (target === undefined) return configs
   const key = repoId.toLowerCase()
   const machine = configs.byRepo.get(key)
-  if (machine !== undefined && machine.consumes.length > 0) return configs
+  if (machine !== undefined && (machine.consumesCleared || machine.consumes.length > 0))
+    return configs
   const byRepo = new Map(configs.byRepo)
   byRepo.set(key, { ...(machine ?? { problems: [] }), consumes: target.consumes })
   return { ...configs, byRepo }

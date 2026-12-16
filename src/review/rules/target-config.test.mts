@@ -175,7 +175,7 @@ describe('readTargetConfig', () => {
 
 describe('withTargetConsumes', () => {
   const target = parseRepoConfig('{"consumes":[{"repo":"a/lib"}]}', 'f')
-  const machine = (consumes: unknown[]) => ({
+  const machine = (consumes?: unknown[]) => ({
     ...NO_CONFIGS,
     byRepo: new Map([['a/b', parseRepoConfig(JSON.stringify({ consumes }), 'a/b.json')]]),
   })
@@ -185,11 +185,16 @@ describe('withTargetConsumes', () => {
   })
 
   it('adds the repository file when the machine config has no consumes', () => {
-    const added = withTargetConsumes(machine([]), 'A/B', target)
+    const added = withTargetConsumes(machine(), 'A/B', target)
     expect(added.byRepo.get('a/b')?.consumes.map((c) => c.repo)).toEqual(['a/lib'])
     expect(withTargetConsumes(NO_CONFIGS, 'a/b', target).byRepo.get('a/b')?.consumes).toHaveLength(
       1,
     )
+  })
+
+  it('preserves an explicit empty machine list over default-branch grants', () => {
+    const configs = machine([])
+    expect(withTargetConsumes(configs, 'A/B', target)).toBe(configs)
   })
 
   it('keeps the machine consumes when it sets any', () => {

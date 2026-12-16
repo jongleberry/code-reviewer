@@ -52,6 +52,7 @@ export type ClosingIssue = { number: number; title: string; body: string }
 export type PrAuthor = { login: string; __typename: string }
 
 export type PrConversation = {
+  url?: string
   title: string
   /** Null for a deleted account. */
   author: PrAuthor | null
@@ -105,7 +106,7 @@ const REVIEW_FIELDS = `
 const QUERY = `query($owner: String!, $name: String!, $pr: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $pr) {
-      title body headRefOid isCrossRepository headRefName baseRefOid baseRefName additions deletions
+      url title body headRefOid isCrossRepository headRefName baseRefOid baseRefName additions deletions
       author { login __typename }
       closingIssuesReferences(first: 20) { nodes { number title body } }
       reviews(last: ${REVIEWS_PAGE}) {
