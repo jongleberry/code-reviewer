@@ -158,6 +158,8 @@ describe('dependencyRefs', () => {
     'after #7 but before #8 and #9',
     'after #7 but before owner/repo#8',
     'after #7 till owner/after#8 and #9',
+    'Merge after #7 but before/at #8',
+    'after the [change](https://github.com/acme/widgets/pull/7) before #8 and #10',
   ])('excludes every deadline in "%s"', (text) => {
     expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(['acme/widgets#7'])
   })

@@ -35,18 +35,19 @@ function linkedLine(source: string) {
 
 type Hit = { index: number; ref: Ref }
 
-const blank = (match: string) => ' '.repeat(match.length)
+// Keep offsets and a visible token so words across a reference never form a phrase.
+const maskRef = (match: string) => '@'.repeat(match.length)
 
 function hitsOf(text: string, selfRepo: string): Hit[] {
   const hits: Hit[] = []
   for (const match of text.matchAll(URL_REF)) {
     hits.push({ index: match.index, ref: { repo: match[1] as string, number: Number(match[2]) } })
   }
-  const bare = text.replace(URL_REF, blank)
+  const bare = text.replace(URL_REF, maskRef)
   for (const match of bare.matchAll(CROSS_REF)) {
     hits.push({ index: match.index, ref: { repo: match[1] as string, number: Number(match[2]) } })
   }
-  const local = bare.replace(CROSS_REF, blank)
+  const local = bare.replace(CROSS_REF, maskRef)
   for (const match of local.matchAll(LOCAL_REF)) {
     hits.push({ index: match.index, ref: { repo: selfRepo, number: Number(match[1]) } })
   }
@@ -58,7 +59,7 @@ const PROSE =
 
 // A reference after one of these is a deadline, not a prerequisite. Lowercase only: `Before #7` may
 // name a repository. An article makes the word a modifier, as in "the before hook".
-const DEADLINE = /(?<![\w./-])(?<!\b(?:[Tt]he|[Aa]n?)\s+)(?:before|until|till)(?![\w./-])/u
+const DEADLINE = /(?<![\w.-])(?<!\b(?:[Tt]he|[Aa]n?)\s+)(?:before|until|till)(?![\w.-])/u
 
 // Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =
@@ -173,7 +174,7 @@ export function dependencyRefs(
     lines.flatMap((source) => {
       const { line, declared } = linkedLine(source)
       // Repository names such as owner/after must not govern later references.
-      const prose = line.replace(URL_REF, blank).replace(CROSS_REF, blank)
+      const prose = line.replace(URL_REF, maskRef).replace(CROSS_REF, maskRef)
       return hitsOf(line, self.repo)
         .filter(({ index }) => declared.has(index) || governed(prose, index))
         .flatMap(({ index, ref }) => {
