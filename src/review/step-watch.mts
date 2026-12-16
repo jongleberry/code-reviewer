@@ -41,11 +41,19 @@ export function createStepWatch(options: {
   }
 }
 
-type Costed = { costUsd: number | null; byModel: Record<string, { costUsd: number | null }> }
+type Costed = {
+  partialCost?: true
+  costUsd: number | null
+  byModel: Record<string, { costUsd: number | null }>
+}
 
 function recordCost(watch: StepWatch, usage: Costed | null) {
   if (!usage) return
-  if (usage.costUsd === null || Object.values(usage.byModel).some((row) => row.costUsd === null)) {
+  if (
+    usage.partialCost ||
+    usage.costUsd === null ||
+    Object.values(usage.byModel).some((row) => row.costUsd === null)
+  ) {
     if (!watch.unknownCost && watch.ceilingUsd !== undefined)
       watch.write?.('code-reviewer: unknown step cost, the ceiling covers known spending only\n')
     watch.unknownCost = true
@@ -113,7 +121,8 @@ export async function watchStep<T extends { ran: StepRan; usage: Costed }>(
     const result = await run(onWait)
     const cost = result.usage.costUsd
     recordCost(watch, result.usage)
-    const price = cost === null ? '' : `, ${dollars(cost)}`
+    const price =
+      cost === null ? '' : `, ${dollars(cost)}${result.usage.partialCost ? ' (partial)' : ''}`
     const took = seconds(watch.now() - started)
     const hang = result.ran.killedAfterResult ? ', CLI hung after result' : ''
     watch.write?.(`code-reviewer: ${label(step, result.ran)} done in ${took}${price}${hang}\n`)

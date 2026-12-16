@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-
 import { parseUsage } from '../../harness/claude-usage.mts'
+import { addUsage } from '../benchmark/usage.mts'
 import { withReplies } from '../replies/report.mts'
 import type { Finding } from '../finding.mts'
 import { buildReport, costBreakdown, flattenFindings, type ReportInput } from './report.mts'
@@ -396,11 +396,16 @@ describe('renderReport', () => {
     expect(markdown).toContain('Failed: Pillar run did not print JSON.')
   })
 
-  it('lists skipped pillars and the total cost', () => {
+  it('lists skipped pillars and distinguishes complete and partial costs', () => {
     expect(markdown).toContain('- history: No reverts found.')
     expect(markdown).toContain(
       'Total: $1.9300 (skill selection $0.0100, pillars $0.4200, verifier $1.5000, opus)',
     )
+    const partial = addUsage(usage(0.2, 1), parseUsage({ num_turns: 1 }))
+    const pillars = PILLARS.map((p, i) => (i === 0 ? { ...p, usage: partial } : p))
+    const text = renderReport(buildReport({ ...INPUT, pillars }))
+    expect(text).toContain('Cost: unknown ($0.2000 known), 2 turns')
+    expect(text).toContain('Total: unknown ($1.8800 known)')
   })
 
   it('includes a failed replies total without assigning it to a model', () => {

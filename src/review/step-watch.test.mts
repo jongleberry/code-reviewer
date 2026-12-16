@@ -79,15 +79,17 @@ describe('progress lines', () => {
   })
 
   it('names the model that ran, after a fallback', async () => {
-    const { lines, models } = watched({ steps: { select: [claude('a'), claude('b')] } })
+    const { lines, models, watch } = watched({ steps: { select: [claude('a'), claude('b')] } })
     const exec = async (_command: string, args: string[]) => {
       if (args[args.indexOf('--model') + 1] === 'a') throw failed({ api_error_status: 401 })
       return answer(0.5)
     }
     await runModelStep(models, STEP, REQUEST, exec)
+    expect(watch.spentUsd).toBe(0.5)
+    expect(watch.unknownCost).toBe(true)
     expect(lines).toEqual([
       'code-reviewer: select claude:a started\n',
-      'code-reviewer: select claude:b done in 1.0s, $0.50\n',
+      'code-reviewer: select claude:b done in 1.0s, $0.50 (partial)\n',
     ])
   })
 

@@ -14,6 +14,7 @@ export type RepliesRecord = {
   verdictAfter: Verdict
   /** A new review was posted because the verdict changed. */
   posted: boolean
+  partialCost?: true
   costUsd: number | null
 }
 
@@ -27,7 +28,7 @@ export function renderReplies(records: readonly RepliesRecord[] | undefined): st
     records
       .map(
         (record) =>
-          `- ${record.at}: ${record.settled} settled, ${record.downgraded} lowered, ${record.open} still open; verdict ${record.verdictBefore} to ${record.verdictAfter}${record.posted ? ' (posted)' : ''}; ${money(record.costUsd)}`,
+          `- ${record.at}: ${record.settled} settled, ${record.downgraded} lowered, ${record.open} still open; verdict ${record.verdictBefore} to ${record.verdictAfter}${record.posted ? ' (posted)' : ''}; ${money(record.costUsd)}${record.partialCost ? ' (partial)' : ''}`,
       )
       .join('\n'),
   ]
@@ -40,16 +41,19 @@ export function withReplies(
   usage: Usage | null,
   ran: StepRan | undefined,
 ): ReportData {
+  const partial = usage?.partialCost && { partialCost: true as const }
   return {
     ...data,
-    ...(record === undefined ? {} : { replies: [...(data.replies ?? []), record] }),
+    ...(record === undefined
+      ? {}
+      : { replies: [...(data.replies ?? []), { ...record, ...partial }] }),
     usageByModel: [
       ...data.usageByModel,
       {
         name: 'replies',
         models: summarizeModels(usage === null ? [] : [usage]),
         // A failed call has no reassessment record and may have no per-model breakdown.
-        ...(record === undefined ? { costUsd: knownCost(usage) } : {}),
+        ...(record === undefined ? { costUsd: knownCost(usage), ...partial } : {}),
       },
     ],
     ran: [...(data.ran ?? []), ...(ran === undefined ? [] : [{ step: 'replies', ...ran }])],

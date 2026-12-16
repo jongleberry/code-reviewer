@@ -10,6 +10,8 @@ export type ModelUsage = {
 
 /** Cost and size of one headless run; a field is null when the result event lacks it. */
 export type Usage = {
+  /** costUsd includes only the known spend across attempts. */
+  partialCost?: true
   estimated?: true
   costUsd: number | null
   turns: number | null
@@ -35,11 +37,26 @@ export function knownCost(usage: Usage | null): number | null {
   )
 }
 
+function incomplete(usage: Usage): boolean {
+  return (
+    usage.partialCost === true ||
+    (usage.costUsd === null &&
+      (Object.keys(usage.byModel).length === 0 ||
+        Object.values(usage.byModel).some((row) => row.costUsd === null)))
+  )
+}
+
 /** The usage of two calls counted as one, such as a failed attempt and its retry. */
 export function addUsage(a: Usage | null, b: Usage | null): Usage | null {
   if (a === null || b === null) {
     const usage = a ?? b
-    return usage?.costUsd === null ? { ...usage, costUsd: knownCost(usage) } : usage
+    if (usage?.costUsd !== null) return usage
+    const costUsd = knownCost(usage)
+    return {
+      ...usage,
+      costUsd,
+      ...(costUsd !== null && incomplete(usage) && { partialCost: true as const }),
+    }
   }
   const byModel: Record<string, ModelUsage> = { ...a.byModel }
   for (const [model, used] of Object.entries(b.byModel)) {
@@ -57,9 +74,11 @@ export function addUsage(a: Usage | null, b: Usage | null): Usage | null {
               prior.costUsd === null || used.costUsd === null ? null : prior.costUsd + used.costUsd,
           }
   }
+  const costUsd = plus(knownCost(a), knownCost(b))
   return {
     ...((a.estimated || b.estimated) && { estimated: true as const }),
-    costUsd: plus(knownCost(a), knownCost(b)),
+    costUsd,
+    ...(costUsd !== null && (incomplete(a) || incomplete(b)) && { partialCost: true as const }),
     turns: plus(a.turns, b.turns),
     durationMs: plus(a.durationMs, b.durationMs),
     inputTokens: plus(a.inputTokens, b.inputTokens),

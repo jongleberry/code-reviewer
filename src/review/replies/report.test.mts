@@ -43,6 +43,7 @@ describe('replies in the report', () => {
       '1 settled, 1 lowered, 2 still open; verdict Request Changes to Approve (posted); $0.0123',
     )
     expect(body).toContain('n/a')
+    expect(renderReplies([{ ...record, partialCost: true }])[1]).toContain('$0.0123 (partial)')
   })
 
   it('adds the record, the replies step to the cost table, and the model that ran', () => {
