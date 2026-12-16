@@ -213,25 +213,32 @@ it.each([
   )
 })
 
-it('reports a blocked transcript separately from model silence even after the child exits', async () => {
-  let release: (() => void) | undefined
-  const blocked = vi
-    .spyOn(fs.WriteStream.prototype, '_write')
-    .mockImplementationOnce((_chunk, _encoding, done) => {
-      release = done
-    })
-  try {
-    const signal = AbortSignal.timeout(3000)
-    await expect(
-      defaultExec(process.execPath, ['-p', '42'], {
-        stdoutFile: () => join(dir, 'blocked.jsonl'),
-        signal,
-        stallTimeoutMs: 500,
-      }),
-    ).rejects.toMatchObject({ code: 'TRANSCRIPT_BLOCKED' })
-    expect(signal.aborted).toBe(false)
-  } finally {
-    release?.()
-    blocked.mockRestore()
-  }
-})
+it.each(['exits', 'stays alive'] as const)(
+  'distinguishes blocked output when the child %s',
+  async (mode) => {
+    let release: (() => void) | undefined
+    const blocked = vi
+      .spyOn(fs.WriteStream.prototype, '_write')
+      .mockImplementationOnce((_chunk, _encoding, done) => {
+        release = done
+      })
+    try {
+      const signal = AbortSignal.timeout(3000)
+      const args =
+        mode === 'exits'
+          ? ['-p', '42']
+          : ['-e', "process.stdout.write('42'); setInterval(() => {}, 1000)"]
+      await expect(
+        defaultExec(process.execPath, args, {
+          stdoutFile: () => join(dir, 'blocked.jsonl'),
+          signal,
+          ...(mode === 'exits' ? { stallTimeoutMs: 500 } : { timeoutMs: 500 }),
+        }),
+      ).rejects.toMatchObject({ code: 'TRANSCRIPT_BLOCKED' })
+      expect(signal.aborted).toBe(false)
+    } finally {
+      release?.()
+      blocked.mockRestore()
+    }
+  },
+)
