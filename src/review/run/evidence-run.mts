@@ -18,6 +18,7 @@ import {
 import type { EvidenceSource } from '../rules/evidence-parse.mts'
 import { EVIDENCE_OUTPUT_SCHEMA, validateEvidenceOutput } from './evidence-schema.mts'
 import type { EvidenceOutput } from './evidence-types.mts'
+import { keepFallback } from './failed-steps.mts'
 import { evidenceCapabilities } from './pillar-capabilities.mts'
 import { REVIEW_MAX_TURNS, RUN_TIMEOUT_MS, type FailedAttempt } from './types.mts'
 
@@ -127,13 +128,13 @@ export async function runEvidenceModel(
     let reported: Usage | null = null
     try {
       const run = await runModelStep(models, step, request, options.exec, stalls)
-      ran = run.ran
+      ran = keepFallback(ran, run.ran)
       reported = addUsage(run.failedUsage, run.reportedUsage)
       // Select the fallback before validation so an invalid offline answer also retries there.
       const { plan } = models
       const evidence = ran.shellPrefixesUnenforced
         ? candidatesFor(plan, step.keys, step.fallback)
-            .slice((ran.skipped?.length ?? 0) + 1)
+            .slice((run.ran.skipped?.length ?? 0) + 1)
             .filter((candidate) => candidate.harness === 'claude')
         : []
       if (evidence.length)
@@ -185,7 +186,7 @@ export async function runEvidenceModel(
       }
     } catch (error) {
       const { message, usage, ran: failedRun } = describeStepFailure(error)
-      ran = failedRun ?? ran
+      if (failedRun) ran = keepFallback(ran, failedRun)
       failedAttempts.push({ error: message, usage: usage ?? reported })
       if (reserve) return reserve
       if (error instanceof ExhaustedStepFailure) break
