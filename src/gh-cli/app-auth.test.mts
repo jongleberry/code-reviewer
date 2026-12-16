@@ -240,6 +240,20 @@ describe('createInstallationTokenProvider', () => {
       }
     })
 
+    it('stops the move probe when the calling lookup expires', async () => {
+      const controller = new AbortController()
+      const fetchJson = fakeFetch((url) => {
+        if (url.endsWith('/repos/old/project')) controller.abort()
+        return { ok: false, status: 404 }
+      })
+      const provider = createInstallationTokenProvider(CONFIG, fetchJson, () => T0)
+      await expect(provider('old', 'project', controller.signal)).rejects.toBeInstanceOf(
+        AppNotInstalledError,
+      )
+      expect(fetchJson.mock.calls[1]?.[1].signal?.aborted).toBe(true)
+      expect(fetchJson).toHaveBeenCalledTimes(2)
+    })
+
     it('continues past an unavailable installation to a later page', async () => {
       const fetchJson = fakeFetch((url) => {
         if (url.endsWith('page=1')) return { body: [{ id: 1 }, ...Array(99).fill(null)] }
