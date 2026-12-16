@@ -33,7 +33,7 @@ it.each(['automatic', 'post hold', 'local login', 'resolved', 'both texts'])(
     const result = await run(fake, path === 'post hold' ? { ...VALUES, post: 'hold' } : VALUES)
     expect(result.outcome).toBe('held')
     expect(result.reason).toContain('Possible secret')
-    if (path === 'local login') expect(result.attention.join(' ')).toContain('gh login')
+    if (path === 'local login') expect(result.attention.join(' ')).not.toContain('gh login')
     if (path === 'post hold') expect(result.attention).toContain('--post hold')
     expect(JSON.stringify(result)).not.toContain(token)
     const file = readdirSync(fake.runDir).find((name) => name.startsWith('held-replies-'))!

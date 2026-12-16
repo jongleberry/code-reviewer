@@ -247,17 +247,24 @@ describe('replies', () => {
     expect(report.replies?.[0]?.posted).toBe(false)
   })
 
-  it('posts under the gh login and reports it', async () => {
-    const fake = setup({ authMode: 'gh' })
-    const line = await run(fake)
-    expect(line.outcome).toBe('applied')
-    expect(line.attention[0]).toContain('gh login')
-  })
+  for (const authMode of ['app', 'gh'] as const) {
+    const notice = authMode === 'gh' ? ['calls use the local gh login'] : []
+    it(`reports a posted reply under ${authMode}`, async () => {
+      const line = await run(setup({ authMode }))
+      expect(line).toMatchObject({ outcome: 'applied', replied: ['T1'], attention: notice })
+    })
+
+    it(`reports a failed reply under ${authMode}`, async () => {
+      const line = await run(setup({ authMode, replyFails: true }))
+      expect(line).toMatchObject({ outcome: 'applied', replied: [] })
+      expect(line.attention).toEqual(['no reply in thread T1: reply denied', ...notice])
+    })
+  }
 
   it('does nothing when the head moves while the replies are judged', async () => {
-    const fake = setup({ newHead: 'c'.repeat(40) })
+    const fake = setup({ authMode: 'gh', newHead: 'c'.repeat(40) })
     const line = await run(fake)
-    expect(line).toMatchObject({ outcome: 'noop', exitCode: 11 })
+    expect(line).toMatchObject({ outcome: 'noop', exitCode: 11, attention: [] })
     expect(line.reason).toContain('moved while')
     expect(fake.reply).not.toHaveBeenCalled()
     expect(fake.io.postReview).not.toHaveBeenCalled()
@@ -384,11 +391,7 @@ describe('replies', () => {
     expect(line.attention.join(' ')).toContain('no local run directory')
   })
 
-  it('reports a failed reply or resolve as a problem, not an error', async () => {
-    const replyFailed = await run(setup({ replyFails: true }))
-    expect(replyFailed.outcome).toBe('applied')
-    expect(replyFailed.replied).toEqual([])
-    expect(replyFailed.attention.join(' ')).toContain('reply denied')
+  it('reports a failed resolve as a problem, not an error', async () => {
     const resolveFailed = await run(setup({ resolveFails: true }))
     expect(resolveFailed.replied).toEqual(['T1'])
     expect(resolveFailed.resolved).toEqual([])
