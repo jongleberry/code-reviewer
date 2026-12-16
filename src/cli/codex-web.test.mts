@@ -109,3 +109,11 @@ it('does not trust a bot outside the machine allowlist', async () => {
     'untrusted',
   )
 })
+
+it('rejects web access without the read opt-in before a verifier runs', () => {
+  const problems: string[] = []
+  const verifier = [{ harness: 'codex', model: 'gpt-x', webAccess: true }]
+  expect(parseModels({ steps: { verifier } }, 'models', problems)).toBeUndefined()
+  expect(problems).toEqual([expect.stringContaining('readsOutsideCheckout: true')])
+  expect(() => parseModelOverrides(['verifier=codex:gpt-x+web'])).toThrow('+outside')
+})

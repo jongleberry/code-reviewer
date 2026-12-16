@@ -30,7 +30,8 @@ export function parseModelOverrides(values: readonly string[]): Record<string, C
         `--model ${value}: unknown harness "${harness}"; use ${HARNESS_NAMES.join(', ')}.`,
       )
     }
-    if (web && harness !== 'codex') throw new Error(`--model ${value}: +web requires codex.`)
+    if (web && (harness !== 'codex' || !outside))
+      throw new Error(`--model ${value}: +web requires codex with +outside.`)
     found[step] = [
       ...(found[step] ?? []),
       {

@@ -30,8 +30,13 @@ function candidate(raw: unknown, where: string, problems: string[]): Candidate |
   if (raw.readsOutsideCheckout !== undefined && raw.readsOutsideCheckout !== true) {
     problems.push(`${where}: "readsOutsideCheckout" must be true when set`)
   }
-  if (raw.webAccess !== undefined && (raw.webAccess !== true || harness !== 'codex')) {
-    problems.push(`${where}: "webAccess" must be true and requires codex`)
+  if (
+    raw.webAccess !== undefined &&
+    (raw.webAccess !== true || harness !== 'codex' || raw.readsOutsideCheckout !== true)
+  ) {
+    problems.push(
+      `${where}: "webAccess" must be true and requires codex with readsOutsideCheckout: true`,
+    )
   }
   if (problems.length !== before || typeof harness !== 'string' || typeof model !== 'string')
     return undefined
