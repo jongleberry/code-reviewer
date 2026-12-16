@@ -89,7 +89,7 @@ export function streamExec(
     {
       child,
       stopBlockedWrite: () => {
-        if (output.writableNeedDrain) stop()
+        if (output.writableLength > 0) stop()
       },
     },
   )
