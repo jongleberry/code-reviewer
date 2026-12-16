@@ -62,7 +62,7 @@ export async function finish(
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
     const warnings = flags.post === 'hold' ? problems : requestProblems
     const result = await postOrHold(deps, pull, values, held, stage.tree.path)
-    const notes = [...attention, ...runNotes(facts, 'outcome' in result), ...warnings]
+    const notes = [...attention, ...runNotes(facts, result), ...warnings]
     if (!('outcome' in result)) {
       const { secret } = result
       if (held.length) recordHeld(deps, out, held, facts.reviewId)

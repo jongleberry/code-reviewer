@@ -54,12 +54,12 @@ export async function postOrHold(
   values: { input: string; 'head-sha': string },
   held: HoldDecision['held'],
   tree?: string,
-): Promise<PostResult | { secret?: PossibleSecret }> {
+): Promise<(PostResult & { paths: ReadonlySet<string> }) | { secret?: PossibleSecret }> {
   const head = values['head-sha']
   const paths = await headPaths(deps, pull.repo, head, tree)
   let secret: PossibleSecret | undefined
   try {
-    if (held.length === 0) return await postCommand(values, pull, deps, paths)
+    if (held.length === 0) return { ...(await postCommand(values, pull, deps, paths)), paths }
     const input = parseReviewInput(JSON.parse(deps.readFile(values.input)))
     if (!resolveAnswers(deps.configs(), pull.repo).enabled) input.answers = []
     // Without placement data we can still render the findings in the body.

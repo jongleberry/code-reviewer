@@ -4,6 +4,7 @@ import { maskSecrets } from '../review/secrets.mts'
 import { readFailedSteps } from '../tracker/failures.mts'
 import { asRecord, asString } from '../tracker/json.mts'
 import type { TrackerIo } from '../tracker/types.mts'
+import type { postOrHold } from './decide.mts'
 import { fallbackLines, type RunFacts } from './facts.mts'
 import { RUN_EXIT, runLine, type Counts, type RunLine } from './output.mts'
 
@@ -15,16 +16,19 @@ export async function runSettings(deps: ReviewDeps, repo: string) {
   return { settings, removedKeys }
 }
 
-export function runNotes(facts: Pick<RunFacts, 'flags' | 'fallbacks'>, posted: boolean): string[] {
+export function runNotes(
+  facts: Pick<RunFacts, 'flags' | 'fallbacks'>,
+  result: Awaited<ReturnType<typeof postOrHold>>,
+): string[] {
   return [
     ...facts.fallbacks,
     ...facts.flags
-      .filter((flag) => posted || flag.action === 'notify')
+      .filter((flag) => 'paths' in result || flag.action === 'notify')
       .map(
         (flag) =>
           `flag ${flag.kind}${flag.where === undefined ? '' : ` (${flag.where})`}: ${flag.concern}`,
       )
-      .map((line) => maskSecrets(line)),
+      .map((line) => maskSecrets(line, 'paths' in result ? result.paths : undefined)),
   ]
 }
 
