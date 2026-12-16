@@ -57,11 +57,9 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 const PROSE =
   /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
-// The prefix ends just before the current reference. A deadline must introduce it or its
-// list directly. Qualified references and URLs occupy runs of @ in the masked prose.
+// Match only the lead-in to an actual reference, including a label or repository shorthand.
 // Lowercase only: `Before #7` may name a repository.
-const DEADLINE =
-  /(?<![\w./-])(?:before|until|till)(?:\/at)?\s+(?:(?:#\d+|@+)\s*(?:,\s*(?:(?:and|or|nor)\s+)?|(?:and|or|nor)\s+))*$/u
+const DEADLINE = /(?<![\w./-])(?:before|until|till)(?:\/at)?\s+(?:[\w.-]+\s+)?$/u
 
 // Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =
@@ -115,18 +113,12 @@ export function repositoryCandidates(body: string, self: Ref, limit: number): st
 /** How far back from a reference its precondition phrase may start, within one sentence. */
 const GOVERNS = 80
 
-function precedingProse(line: string, index: number): string {
+function precedingProse(line: string, index: number, start = 0): string {
   const sentence = line
-    .slice(0, index)
+    .slice(start, index)
     .split(/[.;!?]\s/u)
     .at(-1) as string
   return sentence.slice(-GOVERNS)
-}
-
-/** Incidental timing elsewhere in the sentence leaves the precondition in force. */
-function governed(line: string, index: number): boolean {
-  const prose = precedingProse(line, index)
-  return DEPENDS.test(prose) && !DEADLINE.test(prose)
 }
 
 function unique(refs: readonly Ref[], skip: (ref: Ref) => boolean): Ref[] {
@@ -177,8 +169,15 @@ export function dependencyRefs(
       const { line, declared } = linkedLine(source)
       // Repository names such as owner/after must not govern later references.
       const prose = line.replace(URL_REF, maskRef).replace(CROSS_REF, maskRef)
+      let start = 0
       return hitsOf(line, self.repo)
-        .filter(({ index }) => declared.has(index) || governed(prose, index))
+        .filter(({ index }) => {
+          const prefix = precedingProse(prose, index, start)
+          // Once a deadline introduces a reference, later ones need a new precondition.
+          const deadline = DEADLINE.test(prefix)
+          if (deadline) start = index
+          return declared.has(index) || (!deadline && DEPENDS.test(prefix))
+        })
         .flatMap(({ index, ref }) => {
           const name = line[index] === '#' ? precedingName(line, index, self) : undefined
           if (!name) return [ref]
