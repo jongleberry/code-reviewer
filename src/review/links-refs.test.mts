@@ -162,6 +162,7 @@ describe('dependencyRefs', () => {
     'after #7 till owner/after#8 and #9',
     'Merge after #7 but before/at #8',
     'after #7 but before PR #8',
+    'after #7 but before Widgets #8 and #9',
     'after #7 but before either #8 or #9',
     'after #7 but before #8 (see #9 for context)',
     'after the [change](https://github.com/acme/widgets/pull/7) before #8 and #10',

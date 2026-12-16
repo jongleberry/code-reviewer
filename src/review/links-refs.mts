@@ -57,7 +57,6 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 const PROSE =
   /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
-// Match only the lead-in to an actual reference, including a label or repository shorthand.
 // Lowercase only: `Before #7` may name a repository.
 const DEADLINE =
   /(?<![\w./-])(?:before|until|till)(?:\/at)?\s+(?:(?:[Pp][Rr]|[Ii]ssue|[Pp]ull request|both|either|neither)\s+)?$/u
@@ -115,10 +114,8 @@ export function repositoryCandidates(body: string, self: Ref, limit: number): st
 const GOVERNS = 80
 
 function precedingProse(line: string, index: number, start = 0): string {
-  const sentence = line
-    .slice(start, index)
-    .split(/[.;!?]\s/u)
-    .at(-1) as string
+  const prefix = line.slice(start, index)
+  const sentence = prefix.split(/[.;!?]\s/u).at(-1) as string
   return sentence.slice(-GOVERNS)
 }
 
@@ -179,9 +176,11 @@ export function dependencyRefs(
         const name = line[index] === '#' ? precedingName(line, index, self) : undefined
         const prefix = precedingProse(prose, index, start)
         const repo = name ? repositories?.found.get(name.toLowerCase()) : undefined
+        const label = /[\w.-]+\s+$/u.exec(prefix)
+        const local = label?.[0].trim().toLowerCase() === self.repo.split('/')[1]?.toLowerCase()
         const deadline =
           DEADLINE.test(prefix) ||
-          (repo && name && DEADLINE.test(prefix.slice(0, prefix.lastIndexOf(name))))
+          (label && (repo || local) && DEADLINE.test(prefix.slice(0, label.index)))
         if (deadline) start = index
         if (!declared.has(index) && (deadline || !DEPENDS.test(prefix))) return []
         if (!name) return [ref]
