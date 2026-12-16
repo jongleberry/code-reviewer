@@ -131,10 +131,12 @@ that overrides it. Start it again after each exit, with no cursor to pass.
 
 - `requests: [{repo, pr, headSha, post?}]`: one per pull request at its current head, already checked: open
   (or merged: see Post-merge reviews), request label present, head not reviewed, held or in progress. Review each as in Step 3; when `post` is `"hold"` (a request parked for a usage limit), run it with `--post hold`.
-- `attention`: a `replies` run (an author's reply in a thread this reviewer started) that was held
-  (10) or failed (12, 13), with its `reason`, `attention` and `applyCommand`. Flag it to the human,
-  and do not apply a held result yourself. Applied and no-op runs are only counted in `handled`:
-  `wait` already ran `replies --post auto` for them, so do not run it again, and say nothing about them unless `attention` carries a failed write.
+- `attention` includes held (10) and failed (12, 13) reply runs and any run with attention items.
+  Flag holds and failures to the human with the reason and any `applyCommand`. Never apply a hold yourself.
+  For applied and no-op runs, report failed writes and the local `gh` login notice. The CLI adds that
+  notice when a reply posted under the local login instead of the App or a write failed under that login.
+  Otherwise stay silent. Runs without attention at exit 0 or 11 count toward `handled`.
+  Do not rerun `replies`. `wait` already ran it with `--post auto`.
 - `gap: true`: run `queue` to sweep what was missed, skipping `held` entries, except a `held` entry whose head moved since the hold: run `run` directly (unforced) once, as in Step 1.
 - `outcome: "error"`: exit 12 is a configuration problem, such as no hook-harness login or a refused token (tell
   the human `error`); exit 13 is a hook-harness outage, five failed polls in a row for one owner: use a
@@ -158,7 +160,7 @@ CodeRabbit replies never reach you.
   (`<reviewer login>` is `login` from `code-reviewer auth`), and for each such event on a pull request that
   carries no request, in-progress or held label, run `code-reviewer replies --repo <repo> --pr <n> --post auto`
   as a background command ([docs/replies.md](../../docs/replies.md)): exit 11 nothing to do, 10 held,
-  0 applied, 13 failed.
+  0 applied, 13 failed. Follow the same reporting rules as for `wait` above.
 - **hook-harness MCP**: `wait_for_events` with `owner`, `on: ["label:final-review:requested"]`,
   `include_payload: false`, `timeout_seconds` at most 240 (under the MCP tool timeout), and
   `after: <cursor>`.

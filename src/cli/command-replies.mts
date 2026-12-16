@@ -97,7 +97,11 @@ export async function repliesCommand(
     (error: unknown) => `could not release the claim: ${message(error)}`,
   )
   const attention = [...result.attention]
-  if (deps.authMode() === 'gh') attention.push('calls use the local gh login')
+  // Every applied judgment attempts a reply, even when none of the writes succeed.
+  const attemptedReply = result.outcome === 'applied' && result.judged.length > 0
+  if ((attemptedReply || problem !== undefined) && deps.authMode() === 'gh') {
+    attention.push('calls use the local gh login')
+  }
   if (problem !== undefined) attention.push(problem)
   return { ...result, attention }
 }
