@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       hook-harness:
-        specifier: 0.7.1
-        version: 0.7.1
+        specifier: 0.10.0
+        version: 0.10.0
       semver:
         specifier: 7.8.6
         version: 7.8.6
@@ -1030,8 +1030,8 @@ packages:
     resolution: {integrity: sha512-iZyKG96/JwPz1N55vj2Ie2vXbhu440zfUfJvSwEqEbeLluk7NnapfGqa7LH0mOsnDxTF85Mx8/dyR6HfqcbmbQ==}
     engines: {node: '>=20'}
 
-  hook-harness@0.7.1:
-    resolution: {integrity: sha512-r6kelZ3bP+h+03Lzt6N0uCDC1cX+JPFxAAYVg1JZsxb2vgZXcGa+Inp4izuwITG7T7pSabFA5jECej0RG/2kmw==}
+  hook-harness@0.10.0:
+    resolution: {integrity: sha512-6J5N2QwrDuPpqOQ/XZruUIlZBlZer80+RM0YaNCmOSAqDroLGP2a9MmjDVXpK6h+hcU2/mndGoZIHyEF2CAn2w==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -2086,7 +2086,7 @@ snapshots:
     dependencies:
       hookified: 1.15.1
 
-  hook-harness@0.7.1: {}
+  hook-harness@0.10.0: {}
 
   hookified@1.15.1: {}
 
