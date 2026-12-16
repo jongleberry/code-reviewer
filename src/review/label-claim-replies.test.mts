@@ -25,7 +25,39 @@ describe('claimReplies', () => {
     },
   )
 
-  it('loses the claim when a request lands after the swap, and leaves the request', async () => {
+  it('keeps a competing replies claim and a new request until the winner releases', async () => {
+    const io = fakeIo([])
+    const add = io.add.bind(io)
+    io.add = async (names) => {
+      // Finish the competing claim while the first add is suspended.
+      io.add = add
+      const winner = await claimReplies(io, DEFAULT_LABELS, {})
+      expect(winner).toMatchObject({ claimed: true, added: [processing] })
+      await add(names)
+      io.set.add(requested)
+    }
+
+    const loser = await claimReplies(io, DEFAULT_LABELS, {})
+    expect(loser).toMatchObject({ claimed: false, reason: 'claim lost' })
+    expect(io.set).toEqual(new Set([processing, requested]))
+    await releaseReplies(io, DEFAULT_LABELS)
+    expect(io.set).toEqual(new Set([requested]))
+  })
+
+  it('backs off when another claim is visible at the swap', async () => {
+    const io = fakeIo([])
+    const labels = io.labels.bind(io)
+    io.labels = async () => {
+      const before = await labels()
+      io.set.add(processing)
+      return before
+    }
+    const outcome = await claimReplies(io, DEFAULT_LABELS, {})
+    expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
+    expect(io.calls).toEqual([])
+  })
+
+  it('leaves both labels when a request lands after the swap', async () => {
     const io = fakeIo([])
     const labels = io.labels.bind(io)
     let reads = 0
@@ -39,7 +71,7 @@ describe('claimReplies', () => {
     const outcome = await claimReplies(io, DEFAULT_LABELS, { recordRetry })
     expect(recordRetry).not.toHaveBeenCalled()
     expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
-    expect(io.set.has(processing)).toBe(false)
+    expect(io.set.has(processing)).toBe(true)
     expect(io.set.has(requested)).toBe(true)
   })
 

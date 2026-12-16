@@ -19,9 +19,7 @@ export async function swap(
   return { added: missing, removed }
 }
 
-/**
- * Restore a hold placed again since the stale lookup and release our claim.
- */
+/** Restore a hold placed again since the stale lookup and release our claim. */
 async function holdReplaced(io: LabelIo, names: LabelNames, seen: Held): Promise<boolean> {
   const now = await io.heldHead(names.held).catch(() => undefined)
   if (now === undefined || now.placements <= seen.placements) return false
@@ -73,7 +71,7 @@ export async function claimLost(
   io: LabelIo,
   names: LabelNames,
   outcome: { added: string[]; removed: string[] },
-  options: ClaimChecks,
+  options: ClaimChecks & { repliesOnly?: boolean },
   staleHold?: Held,
 ): Promise<boolean> {
   const matches = (labels: string[]) =>
@@ -86,6 +84,8 @@ export async function claimLost(
     if (staleHold !== undefined && (await holdReplaced(io, names, staleHold))) return true
     after = await io.labels()
     if (!matches(after)) after = await io.labels()
+    // A duplicate add looks like our own write, and a replies winner opens no check.
+    if (options.repliesOnly && !matches(after)) return true
     if (matches(after) && !(await options.reviewedSince?.())) return false
     if (outcome.added.includes(names.processing)) {
       // Two swaps can both report adding the same label. Leave a running check alone.
@@ -126,15 +126,15 @@ export async function claimReplies(
   options: ClaimChecks,
 ): Promise<ClaimOutcome> {
   const labels = await io.labels()
-  const busy = [names.requested, names.processing, names.held].filter((name) =>
-    labels.includes(name),
-  )
+  const { requested, processing, held } = names
+  const busy = [requested, processing, held].filter((name) => labels.includes(name))
   if (busy.length > 0) {
     return { claimed: false, reason: `the pull request carries ${busy.join(', ')}`, labels }
   }
-  // Nothing is removed, so a failing swap has added nothing to give back.
-  const outcome = await swap(io, [names.processing], [])
-  const lost = await claimLost(io, names, outcome, options)
+  const outcome = await swap(io, [processing], [])
+  const lost =
+    outcome.added.length === 0 ||
+    (await claimLost(io, names, outcome, { ...options, repliesOnly: true }))
   if (lost) return { claimed: false, reason: 'claim lost', labels: await io.labels() }
   return { claimed: true, ...outcome }
 }
