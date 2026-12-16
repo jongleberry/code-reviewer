@@ -154,6 +154,81 @@ describe('dependencyRefs', () => {
     expect(problems).toEqual(['Please clarify which repository you mean by `Orbit #3`.'])
   })
 
+  it.each([
+    'after #7 but before #8 and #9',
+    '1) after #7 but before #8 and #9',
+    'after #7 but before owner/repo#8',
+    'after #7 but before #8, owner/repo#9, and #10',
+    'after #7 till owner/after#8 and #9',
+    'Merge after #7 but before/at #8',
+    'after #7 but before PR #8',
+    'after #7 but before Widgets #8 and #9',
+    'after #7 but before either #8 or #9',
+    'after #7 but before #8 (see #9 for context)',
+    'after the [change](https://github.com/acme/widgets/pull/7) before #8 and #10',
+  ])('excludes every deadline in "%s"', (text) => {
+    expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(['acme/widgets#7'])
+  })
+
+  it.each([
+    'Depends on #7, which was merged before this PR, and #8',
+    'Depends on #7, which was blocked until yesterday, and #8',
+    'Depends on #7, which was pending till Monday, and #8',
+  ])('keeps both prerequisites around incidental timing in "%s"', (text) => {
+    expect(dependencyRefs(text, SELF).map(refKey)).toEqual(['acme/widgets#7', 'acme/widgets#8'])
+  })
+
+  it('keeps the outer list after a parenthetical deadline', () => {
+    const text = 'Depends on #7 (needed before #8) and #9'
+    expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual([
+      'acme/widgets#7',
+      'acme/widgets#9',
+    ])
+  })
+
+  it('keeps a reference after an incidental before and a preposition', () => {
+    expect(
+      dependencyRefs('Depends on the change discussed before in #7', SELF).map(refKey),
+    ).toEqual(['acme/widgets#7'])
+  })
+
+  it('skips clarification for a repository shorthand in a deadline', () => {
+    const problems: string[] = []
+    const repositories = {
+      found: new Map([['platform', 'nova/Platform']]),
+      probed: new Set(['platform']),
+    }
+    const refs = dependencyRefs('after #7 but before Platform #8', SELF, repositories, (problem) =>
+      problems.push(problem),
+    )
+    expect(refs.map(refKey)).toEqual(['acme/widgets#7'])
+    expect(problems).toEqual([])
+  })
+
+  it('keeps a prerequisite when before describes a hook', () => {
+    expect(dependencyRefs('Depends on the before hook from #7', SELF).map(refKey)).toEqual([
+      'acme/widgets#7',
+    ])
+  })
+
+  it('keeps a deadline word inside a repository name', () => {
+    const repositories = {
+      found: new Map([['release-before', 'nova/release-before']]),
+      probed: new Set(['release-before']),
+    }
+    expect(dependencyRefs('Depends on release-before #7', SELF, repositories).map(refKey)).toEqual([
+      'nova/release-before#7',
+    ])
+  })
+
+  it('resumes prerequisites after a later precondition', () => {
+    expect(
+      dependencyRefs('after #7 until #8 and #9, then requires #10', { ...SELF, number: 1 }).map(
+        refKey,
+      ),
+    ).toEqual(['acme/widgets#7', 'acme/widgets#10'])
+  })
+
   it('still probes a capitalized word and keeps a reference after before unresolved', () => {
     expect(repositoryCandidates('Depends on Via #7', SELF, 8)).toEqual(['acme/Via'])
     expect(dependencyRefs('Merge after #7 but before #8', SELF).map(refKey)).toEqual([

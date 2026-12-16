@@ -35,16 +35,19 @@ function linkedLine(source: string) {
 
 type Hit = { index: number; ref: Ref }
 
+// Keep offsets and a visible token so words across a reference never form a phrase.
+const maskRef = (match: string) => '@'.repeat(match.length)
+
 function hitsOf(text: string, selfRepo: string): Hit[] {
   const hits: Hit[] = []
   for (const match of text.matchAll(URL_REF)) {
     hits.push({ index: match.index, ref: { repo: match[1] as string, number: Number(match[2]) } })
   }
-  const bare = text.replace(URL_REF, (url) => ' '.repeat(url.length))
+  const bare = text.replace(URL_REF, maskRef)
   for (const match of bare.matchAll(CROSS_REF)) {
     hits.push({ index: match.index, ref: { repo: match[1] as string, number: Number(match[2]) } })
   }
-  const local = bare.replace(CROSS_REF, (cross) => ' '.repeat(cross.length))
+  const local = bare.replace(CROSS_REF, maskRef)
   for (const match of local.matchAll(LOCAL_REF)) {
     hits.push({ index: match.index, ref: { repo: selfRepo, number: Number(match[1]) } })
   }
@@ -54,9 +57,9 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 const PROSE =
   /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
-// A reference after one of these is a deadline, not a prerequisite. Lowercase only: `Before #7` may
-// name a repository.
-const DEADLINE = /^(?:before|until|till)$/u
+// Lowercase only: `Before #7` may name a repository.
+const DEADLINE =
+  /(?<![\w./-])(?:before|until|till)(?:\/at)?\s+(?:(?:[Pp][Rr]|[Ii]ssue|[Pp]ull request|both|either|neither)\s+)?$/u
 
 // Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =
@@ -110,13 +113,10 @@ export function repositoryCandidates(body: string, self: Ref, limit: number): st
 /** How far back from a reference its precondition phrase may start, within one sentence. */
 const GOVERNS = 80
 
-/** Whether a precondition phrase leads up to the reference at `index`, in the same sentence. */
-function governed(line: string, index: number): boolean {
-  const sentence = line
-    .slice(0, index)
-    .split(/[.;!?]\s/u)
-    .at(-1) as string
-  return DEPENDS.test(sentence.slice(-GOVERNS))
+function precedingProse(line: string, index: number, start = 0): string {
+  const prefix = line.slice(start, index)
+  const sentence = prefix.split(/[.;!?]\s/u).at(-1) as string
+  return sentence.slice(-GOVERNS)
 }
 
 function unique(refs: readonly Ref[], skip: (ref: Ref) => boolean): Ref[] {
@@ -146,15 +146,12 @@ export function extractRefs(
     if (repo) return [{ ...ref, repo }]
     // An unconfirmed proper name or slug is ambiguous. Keep ordinary lowercase prose local.
     const line = text.slice(text.lastIndexOf('\n', index) + 1, index)
-    return governed(line, line.length) || /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
+    return DEPENDS.test(precedingProse(line, line.length)) || /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
   })
   return unique(refs, (ref) => refKey(ref) === refKey(self))
 }
 
-/**
- * The references a precondition phrase leads up to: "depends on #1 and #2", "after #3". A phrase
- * elsewhere on the line does not count, so "refs #4; the jobs require handlers" names nothing.
- */
+/** Prerequisites introduced by a phrase such as "depends on #1 and #2" or "after #3". */
 export function dependencyRefs(
   text: string,
   self: Ref,
@@ -165,23 +162,37 @@ export function dependencyRefs(
   return unique(
     lines.flatMap((source) => {
       const { line, declared } = linkedLine(source)
-      return hitsOf(line, self.repo)
-        .filter(({ index }) => declared.has(index) || governed(line, index))
-        .flatMap(({ index, ref }) => {
-          const name = line[index] === '#' ? precedingName(line, index, self) : undefined
-          if (!name) return [ref]
-          // "after #7 but before #8": #8 is a deadline, not a prerequisite.
-          if (DEADLINE.test(name)) return []
-          const repo = repositories?.found.get(name.toLowerCase())
-          if (repo === null) return []
-          if (repo?.toLowerCase() === self.repo.toLowerCase()) return [ref]
-          // A word looked up under every owner and found nowhere is prose: "turn #8" stays local.
-          // Without a complete lookup, the reference is left out.
-          if (!repo) return repositories?.probed.has(name.toLowerCase()) ? [ref] : []
-          // Only echo the author's text. A canonical name or even a confirmed match may be private.
-          report?.(`Please clarify which repository you mean by \`${name} #${ref.number}\`.`)
-          return [{ ...ref, repo }]
-        })
+      // Repository names such as owner/after must not govern later references.
+      const prose = line.replace(URL_REF, maskRef).replace(CROSS_REF, maskRef)
+      const outerStarts: number[] = []
+      let start = 0
+      let cursor = 0
+      return hitsOf(line, self.repo).flatMap(({ index, ref }) => {
+        // A deadline in an aside only ends the precondition within that aside.
+        for (; cursor < index; cursor += 1) {
+          if (prose[cursor] === '(') outerStarts.push(start)
+          if (prose[cursor] === ')') start = outerStarts.pop() ?? start
+        }
+        const name = line[index] === '#' ? precedingName(line, index, self) : undefined
+        const prefix = precedingProse(prose, index, start)
+        const repo = name ? repositories?.found.get(name.toLowerCase()) : undefined
+        const label = /[\w.-]+\s+$/u.exec(prefix)
+        const local = label?.[0].trim().toLowerCase() === self.repo.split('/')[1]?.toLowerCase()
+        const deadline =
+          DEADLINE.test(prefix) ||
+          (label && (repo || local) && DEADLINE.test(prefix.slice(0, label.index)))
+        if (deadline) start = index
+        if (!declared.has(index) && (deadline || !DEPENDS.test(prefix))) return []
+        if (!name) return [ref]
+        if (repo === null) return []
+        if (repo?.toLowerCase() === self.repo.toLowerCase()) return [ref]
+        // A word looked up under every owner and found nowhere is prose: "turn #8" stays local.
+        // Without a complete lookup, the reference is left out.
+        if (!repo) return repositories?.probed.has(name.toLowerCase()) ? [ref] : []
+        // Only echo the author's text. A canonical name or even a confirmed match may be private.
+        report?.(`Please clarify which repository you mean by \`${name} #${ref.number}\`.`)
+        return [{ ...ref, repo }]
+      })
     }),
     (ref) => refKey(ref) === refKey(self),
   )
