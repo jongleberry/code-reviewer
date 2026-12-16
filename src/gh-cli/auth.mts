@@ -43,6 +43,10 @@ export function appRunner(
   })
 }
 
+export function githubWebHost(apiHost: string): string {
+  return apiHost.replace(/^api\.(github\.com|[\w-]+\.ghe\.com)$/u, '$1')
+}
+
 /** Picks App auth when `CODE_REVIEWER_APP_ID` is configured, otherwise the local `gh` login. */
 export function createGhAuth(
   env: AppAuthEnv = process.env,
@@ -56,7 +60,9 @@ export function createGhAuth(
     const cliHost = env.GH_HOST?.toLowerCase()
     const url =
       !env.GITHUB_API_URL && cliHost && cliHost !== 'github.com'
-        ? 'https://' + cliHost + '/api/v3'
+        ? cliHost.endsWith('.ghe.com')
+          ? 'https://api.' + cliHost
+          : 'https://' + cliHost + '/api/v3'
         : apiUrl(env)
     const gh = createCommandRunner('gh', exec, ghSpawnEnv, 5000)
     return {
@@ -65,7 +71,7 @@ export function createGhAuth(
         url,
         async token() {
           const { host } = new URL(url)
-          const hostname = host === 'api.github.com' ? 'github.com' : host
+          const hostname = githubWebHost(host)
           return (await gh(['auth', 'token', '--hostname', hostname])).trim()
         },
       },

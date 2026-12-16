@@ -1,3 +1,4 @@
+import { githubWebHost } from '../../gh-cli/index.mts'
 import { compareRefs, versionOf } from './changelog-versions.mts'
 import { bumps, type Bump } from './bumps.mts'
 import type { Files } from './stage-files.mts'
@@ -170,7 +171,7 @@ export async function stageChangelogs(files: Files, input: StageInput, missing: 
       const { protocol, username, password, search, hash, hostname } = new URL(base)
       if (protocol !== 'https:' || username || password || search || hash)
         throw new Error('Invalid GitHub API URL')
-      const host = hostname === 'api.github.com' ? 'github.com' : hostname
+      const host = githubWebHost(hostname)
       const repo = await repository(bump, input.related, host)
       if (!repo || !/^[\w-][\w.-]*\/[\w-][\w.-]*$/u.test(repo)) {
         missing.push(label + ': missing GitHub repository')

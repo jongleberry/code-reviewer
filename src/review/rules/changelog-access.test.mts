@@ -3,43 +3,44 @@ import { expect, it } from 'vitest'
 import { manifest, workflow, uses, source, setup } from './__tests__/changelog-fixture.mts'
 import { stageRuleSources } from './stage.mts'
 const metadata = '{"repository":{"url":"git+https://github.com/Fruit/Tools.git"}}'
-it.each(['https://api.github.com', 'https://ghe.test/api/v3'])(
-  'authenticates only release and contents reads at %s',
-  async (url) => {
-    const { api } = createGhAuth(
-      {
-        CODE_REVIEWER_APP_ID: '1',
-        CODE_REVIEWER_APP_PRIVATE_KEY:
-          '-----BEGIN PRIVATE KEY-----\nfixture\n-----END PRIVATE KEY-----',
-        ...(url === 'https://api.github.com' ? {} : { GITHUB_API_URL: url + '/' }),
-      },
-      () => async () => 'fixture-token',
-    )
-    if (!api) throw new Error('Missing App API access')
-    const { out, urls, requests, read } = setup(
-      url === 'https://api.github.com' ? metadata : metadata.replace('github.com', 'ghe.test'),
-      '[]',
-      '## 1.10.0\nfixed',
-    )
-    await stageRuleSources(out, {
-      ...source('package.json', manifest),
-      github: { url: api.url, token: () => api.token('reviewed', 'repo') },
-    })
-    expect(urls).toEqual([
-      'https://registry.npmjs.org/%40fruit%2Fpear/latest',
-      url + '/repos/Fruit/Tools/releases?per_page=100&page=1',
-      url + '/repos/Fruit/Tools/contents/CHANGELOG.md',
-    ])
-    expect(requests.map((r) => new Headers(r.headers).get('authorization'))).toEqual([
-      null,
-      'Bearer fixture-token',
-      'Bearer fixture-token',
-    ])
-    expect(requests.map((r) => r.redirect)).toEqual(['error', 'error', 'error'])
-    expect(read('changelogs/1.md')).toContain('fixed')
-    expect(read()).not.toContain('fixture-token')
-  },
-)
+it.each([
+  ['https://api.github.com', 'github.com'],
+  ['https://ghe.test/api/v3', 'ghe.test'],
+  ['https://api.fruit.ghe.com', 'fruit.ghe.com'],
+])('authenticates only release and contents reads at %s', async (url, host) => {
+  const { api } = createGhAuth(
+    {
+      CODE_REVIEWER_APP_ID: '1',
+      CODE_REVIEWER_APP_PRIVATE_KEY:
+        '-----BEGIN PRIVATE KEY-----\nfixture\n-----END PRIVATE KEY-----',
+      ...(url === 'https://api.github.com' ? {} : { GITHUB_API_URL: url + '/' }),
+    },
+    () => async () => 'fixture-token',
+  )
+  if (!api) throw new Error('Missing App API access')
+  const { out, urls, requests, read } = setup(
+    metadata.replace('github.com', host),
+    '[]',
+    '## 1.10.0\nfixed',
+  )
+  await stageRuleSources(out, {
+    ...source('package.json', manifest),
+    github: { url: api.url, token: () => api.token('reviewed', 'repo') },
+  })
+  expect(urls).toEqual([
+    'https://registry.npmjs.org/%40fruit%2Fpear/latest',
+    url + '/repos/Fruit/Tools/releases?per_page=100&page=1',
+    url + '/repos/Fruit/Tools/contents/CHANGELOG.md',
+  ])
+  expect(requests.map((r) => new Headers(r.headers).get('authorization'))).toEqual([
+    null,
+    'Bearer fixture-token',
+    'Bearer fixture-token',
+  ])
+  expect(requests.map((r) => r.redirect)).toEqual(['error', 'error', 'error'])
+  expect(read('changelogs/1.md')).toContain('fixed')
+  expect(read()).not.toContain('fixture-token')
+})
 
 it.each([
   [429, {}, '', false],

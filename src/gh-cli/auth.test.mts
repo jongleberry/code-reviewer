@@ -123,6 +123,7 @@ describe('splitRepo', () => {
 it.each([
   [{}, 'https://api.github.com', 'github.com'],
   [{ GH_HOST: 'github.com' }, 'https://api.github.com', 'github.com'],
+  [{ GH_HOST: 'fruit.ghe.com' }, 'https://api.fruit.ghe.com', 'fruit.ghe.com'],
   [{ GH_HOST: 'ghe.test' }, 'https://ghe.test/api/v3', 'ghe.test'],
   [
     { GH_HOST: 'other.test', GITHUB_API_URL: 'https://ghe.test/custom/' },
