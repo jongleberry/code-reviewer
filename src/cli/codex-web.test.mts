@@ -35,7 +35,7 @@ it.each([
   ['MEMBER', 'alice', 'User'],
   ['COLLABORATOR', 'alice', 'User'],
   ['NONE', 'dependabot[bot]', 'Bot'],
-])('enables only the network grant for %s %s', async (association, login, type) => {
+])('refuses web access even for trusted %s %s', async (association, login, type) => {
   const gh = vi.fn(async () =>
     JSON.stringify({ author_association: association, user: { login, type } }),
   )
@@ -43,11 +43,13 @@ it.each([
   expect(gh).toHaveBeenCalledWith(['api', 'repos/acme/widgets/pulls/42'], expect.any(AbortSignal))
   const exec = fakeExec('{}')
   const { ran } = await runModelStep({ plan, codexWeb }, step, request, exec)
-  expect(ran.model).toBe('gpt-x')
-  expect(ran.webOmitted).toBeUndefined()
+  expect(codexWeb).toBe('trusted')
+  expect(ran.model).toBe('offline')
+  expect(ran.skipped?.[0]?.why).toContain('Unix sockets')
+  expect(ran.webOmitted).toBe(true)
   const args = exec.mock.calls[0]![1]
-  expect(args).toContain('permissions.reviewer.network.enabled=true')
-  expect(args).toContain('With references')
+  expect(args).toContain('permissions.reviewer.network.enabled=false')
+  expect(args).toContain('Offline')
   await runModelStep({ plan, codexWeb }, step, { ...request, can: READ_ONLY }, exec)
   const offline = exec.mock.calls[1]![1]
   expect(offline).toContain('permissions.reviewer.network.enabled=false')

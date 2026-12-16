@@ -178,7 +178,6 @@ export function runModelStep(
     first &&
     asked.offlinePrompt &&
     asked.can.web.length &&
-    models.codexWeb !== 'trusted' &&
     candidates.every((candidate) => candidate.harness === 'codex' && candidate.webAccess)
   ) {
     const offline = { ...first }

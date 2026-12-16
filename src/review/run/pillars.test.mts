@@ -243,7 +243,7 @@ describe('runPillars', () => {
       expect(flag(forPillar(exec, 'rules')[0], '--setting-sources')).toBe('user')
     })
 
-    it('keeps reference guidance for a trusted Codex correctness step', async () => {
+    it('omits references for a trusted Codex correctness step', async () => {
       const exec = fakeExec('{"findings":[]}')
       const plan = resolveModelPlan(undefined, {
         'pillar.correctness': [
@@ -257,9 +257,9 @@ describe('runPillars', () => {
       })
       await runPillars(input)
       const args = exec.mock.calls[0]?.[1]
-      expect(args).toContain('permissions.reviewer.network.enabled=true')
-      expect(args?.at(-1)).toContain('WEB RULES')
-      expect(args?.at(-1)).toContain('read-only shell requests')
+      expect(args).toContain('permissions.reviewer.network.enabled=false')
+      expect(args?.at(-1)).not.toContain('WEB RULES')
+      expect(args?.at(-1)).not.toContain('read-only shell requests')
     })
 
     it('runs correctness offline without telling the model to fetch references', async () => {
