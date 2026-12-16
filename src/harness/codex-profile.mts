@@ -1,7 +1,9 @@
+import { once } from 'node:events'
+import { createServer } from 'node:net'
 import { checkoutMetadata } from './git-step.mts'
 import { existsSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { delimiter, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 
 import type { Exec } from '../review/benchmark/exec.mts'
 import { analysisShim, reviewerTool, stepTools } from './codex-tool.mts'
@@ -22,9 +24,32 @@ function checkInputs(cwd: string, inputs: string[]): void {
   }
 }
 
-export function probeArgs(profile: string[], schema: string): string[] {
+// A missing socket or a broken client proves nothing. Accept only a permission denial.
+export async function isolationProbe(profile: string[], schema: string) {
   const check = 'test -r . && ! test -w . && ! test -r "$1" && ! test -r .git/config'
-  return [...profile, 'sandbox', '--', '/bin/sh', '-c', check, 'probe', schema]
+  const shell = [...profile, 'sandbox', '--', '/bin/sh', '-c']
+  if (!profile.includes('permissions.reviewer.network.enabled=true')) {
+    return { args: [...shell, check, 'probe', schema], [Symbol.asyncDispose]: async () => {} }
+  }
+  const path = join(dirname(schema), 'probe.sock')
+  const server = createServer((socket) => socket.destroy())
+  server.listen(path)
+  await once(server, 'listening')
+  const client = [
+    "require('node:net').connect(process.argv[1])",
+    ".on('connect', () => process.exit(2))",
+    ".on('error', e => process.exit(['EPERM', 'EACCES'].includes(e.code) ? 0 : 1))",
+  ].join('')
+  const args = [
+    ...shell,
+    check + ' && exec "$2" -e "$3" "$4"',
+    'probe',
+    schema,
+    process.execPath,
+    client,
+    path,
+  ]
+  return { args, [Symbol.asyncDispose]: () => server[Symbol.asyncDispose]() }
 }
 
 /** Codex translates the same named profile to bubblewrap on Linux and Seatbelt on macOS. */

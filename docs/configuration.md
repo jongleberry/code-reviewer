@@ -153,10 +153,8 @@ evidence:
 - The other pillars are unchanged.
 - These runs, like runs with a shell, pass `--setting-sources ''` so no user setting can widen the allow-list.
 - With no references every prompt and flag is unchanged.
-- Codex requires `readsOutsideCheckout: true` and a separate `webAccess: true` on the same machine `models` candidate to use the network. For one run, use `--model pillar.correctness=codex:gpt-6.1-terra+outside+web`.
-- Only steps with web hosts enable network access. Each review checks the PR author's current GitHub `author_association` for `OWNER`, `MEMBER` or `COLLABORATOR`. GitHub bots also qualify by login in `models.webAccessBots` (for example, `["dependabot[bot]", "devin-ai-integration[bot]"]`).
-- If trust fails or GitHub is unavailable, the report records the skip and the next candidate runs. If every candidate requires web access, the first model runs offline after the skips.
-- **Codex network access is all-or-nothing.** Reference hosts guide the model. Injected text in dependency changelogs, outsider comments or issue text could send checkout contents to any host even on a trusted author's PR. The shell stays read-only and credential paths stay unreadable.
+- Codex runs offline. Enabling the network also exposes host Unix sockets such as Docker’s, even on a trusted author’s PR.
+- For steps with web references, `webAccess: true` (or `+outside+web`) records a skip and tries the next candidate. If all candidates require Codex web access, the first runs offline without optional references. `webAccessBots` cannot override this restriction.
 - Grok and Codex without the opt-in omit optional web references and record `webOmitted: true`.
 - `claude` and `agy` confine the hosts.
 - Put a `claude` or `agy` candidate first for the correctness pillar and the verifier when they must check the references; see [`models`](#models).

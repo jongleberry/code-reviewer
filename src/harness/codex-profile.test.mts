@@ -14,7 +14,7 @@ import { it, expect, vi } from 'vitest'
 
 import { READ_ONLY } from './types.mts'
 import { defaultExec } from '../review/benchmark/exec.mts'
-import { probeArgs, readProfile, reviewProfile } from './codex-profile.mts'
+import { isolationProbe, readProfile, reviewProfile } from './codex-profile.mts'
 
 it('grants activated mise installations and explicit run inputs', () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-')))
@@ -193,7 +193,8 @@ it.each([
     for (const path of [shim, real, install, entry, pkg, native])
       expect(granted(path)).toBe(supported)
     for (const path of [earlier, home, bin, global, store]) expect(granted(path)).toBe(false)
-    const check = probeArgs(profile, 'schema').at(-3)
+    await using probe = await isolationProbe(profile, 'schema')
+    const check = probe.args.at(-3)
     expect(check).not.toContain('git rev-parse')
     expect(check).not.toContain('no-mistakes')
   } finally {
@@ -307,7 +308,8 @@ it.each(layouts)(
         for (const name of ['objects', 'refs'])
           expect(profile.join(' ')).not.toContain(JSON.stringify(join(common, name)) + '="read"')
       }
-      const args = probeArgs(profile, join(root, 'private'))
+      await using probe = await isolationProbe(profile, join(root, 'private'))
+      const { args } = probe
       expect(args.at(-3)).not.toContain('git rev-parse')
       if (process.env.CHECK_CODEX_GIT === '1') {
         if (kind === 'relative')
@@ -374,6 +376,25 @@ it.each(layouts)(
         await git(cwd, 'config', 'core.worktree', source)
       else writeFileSync(join(dir, 'gitdir'), join(source, '.git'))
       expect(() => readProfile({ cwd })).toThrow('does not point back')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  },
+)
+
+it.skipIf(process.platform === 'win32')(
+  'fails the network probe on a reachable or missing Unix socket',
+  async () => {
+    const root = mkdtempSync(join(tmpdir(), 'ipc-'))
+    try {
+      const { profile } = await reviewProfile({ cwd: root }, defaultExec, [], [], true)
+      await using probe = await isolationProbe(profile, join(root, 'schema'))
+      const args = probe.args.slice(probe.args.indexOf('/bin/sh') + 1)
+      // Run the real check outside Codex in a read-only directory.
+      const run = () => defaultExec('/bin/sh', args, { cwd: '/usr/bin', timeoutMs: 5000 })
+      await expect(run()).rejects.toMatchObject({ code: 2 })
+      args[args.length - 1] = join(root, 'missing')
+      await expect(run()).rejects.toMatchObject({ code: 1 })
     } finally {
       rmSync(root, { recursive: true, force: true })
     }

@@ -14,7 +14,7 @@ import {
 import os, { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { probeArgs, reviewProfile } from './codex-profile.mts'
+import { isolationProbe, reviewProfile } from './codex-profile.mts'
 import { inlineContext } from './codex-context.mts'
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
@@ -88,7 +88,7 @@ export const harness: Harness = {
         exec,
         scratch,
         executables,
-        request.network && request.can.web.length > 0,
+        request.network,
       )
       if (executables.length) env.CODE_REVIEWER_LAUNCHER = launcher ?? 'no-mistakes'
       const args = codexArgs(
@@ -101,6 +101,7 @@ export const harness: Harness = {
         request.effort && request.effort !== 'low'
           ? (request.codexFullStallTimeoutMs ?? request.stallTimeoutMs)
           : request.stallTimeoutMs
+      await using probe = await isolationProbe(profile, files.schema)
       return await modelOutput(
         exec,
         request.label,
@@ -108,7 +109,7 @@ export const harness: Harness = {
         args,
         {
           // The parent can read the schema. A shell that can see it ignored the profile.
-          checkArgs: probeArgs(profile, files.schema),
+          checkArgs: probe.args,
           ...(stdin === undefined ? {} : { stdin }),
           ...(view.cwd === undefined ? {} : { cwd: view.cwd }),
           ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
