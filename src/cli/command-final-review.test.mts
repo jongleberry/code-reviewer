@@ -220,6 +220,30 @@ describe('final-review withdraw and status', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
+  it.each([1, 2, 3])('keeps the latest verdict after %i empty COMMENTED replies', async (count) => {
+    const out = capture()
+    const replies = Array.from({ length: count }, () => ({
+      ...BOT_REVIEW,
+      state: 'COMMENTED',
+      body: '',
+    }))
+    const changes = {
+      ...BOT_REVIEW,
+      state: 'CHANGES_REQUESTED',
+      body: `<!-- final-review sha=${HEAD} verdict=Request-Changes effort=high -->`,
+    }
+    const { deps } = setup({
+      1: { reviews: [BOT_REVIEW, ...replies] },
+      2: { reviews: [BOT_REVIEW, changes, ...replies] },
+    })
+    await expect(
+      runReviewCommand(['final-review', 'status', 'acme/w#1', 'acme/w#2'], deps),
+    ).resolves.toBe(0)
+    expect(out.join('')).toBe(
+      `acme/w#1 head ${HEAD} label off reviewed APPROVED\nacme/w#2 head ${HEAD} label off reviewed CHANGES_REQUESTED\n`,
+    )
+  })
+
   it('reports the head, the label and the bot review, and changes nothing', async () => {
     const out = capture()
     const { deps, calls } = setup({
