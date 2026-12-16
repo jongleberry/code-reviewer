@@ -1,7 +1,6 @@
 {
-  "name": "code-reviewer",
+  "name": "@jongleberry/code-reviewer",
   "version": "0.1.0",
-  "private": true,
   "description": "Standing multi-pillar code reviewer for pull requests: CLI, Claude Code skills, and evals.",
   "license": "MIT",
   "author": "Jonathan Ong",
@@ -13,7 +12,28 @@
     "code-reviewer": "bin/code-reviewer.mts",
     "vouchington-reviewer": "bin/code-reviewer.mts"
   },
+  "files": [
+    "dist",
+    "bin",
+    "src",
+    "!src/**/*.test.mts",
+    "!src/**/__tests__/**",
+    "!src/**/fixtures/**",
+    "!src/**/*-fake-io.mts",
+    "skills",
+    ".claude-plugin/plugin.json",
+    "ast-rules/sql",
+    "LICENSE",
+    "README.md"
+  ],
   "type": "module",
+  "publishConfig": {
+    "bin": {
+      "code-reviewer": "dist/code-reviewer.mjs",
+      "vouchington-reviewer": "dist/code-reviewer.mjs"
+    },
+    "access": "public"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit --project tsconfig.json",
     "test": "vitest run",
@@ -24,7 +44,14 @@
     "oxfmt": "oxfmt",
     "oxfmt:check": "oxfmt --check",
     "actionlint": "actionlint",
-    "vendor": "node scripts/vendor-yaml.mts && node scripts/vendor-hook-harness.mts && node scripts/vendor-semver.mts"
+    "vendor": "node scripts/vendor-yaml.mts && node scripts/vendor-hook-harness.mts && node scripts/vendor-semver.mts",
+    "build": "esbuild bin/code-reviewer.mts --bundle --platform=node --target=node24 --format=esm --outfile=dist/code-reviewer.mjs",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "hook-harness": "0.7.1",
+    "semver": "7.8.6",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
@@ -32,14 +59,11 @@
     "code-reviewer": "link:.",
     "esbuild": "^0.28.2",
     "eslint-plugin-no-mistakes": "^0.109.130",
-    "hook-harness": "^0.7.1",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "semver": "^7.8.6",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
-    "yaml": "^2.9.1"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=24"

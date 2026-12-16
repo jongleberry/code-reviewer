@@ -10,7 +10,13 @@ import { AppNotInstalledError } from '../gh-cli/index.mts'
 import { line } from './command-replies-line.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import { runReviewCommand } from './command.mts'
-import { createWaitRun, parseTimeout, runWaitCommand } from './command-wait.mts'
+import { cliEntry, createWaitRun, parseTimeout, runWaitCommand } from './command-wait.mts'
+
+it('restarts the installed JavaScript bundle for wait children', () => {
+  expect(
+    cliEntry('file:///opt/node_modules/@jongleberry/code-reviewer/dist/code-reviewer.mjs'),
+  ).toBe('/opt/node_modules/@jongleberry/code-reviewer/dist/code-reviewer.mjs')
+})
 
 const entry = expect.stringMatching(/bin[/\\]code-reviewer\.mts$/u)
 
