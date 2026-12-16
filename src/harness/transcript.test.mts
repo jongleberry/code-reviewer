@@ -221,13 +221,15 @@ it('reports a blocked transcript separately from model silence even after the ch
       release = done
     })
   try {
+    const signal = AbortSignal.timeout(3000)
     await expect(
-      defaultExec(process.execPath, ['-e', 'process.stdout.write(Buffer.alloc(131072))'], {
+      defaultExec(process.execPath, ['-p', '42'], {
         stdoutFile: () => join(dir, 'blocked.jsonl'),
-        timeoutMs: 2000,
+        signal,
         stallTimeoutMs: 500,
       }),
     ).rejects.toMatchObject({ code: 'TRANSCRIPT_BLOCKED' })
+    expect(signal.aborted).toBe(false)
   } finally {
     release?.()
     blocked.mockRestore()

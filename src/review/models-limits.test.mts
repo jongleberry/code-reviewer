@@ -1,3 +1,4 @@
+import { fakeExec, request } from '../harness/codex-fake-io.mts'
 import { describe, expect, it, vi } from 'vitest'
 
 import { NO_TOOLS } from '../harness/types.mts'
@@ -60,4 +61,28 @@ describe('runModelStep with a stall limit', () => {
     expect(await stallFor('select', models)).toBeUndefined()
     expect(await stallFor('verifier', { plan: DEFAULT_MODEL_PLAN })).toBeUndefined()
   })
+})
+
+it('passes the full Codex limit only outside selection', async () => {
+  const models: StepModels = {
+    plan: {
+      ...DEFAULT_MODEL_PLAN,
+      steps: {},
+      tiers: {
+        ...DEFAULT_MODEL_PLAN.tiers,
+        small: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }],
+      },
+    },
+    limits: { codexFullStallTimeoutMs: 600_000 },
+  }
+  const exec = fakeExec('{}')
+  for (const key of ['pillar.correctness', 'select']) {
+    await runModelStep(
+      models,
+      { keys: [key], fallback: 'small' },
+      request({ effort: 'medium' }),
+      exec,
+    )
+  }
+  expect(exec.mock.calls.map((call) => call[2]?.stallTimeoutMs)).toEqual([600_000, undefined])
 })
