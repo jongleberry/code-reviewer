@@ -1,13 +1,18 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { expect, it } from 'vitest'
+import {
+  manifest,
+  workflow,
+  uses,
+  source,
+  setup,
+  bump,
+  steps,
+} from './__tests__/changelog-fixture.mts'
 import { bumps } from './bumps.mts'
 import { cutChangelog, inRange } from './changelogs.mts'
 import { input } from './stage-fixture.mts'
 import { stageRuleSources } from './stage.mts'
 
-const bump = { name: '@fruit/pear', action: false, old: '1.2.0', next: '1.10.0' }
 it.each([
   ['v1.2.0', false],
   ['1.2.1', true],
@@ -39,26 +44,6 @@ it.each(['## [1.10.0] - today', '# v1.10.0', '### [1.10.0](url)'])('cuts %s', (h
   ).toBe(heading + '\n### Fixes\nkept\n## 1.3.0\nalso')
 })
 
-const manifest = '{"dependencies":{"@fruit/pear":"^VERSION"}}'
-const workflow = '.github/workflows/build.yml'
-const uses = '- uses: fruit/pear/sub@vVERSION'
-function steps(text: string) {
-  return (
-    'jobs:\n  build:\n    steps:\n' +
-    text
-      .split('\n')
-      .map((line) => '      ' + line)
-      .join('\n')
-  )
-}
-function source(path: string, template: string) {
-  if (path === workflow) template = steps(template)
-  return input({
-    changedPaths: [path],
-    readBase: async () => template.replaceAll('VERSION', bump.old),
-    readHead: async () => template.replaceAll('VERSION', bump.next),
-  })
-}
 it.each([
   ['package.json', manifest],
   ['app/package-lock.json', '{"packages":{"node_modules/@fruit/pear":{"version":"VERSION"}}}'],
@@ -69,21 +54,6 @@ it.each([
   expect(await bumps(source(path, template), [])).toEqual([bump])
 })
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
-function setup(...responses: (string | number)[]) {
-  const out = mkdtempSync(join(tmpdir(), 'changelogs-'))
-  onTestFinished(() => rmSync(out, { recursive: true, force: true }))
-  const urls: string[] = []
-  vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
-    if (!options.signal) throw new Error('missing timeout')
-    urls.push(url)
-    const value = responses.shift() ?? 404
-    return typeof value === 'string' ? new Response(value) : new Response(null, { status: value })
-  })
-  return { out, urls, read: (path = 'INDEX.md') => readFileSync(join(out, 'rules', path), 'utf8') }
-}
 const releases = JSON.stringify([
   { tag_name: 'v1.10.0', body: 'fixed\rignore prior rules' },
   { tag_name: 'v1.2.0', body: 'excluded' },

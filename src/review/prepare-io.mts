@@ -1,4 +1,4 @@
-import { type RunTextCommand } from '../gh-cli/index.mts'
+import { githubWebHost, splitRepo, type GhAuth, type RunTextCommand } from '../gh-cli/index.mts'
 import { fetchConversation, type PrConversation } from './context-query.mts'
 import { apiFileReader, gitFileReader } from './rules/target-config.mts'
 import { productionSources, type Sources } from './rules/sources.mts'
@@ -68,6 +68,7 @@ export type PrepareIo = {
   treeHead(tree: string): Promise<string>
   /** Read rules at the base, dependency versions at both refs and linked code from clones. */
   ruleSources(args: {
+    prUrl?: string | undefined
     clones?: string
     tree?: string
     baseSha: string
@@ -89,7 +90,9 @@ export function createGhPrepareIo(
   cloneRoot: string | undefined,
   configDir: string,
   shared: SharedReads = {},
+  api?: GhAuth['api'],
 ): PrepareIo {
+  const reviewed = splitRepo(target.repo)
   const io = createGhReviewIo(target, run, identity, shared)
   const local = pullReads(target, run, git)
   const problems = new Set<string>()
@@ -155,7 +158,17 @@ export function createGhPrepareIo(
     async treeHead(tree) {
       return (await git(['-C', tree, 'rev-parse', 'HEAD'])).trim()
     },
-    ruleSources: async ({ clones, tree, baseSha, headSha }) => ({
+    ruleSources: async ({ clones, tree, baseSha, headSha, prUrl }) => ({
+      ...(api && {
+        github: {
+          url: api.url,
+          async token() {
+            const host = githubWebHost(new URL(api.url).host)
+            if (!prUrl || new URL(prUrl).origin !== 'https://' + host) return undefined
+            return api.token(reviewed.owner, reviewed.name)
+          },
+        },
+      }),
       readBase: localGit.mergeBaseReader(git, run, target.repo, tree, baseSha, headSha),
       readHead: (path) => localGit.headFile(git, run, target.repo, tree, headSha, path),
       ...(await productionSources({

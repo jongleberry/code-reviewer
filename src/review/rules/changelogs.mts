@@ -1,5 +1,7 @@
+import { githubWebHost } from '../../gh-cli/index.mts'
 import { compareRefs, versionOf } from './changelog-versions.mts'
 import { bumps, type Bump } from './bumps.mts'
+import { canAuthenticateChangelog } from './declared.mts'
 import type { Files } from './stage-files.mts'
 import type { StageInput } from './stage.mts'
 
@@ -37,14 +39,27 @@ export function cutChangelog(text: string, ranges: Bump[]): string {
   return lines.join('\n').trim()
 }
 
-async function read(url: string, raw = false): Promise<string | undefined> {
+class QuotaExhausted extends Error {}
+
+async function read(url: string, raw = false, token?: string): Promise<string | undefined> {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(TIMEOUT_MS),
     redirect: 'error',
-    headers: { Accept: raw ? 'application/vnd.github.raw+json' : 'application/json' },
+    headers: {
+      ...(token && { Authorization: 'Bearer ' + token }),
+      Accept: raw ? 'application/vnd.github.raw+json' : 'application/json',
+    },
   })
   if (response.status === 404) return undefined
-  if (!response.ok || !response.body) throw new Error('Changelog read failed')
+  const forbidden = response.status === 403
+  if (
+    response.status === 429 ||
+    (forbidden &&
+      (response.headers.get('x-ratelimit-remaining') === '0' ||
+        response.headers.has('retry-after')))
+  )
+    throw new QuotaExhausted()
+  if ((!response.ok && !forbidden) || !response.body) throw new Error('Changelog read failed')
   const chunks: Uint8Array[] = []
   let size = 0
   for await (const chunk of response.body) {
@@ -52,10 +67,16 @@ async function read(url: string, raw = false): Promise<string | undefined> {
     if (size > MAX_RESPONSE) throw new Error('Changelog response too large')
     chunks.push(chunk)
   }
-  return Buffer.concat(chunks).toString('utf8')
+  const text = Buffer.concat(chunks).toString('utf8')
+  if (forbidden) {
+    if (/rate limit (?:exceeded|reached)|secondary rate limit/iu.test(text))
+      throw new QuotaExhausted()
+    throw new Error('Changelog read forbidden')
+  }
+  return text
 }
 
-async function repository(bump: Bump, related: StageInput['related']) {
+async function repository(bump: Bump, related: StageInput['related'], host: string) {
   if (bump.action) return bump.name
   const metadata = await read(
     'https://registry.npmjs.org/' + encodeURIComponent(bump.name) + '/latest',
@@ -63,21 +84,21 @@ async function repository(bump: Bump, related: StageInput['related']) {
   if (!metadata) return undefined
   const { repository } = JSON.parse(metadata) as { repository?: string | { url?: string } }
   const url = typeof repository === 'string' ? repository : repository?.url
-  const repo =
-    /^(?:(?:git\+)?(?:https?|ssh|git):\/\/(?:git@)?github\.com[/:]|git@github\.com:|github:)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/iu.exec(
+  const match =
+    /^(?:(?:(?:git\+)?(?:https?|ssh|git):\/\/(?:git@)?|git@)([\w.-]+)[/:]|github:)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/iu.exec(
       url ?? '',
-    )?.[1]
-  if (!repo) return undefined
+    )
+  const repo = match?.[2]
+  if (!repo || (match[1]?.toLowerCase() ?? 'github.com') !== host) return undefined
   return related.find((item) => item.repo?.toLowerCase() === repo.toLowerCase())?.repo ?? repo
 }
 
-async function changes(repo: string, ranges: Bump[], notes: string[]) {
+async function changes(root: string, ranges: Bump[], notes: string[], token?: string) {
   const bump = ranges[0] as Bump
-  const root = 'https://api.github.com/repos/' + repo
   const entries: string[] = []
   for (let page = 1; page <= MAX_PAGES; page++) {
     try {
-      const data = await read(root + '/releases?per_page=100&page=' + page)
+      const data = await read(root + '/releases?per_page=100&page=' + page, false, token)
       const releases = JSON.parse(data ?? 'null') as {
         tag_name: string
         body: string | null
@@ -90,7 +111,11 @@ async function changes(repo: string, ranges: Bump[], notes: string[]) {
       }
       if (releases.length < 100) break
       if (page === MAX_PAGES) notes.push(bump.name + ': release page limit reached')
-    } catch {
+    } catch (error) {
+      if (error instanceof QuotaExhausted) {
+        notes.push(bump.name + ': GitHub API quota exhausted')
+        return entries.join('\n\n')
+      }
       notes.push(bump.name + ': could not read GitHub releases')
       break
     }
@@ -98,11 +123,15 @@ async function changes(repo: string, ranges: Bump[], notes: string[]) {
   if (entries.length) return entries.join('\n\n')
   for (const file of ['CHANGELOG.md', 'HISTORY.md']) {
     try {
-      const data = await read(root + '/contents/' + file, true)
+      const data = await read(root + '/contents/' + file, true, token)
       const cut = data && cutChangelog(data, ranges)
       if (cut) return cut
       notes.push(bump.name + ': ' + file + (data ? ' has no matching entries' : ' missing'))
-    } catch {
+    } catch (error) {
+      if (error instanceof QuotaExhausted) {
+        notes.push(bump.name + ': GitHub API quota exhausted')
+        return entries.join('\n\n')
+      }
       notes.push(bump.name + ': could not read ' + file)
     }
   }
@@ -134,22 +163,37 @@ export async function stageChangelogs(files: Files, input: StageInput, missing: 
   if (items.length > MAX_DEPENDENCIES)
     missing.push('Changelogs: dependency limit reached (' + MAX_DEPENDENCIES + ')')
   const index: string[] = []
+  let credential: Promise<string | undefined> | undefined
   for (const ranges of items.slice(0, MAX_DEPENDENCIES)) {
     const bump = ranges[0] as Bump
     const label = bump.name + ' ' + ranges.map((item) => item.old + ' → ' + item.next).join(', ')
     try {
-      const repo = await repository(bump, input.related)
+      const base = input.github?.url ?? 'https://api.github.com'
+      const { protocol, username, password, search, hash, hostname } = new URL(base)
+      if (protocol !== 'https:' || username || password || search || hash)
+        throw new Error('Invalid GitHub API URL')
+      const host = githubWebHost(hostname)
+      const repo = await repository(bump, input.related, host)
       if (!repo || !/^[\w-][\w.-]*\/[\w-][\w.-]*$/u.test(repo)) {
         missing.push(label + ': missing GitHub repository')
         continue
       }
-      const text = await changes(repo, ranges, missing)
+      const token =
+        input.github && canAuthenticateChangelog(repo, input.repoId, input.configs)
+          ? await (credential ??= input.github.token())
+          : undefined
+      const text = await changes(base + '/repos/' + repo, ranges, missing, token)
       if (!text) continue
       const path = 'changelogs/' + (index.length + 1) + '.md'
       files.set('rules/' + path, quote(text))
       index.push('- ' + label + ' (' + repo + '): ' + path)
-    } catch {
-      missing.push(label + ': could not read dependency changelog')
+    } catch (error) {
+      missing.push(
+        label +
+          (error instanceof QuotaExhausted
+            ? ': npm quota exhausted'
+            : ': could not read dependency changelog'),
+      )
     }
   }
   return index

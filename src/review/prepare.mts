@@ -1,6 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-
 import { withEffectiveBase, withReviewedBase } from './context-base.mts'
 import { prepareIntent } from './prepare-intent.mts'
 import { renderFollowUpContext } from './context-render.mts'
@@ -147,6 +146,7 @@ export async function prepareReview(
   const plan = stack === undefined ? planned : { ...planned, stack: summarizeStack(stack) }
   write(join(options.out, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`)
   const sources = await io.ruleSources({
+    prUrl: conversation.url,
     headSha,
     ...(options.clones === undefined ? {} : { clones: options.clones }),
     ...(options.tree === undefined ? {} : { tree: options.tree }),

@@ -16,7 +16,7 @@ export {
 } from './app-auth.mts'
 export { loadAppConfig } from './app-config.mts'
 export type { AppConfig, FetchJson, TokenProvider } from './app-auth.mts'
-export { appRunner, createGhAuth, splitRepo } from './auth.mts'
+export { appRunner, createGhAuth, githubWebHost, splitRepo } from './auth.mts'
 export type { GhAuth } from './auth.mts'
 export { classifyFailure, RETRY_AFTER_CAP_MS } from './failure.mts'
 export type { Failure } from './failure.mts'

@@ -65,6 +65,7 @@ export type Consumes = {
 
 export type RepoConfig = {
   consumes: Consumes[]
+  consumesCleared?: true
   labels?: Partial<LabelNames>
   checkRun?: CheckRunSettings
   /** Machine config only: `true` lets the repository's own file set `evidence`, `references` and `rulePlugins`. */
@@ -143,6 +144,7 @@ export function parseRepoConfig(
   const targets = parseTargets(raw.targets, `${file} targets`, problems, knownTargets)
   const plan = parsePlan(scope, raw.plan, `${file} plan`, problems)
   return {
+    ...(Array.isArray(raw.consumes) && raw.consumes.length === 0 && { consumesCleared: true }),
     consumes: scope === 'owner' ? [] : consumesList(raw.consumes, file, problems),
     ...(labels === undefined ? {} : { labels }),
     ...(checkRun === undefined ? {} : { checkRun }),
