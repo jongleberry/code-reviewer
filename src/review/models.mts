@@ -151,11 +151,14 @@ export function runModelStep(
   const timeoutMs =
     step.keys[0] === 'select' ? models.limits?.selectTimeoutMs : models.limits?.runTimeoutMs
   const stallTimeoutMs = step.keys[0] === 'select' ? undefined : models.limits?.stallTimeoutMs
+  const codexFullStallTimeoutMs =
+    step.keys[0] === 'select' ? undefined : models.limits?.codexFullStallTimeoutMs
   const hosts = models.referenceDomains ?? []
   const request = {
     explorerModel: explorerModelFor(models.plan),
     ...asked,
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    ...(codexFullStallTimeoutMs === undefined ? {} : { codexFullStallTimeoutMs }),
     ...(stallTimeoutMs === undefined ? {} : { stallTimeoutMs }),
     ...(hosts.length === 0 ? {} : { referenceDomains: hosts }),
   }

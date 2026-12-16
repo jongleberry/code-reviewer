@@ -7,6 +7,7 @@ export type StepLimits = {
   runTimeoutMs?: number
   /** Kill a model run that writes no output for this long; absent means no stall detection. */
   stallTimeoutMs?: number
+  codexFullStallTimeoutMs?: number
   selectTimeoutMs?: number
   contextDeadlineMs?: number
 }

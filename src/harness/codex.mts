@@ -91,6 +91,10 @@ export const harness: Harness = {
         profile,
         git,
       )
+      const stallTimeoutMs =
+        request.effort && request.effort !== 'low'
+          ? (request.codexFullStallTimeoutMs ?? request.stallTimeoutMs)
+          : request.stallTimeoutMs
       return await modelOutput(
         exec,
         request.label,
@@ -102,10 +106,7 @@ export const harness: Harness = {
           ...(stdin === undefined ? {} : { stdin }),
           ...(view.cwd === undefined ? {} : { cwd: view.cwd }),
           ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
-          // `codex exec --json` prints each event as it happens.
-          ...(request.stallTimeoutMs === undefined
-            ? {}
-            : { stallTimeoutMs: request.stallTimeoutMs }),
+          ...(stallTimeoutMs === undefined ? {} : { stallTimeoutMs }),
           env,
         },
         (stdout) => {

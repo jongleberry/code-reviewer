@@ -86,12 +86,12 @@ describe('reviewCommand', () => {
       jobs: 3,
     })
   })
-
   it('takes the pillar jobs and the timeouts from the machine limits, and --jobs over them', async () => {
     const limits = {
       pillarJobs: 7,
       runTimeoutSeconds: 600,
       stallTimeoutSeconds: 120,
+      codexFullStallTimeoutSeconds: 420,
       selectTimeoutSeconds: 30,
       contextDeadlineSeconds: 20,
     }
@@ -106,6 +106,7 @@ describe('reviewCommand', () => {
     expect(wired.wired.models?.limits).toEqual({
       runTimeoutMs: 600_000,
       stallTimeoutMs: 120_000,
+      codexFullStallTimeoutMs: 420_000,
       selectTimeoutMs: 30_000,
       contextDeadlineMs: 20_000,
     })

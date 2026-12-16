@@ -467,3 +467,23 @@ describe('codex harness stall timeout', () => {
     expect(exec.mock.calls[0]?.[2]).toMatchObject({ stallTimeoutMs: 90_000 })
   })
 })
+
+it.each(['low', 'medium', 'high', 'xhigh'] as const)(
+  'selects the Codex silence window for %s effort',
+  async (effort) => {
+    const exec = fakeExec('{"answer":4}')
+    await harness.run(
+      request({
+        effort,
+        stallTimeoutMs: 300_000,
+        codexFullStallTimeoutMs: 600_000,
+        timeoutMs: 900_000,
+      }),
+      exec,
+    )
+    expect(exec.mock.calls[0]?.[2]).toMatchObject({
+      stallTimeoutMs: effort === 'low' ? 300_000 : 600_000,
+      timeoutMs: 900_000,
+    })
+  },
+)

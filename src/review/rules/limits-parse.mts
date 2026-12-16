@@ -8,6 +8,7 @@ export type LimitsConfig = {
   runTimeoutSeconds?: number
   /** Seconds a run may write no output before it is killed as a timeout is; off unless set, and below `runTimeoutSeconds`. */
   stallTimeoutSeconds?: number
+  codexFullStallTimeoutSeconds?: number
   /** Seconds the skill-selection call may take. */
   selectTimeoutSeconds?: number
   /** Seconds the whole context build may take before the review goes on without it. */
@@ -32,9 +33,15 @@ export const INT_LIMITS: Record<IntKey, { default: number; min: number; max: num
   pillarJobs: { default: 3, min: 1, max: 16 },
 }
 
-const INT_KEYS = [...(Object.keys(INT_LIMITS) as IntKey[]), 'stallTimeoutSeconds'] as const
+const INT_KEYS = [
+  ...(Object.keys(INT_LIMITS) as IntKey[]),
+  'stallTimeoutSeconds',
+  'codexFullStallTimeoutSeconds',
+] as const
 const rangeOf = (key: (typeof INT_KEYS)[number]) =>
-  key === 'stallTimeoutSeconds' ? STALL_LIMIT : INT_LIMITS[key]
+  key === 'stallTimeoutSeconds' || key === 'codexFullStallTimeoutSeconds'
+    ? STALL_LIMIT
+    : INT_LIMITS[key]
 
 /** A ceiling as a flag or a config file gives it: a finite number above zero. */
 export const isCeiling = (value: unknown): value is number =>

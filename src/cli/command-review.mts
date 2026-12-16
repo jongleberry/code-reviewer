@@ -154,6 +154,9 @@ export async function reviewCommand(
           ...(limits.stallTimeoutSeconds === undefined
             ? {}
             : { stallTimeoutMs: limits.stallTimeoutSeconds * 1000 }),
+          ...(limits.codexFullStallTimeoutSeconds === undefined
+            ? {}
+            : { codexFullStallTimeoutMs: limits.codexFullStallTimeoutSeconds * 1000 }),
           selectTimeoutMs: limits.selectTimeoutSeconds * 1000,
           contextDeadlineMs: limits.contextDeadlineSeconds * 1000,
         },

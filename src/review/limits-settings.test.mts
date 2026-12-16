@@ -141,3 +141,12 @@ describe('resolveLimits stallTimeoutSeconds', () => {
     )
   })
 })
+
+it('requires the full Codex stall window to extend the ordinary one and stay below the run cap', () => {
+  const owner = { stallTimeoutSeconds: 300, runTimeoutSeconds: 900 }
+  for (const codexFullStallTimeoutSeconds of [300, 900]) {
+    expect(() =>
+      resolveLimits(configs({ codexFullStallTimeoutSeconds }, owner), 'acme/widgets'),
+    ).toThrow('limits.codexFullStallTimeoutSeconds')
+  }
+})

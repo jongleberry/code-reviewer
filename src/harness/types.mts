@@ -66,6 +66,7 @@ export type HarnessRun = {
    * whose argv makes the CLI stream progress passes it on (Claude with `transcript`, Codex).
    */
   stallTimeoutMs?: number
+  codexFullStallTimeoutMs?: number
   /** Added to this process's environment for the step only. */
   env?: Record<string, string>
   effort?: BenchEffort
