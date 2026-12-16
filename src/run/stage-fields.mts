@@ -1,5 +1,6 @@
 import type { ReviewDeps } from '../cli/deps.mts'
 import { resolveRun } from '../review/index.mts'
+import { maskSecrets } from '../review/secrets.mts'
 import { readFailedSteps } from '../tracker/failures.mts'
 import { asRecord, asString } from '../tracker/json.mts'
 import type { TrackerIo } from '../tracker/types.mts'
@@ -22,7 +23,8 @@ export function runNotes(facts: Pick<RunFacts, 'flags' | 'fallbacks'>, posted: b
       .map(
         (flag) =>
           `flag ${flag.kind}${flag.where === undefined ? '' : ` (${flag.where})`}: ${flag.concern}`,
-      ),
+      )
+      .map((line) => maskSecrets(line)),
   ]
 }
 

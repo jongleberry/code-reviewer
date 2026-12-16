@@ -284,6 +284,22 @@ describe('run reading the post outcome', () => {
     ])
   })
 
+  it('masks secrets quoted only in posted flag concerns and locations', async () => {
+    const token = 'ghp_' + 'a'.repeat(36)
+    const flags = [
+      { kind: 'design', action: 'hold', concern: 'Remove ' + token },
+      { kind: 'trade-off', action: 'notify', where: token, concern: 'Check logs.' },
+    ]
+    const fake = setup({}, { overrides: { review: { flags } } })
+    const { lines } = await runWith(fake, stdout)
+    expect(lines[0]?.outcome).toBe('posted')
+    expect(lines[0]?.attention).toEqual([
+      'flagged: 1 flag(s): design',
+      'flag design: Remove [REDACTED]',
+      'flag trade-off ([REDACTED]): Check logs.',
+    ])
+  })
+
   it('holds a review with a flag, reports it in the JSON line, and does not post', async () => {
     const flags = [{ kind: 'irreversible', concern: 'Drops a column.' }]
     const fake = setup(
