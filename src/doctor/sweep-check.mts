@@ -64,7 +64,14 @@ export function sweepChecks({ io }: Context): Check[] {
     const lead = day === null ? 'no sweep has succeeded' : `last sweep ${day}, before today (UTC)`
     // The attempt writes today's failedSince as it starts; only an earlier day is a failure yet.
     const running = current !== undefined && attemptAt === current
-    const failing = running ? failedSince !== null && failedSince < today : failedSince !== null
+    const failure =
+      failedSince === null
+        ? ''
+        : behind !== undefined
+          ? `, earlier failure on ${failedSince}`
+          : running && failedSince >= today
+            ? ''
+            : `, failing since ${failedSince}`
     const note =
       behind !== undefined
         ? `last attempt ${attemptAt} partial: ${behind} PR${behind === 1 ? '' : 's'} behind`
@@ -74,7 +81,7 @@ export function sweepChecks({ io }: Context): Check[] {
     return {
       name,
       status: 'warn',
-      detail: `${lead}; ${note}${behind === undefined && failing ? `, failing since ${failedSince}` : ''}`,
+      detail: `${lead}; ${note}${failure}`,
       fix: `run code-reviewer wait --owner ${owner} (it retries hourly); see its problems`,
     }
   })
