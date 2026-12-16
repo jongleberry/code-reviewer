@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 
+import pkg from '../../package.json' with { type: 'json' }
+
 vi.mock('../review/benchmark/cli.mts', () => ({ runReviewBenchCli: vi.fn(async () => 5) }))
 vi.mock('../review/run/review.mts', () => ({
   runReview: vi.fn(async () => ({ ok: true, summary: { claimed: true } })),
@@ -436,6 +438,13 @@ describe('runReviewCommand', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  // Fails if version flags require a review target or print anything beyond the package version.
+  it.each(['--version', '-v'])('prints the package version for %s', async (flag) => {
+    const { out } = capture()
+    await expect(runReviewCommand([flag], deps(fakeIo()))).resolves.toBe(0)
+    expect(out.join('')).toBe(pkg.version + '\n')
   })
 
   it('prints usage for help', async () => {

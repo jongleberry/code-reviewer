@@ -25,7 +25,8 @@ export function parseYamlConfig(text: string): unknown {
     uniqueKeys: true,
   })
   const [issue] = [...document.errors, ...document.warnings]
-  if (issue !== undefined) throw new YamlConfigError(issue.code, issue.linePos?.[0].line ?? 1)
+  if (issue !== undefined)
+    throw new YamlConfigError(issue.code, text.slice(0, issue.pos[0]).split('\n').length)
   visit(document, {
     Alias: (_key, node) => {
       throw new YamlConfigError('ALIAS', lineOf(node))
