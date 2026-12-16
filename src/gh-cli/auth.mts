@@ -36,10 +36,10 @@ export function appRunner(
   repo?: string,
   exec?: ExecFileText,
 ): RunTextCommand {
-  return withRetry(async (args) => {
-    const token = await tokens(owner, repo)
+  return withRetry(async (args, signal) => {
+    const token = signal ? await tokens(owner, repo, signal) : await tokens(owner, repo)
     const run = createCommandRunner('gh', exec, (env) => ({ ...ghSpawnEnv(env), GH_TOKEN: token }))
-    return run(args)
+    return run(args, signal)
   })
 }
 

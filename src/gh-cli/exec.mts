@@ -10,13 +10,17 @@ const execFileAsync = promisify(execFile)
 const MAX_OUTPUT_BYTES = 256 * 1024 * 1024
 
 /** A text-mode command runner: argv in, stdout out. Rejects on a non-zero exit. */
-export type RunTextCommand = (args: string[]) => Promise<string>
+export type RunTextCommand = (args: string[], signal?: AbortSignal) => Promise<string>
 
 /** The `child_process.execFile` shape `createCommandRunner` wraps — injectable for tests. */
 export type ExecFileText = (
   command: string,
   args: string[],
-  options?: { env: NodeJS.ProcessEnv; timeout?: number },
+  options?: {
+    env: NodeJS.ProcessEnv
+    timeout?: number
+    signal?: AbortSignal
+  },
 ) => Promise<{ stdout: string }>
 
 /**
@@ -27,16 +31,30 @@ export type ExecFileText = (
  */
 export function createCommandRunner(
   command: string,
-  exec: ExecFileText = (cmd, args, options) =>
-    execFileAsync(cmd, args, { ...options, encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES }),
+  exec: ExecFileText = async (cmd, args, { signal, ...options } = { env: process.env }) => {
+    const pending = execFileAsync(cmd, args, {
+      ...options,
+      encoding: 'utf8',
+      maxBuffer: MAX_OUTPUT_BYTES,
+    })
+    // execFile's killSignal applies to its timeout, but abort sends SIGTERM.
+    const kill = () => pending.child.kill('SIGKILL')
+    signal?.addEventListener('abort', kill, { once: true })
+    try {
+      return await pending
+    } finally {
+      signal?.removeEventListener('abort', kill)
+    }
+  },
   buildEnv: (env: NodeJS.ProcessEnv) => NodeJS.ProcessEnv = (env) => env,
   /** Kills the command after this many milliseconds; unbounded when absent. */
   timeoutMs?: number,
 ): RunTextCommand {
-  return async (args) => {
+  return async (args, signal) => {
+    signal?.throwIfAborted()
     const env = buildEnv(process.env)
     const options = timeoutMs === undefined ? { env } : { env, timeout: timeoutMs }
-    const { stdout } = await exec(command, args, options)
+    const { stdout } = await exec(command, args, signal ? { ...options, signal } : options)
     return stdout
   }
 }

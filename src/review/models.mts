@@ -87,10 +87,7 @@ const DEFAULT_TIER_OF: Record<Model, Tier> = { haiku: 'small', sonnet: 'medium',
 /** The tier a planned model name stands for; `plan.json` still records the model names. */
 export const tierOfPlanned = (model: Model): Tier => DEFAULT_TIER_OF[model]
 
-/**
- * The candidates for a step. `keys` run most specific first (`pillar.design`, then `pillars`); a
- * step nothing set runs on `fallback`'s tier.
- */
+/** Try keys from most to least specific, then use the fallback tier. */
 export function candidatesFor(
   plan: ModelPlan,
   keys: readonly string[],

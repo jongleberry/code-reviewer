@@ -177,3 +177,15 @@ describe('retrier', () => {
     expect([sleeps, value.stats.retries]).toEqual([[750], 1])
   })
 })
+
+it('aborts backoff without starting another gh attempt', async () => {
+  const controller = new AbortController()
+  const run = flaky(['HTTP 503'])
+  const retry = createRetrier()
+  const sleeping = vi.spyOn(retry, 'sleep')
+  const pending = withRetry(run, retry)(READ, controller.signal)
+  await vi.waitFor(() => expect(sleeping).toHaveBeenCalledOnce())
+  controller.abort()
+  await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+  expect(run).toHaveBeenCalledOnce()
+})

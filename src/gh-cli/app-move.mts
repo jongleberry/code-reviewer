@@ -11,6 +11,7 @@ export async function renamedTo(
   fetchJson: FetchJson,
   call: (method: string, path: string, signal: AbortSignal) => Promise<unknown>,
   tokenFor: (id: string, signal: AbortSignal) => Promise<string>,
+  parent?: AbortSignal,
 ): Promise<string | undefined> {
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -21,7 +22,10 @@ export async function renamedTo(
     }, MOVED_PROBE_MS)
   })
   try {
-    return await Promise.race([probeMove(controller.signal), deadline])
+    return await Promise.race([
+      probeMove(parent ? AbortSignal.any([parent, controller.signal]) : controller.signal),
+      deadline,
+    ])
   } catch {
     // A failed installation listing cannot establish a move. Preserve the original 404.
     return undefined
