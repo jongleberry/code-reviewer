@@ -187,7 +187,7 @@ export async function runLoopCommand(
     case 'abort':
       return abortCommand(values, target, deps)
     case 'skip':
-      return skipCommand(values, target, deps)
+      return skipCommand(values, target, deps, values['head-sha'])
     case 'prepare':
       return prepareCommand(values, target, deps)
     case 'resolve': {

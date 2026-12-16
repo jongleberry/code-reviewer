@@ -325,12 +325,13 @@ describe('runReview', () => {
     expect(readFileSync(join(out, 'report.md'), 'utf8')).toContain('**Skipped:** Lockfile only.')
   })
 
-  it('does not abort after skip closed the claim even if the report fails to write', async () => {
+  it.each([true, false])('skip report failure cleans up the claim (held: %s)', async (held) => {
     const plan = { ...PLAN, mode: 'skip' as const, skipReason: 'Lockfile only.', pillars: [] }
     const { steps, calls, options } = setup({}, plan, (out) => mkdirSync(join(out, 'report.json')))
+    if (held) steps.checkHeldSkip = vi.fn()
     const outcome = await runReview(steps, options)
     expect(outcome.ok).toBe(false)
-    expect(calls).toEqual([`skip Lockfile only. @${SHA}`])
+    expect(calls).toEqual(held ? ['abort'] : [`skip Lockfile only. @${SHA}`])
   })
 
   it('fails closed and aborts without requeue when every pillar fails', async () => {

@@ -9,7 +9,7 @@ import { reviewCommand } from '../cli/command-review.mts'
 import { runReviewCommand } from '../cli/command.mts'
 import { fakeIo } from '../review/prepare-fake-io.mts'
 import { processRetrier } from '../gh-cli/retry.mts'
-import type { FakeOptions } from './fake-deps.mts'
+import { HEAD, type FakeOptions } from './fake-deps.mts'
 import { PULL, runWith, setup as makeFake, type Review } from './harness.mts'
 
 const real = await vi.importActual<typeof import('../cli/command-review.mts')>(
@@ -269,9 +269,36 @@ describe('run reading the post outcome', () => {
     expect(lines[0]).toMatchObject({ outcome: 'held', mode: 'skip', held: ['post-hold'] })
     expect(code).toBe(10)
     expect(lines[0]?.postCommand).toContain(
-      "code-reviewer skip --repo acme/widgets --pr 4 --reason 'Pull request by dev",
+      `code-reviewer skip --repo acme/widgets --pr 4 --head-sha ${HEAD} --reason 'Pull request by dev`,
     )
     expect(fake.labels).toEqual(['final-review:held'])
+  })
+
+  it('refuses to post a manual skip on a newer head', async () => {
+    const fake = setup()
+    fake.io.headSha.mockResolvedValue('b'.repeat(40))
+    const code = await runReviewCommand(
+      ['skip', '--repo', 'acme/widgets', '--pr', '4', '--head-sha', HEAD, '--reason', 'Docs only'],
+      fake.deps,
+    )
+    expect(code).toBe(2)
+    expect(stderr.join('')).toContain('re-review the new head')
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+
+  it('replans a held skip if the head moves during preparation', async () => {
+    const fake = skipPlan('app')
+    const prepare = fakeIo()
+    const commits = prepare.pullCommits.getMockImplementation()!
+    prepare.pullCommits.mockImplementationOnce(async (...args) => {
+      fake.io.headSha.mockResolvedValueOnce('b'.repeat(40))
+      return commits(...args)
+    })
+    fake.deps.createPrepareIo.mockReturnValue(prepare)
+    const { lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
+    expect(prepare.pullCommits).toHaveBeenCalledTimes(2)
+    expect(lines[0]?.outcome).toBe('held')
+    expect(fake.io.postReview).not.toHaveBeenCalled()
   })
 
   it('reports a failed label change while holding a skip plan', async () => {

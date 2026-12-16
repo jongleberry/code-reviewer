@@ -14,6 +14,7 @@ export type LoopValues = {
   hold?: boolean | undefined
   /** Internal to `run`: the head the claim covers, so the check run is never written on a moved head. */
   headSha?: string | undefined
+  'head-sha'?: string | undefined
   /** Why `skip` skips, or why `abort` drops or holds a review; the check run says it. */
   reason?: string | undefined
   out?: string | undefined

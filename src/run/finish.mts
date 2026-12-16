@@ -17,8 +17,8 @@ function quote(text: string): string {
   return /^[\w./:=@-]+$/u.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`
 }
 
-function skipText(pull: PullTarget, reason: string): string {
-  return `code-reviewer skip --repo ${pull.repo} --pr ${pull.pr} --reason ${quote(reason)}`
+function skipText(pull: PullTarget, headSha: string, reason: string): string {
+  return `code-reviewer skip --repo ${pull.repo} --pr ${pull.pr} --head-sha ${headSha} --reason ${quote(reason)}`
 }
 
 /** The command a human runs to post the review a run left in `runDir`. */
@@ -133,8 +133,7 @@ export async function finishSkip(
   heldSkipReason: unknown,
 ): Promise<RunLine> {
   if (typeof heldSkipReason === 'string') {
-    const reason =
-      'Skip review held by --post hold. Confirm the head is unchanged before running the skip command.'
+    const reason = 'Skip review held by --post hold. Run the skip command to post it on this head.'
     const problem = await release(pull, deps, 'hold', { reason, headSha })
     const problems = [problem]
       .filter((entry) => entry !== undefined)
@@ -145,7 +144,7 @@ export async function finishSkip(
       costUsd: 0,
       held: ['post-hold'],
       reason,
-      postCommand: skipText(pull, maskSecrets(heldSkipReason)),
+      postCommand: skipText(pull, headSha, maskSecrets(heldSkipReason)),
       problems: [...problems, ...base.problems],
       attention: [reason, ...problems],
     })

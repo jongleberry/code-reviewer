@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 
+import { HeadMovedError } from '../review/head-moved.mts'
 import { postFinalReview } from '../review/post.mts'
 import { rerenderReport } from '../review/run/report-file.mts'
 import { runReview, type ReviewResult } from '../review/run/review.mts'
@@ -84,7 +85,6 @@ export async function reviewCommand(
   const startedAt = tracker.now().toISOString()
   // The label swap, check runs and skip review are the review's only GitHub writes besides `post`.
   const noClaim = values['no-claim'] === true
-  let heldSkipReason: string | undefined
   const running = runReview(
     {
       claim: noClaim
@@ -100,14 +100,15 @@ export async function reviewCommand(
       declineDependency: noClaim
         ? async (reason) => ({ claimed: false, reason })
         : (problem, headSha) => decline(deps, target, headSha, { reason: 'dependency', problem }),
-      skip: async (reason, headSha) => {
-        if (noClaim) return
-        if (values.holdSkip) {
-          heldSkipReason = reason
-          return
-        }
-        return skipCommand({ ...resolved, reason }, targetOf, deps, headSha)
-      },
+      skip: noClaim
+        ? async () => undefined
+        : (reason, headSha) => skipCommand({ ...resolved, reason }, targetOf, deps, headSha),
+      ...(values.holdSkip && {
+        checkHeldSkip: async (headSha: string) => {
+          const live = await deps.createIo(target).headSha()
+          if (live !== headSha) throw new HeadMovedError(live, headSha)
+        },
+      }),
       abort: noClaim
         ? async () => undefined
         : (reason) => abortCommand({ ...resolved, requeue: false, reason }, targetOf, deps),
@@ -177,10 +178,7 @@ export async function reviewCommand(
     throw error
   })
   // A tracker row would make a later loop run read the head as reviewed.
-  if (noClaim) return result
-  if (result.ok && heldSkipReason !== undefined) {
-    return { ...result, summary: { ...result.summary, heldSkipReason } }
-  }
+  if (noClaim || result.summary.heldSkipReason !== undefined) return result
   const tracked = recordReview(tracker, { ...target, out, startedAt, ...result })
   return { ...result, summary: { ...result.summary, ...tracked } }
 }

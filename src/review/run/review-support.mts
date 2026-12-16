@@ -35,6 +35,8 @@ export type ReviewSteps = {
   declineDependency(problem: string, headSha: string): Promise<Record<string, unknown>>
   /** Posts the skip review on `headSha`, the head `prepare` saw, and closes the labels. */
   skip(reason: string, headSha: string): Promise<unknown>
+  /** When set, leave the claim open and check the head before handing the skip back to run. */
+  checkHeldSkip?(headSha: string): Promise<void>
   /** `run` reviews a moved head under the same claim, so a head that moved keeps the claim. */
   keepClaimOnMove?: boolean
   /** Drops the in-progress label without requeueing. */
@@ -146,7 +148,7 @@ export function countFindings(findings: readonly Finding[]) {
   return counts
 }
 
-/** The result of a review that posted a skip and ran no model. */
+/** The result of a review that skipped and ran no model. */
 export function skipResult(mode: Mode, headSha: string, report: string): ReviewResult {
   return {
     ok: true,
