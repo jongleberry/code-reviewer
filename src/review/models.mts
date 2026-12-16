@@ -25,6 +25,7 @@ export type StepModel = Tier | Candidate[]
 
 /** The `models` key as a config file sets it; every part is optional. */
 export type ModelConfig = {
+  webAccessBots?: string[]
   prices?: Prices
   tiers?: Partial<Record<Tier, Candidate[]>>
   steps?: Record<string, StepModel>
@@ -33,6 +34,7 @@ export type ModelConfig = {
 
 /** What every step resolves against: the tiers, the steps that were set, and the wait budget. */
 export type ModelPlan = {
+  webAccessBots?: string[]
   prices?: Prices
   tiers: Record<Tier, Candidate[]>
   /** Only the steps something set; a step not here takes the default its call site passes. */
@@ -105,6 +107,7 @@ export function resolveModelPlan(
   overrides: Record<string, Candidate[]> = {},
 ): ModelPlan {
   return {
+    ...(config?.webAccessBots && { webAccessBots: config.webAccessBots }),
     ...(config?.prices && { prices: config.prices }),
     tiers: { ...DEFAULT_TIERS, ...config?.tiers },
     steps: { ...config?.steps, ...overrides },
@@ -130,6 +133,7 @@ export function modelTable(plan: ModelPlan): Record<string, Candidate[]> {
 /** The plan, and the sleep and clock its waits use; tests replace the clock. */
 export type StepModels = {
   plan: ModelPlan
+  codexWeb?: StepRequest['codexWeb']
   clock?: Pick<StepRuntime, 'sleep' | 'now'>
   /** Progress lines and the cost ceiling of one review; steps run without them when absent. */
   watch?: StepWatch
@@ -157,6 +161,7 @@ export function runModelStep(
   const request = {
     explorerModel: explorerModelFor(models.plan),
     ...asked,
+    ...(models.codexWeb && { codexWeb: models.codexWeb }),
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
     ...(codexFullStallTimeoutMs === undefined ? {} : { codexFullStallTimeoutMs }),
     ...(stallTimeoutMs === undefined ? {} : { stallTimeoutMs }),
@@ -171,6 +176,19 @@ export function runModelStep(
   const candidates = candidatesFor(models.plan, step.keys, step.fallback).filter(
     (candidate) => !stalls.has(candidate),
   )
+  // With only web candidates, keep the existing offline review available after recording the skips.
+  const first = candidates[0]
+  if (
+    first &&
+    asked.offlinePrompt &&
+    asked.can.web.length &&
+    models.codexWeb !== 'trusted' &&
+    candidates.every((candidate) => candidate.harness === 'codex' && candidate.webAccess)
+  ) {
+    const offline = { ...first }
+    delete offline.webAccess
+    candidates.push(offline)
+  }
   const { watch } = models
   if (watch === undefined || candidates.length === 0)
     return runStep(request, candidates, exec, runtime)

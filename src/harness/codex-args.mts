@@ -14,7 +14,7 @@ export function assertCodexCan(request: HarnessRun): void {
   if (request.can.shell.length > 0 && !request.can.readOnlyShell) {
     throw new HarnessRefusal(`codex cannot confine: shell prefixes (${request.label})`)
   }
-  if (request.can.web.length > 0) {
+  if (request.can.web.length > 0 && !request.network) {
     throw new HarnessRefusal(`codex cannot confine: web hosts (${request.label})`)
   }
 }

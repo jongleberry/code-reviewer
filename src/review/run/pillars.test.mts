@@ -1,3 +1,4 @@
+import { fakeExec } from '../../harness/codex-fake-io.mts'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -210,14 +211,9 @@ describe('runPillars', () => {
       sources: [{ name: 'aws', description: 'AWS docs', domains: ['docs.aws.amazon.com'] }],
       guidance: 'WEB RULES',
     }
-    const ALL: PillarsInput['pillars'] = [
-      { pillar: 'rules', model: 'sonnet' },
-      { pillar: 'correctness', model: 'sonnet' },
-      { pillar: 'history', model: 'haiku' },
-    ]
     const argsOf = async (overrides: Partial<PillarsInput>) => {
       const exec = vi.fn(async (_command: string, _args: string[]) => answer([]))
-      await runPillars(setup(exec, { pillars: ALL, ...overrides }).input)
+      await runPillars(setup(exec, overrides).input)
       return exec
     }
     const normal = (exec: ReturnType<typeof vi.fn>) =>
@@ -245,6 +241,25 @@ describe('runPillars', () => {
         expect(flag(call, '--allowedTools')).not.toContain('WebFetch')
       }
       expect(flag(forPillar(exec, 'rules')[0], '--setting-sources')).toBe('user')
+    })
+
+    it('keeps reference guidance for a trusted Codex correctness step', async () => {
+      const exec = fakeExec('{"findings":[]}')
+      const plan = resolveModelPlan(undefined, {
+        'pillar.correctness': [
+          { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true, webAccess: true },
+        ],
+      })
+      const { input } = setup(exec, {
+        web,
+        models: { plan, codexWeb: 'trusted' },
+        pillars: [{ pillar: 'correctness', model: 'sonnet' }],
+      })
+      await runPillars(input)
+      const args = exec.mock.calls[0]?.[1]
+      expect(args).toContain('permissions.reviewer.network.enabled=true')
+      expect(args?.at(-1)).toContain('WEB RULES')
+      expect(args?.at(-1)).toContain('read-only shell requests')
     })
 
     it('runs correctness offline without telling the model to fetch references', async () => {

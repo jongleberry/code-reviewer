@@ -83,7 +83,13 @@ export const harness: Harness = {
         executables.push(join(dir, 'no-mistakes'))
         env.PATH = `${dir}:${path}`
       }
-      const { profile, launcher } = await reviewProfile(view, exec, scratch, executables)
+      const { profile, launcher } = await reviewProfile(
+        view,
+        exec,
+        scratch,
+        executables,
+        request.network && request.can.web.length > 0,
+      )
       if (executables.length) env.CODE_REVIEWER_LAUNCHER = launcher ?? 'no-mistakes'
       const args = codexArgs(
         stdin === undefined ? request : { ...request, prompt: '-' },

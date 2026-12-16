@@ -1,3 +1,4 @@
+import { codexWebTrust } from './codex-web.mts'
 import { resolve } from 'node:path'
 
 import { HeadMovedError } from '../review/head-moved.mts'
@@ -75,6 +76,7 @@ export async function reviewCommand(
   const own = (await requireValidConfig(deps, target.repo)).config
   const { models, sources } = requireReviewModels(deps.configs(), target.repo, own, overrides)
   const references = deps.references()
+  const webReferences = resolveReferences(deps.configs(), target.repo, own).sources
   const pillars = requirePillars(deps.configs(), target.repo, own)
   const targets = resolveTargets(deps.configs(), target.repo, own, references)
   const limits = resolveLimits(deps.configs(), target.repo)
@@ -126,7 +128,7 @@ export async function reviewCommand(
         readGuide: deps.guideReader(resolved.clones),
       }),
       // Trusted-only for the same reason: a fetch can carry the run's private code out.
-      webReferences: resolveReferences(deps.configs(), target.repo, own).sources,
+      webReferences,
       // Machine config only, and off until set: it replies in other reviewers' threads.
       answers: resolveAnswers(deps.configs(), target.repo).enabled,
       // Machine config only, and off until set: it sends the changed paths to the learnings service.
@@ -149,6 +151,7 @@ export async function reviewCommand(
       // Machine config, then --model: a repository cannot choose which model reads its code.
       models: {
         plan: models.plan,
+        ...(webReferences.length && { codexWeb: await codexWebTrust(deps, target, models.plan) }),
         limits: {
           runTimeoutMs: limits.runTimeoutSeconds * 1000,
           ...(limits.stallTimeoutSeconds === undefined

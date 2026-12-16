@@ -95,7 +95,11 @@ flowchart LR
 - Codex runs no-tools steps on a best-effort basis with `readsOutsideCheckout: true`.
 - Its offline shell remains available in a private empty working directory with only the toolchain.
 - The step records `toolsUnenforced: true` in `ran`, and the Models table in `report.md` shows “No-tools restriction unenforced” under Limitations.
-- Codex refuses steps requiring strict shell prefixes or web access.
+- Codex requires `readsOutsideCheckout: true` and a separate `webAccess: true` on the same machine `models` candidate to use the network. For one run, use `--model pillar.correctness=codex:gpt-6.1-terra+outside+web`.
+- Only steps with web hosts enable network access. Each review checks the PR author's current GitHub `author_association` for `OWNER`, `MEMBER` or `COLLABORATOR`. GitHub bots also qualify by login in `models.webAccessBots` (for example, `["dependabot[bot]", "devin-ai-integration[bot]"]`).
+- If trust fails or GitHub is unavailable, the report records the skip and the next candidate runs. If every candidate requires web access, the first model runs offline after the skips.
+- **Codex network access is all-or-nothing.** Reference hosts guide the model. Injected text in dependency changelogs, outsider comments or issue text could send checkout contents to any host even on a trusted author's PR. The shell stays read-only and credential paths stay unreadable.
+- Codex still refuses strict shell prefixes and mandatory web hosts without the web opt-in.
 - For steps with files, the profile grants read access to the checkout, the run directory and any bundled verifier references.
 - It includes Codex's `:minimal` system dependencies, the Codex and Node executables and activated mise tools’ full installation directories on `PATH`.
 - Activate the tools before starting the reviewer.
@@ -139,7 +143,7 @@ flowchart LR
 - For these attempts, failures show the failure class and numeric exit code when available.
 - The Models table includes the learnings call.
 - Its notes list skipped candidates from both selection attempts when selection retries.
-- When [references](configuration.md#references) are configured, Codex and Grok omit the web instructions and run with web search disabled.
+- When [references](configuration.md#references) are configured, Codex without web access and Grok omit the web instructions and run with web search disabled.
 - The step records `webOmitted: true` in the `ran` array of `report.json`.
 - A fallback candidate gets its own grants and prompt.
 - The Models table in `report.md` shows omitted web references and unenforced shell prefixes.
