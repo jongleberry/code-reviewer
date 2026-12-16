@@ -152,11 +152,10 @@ export function runModelStep(
   exec: Exec,
   stalls = new Set<Candidate>(),
 ): Promise<StepRun> {
-  const timeoutMs =
-    step.keys[0] === 'select' ? models.limits?.selectTimeoutMs : models.limits?.runTimeoutMs
-  const stallTimeoutMs = step.keys[0] === 'select' ? undefined : models.limits?.stallTimeoutMs
-  const codexFullStallTimeoutMs =
-    step.keys[0] === 'select' ? undefined : models.limits?.codexFullStallTimeoutMs
+  const select = step.keys[0] === 'select'
+  const timeoutMs = select ? models.limits?.selectTimeoutMs : models.limits?.runTimeoutMs
+  const stallTimeoutMs = select ? undefined : models.limits?.stallTimeoutMs
+  const codexFullStallTimeoutMs = select ? undefined : models.limits?.codexFullStallTimeoutMs
   const hosts = models.referenceDomains ?? []
   const request = {
     explorerModel: explorerModelFor(models.plan),
@@ -189,11 +188,10 @@ export function runModelStep(
     delete offline.webAccess
     candidates.push(offline)
   }
-  const { watch } = models
-  if (watch === undefined || candidates.length === 0)
+  if (models.watch === undefined || candidates.length === 0)
     return runStep(request, candidates, exec, runtime)
   return watchStep(
-    watch,
+    models.watch,
     step.keys[0] as string,
     candidates[0] as Candidate,
     (onWait) => runStep(request, candidates, exec, { ...runtime, onWait }),
