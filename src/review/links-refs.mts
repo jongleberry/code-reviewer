@@ -59,7 +59,8 @@ const PROSE =
 
 // Match only the lead-in to an actual reference, including a label or repository shorthand.
 // Lowercase only: `Before #7` may name a repository.
-const DEADLINE = /(?<![\w./-])(?:before|until|till)(?:\/at)?\s+(?:[\w.-]+\s+)?$/u
+const DEADLINE =
+  /(?<![\w./-])(?:before|until|till)(?:\/at)?\s+(?:(?:[Pp][Rr]|[Ii]ssue|[Pp]ull request|both|either|neither)\s+)?$/u
 
 // Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =
@@ -153,10 +154,7 @@ export function extractRefs(
   return unique(refs, (ref) => refKey(ref) === refKey(self))
 }
 
-/**
- * The references a precondition phrase leads up to: "depends on #1 and #2", "after #3". A phrase
- * elsewhere on the line does not count, so "refs #4; the jobs require handlers" names nothing.
- */
+/** Prerequisites introduced by a phrase such as "depends on #1 and #2" or "after #3". */
 export function dependencyRefs(
   text: string,
   self: Ref,
@@ -169,28 +167,33 @@ export function dependencyRefs(
       const { line, declared } = linkedLine(source)
       // Repository names such as owner/after must not govern later references.
       const prose = line.replace(URL_REF, maskRef).replace(CROSS_REF, maskRef)
+      const outerStarts: number[] = []
       let start = 0
-      return hitsOf(line, self.repo)
-        .filter(({ index }) => {
-          const prefix = precedingProse(prose, index, start)
-          // Once a deadline introduces a reference, later ones need a new precondition.
-          const deadline = DEADLINE.test(prefix)
-          if (deadline) start = index
-          return declared.has(index) || (!deadline && DEPENDS.test(prefix))
-        })
-        .flatMap(({ index, ref }) => {
-          const name = line[index] === '#' ? precedingName(line, index, self) : undefined
-          if (!name) return [ref]
-          const repo = repositories?.found.get(name.toLowerCase())
-          if (repo === null) return []
-          if (repo?.toLowerCase() === self.repo.toLowerCase()) return [ref]
-          // A word looked up under every owner and found nowhere is prose: "turn #8" stays local.
-          // Without a complete lookup, the reference is left out.
-          if (!repo) return repositories?.probed.has(name.toLowerCase()) ? [ref] : []
-          // Only echo the author's text. A canonical name or even a confirmed match may be private.
-          report?.(`Please clarify which repository you mean by \`${name} #${ref.number}\`.`)
-          return [{ ...ref, repo }]
-        })
+      let cursor = 0
+      return hitsOf(line, self.repo).flatMap(({ index, ref }) => {
+        // A deadline in an aside only ends the precondition within that aside.
+        for (; cursor < index; cursor += 1) {
+          if (prose[cursor] === '(') outerStarts.push(start)
+          if (prose[cursor] === ')') start = outerStarts.pop() ?? start
+        }
+        const name = line[index] === '#' ? precedingName(line, index, self) : undefined
+        const prefix = precedingProse(prose, index, start)
+        const repo = name ? repositories?.found.get(name.toLowerCase()) : undefined
+        const deadline =
+          DEADLINE.test(prefix) ||
+          (repo && name && DEADLINE.test(prefix.slice(0, prefix.lastIndexOf(name))))
+        if (deadline) start = index
+        if (!declared.has(index) && (deadline || !DEPENDS.test(prefix))) return []
+        if (!name) return [ref]
+        if (repo === null) return []
+        if (repo?.toLowerCase() === self.repo.toLowerCase()) return [ref]
+        // A word looked up under every owner and found nowhere is prose: "turn #8" stays local.
+        // Without a complete lookup, the reference is left out.
+        if (!repo) return repositories?.probed.has(name.toLowerCase()) ? [ref] : []
+        // Only echo the author's text. A canonical name or even a confirmed match may be private.
+        report?.(`Please clarify which repository you mean by \`${name} #${ref.number}\`.`)
+        return [{ ...ref, repo }]
+      })
     }),
     (ref) => refKey(ref) === refKey(self),
   )
