@@ -54,7 +54,7 @@ async function run(
     read: async (path) =>
       path === 'src/AGENTS.md' ? 'Keep exports typed.'.padEnd(38_230) : 'policy: sample',
   },
-  readSkill = false,
+  readSkill: boolean | 'excerpt' = false,
 ) {
   const out = mkdtempSync(join(tmpdir(), 'review-rules-'))
   dirs.push(out)
@@ -75,13 +75,17 @@ async function run(
         new URL('../../harness/fixtures/codex-elision.txt', import.meta.url),
         'utf8',
       )
-      return [readFileSync(context, 'utf8'), '', cut]
+      const excerpt = readSkill === 'excerpt'
+      return [excerpt ? 'name: skill-0\n' : readFileSync(context, 'utf8'), '', cut]
         .map((output, i) =>
           JSON.stringify({
             type: 'item.completed',
             item: {
               type: 'command_execution',
-              command: i === 0 ? `/bin/bash -lc 'cat ${context}'` : `cat file${i}`,
+              command:
+                i === 0
+                  ? `/bin/bash -lc '${excerpt ? 'sed -n 2p' : 'cat'} ${context}'`
+                  : `cat file${i}`,
               aggregated_output: output,
               exit_code: 0,
             },
@@ -203,6 +207,7 @@ describe('runReview models', () => {
   ]
   it.each([
     { sizes: broad, readSkill: true },
+    { sizes: [1_048_577], readSkill: 'excerpt' as const },
     { sizes: [...broad, 310_000], readSkill: false },
   ])('keeps rules on Codex with readSkill=$readSkill', async ({ sizes, readSkill }) => {
     const count = sizes.length

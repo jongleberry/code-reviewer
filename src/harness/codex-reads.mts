@@ -1,15 +1,15 @@
-import { globSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
+import fs, { closeSync, globSync, lstatSync, openSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+
+import { parseRead, type Read } from './codex-read-command.mts'
 
 const SHELL_SYNTAX = /[|&;<>$`(){}\\!~#\n\r]/u
 const GLOB = /[[\]*?]/u
 const WORD = /\s*(?:'([^']*)'|"([^"]*)"|([^\s'"]+))/uy
-const LINE_RANGE = /^([1-9]\d*)(?:,(\d+))?p$/u
-const COUNT = /^\d+$/u
 const NUMBERED = /^\s*\d+\t/u
 /** Output at least this long may be a truncated start of the expected text; a shorter one must equal it. */
 const PREFIX_MIN = 256
-/** A file larger than this is not read (1 MiB, far above any output Codex keeps), so a huge file cannot stall the reviewer. */
+/** Limit verification to 1 MiB per file, including any lines skipped before an excerpt. */
 const MAX_BYTES = 1024 * 1024
 
 /** The words of a command made only of plain and quoted words; undefined when it uses any other shell syntax. */
@@ -55,53 +55,6 @@ function largeRunRead(command: string, cwd: string, run: string, limit: number):
   return false
 }
 
-/** The files a command names and the lines of them it prints, given all their lines in order. */
-type Read = { files: string[]; view: (lines: string[]) => string[]; numbered?: true }
-
-const all = (lines: string[]) => lines
-
-/** Accept only simple file reads. Chains, pipes, redirects, globs and searches give no proof. */
-function parse(command: string): Read | undefined {
-  const list = words(command) ?? []
-  const word = (at: number) => list[at] ?? ''
-  const files = (from: number) => {
-    const named = list.slice(from)
-    return named.length > 0 && named.every((arg) => !arg.startsWith('-')) ? named : []
-  }
-  const read = (from: number, view: Read['view'], numbered?: true): Read | undefined => {
-    const named = files(from)
-    return named.length === 0
-      ? undefined
-      : { files: named, view, ...(numbered ? { numbered } : {}) }
-  }
-  switch (word(0)) {
-    case 'cat':
-      return read(1, all)
-    case 'nl':
-      return word(1) === '-ba' ? read(2, all, true) : undefined
-    case 'sed': {
-      const range = LINE_RANGE.exec(word(2))
-      if (word(1) !== '-n' || range === null || list.length !== 4) return undefined
-      const from = Number(range[1])
-      return read(3, (lines) => lines.slice(from - 1, Number(range[2] ?? from)))
-    }
-    case 'head':
-    case 'tail': {
-      const long = word(1) === '-n'
-      const count = long ? word(2) : word(1).slice(1)
-      if (!COUNT.test(count) || !(long || word(1).startsWith('-'))) return undefined
-      const n = Number(count)
-      const view =
-        word(0) === 'head'
-          ? (lines: string[]) => lines.slice(0, n)
-          : (lines: string[]) => lines.slice(Math.max(lines.length - n, 0))
-      return read(long ? 3 : 2, view)
-    }
-    default:
-      return undefined
-  }
-}
-
 /** `file` resolved from `cwd`: its absolute path and the name to record, undefined outside `cwd` and `addDirs`. */
 function placed(
   file: string,
@@ -125,12 +78,40 @@ export function directDirectory(dir: string, root: string): boolean {
 export const STARTUP_WARNING = /^(?:Failed to create stream fd: Operation not permitted\r?\n)+/u
 const linesOf = (text: string): string[] => text.replace(/\n$/u, '').split('\n')
 
-/** Read only regular files up to MAX_BYTES with no symlinks below the root. */
-function content(path: string, root: string): string[] | undefined {
+/** Require a newline at the inner edge so a partial line cannot prove a match. */
+function excerptLines(
+  path: string,
+  size: number,
+  { end, tail }: NonNullable<Read['excerpt']>,
+): string[] | undefined {
+  const fd = openSync(path, 'r')
+  try {
+    const bytes = Buffer.alloc(MAX_BYTES)
+    const offset = tail ? size - MAX_BYTES : 0
+    if (fs.readSync(fd, bytes, 0, MAX_BYTES, offset) !== MAX_BYTES) return undefined
+    // A final newline terminates the last line, it does not start another one.
+    const last = bytes.length - 1
+    const start = tail && bytes[last] === 10 ? last - 1 : last
+    let remaining = end
+    for (let i = tail ? start : 0; i >= 0 && i <= last; i += tail ? -1 : 1) {
+      if (bytes[i] !== 10) continue
+      remaining -= 1
+      if (remaining === 0) {
+        return linesOf(tail ? bytes.toString('utf8', i + 1) : bytes.toString('utf8', 0, i + 1))
+      }
+    }
+    return undefined
+  } finally {
+    closeSync(fd)
+  }
+}
+
+/** Read only regular files with no symlinks below the root. */
+function content(path: string, root: string, excerpt: Read['excerpt']): string[] | undefined {
   try {
     const info = lstatSync(path)
-    if (!info.isFile() || info.size > MAX_BYTES) return undefined
-    if (!directDirectory(dirname(path), root)) return undefined
+    if (!info.isFile() || !directDirectory(dirname(path), root)) return undefined
+    if (info.size > MAX_BYTES) return excerpt && excerptLines(path, info.size, excerpt)
     return linesOf(readFileSync(path, 'utf8'))
   } catch {
     return undefined
@@ -143,11 +124,13 @@ export function readPaths(
   output: string,
   where: { cwd: string; addDirs: readonly string[] },
 ): { paths: string[]; truncated: boolean } | undefined {
-  const read = parse(command)
+  const read = parseRead(words(command) ?? [])
   if (read === undefined) return undefined
   const paths = read.files.map((file) => placed(file, where.cwd, where.addDirs))
   const texts = paths.map((path) =>
-    path === undefined ? undefined : content(path.absolute, path.root),
+    path === undefined
+      ? undefined
+      : content(path.absolute, path.root, read.files.length === 1 ? read.excerpt : undefined),
   )
   if (texts.some((text) => text === undefined)) return undefined
   const expected = read.view(texts.flatMap((text) => text as string[])).join('\n')

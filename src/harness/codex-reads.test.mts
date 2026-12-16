@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { HarnessRefusal } from './refusal.mts'
 import { inlineContext } from './codex-context.mts'
@@ -58,6 +59,34 @@ const reads = (command: string, output: string, exitCode = 0) =>
   codexTools(event(command, output, exitCode), where).reads
 
 describe('codex reads from command output', () => {
+  it.each([1_048_576, 1_048_577])('verifies staged excerpts at %i bytes', (size) => {
+    const path = join(root, 'run', `skill-${size}.md`)
+    const content = 'rule\nsecond\n'.padEnd(size - 6, 'x') + '\nlast\n'
+    writeFileSync(path, content)
+    expect(reads(`sed -n 1p ${path}`, 'rule\n')).toStrictEqual([path])
+    expect(reads(`sed -n 2p ${path}`, 'rule\n')).toStrictEqual([])
+    expect(reads(`head -2 ${path}`, 'rule\nsecond\n')).toStrictEqual([path])
+    expect(reads(`tail -n 1 ${path}`, 'last\n')).toStrictEqual([path])
+    expect(reads(`cat ${path}`, content.slice(0, 300))).toStrictEqual(
+      size === 1_048_576 ? [path] : [],
+    )
+  })
+
+  it('does not credit a tail when the staged file shrinks during verification', () => {
+    const path = join(root, 'run', 'shrinking.md')
+    writeFileSync(path, 'x'.repeat(1_048_576) + '\nrule\n')
+    const read = fs.readSync
+    using short = vi.spyOn(fs, 'readSync').mockImplementationOnce((...args) => read(...args) - 1)
+    expect(reads(`tail -1 ${path}`, 'rule\n')).toStrictEqual([])
+    expect(short).toHaveBeenCalledOnce()
+  })
+
+  it('rejects an unfinished line even when the output matches a long prefix', () => {
+    for (const command of ['head -1', 'sed -n 1p', 'tail -1']) {
+      expect(reads(`${command} src/huge.ts`, 'x'.repeat(300))).toStrictEqual([])
+    }
+  })
+
   it('counts a file whose content the command printed', () => {
     expect(reads('cat src/a.ts', text('a', 8))).toStrictEqual(['src/a.ts'])
   })
