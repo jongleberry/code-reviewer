@@ -1,4 +1,4 @@
-import { type RunTextCommand } from '../gh-cli/index.mts'
+import { splitRepo, type GhAuth, type RunTextCommand } from '../gh-cli/index.mts'
 import { fetchConversation, type PrConversation } from './context-query.mts'
 import { apiFileReader, gitFileReader } from './rules/target-config.mts'
 import { productionSources, type Sources } from './rules/sources.mts'
@@ -89,7 +89,9 @@ export function createGhPrepareIo(
   cloneRoot: string | undefined,
   configDir: string,
   shared: SharedReads = {},
+  api?: GhAuth['api'],
 ): PrepareIo {
+  const reviewed = splitRepo(target.repo)
   const io = createGhReviewIo(target, run, identity, shared)
   const local = pullReads(target, run, git)
   const problems = new Set<string>()
@@ -156,6 +158,9 @@ export function createGhPrepareIo(
       return (await git(['-C', tree, 'rev-parse', 'HEAD'])).trim()
     },
     ruleSources: async ({ clones, tree, baseSha, headSha }) => ({
+      ...(api && {
+        github: { url: api.url, token: () => api.token(reviewed.owner, reviewed.name) },
+      }),
       readBase: localGit.mergeBaseReader(git, run, target.repo, tree, baseSha, headSha),
       readHead: (path) => localGit.headFile(git, run, target.repo, tree, headSha, path),
       ...(await productionSources({

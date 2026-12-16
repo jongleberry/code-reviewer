@@ -114,7 +114,7 @@ function fromFile(
   }
 }
 
-function apiUrl(env: AppAuthEnv): string {
+export function apiUrl(env: AppAuthEnv): string {
   return (env.GITHUB_API_URL ?? 'https://api.github.com').replace(/\/+$/u, '')
 }
 

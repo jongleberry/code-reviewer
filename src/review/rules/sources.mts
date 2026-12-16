@@ -10,7 +10,7 @@ import type { StageInput } from './stage.mts'
 
 export type Sources = Pick<
   StageInput,
-  'readBase' | 'readHead' | 'repo' | 'repoId' | 'configs' | 'related' | 'missing'
+  'github' | 'readBase' | 'readHead' | 'repo' | 'repoId' | 'configs' | 'related' | 'missing'
 >
 
 const NO_CLONES = 'no clone root (pass --clones or set CODE_REVIEWER_CLONE_ROOT)'

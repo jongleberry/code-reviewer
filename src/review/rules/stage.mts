@@ -21,6 +21,7 @@ import { checkTools, detectStaticChecks, type StaticCheck } from './static-check
 export type StageInput = {
   changedPaths: readonly string[]
   diff: string
+  github?: { url: string; token(): Promise<string> }
   readBase?: RuleReader['read']
   readHead?: RuleReader['read']
   repo?: { reader: RuleReader; refLabel: string }

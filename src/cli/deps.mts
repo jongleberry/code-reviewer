@@ -163,6 +163,7 @@ export function createDefaultDeps(
         env.CODE_REVIEWER_CLONE_ROOT,
         configDir,
         sharedFor(target),
+        resolved().api,
       ),
     guideReader: (clones) =>
       createGuideReader({ clones: clones ?? env.CODE_REVIEWER_CLONE_ROOT, git: runGit }),
