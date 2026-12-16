@@ -1,3 +1,5 @@
+import { harness as codex } from '../../harness/codex.mts'
+import { fakeExec, request } from '../../harness/codex-fake-io.mts'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -17,6 +19,34 @@ describe('watchStall', () => {
   })
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  async function fullCodexTurn() {
+    const exec = fakeExec('{"answer":4}')
+    await codex.run(
+      request({ effort: 'medium', stallTimeoutMs: 300_000, codexFullStallTimeoutMs: 600_000 }),
+      exec,
+    )
+    const child = fakeChild()
+    const watcher = watchStall(child, exec.mock.calls[0]?.[2]?.stallTimeoutMs)
+    child.stdout.write('{"type":"item.completed","item":{"type":"command_execution"}}\n')
+    return { child, watcher }
+  }
+
+  it('lets quiet Codex reasoning finish beyond the ordinary window', async () => {
+    const { child, watcher } = await fullCodexTurn()
+    vi.advanceTimersByTime(450_000)
+    child.stdout.write('{"type":"item.completed","item":{"type":"agent_message"}}\n')
+    vi.advanceTimersByTime(150_000)
+    expect(child.kill).not.toHaveBeenCalled()
+    watcher.stop()
+  })
+
+  it('stops a frozen Codex turn at the extended limit', async () => {
+    const { child, watcher } = await fullCodexTurn()
+    vi.advanceTimersByTime(600_000)
+    expect(watcher.state).toBe('stalled')
+    expect(child.kill).toHaveBeenCalledOnce()
   })
 
   it('reports the stall and kills a child that writes nothing', () => {

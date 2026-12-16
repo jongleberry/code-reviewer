@@ -50,3 +50,12 @@ describe('checkPreconditions with a trusted repository file', () => {
     await expect(checkPreconditions(deps, 'acme/widgets')).resolves.toBeUndefined()
   })
 })
+
+it('rejects conflicting Codex limits before claiming or resetting a review', async () => {
+  const deps = depsFor({ limits: { codexFullStallTimeoutSeconds: 1800 } }, [
+    ...DEFAULT_RULE_PLUGINS,
+  ])
+  await expect(checkPreconditions(deps, 'acme/widgets', [])).rejects.toThrow(
+    'limits.codexFullStallTimeoutSeconds',
+  )
+})

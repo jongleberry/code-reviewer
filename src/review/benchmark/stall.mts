@@ -8,6 +8,7 @@ export function watchStall(
   child: Pick<ChildProcess, 'stdout' | 'stderr' | 'kill' | 'exitCode' | 'signalCode'>,
   ms: number | undefined,
   isFinal?: (line: string) => boolean,
+  onStall?: () => void,
 ) {
   let timer: NodeJS.Timeout | undefined
   let pending = ''
@@ -33,6 +34,7 @@ export function watchStall(
       timer = setTimeout(() => {
         state = 'stalled'
         child.kill()
+        onStall?.()
       }, ms)
     }
   }

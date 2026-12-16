@@ -91,7 +91,12 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
       })
       .end(options.stdinBytes ?? options.stdin)
     if (options.stallTimeoutMs !== undefined || options.isFinal !== undefined) {
-      watcher = watchStall(running.child, options.stallTimeoutMs, options.isFinal)
+      watcher = watchStall(
+        running.child,
+        options.stallTimeoutMs,
+        options.isFinal,
+        'stopBlockedWrite' in running ? running.stopBlockedWrite : undefined,
+      )
     }
     const { stdout } = await running
     if (inputError) throw new ExecError(`${command} failed to read stdin`, null, stdout, inputError)
@@ -121,13 +126,18 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
       options.onKillAfterResult?.()
       return file ? '' : failure.stdout
     }
-    const stalled = watcher?.state === 'stalled'
+    const blocked = failure.code === 'TRANSCRIPT_BLOCKED'
+    const stalled = !blocked && watcher?.state === 'stalled'
     const label = stalled && options.stepLabel ? options.stepLabel + ': ' : ''
     const parts = [
       stalled
         ? `${label}${command} stalled: no output for ${String((options.stallTimeoutMs as number) / 1000)} seconds`
         : `${command} exited with ${String(failure.code)}`,
-      stalled && file ? stallSummary(file) : tail(failure.stdout ?? ''),
+      blocked
+        ? 'Transcript write blocked'
+        : stalled && file
+          ? stallSummary(file)
+          : tail(failure.stdout ?? ''),
       tail(failure.stderr ?? ''),
     ]
     const message = parts.filter((part) => part.length > 0).join('\n')

@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -49,11 +50,21 @@ function fakeChild(ignoreTerm = false, code?: number) {
   return { stdout, stderr, kill, exit }
 }
 
+// Flush real disk I/O before jumping the model clock past the stall deadline.
+function transcriptWrites() {
+  const stream = vi.spyOn(fs, 'createWriteStream')
+  return async () => {
+    const output = stream.mock.results[0]?.value as fs.WriteStream
+    await vi.waitFor(() => expect(output.writableLength).toBe(0))
+  }
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
   spawn.mockReset()
 })
 
@@ -108,11 +119,13 @@ it.each([
   ['an error', JSON.stringify({ ...answer, is_error: true }) + '\n'],
 ])('reports a stall without retrying after %s', async (_, output) => {
   const first = fakeChild()
+  const flush = transcriptWrites()
   const failure = expect(runStep(request, [candidate], defaultExec)).rejects.toMatchObject({
     cause: expect.any(StallError),
     ran: { failure: 'timeout' },
   })
   first.stdout.write(output)
+  await flush()
   await vi.advanceTimersByTimeAsync(90_000)
   await failure
   expect(spawn).toHaveBeenCalledOnce()
@@ -121,6 +134,7 @@ it.each([
 
 it('keeps the stall context when the final event reports a usage limit', async () => {
   const child = fakeChild()
+  const flush = transcriptWrites()
   const failure = expect(runStep(request, [candidate], defaultExec)).rejects.toMatchObject({
     message:
       'Step: claude stalled: no output for 90 seconds\nlast complete event: result (usage_limit_reached)\nclaude usage limit reached',
@@ -128,12 +142,14 @@ it('keeps the stall context when the final event reports a usage limit', async (
   child.stdout.write(
     JSON.stringify({ type: 'result', is_error: true, api_error: 'usage_limit_reached' }),
   )
+  await flush()
   await vi.advanceTimersByTimeAsync(90_000)
   await failure
 })
 
 it('reports unmatched calls and the last complete event before a torn line', async () => {
   const child = fakeChild()
+  const flush = transcriptWrites()
   const failure = expect(runStep(request, [candidate], defaultExec)).rejects.toMatchObject({
     message:
       'Step: claude stalled: no output for 90 seconds\nlast complete event: user\npending tool: Bash cat src/a.ts\npending tool: Read src/b.ts',
@@ -160,6 +176,7 @@ it('reports unmatched calls and the last complete event before a torn line', asy
       },
     }) + '\n{"type":"partial',
   )
+  await flush()
   await vi.advanceTimersByTimeAsync(90_000)
   await failure
 })
@@ -209,10 +226,12 @@ it('waits through an early top-level answer and explorer activity for the last r
 })
 
 it('resumes stall detection when stderr follows an answer', async () => {
+  const flush = transcriptWrites()
   const child = fakeChild()
   const run = runStep(request, [candidate], defaultExec)
   child.stdout.write(JSON.stringify(answer) + '\n')
   child.stderr.write('working')
+  await flush()
   vi.advanceTimersByTime(30_000)
   expect(child.kill).not.toHaveBeenCalled()
   vi.advanceTimersByTime(60_000)

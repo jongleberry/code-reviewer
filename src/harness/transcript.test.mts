@@ -113,9 +113,11 @@ it('reports a missing binary and invalid arguments as execution failures', async
 })
 
 it('rejects a transcript write failure even after a final answer', async () => {
-  const broken = vi.spyOn(fs, 'writeFileSync').mockImplementationOnce(() => {
-    throw new Error('disk full')
-  })
+  const broken = vi
+    .spyOn(fs.WriteStream.prototype, '_write')
+    .mockImplementationOnce((_chunk, _encoding, done) => {
+      done(new Error('disk full'))
+    })
   try {
     await expect(
       defaultExec(process.execPath, ['-p', '42'], {
@@ -210,3 +212,33 @@ it.each([
     "last complete event: assistant\npending tool: Bash env [REDACTED] echo 'ordinary text'",
   )
 })
+
+it.each(['exits', 'stays alive'] as const)(
+  'distinguishes blocked output when the child %s',
+  async (mode) => {
+    let release: (() => void) | undefined
+    const blocked = vi
+      .spyOn(fs.WriteStream.prototype, '_write')
+      .mockImplementationOnce((_chunk, _encoding, done) => {
+        release = done
+      })
+    try {
+      const signal = AbortSignal.timeout(3000)
+      const args =
+        mode === 'exits'
+          ? ['-p', '42']
+          : ['-e', "process.stdout.write('42'); setInterval(() => {}, 1000)"]
+      await expect(
+        defaultExec(process.execPath, args, {
+          stdoutFile: () => join(dir, 'blocked.jsonl'),
+          signal,
+          ...(mode === 'exits' ? { stallTimeoutMs: 500 } : { timeoutMs: 500 }),
+        }),
+      ).rejects.toMatchObject({ code: 'TRANSCRIPT_BLOCKED' })
+      expect(signal.aborted).toBe(false)
+    } finally {
+      release?.()
+      blocked.mockRestore()
+    }
+  },
+)

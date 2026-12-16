@@ -7,7 +7,7 @@ import {
 } from '../review/index.mts'
 import { requireReviewModels } from '../review/models-settings.mts'
 import { parseModelOverrides } from '../review/model-overrides.mts'
-import { parseMaxCost } from '../review/limits-settings.mts'
+import { parseMaxCost, resolveLimits } from '../review/limits-settings.mts'
 import { unloadableMessage, unloadableRulePlugins } from '../review/plugins.mts'
 import { resolveRulePlugins } from '../review/grant-settings.mts'
 import { heldReview } from '../review/earlier-lookup.mts'
@@ -98,6 +98,7 @@ export async function checkPreconditions(
   }
   const failure = async (): Promise<string | undefined> => {
     const target = await requireValidConfig(deps, repo)
+    if (model) resolveLimits(deps.configs(), repo)
     if (model) requireReviewModels(deps.configs(), repo, target.config, parseModelOverrides(model))
     deps.learnings(repo)
     const { installs } = await deps.pluginInfo()

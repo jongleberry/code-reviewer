@@ -489,14 +489,15 @@ limits:
   pillarJobs: 3
 ```
 
-| Key                      | Meaning                                                             | Default | Range / type     |
-| ------------------------ | ------------------------------------------------------------------- | ------- | ---------------- |
-| `maxCostUsd`             | Cost ceiling per review, in US dollars; see below.                  | 25      | number above 0   |
-| `runTimeoutSeconds`      | Time one pillar, verifier, evidence run may take.                   | 1800    | integer 60-14400 |
-| `stallTimeoutSeconds`    | Time a run may write no output before it is killed as a timeout is. | off     | integer 60-3600  |
-| `selectTimeoutSeconds`   | Time the skill-selection call may take.                             | 120     | integer 10-1800  |
-| `contextDeadlineSeconds` | Time the whole context build may take; see [context](context.md).   | 60      | integer 5-600    |
-| `pillarJobs`             | Pillars that run at once; `--jobs` beats it.                        | 3       | integer 1-16     |
+| Key                            | Meaning                                                             | Default                        | Range / type     |
+| ------------------------------ | ------------------------------------------------------------------- | ------------------------------ | ---------------- |
+| `maxCostUsd`                   | Cost ceiling per review, in US dollars; see below.                  | 25                             | number above 0   |
+| `runTimeoutSeconds`            | Time one pillar, verifier, evidence run may take.                   | 1800                           | integer 60-14400 |
+| `stallTimeoutSeconds`          | Time a run may write no output before it is killed as a timeout is. | off                            | integer 60-3600  |
+| `codexFullStallTimeoutSeconds` | Silence allowed for full Codex runs.                                | inherits `stallTimeoutSeconds` | integer 60-3600  |
+| `selectTimeoutSeconds`         | Time the skill-selection call may take.                             | 120                            | integer 10-1800  |
+| `contextDeadlineSeconds`       | Time the whole context build may take; see [context](context.md).   | 60                             | integer 5-600    |
+| `pillarJobs`                   | Pillars that run at once; `--jobs` beats it.                        | 3                              | integer 1-16     |
 
 - Every key is machine-only, because a longer timeout or more parallel pillars can raise what a review costs and a repository must not set its own: the reviewed repository's own file, with or without `trustRepoConfig`, says `limits is machine-only; ignored`.
 - Unlike the other layered keys, each `limits` key resolves on its own: the highest machine layer that sets that key wins, a key no layer sets takes the default, so a repository file that sets only `pillarJobs` keeps the owner file's `maxCostUsd`.
@@ -516,7 +517,9 @@ limits:
 - `run` holds it for a human (see [Unattended runs](run.md#when-the-cost-ceiling-stops-a-review)).
 - `--max-cost USD` on `review` and `run` sets the ceiling for that run and beats the config.
 - A value that is not a number above 0 is a usage error.
-- Before an answer arrives, a hung run waits for `runTimeoutSeconds` if `stallTimeoutSeconds` is unset.
+- Codex can be silent after a command while it reasons. Neither silence nor a live process tells us whether the model is still working.
+- To allow more time, set `limits.codexFullStallTimeoutSeconds` to 600 alongside `stallTimeoutSeconds: 300`. Full reviews use medium effort. The override covers medium, high and xhigh Codex steps, excluding skill selection. Light reviews and other harnesses keep their ordinary limit.
+- The override must exceed the ordinary stall limit when set and stay below `runTimeoutSeconds`. This also delays fallback for a frozen turn. With neither stall limit set, only the run deadline applies before an answer.
 - When a pillar, verifier or evidence process writes nothing to stdout or stderr for the configured interval, the runner kills it, records a timeout and moves straight to the next candidate, if any.
 - The failure message says it stalled (`no output for N seconds`) so it can be told from a run that hit `runTimeoutSeconds`.
 - It applies only to harnesses that print while they work (Claude with its transcript output, and Codex), never to a harness that prints once at the end.
