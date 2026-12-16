@@ -8,7 +8,7 @@ import { runFacts } from './facts.mts'
 import { holdAtCeiling, holdDiffTooLarge } from './ceiling-hold.mts'
 import { failedLine, notifyLines, reviewFields, runSettings } from './stage-fields.mts'
 import { parkFailed } from './park.mts'
-import { release, postText, worthALook, writeExplain } from './finish.mts'
+import { release, postText, finishSkip, worthALook, writeExplain } from './finish.mts'
 import { decide, recordHeld, postOrHold } from './decide.mts'
 import { resetRunDir } from './released.mts'
 import { reserveRunDir, runDirFor } from './run-dir.mts'
@@ -159,6 +159,7 @@ export async function reviewStage(stage: Stage): Promise<RunLine> {
       force: flags.force,
       ownClaim: stage.ownClaim,
       retry: { hold: flags.post === 'hold' },
+      holdSkip: flags.post === 'hold',
       keepClaimOnMove: true,
       headSha: pre.headSha,
       ...(stage.clones === undefined ? {} : { clones: stage.clones }),
@@ -181,18 +182,14 @@ export async function reviewStage(stage: Stage): Promise<RunLine> {
   if (!ok)
     return parkFailed(failedLine(base, summary, deps.tracker()), pull, names, deps, flags.post)
   if (summary.review === null) {
-    // A skip plan already posted its skip review and closed the labels.
     const { removedKeys } = await runSettings(deps, pull.repo)
-    const identity = deps.authMode() === 'gh' ? ['calls use the local gh login'] : []
-    return runLine('posted', RUN_EXIT.posted, {
-      ...base,
-      verdict: 'Skipped',
-      problems: removedKeys,
-      attention: identity,
-      mode: 'skip',
-      costUsd: 0,
-      reason: 'the plan skipped this pull request',
-    })
+    return finishSkip(
+      pull,
+      deps,
+      { ...base, problems: removedKeys },
+      pre.headSha,
+      summary.heldSkipReason,
+    )
   }
   return finish({ ...stage, base }, out, summary, requestProblems)
 }

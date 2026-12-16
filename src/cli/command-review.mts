@@ -46,6 +46,8 @@ export async function reviewCommand(
     /** A file of points to check, one per line; `run` reads it first and passes `focusPoints`. */
     focus?: string | undefined
     focusPoints?: readonly string[] | undefined
+    /** Leave a skip for run to hold, without recording the head as reviewed. */
+    holdSkip?: boolean
     /** Internal to `run`: a head that moved during the review keeps the claim, for a follow-up. */
     keepClaimOnMove?: boolean | undefined
   },
@@ -82,6 +84,7 @@ export async function reviewCommand(
   const startedAt = tracker.now().toISOString()
   // The label swap, check runs and skip review are the review's only GitHub writes besides `post`.
   const noClaim = values['no-claim'] === true
+  let heldSkipReason: string | undefined
   const running = runReview(
     {
       claim: noClaim
@@ -97,9 +100,14 @@ export async function reviewCommand(
       declineDependency: noClaim
         ? async (reason) => ({ claimed: false, reason })
         : (problem, headSha) => decline(deps, target, headSha, { reason: 'dependency', problem }),
-      skip: noClaim
-        ? async () => undefined
-        : (reason, headSha) => skipCommand({ ...resolved, reason }, targetOf, deps, headSha),
+      skip: async (reason, headSha) => {
+        if (noClaim) return
+        if (values.holdSkip) {
+          heldSkipReason = reason
+          return
+        }
+        return skipCommand({ ...resolved, reason }, targetOf, deps, headSha)
+      },
       abort: noClaim
         ? async () => undefined
         : (reason) => abortCommand({ ...resolved, requeue: false, reason }, targetOf, deps),
@@ -170,6 +178,9 @@ export async function reviewCommand(
   })
   // A tracker row would make a later loop run read the head as reviewed.
   if (noClaim) return result
+  if (result.ok && heldSkipReason !== undefined) {
+    return { ...result, summary: { ...result.summary, heldSkipReason } }
+  }
   const tracked = recordReview(tracker, { ...target, out, startedAt, ...result })
   return { ...result, summary: { ...result.summary, ...tracked } }
 }
