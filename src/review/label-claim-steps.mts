@@ -126,15 +126,15 @@ export async function claimReplies(
   options: ClaimChecks,
 ): Promise<ClaimOutcome> {
   const labels = await io.labels()
-  const { requested, processing, held } = names
-  const busy = [requested, processing, held].filter((name) => labels.includes(name))
-  if (busy.length > 0) {
+  const blockers = [names.requested, names.processing, names.held]
+  const busy = blockers.filter((name) => labels.includes(name))
+  if (busy.length > 0)
     return { claimed: false, reason: `the pull request carries ${busy.join(', ')}`, labels }
-  }
-  const outcome = await swap(io, [processing], [])
-  const lost =
-    outcome.added.length === 0 ||
-    (await claimLost(io, names, outcome, { ...options, repliesOnly: true }))
+  const before = await io.labels()
+  if (blockers.some((name) => before.includes(name)))
+    return { claimed: false, reason: 'claim lost', labels: before }
+  const outcome = await swap(io, [names.processing], [], before)
+  const lost = await claimLost(io, names, outcome, { ...options, repliesOnly: true })
   if (lost) return { claimed: false, reason: 'claim lost', labels: await io.labels() }
   return { claimed: true, ...outcome }
 }

@@ -44,18 +44,21 @@ describe('claimReplies', () => {
     expect(io.set).toEqual(new Set([requested]))
   })
 
-  it('backs off when another claim is visible at the swap', async () => {
-    const io = fakeIo([])
-    const labels = io.labels.bind(io)
-    io.labels = async () => {
-      const before = await labels()
-      io.set.add(processing)
-      return before
-    }
-    const outcome = await claimReplies(io, DEFAULT_LABELS, {})
-    expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
-    expect(io.calls).toEqual([])
-  })
+  it.each([processing, requested, held])(
+    'backs off when %s appears before the swap',
+    async (label) => {
+      const io = fakeIo([])
+      const labels = io.labels.bind(io)
+      io.labels = async () => {
+        const before = await labels()
+        io.set.add(label)
+        return before
+      }
+      const outcome = await claimReplies(io, DEFAULT_LABELS, {})
+      expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
+      expect(io.calls).toEqual([])
+    },
+  )
 
   it('leaves both labels when a request lands after the swap', async () => {
     const io = fakeIo([])
