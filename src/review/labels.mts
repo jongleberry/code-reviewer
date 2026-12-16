@@ -1,3 +1,4 @@
+import { reserveReplies, type ReleaseOwner } from './reply-owner.mts'
 import { classifyFailure, type RunTextCommand } from '../gh-cli/index.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 import type { LabelNames } from './settings.mts'
@@ -14,7 +15,8 @@ import {
 /** Label reads and writes for one pull request, injectable for tests. */
 export type LabelIo = {
   labels(): Promise<string[]>
-  add(names: readonly string[]): Promise<void>
+  /** In replies mode, reserve the PR first and return the owner's cleanup, or skip a busy PR. */
+  add(names: readonly string[], mode?: 'replies'): Promise<void | ReleaseOwner>
   remove(name: string): Promise<void>
   /** Where the timeline puts the current hold: its head (undefined when unknown) and how often it was placed. */
   heldHead(heldLabel: string): Promise<Held>
@@ -33,15 +35,22 @@ export function createGhLabelIo(target: PullTarget, run: RunTextCommand): LabelI
         .map((line) => line.trim())
         .filter((line) => line.length > 0)
     },
-    async add(names) {
-      // The issues labels endpoint creates a missing label, so no setup step is needed.
-      await run([
-        'api',
-        '--method',
-        'POST',
-        issue,
-        ...names.flatMap((n) => ['-f', `labels[]=${n}`]),
-      ])
+    async add(names, mode) {
+      const release = mode === 'replies' ? await reserveReplies(target, run) : undefined
+      if (mode === 'replies' && !release) return
+      try {
+        await run([
+          'api',
+          '--method',
+          'POST',
+          issue,
+          ...names.flatMap((n) => ['-f', `labels[]=${n}`]),
+        ])
+        return release
+      } catch (error) {
+        await release?.().catch(() => undefined)
+        throw error
+      }
     },
     async remove(name) {
       try {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { claimReplies, releaseReplies, undoClaim } from './label-claim-steps.mts'
+import { undoClaim } from './label-claim-steps.mts'
+import { claimReplies, releaseReplies } from './reply-claim.mts'
 import { fakeIo } from './labels-fake-io.mts'
 import { DEFAULT_LABELS } from './settings.mts'
 
@@ -25,23 +26,31 @@ describe('claimReplies', () => {
     },
   )
 
-  it('keeps a competing replies claim and a new request until the winner releases', async () => {
+  it.each([
+    { request: false, reviewed: false },
+    { request: false, reviewed: true },
+    { request: true, reviewed: false },
+  ])('elects one owner when both add with %o', async ({ request, reviewed }) => {
     const io = fakeIo([])
     const add = io.add.bind(io)
-    io.add = async (names) => {
+    let winner: Awaited<ReturnType<typeof claimReplies>> | undefined
+    io.add = async (names, mode) => {
       // Finish the competing claim while the first add is suspended.
       io.add = add
-      const winner = await claimReplies(io, DEFAULT_LABELS, {})
-      expect(winner).toMatchObject({ claimed: true, added: [processing] })
-      await add(names)
-      io.set.add(requested)
+      winner = await claimReplies(io, DEFAULT_LABELS, {})
+      const result = await add(names, mode)
+      if (request) io.set.add(requested)
+      return result
     }
 
-    const loser = await claimReplies(io, DEFAULT_LABELS, {})
+    const loser = await claimReplies(io, DEFAULT_LABELS, { reviewedSince: async () => reviewed })
+    expect(io.calls).toEqual([`add:${processing}`, `add:${processing}`])
     expect(loser).toMatchObject({ claimed: false, reason: 'claim lost' })
-    expect(io.set).toEqual(new Set([processing, requested]))
-    await releaseReplies(io, DEFAULT_LABELS)
-    expect(io.set).toEqual(new Set([requested]))
+    expect(winner).toMatchObject({ claimed: true, added: [processing] })
+    expect(io.set).toEqual(new Set(request ? [processing, requested] : [processing]))
+    if (!winner?.claimed) throw new Error('missing winner')
+    await releaseReplies(winner)
+    expect(io.set).toEqual(new Set(request ? [requested] : []))
   })
 
   it.each([processing, requested, held])(
@@ -60,22 +69,23 @@ describe('claimReplies', () => {
     },
   )
 
-  it('leaves both labels when a request lands after the swap', async () => {
+  it.each([requested, held])('releases a lone claim interrupted by %s', async (label) => {
     const io = fakeIo([])
     const labels = io.labels.bind(io)
     let reads = 0
     // Reads: the busy check, the swap's own, then the re-read; a request lands before the last.
     io.labels = async () => {
       reads += 1
-      if (reads === 3) io.set.add(requested)
+      if (reads === 3) io.set.add(label)
       return labels()
     }
     const recordRetry = vi.fn(() => vi.fn())
     const outcome = await claimReplies(io, DEFAULT_LABELS, { recordRetry })
     expect(recordRetry).not.toHaveBeenCalled()
     expect(outcome).toMatchObject({ claimed: false, reason: 'claim lost' })
-    expect(io.set.has(processing)).toBe(true)
-    expect(io.set.has(requested)).toBe(true)
+    expect([...io.set]).toEqual([label])
+    io.set.delete(label)
+    expect(await claimReplies(io, DEFAULT_LABELS, {})).toMatchObject({ claimed: true })
   })
 
   it('loses the claim when a review of this reviewer landed since the plan was read', async () => {
@@ -112,16 +122,15 @@ describe('claimReplies', () => {
 })
 
 describe('releaseReplies', () => {
-  it('drops in-progress', async () => {
-    const io = fakeIo([processing])
-    await releaseReplies(io, DEFAULT_LABELS)
-    expect([...io.set]).toEqual([])
-  })
-
-  it.each([[requested], [held]])('keeps a %s placed meanwhile', async (label) => {
-    const io = fakeIo([processing, label])
-    await releaseReplies(io, DEFAULT_LABELS)
-    expect([...io.set]).toEqual([label])
+  it('cannot release a subsequent owner twice with the old claim', async () => {
+    const io = fakeIo([])
+    const first = await claimReplies(io, DEFAULT_LABELS, {})
+    if (!first.claimed) throw new Error(first.reason)
+    await releaseReplies(first)
+    const second = await claimReplies(io, DEFAULT_LABELS, {})
+    expect(second.claimed).toBe(true)
+    await releaseReplies(first)
+    expect([...io.set]).toEqual([processing])
   })
 })
 

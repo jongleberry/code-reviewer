@@ -71,7 +71,7 @@ export async function claimLost(
   io: LabelIo,
   names: LabelNames,
   outcome: { added: string[]; removed: string[] },
-  options: ClaimChecks & { repliesOnly?: boolean },
+  options: ClaimChecks,
   staleHold?: Held,
 ): Promise<boolean> {
   const matches = (labels: string[]) =>
@@ -84,8 +84,6 @@ export async function claimLost(
     if (staleHold !== undefined && (await holdReplaced(io, names, staleHold))) return true
     after = await io.labels()
     if (!matches(after)) after = await io.labels()
-    // A duplicate add looks like our own write, and a replies winner opens no check.
-    if (options.repliesOnly && !matches(after)) return true
     if (matches(after) && !(await options.reviewedSince?.())) return false
     if (outcome.added.includes(names.processing)) {
       // Two swaps can both report adding the same label. Leave a running check alone.
@@ -117,31 +115,6 @@ export async function claimLost(
     }
   }
   return true
-}
-
-/** A reply-only assessment leaves the check run intact and declines a busy pull request. */
-export async function claimReplies(
-  io: LabelIo,
-  names: LabelNames,
-  options: ClaimChecks,
-): Promise<ClaimOutcome> {
-  const labels = await io.labels()
-  const blockers = [names.requested, names.processing, names.held]
-  const busy = blockers.filter((name) => labels.includes(name))
-  if (busy.length > 0)
-    return { claimed: false, reason: `the pull request carries ${busy.join(', ')}`, labels }
-  const before = await io.labels()
-  if (blockers.some((name) => before.includes(name)))
-    return { claimed: false, reason: 'claim lost', labels: before }
-  const outcome = await swap(io, [names.processing], [], before)
-  const lost = await claimLost(io, names, outcome, { ...options, repliesOnly: true })
-  if (lost) return { claimed: false, reason: 'claim lost', labels: await io.labels() }
-  return { claimed: true, ...outcome }
-}
-
-/** Gives a re-assessment's claim back: the in-progress label goes off; a request or hold placed meanwhile stays. */
-export async function releaseReplies(io: LabelIo, names: LabelNames) {
-  return swap(io, [], [names.processing])
 }
 
 // Remove in-progress before re-adding the request so wait sees a free pull request.
