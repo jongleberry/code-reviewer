@@ -17,7 +17,6 @@ import {
   run,
   setup,
 } from './command-replies-fake-io.mts'
-import type { RepliesLine } from './command-replies-line.mts'
 import { replyText } from './command-replies-write.mts'
 
 beforeEach(makeRoot)
@@ -487,9 +486,8 @@ describe('runRepliesCommand', () => {
   it('prints one JSON line and exits 12 on a precondition', async () => {
     const fake = setup()
     const code = await runRepliesCommand({ repo: ['acme/widgets'] }, fake.deps as never)
-    const printed = JSON.parse(out.join('')) as RepliesLine
     expect(code).toBe(12)
-    expect(printed).toMatchObject({ outcome: 'error', exitCode: 12 })
+    expect(JSON.parse(out.join(''))).toMatchObject({ outcome: 'error', exitCode: 12 })
   })
 
   it('exits 13 on an unexpected failure', async () => {

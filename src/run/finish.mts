@@ -17,6 +17,10 @@ function quote(text: string): string {
   return /^[\w./:=@-]+$/u.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`
 }
 
+function skipText(pull: PullTarget, headSha: string, reason: string): string {
+  return `code-reviewer skip --repo ${pull.repo} --pr ${pull.pr} --head-sha ${headSha} --reason ${quote(reason)}`
+}
+
 /** The command a human runs to post the review a run left in `runDir`. */
 export function postText(
   pull: PullTarget,
@@ -118,5 +122,41 @@ export async function requeueLine(
     reason,
     problems,
     attention: [reason, ...problems],
+  })
+}
+
+export async function finishSkip(
+  pull: PullTarget,
+  deps: ReviewDeps,
+  base: Partial<RunLine> & Pick<RunLine, 'problems'>,
+  headSha: string,
+  heldSkipReason: unknown,
+): Promise<RunLine> {
+  if (typeof heldSkipReason === 'string') {
+    const reason = 'Skip review held by --post hold. Run the skip command to post it on this head.'
+    const problem = await release(pull, deps, 'hold', { reason, headSha })
+    const problems = [problem]
+      .filter((entry) => entry !== undefined)
+      .map((entry) => maskSecrets(entry))
+    return runLine('held', RUN_EXIT.held, {
+      ...base,
+      mode: 'skip',
+      costUsd: 0,
+      held: ['post-hold'],
+      reason,
+      postCommand: skipText(pull, headSha, maskSecrets(heldSkipReason)),
+      problems: [...problems, ...base.problems],
+      attention: [reason, ...problems],
+    })
+  }
+  // Automatic skips already posted the review and closed the labels.
+  const identity = deps.authMode() === 'gh' ? ['calls use the local gh login'] : []
+  return runLine('posted', RUN_EXIT.posted, {
+    ...base,
+    verdict: 'Skipped',
+    attention: identity,
+    mode: 'skip',
+    costUsd: 0,
+    reason: 'the plan skipped this pull request',
   })
 }

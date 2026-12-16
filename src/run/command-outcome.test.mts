@@ -7,9 +7,14 @@ vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 
 import { reviewCommand } from '../cli/command-review.mts'
 import { runReviewCommand } from '../cli/command.mts'
+import { fakeIo } from '../review/prepare-fake-io.mts'
 import { processRetrier } from '../gh-cli/retry.mts'
-import type { FakeOptions } from './fake-deps.mts'
+import { HEAD, type FakeOptions } from './fake-deps.mts'
 import { PULL, runWith, setup as makeFake, type Review } from './harness.mts'
+
+const real = await vi.importActual<typeof import('../cli/command-review.mts')>(
+  '../cli/command-review.mts',
+)
 
 let root: string
 let stdout: string[]
@@ -241,20 +246,81 @@ describe('run reading the post outcome', () => {
     expect(fake.io.postReview).toHaveBeenCalledTimes(2)
   })
 
-  it.each(['app', 'gh'] as const)('reports a skip plan posted via %s', async (authMode) => {
+  function skipPlan(authMode: 'app' | 'gh') {
     const fake = setup({
       authMode,
-      ownerConfig: { run: { rules: { 'unclear-intent': false }, hold: ['not-app-identity'] } },
+      ownerConfig: {
+        plan: { authors: [{ login: 'dev', review: 'skip' }] },
+        run: { rules: { 'unclear-intent': false }, hold: ['not-app-identity'] },
+      },
     })
-    vi.mocked(reviewCommand).mockResolvedValue({
-      ok: true,
-      summary: { claimed: true, review: null },
+    vi.mocked(reviewCommand).mockImplementation(real.reviewCommand)
+    fake.deps.createPrepareIo.mockReturnValue(fakeIo())
+    fake.deps.references.mockReturnValue(
+      join(import.meta.dirname, '..', 'review', 'run', 'fixtures', 'references'),
+    )
+    return fake
+  }
+
+  it('holds a skip plan without submitting a review and explains how to post it', async () => {
+    const fake = skipPlan('app')
+    const { code, lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+    expect(lines[0]).toMatchObject({ outcome: 'held', mode: 'skip', held: ['post-hold'] })
+    expect(code).toBe(10)
+    expect(lines[0]?.postCommand).toContain(
+      `code-reviewer skip --repo acme/widgets --pr 4 --head-sha ${HEAD} --reason 'Pull request by dev`,
+    )
+    expect(fake.labels).toEqual(['final-review:held'])
+  })
+
+  it('refuses to post a manual skip on a newer head', async () => {
+    const fake = setup()
+    fake.io.headSha.mockResolvedValue('b'.repeat(40))
+    const code = await runReviewCommand(
+      ['skip', '--repo', 'acme/widgets', '--pr', '4', '--head-sha', HEAD, '--reason', 'Docs only'],
+      fake.deps,
+    )
+    expect(code).toBe(2)
+    expect(stderr.join('')).toContain('re-review the new head')
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+
+  it('replans a held skip if the head moves during preparation', async () => {
+    const fake = skipPlan('app')
+    const prepare = fakeIo()
+    const commits = prepare.pullCommits.getMockImplementation()!
+    prepare.pullCommits.mockImplementationOnce(async (...args) => {
+      fake.io.headSha.mockResolvedValueOnce('b'.repeat(40))
+      return commits(...args)
     })
+    fake.deps.createPrepareIo.mockReturnValue(prepare)
+    const { lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
+    expect(prepare.pullCommits).toHaveBeenCalledTimes(2)
+    expect(lines[0]?.outcome).toBe('held')
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+
+  it('reports a failed label change while holding a skip plan', async () => {
+    const fake = skipPlan('app')
+    fake.labelIo.add.mockImplementation(async (labels) => {
+      if (labels.includes('final-review:held')) throw new Error('cannot set hold')
+      fake.labels.push(...labels)
+    })
+    const { lines } = await runWith(fake, stdout, { ...PULL, post: 'hold' })
+    expect(lines[0]?.problems.join(' ')).toContain('cannot set hold')
+    expect(lines[0]?.problems).toContain('acme.json run rules: removed setting, ignored; delete it')
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+
+  it.each(['app', 'gh'] as const)('reports a skip plan posted via %s', async (authMode) => {
+    const fake = skipPlan(authMode)
     const { code, lines } = await runWith(fake, stdout)
     const line = lines[0]!
+    expect(line).toMatchObject({ outcome: 'posted', verdict: 'Skipped', mode: 'skip' })
+    expect(fake.io.postReview).toHaveBeenCalledOnce()
     expect(line.attention).toEqual(authMode === 'gh' ? ['calls use the local gh login'] : [])
     expect(code).toBe(0)
-    expect(line).toMatchObject({ outcome: 'posted', verdict: 'Skipped', mode: 'skip' })
     expect(line.problems).toEqual([
       'acme.json run rules: removed setting, ignored; delete it',
       'acme.json run hold.not-app-identity: removed setting, ignored; delete it',

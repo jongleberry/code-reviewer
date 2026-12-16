@@ -4,7 +4,7 @@ import { buildReport } from './report.mts'
 import { writeReportFiles } from './report-file.mts'
 import { skipResult, type ReviewResult, type ReviewSteps } from './review-support.mts'
 
-/** Posts the skip review for a plan that will not review, closes the claim, and writes the report. */
+/** Automatic skips close the claim. Held skips leave it open until run applies the hold. */
 export async function skipReview(
   steps: ReviewSteps,
   plan: ReviewPlan,
@@ -22,8 +22,10 @@ export async function skipReview(
 ): Promise<ReviewResult> {
   // Points the requester gave are never dropped without saying so.
   const skipReason = `${plan.skipReason as string}${focus === undefined ? '' : ' The requested checks were not run.'}`
-  await steps.skip(skipReason, base.headSha)
-  closed.value = true
+  if (!steps.checkHeldSkip) {
+    await steps.skip(skipReason, base.headSha)
+    closed.value = true
+  }
   const data = buildReport({
     ...base,
     reasons: plan.reasons,
@@ -33,5 +35,10 @@ export async function skipReview(
     skillSelection: { selected: [], available: 0, usage: null },
     pillars: [],
   })
-  return skipResult(base.mode, base.headSha, writeReportFiles(out, data))
+  const result = skipResult(base.mode, base.headSha, writeReportFiles(out, data))
+  if (steps.checkHeldSkip) {
+    await steps.checkHeldSkip(base.headSha)
+    result.summary.heldSkipReason = skipReason
+  }
+  return result
 }

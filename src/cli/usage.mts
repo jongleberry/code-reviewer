@@ -2,7 +2,7 @@ export const REVIEW_USAGE = `code-reviewer auth
 code-reviewer settings (--repo owner/name | --owner LOGIN)
 code-reviewer queue (--owner LOGIN[,LOGIN...] | --repo owner/name...)
 code-reviewer claim --repo owner/name --pr N [--force]
-code-reviewer skip --repo owner/name --pr N --reason TEXT
+code-reviewer skip --repo owner/name --pr N --reason TEXT [--head-sha SHA]
 code-reviewer prepare --repo owner/name --pr N --out DIR [--effort low|medium|high] [--tree DIR] [--clones DIR]
 code-reviewer abort --repo owner/name --pr N [--requeue]
 code-reviewer review --repo owner/name --pr N --out DIR --tree DIR [--jobs N] [--model STEP=HARNESS:MODEL]... [--max-cost USD] [--quiet] [--clones DIR] [--effort low|medium|high] [--force] [--no-claim] [--focus FILE]

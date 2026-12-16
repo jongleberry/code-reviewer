@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 
+import { HeadMovedError } from '../review/head-moved.mts'
 import { postFinalReview } from '../review/post.mts'
 import { rerenderReport } from '../review/run/report-file.mts'
 import { runReview, type ReviewResult } from '../review/run/review.mts'
@@ -46,6 +47,8 @@ export async function reviewCommand(
     /** A file of points to check, one per line; `run` reads it first and passes `focusPoints`. */
     focus?: string | undefined
     focusPoints?: readonly string[] | undefined
+    /** Leave a skip for run to hold, without recording the head as reviewed. */
+    holdSkip?: boolean
     /** Internal to `run`: a head that moved during the review keeps the claim, for a follow-up. */
     keepClaimOnMove?: boolean | undefined
   },
@@ -100,6 +103,12 @@ export async function reviewCommand(
       skip: noClaim
         ? async () => undefined
         : (reason, headSha) => skipCommand({ ...resolved, reason }, targetOf, deps, headSha),
+      ...(values.holdSkip && {
+        checkHeldSkip: async (headSha: string) => {
+          const live = await deps.createIo(target).headSha()
+          if (live !== headSha) throw new HeadMovedError(live, headSha)
+        },
+      }),
       abort: noClaim
         ? async () => undefined
         : (reason) => abortCommand({ ...resolved, requeue: false, reason }, targetOf, deps),
@@ -169,7 +178,7 @@ export async function reviewCommand(
     throw error
   })
   // A tracker row would make a later loop run read the head as reviewed.
-  if (noClaim) return result
+  if (noClaim || result.summary.heldSkipReason !== undefined) return result
   const tracked = recordReview(tracker, { ...target, out, startedAt, ...result })
   return { ...result, summary: { ...result.summary, ...tracked } }
 }
