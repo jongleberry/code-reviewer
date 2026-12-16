@@ -157,11 +157,20 @@ describe('dependencyRefs', () => {
   it.each([
     'after #7 but before #8 and #9',
     'after #7 but before owner/repo#8',
+    'after #7 but before #8, owner/repo#9, and #10',
     'after #7 till owner/after#8 and #9',
     'Merge after #7 but before/at #8',
     'after the [change](https://github.com/acme/widgets/pull/7) before #8 and #10',
   ])('excludes every deadline in "%s"', (text) => {
     expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(['acme/widgets#7'])
+  })
+
+  it.each([
+    'Depends on #7, which was merged before this PR, and #8',
+    'Depends on #7, which was blocked until yesterday, and #8',
+    'Depends on #7, which was pending till Monday, and #8',
+  ])('keeps both prerequisites around incidental timing in "%s"', (text) => {
+    expect(dependencyRefs(text, SELF).map(refKey)).toEqual(['acme/widgets#7', 'acme/widgets#8'])
   })
 
   it('keeps a prerequisite when before describes a hook', () => {

@@ -57,9 +57,11 @@ function hitsOf(text: string, selfRepo: string): Hit[] {
 const PROSE =
   /^(?:address(?:es|ed)?|tracks?|see|also|fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed)|refs?|references?|related|to|in|on|by|for|and|or|issue|pr|pull|request|after|requires?|needs|from|with|as|of)$/iu
 
-// A reference after one of these is a deadline, not a prerequisite. Lowercase only: `Before #7` may
-// name a repository. An article makes the word a modifier, as in "the before hook".
-const DEADLINE = /(?<![\w.-])(?<!\b(?:[Tt]he|[Aa]n?)\s+)(?:before|until|till)(?![\w.-])/u
+// The prefix ends just before the current reference. A deadline must introduce it or its
+// list directly. Qualified references and URLs occupy runs of @ in the masked prose.
+// Lowercase only: `Before #7` may name a repository.
+const DEADLINE =
+  /(?<![\w./-])(?:before|until|till)(?:\/at)?\s+(?:(?:#\d+|@+)\s*(?:,\s*(?:(?:and|or|nor)\s+)?|(?:and|or|nor)\s+))*$/u
 
 // Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =
@@ -121,10 +123,10 @@ function precedingProse(line: string, index: number): string {
   return sentence.slice(-GOVERNS)
 }
 
-/** Only a precondition after the last deadline can govern this reference. */
+/** Incidental timing elsewhere in the sentence leaves the precondition in force. */
 function governed(line: string, index: number): boolean {
   const prose = precedingProse(line, index)
-  return DEPENDS.test(prose.split(DEADLINE).at(-1) as string)
+  return DEPENDS.test(prose) && !DEADLINE.test(prose)
 }
 
 function unique(refs: readonly Ref[], skip: (ref: Ref) => boolean): Ref[] {
