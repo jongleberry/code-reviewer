@@ -73,6 +73,32 @@ afterEach(() => {
 const SUCCESS = { id: 5, state: 'success', login: 'bot' }
 
 describe('status under the gh login, from the commit status', () => {
+  it.each([1, 2, 3])('keeps the approval after %i empty reply reviews', async (count) => {
+    const out = capture()
+    const replies = Array.from({ length: count }, (_, index) => ({
+      id: index + 2,
+      url: `https://example.test/replies/${index}`,
+      body: '',
+      author: 'bot',
+    }))
+    const { deps } = statusDeps({
+      reviews: [marked('Approve', 'high'), ...replies],
+      statuses: [SUCCESS],
+    })
+    await expect(runReviewCommand(['status', ...PR], deps)).resolves.toBe(0)
+    expect(JSON.parse(out.join(''))).toMatchObject({ verdict: 'Approve', approved: true })
+  })
+
+  it('honors a later request for changes even with a successful status', async () => {
+    const out = capture()
+    const { deps } = statusDeps({
+      reviews: [marked('Approve', 'high'), { ...marked('Request-Changes', 'high'), id: 2 }],
+      statuses: [SUCCESS],
+    })
+    await expect(runReviewCommand(['status', ...PR], deps)).resolves.toBe(1)
+    expect(JSON.parse(out.join(''))).toMatchObject({ verdict: 'Request-Changes', approved: false })
+  })
+
   it('exits 0 for an approval whose own status is success, and 1 for no review', async () => {
     const out = capture()
     const done = statusDeps({ reviews: [marked('Approve', 'high')], statuses: [SUCCESS] })
