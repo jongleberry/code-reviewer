@@ -16,7 +16,11 @@ it.each(['https://api.github.com', 'https://ghe.test/api/v3'])(
       () => async () => 'fixture-token',
     )
     if (!api) throw new Error('Missing App API access')
-    const { out, urls, requests, read } = setup(metadata, '[]', '## 1.10.0\nfixed')
+    const { out, urls, requests, read } = setup(
+      url === 'https://api.github.com' ? metadata : metadata.replace('github.com', 'ghe.test'),
+      '[]',
+      '## 1.10.0\nfixed',
+    )
     await stageRuleSources(out, {
       ...source('package.json', manifest),
       github: { url: api.url, token: () => api.token('reviewed', 'repo') },
@@ -53,7 +57,7 @@ it.each([
 })
 
 it('keeps permission failures distinct from exhausted quota', async () => {
-  const { out, read } = setup(403, 404, 404)
+  const { out, read } = setup(new Response('Forbidden', { status: 403 }), 404, 404)
   await stageRuleSources(out, source(workflow, uses))
   expect(read()).toContain('could not read GitHub releases')
   expect(read()).toContain('CHANGELOG.md missing')
@@ -74,4 +78,36 @@ it('keeps token failures nonfatal and private', async () => {
   expect(urls).toEqual([])
   expect(read()).toContain('could not read dependency changelog')
   expect(read()).not.toContain('private detail')
+})
+
+it('does not look up a public package in a same-named Enterprise repository', async () => {
+  const { out, urls, read } = setup(metadata)
+  await stageRuleSources(out, {
+    ...source('package.json', manifest),
+    github: { url: 'https://ghe.test/api/v3', token: async () => 'unused' },
+  })
+  expect(urls).toEqual(['https://registry.npmjs.org/%40fruit%2Fpear/latest'])
+  expect(read()).toContain('missing GitHub repository')
+})
+
+it('reports registry limits independently of GitHub', async () => {
+  const { out, read } = setup(429)
+  await stageRuleSources(out, source('package.json', manifest))
+  expect(read()).toContain('npm quota exhausted')
+})
+
+it.each([
+  'http://ghe.test',
+  'https://user@ghe.test',
+  'https://:password@ghe.test',
+  'https://ghe.test/?query',
+  'https://ghe.test/#fragment',
+])('refuses unsafe API base %s', async (url) => {
+  const { out, urls, read } = setup()
+  await stageRuleSources(out, {
+    ...source(workflow, uses),
+    github: { url, token: async () => 'unused' },
+  })
+  expect(urls).toEqual([])
+  expect(read()).toContain('could not read dependency changelog')
 })

@@ -164,3 +164,22 @@ it.each([
     else await expect(result).rejects.toBe(error)
   },
 )
+
+it('binds changelog access to the reviewed repository', async () => {
+  const { run, git } = setup()
+  const token = vi.fn(async () => 'installation')
+  const io = createGhPrepareIo(
+    target,
+    run,
+    git,
+    async () => undefined,
+    undefined,
+    '/nowhere',
+    {},
+    { url: 'https://ghe.test/api/v3', token },
+  )
+  const { github } = await io.ruleSources({ baseSha: 'base', headSha: 'tip' })
+  expect(github?.url).toBe('https://ghe.test/api/v3')
+  expect(await github?.token()).toBe('installation')
+  expect(token).toHaveBeenCalledWith('o', 'r')
+})

@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { onTestFinished, vi } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import { input } from '../stage-fixture.mts'
 export const bump = { name: '@fruit/pear', action: false, old: '1.2.0', next: '1.10.0' }
 export const manifest = '{"dependencies":{"@fruit/pear":"^VERSION"}}'
@@ -32,8 +32,10 @@ export function setup(...responses: (string | number | Response)[]) {
   onTestFinished(() => rmSync(out, { recursive: true, force: true }))
   const urls: string[] = []
   const requests: RequestInit[] = []
+  onTestFinished(() => {
+    for (const request of requests) expect(request.signal).toBeInstanceOf(AbortSignal)
+  })
   vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
-    if (!options.signal) throw new Error('missing timeout')
     urls.push(url)
     requests.push(options)
     const value = responses.shift() ?? 404

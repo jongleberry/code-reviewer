@@ -48,12 +48,17 @@ export function createGhAuth(
   env: AppAuthEnv = process.env,
   tokensFor: typeof createInstallationTokenProvider = createInstallationTokenProvider,
   identityFor: typeof createAppIdentityProvider = createAppIdentityProvider,
+  exec?: ExecFileText,
 ): GhAuth {
   const config = loadAppConfig(env)
   if (config === undefined) {
     assertNoStrandedApp(env)
-    const url = apiUrl(env)
-    const gh = createCommandRunner('gh', undefined, ghSpawnEnv, 5000)
+    const cliHost = env.GH_HOST?.toLowerCase()
+    const url =
+      !env.GITHUB_API_URL && cliHost && cliHost !== 'github.com'
+        ? 'https://' + cliHost + '/api/v3'
+        : apiUrl(env)
+    const gh = createCommandRunner('gh', exec, ghSpawnEnv, 5000)
     return {
       mode: 'gh',
       api: {

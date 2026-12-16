@@ -74,7 +74,7 @@ async function read(url: string, raw = false, token?: string): Promise<string | 
   return text
 }
 
-async function repository(bump: Bump, related: StageInput['related']) {
+async function repository(bump: Bump, related: StageInput['related'], host: string) {
   if (bump.action) return bump.name
   const metadata = await read(
     'https://registry.npmjs.org/' + encodeURIComponent(bump.name) + '/latest',
@@ -82,11 +82,12 @@ async function repository(bump: Bump, related: StageInput['related']) {
   if (!metadata) return undefined
   const { repository } = JSON.parse(metadata) as { repository?: string | { url?: string } }
   const url = typeof repository === 'string' ? repository : repository?.url
-  const repo =
-    /^(?:(?:git\+)?(?:https?|ssh|git):\/\/(?:git@)?github\.com[/:]|git@github\.com:|github:)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/iu.exec(
+  const match =
+    /^(?:(?:(?:git\+)?(?:https?|ssh|git):\/\/(?:git@)?|git@)([\w.-]+)[/:]|github:)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/iu.exec(
       url ?? '',
-    )?.[1]
-  if (!repo) return undefined
+    )
+  const repo = match?.[2]
+  if (!repo || (match[1]?.toLowerCase() ?? 'github.com') !== host) return undefined
   return related.find((item) => item.repo?.toLowerCase() === repo.toLowerCase())?.repo ?? repo
 }
 
@@ -165,21 +166,16 @@ export async function stageChangelogs(files: Files, input: StageInput, missing: 
     const bump = ranges[0] as Bump
     const label = bump.name + ' ' + ranges.map((item) => item.old + ' → ' + item.next).join(', ')
     try {
-      const repo = await repository(bump, input.related)
+      const base = input.github?.url ?? 'https://api.github.com'
+      const { protocol, username, password, search, hash, hostname } = new URL(base)
+      if (protocol !== 'https:' || username || password || search || hash)
+        throw new Error('Invalid GitHub API URL')
+      const host = hostname === 'api.github.com' ? 'github.com' : hostname
+      const repo = await repository(bump, input.related, host)
       if (!repo || !/^[\w-][\w.-]*\/[\w-][\w.-]*$/u.test(repo)) {
         missing.push(label + ': missing GitHub repository')
         continue
       }
-      const base = input.github?.url ?? 'https://api.github.com'
-      const endpoint = new URL(base)
-      if (
-        endpoint.protocol !== 'https:' ||
-        endpoint.username ||
-        endpoint.password ||
-        endpoint.search ||
-        endpoint.hash
-      )
-        throw new Error('Invalid GitHub API URL')
       const token = input.github && (await (credential ??= input.github.token()))
       const text = await changes(base + '/repos/' + repo, ranges, missing, token)
       if (!text) continue

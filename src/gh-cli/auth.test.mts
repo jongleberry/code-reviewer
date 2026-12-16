@@ -119,3 +119,24 @@ describe('splitRepo', () => {
     expect(splitRepo('')).toEqual({ owner: '', name: '' })
   })
 })
+
+it.each([
+  [{}, 'https://api.github.com', 'github.com'],
+  [{ GH_HOST: 'github.com' }, 'https://api.github.com', 'github.com'],
+  [{ GH_HOST: 'ghe.test' }, 'https://ghe.test/api/v3', 'ghe.test'],
+  [
+    { GH_HOST: 'other.test', GITHUB_API_URL: 'https://ghe.test/custom/' },
+    'https://ghe.test/custom',
+    'ghe.test',
+  ],
+] as const)('looks up the gh login for the API selected by %j', async (env, url, host) => {
+  const exec = vi.fn(async () => ({ stdout: 'fixture-token\n' }))
+  const { api } = createGhAuth({ XDG_CONFIG_HOME: NO_CONFIG, ...env }, undefined, undefined, exec)
+  expect(api?.url).toBe(url)
+  expect(await api?.token('o', 'r')).toBe('fixture-token')
+  expect(exec).toHaveBeenCalledWith(
+    'gh',
+    ['auth', 'token', '--hostname', host],
+    expect.objectContaining({ timeout: 5000 }),
+  )
+})
