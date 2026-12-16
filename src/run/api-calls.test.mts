@@ -140,7 +140,7 @@ describe('GitHub calls in one run of a new pull request (the model steps left ou
     expect(count(replayed, 'GET pulls/N/reviews')).toBe(5)
     const pools = (pool: string) => replayed.calls.filter((call) => call.pool === pool).length
     expect({ rest: pools('REST'), graphql: pools('GraphQL'), jwt: pools('App JWT') }).toEqual({
-      rest: 24,
+      rest: 25, // Includes the reply owner lookup before consuming the request.
       graphql: 8,
       jwt: 3,
     })

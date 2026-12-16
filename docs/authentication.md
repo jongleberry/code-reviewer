@@ -1,6 +1,8 @@
 # Authentication and trust
 
 - Calls use a GitHub App when one is configured, otherwise the local `gh` login.
+- Posting with `replies` requires permission to create and delete repository labels (write access for a local login). Triage access alone cannot reserve a claim. `replies --post hold` takes no claim.
+- If a reply process dies, first confirm it has stopped. Run `code-reviewer abort --repo OWNER/REPO --pr NUMBER` to clear in-progress and its temporary `code-reviewer:replies:NUMBER` repository label.
 - Configure the App with `app.yaml` in the config home, `${XDG_CONFIG_HOME:-$HOME/.config}/code-reviewer` (the parent of the default `repos` directory; `CODE_REVIEWER_CONFIG_DIR` does not move it).
 - The file may instead be named `app.yml`, `app.json` or `app.jsonc` (comments and trailing commas allowed in the JSON ones; see [configuration](configuration.md) for how each is read).
 - Keeping the App config in more than one of these fails the command:

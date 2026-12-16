@@ -37,7 +37,6 @@ const TARGET = { repo: 'acme/widgets', pr: 4 }
 const finishedCheck = (state: Record<string, unknown> = {}) =>
   `${JSON.stringify({ id: 4, slug: 'my-app', url: 'u', status: 'completed', conclusion: 'success', title: 'Approve', summary: 's', detailsUrl: null, ...state })}\n`
 const target = () => TARGET
-
 afterEach(() => void vi.clearAllMocks())
 
 describe('runLoopCommand', () => {
@@ -350,11 +349,14 @@ describe('runLoopCommand', () => {
     })
   })
 
-  it('aborts with and without requeue', async () => {
+  it('aborts with and without requeue and releases an interrupted reply claim', async () => {
     const { deps, labelIo } = fakeDeps()
     await runLoopCommand('abort', {}, target, deps)
     expect(abortReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, { requeue: false })
+    const release = vi.fn(async () => undefined)
+    Object.assign(labelIo, { replyOwner: async () => release })
     await runLoopCommand('abort', { requeue: true }, target, deps)
+    expect(release).toHaveBeenCalledAfter(vi.mocked(abortReview))
     expect(abortReview).toHaveBeenLastCalledWith(labelIo, DEFAULT_LABELS, { requeue: true })
   })
 

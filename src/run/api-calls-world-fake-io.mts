@@ -118,6 +118,8 @@ export function respond(world: World, args: string[]): string {
       },
     ])
   }
+  if (path === `repos/${world.repo}/labels/code-reviewer%3Areplies%3A${world.pr}`)
+    throw new Error('HTTP 404')
   const issue = `repos/${world.repo}/issues/${world.pr}`
   if (path.startsWith(`${issue}/timeline`)) return jq(args, [])
   if (path.startsWith(`${issue}/labels`)) {

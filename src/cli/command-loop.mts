@@ -13,10 +13,8 @@ import {
   undoClaim,
   type PullTarget,
 } from '../review/index.mts'
-
 import { declineIfRebaseNeeded } from './rebase-decline.mts'
 import { claimRetryWriter, writeAbortRequeue } from '../review/requeue-record.mts'
-
 import { splitRepo } from '../gh-cli/index.mts'
 import { earlierFor, reviewedBaseFor } from './prepare-earlier.mts'
 import { requireValidConfig } from './config-check.mts'
@@ -33,7 +31,6 @@ import {
   labelsFor,
   prepareSettingsFor,
 } from './review-settings.mts'
-
 const pullUrl = (target: PullTarget) => `https://github.com/${target.repo}/pull/${target.pr}`
 
 /** Takes a requested review; the outcome says whether it was claimed. */
@@ -97,8 +94,7 @@ export async function claimCommand(values: LoopValues, target: () => PullTarget,
 export async function abortCommand(values: LoopValues, target: () => PullTarget, deps: ReviewDeps) {
   await requireValidConfig(deps, target().repo)
   const names = await labelsFor(deps, target().repo)
-  // `wait` drops this machine's own label events, so a requeue leaves a record that lets exactly
-  // one through. It is written first and withdrawn when the label step fails.
+  // Record the retry before delivery so wait accepts our own label event.
   const withdraw =
     values.requeue === true
       ? writeAbortRequeue(deps.tracker(), target(), values.recordHead, values.retry)
@@ -184,8 +180,12 @@ export async function runLoopCommand(
       return listQueueFor(deps, parseOwners(values.owner), values.repo ?? [])
     case 'claim':
       return claimCommand(values, target, deps)
-    case 'abort':
-      return abortCommand(values, target, deps)
+    case 'abort': {
+      const release = await deps.createLabelIo(target()).replyOwner?.()
+      const result = await abortCommand(values, target, deps)
+      await release?.()
+      return result
+    }
     case 'skip':
       return skipCommand(values, target, deps)
     case 'prepare':

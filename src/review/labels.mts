@@ -1,4 +1,4 @@
-import { reserveReplies, type ReleaseOwner } from './reply-owner.mts'
+import { replyOwner, reserveReplies, type ReleaseOwner } from './reply-owner.mts'
 import { classifyFailure, type RunTextCommand } from '../gh-cli/index.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 import type { LabelNames } from './settings.mts'
@@ -12,11 +12,11 @@ import {
   swapClaim,
 } from './label-claim-steps.mts'
 
-/** Label reads and writes for one pull request, injectable for tests. */
 export type LabelIo = {
+  replyOwner?(): Promise<ReleaseOwner | undefined>
   labels(): Promise<string[]>
   /** In replies mode, reserve the PR first and return the owner's cleanup, or skip a busy PR. */
-  add(names: readonly string[], mode?: 'replies'): Promise<void | ReleaseOwner>
+  add(names: readonly string[], replyBlockers?: readonly string[]): Promise<void | ReleaseOwner>
   remove(name: string): Promise<void>
   /** Where the timeline puts the current hold: its head (undefined when unknown) and how often it was placed. */
   heldHead(heldLabel: string): Promise<Held>
@@ -28,6 +28,7 @@ export function createGhLabelIo(target: PullTarget, run: RunTextCommand): LabelI
   assertPullTarget(target)
   const issue = `repos/${target.repo}/issues/${target.pr}/labels`
   return {
+    replyOwner: () => replyOwner(target, run),
     async labels() {
       const out = await run(['api', '--paginate', `${issue}?per_page=100`, '-q', '.[].name'])
       return out
@@ -35,9 +36,11 @@ export function createGhLabelIo(target: PullTarget, run: RunTextCommand): LabelI
         .map((line) => line.trim())
         .filter((line) => line.length > 0)
     },
-    async add(names, mode) {
-      const release = mode === 'replies' ? await reserveReplies(target, run) : undefined
-      if (mode === 'replies' && !release) return
+    async add(names, replyBlockers) {
+      const release = replyBlockers
+        ? await reserveReplies(target, run, this, replyBlockers)
+        : undefined
+      if (replyBlockers && !release) return
       try {
         await run([
           'api',
@@ -123,6 +126,9 @@ export async function claimReview(
     return { claimed: false, reason: 'head moved', labels } satisfies ClaimOutcome
   }
   if (options.ownClaim === true) return keepClaim(io, names, labels)
+  if (labels.includes(names.requested) && (await io.replyOwner?.())) {
+    return { claimed: false, reason: 'already in progress', labels } satisfies ClaimOutcome
+  }
   if (options.force !== true && options.headReviewed === true) {
     // The newest review covers this head: answer the request without touching the verdict.
     await swap(io, [], [names.requested])

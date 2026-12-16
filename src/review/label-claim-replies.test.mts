@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { undoClaim } from './label-claim-steps.mts'
 import { claimReplies, releaseReplies } from './reply-claim.mts'
+import { claimReview } from './labels.mts'
 import { fakeIo } from './labels-fake-io.mts'
 import { DEFAULT_LABELS } from './settings.mts'
 
@@ -86,6 +87,27 @@ describe('claimReplies', () => {
     expect([...io.set]).toEqual([label])
     io.set.delete(label)
     expect(await claimReplies(io, DEFAULT_LABELS, {})).toMatchObject({ claimed: true })
+  })
+
+  it('protects the request from a full review during reply rollback', async () => {
+    const io = fakeIo([])
+    const remove = io.remove.bind(io)
+    const add = io.add.bind(io)
+    io.add = async (names, mode) => {
+      const release = await add(names, mode)
+      io.set.add(requested)
+      return release
+    }
+    io.remove = async (name) => {
+      expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ claimed: false })
+      expect(io.set).toEqual(new Set([processing, requested]))
+      await remove(name)
+    }
+    expect(await claimReplies(io, DEFAULT_LABELS, {})).toMatchObject({ claimed: false })
+    expect([...io.set]).toEqual([requested])
+    io.remove = remove
+    io.add = add
+    expect(await claimReview(io, DEFAULT_LABELS)).toMatchObject({ claimed: true })
   })
 
   it('loses the claim when a review of this reviewer landed since the plan was read', async () => {

@@ -19,7 +19,7 @@ export async function claimReplies(
   const before = await io.labels()
   if (blockers.some((name) => before.includes(name)))
     return { claimed: false, reason: 'claim lost', labels: before }
-  const unlock = await io.add([names.processing], 'replies')
+  const unlock = await io.add([names.processing], blockers)
   if (!unlock) return { claimed: false, reason: 'claim lost', labels: await io.labels() }
   const outcome = { added: [names.processing], removed: [] }
   let lost
