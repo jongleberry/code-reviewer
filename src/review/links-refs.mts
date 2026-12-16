@@ -35,16 +35,18 @@ function linkedLine(source: string) {
 
 type Hit = { index: number; ref: Ref }
 
+const blank = (match: string) => ' '.repeat(match.length)
+
 function hitsOf(text: string, selfRepo: string): Hit[] {
   const hits: Hit[] = []
   for (const match of text.matchAll(URL_REF)) {
     hits.push({ index: match.index, ref: { repo: match[1] as string, number: Number(match[2]) } })
   }
-  const bare = text.replace(URL_REF, (url) => ' '.repeat(url.length))
+  const bare = text.replace(URL_REF, blank)
   for (const match of bare.matchAll(CROSS_REF)) {
     hits.push({ index: match.index, ref: { repo: match[1] as string, number: Number(match[2]) } })
   }
-  const local = bare.replace(CROSS_REF, (cross) => ' '.repeat(cross.length))
+  const local = bare.replace(CROSS_REF, blank)
   for (const match of local.matchAll(LOCAL_REF)) {
     hits.push({ index: match.index, ref: { repo: selfRepo, number: Number(match[1]) } })
   }
@@ -56,7 +58,7 @@ const PROSE =
 
 // A reference after one of these is a deadline, not a prerequisite. Lowercase only: `Before #7` may
 // name a repository.
-const DEADLINE = /^(?:before|until|till)$/u
+const DEADLINE = /\b(?:before|until|till)\b/u
 
 // Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =
@@ -110,13 +112,18 @@ export function repositoryCandidates(body: string, self: Ref, limit: number): st
 /** How far back from a reference its precondition phrase may start, within one sentence. */
 const GOVERNS = 80
 
-/** Whether a precondition phrase leads up to the reference at `index`, in the same sentence. */
-function governed(line: string, index: number): boolean {
+function precedingProse(line: string, index: number): string {
   const sentence = line
     .slice(0, index)
     .split(/[.;!?]\s/u)
     .at(-1) as string
-  return DEPENDS.test(sentence.slice(-GOVERNS))
+  return sentence.slice(-GOVERNS)
+}
+
+/** Only a precondition after the last deadline can govern this reference. */
+function governed(line: string, index: number): boolean {
+  const prose = precedingProse(line, index)
+  return DEPENDS.test(prose.split(DEADLINE).at(-1) ?? '')
 }
 
 function unique(refs: readonly Ref[], skip: (ref: Ref) => boolean): Ref[] {
@@ -146,7 +153,7 @@ export function extractRefs(
     if (repo) return [{ ...ref, repo }]
     // An unconfirmed proper name or slug is ambiguous. Keep ordinary lowercase prose local.
     const line = text.slice(text.lastIndexOf('\n', index) + 1, index)
-    return governed(line, line.length) || /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
+    return DEPENDS.test(precedingProse(line, line.length)) || /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
   })
   return unique(refs, (ref) => refKey(ref) === refKey(self))
 }
@@ -165,13 +172,13 @@ export function dependencyRefs(
   return unique(
     lines.flatMap((source) => {
       const { line, declared } = linkedLine(source)
+      // Repository names such as owner/after must not govern later references.
+      const prose = line.replace(URL_REF, blank).replace(CROSS_REF, blank)
       return hitsOf(line, self.repo)
-        .filter(({ index }) => declared.has(index) || governed(line, index))
+        .filter(({ index }) => declared.has(index) || governed(prose, index))
         .flatMap(({ index, ref }) => {
           const name = line[index] === '#' ? precedingName(line, index, self) : undefined
           if (!name) return [ref]
-          // "after #7 but before #8": #8 is a deadline, not a prerequisite.
-          if (DEADLINE.test(name)) return []
           const repo = repositories?.found.get(name.toLowerCase())
           if (repo === null) return []
           if (repo?.toLowerCase() === self.repo.toLowerCase()) return [ref]

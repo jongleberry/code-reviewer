@@ -154,6 +154,22 @@ describe('dependencyRefs', () => {
     expect(problems).toEqual(['Please clarify which repository you mean by `Orbit #3`.'])
   })
 
+  it.each([
+    'after #7 but before #8 and #9',
+    'after #7 but before owner/repo#8',
+    'after #7 till owner/after#8 and #9',
+  ])('excludes every deadline in "%s"', (text) => {
+    expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(['acme/widgets#7'])
+  })
+
+  it('resumes prerequisites after a later precondition', () => {
+    expect(
+      dependencyRefs('after #7 until #8 and #9, then requires #10', { ...SELF, number: 1 }).map(
+        refKey,
+      ),
+    ).toEqual(['acme/widgets#7', 'acme/widgets#10'])
+  })
+
   it('still probes a capitalized word and keeps a reference after before unresolved', () => {
     expect(repositoryCandidates('Depends on Via #7', SELF, 8)).toEqual(['acme/Via'])
     expect(dependencyRefs('Merge after #7 but before #8', SELF).map(refKey)).toEqual([
