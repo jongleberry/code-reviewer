@@ -40,7 +40,7 @@ export function createAppJwt(appId: string, privateKey: string, nowSeconds: numb
 type CachedToken = { token: string; expiresAt: number }
 
 /** Token for an owner; `repo` locates the installation, otherwise the organization does. */
-export type TokenProvider = (owner: string, repo?: string) => Promise<string>
+export type TokenProvider = (owner: string, repo?: string, signal?: AbortSignal) => Promise<string>
 
 const REFRESH_MARGIN_MS = 5 * 60 * 1000
 /** One App-JWT-authenticated GitHub request, shared by installation lookup, tokens, and identity. */
@@ -114,20 +114,24 @@ export function createInstallationTokenProvider(
   const installations = new Map<string, string>()
   const call = (method: string, path: string, signal?: AbortSignal) =>
     callApp(config, fetchJson, now, method, path, signal)
-  const installationFor = async (owner: string, repo?: string): Promise<string> => {
+  const installationFor = async (
+    owner: string,
+    repo?: string,
+    signal?: AbortSignal,
+  ): Promise<string> => {
     if (config.installationId !== undefined) return config.installationId
     const key = repo === undefined ? owner : `${owner}/${repo}`
     const known = installations.get(key)
     if (known !== undefined) return known
     const lookup = async (path: string) => {
       try {
-        return await call('GET', path)
+        return await call('GET', path, signal)
       } catch (error) {
         if (error instanceof AppAuthError && error.status === 404) {
           const movedTo =
             repo === undefined
               ? undefined
-              : await renamedTo(owner, repo, config.apiUrl, fetchJson, call, tokenFor)
+              : await renamedTo(owner, repo, config.apiUrl, fetchJson, call, tokenFor, signal)
           if (movedTo !== undefined)
             throw new RepositoryMovedError(owner, repo as string, movedTo, error)
           throw new AppNotInstalledError(owner, repo, error)
@@ -137,7 +141,7 @@ export function createInstallationTokenProvider(
     }
     const found =
       repo === undefined
-        ? await call('GET', `/orgs/${owner}/installation`).catch((error: unknown) => {
+        ? await call('GET', `/orgs/${owner}/installation`, signal).catch((error: unknown) => {
             // A personal account has no organization endpoint.
             if (error instanceof AppAuthError && error.status === 404) {
               return lookup(`/users/${owner}/installation`)
@@ -159,5 +163,5 @@ export function createInstallationTokenProvider(
     cache.set(id, { token: minted.token, expiresAt: Date.parse(minted.expires_at) })
     return minted.token
   }
-  return async (owner, repo) => tokenFor(await installationFor(owner, repo))
+  return async (owner, repo, signal) => tokenFor(await installationFor(owner, repo, signal), signal)
 }

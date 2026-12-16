@@ -1,3 +1,8 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { appRunner } from '../gh-cli/auth.mts'
+import { runGh } from '../gh-cli/exec.mts'
 import { expect, it, vi } from 'vitest'
 import { fakeExec } from '../harness/codex-fake-io.mts'
 import { READ_ONLY } from '../harness/types.mts'
@@ -35,7 +40,7 @@ it.each([
     JSON.stringify({ author_association: association, user: { login, type } }),
   )
   const codexWeb = await codexWebTrust({ runner: () => gh }, target, plan)
-  expect(gh).toHaveBeenCalledWith(['api', 'repos/acme/widgets/pulls/42'])
+  expect(gh).toHaveBeenCalledWith(['api', 'repos/acme/widgets/pulls/42'], expect.any(AbortSignal))
   const exec = fakeExec('{}')
   const { ran } = await runModelStep({ plan, codexWeb }, step, request, exec)
   expect(ran.model).toBe('gpt-x')
@@ -116,4 +121,48 @@ it('rejects web access without the read opt-in before a verifier runs', () => {
   expect(parseModels({ steps: { verifier } }, 'models', problems)).toBeUndefined()
   expect(problems).toEqual([expect.stringContaining('readsOutsideCheckout: true')])
   expect(() => parseModelOverrides(['verifier=codex:gpt-x+web'])).toThrow('+outside')
+})
+
+it.skipIf(process.platform === 'win32').each(['login', 'app'])(
+  'kills stalled gh and records the offline fallback with %s auth',
+  async (mode) => {
+    const dir = mkdtempSync(join(tmpdir(), 'codex-trust-'))
+    try {
+      writeFileSync(
+        join(dir, 'gh'),
+        `#!/bin/sh
+trap '' TERM
+echo "$$" > "$0.pid"
+exec sleep 30
+`,
+        { mode: 0o755 },
+      )
+      vi.stubEnv('PATH', `${dir}:${process.env.PATH}`)
+      const runner =
+        mode === 'login' ? () => runGh : () => appRunner(async () => 'fake', 'acme', 'widgets')
+      const codexWeb = await codexWebTrust({ runner }, target, plan, 1000)
+      expect(codexWeb).toBe('unavailable')
+      const pid = Number(readFileSync(join(dir, 'gh.pid'), 'utf8'))
+      await vi.waitFor(() =>
+        expect(() => process.kill(pid, 0)).toThrow(expect.objectContaining({ code: 'ESRCH' })),
+      )
+      const exec = fakeExec('{}')
+      const { ran } = await runModelStep({ plan, codexWeb }, step, request, exec)
+      expect(ran.model).toBe('offline')
+      expect(ran.skipped?.[0]?.why).toContain('trust unavailable')
+      expect(exec.mock.calls[0]![1]).toContain('permissions.reviewer.network.enabled=false')
+    } finally {
+      vi.unstubAllEnvs()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  },
+)
+
+it('cancels a stalled App token lookup before gh starts', async () => {
+  const exec = vi.fn()
+  const tokens = vi.fn(async () => new Promise<string>(() => {}))
+  const runner = () => appRunner(tokens, 'acme', 'widgets', exec)
+  expect(await codexWebTrust({ runner }, target, plan, 10)).toBe('unavailable')
+  expect(tokens).toHaveBeenCalledWith('acme', 'widgets', expect.objectContaining({ aborted: true }))
+  expect(exec).not.toHaveBeenCalled()
 })

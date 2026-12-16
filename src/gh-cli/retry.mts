@@ -1,3 +1,5 @@
+import { promises } from 'node:timers'
+import type { RunTextCommand } from './exec.mts'
 import { classifyFailure, failureText, RETRY_AFTER_CAP_MS, type Failure } from './failure.mts'
 import { callKind, settledByEarlierTry } from './retry-safety.mts'
 
@@ -20,7 +22,7 @@ export const RETRY_POLICY = {
 
 /** What retrying needs from outside the policy: a clock to wait on and a jitter source. */
 export type Retrier = {
-  sleep(ms: number): Promise<void>
+  sleep(ms: number, signal?: AbortSignal): Promise<void>
   /** A number in [0, 1). */
   random(): number
   /** How many retries happened; the command reports it once as a warning. */
@@ -29,7 +31,7 @@ export type Retrier = {
 
 export function createRetrier(overrides: Partial<Retrier> = {}): Retrier {
   return {
-    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    sleep: (ms, signal) => promises.setTimeout(ms, undefined, { signal }),
     random: Math.random,
     stats: { retries: 0 },
     ...overrides,
@@ -64,30 +66,31 @@ export async function pauseForRetry(
   retrier: Retrier,
   failure: Failure,
   retry: number,
+  signal?: AbortSignal,
 ): Promise<void> {
   retrier.stats.retries += 1
-  await retrier.sleep(retryDelay(retrier, failure, retry))
+  await retrier.sleep(retryDelay(retrier, failure, retry), signal)
 }
-
-type Run = (args: string[]) => Promise<string>
 
 /**
  * Wraps a runner so a read, or a write that is safe to repeat, survives a transient failure (see
  * `classifyFailure`). Any other write fails on its first error: the caller owns the decision,
  * because only it can check whether the write landed. A permanent failure is never retried.
  */
-export function withRetry(run: Run, retrier: Retrier = processRetrier): Run {
-  return async (args) => {
+export function withRetry(run: RunTextCommand, retrier: Retrier = processRetrier): RunTextCommand {
+  return async (args, signal) => {
     const kind = callKind(args)
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await run(args)
+        signal?.throwIfAborted()
+        return await run(args, signal)
       } catch (error) {
+        signal?.throwIfAborted()
         const failure = classifyFailure(error)
         if (attempt > 1 && settledByEarlierTry(args, failure.reason, failureText(error))) return ''
         const spent = attempt >= RETRY_POLICY.maxAttempts
         if (failure.kind === 'permanent' || kind === 'write' || spent) throw error
-        await pauseForRetry(retrier, failure, attempt)
+        await pauseForRetry(retrier, failure, attempt, signal)
       }
     }
   }
