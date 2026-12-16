@@ -14,6 +14,7 @@ export type ModelTotals = {
 export type UsageSummary = {
   /** Runs that recorded usage. */
   runs: number
+  partialCost?: true
   totalCostUsd: number | null
   meanCostUsd: number | null
   meanTurns: number | null
@@ -75,6 +76,7 @@ export function summarizeUsage(usages: readonly Usage[]): UsageSummary {
     .map(sum)
   return {
     runs: usages.length,
+    ...(usages.some((usage) => usage.partialCost) && { partialCost: true as const }),
     totalCostUsd: costs.length === 0 ? null : sum(costs),
     meanCostUsd: mean(costs),
     meanTurns: mean(present(usages.map((usage) => usage.turns))),
@@ -94,7 +96,9 @@ export function renderCostTable(
   const rows = summaries.map(({ pillar, usage, harness }) => {
     // A harness that reports no cost shows a dash, never $0.
     const money = (value: number | null) =>
-      value === null && harness !== undefined ? '-' : fixed(value, 2, '$')
+      value === null && harness !== undefined
+        ? '-'
+        : fixed(value, 2, '$') + (usage.partialCost ? ' (partial)' : '')
     const cells = [
       String(usage.runs),
       money(usage.totalCostUsd),

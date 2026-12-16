@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { addUsage } from './usage.mts'
 
+import { renderCostTable, summarizeUsage } from './usage-summary.mts'
+
 describe('addUsage', () => {
   const model = {
     inputTokens: 1,
@@ -20,6 +22,37 @@ describe('addUsage', () => {
     cacheCreationTokens: null,
     byModel: { haiku: model },
   }
+
+  const unknown = { ...one, costUsd: null, byModel: {} }
+
+  it.each([
+    { other: unknown, expected: 0.2, partial: true },
+    { other: { ...one, costUsd: 0 }, expected: 0.2, partial: false },
+    { other: { ...one, costUsd: 0.3 }, expected: 0.5, partial: false },
+    { other: null, expected: 0.2, partial: false },
+  ])('counts $other in either order', ({ other, expected, partial }) => {
+    for (const total of [addUsage(one, other), addUsage(other, one)]) {
+      expect(total?.costUsd).toBeCloseTo(expected)
+      expect(total?.partialCost).toBe(partial ? true : undefined)
+    }
+  })
+
+  it('keeps a known zero partial through later attempts', () => {
+    const zero = { ...one, costUsd: 0 }
+    for (const total of [addUsage(zero, unknown), addUsage(unknown, zero)]) {
+      expect(total).toMatchObject({ costUsd: 0, partialCost: true })
+      expect(addUsage(total, one)).toMatchObject({ costUsd: 0.2, partialCost: true })
+      expect(addUsage(one, total)).toMatchObject({ costUsd: 0.2, partialCost: true })
+    }
+    expect(addUsage(unknown, unknown)?.costUsd).toBeNull()
+  })
+
+  it('labels both cost columns when a coverage group has no price', () => {
+    const total = addUsage(one, unknown)
+    if (!total) throw new Error('Missing merged usage')
+    const table = renderCostTable([{ pillar: 'coverage', usage: summarizeUsage([total]) }])
+    expect(table).toContain('| coverage | 1 | $0.20 (partial) | $0.20 (partial) |')
+  })
 
   it('returns the other side when one is missing', () => {
     expect(addUsage(null, one)).toBe(one)
@@ -43,6 +76,7 @@ describe('addUsage', () => {
           unknown: { ...model, costUsd: null },
         },
       }
+      expect(addUsage(attempt, null)?.partialCost).toBe(aggregate === null ? true : undefined)
       expect(addUsage(attempt, null)?.costUsd).toBeCloseTo(expected)
       expect(addUsage(attempt, one)?.costUsd).toBeCloseTo(expected + 0.2)
       expect(addUsage(one, attempt)?.costUsd).toBeCloseTo(expected + 0.2)

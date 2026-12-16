@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { parseUsage } from '../../harness/claude-usage.mts'
+import { addUsage } from '../benchmark/usage.mts'
 import { withReplies } from '../replies/report.mts'
 import type { Finding } from '../finding.mts'
 import { buildReport, costBreakdown, flattenFindings, type ReportInput } from './report.mts'
@@ -401,6 +402,10 @@ describe('renderReport', () => {
     expect(markdown).toContain(
       'Total: $1.9300 (skill selection $0.0100, pillars $0.4200, verifier $1.5000, opus)',
     )
+    const partial = addUsage(usage(0.2, 1), parseUsage({ num_turns: 1 }))
+    const skillSelection = { ...INPUT.skillSelection, usage: partial }
+    const report = buildReport({ ...INPUT, skillSelection })
+    expect(renderReport(report)).toContain('Total: unknown ($2.1200 known)')
   })
 
   it('includes a failed replies total without assigning it to a model', () => {

@@ -298,7 +298,7 @@ describe('replies', () => {
     { shape: 'aggregate then model', calls: [aggregate, models], cost: 0.05, unattributed: 0.02 },
     { shape: 'model then aggregate', calls: [models, aggregate], cost: 0.05, unattributed: 0.02 },
     { shape: 'all shapes', calls: [models, {}, both, aggregate], cost: 0.1, unattributed: 0.04 },
-  ])('reports failed reply costs for $shape', async ({ calls, cost, unattributed }) => {
+  ])('reports failed reply costs for $shape', async ({ shape, calls, cost, unattributed }) => {
     const fake = setup()
     for (const call of calls) {
       const stdout = JSON.stringify({
@@ -318,7 +318,9 @@ describe('replies', () => {
     expect(report.replies).toBeUndefined()
     if (cost === unattributed) expect(report.usageByModel[0]?.models).toEqual([])
     const markdown = readFileSync(join(fake.runDir, 'report.md'), 'utf8')
-    expect(markdown).toContain(`Total cost: $${(cost ?? 0).toFixed(4)}`)
+    const amount = `$${(cost ?? 0).toFixed(4)}`
+    const total = shape === 'all shapes' ? `unknown (${amount} known)` : amount
+    expect(markdown).toContain(`Total cost: ${total}`)
     if (unattributed > 0) {
       expect(markdown).toContain(
         `| replies (unattributed) | — | — | — | — | $${unattributed.toFixed(4)} |`,

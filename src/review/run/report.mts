@@ -1,6 +1,5 @@
 import type { Usage } from '../benchmark/usage.mts'
 import type { LearningsReport } from './learnings-read.mts'
-import type { ModelTotals } from '../benchmark/usage-summary.mts'
 import type { Finding, SkippedPillar } from '../finding.mts'
 import type { FocusAnswer } from '../focus.mts'
 import { reportFriction, type ReportFriction } from './report-friction.mts'
@@ -18,7 +17,7 @@ import type { HeldEvidence } from './evidence-reuse.mts'
 import type { EvidenceReport } from './evidence-types.mts'
 import { reportPush, type ReportPush } from './push-report.mts'
 import { reportRegression, type ReportRegression } from './regression-report.mts'
-import { byStep, evidenceUsages, failedReplyCosts } from './report-usage.mts'
+import { byStep, evidenceUsages, failedReplyCosts, type StepUsage } from './report-usage.mts'
 import { reportAdvice, type ReportAdvice } from './report-advice.mts'
 import { reportFocus, type ReportFocus } from './focus-report.mts'
 import { ranRows, type RanRow } from './report-models.mts'
@@ -69,7 +68,7 @@ export type ReportData = {
   earlierEvidence?: Array<{ source: string; commit: string; status: string }>
   /** The commits the change says it fixes or reverts, and the verifier's one-line recommendation. */
   regression?: ReportRegression
-  usageByModel: Array<{ name: string; models: ModelTotals[]; costUsd?: number | null }>
+  usageByModel: StepUsage[]
   ran?: RanRow[]
 } & ReportAdvice &
   ReportFocus &

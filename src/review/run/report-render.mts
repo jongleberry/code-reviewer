@@ -57,7 +57,8 @@ function renderPostWarnings(warnings: readonly string[]): string[] {
 function usageLine(usage: Usage | null): string {
   if (usage === null) return 'no usage recorded'
   const turns = usage.turns === null ? 'n/a' : String(usage.turns)
-  return `${money(usage.costUsd)}, ${turns} turns`
+  const amount = money(usage.costUsd)
+  return `${usage.partialCost ? `unknown (${amount} known)` : amount}, ${turns} turns`
 }
 
 function pillar(result: ReportPillar, selected: readonly string[]): string {
