@@ -13,7 +13,11 @@ function candidate(raw: unknown, where: string, problems: string[]): Candidate |
   }
   const before = problems.length
   problems.push(
-    ...unknownKeys(raw, ['harness', 'model', 'readsOutsideCheckout', 'noToolsShell'], where),
+    ...unknownKeys(
+      raw,
+      ['harness', 'model', 'readsOutsideCheckout', 'noToolsShell', 'webAccess'],
+      where,
+    ),
   )
   const { harness, model } = raw
   if (typeof harness !== 'string' || !HARNESS_NAMES.includes(harness)) {
@@ -26,11 +30,15 @@ function candidate(raw: unknown, where: string, problems: string[]): Candidate |
   if (raw.readsOutsideCheckout !== undefined && raw.readsOutsideCheckout !== true) {
     problems.push(`${where}: "readsOutsideCheckout" must be true when set`)
   }
+  if (raw.webAccess !== undefined && (raw.webAccess !== true || harness !== 'codex')) {
+    problems.push(`${where}: "webAccess" must be true and requires codex`)
+  }
   if (problems.length !== before || typeof harness !== 'string' || typeof model !== 'string')
     return undefined
   return {
     harness,
     model,
+    ...(raw.webAccess === true && { webAccess: true }),
     ...(raw.readsOutsideCheckout === true ? { readsOutsideCheckout: true } : {}),
   }
 }
@@ -133,13 +141,20 @@ export function parseModels(
     return undefined
   }
   const found: string[] = []
-  found.push(...unknownKeys(raw, ['tiers', 'steps', 'retry', 'prices'], where))
+  found.push(...unknownKeys(raw, ['tiers', 'steps', 'retry', 'prices', 'webAccessBots'], where))
   const tiers = raw.tiers === undefined ? undefined : parseTiers(raw.tiers, `${where}.tiers`, found)
   const steps = raw.steps === undefined ? undefined : parseSteps(raw.steps, `${where}.steps`, found)
   const retry = raw.retry === undefined ? undefined : parseRetry(raw.retry, `${where}.retry`, found)
   const prices =
     raw.prices === undefined ? undefined : parsePrices(raw.prices, `${where}.prices`, found)
+  const bots = raw.webAccessBots
+  const validBots =
+    Array.isArray(bots) &&
+    bots.every((login: unknown) => typeof login === 'string' && /^[a-z0-9-]+\[bot\]$/iu.test(login))
+  if (bots !== undefined && !validBots)
+    found.push(`${where}.webAccessBots: expected a list of GitHub bot logins ending in [bot]`)
   const config: ModelConfig = {
+    ...(validBots && { webAccessBots: bots }),
     ...(prices && { prices }),
     ...(tiers === undefined ? {} : { tiers }),
     ...(steps === undefined ? {} : { steps }),

@@ -72,6 +72,7 @@ export async function reviewProfile(
   exec: Exec,
   scratch: string[] = [],
   tools: string[] = [],
+  network = false,
 ): Promise<{ profile: string[]; launcher?: string }> {
   const cwd = resolve(request.cwd ?? process.cwd())
   const path = searchPath(request)
@@ -104,10 +105,15 @@ export async function reviewProfile(
       }
     }
   }
-  return { profile: permissions(cwd, roots, scratch), ...(launcher && { launcher }) }
+  return { profile: permissions(cwd, roots, scratch, network), ...(launcher && { launcher }) }
 }
 
-function permissions(cwd: string, roots: Set<string>, scratch: string[] = []): string[] {
+function permissions(
+  cwd: string,
+  roots: Set<string>,
+  scratch: string[] = [],
+  network = false,
+): string[] {
   const entries = [...roots].map((root) => JSON.stringify(root) + '="read"')
   if (existsSync(join(cwd, '.git'))) entries.push(JSON.stringify(join(cwd, '.git')) + '="none"')
   for (const dir of scratch) entries.push(JSON.stringify(dir) + '="write"')
@@ -117,7 +123,7 @@ function permissions(cwd: string, roots: Set<string>, scratch: string[] = []): s
     '-c',
     `permissions.reviewer.filesystem={${entries.join(',')}}`,
     '-c',
-    'permissions.reviewer.network.enabled=false',
+    `permissions.reviewer.network.enabled=${network}`,
     '-c',
     'approval_policy="never"',
   ]

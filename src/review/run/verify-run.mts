@@ -64,6 +64,14 @@ export async function runReviewVerifier(
     },
     {
       prompt: buildVerifierRunPrompt({ ...input, impact }),
+      ...(input.web && {
+        codexWebPrompt: () =>
+          buildVerifierRunPrompt({
+            ...input,
+            impact,
+            web: input.web && { ...input.web, shell: true },
+          }),
+      }),
       offlinePrompt: () => buildVerifierRunPrompt({ ...input, impact, web: undefined }),
       ...ruleSkillPrompt(input.run.out),
       label: 'Verifier run',

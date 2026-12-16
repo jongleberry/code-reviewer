@@ -75,6 +75,7 @@ export type HarnessRun = {
   settings?: object
   /** The machine config accepts that this candidate's harness may read outside the checkout and run directory. */
   readsOutsideCheckout?: boolean
+  network?: true
   /**
    * Every host the review's configured references allow, whatever this step may use (`can.web`).
    * A harness that confines the network with an allowlist (agy) allows these on every step.
@@ -119,6 +120,7 @@ export type Candidate = {
   harness: string
   model: string
   readsOutsideCheckout?: true
+  webAccess?: true
 }
 
 /** When a usage limit resets: the text the CLI printed, and the instant it names when that can be told. */

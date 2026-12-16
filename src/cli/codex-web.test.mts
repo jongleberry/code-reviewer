@@ -1,0 +1,111 @@
+import { expect, it, vi } from 'vitest'
+import { fakeExec } from '../harness/codex-fake-io.mts'
+import { READ_ONLY } from '../harness/types.mts'
+import { parseModelOverrides } from '../review/model-overrides.mts'
+import { resolveModelPlan, runModelStep } from '../review/models.mts'
+import { parseModels } from '../review/rules/models-parse.mts'
+import { codexWebTrust } from './codex-web.mts'
+
+const target = { repo: 'acme/widgets', pr: 42 }
+const steps = parseModelOverrides([
+  'pillars=codex:gpt-x+outside+web',
+  'pillars=codex:offline+outside',
+])
+const plan = resolveModelPlan(
+  parseModels({ steps, webAccessBots: ['dependabot[bot]'] }, 'models', []),
+)
+const step = { keys: ['pillars'], fallback: 'medium' as const }
+const request = {
+  cwd: '/snap',
+  label: 'correctness',
+  prompt: 'With references',
+  offlinePrompt: () => 'Offline',
+  schema: { type: 'object' },
+  maxTurns: 4,
+  can: { ...READ_ONLY, web: ['docs.example.org'] },
+}
+
+it.each([
+  ['OWNER', 'alice', 'User'],
+  ['MEMBER', 'alice', 'User'],
+  ['COLLABORATOR', 'alice', 'User'],
+  ['NONE', 'dependabot[bot]', 'Bot'],
+])('enables only the network grant for %s %s', async (association, login, type) => {
+  const gh = vi.fn(async () =>
+    JSON.stringify({ author_association: association, user: { login, type } }),
+  )
+  const codexWeb = await codexWebTrust({ runner: () => gh }, target, plan)
+  expect(gh).toHaveBeenCalledWith(['api', 'repos/acme/widgets/pulls/42'])
+  const exec = fakeExec('{}')
+  const { ran } = await runModelStep({ plan, codexWeb }, step, request, exec)
+  expect(ran.model).toBe('gpt-x')
+  expect(ran.webOmitted).toBeUndefined()
+  const args = exec.mock.calls[0]![1]
+  expect(args).toContain('permissions.reviewer.network.enabled=true')
+  expect(args).toContain('With references')
+  await runModelStep({ plan, codexWeb }, step, { ...request, can: READ_ONLY }, exec)
+  const offline = exec.mock.calls[1]![1]
+  expect(offline).toContain('permissions.reviewer.network.enabled=false')
+  const filesystem = args.find((arg) => arg.startsWith('permissions.reviewer.filesystem='))
+  expect(filesystem).toContain('"/snap"="read"')
+  expect(filesystem).not.toMatch(/\.(ssh|aws|config\/gh)/u)
+})
+
+it('reads trust again and records the skip before running the offline fallback', async () => {
+  const gh = vi
+    .fn<() => Promise<string>>()
+    .mockResolvedValueOnce('{"author_association":"MEMBER"}')
+    .mockResolvedValueOnce(
+      '{"author_association":"CONTRIBUTOR","user":{"login":"alice","type":"User"}}',
+    )
+    .mockRejectedValueOnce(new Error('offline'))
+  const deps = { runner: () => gh }
+  expect(await codexWebTrust(deps, target, plan)).toBe('trusted')
+  for (const why of ['untrusted PR author', 'trust unavailable']) {
+    const codexWeb = await codexWebTrust(deps, target, plan)
+    const exec = fakeExec('{}')
+    const { ran } = await runModelStep({ plan, codexWeb }, step, request, exec)
+    expect(ran.model).toBe('offline')
+    expect(ran.skipped?.[0]?.why).toContain(why)
+    expect(exec).toHaveBeenCalledTimes(1)
+    expect(exec.mock.calls[0]![1]).toContain('permissions.reviewer.network.enabled=false')
+  }
+})
+
+it('keeps a single-candidate review running offline after the trust skip', async () => {
+  const only = resolveModelPlan(undefined, parseModelOverrides(['pillars=codex:gpt-x+outside+web']))
+  const exec = fakeExec('{}')
+  const { ran } = await runModelStep({ plan: only, codexWeb: 'untrusted' }, step, request, exec)
+  expect(ran.skipped?.[0]?.why).toContain('untrusted PR author')
+  expect(ran.webOmitted).toBe(true)
+  expect(exec.mock.calls[0]![1]).toContain('Offline')
+  expect(exec.mock.calls[0]![1]).toContain('permissions.reviewer.network.enabled=false')
+})
+
+it('rejects invalid web grants and bot names', () => {
+  const problems: string[] = []
+  expect(
+    parseModels(
+      {
+        steps: { pillars: [{ harness: 'codex', model: 'm', webAccess: false }] },
+        webAccessBots: ['alice'],
+      },
+      'models',
+      problems,
+    ),
+  ).toBeUndefined()
+  expect(problems).toEqual([
+    expect.stringContaining('"webAccess"'),
+    expect.stringContaining('webAccessBots'),
+  ])
+  expect(() => parseModelOverrides(['pillars=claude:m+web'])).toThrow('+web requires codex')
+})
+
+it('does not trust a bot outside the machine allowlist', async () => {
+  const runner = () => async () =>
+    '{"author_association":"NONE","user":{"type":"Bot","login":"other[bot]"}}'
+  expect(await codexWebTrust({ runner }, target, plan)).toBe('untrusted')
+  expect(await codexWebTrust({ runner }, target, resolveModelPlan(undefined, steps))).toBe(
+    'untrusted',
+  )
+})

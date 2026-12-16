@@ -1,3 +1,4 @@
+import { HarnessRefusal } from './refusal.mts'
 import { resolve } from 'node:path'
 import { harness as claude } from './claude.mts'
 import type { StepRequest } from './runner.mts'
@@ -10,9 +11,19 @@ export function forAdapter(
   candidate: Candidate,
 ): HarnessRun {
   const { model, readsOutsideCheckout: reads } = candidate
-  const { analysis, system, offlinePrompt, withoutSkillTool, ...base } = request
+  const { codexWebPrompt, codexWeb, analysis, system, offlinePrompt, withoutSkillTool, ...base } =
+    request
+  const network = adapter.name === 'codex' && candidate.webAccess && base.can.web.length > 0
+  if (network && codexWeb !== 'trusted') {
+    throw new HarnessRefusal(
+      codexWeb === 'untrusted'
+        ? 'codex web access: untrusted PR author'
+        : 'codex web access: PR author trust unavailable',
+    )
+  }
+  if (network && codexWebPrompt) base.prompt = codexWebPrompt()
   const unsystemed =
-    adapter.offline && offlinePrompt && base.can.web.length > 0
+    adapter.offline && !network && offlinePrompt && base.can.web.length > 0
       ? {
           ...base,
           prompt: offlinePrompt(),
@@ -24,6 +35,7 @@ export function forAdapter(
   }
   const plain: HarnessRun = {
     ...unsystemed,
+    ...(network && { network: true }),
     ...(system === undefined
       ? {}
       : adapter.takesSystem
