@@ -294,6 +294,8 @@ it.each(layouts)(
           'overlaps private Git metadata',
         )
       }
+      // Granting only the children breaks getcwd on macOS for standalone clones.
+      expect(profile.join(' ')).toContain(JSON.stringify(cwd) + '="read"')
       expect(profile.join(' ')).toContain(JSON.stringify(join(cwd, '.git')) + '="none"')
       expect(profile.join(' ')).not.toContain(JSON.stringify(dir) + '="read"')
       expect(profile.join(' ')).not.toContain(JSON.stringify(join(dir, 'HEAD')) + '="read"')
@@ -345,6 +347,10 @@ it.each(layouts)(
           'check',
           ...privateFiles,
         )
+        if (kind === 'clone') {
+          expect(await sandbox('/bin/pwd')).toBe(cwd + '\n')
+          expect(await sandbox('cat', 'tracked')).toBe('after\n')
+        }
         if (kind === 'separate') {
           expect(await sandbox('cat', 'alias')).toBe('after\n')
           await expect(sandbox('cat', 'outside')).rejects.toThrow()
