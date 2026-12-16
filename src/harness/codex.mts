@@ -88,7 +88,7 @@ export const harness: Harness = {
         exec,
         scratch,
         executables,
-        request.network && request.can.web.length > 0,
+        request.network,
       )
       if (executables.length) env.CODE_REVIEWER_LAUNCHER = launcher ?? 'no-mistakes'
       const args = codexArgs(
