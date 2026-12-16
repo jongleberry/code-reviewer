@@ -82,7 +82,7 @@ describe('the settings error', () => {
       /^settings invalid: acme\.json limits: unknown key "stallTimeoutSeconds"/u,
     )
     expect(message).toContain('running build eecc0c25b16b, installed build 0049831b9c95')
-    expect(message).toContain('restart the session')
+    expect(message).toContain('pnpm add -g @jongleberry/code-reviewer')
   })
 
   // Fails if a failed root lookup replaces the settings error or the hint is kept.

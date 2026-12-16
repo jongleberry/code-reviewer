@@ -1,4 +1,4 @@
-import { parseDocument, visit, type YamlNode } from '../../../vendor/yaml.mjs'
+import { parseDocument, visit, type Node } from 'yaml'
 
 /** A YAML document that is not plain data; `line` is 1-based. */
 export class YamlConfigError extends Error {
@@ -16,7 +16,7 @@ export class YamlConfigError extends Error {
  */
 export function parseYamlConfig(text: string): unknown {
   // Every parsed node has a range; the library types it as nullable for nodes built in code.
-  const lineOf = (node: YamlNode) =>
+  const lineOf = (node: Node) =>
     text.slice(0, (node.range as [number, number, number])[0]).split('\n').length
   const document = parseDocument(text, {
     version: '1.2',
@@ -25,7 +25,7 @@ export function parseYamlConfig(text: string): unknown {
     uniqueKeys: true,
   })
   const [issue] = [...document.errors, ...document.warnings]
-  if (issue !== undefined) throw new YamlConfigError(issue.code, issue.linePos[0].line)
+  if (issue !== undefined) throw new YamlConfigError(issue.code, issue.linePos?.[0].line ?? 1)
   visit(document, {
     Alias: (_key, node) => {
       throw new YamlConfigError('ALIAS', lineOf(node))

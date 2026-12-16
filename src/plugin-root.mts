@@ -23,7 +23,7 @@ export function findPluginRoot(
 
 /**
  * Where the plugin is installed. This module's own location answers when the CLI runs from source
- * or as a bundle in the plugin's `bin/`; a compiled binary has a virtual module path, so the
+ * or from the npm bundle; a compiled binary has a virtual module path, so the
  * executable's location is tried next.
  */
 export function pluginRoot(
@@ -32,7 +32,7 @@ export function pluginRoot(
   const root = findPluginRoot(starts)
   if (root === undefined) {
     throw new Error(
-      `code-reviewer: no ${MANIFEST} above ${starts.join(' or ')}; run it from the installed plugin.`,
+      `code-reviewer: no ${MANIFEST} above ${starts.join(' or ')}; reinstall the CLI with pnpm add -g @jongleberry/code-reviewer.`,
     )
   }
   return root

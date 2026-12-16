@@ -53,14 +53,15 @@
 
 ## Install
 
-- As a Claude Code plugin, install it from the shared [`ratchet-stack`](https://github.com/jongleberry/ratchet-stack) marketplace:
+- Install or update the CLI with `pnpm add -g @jongleberry/code-reviewer` (Node.js 24 or later). Check the installed version with `code-reviewer --version` or `code-reviewer -v`.
+- Install the Claude Code skills from [ratchet-stack](https://github.com/jongleberry/ratchet-stack).
 
 ```bash
 claude plugin marketplace add jongleberry/ratchet-stack
 claude plugin install code-reviewer@ratchet-stack
 ```
 
-- The plugin puts `code-reviewer` on the session's `PATH` and needs only Node 24, so the standing reviewer session runs from any directory; see [`skills/review-loop/SKILL.md`](skills/review-loop/SKILL.md).
+- The [review loop](skills/review-loop/SKILL.md) runs the CLI from the session’s `PATH`.
 - The session is quiet: it writes to the person only for a held review, a flag or question, or a failure it could not recover from, and not for a review that posted cleanly.
 
 A checkout is for developing the reviewer and running benchmarks:
@@ -68,6 +69,7 @@ A checkout is for developing the reviewer and running benchmarks:
 ```bash
 git clone https://github.com/jongleberry/code-reviewer.git
 cd code-reviewer && pnpm install
+pnpm exec code-reviewer --version
 ```
 
 ## Use
@@ -111,11 +113,11 @@ code-reviewer help
 
 ## Layout
 
-| Path                    | Details                                                                                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bin/code-reviewer.mts` | the deterministic CLI (numbered diffs, posting, status, labels, benchmarks). `vouchington-reviewer` remains as an alias for callers that have not moved yet. |
-| `skills/`               | the Claude Code skills (pillar prompts, verifier, and the standing loop).                                                                                    |
-| `benchmarks/review/`    | labeled eval cases and how to run them.                                                                                                                      |
+| Path                 | Details                                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `code-reviewer`      | the deterministic CLI (numbered diffs, posting, status, labels, benchmarks). `vouchington-reviewer` remains as an alias for callers that have not moved yet. |
+| `skills/`            | the Claude Code skills (pillar prompts, verifier, and the standing loop).                                                                                    |
+| `benchmarks/review/` | labeled eval cases and how to run them.                                                                                                                      |
 
 ## Development
 
@@ -128,10 +130,6 @@ pnpm run typecheck
 pnpm run test:coverage   # 100% thresholds
 pnpm run actionlint      # needs actionlint (and shellcheck) on PATH, e.g. `mise use -g aqua:rhysd/actionlint`
 ```
-
-- The plugin is installed as a plain checkout with no `node_modules`, so runtime code imports only `node:` builtins and files in this repository (lint enforces it).
-- `vendor/yaml.mjs` is the [`yaml`](https://github.com/eemeli/yaml) package bundled into one file for reading YAML config, with its license in `vendor/yaml.LICENSE`.
-- After changing the `yaml` version in `package.json` or the lockfile, regenerate it with `pnpm run vendor` and commit the result; CI fails when the committed file differs from what the installed version produces.
 
 ### Local harness smoke tests
 

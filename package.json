@@ -1,6 +1,6 @@
 {
   "name": "@jongleberry/code-reviewer",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Standing multi-pillar code reviewer for pull requests: CLI, Claude Code skills, and evals.",
   "license": "MIT",
   "author": "Jonathan Ong",
@@ -44,8 +44,7 @@
     "oxfmt": "oxfmt",
     "oxfmt:check": "oxfmt --check",
     "actionlint": "actionlint",
-    "vendor": "node scripts/vendor-yaml.mts && node scripts/vendor-hook-harness.mts && node scripts/vendor-semver.mts",
-    "build": "esbuild bin/code-reviewer.mts --bundle --platform=node --target=node24 --format=esm --outfile=dist/code-reviewer.mjs",
+    "build": "esbuild bin/code-reviewer.mts --bundle --packages=external --platform=node --target=node24 --format=esm --outfile=dist/code-reviewer.mjs",
     "prepack": "pnpm run build"
   },
   "dependencies": {
@@ -55,6 +54,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/semver": "^7.8.0",
     "@vitest/coverage-v8": "^5.1.2",
     "code-reviewer": "link:.",
     "esbuild": "^0.28.2",

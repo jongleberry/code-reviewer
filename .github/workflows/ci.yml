@@ -33,11 +33,6 @@ jobs:
           install: false
           node-version-file: false
       - run: pnpm install --frozen-lockfile
-      # A new yaml or hook-harness version fails here until vendor/ is regenerated with `pnpm run vendor`.
-      - name: Vendored files match the installed packages
-        run: |
-          pnpm run vendor
-          git diff --exit-code vendor/
       - run: pnpm run lint
       # actionlint is a pinned release binary, not an npm package: the npm wrapper pulls in adm-zip,
       # which has open advisories and no fixed release. ubuntu-latest has shellcheck preinstalled,

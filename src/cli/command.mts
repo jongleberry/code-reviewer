@@ -1,3 +1,4 @@
+import pkg from '../../package.json' with { type: 'json' }
 import { needsCheck, reviewStatus, numberDiff, settle, type PullTarget } from '../review/index.mts'
 import { createCommandRunner, takeRetryCount } from '../gh-cli/index.mts'
 import { checkPlugins } from '../review/plugins.mts'
@@ -45,6 +46,10 @@ async function run(
   args: string[],
   deps: ReviewDeps,
 ): Promise<number> {
+  if (subcommand === '--version' || subcommand === '-v') {
+    process.stdout.write(pkg.version + '\n')
+    return 0
+  }
   if (subcommand === 'help' || subcommand === '--help') {
     process.stdout.write(REVIEW_USAGE)
     return 0

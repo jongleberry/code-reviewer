@@ -24,7 +24,7 @@ flowchart TD
 | `--label NAME`             | Watch an additional request label (repeatable) |
 
 - Authenticate with the login saved by `hook-harness login` or set `HOOK_HARNESS_URL` and `HOOK_HARNESS_TOKEN`.
-- Poll [hook-harness](https://www.npmjs.com/package/hook-harness) in process. `pnpm run vendor` bundles `hook-harness/client` into `vendor/hook-harness-client.mjs` so plugin installs need no `node_modules`.
+- Install or update the CLI with `pnpm add -g @jongleberry/code-reviewer`. The CLI polls [hook-harness](https://www.npmjs.com/package/hook-harness) in process via `hook-harness/client`.
 - Filter events in code. Most review comments are agent replies in CodeRabbit threads under the author's login. Drop them without waking the session.
 
 It prints one JSON line and exits:

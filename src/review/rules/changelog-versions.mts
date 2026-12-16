@@ -1,4 +1,4 @@
-import { compare, valid } from '../../../vendor/semver.mjs'
+import { compare, valid } from 'semver'
 
 export function versionOf(text: string): string | undefined {
   const match = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?([-+].*)?$/u.exec(text)

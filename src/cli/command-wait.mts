@@ -25,7 +25,7 @@ export type WaitValues = {
 export const DEFAULT_IGNORE_SENDERS = ['coderabbitai[bot]']
 const DEFAULT_TIMEOUT_SECONDS = 2 * 60 * 60
 const DEFAULT_CURSOR_NAME = 'review-loop'
-// In the npm bundle this module is the executable. The plugin runs from source.
+// In the npm bundle this module is the executable. A development checkout runs from source.
 export function cliEntry(moduleUrl: string): string {
   return fileURLToPath(
     moduleUrl.endsWith('.mjs') ? moduleUrl : new URL('../../bin/code-reviewer.mts', moduleUrl),
