@@ -7,6 +7,16 @@ settings:
 importers:
 
   .:
+    dependencies:
+      hook-harness:
+        specifier: ^0.7.1
+        version: 0.7.1
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
     devDependencies:
       '@types/node':
         specifier: ^26.6.11
@@ -23,9 +33,6 @@ importers:
       eslint-plugin-no-mistakes:
         specifier: ^0.109.130
         version: 0.109.130(eslint@10.15.0)(typescript@7.0.2)
-      hook-harness:
-        specifier: ^0.7.1
-        version: 0.7.1
       oxfmt:
         specifier: ^0.81.0
         version: 0.81.0
@@ -35,18 +42,12 @@ importers:
       oxlint-tsgolint:
         specifier: ^7.0.2009
         version: 7.0.2009
-      semver:
-        specifier: ^7.8.6
-        version: 7.8.6
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.3.7(@types/node@26.6.11)(esbuild@0.28.2)(yaml@2.9.1))
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
 
 packages:
 

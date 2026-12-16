@@ -1,3 +1,4 @@
+import { pluginRoot } from '../plugin-root.mts'
 import { execFileSync } from 'node:child_process'
 import {
   copyFileSync,
@@ -62,8 +63,8 @@ export function gitStep(request: HarnessRun) {
       join(dir.path, 'checkout'),
       JSON.stringify({ cwd: realpathSync(request.cwd), gitDir: metadata.dir, home: homedir() }),
     )
-    copyFileSync(new URL('./git-read.mts', import.meta.url), join(dir.path, 'git-read.mts'))
-    const entry = readFileSync(new URL('./git-entry.mjs', import.meta.url), 'utf8')
+    copyFileSync(join(pluginRoot(), 'src/harness/git-read.mts'), join(dir.path, 'git-read.mts'))
+    const entry = readFileSync(join(pluginRoot(), 'src/harness/git-entry.mjs'), 'utf8')
     writeFileSync(executable, '#!' + process.execPath + '\n' + entry, {
       mode: 0o500,
     })

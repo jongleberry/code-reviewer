@@ -1,3 +1,4 @@
+import { pluginRoot } from '../plugin-root.mts'
 import { codexUsage } from './codex-usage.mts'
 import { modelOutput } from './transcript.mts'
 import { gitConfigEnv } from './git-read.mts'
@@ -73,7 +74,7 @@ export const harness: Harness = {
         const path = env.PATH ?? process.env.PATH ?? '/usr/bin:/bin'
         writeFileSync(
           join(dir, 'no-mistakes'),
-          readFileSync(new URL('./codex-no-mistakes.sh', import.meta.url)),
+          readFileSync(join(pluginRoot(), 'src/harness/codex-no-mistakes.sh')),
           { mode: 0o700 },
         )
         env.CODE_REVIEWER_ORIGINAL_PATH = path
