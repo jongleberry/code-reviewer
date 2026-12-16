@@ -4,6 +4,7 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "lib": ["ES2023"],
+    "resolveJsonModule": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
@@ -21,7 +22,6 @@
     "src/**/*.mts",
     "bin/**/*.mts",
     "scripts/**/*.mts",
-    "vendor/*.d.mts",
     "vitest.config.mts",
     "vitest.reset.mts"
   ]

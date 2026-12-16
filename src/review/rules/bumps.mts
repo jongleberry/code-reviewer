@@ -1,5 +1,5 @@
 import { compareRefs, versionOf } from './changelog-versions.mts'
-import { parseDocument } from '../../../vendor/yaml.mjs'
+import { parseDocument } from 'yaml'
 import type { StageInput } from './stage.mts'
 import { parseYamlConfig } from './yaml-config.mts'
 

@@ -1,4 +1,5 @@
-export const REVIEW_USAGE = `code-reviewer auth
+export const REVIEW_USAGE = `code-reviewer --version | -v
+code-reviewer auth
 code-reviewer settings (--repo owner/name | --owner LOGIN)
 code-reviewer queue (--owner LOGIN[,LOGIN...] | --repo owner/name...)
 code-reviewer claim --repo owner/name --pr N [--force]

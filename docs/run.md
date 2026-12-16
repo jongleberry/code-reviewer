@@ -268,7 +268,7 @@ flowchart LR
 
 ## Using it from another agent session
 
-- The `code-reviewer` plugin and the CLI must be installed for that session: the plugin's `bin/` puts `code-reviewer` on the session's `PATH`, and a session without the plugin has no `code-reviewer` command.
+- Install the `code-reviewer` plugin for its skills and put the CLI on the session’s `PATH` with `pnpm add -g @jongleberry/code-reviewer`.
 - A session on the standing loop dispatches `run` as a background command per label event, at most three at once, and reads only the JSON line and the exit code.
 - After swapping labels, `claim` checks for `in-progress` without a request or hold.
 - A mismatch gets a second read because GitHub can still show an earlier state.

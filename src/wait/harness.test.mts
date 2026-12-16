@@ -8,7 +8,7 @@ import {
   OutOfScopeError,
   RelayError,
   UnauthorizedError,
-} from '../../vendor/hook-harness-client.mjs'
+} from 'hook-harness/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Precondition } from '../run/preflight.mts'

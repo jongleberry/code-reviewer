@@ -44,5 +44,5 @@ export function staleBuildHint(info: BuildInfo): string {
     info.installed === undefined
       ? `running build ${info.running}`
       : `running build ${info.running}, installed build ${info.installed}`
-  return `(${builds}; an unknown key may be newer than the running build: restart the session to load the installed plugin, or run a current checkout's bin/code-reviewer)`
+  return `(${builds}; an unknown key may be newer than the running build: update the CLI with pnpm add -g @jongleberry/code-reviewer and restart the session)`
 }
