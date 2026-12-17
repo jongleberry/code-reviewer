@@ -49,10 +49,12 @@ export const harness: Harness = {
       const stdin =
         instructions.length > 0 ? [request.prompt, ...instructions].join('\n\n') : undefined
       // No-tools callers may use a shared temporary directory as cwd.
-      const view = request.can.files
-        ? request
-        : { cwd: mkdtempSync(join(dir, 'empty-')), addDirs: [] }
+      const state = mkdtempSync(join(dir, request.can.files ? 'mise-' : 'empty-'))
+      const view = request.can.files ? request : { cwd: state, addDirs: [] }
       const env: Record<string, string> = { ...request.env, ...gitConfigEnv }
+      // Keep operator settings private and skip the denied .git read for info/exclude.
+      env.RIPGREP_CONFIG_PATH = join(state, 'ripgreprc')
+      writeFileSync(env.RIPGREP_CONFIG_PATH, '--no-ignore-exclude\n')
       if (git) {
         const home = join(dir, 'codex')
         mkdirSync(join(home, 'rules'), { recursive: true })
@@ -66,8 +68,8 @@ export const harness: Harness = {
       }
       const scratch: string[] = []
       if (request.can.files) {
-        env.MISE_STATE_DIR = mkdtempSync(join(dir, 'mise-'))
-        scratch.push(env.MISE_STATE_DIR)
+        env.MISE_STATE_DIR = state
+        scratch.push(state)
       }
       const executables: string[] = []
       if (request.can.files && os.platform() === 'linux') {
