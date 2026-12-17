@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  readFileSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import os, { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -7,6 +15,25 @@ import { expect, it, vi } from 'vitest'
 import type { Exec } from '../review/benchmark/exec.mts'
 import { harness } from './codex.mts'
 import { after, fakeExec, fixture, request } from './codex-fake-io.mts'
+import { NO_TOOLS, READ_ONLY } from './types.mts'
+
+it.each([READ_ONLY, NO_TOOLS])(
+  'gives ripgrep a readable step config (files=$files)',
+  async (can) => {
+    await harness.run(
+      request({ can, cwd: '/snap', env: { RIPGREP_CONFIG_PATH: '/operator/rg' } }),
+      async (command, args, options) => {
+        const config = options?.env?.RIPGREP_CONFIG_PATH ?? ''
+        const root = can.files ? options?.env?.MISE_STATE_DIR : options?.cwd
+        expect(config).toBe(`${root}/ripgreprc`)
+        const profile = args.find((arg) => arg.startsWith('permissions.reviewer.filesystem='))
+        expect(profile).toContain(JSON.stringify(root) + (can.files ? '="write"' : '="read"'))
+        expect(readFileSync(config, 'utf8')).toBe('--no-ignore-exclude\n')
+        return fakeExec('{}')(command, args, options)
+      },
+    )
+  },
+)
 
 it('uses the system path when PATH is unset on Linux', async () => {
   using _platform = vi.spyOn(os, 'platform').mockReturnValue('linux')
