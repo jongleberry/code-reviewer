@@ -162,7 +162,13 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
   } finally {
     vi.unstubAllEnvs()
   }
-  writeFileSync(alternates, root.path + '\n')
+  // Git ignores an empty or comment-only file, such as a sandbox placeholder.
+  for (const ignored of ['', '\n# none\n']) {
+    writeFileSync(alternates, ignored)
+    using allowed = gitStep(step)
+    expect(existsSync(allowed!.executable)).toBe(true)
+  }
+  writeFileSync(alternates, '# none\n' + root.path + '\n')
   expect(() => gitStep(step)).toThrow('self-contained')
   symlinkSync(join(source, '.git'), join(root.path, '.git'))
   expect(() => gitStep(request({ cwd: root.path }))).toThrow('symlinked Git metadata')
