@@ -66,7 +66,7 @@ flowchart LR
 - The wrapper pins the checkout and lets Git read its repository format so linked SHA-256 and reftable checkouts can resolve HEAD without exposing private metadata to the shell.
 - Allowed commands are `log`, `show`, `diff`, `ls-tree`, `ls-files`, `rev-parse`, `merge-base`, `blame`, `grep` and `cat-file`.
 - Use the executable path in the prompt, `HEAD`, `origin/HEAD` or hexadecimal revisions, and literal paths after `--`. Compare two revisions for `diff` or use `--cached`.
-- The wrapper accepts selected flags and rejects aliases, config overrides, external diffs, text conversion and output files. Use a self-contained clone without object alternates.
+- The wrapper accepts selected flags and rejects aliases, config overrides, external diffs, text conversion and output files. Use a self-contained clone: an `objects/info/alternates` file that lists a path stops the review; an empty or comment-only one, such as a sandbox placeholder, is ignored as Git ignores it.
 - No-tools steps and snapshots without Git metadata receive no Git grant.
 
 | Harness | Wrapper permission                                      |

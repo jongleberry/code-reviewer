@@ -48,12 +48,24 @@ export function checkoutMetadata(cwd: string) {
   throw new Error('Git metadata does not point back to this checkout')
 }
 
+/**
+ * Git skips empty and `#` lines in `alternates`, so a file with only those borrows nothing.
+ * Sandboxes can leave an empty placeholder there.
+ */
+function borrowsObjects(common: string) {
+  const file = join(common, 'objects/info/alternates')
+  if (!existsSync(file)) return false
+  return readFileSync(file, 'utf8')
+    .split('\n')
+    .some((line) => line !== '' && !line.startsWith('#'))
+}
+
 /** Only the parent selects the checkout. A command cannot choose a different cwd or Git binary. */
 export function gitStep(request: HarnessRun) {
   if (!request.can.files || !request.cwd) return undefined
   const metadata = checkoutMetadata(request.cwd)
   if (!metadata) return undefined
-  if (existsSync(join(metadata.common, 'objects/info/alternates')))
+  if (borrowsObjects(metadata.common))
     throw new Error('Git reads require a self-contained object store')
   const dir = mkdtempDisposableSync(join(tmpdir(), 'review-git-'))
   try {
