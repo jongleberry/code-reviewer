@@ -19,7 +19,7 @@ import {
   type OperatorScore,
 } from './replies-operator.mts'
 import { recordRepliesRun, repliesSaved } from './results-replies.mts'
-import { RECORDED_MODEL } from './results-write.mts'
+import { RECORDED_MODEL, readRecord } from './results-write.mts'
 import { knownCost } from './usage.mts'
 
 /** Runs each case's wait result through Step 2 of the skill on the `replies` step's model, no tools. */
@@ -78,10 +78,15 @@ export type OperatorArgs = {
   model?: string | undefined
   attempts?: string | undefined
   record?: string | undefined
+  prompts?: string | undefined
 }
 
 /** `bench-replies --operator`: grades what the loop tells the operator for each simulated wait result. */
 export async function runOperatorCli(args: OperatorArgs, deps: BenchDeps): Promise<number> {
+  if (args.prompts !== undefined)
+    throw new Error('bench-replies --prompts does not apply to --operator.')
+  // A malformed record stops the command before any model call.
+  if (args.record !== undefined) readRecord(args.record, deps)
   const ids = new Set(args.case ?? [])
   const cases = parseOperatorCases(JSON.parse(deps.readFile(args.cases)) as unknown).filter(
     (item) => ids.size === 0 || ids.has(item.id),

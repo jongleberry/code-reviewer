@@ -203,5 +203,20 @@ describe('bench-replies --operator', () => {
     await expect(runRepliesBenchCli([...base, '--attempts', '0'], h.bench)).rejects.toThrow(
       'positive integer',
     )
+    await expect(runRepliesBenchCli([...base, '--prompts', 'p'], h.bench)).rejects.toThrow(
+      '--prompts does not apply to --operator',
+    )
+  })
+
+  it('stops on a malformed record before any model call', async () => {
+    const h = harness(ideal)
+    h.store.set('bad.json', '{not json')
+    await expect(
+      runRepliesBenchCli(
+        ['--operator', '--cases', 'cases.json', '--out', 'o', '--record', 'bad.json'],
+        h.bench,
+      ),
+    ).rejects.toThrow()
+    expect(h.bench.exec).not.toHaveBeenCalled()
   })
 })
