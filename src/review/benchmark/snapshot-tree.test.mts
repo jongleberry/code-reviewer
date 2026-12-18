@@ -1,10 +1,18 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { defaultExec } from './exec.mts'
-import { buildTree } from './snapshot-tree.mts'
+import { buildTree, treeGitDir } from './snapshot-tree.mts'
 
 let root = ''
 beforeEach(() => {
@@ -73,5 +81,47 @@ describe('buildTree', () => {
     await expect(git(dir, 'symbolic-ref', '--quiet', 'HEAD')).rejects.toThrow()
     await expect(git(dir, 'cat-file', '-e', later)).rejects.toThrow()
     await expect(git(dir, 'log', '--all', '--format=%H', '--', 'revert.txt')).resolves.toBe('')
+  })
+
+  it('keeps the Git directory beside the checkout and rebuilds over a previous tree', async () => {
+    const { src, base, head } = await sourceRepo()
+    const cache = join(root, 'cache.git')
+    await defaultExec('git', ['init', '--quiet', '--bare', cache])
+    await git(cache, 'fetch', '--quiet', src, base, head)
+    const dir = join(root, 'tree')
+    const commits = { baseBranch: 'trunk', baseSha: base, headSha: head }
+    await buildTree(dir, cache, commits, defaultExec)
+    await buildTree(dir, cache, commits, defaultExec)
+
+    expect(treeGitDir(dir)).toBe(`${dir}.git`)
+    expect(readFileSync(join(dir, '.git'), 'utf8')).toBe(`gitdir: ${treeGitDir(dir)}\n`)
+    expect(existsSync(join(treeGitDir(dir), 'objects', 'info', 'alternates'))).toBe(true)
+    expect(await git(dir, 'rev-parse', '--absolute-git-dir')).toBe(treeGitDir(dir))
+    expect(await git(dir, 'rev-parse', 'HEAD')).toBe(head)
+    expect(await git(dir, 'rev-parse', 'origin/trunk')).toBe(base)
+  })
+
+  it('finds the alternates when the checkout directory is relative', async () => {
+    const { src, base, head } = await sourceRepo()
+    const cache = join(root, 'cache.git')
+    await defaultExec('git', ['init', '--quiet', '--bare', cache])
+    await git(cache, 'fetch', '--quiet', src, base, head)
+    const cwd = process.cwd()
+    process.chdir(root)
+    try {
+      await buildTree(
+        'rel/tree',
+        cache,
+        { baseBranch: 'trunk', baseSha: base, headSha: head },
+        defaultExec,
+      )
+      expect(treeGitDir('rel/tree')).toBe(join(realpathSync(root), 'rel', 'tree.git'))
+    } finally {
+      process.chdir(cwd)
+    }
+    const dir = join(root, 'rel', 'tree')
+    expect(existsSync(join(root, 'rel', 'tree.git', 'objects', 'info', 'alternates'))).toBe(true)
+    expect(await git(dir, 'rev-parse', 'HEAD')).toBe(head)
+    expect(await git(dir, 'rev-list', 'HEAD')).toBe(`${head}\n${base}`)
   })
 })

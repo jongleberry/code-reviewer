@@ -14,6 +14,7 @@ import { it, expect, vi } from 'vitest'
 
 import { READ_ONLY } from './types.mts'
 import { defaultExec } from '../review/benchmark/exec.mts'
+import { buildTree, treeGitDir } from '../review/benchmark/snapshot-tree.mts'
 import { isolationProbe, readProfile, reviewProfile } from './codex-profile.mts'
 
 it('grants activated mise installations and explicit run inputs', () => {
@@ -434,3 +435,39 @@ it.skipIf(process.platform === 'win32')(
     }
   },
 )
+
+it('adds no deny entry for a benchmark snapshot, whose Git directory sits beside the checkout', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-snapshot-')))
+  try {
+    const git = async (dir: string, ...args: string[]) =>
+      (await defaultExec('git', ['-C', dir, ...args])).trim()
+    const source = join(root, 'source')
+    await git(root, 'init', '-q', source)
+    await git(
+      source,
+      '-c',
+      'user.name=F',
+      '-c',
+      'user.email=f@example.test',
+      '-c',
+      'commit.gpgsign=false',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'initial',
+    )
+    const head = await git(source, 'rev-parse', 'HEAD')
+    const cache = join(root, 'cache.git')
+    await git(root, 'init', '-q', '--bare', cache)
+    await git(cache, 'fetch', '-q', source, head)
+    const cwd = join(root, 'case', 'tree')
+    await buildTree(cwd, cache, { baseBranch: 'main', baseSha: head, headSha: head }, defaultExec)
+    const profile = readProfile({ cwd }).join(' ')
+    expect(profile).toContain(JSON.stringify(cwd) + '="read"')
+    expect(profile).not.toContain('="none"')
+    expect(profile).not.toContain(JSON.stringify(treeGitDir(cwd)))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

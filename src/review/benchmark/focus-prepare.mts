@@ -9,6 +9,7 @@ import type { stageCaseRules } from './rules.mts'
 import { shareHistory } from './snapshot-objects.mts'
 import { cacheDirOf, fetchShas } from './snapshot-cache.mts'
 import { CONTEXT_DIR, type Snapshot } from './snapshot.mts'
+import { treeGitDir } from './snapshot-tree.mts'
 
 const GIT_IDENTITY = [
   '-c',
@@ -78,7 +79,10 @@ export async function prepareFocusCase(
     const pinned = Object.values(item.focusRefs)
     await fetchShas(cacheDirOf(options.cache, item.repo), pinned, deps.exec)
   }
-  if (!isFixtureCase(item) && existsSync(join(snapshot.dir, '.git/objects/info/alternates'))) {
+  if (
+    !isFixtureCase(item) &&
+    existsSync(join(treeGitDir(snapshot.dir), 'objects/info/alternates'))
+  ) {
     await shareHistory(
       snapshot.dir,
       cacheDirOf(options.cache, item.repo),
