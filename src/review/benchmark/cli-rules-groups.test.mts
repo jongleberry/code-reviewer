@@ -22,9 +22,9 @@ const CASES = [
 const SKILLS = ['no-mistakes-rules:ts', 'ratchet-code:ts-authoring', 'ratchet-code:tests']
 const BASE = ['--cases', 'cases.json', '--out', 'out', '--prompts', 'prompts', '--select']
 
-type Setup = { selected?: string[]; groups?: unknown; failGrouping?: boolean }
+type Setup = { selected?: string[]; groups?: unknown; failGrouping?: boolean; found?: boolean }
 
-function setup({ selected = SKILLS, groups, failGrouping }: Setup = {}) {
+function setup({ selected = SKILLS, groups, failGrouping, found }: Setup = {}) {
   const files = new Map([
     ['cases.json', JSON.stringify(CASES)],
     ['prompts/_run.md', SHIPPED_RUN_MD],
@@ -35,8 +35,10 @@ function setup({ selected = SKILLS, groups, failGrouping }: Setup = {}) {
   const prompts: string[] = []
   const tools: string[] = []
   const logs: string[] = []
+  const calls: string[] = []
   const deps: PillarBenchDeps = {
-    exec: async (_command, args) => {
+    exec: async (command, args) => {
+      if (command === 'claude' && args[0] !== 'plugin') calls.push(args[1] as string)
       if (args[0] === 'plugin') return '[]'
       const prompt = args[1] as string
       if (prompt.includes('Split these rule skills')) {
@@ -46,7 +48,11 @@ function setup({ selected = SKILLS, groups, failGrouping }: Setup = {}) {
       prompts.push(prompt)
       tools.push(args[args.indexOf('--tools') + 1] as string)
       return JSON.stringify({
-        structured_output: { findings: [] },
+        structured_output: {
+          findings: found
+            ? [{ severity: 'high', title: 'T', body: 'B', path: 'a.ts', line: 1 }]
+            : [],
+        },
         total_cost_usd: 1,
       })
     },
@@ -62,7 +68,7 @@ function setup({ selected = SKILLS, groups, failGrouping }: Setup = {}) {
     },
     stageRules: async () => 'digest',
   }
-  return { deps, prompts, files, logs, tools }
+  return { deps, prompts, files, logs, tools, calls }
 }
 
 const rulesPrompts = (prompts: string[]) => prompts.filter((prompt) => prompt.includes('RULES'))
@@ -115,6 +121,32 @@ describe('bench --select --rules-groups', () => {
         deps,
       ),
     ).rejects.toThrow('with --rules-groups plugin')
+  })
+
+  it('refuses a mismatched mode before any judge call', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const { deps, calls } = setup({ found: true })
+    await runReviewBenchCli([...BASE, '--pillar', 'rules', '--rules-groups', 'plugin'], deps)
+    const before = calls.length
+    await expect(
+      runReviewBenchCli(
+        [
+          ...BASE,
+          '--pillar',
+          'rules',
+          '--score-only',
+          '--judge',
+          'opus',
+          '--rules-groups',
+          'skill',
+        ],
+        deps,
+      ),
+    ).rejects.toThrow('with --rules-groups plugin')
+    expect(calls.length).toBe(before)
+    // Judging the saved findings would have made a call.
+    await runReviewBenchCli([...BASE, '--pillar', 'rules', '--score-only', '--judge', 'opus'], deps)
+    expect(calls.length).toBeGreaterThan(before)
   })
 
   it('plugin runs one pass per plugin and skill one per skill', async () => {
