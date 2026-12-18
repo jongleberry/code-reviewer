@@ -55,10 +55,12 @@ export function parseUsage(event: Record<string, unknown> | undefined): Usage {
 
 export class IncompleteRun extends ReviewError {
   readonly usage: Usage
+  readonly commands: string[]
 
-  constructor(what: string, usage: Usage) {
+  constructor(what: string, usage: Usage, commands: string[] = []) {
     super(`${what} incomplete: no answer after agent completion.`)
     this.usage = usage
+    this.commands = commands
   }
 }
 

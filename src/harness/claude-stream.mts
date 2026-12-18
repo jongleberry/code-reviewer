@@ -163,7 +163,8 @@ export function readStream(stdout: string | Transcript, what: string): RunStream
   }
   if (!printed) throw new ReviewError(`${what} did not print JSON.`)
   const final = result ?? answer
-  if (incomplete) throw new IncompleteRun(what, parseUsage(final))
+  if (incomplete)
+    throw new IncompleteRun(what, parseUsage(final), shellCommands(jsonEvents(stdout)))
   return {
     structured: answer?.structured_output,
     ...toolUses(jsonEvents(stdout)),

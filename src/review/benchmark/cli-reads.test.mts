@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { ExecError } from './exec.mts'
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
 import { SHIPPED_RUN_MD } from '../run/shipped-run-text.mts'
 
@@ -110,6 +111,42 @@ describe('bench reads', () => {
     await runReviewBenchCli([...PILLAR, '--harness', 'grok', '--model', 'm'], h.deps)
     const raw = JSON.parse(h.files.get('out/raw/correctness/p1.json') as string)
     expect(raw).not.toHaveProperty('commands')
+  })
+
+  describe('a cut run', () => {
+    const cut = (...events: object[]) => events.map((event) => JSON.stringify(event)).join('\n')
+    const calls = [
+      tool('Bash', { command: 'git log -S retry' }, 'b1'),
+      result('b1'),
+      tool('Bash', { command: 'git grep retry' }, 'b2'),
+    ]
+    const run = async (exec: PillarBenchDeps['exec']) => {
+      vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+      const h = setup()
+      h.deps.exec = async (command, args, options) =>
+        args[0] === 'plugin' ? '[]' : exec(command, args, options)
+      await runReviewBenchCli(PILLAR, h.deps)
+      return JSON.parse(h.files.get('out/raw/correctness/p1.json') as string)
+    }
+
+    it('keeps the shell calls of a run that hit the turn cap, with the one that got no result', async () => {
+      const stdout = cut(...calls, { type: 'result', subtype: 'error_max_turns', is_error: true })
+      const raw = await run(async () => {
+        throw new ExecError('claude exited with 1', 1, stdout, null)
+      })
+      expect(raw.error).toContain('error_max_turns')
+      expect(raw.commands).toEqual(['allowed: git log -S retry', 'no result: git grep retry'])
+    })
+
+    it('keeps the shell calls of a run that ended with no answer after its agent finished', async () => {
+      const stdout = cut(tool('Agent', {}, 'a1'), ...calls, {
+        type: 'result',
+        structured_output: { findings: [] },
+      })
+      const raw = await run(async () => stdout)
+      expect(raw.error).toContain('incomplete')
+      expect(raw.commands).toEqual(['allowed: git log -S retry', 'no result: git grep retry'])
+    })
   })
 
   it('leaves a case without expectedReads out of the report', async () => {

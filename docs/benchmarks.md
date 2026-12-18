@@ -89,7 +89,7 @@
   - `denied`: the permission check refused the call.
   - `failed`: the call ran and the result is an error.
   - `no result`: the stream ended before the result, as when a run is cut.
-- Example: `["allowed: git log -S retry -- src", "denied: git log --all", "failed: git show abc123", "no result: git grep retry"]`. A saved run shows whether the history search worked or fell back to the patches. The output size fields (`commandOutputBytes`, `commandOutputCutMarker`) are Codex only.
+- Example: `["allowed: git log -S retry -- src", "denied: git log --all", "failed: git show abc123", "no result: git grep retry"]`. A saved run shows whether the history search worked or fell back to the patches. The output size fields (`commandOutputBytes`, `commandOutputCutMarker`) are Codex only. A run that failed (a turn cap, or no answer after its agent finished) still saves the `commands` it made beside its `error`; a failed run with no shell calls saves none.
 - A read inside the snapshot tree is saved relative to it, so it compares with a case path; any other path is saved as the model gave it.
 - They tell a missed finding that was never looked at apart from one that was looked at and misjudged.
 - A case may declare `"expectedReads": ["src/queue.ts"]` (repo-relative files a good review opens; a non-empty array of non-empty strings).
