@@ -34,6 +34,8 @@ const STREAM = [
   result('r1'),
   tool('Grep', { pattern: 'retry', glob: '*.ts' }, 'g1'),
   result('g1'),
+  tool('Bash', { command: 'git log -S retry' }, 'b1'),
+  result('b1'),
   { type: 'result', structured_output: { findings: [] } },
 ]
   .map((event) => JSON.stringify(event))
@@ -73,6 +75,8 @@ describe('bench reads', () => {
     const raw = JSON.parse(h.files.get('out/raw/correctness/p1.json') as string)
     expect(raw.reads).toEqual(['a.ts'])
     expect(raw.searches).toEqual(['retry glob *.ts'])
+    expect(raw.commands).toEqual(['allowed: git log -S retry'])
+    expect(raw).not.toHaveProperty('commandOutputBytes')
     const summary = JSON.parse(h.files.get('out/summary.json') as string)[0]
     expect(summary.readCases).toEqual([
       { id: 'p1', expectedReads: ['a.ts', 'lib/b.ts'], opened: 1, missing: ['lib/b.ts'] },
@@ -96,6 +100,16 @@ describe('bench reads', () => {
         '- correctness p1: opened n/a of 2 expected reads (no reads recorded)',
       )
     }
+  })
+
+  it('saves no commands for a harness that does not record them', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = setup()
+    h.deps.exec = async (_command, args) =>
+      args[0] === 'plugin' ? '[]' : JSON.stringify({ structuredOutput: { findings: [] } })
+    await runReviewBenchCli([...PILLAR, '--harness', 'grok', '--model', 'm'], h.deps)
+    const raw = JSON.parse(h.files.get('out/raw/correctness/p1.json') as string)
+    expect(raw).not.toHaveProperty('commands')
   })
 
   it('leaves a case without expectedReads out of the report', async () => {

@@ -3,6 +3,7 @@ import { ReviewError } from '../review/finding.mts'
 import type { HarnessResult } from './types.mts'
 import { IncompleteRun, parseUsage, resultEvent } from './claude-usage.mts'
 import { isObject, jsonEvents, jsonLines, toolParts } from './json.mts'
+import { shellCommands } from './claude-shell.mts'
 
 export function finalResultDetector() {
   const observe = trackAgents()
@@ -135,7 +136,10 @@ function toolUses(events: Iterable<Record<string, unknown>>): Tools {
   return { skills: pick('skills'), reads: pick('reads'), searches: pick('searches') }
 }
 
-type RunStream = Pick<HarnessResult, 'structured' | 'reads' | 'searches' | 'skills' | 'usage'>
+type RunStream = Pick<
+  HarnessResult,
+  'structured' | 'reads' | 'searches' | 'skills' | 'commands' | 'usage'
+>
 
 /** Use the last top-level answer after agent completion and the last result for usage. */
 export function readStream(stdout: string | Transcript, what: string): RunStream {
@@ -163,6 +167,7 @@ export function readStream(stdout: string | Transcript, what: string): RunStream
   return {
     structured: answer?.structured_output,
     ...toolUses(jsonEvents(stdout)),
+    commands: shellCommands(jsonEvents(stdout)),
     usage: parseUsage(final),
   }
 }

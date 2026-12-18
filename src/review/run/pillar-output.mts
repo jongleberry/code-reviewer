@@ -50,9 +50,13 @@ export function joinedCommands(runs: readonly CommandLog[]): CommandLog {
   const commands = recorded.flatMap((run) => run.commands as string[])
   const commandOutputBytes = recorded.flatMap((run) => run.commandOutputBytes ?? [])
   const commandOutputCutMarker = recorded.flatMap((run) => run.commandOutputCutMarker ?? [])
+  // A harness that records only the commands (Claude) has no output sizes to join.
+  const sized = recorded.some((run) => run.commandOutputBytes !== undefined)
   return {
     commands,
-    ...(commandOutputBytes.length === commands.length ? { commandOutputBytes } : {}),
-    ...(commandOutputCutMarker.length === commands.length ? { commandOutputCutMarker } : {}),
+    ...(sized && commandOutputBytes.length === commands.length ? { commandOutputBytes } : {}),
+    ...(sized && commandOutputCutMarker.length === commands.length
+      ? { commandOutputCutMarker }
+      : {}),
   }
 }
