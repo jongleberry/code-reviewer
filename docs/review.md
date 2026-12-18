@@ -104,7 +104,8 @@ flowchart LR
 - A shim alone does not expose its install.
 - Codex enforces the profile with bubblewrap on Linux and sandbox-exec on macOS.
 - Before each model call, `codex sandbox` must see a readable, non-writable checkout and fail to see the private step schema.
-- The probe checks that Git config is unreadable. The profile denies access to `.git` and keeps external metadata, credentials and sibling worktrees outside the shell's read grants.
+- The probe checks that Git config is unreadable. The profile keeps external metadata, credentials and sibling worktrees outside the shell's read grants, and denies only metadata inside the checkout, such as a clone's `.git` directory.
+- Review checkouts are linked worktrees or clones with a separate Git directory, so their profile has no deny entry. On Linux, Codex 0.177.4 runs an approved command inside the sandbox when the profile denies any path, and the Git wrapper then fails. A checkout with its own `.git` directory keeps the deny entry and loses Git reads.
 - Extra input directories must stay separate from Git metadata.
 - A failed probe stops that candidate.
 - Successful Codex steps record `readsConfined: true` in `report.json` under `ran`.

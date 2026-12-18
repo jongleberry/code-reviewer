@@ -297,7 +297,10 @@ it.each(layouts)(
       }
       // Granting only the children breaks getcwd on macOS for standalone clones.
       expect(profile.join(' ')).toContain(JSON.stringify(cwd) + '="read"')
-      expect(profile.join(' ')).toContain(JSON.stringify(join(cwd, '.git')) + '="none"')
+      // Only a checkout that holds its own metadata needs a deny entry; it would block the Git launcher.
+      if (kind === 'clone')
+        expect(profile.join(' ')).toContain(JSON.stringify(join(cwd, '.git')) + '="none"')
+      else expect(profile.join(' ')).not.toContain('="none"')
       expect(profile.join(' ')).not.toContain(JSON.stringify(dir) + '="read"')
       expect(profile.join(' ')).not.toContain(JSON.stringify(join(dir, 'HEAD')) + '="read"')
       const sibling = join(common, 'worktrees', 'other', 'index')
@@ -381,6 +384,37 @@ it.each(layouts)(
     }
   },
 )
+
+it('hides a separate Git directory that sits inside the checkout', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-inner-')))
+  try {
+    const git = (dir: string, ...args: string[]) => defaultExec('git', ['-C', dir, ...args])
+    const source = join(root, 'source')
+    await git(root, 'init', '-q', source)
+    await git(
+      source,
+      '-c',
+      'user.name=F',
+      '-c',
+      'user.email=f@example.test',
+      '-c',
+      'commit.gpgsign=false',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'initial',
+    )
+    const cwd = join(root, 'checkout')
+    await git(root, 'clone', '-q', '--separate-git-dir=' + join(cwd, 'meta'), source, cwd)
+    await git(cwd, 'config', 'core.worktree', cwd)
+    const profile = readProfile({ cwd }).join(' ')
+    expect(profile).toContain(JSON.stringify(join(cwd, 'meta')) + '="none"')
+    expect(profile).not.toContain(JSON.stringify(join(cwd, '.git')) + '="none"')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
 
 it.skipIf(process.platform === 'win32')(
   'fails the network probe on a reachable or missing Unix socket',

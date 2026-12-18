@@ -3,7 +3,7 @@ import { createServer } from 'node:net'
 import { checkoutMetadata } from './git-step.mts'
 import { existsSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { delimiter, dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, relative, resolve } from 'node:path'
 
 import type { Exec } from '../review/benchmark/exec.mts'
 import { analysisShim, reviewerTool, stepTools } from './codex-tool.mts'
@@ -133,6 +133,18 @@ export async function reviewProfile(
   return { profile: permissions(cwd, roots, scratch, network), ...(launcher && { launcher }) }
 }
 
+// Deny only the Git metadata inside the checkout's read root. With Codex 0.177.4 on Linux, any
+// "none" entry keeps an allow-rule command in the sandbox, so the Git launcher cannot run (#706).
+// A linked worktree or a separate Git directory keeps its metadata outside every read root.
+function exposedMetadata(cwd: string): string[] {
+  const metadata = checkoutMetadata(cwd)
+  if (!metadata) return []
+  const real = realpathSync(cwd)
+  return [...new Set([metadata.dir, metadata.common])]
+    .filter((path) => path.startsWith(join(real, '/')))
+    .map((path) => join(cwd, relative(real, path)))
+}
+
 function permissions(
   cwd: string,
   roots: Set<string>,
@@ -140,7 +152,7 @@ function permissions(
   network = false,
 ): string[] {
   const entries = [...roots].map((root) => JSON.stringify(root) + '="read"')
-  if (existsSync(join(cwd, '.git'))) entries.push(JSON.stringify(join(cwd, '.git')) + '="none"')
+  for (const path of exposedMetadata(cwd)) entries.push(JSON.stringify(path) + '="none"')
   for (const dir of scratch) entries.push(JSON.stringify(dir) + '="write"')
   return [
     '-c',
