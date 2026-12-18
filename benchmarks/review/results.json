@@ -3,20 +3,35 @@
     "blocker-sweep": {
       "verifier": {
         "no-rules": {
-          "attempts": 1,
-          "commit": "3c64455",
-          "date": "2026-12-18",
+          "attempts": 4,
+          "commit": "fa28949",
+          "date": "2026-12-13",
           "judge": "opus",
           "model": "sonnet",
-          "passed": 1,
+          "passed": 4,
           "runs": {
-            "/var/tmp/agent.IRvKlT/bs1": {
+            "/var/tmp/agent.OlQBZy/after": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.OlQBZy/after-neutral": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.OlQBZy/before": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.OlQBZy/before-neutral": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             }
           },
-          "total": 1
+          "total": 4
         }
       }
     },
