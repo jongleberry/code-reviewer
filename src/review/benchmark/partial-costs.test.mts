@@ -148,6 +148,15 @@ describe('benchmark summaries', () => {
     expect(text).toContain('| b | 0 of 0 | 0 | $0.20 | pass |')
   })
 
+  it('rescores a result saved before models were recorded, keeping an unknown cost unknown', () => {
+    const { byModel: _, ...old } = unknown
+    const score = scoreFocusCase('old', [], raw(old as Usage) as never)
+    expect(score.costUsd).toBeNull()
+    expect(score.partialCost).toBeUndefined()
+    const { byModel: __, ...oldKnown } = known
+    expect(scoreFocusCase('old', [], raw(oldKnown as Usage) as never).costUsd).toBe(0.2)
+  })
+
   it('marks the selection cost partial', () => {
     const models = { models: [], total: [] } as never
     expect(renderSelection([], summaryOf(), [known, unknown], models)).toContain('$0.20 (partial)')

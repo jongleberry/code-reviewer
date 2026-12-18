@@ -27,22 +27,21 @@ export type Usage = {
 const plus = (a: number | null, b: number | null) =>
   a === null && b === null ? null : (a ?? 0) + (b ?? 0)
 
+// Results saved before models were recorded have no `byModel`.
+const rowsOf = (usage: Usage): ModelUsage[] => Object.values(usage.byModel ?? {})
+
 // Once attempts are merged, an aggregate from one can mask model-only costs from another.
 export function knownCost(usage: Usage | null): number | null {
   if (usage === null) return null
   if (usage.costUsd !== null) return usage.costUsd
-  return Object.values(usage.byModel).reduce<number | null>(
-    (sum, model) => plus(sum, model.costUsd),
-    null,
-  )
+  return rowsOf(usage).reduce<number | null>((sum, model) => plus(sum, model.costUsd), null)
 }
 
 export function incomplete(usage: Usage): boolean {
   return (
     usage.partialCost === true ||
     (usage.costUsd === null &&
-      (Object.keys(usage.byModel).length === 0 ||
-        Object.values(usage.byModel).some((row) => row.costUsd === null)))
+      (rowsOf(usage).length === 0 || rowsOf(usage).some((row) => row.costUsd === null)))
   )
 }
 
