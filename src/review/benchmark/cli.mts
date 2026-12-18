@@ -15,6 +15,8 @@ import { otherEffort, parseBenchEffort } from './effort-option.mts'
 import { assertPillarHarness, otherHarness } from './harness-option.mts'
 import { judgeAll } from './judge-all.mts'
 import { onlyPaths } from './only-path-option.mts'
+import { checkRulesGroups } from './rules-groups-check.mts'
+import { parseRulesGroups } from './rules-groups-option.mts'
 import { readRecord } from './results-write.mts'
 import { recordPillarRuns } from './results-pillar.mts'
 import { shellPrefixes } from './shell-option.mts'
@@ -119,6 +121,7 @@ export async function runReviewBenchCli(
       judge: { type: 'string' },
       'no-rules': { type: 'boolean' },
       select: { type: 'boolean' },
+      'rules-groups': { type: 'string' },
       'select-all-pillars': { type: 'boolean' },
       excerpts: { type: 'string' },
       baseline: { type: 'string' },
@@ -129,13 +132,13 @@ export async function runReviewBenchCli(
   if (values['loads-only'] === true) assertLoadsOnly(values)
   const shell = shellPrefixes(values)
   const onlyPath = onlyPaths(values)
+  const rulesGroups = parseRulesGroups(values)
   if (values['select-all-pillars'] === true && values.select !== true)
     throw new Error('bench --select-all-pillars needs --select.')
   if (values.cases === undefined || values.out === undefined)
     throw new Error('bench needs --cases and --out.')
   if (values['score-only'] !== true && values.prompts === undefined)
     throw new Error('bench needs --prompts.')
-  // A malformed record stops the command before any model call.
   if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
   const cases = parseEvalCases(
@@ -174,12 +177,14 @@ export async function runReviewBenchCli(
     ...(values['reads-outside-checkout'] === true ? { readsOutsideCheckout: true } : {}),
     ...(shell.length === 0 ? {} : { shell }),
     ...(onlyPath === undefined ? {} : { onlyPath }),
+    ...(rulesGroups && { rulesGroups }),
     ...(effort === undefined ? {} : { effort }),
     ...excerpts,
     ...(values.baseline === undefined ? {} : { baseline: values.baseline }),
   }
   deps = { ...deps, exec: inRun(deps.exec, options.out) }
   await runAll(cases, pillars, options, deps)
+  checkRulesGroups(cases, pillars, options.rulesGroups, options.out, deps)
   if (options.judge !== undefined) {
     await judgeAll(
       cases,

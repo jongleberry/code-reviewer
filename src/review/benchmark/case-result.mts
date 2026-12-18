@@ -10,6 +10,7 @@ import { currentAssignment, type RawResult } from './judge-all.mts'
 import { expectedFor } from './pillar-applies.mts'
 import { gradeVerdict, type VerdictGrade } from './expected-verdict.mts'
 import { otherHarness } from './harness-option.mts'
+import type { RulesGroupsRecord } from './rules-groups-option.mts'
 import { scoreCase, type CaseScore } from './score.mts'
 import type { Usage } from './usage.mts'
 import { expectedReadsFor, scoreReads, type ReadCase } from './reads-score.mts'
@@ -24,6 +25,7 @@ export type CaseResult =
       harness: string | null
       shell: string[] | null
       onlyPath: string[] | null
+      rulesGroups: RulesGroupsRecord | null
       effort: BenchEffort | null
     }
   | {
@@ -47,6 +49,8 @@ export type CaseResult =
       shell: string[] | null
       /** The `--only-path` paths recorded on the result; null for a normal run. */
       onlyPath: string[] | null
+      /** The `--rules-groups` mode and groups recorded on the result; null for a normal run. */
+      rulesGroups: RulesGroupsRecord | null
       /** The `--effort` recorded on the result; null for the default and for older results. */
       effort: BenchEffort | null
     }
@@ -71,6 +75,7 @@ export function readCaseResult(
       harness: null,
       shell: null,
       onlyPath: null,
+      rulesGroups: null,
       effort: null,
     }
   const raw = JSON.parse(deps.readFile(path)) as RawResult
@@ -81,14 +86,18 @@ export function readCaseResult(
   const shell = raw.shell ?? null
   const onlyPath = raw.onlyPath ?? null
   const effort = raw.effort ?? null
-  if ('error' in raw) return { error: raw.error, usage, excerpts, harness, shell, onlyPath, effort }
+  const rulesGroups =
+    raw.rulesGroups === undefined
+      ? null
+      : { rulesGroups: raw.rulesGroups, groups: raw.groups as string[][] }
+  const labels = { excerpts, harness, shell, onlyPath, rulesGroups, effort }
+  if ('error' in raw) return { error: raw.error, usage, ...labels }
   let assignment: ReturnType<typeof currentAssignment>
   if (judge !== undefined) {
     const expected = expectedFor(item, pillar)
     assignment = currentAssignment(raw, expected, judge)
     // Unjudged cases stay out of judged metrics rather than falling back to locations.
-    if (assignment === undefined)
-      return { error: 'not judged', usage, excerpts, harness, shell, onlyPath, effort }
+    if (assignment === undefined) return { error: 'not judged', usage, ...labels }
   }
   const score = scoreCase(item, pillar, raw.findings, assignment)
   const wanted = expectedSkillsFor(item, pillar)
@@ -120,6 +129,7 @@ export function readCaseResult(
     harness,
     shell,
     onlyPath,
+    rulesGroups,
     effort,
   }
 }

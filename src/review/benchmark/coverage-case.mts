@@ -7,19 +7,15 @@ import { unquoteGitPath } from '../git-path.mts'
 import { COVERAGE_PILLAR, FILES_PER_SUBAGENT } from '../coverage.mts'
 import { COVERAGE_SUBAGENTS } from '../rules/coverage-parse.mts'
 import { coveragePillarText } from '../run/coverage-step.mts'
-import { joinedCommands, type PillarOutput } from '../run/pillar-output.mts'
+import type { PillarOutput } from '../run/pillar-output.mts'
 import type { EvalCase, ExpectedFinding } from './cases.mts'
 import type { BenchDeps } from './cli.mts'
 import { COMPARISON_PILLAR } from './pillar-applies.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
-import { describeStepFailure, StepFailure } from '../../harness/runner.mts'
-import { addUsage, type Usage } from './usage.mts'
+import { runInGroups } from './group-merge.mts'
 
 /** The unopened changed paths a case hands the coverage step; `bench --pillar coverage` runs the cases that declare it. */
 export type CoverageFields = { coverageFiles?: string[] }
-
-/** The harness record of a failure that names none, such as an error thrown before a harness ran. */
-const NOT_RAN = { harness: 'none', model: 'none', waitedMs: 0 }
 
 /** The most files a case may hand the step: what the live step splits among its largest subagent count. */
 const MAX_COVERAGE_FILES = COVERAGE_SUBAGENTS.max * FILES_PER_SUBAGENT
@@ -70,49 +66,17 @@ export const coverageGroups = (files: readonly ReviewedFile[]): ReviewedFile[][]
 
 /**
  * Runs the coverage call for each group, the way the live step runs a subagent per group, and
- * merges the answers into the case's one result: findings in group order, the union of skills,
- * reads and searches, cost and turns summed. The groups run one after another, as `--jobs` counts a
- * case as one run, and a group that fails fails the case at once.
+ * merges the answers into the case's one result; see `runInGroups`.
  */
-export async function runCoverageGroups<Output extends PillarOutput>(
+export const runCoverageGroups = <Output extends PillarOutput>(
   prompt: string,
   groups: readonly (readonly ReviewedFile[])[],
   run: (pillarPrompt: string) => Promise<Output>,
-): Promise<PillarOutput | Output> {
-  // One group is one call whose answer is kept whole, as before a list could be split.
-  if (groups.length === 1)
-    return run(coveragePillarText(prompt, groups[0] as readonly ReviewedFile[]))
-  // One after another, so a case holds one `--jobs` slot and runs one model call at a time.
-  const outputs: Output[] = []
-  for (const group of groups) {
-    try {
-      outputs.push(await run(coveragePillarText(prompt, group)))
-    } catch (error) {
-      // The failed case still cost what its finished groups did; their findings are not published.
-      const failure = describeStepFailure(error)
-      const spent = outputs.reduce<Usage | null>(
-        (total, output) => addUsage(total, output.usage),
-        failure.usage,
-      )
-      throw new StepFailure(failure.message, spent, failure.ran ?? NOT_RAN, error)
-    }
-  }
-  const union = (key: 'skills' | 'reads' | 'searches') => [
-    ...new Set(outputs.flatMap((output) => output[key])),
-  ]
-  return {
-    findings: outputs.flatMap((output) => output.findings),
-    friction: outputs.flatMap((output) => output.friction),
-    skills: union('skills'),
-    reads: union('reads'),
-    searches: union('searches'),
-    ...joinedCommands(outputs),
-    usage: outputs.reduce<PillarOutput['usage'] | null>(
-      (total, output) => addUsage(total, output.usage),
-      null,
-    ) as PillarOutput['usage'],
-  }
-}
+): Promise<PillarOutput | Output> =>
+  runInGroups(
+    groups.map((group) => coveragePillarText(prompt, group)),
+    run,
+  )
 
 /** The `coverageFiles` of a case, required by a case that expects a coverage finding; a mined case may declare them. */
 export function parseCoverageCase(

@@ -4,6 +4,7 @@ import type { Pillar } from '../pillar-name.mts'
 import type { EvalCase, ExpectedFinding } from './cases.mts'
 import { expectedFor } from './pillar-applies.mts'
 import type { BaselineSummary } from './baseline.mts'
+import type { RulesGroupsMode } from './rules-groups-option.mts'
 import type { Usage } from './usage.mts'
 import { summarizeUsage, type UsageSummary } from './usage-summary.mts'
 import { summarizeVerdicts, type VerdictGrade, type VerdictSummary } from './expected-verdict.mts'
@@ -42,6 +43,9 @@ export type PillarSummary = {
   shell?: string[]
   /** Paths `bench --only-path` limited the shown diff to; such rows are an experiment. */
   onlyPath?: string[]
+  /** The `--rules-groups` mode the `rules` pass ran in, and the groups of each case; such rows are an experiment. */
+  rulesGroups?: RulesGroupsMode
+  groups?: Record<string, string[][]>
   /** The `--effort` the pillar agent ran at when it was not the default: a review does not use it. */
   effort?: BenchEffort
   /** Cases stating `expectedVerdict` and how many the pillar's findings met; absent when none do. */

@@ -40,7 +40,7 @@ function armOf(result: {
  * from each saved result, not from the current flags, so `--score-only` cannot file an Opus or
  * control run as the normal row. A pillar whose saved results do not record the model or the
  * rules arm, or mix them, is skipped and the log names the missing field. A pillar that ran as an
- * experiment (another harness, `--shell`, `--only-path`, `--effort`, `--excerpts`,
+ * experiment (another harness, `--shell`, `--only-path`, `--rules-groups`, `--effort`, `--excerpts`,
  * `--loads-only`, another model) is skipped too.
  */
 export async function recordPillarRuns(
@@ -64,6 +64,7 @@ export async function recordPillarRuns(
       saved.harness ||= result.harness !== null
       saved.shell ||= result.shell !== null
       saved['only-path'] ||= result.onlyPath !== null
+      saved['rules-groups'] ||= result.rulesGroups !== null
       saved.effort ||= result.effort !== null
       saved.excerpts ||= result.excerpts !== null
       saved['loads-only'] ||= result.provenance.loadsOnly === true
