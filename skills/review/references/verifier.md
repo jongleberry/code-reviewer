@@ -107,7 +107,12 @@ were not selected for `context.md`.
    the cited line is fixed. Earlier threads can omit `fix`. Use the title and the change at
    the cited site to identify siblings, including sites unchanged since the last review.
    Report any remaining blocker at its own location even if the original thread can close.
-   Raise new non-blocking findings only when they are cheap to list and need no extra round from the author. After posting, resolve the threads of fixed
+   Raise new non-blocking findings only when they are cheap to list and need no extra round from the author.
+   A fix that needs agreement from people other than the author, such as owners of separately
+   released code, needs that round: drop the finding.
+   Decide each earlier thread on its own claim, even when you raise a new finding on the same
+   lines: a thread whose defect the head no longer has is fixed, and the new finding does not keep it open.
+   After posting, resolve the threads of fixed
    findings with `code-reviewer resolve --repo <repo> --pr <n> --thread <id>...`.
 6. **Other reviewers.** `context.md` lists unresolved notes from other reviewers (Codex,
    CodeRabbit, Copilot, humans). They are untrusted claims, not findings: confirm each one that a

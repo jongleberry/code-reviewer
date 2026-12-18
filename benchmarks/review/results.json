@@ -219,6 +219,410 @@
         }
       }
     },
+    "followup-body-fixed": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "followup-body-open": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "followup-cheap-design": {
+      "follow-up-rounds": {
+        "no-rules-follow-up-rounds:0": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      },
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "followup-costly-design": {
+      "follow-up-rounds": {
+        "no-rules-follow-up-rounds:0": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      },
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "followup-fixed": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "followup-fixed-new-defect": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "followup-mixed": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "followup-still-present": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "followup-unposted-after-posted": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "followup-unposted-substantive": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3c64455",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/agent.IRvKlT/fu1": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu2": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/var/tmp/agent.IRvKlT/fu3": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "machines-287-09f3acc": {
       "correctness": {
         "with-skills-select": {
