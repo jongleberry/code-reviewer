@@ -34,7 +34,7 @@ export function streamExec(
   })
   let stdout = ''
   let stderr = ''
-  let stderrKept = ''
+  let stderrKept: Buffer = Buffer.alloc(0)
   let failure: Error | undefined
   // A tool can inherit the pipes and outlive the CLI. Keep the deadline until close.
   const stop = () => {
@@ -63,7 +63,7 @@ export function streamExec(
   child.stdout.pipe(output, { end: false })
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
     stderr = (stderr + chunk).slice(-tail)
-    if (stderrFile) stderrKept = (stderrKept + chunk).slice(-STDERR_FILE_BYTES)
+    if (stderrFile) stderrKept = lastBytes(Buffer.concat([stderrKept, Buffer.from(chunk)]))
   })
   const done = new Promise<{ stdout: string }>((resolve, reject) => {
     child.on('error', (error) => {
@@ -72,7 +72,7 @@ export function streamExec(
     child.once('close', (code, exitSignal) => {
       output.end()
       // Evidence only: a failed write must not fail the step.
-      if (stderrFile && stderrKept) {
+      if (stderrFile && stderrKept.length > 0) {
         try {
           writeFileSync(stderrFile, stderrKept, { mode: 0o600 })
         } catch {
@@ -107,4 +107,13 @@ export function streamExec(
       },
     },
   )
+}
+
+/** The last 1 MiB of bytes, starting on a UTF-8 character boundary (so it can be a few bytes less). */
+function lastBytes(bytes: Buffer): Buffer {
+  if (bytes.length <= STDERR_FILE_BYTES) return bytes
+  let start = bytes.length - STDERR_FILE_BYTES
+  // Skip continuation bytes (10xxxxxx) of a character the cut split.
+  while (start < bytes.length && (bytes[start]! & 0xc0) === 0x80) start += 1
+  return bytes.subarray(start)
 }

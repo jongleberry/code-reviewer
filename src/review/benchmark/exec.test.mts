@@ -120,6 +120,19 @@ describe('defaultExec stderr file', () => {
     expect(saved.endsWith('END')).toBe(true)
   })
 
+  it('counts bytes, not characters, and cuts on a character boundary', async () => {
+    const { out, err } = setup()
+    await defaultExec('node', ['-e', 'process.stderr.write("\\u00e9".repeat(550000) + "END")'], {
+      stdoutFile: () => out,
+      stderrFile: () => err,
+    })
+    const bytes = readFileSync(err)
+    expect(bytes.length).toBeLessThanOrEqual(1024 * 1024)
+    expect(bytes.length).toBeGreaterThan(1024 * 1024 - 4)
+    expect(bytes.toString('utf8')).not.toContain('\ufffd')
+    expect(bytes.toString('utf8').endsWith('END')).toBe(true)
+  })
+
   it('writes nothing for a child without stderr', async () => {
     const { out, err } = setup()
     await defaultExec('node', ['-e', 'process.stdout.write("ok")'], {
