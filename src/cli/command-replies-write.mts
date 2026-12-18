@@ -10,7 +10,7 @@ import { withReplies, type RepliesRecord } from '../review/replies/report.mts'
 import type { ReplyPlan } from '../review/replies/select.mts'
 import { renderReport } from '../review/run/report-render.mts'
 import type { ReportData } from '../review/run/report.mts'
-import { ReviewError } from '../review/finding.mts'
+import { HeadMovedError } from '../review/head-moved.mts'
 import { postPreparedReview } from './command-post.mts'
 import type { ReviewDeps } from './deps.mts'
 
@@ -101,8 +101,8 @@ export async function applyWrites(
       dryRun: false,
       author: plan.author,
     }).catch((error: unknown) => {
-      // A check before the write (a moved head, bad input) wrote nothing.
-      if (error instanceof ReviewError) throw error
+      // The head check runs before anything is submitted; other review errors can follow a submit.
+      if (error instanceof HeadMovedError) throw error
       throw new ReviewPostFailed(error)
     })
     out.review = { url: posted.outcome.urls.join(' '), event: posted.outcome.event }

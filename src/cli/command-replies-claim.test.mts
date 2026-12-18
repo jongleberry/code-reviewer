@@ -89,6 +89,15 @@ describe('replies claim the pull request', () => {
     expect(fake.io.postReview).not.toHaveBeenCalled()
   })
 
+  it('names the login when the posted review is missing from the read-back', async () => {
+    const fake = setup({ authMode: 'gh', unconfirmed: true })
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    expect(await runRepliesCommand(VALUES, fake.deps as never)).toBe(13)
+    const printed = JSON.parse(String(write.mock.calls[0]?.[0]))
+    expect(printed).toMatchObject({ outcome: 'error', attention: ['calls use the local gh login'] })
+    expect(fake.io.postReview).toHaveBeenCalled()
+  })
+
   it('says so when the claim could not be given back', async () => {
     // An open reply posts no review, so the release is what takes in-progress off.
     const fake = setup({
