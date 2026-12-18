@@ -16,16 +16,22 @@ export type FollowUpReport = {
   questions: FollowUpEntry[]
   /** What the subagents cost, failed runs included; the verifier's extra calls count under the verifier. */
   costUsd: number | null
+  /** costUsd covers only the entries with a known price. */
+  partialCost?: true
   usage: Usage | null
 }
 
 type VerifierOptions = Parameters<typeof runReviewVerifier>[1]
 
-const sum = (values: ReadonlyArray<number | null>): number | null =>
-  values.reduce<number | null>(
-    (total, value) => (value === null ? total : (total ?? 0) + value),
+/** A question with no known cost beside one with a known cost leaves the total partial. */
+const spent = (entries: readonly FollowUpEntry[]) => {
+  const total = entries.reduce<number | null>(
+    (sum, one) => (one.costUsd === null ? sum : (sum ?? 0) + one.costUsd),
     null,
   )
+  const partial = entries.some((one) => one.partialCost || one.costUsd === null)
+  return { costUsd: total, ...(total !== null && partial && { partialCost: true as const }) }
+}
 
 /**
  * The verifier, and up to `step.rounds` further calls to it. When a run returns `followUps`, code
@@ -88,7 +94,7 @@ export async function verifyWithFollowUps(
       limit,
       rounds: ran.rounds,
       questions: ran.entries,
-      costUsd: sum(ran.entries.map((one) => one.costUsd)),
+      ...spent(ran.entries),
       usage: ran.spent,
     },
     skipped: ran.skipped,

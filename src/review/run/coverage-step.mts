@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { StepRequest } from '../../harness/runner.mts'
 import { EFFORT } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
+import { sumCosts } from '../benchmark/usage.mts'
 import { COVERAGE_MAX_TURNS, COVERAGE_PILLAR } from '../coverage.mts'
 import type { SkippedPillar } from '../finding.mts'
 import { stepKeys, type StepModels } from '../models.mts'
@@ -39,6 +40,8 @@ export type CoverageReport = {
   failed: string[]
   subagents: number
   costUsd: number | null
+  /** costUsd covers only the calls with a known price. */
+  partialCost?: true
 }
 
 export type CoverageInput = {
@@ -73,12 +76,6 @@ const none = (reason: string): CoverageRun => ({
   report: { ran: false, reason, covered: [], leftOut: [], failed: [], subagents: 0, costUsd: null },
   skipped: [],
 })
-
-const costOf = (result: PillarResult): number | null =>
-  [result.usage, ...result.failedAttempts.map((attempt) => attempt.usage)].reduce<number | null>(
-    (sum, usage) => (usage?.costUsd == null ? sum : (sum ?? 0) + usage.costUsd),
-    null,
-  )
 
 /** What every coverage subagent is given as its pillar text: the prompt, then the files it covers. */
 export function coveragePillarText(prompt: string, files: readonly ReviewedFile[]): string {
@@ -166,10 +163,9 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
       leftOut: paths(leftOut),
       failed: failedAt.flatMap((at) => paths(groups[at] as ReviewedFile[])),
       subagents: groups.length,
-      costUsd: runs.reduce<number | null>((sum, run) => {
-        const cost = costOf(run)
-        return cost === null ? sum : (sum ?? 0) + cost
-      }, null),
+      ...sumCosts(
+        runs.flatMap((run) => [run.usage, ...run.failedAttempts.map((attempt) => attempt.usage)]),
+      ),
     },
     result: merged,
     skipped: failedAt.map((at) => ({

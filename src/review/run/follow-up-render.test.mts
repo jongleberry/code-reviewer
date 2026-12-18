@@ -39,6 +39,11 @@ describe('renderFollowUps', () => {
     expect(section).toContain('- Round 1: Is it locked? (`c.ts`) — no answer: boom')
   })
 
+  it('labels a cost that leaves out an unpriced question', () => {
+    const [section] = renderFollowUps({ ...report, partialCost: true })
+    expect(section).toContain('cost $0.20 (partial).')
+  })
+
   it('uses the singular and says when the cost is unknown', () => {
     const [section] = renderFollowUps({
       ...report,

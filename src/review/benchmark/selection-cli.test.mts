@@ -194,6 +194,34 @@ describe('runReviewSelectionBenchCli', () => {
     expect(h.store.get('o/summary.md')).toContain('- s1 attempt 1: No skills returned.')
   })
 
+  it('marks the selection cost partial when one attempt has no price', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const usage = {
+      costUsd: 0.25,
+      turns: 1,
+      durationMs: 1,
+      inputTokens: 5,
+      outputTokens: 1,
+      cacheReadTokens: null,
+      cacheCreationTokens: null,
+      byModel: {},
+    }
+    let calls = 0
+    const h = harness(() =>
+      choice([], {
+        error: 'No skills returned.',
+        usage: ++calls === 1 ? usage : { ...usage, costUsd: null },
+      }),
+    )
+    await runReviewSelectionBenchCli([...BASE, '--case', 's1', '--attempts', '2'], h.deps)
+    expect(JSON.parse(h.store.get('o/summary.json') as string)).toMatchObject({
+      costUsd: 0.25,
+      partialCost: true,
+    })
+    expect(h.store.get('o/summary.md')).toContain('$0.25 (partial)')
+    expect(write.mock.calls.join()).toContain('"partialCost":true')
+  })
+
   it('rescoring with --score-only makes no model calls and flags attempts never run', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness(() => choice([]))

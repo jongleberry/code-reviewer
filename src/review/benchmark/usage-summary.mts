@@ -76,7 +76,8 @@ export function summarizeUsage(usages: readonly Usage[]): UsageSummary {
     .map(sum)
   return {
     runs: usages.length,
-    ...(usages.some((usage) => usage.partialCost) && { partialCost: true as const }),
+    ...((usages.some((usage) => usage.partialCost) ||
+      (costs.length > 0 && costs.length < usages.length)) && { partialCost: true as const }),
     totalCostUsd: costs.length === 0 ? null : sum(costs),
     meanCostUsd: mean(costs),
     meanTurns: mean(present(usages.map((usage) => usage.turns))),

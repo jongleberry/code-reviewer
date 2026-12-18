@@ -117,6 +117,39 @@ describe('verifyWithFollowUps', () => {
     expect(done.output.usage.costUsd).toBeCloseTo(1.4)
   })
 
+  it.each([
+    { name: 'priced then unpriced', unpriced: 'Question 2?', costUsd: 0.2, partial: true },
+    { name: 'unpriced then priced', unpriced: 'Question 1?', costUsd: 0.2, partial: true },
+    { name: 'all unpriced', unpriced: 'Question', costUsd: null, partial: false },
+  ])('marks the follow-up cost partial for $name', async ({ unpriced, costUsd, partial }) => {
+    const { exec } = fake([verifier({ followUps: [q(1), q(2)] }), verifier()], (prompt) =>
+      prompt.includes(unpriced)
+        ? JSON.stringify({ type: 'result', num_turns: 1, structured_output: { answer: 'ok' } })
+        : result({ answer: 'ok' }, 0.2),
+    )
+    const done = await verifyWithFollowUps(INPUT, options(exec), step(1))
+    expect(done.report?.costUsd).toBe(costUsd)
+    expect(done.report?.partialCost).toBe(partial ? true : undefined)
+  })
+
+  it('keeps the follow-up cost complete when every question is priced', async () => {
+    const { exec } = fake([verifier({ followUps: [q(1), q(2)] }), verifier()])
+    const done = await verifyWithFollowUps(INPUT, options(exec), step(1))
+    expect(done.report?.costUsd).toBeCloseTo(0.4)
+    expect(done.report?.partialCost).toBeUndefined()
+  })
+
+  it('keeps a known zero cost complete and marks a partial entry as partial', async () => {
+    const { exec } = fake([verifier({ followUps: [q(1), q(2)] }), verifier()], (prompt) =>
+      prompt.includes('Question 1?')
+        ? result({ answer: 'ok' }, 0)
+        : JSON.stringify({ type: 'result', num_turns: 1, structured_output: { answer: 'ok' } }),
+    )
+    const done = await verifyWithFollowUps(INPUT, options(exec), step(1))
+    expect(done.report?.questions.map((one) => one.costUsd)).toEqual([0, null])
+    expect(done.report).toMatchObject({ costUsd: 0, partialCost: true })
+  })
+
   it('keeps the friction of every verifier call, bounded to what one step may report', async () => {
     const note = (what: string) => ({ kind: 'tool-denied', what })
     const { exec } = fake([

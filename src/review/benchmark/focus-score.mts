@@ -3,7 +3,7 @@ import type { FocusAnswer, FocusStatus } from '../focus.mts'
 import type { FocusCasePoint } from './focus-case.mts'
 import { renderModelReports, type ModelReport } from './model-usage.mts'
 import { summarizeUsage } from './usage-summary.mts'
-import type { Usage } from './usage.mts'
+import { sumCosts, type Usage } from './usage.mts'
 
 export type FocusRawResult = {
   id: string
@@ -36,6 +36,7 @@ export type FocusCaseScore = {
   total: number
   findings: number
   costUsd: number | null
+  partialCost?: true
   error?: string
   notRun: boolean
 }
@@ -49,6 +50,7 @@ export type FocusSummary = {
   errors: number
   notRun: number
   costUsd: number | null
+  partialCost?: true
 }
 
 /** Deterministically grades one case's focus answers against its expected statuses. */
@@ -68,7 +70,7 @@ export function scoreFocusCase(
       notRun: true,
     }
   }
-  const costUsd = raw.usage?.costUsd ?? null
+  const cost = sumCosts([raw.usage ?? null])
   if (raw.error !== undefined) {
     return {
       id,
@@ -76,7 +78,7 @@ export function scoreFocusCase(
       passed: 0,
       total: expected.length,
       findings: raw.findings.length,
-      costUsd,
+      ...cost,
       error: raw.error,
       notRun: false,
     }
@@ -109,7 +111,7 @@ export function scoreFocusCase(
     passed: points.filter((point) => point.pass).length,
     total: expected.length,
     findings: raw.findings.length,
-    costUsd,
+    ...cost,
     notRun: false,
   }
 }
@@ -121,6 +123,7 @@ export function summarizeFocus(
   const scored = scores.filter((score) => !score.notRun && score.error === undefined)
   const passed = scored.reduce((sum, score) => sum + score.passed, 0)
   const total = scored.reduce((sum, score) => sum + score.total, 0)
+  const usage = summarizeUsage(usages)
   return {
     cases: scores.length,
     scored: scored.length,
@@ -129,14 +132,16 @@ export function summarizeFocus(
     rate: total === 0 ? null : passed / total,
     errors: scores.filter((score) => score.error !== undefined).length,
     notRun: scores.filter((score) => score.notRun).length,
-    costUsd: summarizeUsage(usages).totalCostUsd,
+    costUsd: usage.totalCostUsd,
+    ...(usage.partialCost && { partialCost: true as const }),
   }
 }
 
 const percent = (passed: number, total: number) =>
   total === 0 ? 'n/a' : `${Math.round((100 * passed) / total)}%`
 
-const dollars = (value: number | null) => (value === null ? 'n/a' : `$${value.toFixed(2)}`)
+const dollars = (value: number | null, partial?: true) =>
+  value === null ? 'n/a' : `$${value.toFixed(2)}${partial ? ' (partial)' : ''}`
 
 /** Renders `summary.md`: totals, per-case table, every wrong point with its basis, and model usage. */
 export function renderFocus(
@@ -154,7 +159,7 @@ export function renderFocus(
           : 'fail'
     const correct =
       score.notRun || score.error !== undefined ? '-' : `${score.passed} of ${score.total}`
-    return `| ${score.id} | ${correct} | ${score.findings} | ${dollars(score.costUsd)} | ${status} |`
+    return `| ${score.id} | ${correct} | ${score.findings} | ${dollars(score.costUsd, score.partialCost)} | ${status} |`
   })
   const wrong = scores.flatMap((score) =>
     score.points
@@ -178,7 +183,7 @@ export function renderFocus(
       `- Cases: ${summary.cases} (${summary.scored} scored)`,
       `- Points correct: ${summary.passed} of ${summary.total} (${percent(summary.passed, summary.total)})`,
       `- Errors: ${summary.errors}; not run: ${summary.notRun}`,
-      `- Cost: ${dollars(summary.costUsd)}`,
+      `- Cost: ${dollars(summary.costUsd, summary.partialCost)}`,
     ].join('\n'),
     '## Per case',
     [

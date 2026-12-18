@@ -143,7 +143,10 @@ export function renderSelection(
 ): string {
   const usage = summarizeUsage(usages)
   const mean = summary.meanSelected === null ? 'n/a' : summary.meanSelected.toFixed(1)
-  const cost = usage.totalCostUsd === null ? 'n/a' : `$${usage.totalCostUsd.toFixed(2)}`
+  const cost =
+    usage.totalCostUsd === null
+      ? 'n/a'
+      : `$${usage.totalCostUsd.toFixed(2)}${usage.partialCost ? ' (partial)' : ''}`
   const caseRows = scores.map((score) => {
     const hits = score.attempts.filter((attempt) => attempt.hit).length
     const selected = score.attempts.reduce((sum, attempt) => sum + attempt.selected, 0)
