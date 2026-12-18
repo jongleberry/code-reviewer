@@ -223,23 +223,23 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -253,23 +253,23 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
           "passed": 0,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 0,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
               "passed": 0,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 0,
               "total": 1
@@ -283,23 +283,23 @@
       "follow-up-rounds": {
         "no-rules-follow-up-rounds:0": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -311,13 +311,13 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 1,
               "total": 1,
@@ -326,7 +326,7 @@
                 "total": 1
               }
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
               "passed": 1,
               "total": 1,
@@ -335,7 +335,7 @@
                 "total": 1
               }
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 1,
               "total": 1,
@@ -357,23 +357,23 @@
       "follow-up-rounds": {
         "no-rules-follow-up-rounds:0": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -385,13 +385,13 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
-          "passed": 3,
+          "passed": 2,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 1,
               "total": 1,
@@ -400,16 +400,16 @@
                 "total": 1
               }
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
-              "passed": 1,
+              "passed": 0,
               "total": 1,
               "verdict": {
                 "passed": 1,
                 "total": 1
               }
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 1,
               "total": 1,
@@ -431,23 +431,23 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
-          "passed": 3,
+          "passed": 2,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
-              "passed": 1,
+              "passed": 0,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -461,13 +461,13 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 1,
               "total": 1,
@@ -476,7 +476,7 @@
                 "total": 1
               }
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
               "passed": 1,
               "total": 1,
@@ -485,7 +485,7 @@
                 "total": 1
               }
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 1,
               "total": 1,
@@ -507,23 +507,23 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -537,25 +537,25 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
-          "passed": 3,
+          "passed": 2,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
-              "passed": 1,
+              "passed": 0,
               "total": 1
             }
           },
@@ -567,23 +567,23 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
           "passed": 0,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 0,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
               "passed": 0,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 0,
               "total": 1
@@ -597,23 +597,23 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3c64455",
+          "commit": "2c06b47",
           "date": "2026-12-18",
           "judge": "opus",
           "model": "sonnet",
           "passed": 0,
           "runs": {
-            "/var/tmp/agent.IRvKlT/fu1": {
+            "/var/tmp/agent.K1CNRl/fu1": {
               "attempts": 1,
               "passed": 0,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu2": {
+            "/var/tmp/agent.K1CNRl/fu2": {
               "attempts": 1,
               "passed": 0,
               "total": 1
             },
-            "/var/tmp/agent.IRvKlT/fu3": {
+            "/var/tmp/agent.K1CNRl/fu3": {
               "attempts": 1,
               "passed": 0,
               "total": 1
