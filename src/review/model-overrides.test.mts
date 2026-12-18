@@ -72,4 +72,11 @@ describe('parseModelOverrides', () => {
       'pillar.history': [{ harness: 'grok', model: 'g' }, claude('haiku')],
     })
   })
+
+  it.each(['pillars=codex:gpt-x+outside+web', 'verifier=codex:gpt-x+web'])(
+    'refuses +web in %s',
+    (value) => {
+      expect(() => parseModelOverrides([value])).toThrow('+web is not supported')
+    },
+  )
 })

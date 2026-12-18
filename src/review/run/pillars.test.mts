@@ -1,4 +1,3 @@
-import { fakeExec } from '../../harness/codex-fake-io.mts'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -241,25 +240,6 @@ describe('runPillars', () => {
         expect(flag(call, '--allowedTools')).not.toContain('WebFetch')
       }
       expect(flag(forPillar(exec, 'rules')[0], '--setting-sources')).toBe('user')
-    })
-
-    it('omits references for a trusted Codex correctness step', async () => {
-      const exec = fakeExec('{"findings":[]}')
-      const plan = resolveModelPlan(undefined, {
-        'pillar.correctness': [
-          { harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true, webAccess: true },
-        ],
-      })
-      const { input } = setup(exec, {
-        web,
-        models: { plan, codexWeb: 'trusted' },
-        pillars: [{ pillar: 'correctness', model: 'sonnet' }],
-      })
-      await runPillars(input)
-      const args = exec.mock.calls[0]?.[1]
-      expect(args).toContain('permissions.reviewer.network.enabled=false')
-      expect(args?.at(-1)).not.toContain('WEB RULES')
-      expect(args?.at(-1)).not.toContain('read-only shell requests')
     })
 
     it('runs correctness offline without telling the model to fetch references', async () => {

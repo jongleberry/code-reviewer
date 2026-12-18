@@ -1,9 +1,7 @@
-import { once } from 'node:events'
-import { createServer } from 'node:net'
 import { checkoutMetadata } from './git-step.mts'
 import { existsSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { delimiter, dirname, join, relative, resolve } from 'node:path'
+import { delimiter, join, relative, resolve } from 'node:path'
 
 import type { Exec } from '../review/benchmark/exec.mts'
 import { analysisShim, reviewerTool, stepTools } from './codex-tool.mts'
@@ -24,32 +22,12 @@ function checkInputs(cwd: string, inputs: string[]): void {
   }
 }
 
-// A missing socket or a broken client proves nothing. Accept only a permission denial.
+// Check the checkout is read-only and the schema path unreadable. Network stays disabled in every
+// profile, so there is no socket probe: a step that would enable network is refused (#691).
 export async function isolationProbe(profile: string[], schema: string) {
   const check = 'test -r . && ! test -w . && ! test -r "$1" && ! test -r .git/config'
   const shell = [...profile, 'sandbox', '--', '/bin/sh', '-c']
-  if (!profile.includes('permissions.reviewer.network.enabled=true')) {
-    return { args: [...shell, check, 'probe', schema], [Symbol.asyncDispose]: async () => {} }
-  }
-  const path = join(dirname(schema), 'probe.sock')
-  const server = createServer((socket) => socket.destroy())
-  server.listen(path)
-  await once(server, 'listening')
-  const client = [
-    "require('node:net').connect(process.argv[1])",
-    ".on('connect', () => process.exit(2))",
-    ".on('error', e => process.exit(['EPERM', 'EACCES'].includes(e.code) ? 0 : 1))",
-  ].join('')
-  const args = [
-    ...shell,
-    check + ' && exec "$2" -e "$3" "$4"',
-    'probe',
-    schema,
-    process.execPath,
-    client,
-    path,
-  ]
-  return { args, [Symbol.asyncDispose]: () => server[Symbol.asyncDispose]() }
+  return { args: [...shell, check, 'probe', schema], [Symbol.asyncDispose]: async () => {} }
 }
 
 /** Codex translates the same named profile to bubblewrap on Linux and Seatbelt on macOS. */
@@ -97,7 +75,6 @@ export async function reviewProfile(
   exec: Exec,
   scratch: string[] = [],
   tools: string[] = [],
-  network = false,
 ): Promise<{ profile: string[]; launcher?: string }> {
   const cwd = resolve(request.cwd ?? process.cwd())
   const path = searchPath(request)
@@ -130,7 +107,7 @@ export async function reviewProfile(
       }
     }
   }
-  return { profile: permissions(cwd, roots, scratch, network), ...(launcher && { launcher }) }
+  return { profile: permissions(cwd, roots, scratch), ...(launcher && { launcher }) }
 }
 
 // Deny only the Git metadata inside the checkout's read root. With Codex 0.177.4 on Linux, any
@@ -145,12 +122,7 @@ function exposedMetadata(cwd: string): string[] {
     .map((path) => join(cwd, relative(real, path)))
 }
 
-function permissions(
-  cwd: string,
-  roots: Set<string>,
-  scratch: string[] = [],
-  network = false,
-): string[] {
+function permissions(cwd: string, roots: Set<string>, scratch: string[] = []): string[] {
   const entries = [...roots].map((root) => JSON.stringify(root) + '="read"')
   for (const path of exposedMetadata(cwd)) entries.push(JSON.stringify(path) + '="none"')
   for (const dir of scratch) entries.push(JSON.stringify(dir) + '="write"')
@@ -160,7 +132,7 @@ function permissions(
     '-c',
     `permissions.reviewer.filesystem={${entries.join(',')}}`,
     '-c',
-    `permissions.reviewer.network.enabled=${network}`,
+    `permissions.reviewer.network.enabled=false`,
     '-c',
     'approval_policy="never"',
   ]

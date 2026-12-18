@@ -10,14 +10,13 @@ import { stepProblems } from './step-check.mts'
 export function parseModelOverrides(values: readonly string[]): Record<string, Candidate[]> {
   const found: Record<string, Candidate[]> = {}
   for (const value of values) {
-    const match = /^([^=]+)=([^:=]+):(.+?)(\+outside(?:\+shell)?)?(\+web)?$/u.exec(value)
+    const match = /^([^=]+)=([^:=]+):(.+?)(\+outside(?:\+shell)?)?$/u.exec(value)
     if (match === null) throw new Error(`--model ${value}: expected step=harness:model.`)
-    const [, step, harness, model, outside, web] = match as unknown as [
+    const [, step, harness, model, outside] = match as unknown as [
       string,
       string,
       string,
       string,
-      string?,
       string?,
     ]
     if (!isStepName(step)) {
@@ -30,14 +29,16 @@ export function parseModelOverrides(values: readonly string[]): Record<string, C
         `--model ${value}: unknown harness "${harness}"; use ${HARNESS_NAMES.join(', ')}.`,
       )
     }
-    if (web && (harness !== 'codex' || !outside))
-      throw new Error(`--model ${value}: +web requires codex with +outside.`)
+    if (model.endsWith('+web')) {
+      throw new Error(
+        `--model ${value}: +web is not supported; Codex cannot isolate host Unix sockets.`,
+      )
+    }
     found[step] = [
       ...(found[step] ?? []),
       {
         harness,
         model,
-        ...(web && { webAccess: true }),
         ...(outside === undefined ? {} : { readsOutsideCheckout: true }),
       },
     ]

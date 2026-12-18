@@ -154,7 +154,7 @@ evidence:
 - These runs, like runs with a shell, pass `--setting-sources ''` so no user setting can widen the allow-list.
 - With no references every prompt and flag is unchanged.
 - Codex runs offline. Enabling the network also exposes host Unix sockets such as Docker’s, even on a trusted author’s PR.
-- For steps with web references, `webAccess: true` (or `+outside+web`) records a skip and tries the next candidate. If all candidates require Codex web access, the first runs offline without optional references. `webAccessBots` cannot override this restriction.
+- Codex never gets web access: `webAccess` (or `+web` in `--model`) and `webAccessBots` are refused with an error naming the key, because Codex cannot isolate host Unix sockets. For steps with web references, Codex runs offline without optional references.
 - Grok and Codex without the opt-in omit optional web references and record `webOmitted: true`.
 - `claude` and `agy` confine the hosts.
 - Put a `claude` or `agy` candidate first for the correctness pillar and the verifier when they must check the references; see [`models`](#models).

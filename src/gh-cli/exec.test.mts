@@ -24,6 +24,24 @@ describe('createCommandRunner', () => {
     expect(calls).toEqual([{ args: ['one', 'two'], command: 'fake-bin' }])
   })
 
+  it.skipIf(process.platform === 'win32')(
+    'kills the real command when the signal aborts',
+    async () => {
+      const controller = new AbortController()
+      const pending = createCommandRunner('sleep')(['30'], controller.signal)
+      controller.abort()
+      await expect(pending).rejects.toThrow()
+    },
+  )
+
+  it('does not start a command for a signal that already aborted', async () => {
+    const fakeExec = vi.fn<ExecFileText>(async () => ({ stdout: '' }))
+    await expect(
+      createCommandRunner('fake-bin', fakeExec)([], AbortSignal.abort()),
+    ).rejects.toThrow()
+    expect(fakeExec).not.toHaveBeenCalled()
+  })
+
   it('propagates a rejection from the underlying exec', async () => {
     const fakeExec: ExecFileText = async () => {
       throw new Error('boom')

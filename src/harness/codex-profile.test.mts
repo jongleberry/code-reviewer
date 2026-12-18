@@ -417,25 +417,6 @@ it('hides a separate Git directory that sits inside the checkout', async () => {
   }
 })
 
-it.skipIf(process.platform === 'win32')(
-  'fails the network probe on a reachable or missing Unix socket',
-  async () => {
-    const root = mkdtempSync(join(tmpdir(), 'ipc-'))
-    try {
-      const { profile } = await reviewProfile({ cwd: root }, defaultExec, [], [], true)
-      await using probe = await isolationProbe(profile, join(root, 'schema'))
-      const args = probe.args.slice(probe.args.indexOf('/bin/sh') + 1)
-      // Run the real check outside Codex in a read-only directory.
-      const run = () => defaultExec('/bin/sh', args, { cwd: '/usr/bin', timeoutMs: 5000 })
-      await expect(run()).rejects.toMatchObject({ code: 2 })
-      args[args.length - 1] = join(root, 'missing')
-      await expect(run()).rejects.toMatchObject({ code: 1 })
-    } finally {
-      rmSync(root, { recursive: true, force: true })
-    }
-  },
-)
-
 it('adds no deny entry for a benchmark snapshot, whose Git directory sits beside the checkout', async () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'profile-snapshot-')))
   try {
