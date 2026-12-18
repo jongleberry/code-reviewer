@@ -1,5 +1,5 @@
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import type { Exec } from './exec.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
@@ -9,7 +9,7 @@ import { CONTEXT_DIR } from './snapshot-context.mts'
  * inside the checkout's read root and the Codex profile adds no deny entry for it (#706).
  */
 export function treeGitDir(dir: string): string {
-  return `${dir}.git`
+  return `${resolve(dir)}.git`
 }
 
 export type TreeCommits = { baseBranch: string; baseSha: string; headSha: string }

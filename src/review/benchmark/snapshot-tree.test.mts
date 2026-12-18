@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -91,5 +99,29 @@ describe('buildTree', () => {
     expect(await git(dir, 'rev-parse', '--absolute-git-dir')).toBe(treeGitDir(dir))
     expect(await git(dir, 'rev-parse', 'HEAD')).toBe(head)
     expect(await git(dir, 'rev-parse', 'origin/trunk')).toBe(base)
+  })
+
+  it('finds the alternates when the checkout directory is relative', async () => {
+    const { src, base, head } = await sourceRepo()
+    const cache = join(root, 'cache.git')
+    await defaultExec('git', ['init', '--quiet', '--bare', cache])
+    await git(cache, 'fetch', '--quiet', src, base, head)
+    const cwd = process.cwd()
+    process.chdir(root)
+    try {
+      await buildTree(
+        'rel/tree',
+        cache,
+        { baseBranch: 'trunk', baseSha: base, headSha: head },
+        defaultExec,
+      )
+      expect(treeGitDir('rel/tree')).toBe(join(realpathSync(root), 'rel', 'tree.git'))
+    } finally {
+      process.chdir(cwd)
+    }
+    const dir = join(root, 'rel', 'tree')
+    expect(existsSync(join(root, 'rel', 'tree.git', 'objects', 'info', 'alternates'))).toBe(true)
+    expect(await git(dir, 'rev-parse', 'HEAD')).toBe(head)
+    expect(await git(dir, 'rev-list', 'HEAD')).toBe(`${head}\n${base}`)
   })
 })
