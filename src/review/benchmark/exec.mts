@@ -22,6 +22,10 @@ export type Exec = (
     timeoutMs?: number
     /** Kills the child, as `timeoutMs` does, when it writes nothing to stdout or stderr for this long. */
     stallTimeoutMs?: number
+    /** When false, stderr output does not count as activity for `stallTimeoutMs`. Defaults to true. */
+    stderrResetsStall?: boolean
+    /** Where to save the end of the child's stderr (at most 1 MiB), or nothing for the run directory-less case. */
+    stderrFile?: (runDir?: string) => string | undefined
     isFinal?: (line: string) => boolean
     onKillAfterResult?: () => void
     env?: Record<string, string>
@@ -77,8 +81,9 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
       ...(options.env === undefined ? {} : { env: { ...process.env, ...options.env } }),
       ...(options.signal === undefined ? {} : { signal: options.signal }),
     }
+    const stderrFile = file ? options.stderrFile?.(options.runDir) : undefined
     const running = file
-      ? streamExec(command, args, settings, file, TAIL)
+      ? streamExec(command, args, settings, file, TAIL, stderrFile)
       : execFileAsync(command, args, {
           ...settings,
           encoding: 'utf8',
@@ -96,6 +101,7 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
         options.stallTimeoutMs,
         options.isFinal,
         'stopBlockedWrite' in running ? running.stopBlockedWrite : undefined,
+        options.stderrResetsStall,
       )
     }
     const { stdout } = await running

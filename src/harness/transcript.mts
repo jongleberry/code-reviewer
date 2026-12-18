@@ -13,7 +13,10 @@ export async function modelOutput<T>(
   label: string,
   binary: string,
   args: string[],
-  options: Parameters<Exec>[2],
+  options: Parameters<Exec>[2] & {
+    /** Save the end of stderr beside the transcript in the run directory. */
+    keepStderr?: boolean
+  },
   read: (source: Transcript | string) => T,
 ): Promise<T> {
   let file: string | undefined
@@ -26,9 +29,19 @@ export async function modelOutput<T>(
     return file
   }
   try {
+    const { keepStderr, ...execOptions } = options
     const text = await exec(binary, args, {
-      ...options,
+      ...execOptions,
       stdoutFile,
+      ...(keepStderr
+        ? {
+            // Called after stdoutFile, so it names the file beside that transcript.
+            stderrFile: () =>
+              temporary || file === undefined
+                ? undefined
+                : file.replace(/\.jsonl$/u, '.stderr.log'),
+          }
+        : {}),
       ...(options?.stallTimeoutMs === undefined ? {} : { stepLabel: label }),
     })
     return read(file === undefined ? text : { file })

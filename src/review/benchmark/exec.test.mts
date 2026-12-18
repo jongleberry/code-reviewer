@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -95,5 +95,65 @@ describe('defaultExec stall timeout', () => {
     expect(
       await defaultExec('node', ['-e', 'process.stdout.write("done")'], { stallTimeoutMs: 90_000 }),
     ).toBe('done')
+  })
+})
+
+describe('defaultExec stderr file', () => {
+  const noisy =
+    'process.stderr.write("a".repeat(1_500_000)); process.stderr.write("END"); process.stdout.write("ok")'
+  let dir: string
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+  const setup = () => {
+    dir = mkdtempSync(join(tmpdir(), 'exec-stderr-'))
+    return { out: join(dir, 'out.jsonl'), err: join(dir, 'out.stderr.log') }
+  }
+
+  it('keeps only the last 1 MiB of stderr, even when the child fails', async () => {
+    const { out, err } = setup()
+    const run = defaultExec('node', ['-e', noisy + '; process.exitCode = 3'], {
+      stdoutFile: () => out,
+      stderrFile: () => err,
+    })
+    await expect(run).rejects.toBeInstanceOf(ExecError)
+    const saved = readFileSync(err, 'utf8')
+    expect(saved).toHaveLength(1024 * 1024)
+    expect(saved.endsWith('END')).toBe(true)
+  })
+
+  it('counts bytes, not characters, and cuts on a character boundary', async () => {
+    const { out, err } = setup()
+    await defaultExec('node', ['-e', 'process.stderr.write("\\u00e9".repeat(550000) + "END")'], {
+      stdoutFile: () => out,
+      stderrFile: () => err,
+    })
+    const bytes = readFileSync(err)
+    expect(bytes.length).toBeLessThanOrEqual(1024 * 1024)
+    expect(bytes.length).toBeGreaterThan(1024 * 1024 - 4)
+    expect(bytes.toString('utf8')).not.toContain('\ufffd')
+    expect(bytes.toString('utf8').endsWith('END')).toBe(true)
+  })
+
+  it('writes nothing for a child without stderr', async () => {
+    const { out, err } = setup()
+    await defaultExec('node', ['-e', 'process.stdout.write("ok")'], {
+      stdoutFile: () => out,
+      stderrFile: () => err,
+    })
+    expect(existsSync(err)).toBe(false)
+  })
+
+  it('does not fail the step when the file cannot be written', async () => {
+    const { out } = setup()
+    await defaultExec('node', ['-e', noisy], {
+      stdoutFile: () => out,
+      stderrFile: () => join(dir, 'missing', 'out.stderr.log'),
+    })
+  })
+
+  it('saves nothing without a stdout file or when no path is given', async () => {
+    const { out, err } = setup()
+    await defaultExec('node', ['-e', noisy], { stderrFile: () => err })
+    await defaultExec('node', ['-e', noisy], { stdoutFile: () => out, stderrFile: () => undefined })
+    expect(existsSync(err)).toBe(false)
   })
 })

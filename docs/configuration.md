@@ -522,8 +522,9 @@ limits:
 - Codex can be silent after a command while it reasons. Neither silence nor a live process tells us whether the model is still working.
 - To allow more time, set `limits.codexFullStallTimeoutSeconds` to 600 alongside `stallTimeoutSeconds: 300`. Full reviews use medium effort. The override covers medium, high and xhigh Codex steps, excluding skill selection. Light reviews and other harnesses keep their ordinary limit.
 - The override must exceed the ordinary stall limit when set and stay below `runTimeoutSeconds`. This also delays fallback for a frozen turn. With neither stall limit set, only the run deadline applies before an answer.
-- When a pillar, verifier or evidence process writes nothing to stdout or stderr for the configured interval, the runner kills it, records a timeout and moves straight to the next candidate, if any.
+- When a pillar, verifier or evidence process writes nothing to stdout or stderr for the configured interval (for Codex, nothing to stdout: its stderr does not count as activity), the runner kills it, records a timeout and moves straight to the next candidate, if any.
 - The failure message says it stalled (`no output for N seconds`) so it can be told from a run that hit `runTimeoutSeconds`.
+- Codex's stderr is saved beside its transcript as `transcripts/*-codex-*.stderr.log` (the last 1 MiB), so reconnect notices from a hung response stream survive the step.
 - It applies only to harnesses that print while they work (Claude with its transcript output, and Codex), never to a harness that prints once at the end.
 - It must be less than `runTimeoutSeconds` (the built-in 1800 when unset); otherwise the command stops before any work with an error naming both keys.
 - Claude can print a structured answer while an explorer is still working.

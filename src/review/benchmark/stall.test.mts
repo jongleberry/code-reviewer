@@ -72,6 +72,28 @@ describe('watchStall', () => {
     expect(child.kill).toHaveBeenCalledTimes(1)
   })
 
+  it('can ignore stderr, so a child that only prints reconnect notices still stalls', () => {
+    const child = fakeChild()
+    const watcher = watchStall(child, 60_000, undefined, undefined, false)
+    for (let i = 0; i < 5; i += 1) {
+      vi.advanceTimersByTime(10_000)
+      child.stderr.emit('data', 'reconnecting')
+    }
+    vi.advanceTimersByTime(10_000)
+    expect(watcher.state).toBe('stalled')
+    expect(child.kill).toHaveBeenCalledTimes(1)
+  })
+
+  it('still resets on stdout when stderr is ignored', () => {
+    const child = fakeChild()
+    const watcher = watchStall(child, 60_000, undefined, undefined, false)
+    vi.advanceTimersByTime(50_000)
+    child.stdout.emit('data', '{}\n')
+    vi.advanceTimersByTime(50_000)
+    expect(child.kill).not.toHaveBeenCalled()
+    watcher.stop()
+  })
+
   it('stops watching when told the child ended', () => {
     const child = fakeChild()
     const watcher = watchStall(child, 60_000)

@@ -9,6 +9,8 @@ export function watchStall(
   ms: number | undefined,
   isFinal?: (line: string) => boolean,
   onStall?: () => void,
+  /** Codex prints reconnect notices on stderr while its response stream is dead; only its event stream proves progress. */
+  stderrResets = true,
 ) {
   let timer: NodeJS.Timeout | undefined
   let pending = ''
@@ -49,7 +51,9 @@ export function watchStall(
     for (const line of lines) answered = isFinal(line)
     activity(pending ? isFinal(pending) : answered)
   }
-  const stderr = () => activity(false)
+  const stderr = () => {
+    if (stderrResets) activity(false)
+  }
   child.stdout?.on('data', stdout)
   child.stderr?.on('data', stderr)
   activity(false)
