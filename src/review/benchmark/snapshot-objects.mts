@@ -2,6 +2,7 @@ import fs, { copyFileSync, mkdirSync, readFileSync, readdirSync, unlinkSync } fr
 import { join, resolve } from 'node:path'
 
 import type { Exec } from './exec.mts'
+import { treeGitDir } from './snapshot-tree.mts'
 
 /** Share whole packs only when every object is reachable from the pinned head or base.
  * A local clone of the entire cache could expose a later fix, even without its ref.
@@ -13,7 +14,7 @@ export async function shareHistory(
   pinned: readonly string[] = [],
 ): Promise<void> {
   const git = ['-C', dir]
-  const objects = join(dir, '.git', 'objects')
+  const objects = join(treeGitDir(dir), 'objects')
   const filtered = resolve(repo, 'snapshot-packs')
   mkdirSync(filtered, { recursive: true })
   function linkPack(source: string, stem: string) {

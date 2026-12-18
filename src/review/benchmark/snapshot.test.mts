@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { prepareFocusCase } from './focus-prepare.mts'
 import type { EvalCase } from './cases.mts'
+import { treeGitDir } from './snapshot-tree.mts'
 import {
   CONTEXT_DIR,
   ExecError,
@@ -129,7 +130,7 @@ describe('prepareSnapshot', () => {
       'claude',
     )
     const source = statSync(join(repo, 'objects', 'pack', shared))
-    const linked = statSync(join(snapshot.dir, '.git', 'objects', 'pack', shared))
+    const linked = statSync(join(treeGitDir(snapshot.dir), 'objects', 'pack', shared))
     expect(linked.ino).toBe(source.ino)
     expect(linked.dev).toBe(source.dev)
     expect((await git(snapshot.dir, 'rev-list', 'HEAD')).trim().split('\n')).toEqual([
@@ -153,7 +154,7 @@ describe('prepareSnapshot', () => {
     expect(packs).toHaveLength(2)
     for (const packName of packs) {
       for (const { dir } of [snapshot, again]) {
-        expect(statSync(join(dir, '.git', 'objects', 'pack', packName)).ino).toBe(
+        expect(statSync(join(treeGitDir(dir), 'objects', 'pack', packName)).ino).toBe(
           statSync(join(filtered, packName)).ino,
         )
       }
@@ -164,7 +165,7 @@ describe('prepareSnapshot', () => {
         { cache, work, noRules: true },
         { prepare: prepareSnapshot, exec, stageRules: vi.fn() },
       )
-      expect(existsSync(join(focus.tree, '.git/objects/info/alternates'))).toBe(false)
+      expect(existsSync(join(treeGitDir(focus.tree), 'objects/info/alternates'))).toBe(false)
       if (focusRefs) expect((await git(focus.tree, 'cat-file', '-t', later)).trim()).toBe('commit')
       else await expect(git(focus.tree, 'cat-file', '-e', later)).rejects.toThrow(ExecError)
     }
@@ -181,7 +182,9 @@ describe('prepareSnapshot', () => {
       'codex',
     )
     expect((await git(newer.dir, 'rev-list', '--count', 'HEAD')).trim()).toBe('4')
-    expect(statSync(join(newer.dir, '.git', 'objects', 'pack', shared)).ino).not.toBe(source.ino)
+    expect(statSync(join(treeGitDir(newer.dir), 'objects', 'pack', shared)).ino).not.toBe(
+      source.ino,
+    )
   })
 
   it('fetches the two commits into a bare cache, builds a checkout, and writes context files', async () => {
@@ -202,6 +205,7 @@ describe('prepareSnapshot', () => {
       'fetch',
       'gh',
       'init',
+      'config',
       'update-ref',
       'symbolic-ref',
       'checkout',
@@ -224,32 +228,33 @@ describe('prepareSnapshot', () => {
     expect(fetchArgs.some((arg) => arg.startsWith('--filter'))).toBe(false)
     expect(calls[4]?.[1]).toContain('body,baseRefName')
     const tree = join(work, 'case-1', 'tree')
-    expect(calls[6]?.[1]).toEqual([
+    expect(calls[5]?.[1]).toEqual(['-C', tree, 'init', '--quiet', `--separate-git-dir=${tree}.git`])
+    expect(calls[7]?.[1]).toEqual([
       '-C',
       tree,
       'update-ref',
       'refs/remotes/origin/trunk',
       item.baseSha,
     ])
-    expect(calls[7]?.[1]).toEqual([
+    expect(calls[8]?.[1]).toEqual([
       '-C',
       tree,
       'symbolic-ref',
       'refs/remotes/origin/HEAD',
       'refs/remotes/origin/trunk',
     ])
-    expect(calls[8]?.[1]).toEqual(['-C', tree, 'checkout', '--quiet', '--detach', item.headSha])
-    expect(calls[9]?.[1]).toEqual([
+    expect(calls[9]?.[1]).toEqual(['-C', tree, 'checkout', '--quiet', '--detach', item.headSha])
+    expect(calls[10]?.[1]).toEqual([
       '-C',
       repoDir,
       'diff',
       '--no-color',
       `${item.baseSha}...${item.headSha}`,
     ])
-    expect(readFileSync(join(tree, '.git', 'objects', 'info', 'alternates'), 'utf8')).toBe(
+    expect(readFileSync(join(treeGitDir(tree), 'objects', 'info', 'alternates'), 'utf8')).toBe(
       `${join(repoDir, 'objects')}\n`,
     )
-    expect(readFileSync(join(tree, '.git', 'info', 'exclude'), 'utf8')).toBe('.review/\n')
+    expect(readFileSync(join(treeGitDir(tree), 'info', 'exclude'), 'utf8')).toBe('.review/\n')
     expect(readFileSync(join(snapshot.dir, CONTEXT_DIR, 'diff.patch'), 'utf8')).toBe(DIFF)
     expect(readFileSync(join(snapshot.dir, CONTEXT_DIR, 'diff', '0001.patch'), 'utf8')).toBe(
       `${DIFF}\n`,
