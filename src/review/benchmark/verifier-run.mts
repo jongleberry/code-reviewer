@@ -12,6 +12,8 @@ import { SKILL_READER } from '../run/pillar-capabilities.mts'
 import { hasRulesIndex, relatedDocs, type Exec } from './snapshot.mts'
 import { validateVerifierOutput } from './verifier-validate.mts'
 import { buildVerifierPrompt } from './verifier-prompt.mts'
+import { runBlockLines } from './run-blocks.mts'
+import { CONTEXT_DIR } from './snapshot-context.mts'
 import type { VerifierRun } from './verifier-input.mts'
 import { withExtraPillars } from '../run/extra-pillar-schema.mts'
 import { withAnswers, type AnswerRules } from '../run/answers-prompt.mts'
@@ -132,6 +134,7 @@ export async function runVerifier(
     notes,
     item.followUp,
     rounds,
+    runBlockLines(dir, CONTEXT_DIR),
   )
   const request = verifierRequest(
     prompt,

@@ -15,6 +15,7 @@ import { reviewDateLine } from '../run/review-date.mts'
 import { PILLAR_OUTPUT_SCHEMA } from '../run/pillar-schema.mts'
 import type { EvalCase } from './cases.mts'
 import { describeCase } from './fixture.mts'
+import { runBlockLines } from './run-blocks.mts'
 import { CONTEXT_DIR, hasContextNotes, hasRulesIndex, type Exec } from './snapshot.mts'
 
 /** A path inside the snapshot tree as a path relative to it; any other path unchanged. */
@@ -99,6 +100,7 @@ export async function runPillar(
       hasContextNotes(dir),
       hasRulesIndex(dir) ? rulesIndex : undefined,
     ),
+    ...runBlockLines(dir, codex ? out : CONTEXT_DIR),
     ...(run.excerpts === undefined ? [] : contextLines(run.runText, EXCERPTS_FILE, run.excerpts)),
     ...skillInstruction(
       run.runText,

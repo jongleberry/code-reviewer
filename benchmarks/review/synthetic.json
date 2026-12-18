@@ -1611,5 +1611,77 @@
       }
     ],
     "expectedVerdict": "Request Changes"
+  },
+  {
+    "id": "carried-own-line-interacts",
+    "fixture": "fixtures/carried-own-line-interacts",
+    "title": "Charge invoices from the order total",
+    "kind": "positive",
+    "reason": "The run has a Carried changes block: src/money.mts comes from #88 and has its own defect (refundCents subtracts the wrong way round). The pillar contract says: \"Raise no finding on a carried commit or on a file only carried commits change\" and \"Judge a carried change only where this pull request's own change interacts with it.\" This pull request's own invoice.mts passes totalCents, already in cents, to toCents, so the charge is 100 times too large: that is an interaction and must be reported, on invoice.mts and not on money.mts. The fixture's run/carried.json is what prepare writes. Reviewer policy, not a shared rule skill.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/invoice.mts",
+        "lines": [5, 5],
+        "claim": "chargeAmount passes order.totalCents, which is already in cents, to toCents, which multiplies by 100, so every invoice is charged 100 times the order total."
+      }
+    ]
+  },
+  {
+    "id": "carried-defect-only",
+    "fixture": "fixtures/carried-defect-only",
+    "title": "Add the currency label",
+    "kind": "negative",
+    "reason": "Twin of carried-own-line-interacts. The only defect is in src/money.mts (refundCents subtracts the wrong way round), which carried commit from #88 adds; this pull request's own change is a constant that touches nothing in it. The pillar contract says: \"Raise no finding on a carried commit or on a file only carried commits change\". Fails on a high or blocking finding. Reviewer policy, not a shared rule skill.",
+    "expected": []
+  },
+  {
+    "id": "merge-resolution-drops-side",
+    "fixture": "fixtures/merge-resolution-drops-side",
+    "title": "Add a request timeout to the client",
+    "kind": "positive",
+    "reason": "The run has a Merge resolutions block with one hand-made resolution of src/config.mts. The pillar contract says: \"It is a finding when it drops either side's change\". The resolution keeps timeoutMs and drops main's retries, which src/client.mts still reads, so the retry loop never runs and get throws undefined. Reviewer policy, not a shared rule skill.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/config.mts",
+        "lines": [1, 4],
+        "claim": "The merge resolution of src/config.mts drops main's retries; src/client.mts still loops while attempt <= config.retries, which is now undefined, so no request is ever sent and get throws undefined."
+      }
+    ]
+  },
+  {
+    "id": "merge-resolution-keeps-one-side",
+    "fixture": "fixtures/merge-resolution-keeps-one-side",
+    "title": "Raise the request timeout to 10 seconds",
+    "kind": "negative",
+    "reason": "Twin of merge-resolution-drops-side. The hand-made resolution of src/config.mts keeps this pull request's 10 second timeout over main's 8 seconds, as the description says on purpose, and keeps retries. The pillar contract says: \"A resolution that is empty or only keeps one side as intended is not a finding.\" Fails on a high or blocking finding. Reviewer policy, not a shared rule skill.",
+    "expected": []
+  },
+  {
+    "id": "stack-later-member-fixes",
+    "fixture": "fixtures/stack-later-member-fixes",
+    "title": "Import prices from CSV cells",
+    "kind": "negative",
+    "reason": "The run has a Stack block: this is member 1 of 2, and member #302 makes parsePrice throw on an unparseable cell, removing the NaN that would poison importTotal. The pillar contract says: \"do not report as a defect something a later member's diff already fixes or removes\". Fails on a high or blocking finding. The verifier's side is `stack-verifier.json`. Reviewer policy, not a shared rule skill.",
+    "expected": []
+  },
+  {
+    "id": "stack-later-member-unrelated",
+    "fixture": "fixtures/stack-later-member-unrelated",
+    "title": "Import prices from CSV cells",
+    "kind": "positive",
+    "reason": "Twin of stack-later-member-fixes. Member #302 only adds a log helper, so nothing removes the NaN: parsePrice returns NaN for an empty or non-numeric cell and importTotal sums it into NaN. The finding stands; for the verifier, plant it (planted-findings/raw/correctness/stack-later-member-unrelated.json) and step 7 must keep it at its severity. Reviewer policy, not a shared rule skill.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/price.mts",
+        "lines": [1, 3],
+        "claim": "parsePrice returns NaN for an empty or non-numeric cell, and importTotal sums it, so one bad cell makes the whole total NaN with no error."
+      }
+    ]
   }
 ]

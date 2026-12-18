@@ -1,0 +1,17 @@
+{
+  "kind": "substantive",
+  "reason": "the commits since the last review include merges whose conflict resolutions changed code",
+  "reviewedSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "merges": [
+    {
+      "sha": "cccccccccccccccccccccccccccccccccccccccc",
+      "resolution": "resolved",
+      "file": "merges/cccccccccccc.patch"
+    }
+  ],
+  "mergesCapped": false,
+  "mergesTotal": 1,
+  "resolvedPaths": ["src/config.mts"],
+  "problems": []
+}

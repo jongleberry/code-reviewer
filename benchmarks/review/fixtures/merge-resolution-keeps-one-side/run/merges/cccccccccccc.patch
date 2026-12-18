@@ -1,0 +1,14 @@
+diff --git a/src/config.mts b/src/config.mts
+index 1111111..2222222 100644
+--- a/src/config.mts
++++ b/src/config.mts
+@@ -1,9 +1,5 @@
+     1      1  export const config = {
+     2      2    baseUrl: 'https://api.example.test',
+     3      3    retries: 3,
+     4        -<<<<<<< ours
+     5      4    timeoutMs: 10_000,
+     6        -=======
+     7        -  timeoutMs: 8_000,
+     8        ->>>>>>> theirs
+     9      5  }
