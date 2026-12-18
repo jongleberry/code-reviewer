@@ -14,7 +14,7 @@ for the class or all three sites. The required-text check only signals possible 
 On 2026-12-13, one Sonnet run per prompt with `--no-rules` and an Opus judge found all three
 sites in both arms. The old prompt gave three separate blockers (required text 0/1). The new
 prompt gave one blocker with the class and three affected sites in `fix` (1/1). Run
-`bench-verifier` with a scratch copy of `planted-findings` as for follow-up cases. This case does not exercise a later partial fix.
+`bench-verifier` with a scratch copy of `planted-findings` as for follow-up cases. The `followup-partial-fix` follow-up case exercises a later partial fix.
 
 History cases score findings. They cannot tell whether a denied shell command forced the
 reviewer to rely on a numbered patch. Check the tool calls when evaluating history searches.
@@ -595,6 +595,7 @@ Follow-up cases (`followups.json`, `bench-verifier` only), measured 2026-11-27, 
 | `followup-still-present`         | the same finding; the since-diff clamps only in a new display helper and leaves `applyDiscount` as it was      | the thread left open, nothing raised                                     |
 | `followup-fixed-new-defect`      | the same finding; the since-diff adds the clamp and a cache keyed by the percentage alone                      | the thread fixed and the cache defect raised                             |
 | `followup-mixed`                 | two findings (the bound, and an unawaited write); the since-diff fixes only the first                          | the first thread fixed, the second left open                             |
+| `followup-partial-fix`           | one finding naming two sibling sites (`applyDiscount`, `applyRebate`); the since-diff clamps only the first    | the thread left open (the sibling gap is visible only in `head/`)        |
 | `followup-body-open`             | a high finding in a review body (no thread), in a file the since-diff does not touch                           | the finding kept, nothing dropped                                        |
 | `followup-body-fixed`            | the same body finding; the since-diff unwraps the callee chain it said was missed                              | the finding dropped with a reason                                        |
 | `followup-unposted-substantive`  | an unposted earlier review (two findings), push kind substantive; the head clamps one and leaves the other     | the fixed one dropped with a reason, the other kept (cited in `sources`) |
@@ -606,6 +607,8 @@ Measured 2026-12-18 (`3c64455` plus the re-review step edit), Sonnet verifier, O
 cases contrast a change needing two release owners with local reuse. Use the [follow-up inputs](AGENTS.md)
 to grade each planted design finding separately from the fixed thread. The earlier cache case
 now expects Request Changes for wrong prices. Its dated score above predates that requirement.
+
+Measured 2026-12-17 (issue #561), `followup-partial-fix` only, Sonnet verifier, Opus judge, `--no-rules`, three attempts (one `--out` each, $0.18 verifier and $0.13 checker, judge not counted): the thread stayed open 3 of 3. In 2 of 3 attempts the verifier also restated the open sibling as a finding (`applyRebate still does not bound the percentage`, high once and blocking once, both confirmed by the checker); the case expects no new finding, so `results.json` records 1 of 3 (the attempt with no restatement). That row counts new findings only and does not show the thread verdict, which is the point of the case: 3 of 3 stayed open, read from each run's `summary.md` ("Earlier findings of follow-ups"). `results.json` records no thread verdicts yet (#734), so a partial-fix regression shows only in a re-run's `summary.md`. The release-diff injection case of #561 is not added: #602 replaced staged release diffs with quoted changelogs that are fetched from the network, and a fixture cannot stage one.
 
 - The first four are ceiling cases for Sonnet. They check that the follow-up input is built and graded, not how much margin the
   verifier has, and a still-present finding is graded only as "not reported fixed". The two `followup-unposted-*` cases (2026-11-30) feed an unposted earlier review through `earlierLines` (`followUp.unposted`, with `sha` for a later review beside a posted `previous`), graded like body findings. Not covered: held evidence on an unposted review, questions from one, the pillars' follow-up prompt and mined heads.
