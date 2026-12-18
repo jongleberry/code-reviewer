@@ -11,7 +11,9 @@ import { failedOutput } from './transcript.mts'
  * (a turn cap, say). A failure from another harness lists none.
  */
 export function failedCommands(error: unknown): string[] {
-  const cause = error instanceof StepFailure ? error.cause : error
+  // A grouped run wraps the step's failure in another StepFailure.
+  let cause = error
+  while (cause instanceof StepFailure) cause = cause.cause
   if (cause instanceof IncompleteRun) return cause.commands
   if (!(cause instanceof ExecError)) return []
   return shellCommands(jsonEvents(failedOutput(cause)))
