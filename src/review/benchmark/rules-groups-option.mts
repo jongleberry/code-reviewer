@@ -13,6 +13,7 @@ export function parseRulesGroups(values: {
   select?: boolean
   'no-rules'?: boolean
   'loads-only'?: boolean
+  excerpts?: string
 }): RulesGroupsMode | undefined {
   const given = values['rules-groups']
   if (given === undefined) return undefined
@@ -28,25 +29,33 @@ export function parseRulesGroups(values: {
     throw new Error(
       'bench --rules-groups cannot be used with --loads-only: its report has no rules-groups label.',
     )
+  if (values.excerpts !== undefined)
+    throw new Error(
+      'bench --rules-groups cannot be combined with --excerpts: the excerpts cover the whole selection, not one group.',
+    )
   return mode
 }
 
 /**
  * The mode to label the `rules` pillar with: the flag, else what the saved results record, for
- * `--score-only`. Saved results that do not all record the same mode are not one arm, so they
- * are refused.
+ * `--score-only`. Saved results that do not all record the same mode are not one arm, and a flag
+ * that differs from what they record would mislabel them, so both are refused.
  */
 export function savedRulesGroups(
   flag: RulesGroupsMode | undefined,
   saved: ReadonlyArray<RulesGroupsMode | null>,
 ): RulesGroupsMode | undefined {
-  if (flag !== undefined) return flag
   const modes = new Set(saved.map((mode) => mode ?? 'none'))
   if (modes.size > 1)
     throw new Error(
       `bench: the saved results were run with different --rules-groups modes (${[...modes].join(', ')}), so they are not one arm. Score them in separate --out directories.`,
     )
-  return saved[0] ?? undefined
+  const found = saved[0] ?? undefined
+  if (flag !== undefined && saved.length > 0 && found !== flag)
+    throw new Error(
+      `bench --rules-groups ${flag}: the saved results were run ${found === undefined ? 'without --rules-groups' : `with --rules-groups ${found}`}. Score them in a separate --out directory.`,
+    )
+  return flag ?? found
 }
 
 /** The summary.md line that stops an experiment row passing for a normal one. */
@@ -67,8 +76,7 @@ export function rulesGroupsLabel(
     saved.map(({ record }) => record?.rulesGroups ?? null),
   )
   if (rulesGroups === undefined) return undefined
-  const cases = saved.flatMap(({ caseId, record }) =>
-    record === null ? [] : [[caseId, record.groups]],
-  )
+  // Saved results that matched the mode all carry a record.
+  const cases = saved.map(({ caseId, record }) => [caseId, (record as RulesGroupsRecord).groups])
   return { rulesGroups, groups: Object.fromEntries(cases) as Record<string, string[][]> }
 }

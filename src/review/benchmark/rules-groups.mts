@@ -32,9 +32,11 @@ export function splitSkills(
 export async function runRulesGroups<Output extends PillarOutput>(
   groups: readonly (readonly string[])[],
   spent: Usage | null,
-  run: (selected: string[]) => Promise<Output>,
+  run: (selected: string[], repoOnly: boolean) => Promise<Output>,
 ): Promise<PillarOutput | Output> {
-  const result = runInGroups(groups, (group) => run([...group]))
+  const result = runInGroups(groups, (group) =>
+    run([...group], groups.length > 1 && group.length === 0),
+  )
   if (spent === null) return result
   try {
     const merged = await result
@@ -62,4 +64,11 @@ export async function planRulesGroups(
 ): Promise<{ groups: string[][]; usage: Usage | null }> {
   if (mode === 'haiku' && chosen.length > 1) return haikuGroups(chosen, where, deps)
   return { groups: splitSkills(mode === 'haiku' ? 'source' : mode, chosen), usage: null }
+}
+
+/** A run with no Skill tool and no excerpts line, so no plugin rule reaches it; repository rules stay. */
+export function repositoryOnly<Run extends { skills: boolean }>(run: Run): Run {
+  const copy: Run & { excerpts?: unknown } = { ...run, skills: false }
+  delete copy.excerpts
+  return copy
 }

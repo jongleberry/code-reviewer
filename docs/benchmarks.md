@@ -301,6 +301,7 @@ pnpm exec code-reviewer bench --cases benchmarks/review/cases.json \
 - `--rules-groups source|plugin|haiku|skill` (needs `--select`; not with `--no-rules` or `--loads-only`) is an experiment flag: the `rules` pillar runs once per group of the skills `--select` chose, and the groups' findings, skills, reads, searches, commands, friction and cost are merged into one raw result that is judged as usual. It compares today's single pass with split passes (#468). The live review does not change.
 - Every group run keeps the repository rules and the unchanged pillar prompt; only the skills it is told to load change. Other pillars run as usual.
 - With 0 or 1 selected skills every mode is one run.
+- The repository-only `source` group runs without the Skill tool, so no plugin skill reaches it; it still reads the repository's rules. `--excerpts` cannot be combined with `--rules-groups`, as its excerpts cover the whole selection.
 
 | Mode     | Runs                                                                                                                             |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -312,7 +313,7 @@ pnpm exec code-reviewer bench --cases benchmarks/review/cases.json \
 - The `haiku` answer must partition the selected skills exactly (each once, none invented, none empty); otherwise one group runs and the log says so. The call's cost is added to the case's usage.
 - The groups of a case run one after another, so a case holds one `--jobs` slot.
 - The raw result records `rulesGroups` and `groups`, `summary.json` records them per case, and `summary.md` opens with a note. Such rows are not comparable with normal rows, and `--record` skips them.
-- `--score-only` reads the mode from the saved results and refuses a directory whose results differ.
+- `--score-only` reads the mode from the saved results and refuses a directory whose results differ, or a `--rules-groups` that differs from them.
 
 ```bash
 pnpm exec code-reviewer bench --cases benchmarks/review/cases.json \

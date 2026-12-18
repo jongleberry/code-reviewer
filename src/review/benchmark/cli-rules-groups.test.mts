@@ -33,6 +33,7 @@ function setup({ selected = SKILLS, groups, failGrouping }: Setup = {}) {
     ['/snap/p1/.review/pr.md', '# T'],
   ])
   const prompts: string[] = []
+  const tools: string[] = []
   const logs: string[] = []
   const deps: PillarBenchDeps = {
     exec: async (_command, args) => {
@@ -43,6 +44,7 @@ function setup({ selected = SKILLS, groups, failGrouping }: Setup = {}) {
         return JSON.stringify({ structured_output: { groups }, total_cost_usd: 0.25 })
       }
       prompts.push(prompt)
+      tools.push(args[args.indexOf('--tools') + 1] as string)
       return JSON.stringify({
         structured_output: { findings: [] },
         total_cost_usd: 1,
@@ -60,7 +62,7 @@ function setup({ selected = SKILLS, groups, failGrouping }: Setup = {}) {
     },
     stageRules: async () => 'digest',
   }
-  return { deps, prompts, files, logs }
+  return { deps, prompts, files, logs, tools }
 }
 
 const rulesPrompts = (prompts: string[]) => prompts.filter((prompt) => prompt.includes('RULES'))
@@ -82,6 +84,37 @@ describe('bench --select --rules-groups', () => {
     const summary = summaryOf(files)
     expect(summary).toMatchObject({ rulesGroups: 'source', groups: { p1: [SKILLS, []] } })
     expect(files.get('out/summary.md')).toContain('Rules pass split by source')
+  })
+
+  it('source gives the repository-only group no Skill tool and keeps it for the skill group', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const { deps, prompts, tools } = setup()
+    await runReviewBenchCli([...BASE, '--pillar', 'rules', '--rules-groups', 'source'], deps)
+    const ran = prompts.flatMap((prompt, index) =>
+      prompt.includes('RULES') ? [tools[index] as string] : [],
+    )
+    expect(ran[0]).toContain('Skill')
+    expect(ran[1]).not.toContain('Skill')
+  })
+
+  it('keeps the Skill tool for a single run with no selected skill', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const { deps, tools } = setup({ selected: [] })
+    await runReviewBenchCli([...BASE, '--pillar', 'rules', '--rules-groups', 'source'], deps)
+    expect(tools).toHaveLength(1)
+    expect(tools[0]).toContain('Skill')
+  })
+
+  it('refuses --score-only with a mode that differs from the saved results', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const { deps } = setup()
+    await runReviewBenchCli([...BASE, '--pillar', 'rules', '--rules-groups', 'plugin'], deps)
+    await expect(
+      runReviewBenchCli(
+        [...BASE, '--pillar', 'rules', '--score-only', '--rules-groups', 'skill'],
+        deps,
+      ),
+    ).rejects.toThrow('with --rules-groups plugin')
   })
 
   it('plugin runs one pass per plugin and skill one per skill', async () => {

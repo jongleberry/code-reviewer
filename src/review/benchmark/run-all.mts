@@ -18,7 +18,7 @@ import { parseRunText, RUN_TEXT_FILE } from '../run/run-text.mts'
 import type { Options } from './score-all.mts'
 import { NO_RULES } from './rules.mts'
 import type { RulesGroupsMode } from './rules-groups-option.mts'
-import { planRulesGroups, runRulesGroups } from './rules-groups.mts'
+import { planRulesGroups, repositoryOnly, runRulesGroups } from './rules-groups.mts'
 import type { Snapshot } from './snapshot.mts'
 
 /** Prepares every case once, then runs each pillar over its cases and saves the raw results. */
@@ -152,8 +152,9 @@ export async function runAll(
       const runOne = (call: typeof run) => runPillar(item, dir, call, deps.exec)
       const { findings, friction, skills, reads, searches, commands, usage } =
         split !== undefined
-          ? await runRulesGroups(split.groups, split.usage, (selected) =>
-              runOne({ ...run, selected }),
+          ? await runRulesGroups(split.groups, split.usage, (selected, repoOnly) =>
+              // The repository-only group has no Skill tool or excerpts, so no plugin rule reaches it.
+              runOne(repoOnly ? repositoryOnly({ ...run, selected }) : { ...run, selected }),
             )
           : pillar === COVERAGE_PILLAR
             ? // The coverage step's prompt is the file's text and the files of each group the case hands it, as the live step builds it.
