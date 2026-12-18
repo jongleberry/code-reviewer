@@ -205,6 +205,7 @@ describe('dependencyRefs', () => {
   it.each([
     ['Depends on #7, which is tracked in #9, and #8', ['acme/widgets#7', 'acme/widgets#8']],
     ['Depends on #7 (the migration; not the rollout), with background in #8', ['acme/widgets#7']],
+    ['after #7 (🚧) but before #8 and #9', ['acme/widgets#7']],
   ])('keeps the outer clause right in "%s"', (text, refs) => {
     expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(refs)
   })
