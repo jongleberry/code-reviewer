@@ -1,3 +1,5 @@
+import { Asides } from './links-asides.mts'
+
 /** A pull request or issue, in this repository or another. */
 export type Ref = { repo: string; number: number }
 
@@ -60,6 +62,10 @@ const PROSE =
 // Lowercase only: `Before #7` may name a repository.
 const DEADLINE =
   /(?<![\w./-])(?:before|until|till)(?:\/at)?\s+(?:(?:[Pp][Rr]|[Ii]ssue|[Pp]ull request|both|either|neither)\s+)?$/u
+
+/** A clause that only says where work is tracked ends the precondition, as a deadline does. */
+const TRACKING =
+  /(?<![\w./-])(?:tracked|tracking|followed\s+up)\s+(?:in|by|on|under)\s+(?:(?:PR|issue|pull request)\s+)?$/iu
 
 // Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =
@@ -164,24 +170,19 @@ export function dependencyRefs(
       const { line, declared } = linkedLine(source)
       // Repository names such as owner/after must not govern later references.
       const prose = line.replace(URL_REF, maskRef).replace(CROSS_REF, maskRef)
-      const outerStarts: number[] = []
-      let start = 0
-      let cursor = 0
+      const asides = new Asides(prose)
       return hitsOf(line, self.repo).flatMap(({ index, ref }) => {
-        // A deadline in an aside only ends the precondition within that aside.
-        for (; cursor < index; cursor += 1) {
-          if (prose[cursor] === '(') outerStarts.push(start)
-          if (prose[cursor] === ')') start = outerStarts.pop() ?? start
-        }
+        asides.advance(index)
         const name = line[index] === '#' ? precedingName(line, index, self) : undefined
-        const prefix = precedingProse(prose, index, start)
+        const prefix = precedingProse(asides.outer, index, asides.start)
         const repo = name ? repositories?.found.get(name.toLowerCase()) : undefined
         const label = /[\w.-]+\s+$/u.exec(prefix)
         const local = label?.[0].trim().toLowerCase() === self.repo.split('/')[1]?.toLowerCase()
         const deadline =
           DEADLINE.test(prefix) ||
+          TRACKING.test(prefix) ||
           (label && (repo || local) && DEADLINE.test(prefix.slice(0, label.index)))
-        if (deadline) start = index
+        if (deadline) asides.start = index
         if (!declared.has(index) && (deadline || !DEPENDS.test(prefix))) return []
         if (!name) return [ref]
         if (repo === null) return []

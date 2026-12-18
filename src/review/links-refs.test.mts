@@ -186,6 +186,23 @@ describe('dependencyRefs', () => {
     ])
   })
 
+  it('keeps a precondition inside its aside', () => {
+    const text = 'after #7 but before #8 (requires #10) and #11'
+    expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual([
+      'acme/widgets#7',
+      'acme/widgets#10',
+    ])
+  })
+
+  it.each([
+    'Depends on #7 and is tracked in #9',
+    'Depends on #7 and is tracked by #9 and #10',
+    'Depends on #7 (needed before #8) and is tracked in #9',
+    'Depends on #7; tracking in #9',
+  ])('leaves the tracking clause out of "%s"', (text) => {
+    expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(['acme/widgets#7'])
+  })
+
   it('keeps a reference after an incidental before and a preposition', () => {
     expect(
       dependencyRefs('Depends on the change discussed before in #7', SELF).map(refKey),
