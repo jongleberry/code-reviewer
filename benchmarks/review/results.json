@@ -723,6 +723,120 @@
         }
       }
     },
+    "operator-app-reply-noop": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d6c554b",
+          "date": "2026-12-18",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.cLnvGY": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "operator-app-reply-ok": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d6c554b",
+          "date": "2026-12-18",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.cLnvGY": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "operator-app-write-failed": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d6c554b",
+          "date": "2026-12-18",
+          "model": "sonnet",
+          "passed": 2,
+          "runs": {
+            "/var/tmp/agent.cLnvGY": {
+              "attempts": 3,
+              "passed": 2,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "operator-local-reply-ok": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d6c554b",
+          "date": "2026-12-18",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.cLnvGY": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "operator-local-run-error": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d6c554b",
+          "date": "2026-12-18",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.cLnvGY": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "operator-local-write-failed": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d6c554b",
+          "date": "2026-12-18",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.cLnvGY": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "pr-shepherd-927-81468df": {
       "correctness": {
         "with-skills": {

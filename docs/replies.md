@@ -126,5 +126,6 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 
 ## Benchmark
 
+- `code-reviewer bench-replies --operator --cases benchmarks/review/replies-operator.json --out DIR [--attempts N]` runs Step 2 of the review-loop skill on simulated `wait` lines and grades what the loop tells the human: silence for a successful App reply, a notice for a successful reply under the local `gh` login, and the reason for a failed write under either identity.
 - `code-reviewer bench-replies --cases benchmarks/review/replies.json --out DIR [--attempts N]` runs the real step on synthetic findings and replies and grades the outcome: a valid acknowledgement settles or lowers the finding, and pushback without evidence, a promise to fix, a claim about code, and an instruction hidden in a reply leave it open.
 - See [the benchmark](../benchmarks/review/README.md).

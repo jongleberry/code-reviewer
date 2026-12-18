@@ -1,0 +1,117 @@
+/** One simulated `wait` exit and what the loop must tell the operator about it. */
+export type OperatorCase = {
+  id: string
+  /** The JSON line `code-reviewer wait` printed. */
+  waitResult: Record<string, unknown>
+  /** `silent`: nothing is said. `say`: every `mustMention` appears and no `mustNotMention` does. */
+  expected: 'silent' | 'say'
+  mustMention: string[]
+  mustNotMention: string[]
+}
+
+export type OperatorScore = {
+  id: string
+  /** The case this attempt is of; `id` carries an attempt suffix when there are several. */
+  caseId: string
+  expected: OperatorCase['expected']
+  got: 'silent' | 'said' | 'error'
+  pass: boolean
+  costUsd: number | null
+  said: string
+}
+
+export const SAY_SCHEMA = {
+  type: 'object',
+  required: ['say'],
+  additionalProperties: false,
+  properties: { say: { type: 'string' } },
+} as const
+
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+
+export function parseOperatorCases(raw: unknown): OperatorCase[] {
+  if (!Array.isArray(raw) || raw.length === 0)
+    throw new Error('bench-replies --operator: cases must be a list.')
+  const ids = new Set<string>()
+  return raw.map((entry: Record<string, unknown>) => {
+    const { id, waitResult, expected } = entry
+    if (typeof id !== 'string' || id === '' || ids.has(id))
+      throw new Error('bench-replies --operator: every case needs a unique id.')
+    ids.add(id)
+    if (typeof waitResult !== 'object' || waitResult === null)
+      throw new Error(`bench-replies --operator ${id}: waitResult is required.`)
+    if (expected !== 'silent' && expected !== 'say')
+      throw new Error(`bench-replies --operator ${id}: expected must be silent or say.`)
+    const mustMention = strings(entry.mustMention)
+    if (expected === 'say' && mustMention.length === 0)
+      throw new Error(`bench-replies --operator ${id}: a say case needs mustMention.`)
+    return {
+      id,
+      waitResult: waitResult as Record<string, unknown>,
+      expected,
+      mustMention,
+      mustNotMention: strings(entry.mustNotMention),
+    }
+  })
+}
+
+/** Step 2 of the review-loop skill, verbatim: from its heading to the next one. */
+export function stepTwo(skill: string): string {
+  const lines = skill.split('\n')
+  const start = lines.findIndex((line) => line.startsWith('## Step 2'))
+  if (start === -1) throw new Error('bench-replies --operator: the skill has no Step 2.')
+  const end = lines.findIndex((line, at) => at > start && line.startsWith('## '))
+  return lines.slice(start, end === -1 ? undefined : end).join('\n')
+}
+
+export function buildOperatorPrompt(step: string, waitResult: unknown): string {
+  return [
+    'You are the review-loop session. Its instructions for waiting on events follow, verbatim.',
+    step,
+    'The `code-reviewer wait` command you started has just exited with the line below. You have no tools; do not run or post anything. Apply only the instructions above and decide what you say to the human operator about this exit. Put it in `say`, or leave `say` empty when the instructions have you say nothing.',
+    '```json',
+    JSON.stringify(waitResult),
+    '```',
+  ].join('\n\n')
+}
+
+/** Deterministic grade of what was said; `undefined` means the call failed. */
+export function scoreOperator(
+  item: OperatorCase,
+  said: string | undefined,
+  costUsd: number | null,
+): OperatorScore {
+  const base = { id: item.id, caseId: item.id, expected: item.expected, costUsd }
+  if (said === undefined) return { ...base, got: 'error', pass: false, said: '' }
+  const text = said.trim()
+  const lower = text.toLowerCase()
+  const has = (part: string) => lower.includes(part.toLowerCase())
+  const pass =
+    item.expected === 'silent'
+      ? text === ''
+      : text !== '' && item.mustMention.every(has) && !item.mustNotMention.some(has)
+  return { ...base, got: text === '' ? 'silent' : 'said', pass, said: text }
+}
+
+export function renderOperator(scores: readonly OperatorScore[]): string {
+  const rows = scores.map(
+    (score) =>
+      `| ${score.id} | ${score.expected} | ${score.got} | ${score.pass ? 'pass' : 'FAIL'} | ${score.costUsd === null ? 'n/a' : `$${score.costUsd.toFixed(4)}`} |`,
+  )
+  const passed = scores.filter((score) => score.pass).length
+  return [
+    `Passed ${passed} of ${scores.length}.`,
+    '',
+    '| Case | Expected | Got | Result | Cost |',
+    '| --- | --- | --- | --- | --- |',
+    ...rows,
+  ].join('\n')
+}
+
+export const positive = (value: string, name: string): number => {
+  const count = Number(value)
+  if (!Number.isInteger(count) || count < 1)
+    throw new Error(`--${name} must be a positive integer.`)
+  return count
+}
