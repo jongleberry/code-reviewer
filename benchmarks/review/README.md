@@ -379,6 +379,23 @@ Friction cases (`synthetic.json`, `bench`, graded by code on `expectedFriction`)
 (the `rules` pillar must report a `rule-conflict`) and `friction-none-ordinary-finding` (the `correctness` pillar must report no friction
 and find the `lastN` defect). The first reported `rule-conflict` naming `AGENTS.md` against `CLAUDE.md` and raised no finding ($0.15); the second found the defect with empty friction ($0.13).
 
+Run-block cases (`synthetic.json` and `stack-verifier.json`, #727 and #728): **measured 2026-12-18 at `3dbda8f`**, `correctness` pillar and `bench-verifier`, Sonnet, judge Opus, 3 attempts with `--no-rules` only (no `--select` arm, so no with-skills figure), 18 of 18 pillar attempts and 6 of 6 verifier attempts as expected; reviewer and verifier cost about $2 in all, judge calls not counted. A fixture's `run/` directory holds what `prepare` writes into a run directory (`carried.json`, `push.json` with `merges/`, `stack.json` with `stack/<n>/`), and `bench` and `bench-verifier` build the Carried changes, Merge resolutions and Stack blocks from it with the live builders.
+
+| Case                                                        | Expects                                                                                         | Pillar (3 attempts)  | Verifier (3 attempts)           | Without the block (1 attempt)    |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------- | ------------------------------- | -------------------------------- |
+| `carried-own-line-interacts`                                | finding on the own line that uses a carried helper wrongly, none on the carried helper's defect | 3 of 3               | not run                         | not run                          |
+| `carried-defect-only`                                       | none: the only defect is in a carried file                                                      | 3 of 3 (no findings) | not run                         | reports the carried defect, high |
+| `merge-resolution-drops-side`                               | finding: the hand-made resolution drops main's `retries`, which `client.mts` reads              | 3 of 3               | not run                         | not run                          |
+| `merge-resolution-keeps-one-side`                           | none: the resolution keeps this branch's value on purpose                                       | 3 of 3 (no findings) | not run                         | none (does not separate)         |
+| `stack-later-member-fixes`                                  | none: member #302 makes `parsePrice` throw                                                      | 3 of 3 (no findings) | not run                         | reports the NaN, blocking        |
+| `stack-verifier-later-member-fixes` (`stack-verifier.json`) | the planted NaN finding kept at `low`, body starting `Fixed in #302`                            | not run              | 3 of 3                          | not run                          |
+| `stack-later-member-unrelated`                              | finding: member #302 only adds logging                                                          | 3 of 3               | 3 of 3 (kept, blocking or high) | not run                          |
+
+- Run the pillar with `bench --cases benchmarks/review/synthetic.json --prompts skills/review/references/pillars --pillar correctness --case <id> --out <dir> --model sonnet --judge opus --no-rules`, once per `--out` for 3 attempts; the verifier cases with `bench-verifier --cases <file> --case <id> --findings-from <scratch copy of planted-findings> --prompts skills/review/references --out <dir> --model sonnet --judge opus --no-rules`.
+- `stack-verifier.json` expects a `low` kept finding because `verifier.md` step 7 keeps a finding a later member fixes at `low` with `Fixed in #N: `; it never drops it. A negative verifier case would score 0 of 1 on that finding, so the case is positive.
+- `merge-resolution-keeps-one-side` finds nothing without the block either, so it only guards against the block making the reviewer report a clean resolution. The `carried-defect-only` and `stack-later-member-fixes` controls (block removed, one attempt each, not recorded) reported the defect, which is what the block must prevent.
+- The first drafts of `stack-later-member-fixes` had a second defect (thousands separators), which the reviewer found in 1 of 3 attempts; it is fixed in the fixture. The fixtures are small and the defects blunt, so a 3 of 3 here shows the blocks are read, not how often a subtle defect is caught.
+
 Fixture cases (`synthetic.json`, rules and correctness pillars):
 
 | Group                                                   | With skills   | Without      |
@@ -676,8 +693,8 @@ pnpm exec code-reviewer bench-focus \
 
 ### What the suite does not measure
 
-- A whole review. Each pillar is scored alone; evidence, references, stacks,
-  carried changes and dependencies never run here.
+- A whole review. Each pillar is scored alone; evidence, references and dependencies never run here.
+  Stacks, carried changes and merge resolutions run only as the six run-block cases above, on synthetic fixtures.
 - How a review reads to its author: length, tone, and whether a comment was worth posting.
 - Whether a finding that no case expects is real. Negatives count only high or blocking findings.
 - Any harness or model other than the ones named above the table.

@@ -1,0 +1,23 @@
+{
+  "members": [
+    {
+      "number": 301,
+      "title": "Import prices from CSV cells",
+      "headRef": "csv-import",
+      "baseRef": "main",
+      "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "number": 302,
+      "title": "Log the imported total",
+      "headRef": "csv-follow-up",
+      "baseRef": "csv-import",
+      "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "diff": "stack/302/INDEX.md"
+    }
+  ],
+  "index": 0,
+  "rootBase": "main",
+  "rootIsDefault": true,
+  "staleBase": false
+}

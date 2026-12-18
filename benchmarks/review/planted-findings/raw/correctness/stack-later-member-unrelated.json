@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "parsePrice returns NaN for a cell that is not a price",
+      "path": "src/price.mts",
+      "line": 2,
+      "side": "RIGHT",
+      "body": "parseFloat returns NaN for an empty or non-numeric cell, and importTotal sums the result, so one bad cell makes the whole total NaN with no error.",
+      "fix": "Throw or skip a cell that does not parse."
+    }
+  ]
+}

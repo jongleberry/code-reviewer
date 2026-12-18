@@ -35,6 +35,66 @@
         }
       }
     },
+    "carried-defect-only": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b727/carried-defect-only-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/carried-defect-only-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/carried-defect-only-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "carried-own-line-interacts": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b727/carried-own-line-interacts-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/carried-own-line-interacts-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/carried-own-line-interacts-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "focus-target-gate-scope-handled": {
       "focus": {
         "with-skills": {
@@ -643,6 +703,66 @@
         }
       }
     },
+    "merge-resolution-drops-side": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b727/merge-resolution-drops-side-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/merge-resolution-drops-side-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/merge-resolution-drops-side-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "merge-resolution-keeps-one-side": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b727/merge-resolution-keeps-one-side-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/merge-resolution-keeps-one-side-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/merge-resolution-keeps-one-side-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "no-mistakes-4676-0541683": {
       "correctness": {
         "with-skills-select": {
@@ -840,6 +960,124 @@
           "summary": {
             "passed": 3,
             "total": 3
+          },
+          "total": 3
+        }
+      }
+    },
+    "stack-later-member-fixes": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b727/stack-later-member-fixes-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/stack-later-member-fixes-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/stack-later-member-fixes-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "stack-later-member-unrelated": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b727/stack-later-member-unrelated-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/stack-later-member-unrelated-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/stack-later-member-unrelated-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      },
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b727/v-stack-later-member-unrelated-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/v-stack-later-member-unrelated-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/v-stack-later-member-unrelated-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "stack-verifier-later-member-fixes": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b727/v-stack-verifier-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/v-stack-verifier-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/v-stack-verifier-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
           },
           "total": 3
         }
