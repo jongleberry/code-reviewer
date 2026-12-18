@@ -4,7 +4,7 @@ Planned work that is not yet an issue or a PR.
 
 ## Correctness: find bugs outside the diff
 
-- The search shipped in #251 and the coverage pass in #375. On 2026-12 (Sonnet, normal effort) the search did not raise recall: 1 of 15 expected issues, as on main ([benchmark scores](benchmarks/review/README.md#current-results)).
+- The search shipped in #251 and the coverage pass in #375. On 2026-11-27 (Sonnet, normal effort) the search did not raise recall: 1 of 15 expected issues, as on main ([benchmark scores](benchmarks/review/README.md#current-results)).
 - Next: iterate until the search finds the bugs. Fixes must work on Sonnet at normal effort, not Opus or high effort. The agent finds the code; the pipeline injects no dump of related code.
   - Benchmark cases whose bug lives in a caller or callee outside the diff.
   - Prompt wording that makes the agent follow the consumers of each changed symbol.
