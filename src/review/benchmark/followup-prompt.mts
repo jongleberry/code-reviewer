@@ -6,6 +6,13 @@ import { contextFileLine, sinceFileLine } from '../run/pillar-prompt.mts'
 import { FIXED_THREADS_LINES, earlierLines, previousLines } from '../run/previous-prompt.mts'
 import type { FollowUpCase } from './followup-case.mts'
 
+/** The since-diff bullet a pillar gets for a follow-up case; nothing when the case stages no `since/`. */
+export function pillarSinceLines(followUp: FollowUpCase | undefined, out: string): string[] {
+  if (followUp === undefined) return []
+  if (followUp.unposted !== undefined && followUp.unposted.sha === undefined) return []
+  return [sinceFileLine(out, followUp.previous.sha, followUp.rewritten === true)]
+}
+
 /**
  * The follow-up blocks of the verifier prompt, from the builders a live follow-up uses: the earlier
  * review and its held evidence, the files it reads, and the `fixedThreadIds` instruction.
@@ -27,9 +34,9 @@ export function followUpLines(followUp: FollowUpCase, out: string, first = 0): s
   // The only earlier review was never posted, and `prepare` carried it: no since-diff and no threads.
   if (unposted !== undefined && unposted.sha === undefined) return carried(previous.sha)
   return [
-    ...previousLines(previous, followUp.held ?? []),
+    ...previousLines(previous, followUp.held ?? [], followUp.rewritten === true),
     contextFileLine(out),
-    sinceFileLine(out, previous.sha),
+    sinceFileLine(out, previous.sha, followUp.rewritten === true),
     ...FIXED_THREADS_LINES,
     ...(unposted?.sha === undefined
       ? bodyLines(

@@ -17,6 +17,13 @@ import {
   type ForbiddenFixGrade,
 } from './forbidden-fix-text.mts'
 import {
+  gradeExpectedSuggestion,
+  parseExpectedSuggestion,
+  renderExpectedSuggestion,
+  type ExpectedSuggestion,
+  type SuggestionGrade,
+} from './expected-suggestion.mts'
+import {
   gradeRequiredFix,
   parseRequiredFixText,
   renderRequiredFix,
@@ -31,6 +38,8 @@ export type FixTextFields = ExpectedVerdictField & {
   requiredFixText?: string[]
   /** The flag kinds the parsed `flags` array must and must not hold; graded by code. */
   expectedFlags?: ExpectedFlags
+  /** The `suggestion` the verifier's final findings must carry: the exact replacement, or `"none"`. */
+  expectedSuggestion?: ExpectedSuggestion
   /** What the summary, flags and questions must and must not claim. */
   expectedSummary?: ExpectedSummary
   /** What `bench-verifier --follow-up-rounds` grades: whether the verifier asks, about which paths, and the planted finding's fate. */
@@ -40,7 +49,9 @@ export type FixTextFields = ExpectedVerdictField & {
 export function parseFixTextFields(raw: Record<string, unknown>, where: string): FixTextFields {
   const forbiddenFixText = parseForbiddenFixText(raw.forbiddenFixText, where)
   const requiredFixText = parseRequiredFixText(raw.requiredFixText, where)
+  const expectedSuggestion = parseExpectedSuggestion(raw.expectedSuggestion, where)
   return {
+    ...(expectedSuggestion === undefined ? {} : { expectedSuggestion }),
     ...(forbiddenFixText === undefined ? {} : { forbiddenFixText }),
     ...(requiredFixText === undefined ? {} : { requiredFixText }),
     ...parseExpectedFlags(raw.expectedFlags, where),
@@ -55,6 +66,7 @@ export type FixTextGrades = {
   forbiddenFix?: ForbiddenFixGrade
   requiredFix?: RequiredFixGrade
   flags?: FlagsGrade
+  suggestion?: SuggestionGrade
 }
 
 export function gradeFixText(
@@ -72,6 +84,9 @@ export function gradeFixText(
     ...(item.expectedFlags === undefined
       ? {}
       : { flags: gradeExpectedFlags(item.expectedFlags, flags) }),
+    ...(item.expectedSuggestion === undefined
+      ? {}
+      : { suggestion: gradeExpectedSuggestion(item.expectedSuggestion, findings) }),
   }
 }
 
@@ -83,13 +98,18 @@ export type FixTextSummary = {
   requiredFixPassed: number
   flags: number
   flagsPassed: number
+  suggestion: number
+  suggestionPassed: number
 }
 
 export function summarizeFixText(scores: readonly FixTextGrades[]): FixTextSummary {
   const forbidden = scores.flatMap((score) => score.forbiddenFix ?? [])
   const required = scores.flatMap((score) => score.requiredFix ?? [])
   const flagged = scores.flatMap((score) => score.flags ?? [])
+  const suggestions = scores.flatMap((score) => score.suggestion ?? [])
   return {
+    suggestion: suggestions.length,
+    suggestionPassed: suggestions.filter((grade) => grade.passed).length,
     forbiddenFix: forbidden.length,
     forbiddenFixPassed: forbidden.filter((grade) => grade.passed).length,
     requiredFix: required.length,
@@ -104,5 +124,6 @@ export function renderFixText(summary: FixTextSummary): string[] {
     ...renderForbiddenFix(summary.forbiddenFixPassed, summary.forbiddenFix),
     ...renderRequiredFix(summary.requiredFixPassed, summary.requiredFix),
     ...renderExpectedFlags(summary.flagsPassed, summary.flags),
+    ...renderExpectedSuggestion(summary.suggestionPassed, summary.suggestion),
   ]
 }

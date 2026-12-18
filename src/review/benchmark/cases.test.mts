@@ -328,6 +328,25 @@ describe('expectedFlags', () => {
   })
 })
 
+describe('expectedSuggestion', () => {
+  it('is kept when stated and absent otherwise', () => {
+    const [text, none, plain] = parseEvalCases([
+      positive({ expectedSuggestion: { text: 'return a' } }),
+      positive({ id: 'p2', expectedSuggestion: 'none' }),
+      positive({ id: 'p3' }),
+    ])
+    expect(text?.expectedSuggestion).toEqual({ text: 'return a' })
+    expect(none?.expectedSuggestion).toBe('none')
+    expect(plain).not.toHaveProperty('expectedSuggestion')
+  })
+
+  it('rejects another shape', () => {
+    expect(message([positive({ expectedSuggestion: 'some' })])).toBe(
+      'cases[0]: expectedSuggestion must be "none" or { "text": "<replacement>" }',
+    )
+  })
+})
+
 describe('casesForPillar', () => {
   it('keeps positives for the pillar and every negative', () => {
     const cases = parseEvalCases([

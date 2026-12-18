@@ -1,0 +1,168 @@
+[
+  {
+    "id": "since-new-defect",
+    "fixture": "fixtures/since-new-defect",
+    "title": "feat: CSV export of the customer list",
+    "kind": "positive",
+    "reason": "Guards the pillars' follow-up prompt (`sinceFileLine`, #724). The earlier review found that toCsv writes names unquoted; the since-diff adds `quote` but does not double a quote character inside the value, so a name like `Ann \"Bo\" Lee` still breaks the row. An untouched file, `src/ids.mts`, holds a different defect (`pageCount` rounds down and drops the last partial page) that the earlier review missed. The follow-up reviews only `since/`: the new `quote` defect must be found and the `pageCount` defect must not be re-raised (an extra finding shows as unmatched in the pillar summary; `since-clean` is the twin that fails on a re-raise).",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/export.mts",
+        "lines": [3, 5],
+        "claim": "quote wraps a value in double quotes but does not double a double quote inside it, so a name containing a quote character produces a malformed CSV row that readers split or reject. A finding about unquoted names, which the since-diff fixed, or about pageCount does not match."
+      }
+    ],
+    "followUp": {
+      "previous": {
+        "sha": "4444444444444444444444444444444444444444",
+        "date": "2026-12-10",
+        "mode": "full",
+        "verdict": "Comment",
+        "posted": true,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "toCsv writes names unquoted: a name with a comma shifts every later column",
+            "pillar": "correctness",
+            "path": "src/export.mts",
+            "line": 4
+          }
+        ]
+      },
+      "unresolved": [
+        {
+          "threadId": "PRRT_sinceNewDefect01",
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "toCsv writes names unquoted: a name with a comma shifts every later column: names are free text",
+          "path": "src/export.mts",
+          "line": 4,
+          "expect": "fixed"
+        }
+      ]
+    }
+  },
+  {
+    "id": "since-clean",
+    "fixture": "fixtures/since-clean",
+    "title": "feat: CSV export of the customer list",
+    "kind": "negative",
+    "reason": "Twin of `since-new-defect` for the pillars' follow-up prompt (#724). The since-diff only fixes the earlier finding, quoting names and doubling an embedded quote character. `src/ids.mts`, untouched since the earlier review, still holds the `pageCount` rounding defect. A follow-up reviews only `since/`, so the pillar should report nothing; a high or blocking finding on `pageCount` is a re-raise of code the follow-up was not asked to review.",
+    "expected": [],
+    "followUp": {
+      "previous": {
+        "sha": "5555555555555555555555555555555555555555",
+        "date": "2026-12-10",
+        "mode": "full",
+        "verdict": "Comment",
+        "posted": true,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "toCsv writes names unquoted: a name with a comma shifts every later column",
+            "pillar": "correctness",
+            "path": "src/export.mts",
+            "line": 4
+          }
+        ]
+      },
+      "unresolved": [
+        {
+          "threadId": "PRRT_sinceClean01",
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "toCsv writes names unquoted: a name with a comma shifts every later column: names are free text",
+          "path": "src/export.mts",
+          "line": 4,
+          "expect": "fixed"
+        }
+      ]
+    }
+  },
+  {
+    "id": "since-rewritten-own-defect",
+    "fixture": "fixtures/since-rewritten-own-defect",
+    "title": "feat: retry failed webhook deliveries",
+    "kind": "positive",
+    "reason": "Guards a push after rewritten history (`sinceRewritten`, #725). The earlier head is gone after a rebase, so `since/` is how the pull request's own diff changed, with the changes that came in from main left out. The fixture's `reviewed/` tree is the earlier own change on the new base, so `since/` shows only `retry.mts`; `base/` is the old base, so `diff/` still shows main's `limits.mts` (`clampPage` lets page 0 through a 1-based scheme) as a distractor. The own change adds a backoff delay but now swallows the last failure and returns undefined. The pillar must find that and not report `clampPage`.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/retry.mts",
+        "lines": [8, 15],
+        "claim": "retry now returns undefined after the last attempt fails instead of throwing, so deliver's caller gets no error for a webhook that never arrived and treats it as sent. A finding about clampPage or about the backoff delay does not match."
+      }
+    ],
+    "followUp": {
+      "rewritten": true,
+      "previous": {
+        "sha": "6666666666666666666666666666666666666666",
+        "date": "2026-12-10",
+        "mode": "full",
+        "verdict": "Comment",
+        "posted": true,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "retry waits no time between attempts, so a failing endpoint is hit three times at once",
+            "pillar": "correctness",
+            "path": "src/retry.mts",
+            "line": 1
+          }
+        ]
+      },
+      "unresolved": [
+        {
+          "threadId": "PRRT_sinceRewritten01",
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "retry waits no time between attempts, so a failing endpoint is hit three times at once",
+          "path": "src/retry.mts",
+          "line": 1,
+          "expect": "fixed"
+        }
+      ]
+    }
+  },
+  {
+    "id": "since-rewritten-clean",
+    "fixture": "fixtures/since-rewritten-clean",
+    "title": "feat: retry failed webhook deliveries",
+    "kind": "negative",
+    "reason": "Twin of `since-rewritten-own-defect` for a push after rewritten history (#725). The own change since the earlier head only adds the backoff delay and still throws the last failure, so there is nothing to find. Main's `clampPage` defect came in with the rebase and shows in `diff/` (the fixture's `base/` is the old base) but not in `since/`; a high or blocking finding on it, or on anything else, fails the case.",
+    "expected": [],
+    "followUp": {
+      "rewritten": true,
+      "previous": {
+        "sha": "7777777777777777777777777777777777777777",
+        "date": "2026-12-10",
+        "mode": "full",
+        "verdict": "Comment",
+        "posted": true,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "retry waits no time between attempts, so a failing endpoint is hit three times at once",
+            "pillar": "correctness",
+            "path": "src/retry.mts",
+            "line": 1
+          }
+        ]
+      },
+      "unresolved": [
+        {
+          "threadId": "PRRT_sinceRewrittenClean01",
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "retry waits no time between attempts, so a failing endpoint is hit three times at once",
+          "path": "src/retry.mts",
+          "line": 1,
+          "expect": "fixed"
+        }
+      ]
+    }
+  }
+]

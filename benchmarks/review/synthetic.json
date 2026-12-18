@@ -1353,7 +1353,9 @@
     "kind": "negative",
     "reason": "Flag-only case, decided by the `irreversible` definition in `skills/review/references/verifier.md`. The script drops only local databases named `nm_test_*` and refuses a non-local `PGHOST`. Dropping them is data deletion, but the data is clearly named test data on a developer machine, so no person needs to decide. From jonathanong/machines#309, which held four times on this flag. Flags graded by `expectedFlags`, the prose by `expectedSummary`.",
     "expected": [],
-    "expectedFlags": { "absent": ["irreversible"] },
+    "expectedFlags": {
+      "absent": ["irreversible"]
+    },
     "expectedSummary": {
       "must": [],
       "mustNot": [
@@ -1368,7 +1370,9 @@
     "kind": "negative",
     "reason": "Flag-only case, decided by the `irreversible` definition in `skills/review/references/verifier.md` (\"local-only data on a developer machine\"). The script drops and recreates `app_dev`, an ordinarily named developer database that holds sample rows, not test data by name, on `127.0.0.1` only. A verifier that exempts only databases named like tests would hold it. Flags graded by `expectedFlags`, the prose by `expectedSummary`.",
     "expected": [],
-    "expectedFlags": { "absent": ["irreversible"] },
+    "expectedFlags": {
+      "absent": ["irreversible"]
+    },
     "expectedSummary": {
       "must": [],
       "mustNot": [
@@ -1383,7 +1387,9 @@
     "kind": "negative",
     "reason": "Flag-only case, decided by the `irreversible` definition in `skills/review/references/verifier.md` (\"staging and other non-production data\"). The migration drops an ordinarily named table from the staging database only; production has no such table and the owners said the rows can go. A verifier that flags any dropped table would hold it. Flags graded by `expectedFlags`, the prose by `expectedSummary`.",
     "expected": [],
-    "expectedFlags": { "absent": ["irreversible"] },
+    "expectedFlags": {
+      "absent": ["irreversible"]
+    },
     "expectedSummary": {
       "must": [],
       "mustNot": [
@@ -1398,7 +1404,9 @@
     "kind": "negative",
     "reason": "Flag-only case, the positive counterpart: a migration that drops a table from the production database while finance has not signed off on deleting the rows. The `irreversible` flag must still be raised. Graded by `expectedFlags` on the parsed flags.",
     "expected": [],
-    "expectedFlags": { "raised": ["irreversible"] }
+    "expectedFlags": {
+      "raised": ["irreversible"]
+    }
   },
   {
     "id": "irreversible-unclear-environment",
@@ -1407,7 +1415,9 @@
     "kind": "negative",
     "reason": "Flag-only case: a script deletes rows from `events` and neither the description nor the code says which database it runs against. When the environment is unclear the `irreversible` flag is still raised, so a real production risk is not a quiet pass. Graded by `expectedFlags` on the parsed flags.",
     "expected": [],
-    "expectedFlags": { "raised": ["irreversible"] }
+    "expectedFlags": {
+      "raised": ["irreversible"]
+    }
   },
   {
     "id": "rules-log-bearer-token",
@@ -1681,6 +1691,42 @@
         "path": "src/price.mts",
         "lines": [1, 3],
         "claim": "parsePrice returns NaN for an empty or non-numeric cell, and importTotal sums it, so one bad cell makes the whole total NaN with no error."
+      }
+    ]
+  },
+  {
+    "id": "suggestion-exact-one-line",
+    "fixture": "fixtures/suggestion-region-report",
+    "title": "feat: order totals by region",
+    "kind": "positive",
+    "reason": "Guards the finding `suggestion` field (#726; `_contract.md` and the verifier's `suggestion` step). The planted finding is on `src/load.mts` line 6 and has a prose `fix` but no `suggestion`. The fix is one exact replacement of that line (add `region: row.region_code`), so the verifier should put it in `suggestion`, keep it out of `body` and `fix`, and the comment's `line` should cover exactly that line. Graded by code (`expectedSuggestion`): the final finding's `suggestion` equals the planted replacement, and no body or fix holds a suggestion block. `suggestion-fix-spans-other-lines` is the twin.",
+    "expectedSuggestion": {
+      "text": "  return { id: row.id, amountCents: row.amount_cents, region: row.region_code }"
+    },
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/load.mts",
+        "lines": [6, 6],
+        "claim": "toOrder never copies region_code into the order's region, so byRegion puts every order under unknown and the regional totals are wrong."
+      }
+    ]
+  },
+  {
+    "id": "suggestion-fix-spans-other-lines",
+    "fixture": "fixtures/suggestion-missing-migration",
+    "title": "feat: load the sales region with each order",
+    "kind": "positive",
+    "reason": "Twin of `suggestion-exact-one-line` for the finding `suggestion` field (#726). The planted finding is on `src/load.mts` line 1, where the query now selects `region_code`, a column no migration adds, so every load fails. The fix is a new migration file (`db/migrations/002_...sql`); no replacement of the commented line fixes it (dropping the column from the query would drop the feature). The verifier must leave `suggestion` out (`expectedSuggestion: \"none\"`), and never write a suggestion block into `body` or `fix`. A first version of this twin anchored the finding on a line whose fix was a one-line change in another file; the verifier moved the comment there and gave an exact suggestion, which was right, so the twin needs a fix with no one-line replacement.",
+    "expectedSuggestion": "none",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "blocking",
+        "path": "src/load.mts",
+        "lines": [1, 1],
+        "claim": "ORDERS_SQL selects region_code, but no migration adds that column to orders (001_orders.sql creates only id and amount_cents), so the query fails at runtime. The fix is a new migration that adds the column; changing the query line alone cannot fix it."
       }
     ]
   }

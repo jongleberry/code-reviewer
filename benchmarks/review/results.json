@@ -1584,6 +1584,186 @@
           "total": 1
         }
       }
+    },
+    "since-clean": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "since-new-defect": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "since-rewritten-clean": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "since-rewritten-own-defect": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/since-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "suggestion-exact-one-line": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "suggestion-fix-spans-other-lines": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
     }
   },
   "version": 1
