@@ -72,6 +72,23 @@ describe('replies claim the pull request', () => {
     expect(printed).toMatchObject({ outcome: 'error', reason: 'GitHub is down', attention: [] })
   })
 
+  it('names no identity when the head moves just before the post', async () => {
+    const fake = setup({ authMode: 'gh' })
+    const head = await fake.io.headSha()
+    // The head moves after the run's own check before writing, so the post's check finds it.
+    let reads = 0
+    fake.io.headSha.mockImplementation(async () => {
+      if (fake.deps.exec.mock.calls.length > 0) reads += 1
+      return reads >= 2 ? 'f'.repeat(40) : head
+    })
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    expect(await runRepliesCommand(VALUES, fake.deps as never)).toBe(13)
+    const printed = JSON.parse(String(write.mock.calls[0]?.[0]))
+    expect(printed).toMatchObject({ outcome: 'error', attention: [] })
+    expect(printed.reason).toContain('f'.repeat(12))
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+
   it('says so when the claim could not be given back', async () => {
     // An open reply posts no review, so the release is what takes in-progress off.
     const fake = setup({
