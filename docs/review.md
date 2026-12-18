@@ -96,7 +96,7 @@ flowchart LR
 - Its offline shell remains available in a private empty working directory with only the toolchain.
 - The step records `toolsUnenforced: true` in `ran`, and the Models table in `report.md` shows “No-tools restriction unenforced” under Limitations.
 - Codex runs offline. Enabling the network also exposes host Unix sockets such as Docker’s, even on a trusted author’s PR.
-- For steps with web references, `webAccess: true` (or `+outside+web`) records a skip and tries the next candidate. If all candidates require Codex web access, the first runs offline without optional references. `webAccessBots` cannot override this restriction.
+- Codex never gets web access: `webAccess` (or `+web` in `--model`) and `webAccessBots` are refused with an error naming the key, because Codex cannot isolate host Unix sockets. For steps with web references, Codex runs offline without optional references.
 - Codex still refuses strict shell prefixes and mandatory web hosts.
 - For steps with files, the profile grants read access to the checkout, the run directory and any bundled verifier references.
 - It includes Codex's `:minimal` system dependencies, the Codex and Node executables and activated mise tools’ full installation directories on `PATH`.

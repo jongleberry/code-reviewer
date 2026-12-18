@@ -175,4 +175,17 @@ describe('parseModels', () => {
     expect(config).toBeUndefined()
     expect(problems).toHaveLength(1)
   })
+
+  it.each([
+    [
+      'a webAccess candidate key',
+      { steps: { pillars: [{ harness: 'codex', model: 'm', webAccess: true }] } },
+      'steps.pillars[0]: "webAccess" is not supported',
+    ],
+    ['webAccessBots', { webAccessBots: ['dependabot[bot]'] }, 'unknown key "webAccessBots"'],
+  ])('refuses %s, naming the key', (_name, raw, expected) => {
+    const { config, problems } = parse(raw)
+    expect(config).toBeUndefined()
+    expect(problems).toEqual([expect.stringContaining(expected)])
+  })
 })

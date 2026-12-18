@@ -8,7 +8,7 @@ import type { ReferenceSource } from '../rules/references-parse.mts'
  * The configured web references and the rules for using them (`web-references.md`). A run gets this
  * only when a machine config lists references; without it no prompt or flag changes.
  */
-export type WebReferences = { sources: readonly ReferenceSource[]; guidance: string; shell?: true }
+export type WebReferences = { sources: readonly ReferenceSource[]; guidance: string }
 
 /** The references and their rules read from `dir`; undefined, and no file read, when none. */
 export function webReferences(
@@ -41,9 +41,7 @@ export function referencesBlock(web: WebReferences | undefined): string[] {
   return [
     [
       '## References',
-      web.shell
-        ? 'Use read-only shell requests to fetch only from the listed hosts.'
-        : 'You have the WebFetch tool for these hosts only; a fetch of any other host is denied.',
+      'You have the WebFetch tool for these hosts only; a fetch of any other host is denied.',
       lines.join('\n'),
       web.guidance.trim(),
     ].join('\n\n'),

@@ -120,7 +120,6 @@ async function runOne(
     }),
     prompt: prompt(web),
     offlinePrompt: prompt,
-    ...(web && { codexWebPrompt: () => prompt({ ...web, shell: true }) }),
     system: pillarSystem(input.contract),
     label: 'Pillar run',
     maxTurns: REVIEW_MAX_TURNS,

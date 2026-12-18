@@ -82,11 +82,8 @@ export function describeStepFailure(error: unknown): {
 /** Optional shell commands and the prompt section that explains them; a harness that refuses the shell grant gets neither. */
 export type StepAnalysis = { commands: readonly string[]; section: string; readOnlyShell?: boolean }
 
-export type StepRequest = Omit<HarnessRun, 'model' | 'network'> & {
-  codexWeb?: 'trusted' | 'untrusted' | 'unavailable'
+export type StepRequest = Omit<HarnessRun, 'model'> & {
   analysis?: StepAnalysis | undefined
-  /** Providing a prompt without reference instructions makes web access optional. */
-  codexWebPrompt?: () => string
   offlinePrompt?: () => string
   withoutSkillTool?: string
 }
@@ -124,8 +121,7 @@ export async function runStep(
         const prepared = forAdapter(request, adapter, candidate)
         const bestEffort = adapter.sandboxedShell || adapter.readToolsOnly
         if (bestEffort && !prepared.can.files) ran.toolsUnenforced = true
-        if (request.can.web.length > 0 && adapter.offline && !prepared.network)
-          ran.webOmitted = true
+        if (request.can.web.length > 0 && adapter.offline) ran.webOmitted = true
         if (bestEffort && prepared.can.shell.length > 0) ran.shellPrefixesUnenforced = true
         const result = await adapter.run(prepared, exec)
         recordSkillReads(prepared, adapter, result)

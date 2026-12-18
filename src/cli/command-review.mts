@@ -1,4 +1,3 @@
-import { codexWebTrust } from './codex-web.mts'
 import { resolve } from 'node:path'
 
 import { HeadMovedError } from '../review/head-moved.mts'
@@ -151,7 +150,6 @@ export async function reviewCommand(
       // Machine config, then --model: a repository cannot choose which model reads its code.
       models: {
         plan: models.plan,
-        ...(webReferences.length && { codexWeb: await codexWebTrust(deps, target, models.plan) }),
         limits: {
           runTimeoutMs: limits.runTimeoutSeconds * 1000,
           ...(limits.stallTimeoutSeconds === undefined

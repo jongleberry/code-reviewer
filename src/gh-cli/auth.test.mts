@@ -110,6 +110,15 @@ describe('appRunner', () => {
     expect(tokens).toHaveBeenCalledTimes(2)
     expect(tokens).toHaveBeenCalledWith('o', undefined)
   })
+
+  it('passes the caller signal to the token lookup and to gh', async () => {
+    const tokens = vi.fn(async () => 't')
+    const exec = vi.fn<ExecFileText>(async () => ({ stdout: '' }))
+    const { signal } = new AbortController()
+    await appRunner(tokens, 'o', 'r', exec)([], signal)
+    expect(tokens).toHaveBeenCalledWith('o', 'r', signal)
+    expect(exec.mock.calls[0]?.[2]?.signal).toBe(signal)
+  })
 })
 
 describe('splitRepo', () => {

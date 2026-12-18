@@ -30,20 +30,14 @@ function candidate(raw: unknown, where: string, problems: string[]): Candidate |
   if (raw.readsOutsideCheckout !== undefined && raw.readsOutsideCheckout !== true) {
     problems.push(`${where}: "readsOutsideCheckout" must be true when set`)
   }
-  if (
-    raw.webAccess !== undefined &&
-    (raw.webAccess !== true || harness !== 'codex' || raw.readsOutsideCheckout !== true)
-  ) {
-    problems.push(
-      `${where}: "webAccess" must be true and requires codex with readsOutsideCheckout: true`,
-    )
+  if (raw.webAccess !== undefined) {
+    problems.push(`${where}: "webAccess" is not supported; Codex cannot isolate host Unix sockets`)
   }
   if (problems.length !== before || typeof harness !== 'string' || typeof model !== 'string')
     return undefined
   return {
     harness,
     model,
-    ...(raw.webAccess === true && { webAccess: true }),
     ...(raw.readsOutsideCheckout === true ? { readsOutsideCheckout: true } : {}),
   }
 }
@@ -146,20 +140,13 @@ export function parseModels(
     return undefined
   }
   const found: string[] = []
-  found.push(...unknownKeys(raw, ['tiers', 'steps', 'retry', 'prices', 'webAccessBots'], where))
+  found.push(...unknownKeys(raw, ['tiers', 'steps', 'retry', 'prices'], where))
   const tiers = raw.tiers === undefined ? undefined : parseTiers(raw.tiers, `${where}.tiers`, found)
   const steps = raw.steps === undefined ? undefined : parseSteps(raw.steps, `${where}.steps`, found)
   const retry = raw.retry === undefined ? undefined : parseRetry(raw.retry, `${where}.retry`, found)
   const prices =
     raw.prices === undefined ? undefined : parsePrices(raw.prices, `${where}.prices`, found)
-  const bots = raw.webAccessBots
-  const validBots =
-    Array.isArray(bots) &&
-    bots.every((login: unknown) => typeof login === 'string' && /^[a-z0-9-]+\[bot\]$/iu.test(login))
-  if (bots !== undefined && !validBots)
-    found.push(`${where}.webAccessBots: expected a list of GitHub bot logins ending in [bot]`)
   const config: ModelConfig = {
-    ...(validBots && { webAccessBots: bots }),
     ...(prices && { prices }),
     ...(tiers === undefined ? {} : { tiers }),
     ...(steps === undefined ? {} : { steps }),

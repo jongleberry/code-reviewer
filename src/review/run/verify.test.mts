@@ -345,14 +345,13 @@ describe('runReviewVerifier', () => {
     expect(value('-p')).toContain('WEB RULES')
   })
 
-  function codexVerifier(webAccess = false) {
+  function codexVerifier() {
     const plan = resolveModelPlan(undefined, {
       verifier: [
         {
           harness: 'codex',
           model: 'gpt-x',
           readsOutsideCheckout: true,
-          ...(webAccess && { webAccess: true }),
         },
       ],
     })
@@ -378,22 +377,6 @@ describe('runReviewVerifier', () => {
       { model: 'opus', mode: 'full', tree: '/t', models: { plan }, exec },
     )
     expect(exec.mock.calls[0]?.[1].at(-1)).toContain(index)
-  })
-
-  it('keeps the Codex verifier offline on a trusted review', async () => {
-    const { plan, exec } = codexVerifier(true)
-    const web = {
-      sources: [{ name: 'aws', description: 'AWS docs', domains: ['docs.aws.amazon.com'] }],
-      guidance: 'WEB RULES',
-    }
-    await runReviewVerifier(
-      { ...INPUT, findings: [], web },
-      { model: 'opus', mode: 'full', tree: '/t', models: { plan, codexWeb: 'trusted' }, exec },
-    )
-    const args = exec.mock.calls[0]?.[1]
-    expect(args).toContain('permissions.reviewer.network.enabled=false')
-    expect(args?.at(-1)).not.toContain('read-only shell requests')
-    expect(args?.at(-1)).not.toContain('docs.aws.amazon.com')
   })
 
   it('runs the Codex verifier with the same prompt as a review without references', async () => {
