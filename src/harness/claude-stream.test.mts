@@ -84,3 +84,48 @@ it('ignores malformed content and a skill call without an id', () => {
   )
   expect(readStream(log, 'step').skills).toEqual([])
 })
+
+describe('readStream shell commands', () => {
+  const answer = { type: 'result', structured_output: { findings: [] } }
+  const doneWith = (id: string, content: unknown) => ({
+    type: 'user',
+    message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: true, content }] },
+  })
+
+  it('keeps each Bash call with its outcome, in call order', () => {
+    const run = readStream(
+      stream(
+        use('Bash', { command: 'git log -S retry' }, 'b1'),
+        use('Bash', { command: 'git log --all' }, 'b2'),
+        use('Bash', { command: 'git show abc' }, 'b3'),
+        use('Bash', { command: 'git grep retry' }, 'b4'),
+        use('Bash', { command: 'git blame a.ts' }, 'b5'),
+        use('Bash', { command: 'git diff' }, 'b6', { parent_tool_use_id: 'agent' }),
+        use('Read', { file_path: '/r/a.ts' }, 'r1'),
+        use('Bash', { command: 'git status' }, 'b7'),
+        use('Bash', {}, 'b8'),
+        done('b1'),
+        doneWith('b2', "Claude requested permissions to use Bash, but you haven't granted it yet."),
+        doneWith('b3', [{ type: 'text', text: 'Exit code 128\nfatal: bad object' }]),
+        doneWith('b5', [{ type: 'image' }, 'x']),
+        done('b6'),
+        doneWith('b7', undefined),
+        answer,
+      ),
+      'Run',
+    )
+    expect(run.commands).toEqual([
+      'allowed: git log -S retry',
+      'denied: git log --all',
+      'failed: git show abc',
+      'no result: git grep retry',
+      'failed: git blame a.ts',
+      'allowed: git diff',
+      'failed: git status',
+    ])
+  })
+
+  it('records an empty list when the run used no shell', () => {
+    expect(readStream(stream(answer), 'Run').commands).toEqual([])
+  })
+})

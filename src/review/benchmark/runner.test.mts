@@ -110,6 +110,7 @@ describe('runPillar', () => {
       skills: [],
       reads: [],
       searches: [],
+      commands: [],
       usage: NO_USAGE,
     })
     const [command, args, options] = exec.mock.calls[0] as unknown as [

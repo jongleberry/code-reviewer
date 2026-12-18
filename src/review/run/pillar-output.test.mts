@@ -56,6 +56,7 @@ describe('parsePillarOutput', () => {
       skills: [],
       reads: [],
       searches: [],
+      commands: [],
       usage: NO_USAGE,
     })
     expect(parse(output([]), 'design')).toEqual({
@@ -64,6 +65,7 @@ describe('parsePillarOutput', () => {
       skills: [],
       reads: [],
       searches: [],
+      commands: [],
       usage: NO_USAGE,
     })
   })
@@ -117,6 +119,7 @@ describe('parsePillarOutput', () => {
       skills: ['no-mistakes-rules:testing-rules', 'skills:bounded-iteration'],
       reads: ['a'],
       searches: [],
+      commands: [],
       usage: NO_USAGE,
     })
   })
@@ -215,6 +218,7 @@ describe('a run with a subagent', () => {
       skills: [],
       reads: [],
       searches: [],
+      commands: [],
       usage: NO_USAGE,
     })
   })

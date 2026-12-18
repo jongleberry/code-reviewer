@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 
+import { failedCommands } from '../../harness/failure-commands.mts'
 import { describeStepFailure } from '../../harness/runner.mts'
 import { COVERAGE_MAX_TURNS, COVERAGE_PILLAR } from '../coverage.mts'
 import type { Pillar } from '../pillar-name.mts'
@@ -183,9 +184,11 @@ export async function runAll(
       }
     } catch (error) {
       const { message, usage } = describeStepFailure(error)
+      const commands = failedCommands(error)
       result = {
         error: message,
         ...(usage === null ? {} : { usage }),
+        ...(commands.length === 0 ? {} : { commands }),
         ...seen,
         ...ranOn,
         ...shelled,
