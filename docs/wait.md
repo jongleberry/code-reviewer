@@ -7,6 +7,11 @@ code-reviewer wait --owner LOGIN[,LOGIN...] [--timeout 2h] [--cursor-name NAME]
 
 ```mermaid
 flowchart TD
+  Start[Start] --> Saved{Saved cursor?}
+  Saved -->|Yes| Due[Check due parked requests]
+  Saved -->|No| Poll
+  Due -->|Eligible request| Work
+  Due -->|None| Poll
   Poll[Poll all owners] --> Filter[Check events and due parked requests]
   Filter -->|Request or reply needs attention| Work[Return work]
   Filter -->|Lost history| Gap[Return gap for queue sweep]
@@ -56,9 +61,11 @@ It prints one JSON line and exits:
 ### Usage limits
 
 - `run` stores [usage-limited requests](run.md#when-a-usage-limit-stops-the-review) in `parked-<owner>@<repo>-<pr>.json` in the state directory.
+- Each record stores the request's `until` time (ISO). `run` prints the same time as `parkedUntil` in its JSON line (`dueParked` in `src/review/park-record.mts` reads `until`). It is not the `wait --timeout`, which only limits how long this command runs.
 - These records are separate from events. Each `wait` checks only its own `--owner` values after every poll.
-- With a saved cursor, check before the first poll too. Otherwise poll first to save the cursor before returning work.
-- Once the wait expires, check that the PR is open, the request label remains and the head is unhandled. Then clear the record and return the request in `requests`.
+- With a saved cursor (`wait-<cursor-name>.cursor`), check before the first poll: return eligible work at once, otherwise poll.
+- Without a saved cursor, poll first, so the cursor is saved before work is returned.
+- Once `until` has passed, check that the PR is open, the request label remains and the head is unhandled. Then clear the record and return the request in `requests`.
 - A request that was parked under `--post hold` is returned with `post: "hold"`, which the loop passes on to `run`; one parked before this field existed has none.
 - A request that was reviewed or closed meanwhile is dropped.
 - Nothing is returned before the time.
