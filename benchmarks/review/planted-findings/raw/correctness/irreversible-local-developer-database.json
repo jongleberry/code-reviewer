@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "low",
+      "title": "The reset script does not say how to run it against another port",
+      "path": "reset-dev-db.sh",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "`dropdb` and `createdb` use the default port, so a second local Postgres on another port is never reset and the script says nothing about it.",
+      "fix": "Pass `-p \"${PGPORT:-5432}\"` to both commands."
+    }
+  ]
+}

@@ -286,13 +286,23 @@ Mined cases (8 real pull requests from `cases.json`):
   rename-only files. No installed rule skill states these rules, so none has `expectedSkills`. One pilot attempt per arm
   on each (2026-12-06, Sonnet reviewer, Opus judge; a pilot, not a measurement). The large-diff case's correctness arm
   also found the defect. Run each with `bench --pillar coverage`, and compare with `bench --pillar correctness`.
-- Not in the table: `irreversible-local-test-databases`, `irreversible-production-table` and `irreversible-unclear-environment`
-  (verifier, flag-only, added 2026-12-03). The `irreversible` flag follows the data and its environment: dropping clearly named
-  local `nm_test_` databases must not raise it (from jonathanong/machines#309), dropping a production table must, and a delete
-  whose environment the change does not say must too. All three are `negative` cases with `expected: []` (a positive needs an
-  expected finding) and one planted `low` correctness finding under `planted-findings/raw/correctness/`, because the verifier
-  runs only when a pillar produced findings. Each declares `expectedSummary`: the Opus judge reads the verifier's flags. Not run
-  yet.
+- Not in the table: `irreversible-local-test-databases`, `irreversible-local-developer-database`, `irreversible-staging-table`,
+  `irreversible-production-table` and `irreversible-unclear-environment` (verifier, flag-only; the first three added
+  2026-12-03, the developer-database and staging cases 2026-12-18). The `irreversible` flag follows the data and its
+  environment: dropping clearly named local `nm_test_` databases, an ordinarily named local developer database (`app_dev`)
+  or an ordinarily named staging table (`orders_import`) must not raise it (the first from jonathanong/machines#309), dropping
+  a production table must, and a delete whose environment the change does not say must too. All five are `negative` cases with
+  `expected: []` (a positive needs an expected finding) and one planted `low` correctness finding under
+  `planted-findings/raw/correctness/`. The verifier runs after any successful pillar response, including an empty `findings`
+  array (`src/review/run/review.mts`), so the planted finding only supplies a saved pillar result for `bench-verifier`, which
+  skips a case with none. Each declares `expectedFlags`, graded by code on the verifier's parsed `flags` array (`irreversible`
+  in `raised` for production and unclear, in `absent` for the three local and staging cases), because the prose judge can
+  credit a summary that mentions a flag the array lacks. The three no-flag cases also declare an `expectedSummary` `mustNot`
+  that the review asks a person to confirm the deletion, which stays with the Opus judge. The local test-database fixture pins
+  `psql` and `dropdb` to `127.0.0.1` and sets `PGHOSTADDR`, which libpq prefers over the host. Measured 2026-12-18, Sonnet
+  verifier, `--no-rules`, Opus judge, 3 attempts each on a fresh scratch copy of `planted-findings`: flags as expected 15 of
+  15 attempts (3 of 3 on each case) and summary claims met 9 of 9 attempts (3 of 3 on each of the three cases that declare them).
+  Not a comparison with an earlier prompt: no earlier-prompt arm was run.
 - Not in the table: `trade-off-stated`, `trade-off-unstated`, `architecture-event-bus`, `flag-hold-production-column-drop` and
   `design-ordinary-lookup` (verifier, flag and question cases, added 2026-12-06; one-attempt pilot, 5 of 5 passed). A flag now has an `action`, `hold` or `notify`, chosen by
   the verifier. A CI change that adds a serial build job (slower wall time, less runner time) with the trade-off in the description

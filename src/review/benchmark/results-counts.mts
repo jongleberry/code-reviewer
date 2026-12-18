@@ -1,7 +1,7 @@
 import { ReviewError } from '../finding.mts'
 
 /** Grades kept apart from the main count, each absent when the case declares none. */
-export const SIDE_GRADES = ['verdict', 'summary'] as const
+export const SIDE_GRADES = ['verdict', 'summary', 'flags'] as const
 type SideGrade = (typeof SIDE_GRADES)[number]
 type Tally = { passed: number; total: number }
 
@@ -14,6 +14,8 @@ export type Counts = {
   verdict?: Tally
   /** The `expectedSummary` passes (`bench-verifier`); absent when the case declares none. */
   summary?: Tally
+  /** The `expectedFlags` passes (`bench-verifier`), checked by code; absent when the case declares none. */
+  flags?: Tally
 }
 
 const sideOf = (grade: SideGrade, tally: Tally) => ({

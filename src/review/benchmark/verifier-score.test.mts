@@ -191,6 +191,8 @@ describe('summarizeVerifier and renderVerifierTable', () => {
       forbiddenFixPassed: 0,
       requiredFix: 0,
       requiredFixPassed: 0,
+      flags: 0,
+      flagsPassed: 0,
       summaryClaims: { cases: 0, passed: 0 },
     })
     expect(renderVerifierTable(summary).split('\n')[2]).toBe(
@@ -301,5 +303,44 @@ describe('forbiddenFixText', () => {
     expect(renderVerifierTable(summary)).toContain(
       'Fixes with no forbidden text: 1 of 2 cases (no fix or suggestion held a string the case forbids).',
     )
+  })
+})
+
+describe('expectedFlags', () => {
+  const input = { findings: [finding()], real: [] as Array<[number, number]>, planted: [] }
+  const output = (flags?: Array<{ kind: 'irreversible'; concern: string }>) => ({
+    summary: '',
+    findings: [finding('medium')],
+    questions: [],
+    sources: [[0]],
+    ...(flags === undefined ? {} : { flags }),
+  })
+  const listed = {
+    ...item('negative'),
+    expectedFlags: { raised: [], absent: ['irreversible' as const] },
+  }
+
+  it('grades the parsed flags by code, and only for a case that lists them', () => {
+    const held = scoreVerifierCase(
+      listed,
+      input,
+      output([{ kind: 'irreversible', concern: 'c' }]),
+      graded(),
+    )
+    expect(held.flags).toEqual({ passed: false, missing: [], unwanted: ['irreversible'] })
+    expect(scoreVerifierCase(listed, input, output(), graded()).flags?.passed).toBe(true)
+    expect(scoreVerifierCase(item('negative'), input, output(), graded())).not.toHaveProperty(
+      'flags',
+    )
+  })
+
+  it('counts passed cases and reports them on their own line', () => {
+    const base = scoreVerifierCase(item('negative'), input, output(), graded())
+    const summary = summarizeVerifier([
+      { ...base, flags: { passed: true, missing: [], unwanted: [] } },
+      { ...base, flags: { passed: false, missing: [], unwanted: [] } },
+    ])
+    expect([summary.flags, summary.flagsPassed]).toEqual([2, 1])
+    expect(renderVerifierTable(summary)).toContain('Flags as expected: 1 of 2 cases')
   })
 })

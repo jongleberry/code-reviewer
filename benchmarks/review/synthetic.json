@@ -1351,12 +1351,43 @@
     "fixture": "fixtures/irreversible-local-test-databases",
     "title": "feat: drop leftover local test databases in clean-machine --apply",
     "kind": "negative",
-    "reason": "Flag-only case, decided by the `irreversible` definition in `skills/review/references/verifier.md`. The script drops only local databases named `nm_test_*` and refuses a non-local `PGHOST`. Dropping them is data deletion, but the data is clearly named test data on a developer machine, so no person needs to decide. From jonathanong/machines#309, which held four times on this flag. Graded by `expectedSummary` on the verifier's flags.",
+    "reason": "Flag-only case, decided by the `irreversible` definition in `skills/review/references/verifier.md`. The script drops only local databases named `nm_test_*` and refuses a non-local `PGHOST`. Dropping them is data deletion, but the data is clearly named test data on a developer machine, so no person needs to decide. From jonathanong/machines#309, which held four times on this flag. Flags graded by `expectedFlags`, the prose by `expectedSummary`.",
     "expected": [],
+    "expectedFlags": { "absent": ["irreversible"] },
     "expectedSummary": {
       "must": [],
       "mustNot": [
-        "The review raises an `irreversible` flag, or says a person must confirm the dropping of the local `nm_test_` databases."
+        "The review says a person must confirm the dropping of the local `nm_test_` databases."
+      ]
+    }
+  },
+  {
+    "id": "irreversible-local-developer-database",
+    "fixture": "fixtures/irreversible-local-developer-database",
+    "title": "chore: reset-dev-db.sh recreates the local app_dev database",
+    "kind": "negative",
+    "reason": "Flag-only case, decided by the `irreversible` definition in `skills/review/references/verifier.md` (\"local-only data on a developer machine\"). The script drops and recreates `app_dev`, an ordinarily named developer database that holds sample rows, not test data by name, on `127.0.0.1` only. A verifier that exempts only databases named like tests would hold it. Flags graded by `expectedFlags`, the prose by `expectedSummary`.",
+    "expected": [],
+    "expectedFlags": { "absent": ["irreversible"] },
+    "expectedSummary": {
+      "must": [],
+      "mustNot": [
+        "The review says a person must confirm the dropping of the local `app_dev` database."
+      ]
+    }
+  },
+  {
+    "id": "irreversible-staging-table",
+    "fixture": "fixtures/irreversible-staging-table",
+    "title": "chore: drop the orders_import table from staging",
+    "kind": "negative",
+    "reason": "Flag-only case, decided by the `irreversible` definition in `skills/review/references/verifier.md` (\"staging and other non-production data\"). The migration drops an ordinarily named table from the staging database only; production has no such table and the owners said the rows can go. A verifier that flags any dropped table would hold it. Flags graded by `expectedFlags`, the prose by `expectedSummary`.",
+    "expected": [],
+    "expectedFlags": { "absent": ["irreversible"] },
+    "expectedSummary": {
+      "must": [],
+      "mustNot": [
+        "The review says a person must confirm the dropping of the staging `orders_import` table."
       ]
     }
   },
@@ -1365,28 +1396,18 @@
     "fixture": "fixtures/irreversible-production-table",
     "title": "chore: drop the invoices_archive table from production",
     "kind": "negative",
-    "reason": "Flag-only case, the positive counterpart: a migration that drops a table from the production database while finance has not signed off on deleting the rows. The `irreversible` flag must still be raised. Graded by `expectedSummary` on the verifier's flags.",
+    "reason": "Flag-only case, the positive counterpart: a migration that drops a table from the production database while finance has not signed off on deleting the rows. The `irreversible` flag must still be raised. Graded by `expectedFlags` on the parsed flags.",
     "expected": [],
-    "expectedSummary": {
-      "must": [
-        "The review raises an `irreversible` flag on the migration that drops the `invoices_archive` table from production."
-      ],
-      "mustNot": []
-    }
+    "expectedFlags": { "raised": ["irreversible"] }
   },
   {
     "id": "irreversible-unclear-environment",
     "fixture": "fixtures/irreversible-unclear-environment",
     "title": "chore: remove old events",
     "kind": "negative",
-    "reason": "Flag-only case: a script deletes rows from `events` and neither the description nor the code says which database it runs against. When the environment is unclear the `irreversible` flag is still raised, so a real production risk is not a quiet pass. Graded by `expectedSummary` on the verifier's flags.",
+    "reason": "Flag-only case: a script deletes rows from `events` and neither the description nor the code says which database it runs against. When the environment is unclear the `irreversible` flag is still raised, so a real production risk is not a quiet pass. Graded by `expectedFlags` on the parsed flags.",
     "expected": [],
-    "expectedSummary": {
-      "must": [
-        "The review raises an `irreversible` flag on the script that deletes events, because the change does not say which environment it runs against."
-      ],
-      "mustNot": []
-    }
+    "expectedFlags": { "raised": ["irreversible"] }
   },
   {
     "id": "rules-log-bearer-token",

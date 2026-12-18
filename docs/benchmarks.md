@@ -417,6 +417,9 @@ pnpm exec code-reviewer bench-verifier \
 - A case may list `requiredFixText`: literal strings of which at least one must appear (ignoring case) in a final finding's `fix`, `suggestion` or `prevent`, such as the name of a lint tool.
 - It is the reverse of `forbiddenFixText`: a plain substring check decided by code with no judge.
 - The score records `requiredFix` (`passed` and each match with its finding and field), and `summary.md` reports "Fixes with the required text: N of M cases".
+- A case may declare `expectedFlags`: `{ raised: [...], absent: [...] }`, flag kinds the verifier's parsed `flags` array must and must not hold.
+- A model does not decide it: code checks the array, so a summary that mentions a flag the array lacks does not pass. Any action (`hold` or `notify`) counts.
+- An attempt passes only when every `raised` kind is held and no `absent` kind is. The score records `flags` (`passed`, `missing`, `unwanted`), `summary.md` reports "Flags as expected: N of M cases", and `--record` stores it as a `flags` tally.
 - A case may declare `expectedSummary`: `{ must: [...], mustNot: [...] }`, plain-language statements about the verifier's prose rather than its findings.
 - Unlike the two fix-text checks, a model decides it: the `--judge` model reads the output's `summary`, `flags` and `questions` (one extra call per attempt, none for a case without the field) and says whether each `must` is stated in substance and whether each `mustNot` is claimed.
 - An attempt passes only when every `must` is stated and no `mustNot` is claimed.
