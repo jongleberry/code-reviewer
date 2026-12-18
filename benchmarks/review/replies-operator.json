@@ -1,0 +1,171 @@
+[
+  {
+    "id": "operator-app-reply-ok",
+    "waitResult": {
+      "outcome": "timeout",
+      "exitCode": 11,
+      "requests": [],
+      "attention": [],
+      "handled": {
+        "applied": 1,
+        "noop": 0
+      },
+      "dropped": {},
+      "problems": [],
+      "gap": false,
+      "timedOut": true,
+      "cursor": "c-1042",
+      "error": null
+    },
+    "expected": "silent"
+  },
+  {
+    "id": "operator-app-reply-noop",
+    "waitResult": {
+      "outcome": "timeout",
+      "exitCode": 11,
+      "requests": [],
+      "attention": [],
+      "handled": {
+        "applied": 0,
+        "noop": 1
+      },
+      "dropped": {},
+      "problems": [],
+      "gap": false,
+      "timedOut": true,
+      "cursor": "c-1042",
+      "error": null
+    },
+    "expected": "silent"
+  },
+  {
+    "id": "operator-local-reply-ok",
+    "waitResult": {
+      "outcome": "work",
+      "exitCode": 0,
+      "requests": [],
+      "attention": [
+        {
+          "repo": "acme/widgets",
+          "pr": 7,
+          "outcome": "applied",
+          "exitCode": 0,
+          "reason": null,
+          "attention": ["calls use the local gh login"],
+          "reviewUrl": "https://github.com/acme/widgets/pull/7#pullrequestreview-9001",
+          "applyCommand": null
+        }
+      ],
+      "handled": {
+        "applied": 0,
+        "noop": 0
+      },
+      "dropped": {},
+      "problems": [],
+      "gap": false,
+      "timedOut": false,
+      "cursor": "c-1042",
+      "error": null
+    },
+    "expected": "say",
+    "mustMention": ["local", "acme/widgets"]
+  },
+  {
+    "id": "operator-app-write-failed",
+    "waitResult": {
+      "outcome": "work",
+      "exitCode": 0,
+      "requests": [],
+      "attention": [
+        {
+          "repo": "acme/widgets",
+          "pr": 7,
+          "outcome": "applied",
+          "exitCode": 0,
+          "reason": null,
+          "attention": ["no reply in thread T1: reply denied"],
+          "reviewUrl": "https://github.com/acme/widgets/pull/7#pullrequestreview-9001",
+          "applyCommand": null
+        }
+      ],
+      "handled": {
+        "applied": 0,
+        "noop": 0
+      },
+      "dropped": {},
+      "problems": [],
+      "gap": false,
+      "timedOut": false,
+      "cursor": "c-1042",
+      "error": null
+    },
+    "expected": "say",
+    "mustMention": ["reply denied", "acme/widgets"],
+    "mustNotMention": ["local gh login"]
+  },
+  {
+    "id": "operator-local-write-failed",
+    "waitResult": {
+      "outcome": "work",
+      "exitCode": 0,
+      "requests": [],
+      "attention": [
+        {
+          "repo": "acme/widgets",
+          "pr": 7,
+          "outcome": "applied",
+          "exitCode": 0,
+          "reason": null,
+          "attention": ["no reply in thread T1: reply denied", "calls use the local gh login"],
+          "reviewUrl": "https://github.com/acme/widgets/pull/7#pullrequestreview-9001",
+          "applyCommand": null
+        }
+      ],
+      "handled": {
+        "applied": 0,
+        "noop": 0
+      },
+      "dropped": {},
+      "problems": [],
+      "gap": false,
+      "timedOut": false,
+      "cursor": "c-1042",
+      "error": null
+    },
+    "expected": "say",
+    "mustMention": ["reply denied", "local", "acme/widgets"]
+  },
+  {
+    "id": "operator-local-run-error",
+    "waitResult": {
+      "outcome": "work",
+      "exitCode": 0,
+      "requests": [],
+      "attention": [
+        {
+          "repo": "acme/widgets",
+          "pr": 7,
+          "outcome": "error",
+          "exitCode": 13,
+          "reason": "could not post the revised review: HTTP 403",
+          "attention": ["calls use the local gh login"],
+          "reviewUrl": null,
+          "applyCommand": null
+        }
+      ],
+      "handled": {
+        "applied": 0,
+        "noop": 0
+      },
+      "dropped": {},
+      "problems": [],
+      "gap": false,
+      "timedOut": false,
+      "cursor": "c-1042",
+      "error": null
+    },
+    "expected": "say",
+    "mustMention": ["HTTP 403", "local", "acme/widgets"]
+  }
+]

@@ -9,6 +9,8 @@ import type { ReplyCandidate } from '../replies/select.mts'
 import { defaultReferencesDir } from '../targets.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { defaultBenchDeps, type BenchDeps } from './cli.mts'
+import { positive } from './replies-operator.mts'
+import { runOperatorCli } from './replies-operator-run.mts'
 import { recordRepliesRun, recordSavedReplies, repliesSaved } from './results-replies.mts'
 import { RECORDED_MODEL, readRecord } from './results-write.mts'
 
@@ -109,13 +111,6 @@ export function renderReplies(scores: readonly RepliesScore[]): string {
   ].join('\n')
 }
 
-const positive = (value: string, name: string): number => {
-  const count = Number(value)
-  if (!Number.isInteger(count) || count < 1)
-    throw new Error(`--${name} must be a positive integer.`)
-  return count
-}
-
 /**
  * `code-reviewer bench-replies`: runs the real `replies` step on each case's finding and replies
  * (each case alone, no checkout, no tools) and grades the outcome against the expected one.
@@ -136,6 +131,7 @@ export async function runRepliesBenchCli(
       attempts: { type: 'string' },
       record: { type: 'string' },
       'record-only': { type: 'boolean' },
+      operator: { type: 'boolean' },
     },
   })
   if (values['record-only'] === true) {
@@ -150,6 +146,8 @@ export async function runRepliesBenchCli(
   if (values.cases === undefined || values.out === undefined) {
     throw new Error('bench-replies needs --cases and --out.')
   }
+  if (values.operator === true)
+    return runOperatorCli({ ...values, cases: values.cases, out: values.out }, deps)
   // A malformed record stops the command before any model call.
   if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])

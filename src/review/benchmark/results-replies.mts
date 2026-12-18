@@ -1,6 +1,5 @@
 import { join } from 'node:path'
 
-import type { RepliesScore } from './replies-cli.mts'
 import { isCalendarDate } from './results-date.mts'
 import {
   measuredRun,
@@ -16,7 +15,10 @@ import {
  * What `bench-replies` saves in `summary.json`: the model it ran on, when it ran (absent when git
  * could not name the commit, or in a summary saved before the stamp was kept), and every attempt.
  */
-export type RepliesSaved = { model: string; ranAt?: RunStamp; scores: RepliesScore[] }
+export type RepliesSaved = { model: string; ranAt?: RunStamp; scores: RecordedAttempt[] }
+
+/** What recording reads of an attempt; `bench-replies` and its `--operator` mode save more. */
+export type RecordedAttempt = { caseId: string; pass: boolean }
 
 /**
  * The summary a live run saves: its model, its attempts, and when it ran, so recording it later
@@ -24,7 +26,7 @@ export type RepliesSaved = { model: string; ranAt?: RunStamp; scores: RepliesSco
  */
 export async function repliesSaved(
   model: string,
-  scores: RepliesScore[],
+  scores: RecordedAttempt[],
   deps: RecordDeps,
 ): Promise<RepliesSaved> {
   const ranAt = await stampNow(deps).catch(() => undefined)
@@ -33,7 +35,7 @@ export async function repliesSaved(
 
 /** One case's counts: attempts that passed of the attempts made, a failed call counting as a fail. */
 export function repliesMeasured(saved: RepliesSaved): Measured[] {
-  const byCase = new Map<string, RepliesScore[]>()
+  const byCase = new Map<string, RecordedAttempt[]>()
   for (const score of saved.scores)
     byCase.set(score.caseId, [...(byCase.get(score.caseId) ?? []), score])
   return [...byCase].map(([caseId, scores]) => ({

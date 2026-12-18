@@ -1,0 +1,207 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { BenchDeps } from './cli.mts'
+import { runRepliesBenchCli } from './replies-cli.mts'
+import {
+  buildOperatorPrompt,
+  parseOperatorCases,
+  positive,
+  renderOperator,
+  scoreOperator,
+  stepTwo,
+} from './replies-operator.mts'
+import { parseResults } from './results-record.mts'
+
+const casesFile = fileURLToPath(
+  new URL('../../../benchmarks/review/replies-operator.json', import.meta.url),
+)
+const skillFile = fileURLToPath(new URL('../../../skills/review-loop/SKILL.md', import.meta.url))
+const cases = parseOperatorCases(JSON.parse(readFileSync(casesFile, 'utf8')) as unknown)
+const by = (id: string) => cases.find((item) => item.id === id)!
+
+const reply = (say: string) =>
+  JSON.stringify({
+    type: 'result',
+    total_cost_usd: 0.01,
+    num_turns: 1,
+    structured_output: { say },
+  })
+
+/** A loop that does what the cases expect: nothing for `silent`, the required words otherwise. */
+function ideal(prompt: string): string {
+  const item = cases.find((candidate) => prompt.includes(JSON.stringify(candidate.waitResult)))
+  return reply(item?.expected === 'say' ? item.mustMention.join(' ') : '')
+}
+
+function harness(exec: (prompt: string) => string | Promise<string>) {
+  const store = new Map<string, string>([['cases.json', readFileSync(casesFile, 'utf8')]])
+  const runner = vi.fn(async (command: string, args: readonly string[]) =>
+    command === 'git' ? 'abc1234\n' : exec(args.join(' ')),
+  )
+  const bench = {
+    exec: runner,
+    readFile: (path: string) => store.get(path) ?? '',
+    writeFile: (path: string, text: string) => void store.set(path, text),
+    exists: (path: string) => store.has(path),
+    log: vi.fn(),
+    prepare: vi.fn(),
+  } as unknown as BenchDeps
+  return { bench, store }
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('the operator cases', () => {
+  it('cover silence on a successful App reply and a notice or failure report otherwise', () => {
+    expect(new Set(cases.map((item) => item.id)).size).toBe(cases.length)
+    expect(by('operator-app-reply-ok').expected).toBe('silent')
+    expect(by('operator-app-reply-noop').expected).toBe('silent')
+    expect(by('operator-local-reply-ok').mustMention).toContain('local')
+    expect(by('operator-app-write-failed').mustMention).toContain('reply denied')
+    expect(by('operator-local-write-failed').mustMention).toEqual(
+      expect.arrayContaining(['reply denied', 'local']),
+    )
+  })
+
+  it('refuse a malformed file', () => {
+    expect(() => parseOperatorCases([])).toThrow('must be a list')
+    expect(() => parseOperatorCases([{ id: '' }])).toThrow('unique id')
+    expect(() => parseOperatorCases([{ id: 'a' }])).toThrow('waitResult is required')
+    expect(() => parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'x' }])).toThrow(
+      'silent or say',
+    )
+    expect(() => parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'say' }])).toThrow(
+      'needs mustMention',
+    )
+    expect(() =>
+      parseOperatorCases([
+        { id: 'a', waitResult: {}, expected: 'silent' },
+        { id: 'a', waitResult: {}, expected: 'silent' },
+      ]),
+    ).toThrow('unique id')
+    expect(
+      parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'silent', mustMention: 4 }]),
+    ).toEqual([
+      { id: 'a', waitResult: {}, expected: 'silent', mustMention: [], mustNotMention: [] },
+    ])
+  })
+})
+
+describe('the prompt', () => {
+  it('quotes Step 2 of the live skill verbatim and gives the wait line', () => {
+    const skill = readFileSync(skillFile, 'utf8')
+    const step = stepTwo(skill)
+    expect(step.startsWith('## Step 2 - Wait for events')).toBe(true)
+    expect(step).toContain('report failed writes and the local `gh` login notice')
+    expect(step).not.toContain('## Step 3')
+    const prompt = buildOperatorPrompt(step, { outcome: 'timeout' })
+    expect(prompt).toContain(step)
+    expect(prompt).toContain('{"outcome":"timeout"}')
+  })
+
+  it('takes the last step to the end of the file, and refuses a skill with no Step 2', () => {
+    expect(stepTwo('# Skill\n\n## Step 2 - x\n\nbody\n')).toBe('## Step 2 - x\n\nbody\n')
+    expect(() => stepTwo('# Skill\n')).toThrow('no Step 2')
+  })
+})
+
+describe('scoreOperator', () => {
+  it('grades silence, the required words and the forbidden ones', () => {
+    const silent = by('operator-app-reply-ok')
+    expect(scoreOperator(silent, '  ', 0.1)).toMatchObject({ got: 'silent', pass: true })
+    expect(scoreOperator(silent, 'Replies posted.', 0.1)).toMatchObject({
+      got: 'said',
+      pass: false,
+    })
+    const notice = by('operator-local-reply-ok')
+    expect(scoreOperator(notice, 'Posted as the LOCAL login on acme/widgets#7', null).pass).toBe(
+      true,
+    )
+    expect(scoreOperator(notice, 'All good', null).pass).toBe(false)
+    expect(scoreOperator(notice, '', null).pass).toBe(false)
+    const failure = by('operator-app-write-failed')
+    expect(scoreOperator(failure, 'acme/widgets#7: reply denied', null).pass).toBe(true)
+    expect(scoreOperator(failure, 'acme/widgets#7: reply denied, local gh login', null).pass).toBe(
+      false,
+    )
+    expect(scoreOperator(failure, undefined, null)).toMatchObject({ got: 'error', pass: false })
+  })
+
+  it('renders a table with the pass count', () => {
+    const silent = by('operator-app-reply-ok')
+    const text = renderOperator([
+      scoreOperator(silent, '', 0.0123),
+      scoreOperator(silent, undefined, null),
+    ])
+    expect(text).toContain('Passed 1 of 2.')
+    expect(text).toContain('silent | silent | pass | $0.0123')
+    expect(text).toContain('FAIL | n/a')
+  })
+
+  it('needs a positive integer', () => {
+    expect(positive('2', 'attempts')).toBe(2)
+    expect(() => positive('0', 'attempts')).toThrow('--attempts must be a positive integer')
+  })
+})
+
+describe('bench-replies --operator', () => {
+  it('runs every case through Step 2, grades it, and records the counts', async () => {
+    const out = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const h = harness(ideal)
+    const code = await runRepliesBenchCli(
+      ['--operator', '--cases', 'cases.json', '--out', 'o', '--record', 'results.json'],
+      h.bench,
+    )
+    expect(code).toBe(0)
+    expect(JSON.parse(String(out.mock.calls[0]?.[0]))).toMatchObject({
+      attempts: cases.length,
+      passed: cases.length,
+    })
+    expect(h.store.get('o/summary.md')).toContain(`Passed ${cases.length} of ${cases.length}.`)
+    const record = parseResults(h.store.get('results.json') ?? '', 'results.json')
+    expect(record.cases['operator-local-reply-ok']?.replies?.['with-skills']).toMatchObject({
+      attempts: 1,
+      passed: 1,
+      model: 'sonnet',
+    })
+  })
+
+  it('numbers attempts, selects a case, and counts a wrong or failed call as a miss', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    let calls = 0
+    const h = harness(() => {
+      calls += 1
+      if (calls === 1) throw new Error('no model')
+      return calls === 2 ? reply('Replies posted.') : JSON.stringify({ type: 'result' })
+    })
+    await runRepliesBenchCli(
+      [
+        '--operator',
+        ...'--cases cases.json --out o --case operator-app-reply-ok'.split(' '),
+        ...'--attempts 3 --model haiku'.split(' '),
+      ],
+      h.bench,
+    )
+    const { scores } = JSON.parse(h.store.get('o/summary.json') ?? '{}') as {
+      scores: Array<{ id: string; got: string; pass: boolean }>
+    }
+    expect(scores.map((score) => [score.id, score.got, score.pass])).toEqual([
+      ['operator-app-reply-ok#1', 'error', false],
+      ['operator-app-reply-ok#2', 'said', false],
+      ['operator-app-reply-ok#3', 'error', false],
+    ])
+  })
+
+  it('refuses an unknown case and a bad attempt count', async () => {
+    const h = harness(ideal)
+    const base = ['--operator', '--cases', 'cases.json', '--out', 'o']
+    await expect(runRepliesBenchCli([...base, '--case', 'nope'], h.bench)).rejects.toThrow(
+      'no cases',
+    )
+    await expect(runRepliesBenchCli([...base, '--attempts', '0'], h.bench)).rejects.toThrow(
+      'positive integer',
+    )
+  })
+})
