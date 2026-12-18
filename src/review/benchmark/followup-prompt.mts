@@ -34,7 +34,7 @@ export function followUpLines(followUp: FollowUpCase, out: string, first = 0): s
   // The only earlier review was never posted, and `prepare` carried it: no since-diff and no threads.
   if (unposted !== undefined && unposted.sha === undefined) return carried(previous.sha)
   return [
-    ...previousLines(previous, followUp.held ?? []),
+    ...previousLines(previous, followUp.held ?? [], followUp.rewritten === true),
     contextFileLine(out),
     sinceFileLine(out, previous.sha, followUp.rewritten === true),
     ...FIXED_THREADS_LINES,

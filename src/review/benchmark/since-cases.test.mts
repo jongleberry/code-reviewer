@@ -9,7 +9,7 @@ import { ReviewError } from '../finding.mts'
 import { SHIPPED_RUN_TEXT } from '../run/shipped-run-text.mts'
 import { parseEvalCases, type EvalCase, type FixtureCase } from './cases.mts'
 import { parseFollowUp } from './followup-case.mts'
-import { pillarSinceLines } from './followup-prompt.mts'
+import { followUpLines, pillarSinceLines } from './followup-prompt.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
 import { prepareFixtureSnapshot } from './snapshot-fixture.mts'
 import { buildPillarPrompt, runPillar } from './runner.mts'
@@ -74,6 +74,15 @@ describe('pillarSinceLines', () => {
       'c',
     ).followUp
     expect(pillarSinceLines(unposted, '.ctx')).toEqual([])
+  })
+})
+
+describe('followUpLines for a rewritten case', () => {
+  it('describes the earlier commit and the since-diff as rewritten history', () => {
+    const text = followUpLines(byId('since-rewritten-clean').followUp!, '.ctx').join('\n')
+    expect(text).toContain('a commit of the history before it was rewritten')
+    expect(text).not.toContain('an ancestor of the head')
+    expect(text).toContain('after history was rewritten')
   })
 })
 
