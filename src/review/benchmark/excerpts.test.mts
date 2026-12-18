@@ -1,6 +1,6 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { isAbsolute, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -71,5 +71,18 @@ describe('excerptWriter', () => {
     expect(text).toContain(`Full skill: ${join(staged, 'prose-skill', 'SKILL.md')}`)
     expect(text).not.toContain(PLUGIN)
     expect(existsSync(join(staged, 'prose-skill', 'SKILL.md'))).toBe(true)
+  })
+
+  it('lists absolute Full skill paths when the snapshot directory is relative', async () => {
+    const abs = snap()
+    const { written } = await run(
+      'alongside',
+      ['ratchet-workflows:sample-prose'],
+      relative(process.cwd(), abs),
+    )
+    const text = written.get(join(relative(process.cwd(), abs), EXCERPTS_FILE)) as string
+    const path = /Full skill: (\S+)/u.exec(text)?.[1] as string
+    expect(isAbsolute(path)).toBe(true)
+    expect(existsSync(path)).toBe(true)
   })
 })

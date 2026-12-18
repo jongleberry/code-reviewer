@@ -1,4 +1,4 @@
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import { buildContext, sectionsNamed } from '../context/build.mts'
 import { renderContext } from '../context/render.mts'
@@ -48,7 +48,8 @@ export async function excerptWriter(
     // `Full skill` path then sits where a confined harness can read it, not in the plugin cache.
     const skills = stageRuleSkills(
       all.filter((skill) => selected.includes(skill.name)),
-      join(dir, CONTEXT_DIR),
+      // Absolute: the pillar runs inside the snapshot, so a relative `--out` would break the path.
+      resolve(dir, CONTEXT_DIR),
       selected,
     )
     // The rule-excerpts builder reads only `skills` and `excerpts`; the rest names no real pull request.
