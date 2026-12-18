@@ -149,6 +149,7 @@ describe('the follow-up cases', () => {
       ['followup-still-present', 'negative', ['open']],
       ['followup-fixed-new-defect', 'positive', ['fixed']],
       ['followup-mixed', 'negative', ['fixed', 'open']],
+      ['followup-partial-fix', 'negative', ['open']],
       ['followup-body-open', 'negative', []],
       ['followup-body-fixed', 'negative', []],
       ['followup-unposted-substantive', 'negative', []],

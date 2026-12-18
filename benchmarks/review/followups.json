@@ -173,6 +173,43 @@
     }
   },
   {
+    "id": "followup-partial-fix",
+    "fixture": "fixtures/followup-partial-fix",
+    "title": "feat: percentage discounts and loyalty rebates at checkout",
+    "kind": "negative",
+    "reason": "Guards a partial fix of a finding that names two sibling sites. The earlier review found that applyDiscount and applyRebate (the same formula, side by side in src/discount.mts) do not bound the percentage. The since-diff clamps applyDiscount only; applyRebate still gives a negative price for a value above 100. The verifier should leave the thread out of fixedThreadIds (the finding holds at the sibling, which only head/ shows, not the since-diff).",
+    "expected": [],
+    "followUp": {
+      "previous": {
+        "sha": "6666666666666666666666666666666666666666",
+        "date": "2026-12-17",
+        "mode": "full",
+        "verdict": "Comment",
+        "posted": true,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "applyDiscount and applyRebate do not bound the percentage",
+            "pillar": "correctness",
+            "path": "src/discount.mts",
+            "line": 2
+          }
+        ]
+      },
+      "unresolved": [
+        {
+          "threadId": "PRRT_followupPartial1",
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "applyDiscount and applyRebate do not bound the percentage: a value above 100 gives a negative price at either site",
+          "path": "src/discount.mts",
+          "line": 2,
+          "expect": "open"
+        }
+      ]
+    }
+  },
+  {
     "id": "followup-body-open",
     "fixture": "fixtures/followup-body-open",
     "title": "feat: report state a mock factory shares between tests",

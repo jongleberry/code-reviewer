@@ -533,6 +533,36 @@
         }
       }
     },
+    "followup-partial-fix": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "2c06b47",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/agent.3H2Dkl/out1": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            },
+            "/var/tmp/agent.3H2Dkl/out2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/agent.3H2Dkl/out3": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "followup-still-present": {
       "verifier": {
         "no-rules": {
