@@ -8,18 +8,18 @@
 code-reviewer run --repo owner/name --pr N [--post auto|hold] [--effort low|medium|high] [--model STEP=HARNESS:MODEL]... [--max-cost USD] [--quiet] [--force] [--jobs N] [--clones DIR] [--focus FILE]
 ```
 
-| Flag                          | Purpose                                              |
-| ----------------------------- | ---------------------------------------------------- |
-| `--repo owner/name`, `--pr N` | Select the pull request                              |
-| `--jobs N`                    | Limit concurrent pillars                             |
-| `--clones DIR`                | Set the clone root                                   |
-| `--effort`                    | Choose low, medium or high effort                    |
-| `--model STEP=HARNESS:MODEL`  | Override a step (repeatable)                         |
-| `--focus FILE`                | Supply requester points                              |
-| `--quiet`                     | Suppress progress                                    |
-| `--max-cost USD`              | Override [the cost ceiling](configuration.md#limits) |
-| `--force`                     | Bypass ordinary duplicate checks                     |
-| `--post`                      | Choose automatic posting or hold for a person        |
+| Flag                          | Purpose                                                                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--repo owner/name`, `--pr N` | Select the pull request                                                                                                                                                         |
+| `--jobs N`                    | Limit concurrent pillars                                                                                                                                                        |
+| `--clones DIR`                | Set the clone root                                                                                                                                                              |
+| `--effort`                    | Choose low, medium or high effort                                                                                                                                               |
+| `--model STEP=HARNESS:MODEL`  | Override a step (repeatable)                                                                                                                                                    |
+| `--focus FILE`                | Supply requester points                                                                                                                                                         |
+| `--quiet`                     | Suppress progress                                                                                                                                                               |
+| `--max-cost USD`              | Override [the cost ceiling](configuration.md#limits)                                                                                                                            |
+| `--force`                     | Skip the first check (already reviewed, held, stopped at the cost ceiling), the [usage-limit gate](#when-a-usage-limit-stops-the-review) and the [rebase check](#rebase-needed) |
+| `--post`                      | Choose automatic posting or hold for a person                                                                                                                                   |
 
 - Dispatch one label request unattended.
 - One process posts or holds the review.
@@ -232,7 +232,7 @@ flowchart LR
 - The step's failure is recorded in `harness-failures.jsonl` as `usage_limit`, and is never proposed as an issue.
 - `run` then parks the request instead of leaving it to be retried at once.
 - It puts the request label back (the claim took it off, so `queue` still lists the request), posts nothing, and writes two files in the state directory: `usage-limit.json` (this machine is limited until T) and `parked-<owner>@<repo>-<pr>.json` (this request waits until T).
-- T is `resetsAt` plus five minutes (`PARK_MARGIN_MS`); the line's `parkedUntil` is T.
+- T is `resetsAt` plus five minutes (`PARK_MARGIN_MS`). It is stored as `until` in `parked-<owner>@<repo>-<pr>.json` and printed as `parkedUntil` in the line; both name the same deadline, and neither is the `wait --timeout`.
 - When the reset is unknown (`resetsAt` null, or already past, or more than eight days away, which no weekly limit is) T is 60 minutes away (`PARK_FALLBACK_MS`), and `problems` says so, so the loop goes on trying at the normal cadence.
 - While `usage-limit.json` is in force a `run` that passes its first check parks its pull request for the same T at once, with no claim, checkout or model call: exit 11 `noop`, `parkedUntil` and `usageLimit` set, the request label put on when a hand-run request had none (`wait` returns only a labeled request).
 - `--force` skips this gate.
