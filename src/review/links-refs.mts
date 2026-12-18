@@ -63,9 +63,9 @@ const PROSE =
 const DEADLINE =
   /(?<![\w./-])(?:before|until|till)(?:\/at)?\s+(?:(?:[Pp][Rr]|[Ii]ssue|[Pp]ull request|both|either|neither)\s+)?$/u
 
-/** A clause that only says where work is tracked ends the precondition, as a deadline does. */
+// `and is tracked in #9` drops #9 alone; `the change tracked in #7` names the prerequisite.
 const TRACKING =
-  /(?<![\w./-])(?:tracked|tracking|followed\s+up)\s+(?:in|by|on|under)\s+(?:(?:PR|issue|pull request)\s+)?$/iu
+  /(?:\b(?:and|but)\s+|,\s*(?:(?:which|it)\s+)?|\b(?:is|are|was|were)\s+)(?:(?:is|are|was|were)\s+)?(?:tracked|tracking|followed\s+up)\s+(?:in|by|on|under)\s+(?:(?:PR|issue|pull request)\s+)?$/iu
 
 // Lowercase only, to skip the repository lookup: a capitalized `Via #7` may name a repository.
 const LOWERCASE_PROSE =
@@ -180,10 +180,10 @@ export function dependencyRefs(
         const local = label?.[0].trim().toLowerCase() === self.repo.split('/')[1]?.toLowerCase()
         const deadline =
           DEADLINE.test(prefix) ||
-          TRACKING.test(prefix) ||
           (label && (repo || local) && DEADLINE.test(prefix.slice(0, label.index)))
         if (deadline) asides.start = index
-        if (!declared.has(index) && (deadline || !DEPENDS.test(prefix))) return []
+        const skip = deadline || TRACKING.test(prefix) || !DEPENDS.test(prefix)
+        if (!declared.has(index) && skip) return []
         if (!name) return [ref]
         if (repo === null) return []
         if (repo?.toLowerCase() === self.repo.toLowerCase()) return [ref]

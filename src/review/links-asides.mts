@@ -31,7 +31,9 @@ export class Asides {
       const open = this.#opens.pop()
       if (open === undefined) continue
       const end = this.#cursor + 1
-      this.outer = this.outer.slice(0, open) + '@'.repeat(end - open) + this.outer.slice(end)
+      // Keep sentence breaks and spacing, so a clause the aside ends stays ended.
+      const masked = this.outer.slice(open, end).replace(/[^.;!?\s]/gu, '@')
+      this.outer = this.outer.slice(0, open) + masked + this.outer.slice(end)
     }
   }
 }

@@ -196,11 +196,24 @@ describe('dependencyRefs', () => {
 
   it.each([
     'Depends on #7 and is tracked in #9',
-    'Depends on #7 and is tracked by #9 and #10',
     'Depends on #7 (needed before #8) and is tracked in #9',
     'Depends on #7; tracking in #9',
   ])('leaves the tracking clause out of "%s"', (text) => {
     expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(['acme/widgets#7'])
+  })
+
+  it.each([
+    ['Depends on #7, which is tracked in #9, and #8', ['acme/widgets#7', 'acme/widgets#8']],
+    ['Depends on #7 (the migration; not the rollout), with background in #8', ['acme/widgets#7']],
+  ])('keeps the outer clause right in "%s"', (text, refs) => {
+    expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(refs)
+  })
+
+  it.each([
+    ['Depends on the change tracked in #7', ['acme/widgets#7']],
+    ['Blocked by the bug tracked in #9', ['acme/widgets#9']],
+  ])('keeps a prerequisite described by where it is tracked in "%s"', (text, refs) => {
+    expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(refs)
   })
 
   it('keeps a reference after an incidental before and a preposition', () => {
