@@ -37,13 +37,26 @@ export function knownCost(usage: Usage | null): number | null {
   )
 }
 
-function incomplete(usage: Usage): boolean {
+export function incomplete(usage: Usage): boolean {
   return (
     usage.partialCost === true ||
     (usage.costUsd === null &&
       (Object.keys(usage.byModel).length === 0 ||
         Object.values(usage.byModel).some((row) => row.costUsd === null)))
   )
+}
+
+/** The known spend of several calls, marked partial when a recorded call has no full price; an absent record adds nothing. */
+export function sumCosts(usages: ReadonlyArray<Usage | null>): {
+  costUsd: number | null
+  partialCost?: true
+} {
+  const recorded = usages.filter((usage): usage is Usage => usage !== null)
+  const costUsd = recorded.reduce<number | null>((sum, usage) => plus(sum, knownCost(usage)), null)
+  return {
+    costUsd,
+    ...(costUsd !== null && recorded.some(incomplete) && { partialCost: true as const }),
+  }
 }
 
 /** The usage of two calls counted as one, such as a failed attempt and its retry. */

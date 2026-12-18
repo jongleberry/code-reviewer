@@ -1,7 +1,7 @@
 import { describeStepFailure } from '../../harness/runner.mts'
 import { EFFORT, READ_ONLY } from '../../harness/types.mts'
 import type { Exec } from '../benchmark/exec.mts'
-import type { Usage } from '../benchmark/usage.mts'
+import { sumCosts, type Usage } from '../benchmark/usage.mts'
 import { ReviewError, type SkippedPillar } from '../finding.mts'
 import { FOLLOW_UP_MAX_TURNS, FOLLOW_UP_PILLAR, FOLLOW_UP_STEP } from '../follow-ups.mts'
 import { DEFAULT_STEP_MODELS, runModelStep, type StepModels } from '../models.mts'
@@ -23,6 +23,8 @@ export type FollowUpEntry = {
   /** Why there is no answer. */
   error?: string
   costUsd: number | null
+  /** costUsd covers only the calls with a known price. */
+  partialCost?: true
 }
 
 export type FollowUpStep = {
@@ -98,5 +100,5 @@ export const entry = ({ answer, usage }: Asked): FollowUpEntry => ({
   paths: answer.paths,
   answered: answer.answer !== undefined,
   ...(answer.error === undefined ? {} : { error: answer.error }),
-  costUsd: usage?.costUsd ?? null,
+  ...sumCosts([usage ?? null]),
 })

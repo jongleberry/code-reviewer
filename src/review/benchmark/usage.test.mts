@@ -72,6 +72,7 @@ describe('summarizeUsage', () => {
     ])
     expect(summary).toEqual({
       runs: 3,
+      partialCost: true,
       totalCostUsd: 3,
       meanCostUsd: 1.5,
       meanTurns: 15,

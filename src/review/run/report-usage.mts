@@ -1,4 +1,4 @@
-import type { Usage } from '../benchmark/usage.mts'
+import { incomplete, type Usage } from '../benchmark/usage.mts'
 import { summarizeModels, type ModelTotals } from '../benchmark/usage-summary.mts'
 import type { EvidenceReport } from './evidence-types.mts'
 import type { ReportData, ReportInput } from './report.mts'
@@ -25,7 +25,7 @@ function step(name: string, usages: Array<Usage | null>): StepUsage {
   return {
     name,
     models: summarizeModels(recorded),
-    ...(recorded.some((usage) => usage.partialCost) && { partialCost: true as const }),
+    ...(recorded.some(incomplete) && { partialCost: true as const }),
   }
 }
 

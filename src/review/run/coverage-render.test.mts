@@ -21,6 +21,11 @@ describe('renderCoverage', () => {
     expect(section).toBe('### Coverage pass\n\nDid not run: light review.')
   })
 
+  it('labels a cost that leaves out an unpriced call', () => {
+    const [section] = renderCoverage({ ...ran, partialCost: true })
+    expect(section).toContain('cost $0.25 (partial).')
+  })
+
   it('lists what it covered, its cost and its subagent', () => {
     const [section] = renderCoverage(ran)
     expect(section).toContain('Ran 1 subagent, cost $0.25.')

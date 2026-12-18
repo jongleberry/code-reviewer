@@ -108,6 +108,27 @@ describe('runCoverage', () => {
     expect(reads.unopened).toHaveLength(7)
   })
 
+  it.each([
+    { name: 'priced then unpriced', unpriced: 2 },
+    { name: 'unpriced then priced', unpriced: 1 },
+  ])('marks the coverage cost partial for $name', async ({ unpriced }) => {
+    let calls = 0
+    const { input } = setup({}, async () => {
+      calls += 1
+      return calls === unpriced
+        ? JSON.stringify({ type: 'result', num_turns: 1, structured_output: { findings: [] } })
+        : answer('priced')
+    })
+    const covered = await runCoverage(input)
+    expect(covered.report.costUsd).toBeCloseTo(0.2)
+    expect(covered.report.partialCost).toBe(true)
+  })
+
+  it('leaves the coverage cost complete when every subagent is priced', async () => {
+    const covered = await runCoverage(setup().input)
+    expect(covered.report.partialCost).toBeUndefined()
+  })
+
   it('joins the friction of the subagents that answered', async () => {
     const { input } = setup({}, async () =>
       JSON.stringify({

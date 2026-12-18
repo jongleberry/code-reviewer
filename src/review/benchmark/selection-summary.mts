@@ -74,6 +74,7 @@ export function scoreAll(
     ...(targets === null ? {} : { targets, targetScores }),
     models: [models],
     costUsd: usage.totalCostUsd,
+    ...(usage.partialCost && { partialCost: true }),
   }
   deps.writeFile(join(options.out, 'summary.json'), `${JSON.stringify(json, null, 2)}\n`)
   const path = join(options.out, 'summary.md')
@@ -94,6 +95,7 @@ export function scoreAll(
     ...(summary.unwanted === null ? {} : { unwanted: summary.unwanted }),
     ...(targets === null ? {} : { targets }),
     costUsd: usage.totalCostUsd,
+    ...(usage.partialCost && { partialCost: true }),
   })
   return { line, rows }
 }

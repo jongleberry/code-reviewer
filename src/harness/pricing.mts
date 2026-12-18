@@ -40,6 +40,7 @@ export function priceUsage(usage: Usage, model: string, prices?: Prices): Usage 
     ...usage,
     byModel,
     estimated: true,
+    ...(rows.some((row) => row.costUsd === null) && { partialCost: true as const }),
     costUsd: rows.reduce((sum, row) => sum + (row.costUsd ?? 0), 0),
   }
 }

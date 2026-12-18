@@ -7,7 +7,10 @@ export function renderFollowUps(report: FollowUpReport | undefined): string[] {
   if (report === undefined) return []
   const head = '### Follow-up rounds'
   if (report.limit === 0) return [`${head}\n\nSwitched off.`]
-  const cost = report.costUsd === null ? 'unknown' : `$${report.costUsd.toFixed(2)}`
+  const cost =
+    report.costUsd === null
+      ? 'unknown'
+      : `$${report.costUsd.toFixed(2)}${report.partialCost ? ' (partial)' : ''}`
   const lines = [
     `Ran ${report.rounds} of at most ${report.limit} round${report.limit === 1 ? '' : 's'}, ${report.questions.length} question${report.questions.length === 1 ? '' : 's'} to subagents, cost ${cost}.`,
     ...report.questions.map(

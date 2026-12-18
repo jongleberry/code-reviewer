@@ -7,7 +7,10 @@ export function renderCoverage(coverage: CoverageReport | undefined): string[] {
   if (coverage === undefined) return []
   const head = '### Coverage pass'
   if (!coverage.ran) return [`${head}\n\nDid not run: ${coverage.reason}.`]
-  const cost = coverage.costUsd === null ? 'unknown' : `$${coverage.costUsd.toFixed(2)}`
+  const cost =
+    coverage.costUsd === null
+      ? 'unknown'
+      : `$${coverage.costUsd.toFixed(2)}${coverage.partialCost ? ' (partial)' : ''}`
   const lines = [
     `Ran ${coverage.subagents} subagent${coverage.subagents === 1 ? '' : 's'}, cost ${cost}.`,
     `Covered: ${coverage.covered.length === 0 ? 'none' : list(coverage.covered)}.`,
