@@ -313,6 +313,21 @@ describe('requiredFixText', () => {
   })
 })
 
+describe('expectedFlags', () => {
+  it('is kept when listed and absent otherwise', () => {
+    const [listed, plain] = parseEvalCases([
+      positive({ expectedFlags: { absent: ['irreversible'] } }),
+      positive({ id: 'p2' }),
+    ])
+    expect(listed?.expectedFlags).toEqual({ raised: [], absent: ['irreversible'] })
+    expect(plain).not.toHaveProperty('expectedFlags')
+  })
+
+  it('rejects an empty object', () => {
+    expect(message([positive({ expectedFlags: {} })])).toContain('needs at least one')
+  })
+})
+
 describe('casesForPillar', () => {
   it('keeps positives for the pillar and every negative', () => {
     const cases = parseEvalCases([

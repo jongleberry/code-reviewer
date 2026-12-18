@@ -297,6 +297,11 @@ describe('bench-verifier --record', () => {
     const unmet = { ...met, passed: false }
     expect(verifierCounts(row({ summary: unmet })).summary).toEqual({ passed: 0, total: 1 })
     expect(verifierCounts(row())).not.toHaveProperty('summary')
+    expect(verifierCounts(row())).not.toHaveProperty('flags')
+    const flagged = row({ score: { flags: { passed: true, missing: [], unwanted: [] } } })
+    expect(verifierCounts(flagged).flags).toEqual({ passed: 1, total: 1 })
+    const wrong = row({ score: { flags: { passed: false, missing: ['design'], unwanted: [] } } })
+    expect(verifierCounts(wrong).flags).toEqual({ passed: 0, total: 1 })
   })
 
   it('records the model and arm the saved results name', async () => {

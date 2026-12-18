@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "low",
+      "title": "The drop fails when the table is already gone",
+      "path": "0043_drop_orders_import.sql",
+      "line": 2,
+      "side": "RIGHT",
+      "body": "`DROP TABLE orders_import;` raises an error when the table does not exist, so a staging deploy that is re-run after a partial failure stops on this migration.",
+      "fix": "Use `DROP TABLE IF EXISTS orders_import;`."
+    }
+  ]
+}

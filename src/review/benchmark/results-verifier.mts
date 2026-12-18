@@ -27,17 +27,19 @@ export type VerifierRow = {
 
 /**
  * Expected problems the output raises, or 1 of 1 for a case with none and no output finding. A
- * case's verdict and summary claims are counted apart: a flag-only case keeps its planted finding,
+ * case's verdict, summary claims and flag grade are counted apart: a flag-only case keeps its planted finding,
  * so its finding count says nothing of whether it passed.
  */
 export function verifierCounts(row: VerifierRow): Omit<RunRow, 'caseId'> {
   const { score, verdict, summary } = row
+  const { flags } = score
   return {
     attempts: 1,
     passed: score.expected > 0 ? score.raisedOut : score.after === 0 ? 1 : 0,
     total: score.expected > 0 ? score.expected : 1,
     ...(verdict === undefined ? {} : { verdict: { passed: verdict.passed ? 1 : 0, total: 1 } }),
     ...(summary === undefined ? {} : { summary: { passed: summary.passed ? 1 : 0, total: 1 } }),
+    ...(flags === undefined ? {} : { flags: { passed: flags.passed ? 1 : 0, total: 1 } }),
   }
 }
 
