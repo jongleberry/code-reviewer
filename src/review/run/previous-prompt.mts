@@ -5,8 +5,10 @@ import type { HeldEvidence } from './evidence-reuse.mts'
 
 /** The verifier-run lines that ask for `fixedThreadIds`; the benchmark's follow-up cases use them too. */
 export const FIXED_THREADS_LINES: readonly string[] = [
-  'On a re-review, `fixedThreadIds` lists the thread ids from `context.md` of earlier findings that',
-  'are now fixed, so the caller can resolve them; leave it empty otherwise.',
+  'On a re-review, `fixedThreadIds` lists the thread ids from `context.md` of earlier findings whose',
+  'defect the head no longer has, so the caller can resolve them. Judge each thread on its own defect:',
+  'a new finding on the same lines does not keep it open. A thread only partly fixed, or whose defect',
+  'remains, stays out of the list.',
 ]
 
 /**
