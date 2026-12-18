@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { runRepliesCommand } from './command-replies.mts'
 import { VALUES, dropRoot, makeRoot, model, run, setup } from './command-replies-fake-io.mts'
 
 beforeEach(makeRoot)
@@ -45,6 +46,30 @@ describe('replies claim the pull request', () => {
     await expect(run(threw)).rejects.toThrow('GitHub is down')
     expect(threw.labels).toEqual([])
     expect(threw.reply).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { authMode: 'gh' as const, attention: ['calls use the local gh login'] },
+    { authMode: 'app' as const, attention: [] },
+  ])(
+    'prints a failed review post as an error line ($authMode)',
+    async ({ authMode, attention }) => {
+      const fake = setup({ authMode, postFails: true })
+      const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+      expect(await runRepliesCommand(VALUES, fake.deps as never)).toBe(13)
+      const printed = JSON.parse(String(write.mock.calls[0]?.[0]))
+      expect(printed).toMatchObject({ outcome: 'error', reason: 'GitHub is down', attention })
+      expect(fake.labels).toEqual([])
+    },
+  )
+
+  it('names no identity when the run fails before it writes', async () => {
+    const fake = setup({ authMode: 'gh' })
+    fake.io.trustedAuthors.mockRejectedValue(new Error('GitHub is down'))
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    expect(await runRepliesCommand(VALUES, fake.deps as never)).toBe(13)
+    const printed = JSON.parse(String(write.mock.calls[0]?.[0]))
+    expect(printed).toMatchObject({ outcome: 'error', reason: 'GitHub is down', attention: [] })
   })
 
   it('says so when the claim could not be given back', async () => {

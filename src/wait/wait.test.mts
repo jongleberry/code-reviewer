@@ -174,6 +174,7 @@ describe('wait: review comment events', () => {
     ],
     ['a failed result', line({ exitCode: 13, outcome: 'error', reason: 'denied' })],
     ['a configuration problem', line({ exitCode: 12, outcome: 'error', reason: 'bad config' })],
+    ['a local post failure', line({ exitCode: 13, outcome: 'error', attention: ['gh login'] })],
   ])('returns %s as attention', async (_name, answer) => {
     const fake = start({ ...mine, calls: [result([commentEvent(4)])] })
     fake.replies.mockResolvedValueOnce(answer)
@@ -184,6 +185,7 @@ describe('wait: review comment events', () => {
       attention: [{ repo, pr: 4, exitCode: answer.exitCode, reason: answer.reason }],
       handled: { applied: 0, noop: 0 },
     })
+    expect(out.attention[0]?.attention).toEqual(answer.attention)
   })
 
   it('returns a replies run that throws as a failure', async () => {

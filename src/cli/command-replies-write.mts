@@ -15,6 +15,17 @@ import type { ReviewDeps } from './deps.mts'
 
 export const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
+/** What a writer is told when its calls went out under the local `gh` login. */
+export const LOCAL_LOGIN = 'calls use the local gh login'
+
+/** The revised review could not be posted: a write that ran under the configured identity. */
+export class ReviewPostFailed extends Error {
+  constructor(cause: unknown) {
+    super(message(cause), { cause })
+    this.name = 'ReviewPostFailed'
+  }
+}
+
 const WORDS: Record<Judgment['outcome'], string> = {
   settled: 'Settled',
   downgraded: 'Lowered',
@@ -88,6 +99,8 @@ export async function applyWrites(
       paths,
       dryRun: false,
       author: plan.author,
+    }).catch((error: unknown) => {
+      throw new ReviewPostFailed(error)
     })
     out.review = { url: posted.outcome.urls.join(' '), event: posted.outcome.event }
     out.problems.push(...posted.outcome.warnings)
