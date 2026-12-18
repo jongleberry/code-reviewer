@@ -29,6 +29,8 @@ export type FollowUpCase = {
    * since-diff the follow-up keeps.
    */
   unposted?: { push: PushKind | null; sha?: string }
+  /** History was rewritten since `previous.sha`: `reviewed/` holds the earlier own diff on the new base, so `since/` is only the own change. */
+  rewritten?: true
 }
 
 /** An earlier finding with no thread, labeled with whether the since-diff fixes it. */
@@ -165,6 +167,8 @@ export function parseFollowUp(raw: unknown, where: string): { followUp?: FollowU
     bodyOf(entry, `${here}.bodyFindings[${at}]`),
   )
   const unposted = unpostedOf(raw.unposted, here)
+  if (raw.rewritten !== undefined && typeof raw.rewritten !== 'boolean')
+    fail(here, 'rewritten must be a boolean')
   if (unposted !== undefined && bodyFindings.length === 0)
     fail(here, 'an unposted review has bodyFindings')
   if (unposted !== undefined && unposted.sha === undefined && unresolved.length > 0)
@@ -176,6 +180,7 @@ export function parseFollowUp(raw: unknown, where: string): { followUp?: FollowU
       ...(bodyFindings.length === 0 ? {} : { bodyFindings }),
       ...(raw.held === undefined ? {} : { held: heldOf(raw.held, here) }),
       ...(unposted === undefined ? {} : { unposted }),
+      ...(raw.rewritten === true ? { rewritten: true as const } : {}),
     },
   }
 }

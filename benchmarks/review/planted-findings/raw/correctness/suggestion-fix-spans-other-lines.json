@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "blocking",
+      "title": "ORDERS_SQL selects region_code, which no migration creates",
+      "body": "The query now selects `region_code`, but `db/migrations/001_orders.sql` creates `orders` with only `id` and `amount_cents`. Every call that runs `ORDERS_SQL` fails with \"column region_code does not exist\".",
+      "path": "src/load.mts",
+      "line": 1,
+      "side": "RIGHT",
+      "fix": "Add a migration that adds the column (for example `db/migrations/002_orders_region.sql` with `ALTER TABLE orders ADD COLUMN region_code text`) and ship it before this query."
+    }
+  ]
+}

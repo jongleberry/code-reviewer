@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "high",
+      "title": "toOrder drops region_code, so every order reports under unknown",
+      "body": "`toOrder` copies only `id` and `amountCents` from the row, so `order.region` is never set and `byRegion` puts every order under `unknown`: the regional totals the change exists to report are all in one bucket.",
+      "path": "src/load.mts",
+      "line": 6,
+      "side": "RIGHT",
+      "fix": "Copy the column into the order: `region: row.region_code`."
+    }
+  ]
+}

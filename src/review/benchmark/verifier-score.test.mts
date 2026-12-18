@@ -193,6 +193,8 @@ describe('summarizeVerifier and renderVerifierTable', () => {
       requiredFixPassed: 0,
       flags: 0,
       flagsPassed: 0,
+      suggestion: 0,
+      suggestionPassed: 0,
       summaryClaims: { cases: 0, passed: 0 },
     })
     expect(renderVerifierTable(summary).split('\n')[2]).toBe(
@@ -232,6 +234,29 @@ describe('requiredFixText', () => {
     ])
     expect([summary.requiredFix, summary.requiredFixPassed]).toEqual([2, 1])
     expect(renderVerifierTable(summary)).toContain('Fixes with the required text: 1 of 2 cases')
+  })
+})
+
+describe('expectedSuggestion', () => {
+  const input = { findings: [finding()], real: [] as Array<[number, number]>, planted: [] }
+  const output = (extra: object) => ({
+    summary: '',
+    findings: [{ ...finding('medium'), ...extra }],
+    questions: [],
+    sources: [[0]],
+  })
+
+  it('grades the final findings and counts passed cases on their own line', () => {
+    const listed = { ...item('negative'), expectedSuggestion: { text: 'x = 1' } }
+    const pass = scoreVerifierCase(listed, input, output({ suggestion: 'x = 1' }), graded())
+    const fail = scoreVerifierCase(listed, input, output({}), graded())
+    expect([pass.suggestion?.passed, fail.suggestion?.passed]).toEqual([true, false])
+    expect(scoreVerifierCase(item('negative'), input, output({}), graded())).not.toHaveProperty(
+      'suggestion',
+    )
+    const summary = summarizeVerifier([pass, fail])
+    expect([summary.suggestion, summary.suggestionPassed]).toEqual([2, 1])
+    expect(renderVerifierTable(summary)).toContain('Suggestions as expected: 1 of 2 cases')
   })
 })
 
