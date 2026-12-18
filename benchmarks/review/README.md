@@ -13,7 +13,19 @@ now replace an explicit `null` with an interval. Inspect the digest finding’s 
 for the class or all three sites. The required-text check only signals possible coverage.
 On 2026-12-13, one Sonnet run per prompt with `--no-rules` and an Opus judge found all three
 sites in both arms. The old prompt gave three separate blockers (required text 0/1). The new
-prompt gave one blocker with the class and three affected sites in `fix` (1/1). Run
+prompt gave one blocker with the class and three affected sites in `fix` (1/1).
+Measured again on 2026-12-17 (`main` at a59f9a0, issue #561): Sonnet verifier, Opus judge, `--no-rules`, three attempts per arm
+(one `--out` each), $0.63 (verifier $0.35, checker $0.28, judge not counted). The "before #555" arm is `skills/review/references`
+at `51f306b^` passed to `--prompts` with the current code; the current arm is `main`'s references.
+
+| Arm                        | Sibling sites reported as blocking (digest, archive, reminder) | Fix holds the required text | Findings after |
+| -------------------------- | -------------------------------------------------------------- | --------------------------- | -------------- |
+| Current prompt (with #555) | all 3 sites, 3 of 3 attempts                                   | 3 of 3                      | 3, 3, 3        |
+| Before #555                | all 3 sites in 1 of 3 attempts; the digest only in the other 2 | 0 of 3                      | 1, 1, 3        |
+
+With the current prompt the verifier reported every disabled schedule in every attempt; before #555 it reported
+the digest alone in 2 of 3. The required text appears only with #555. It is not in `results.json`: `--record`
+replaces the case's whole row, which holds the 2026-12-13 runs, and a before-#555 run is an experiment. Run
 `bench-verifier` with a scratch copy of `planted-findings` as for follow-up cases. The `followup-partial-fix` follow-up case exercises a later partial fix.
 
 History cases score findings. They cannot tell whether a denied shell command forced the
