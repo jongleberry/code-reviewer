@@ -419,6 +419,15 @@ The two bottom rows are stale (not re-run on 2026-11-27); every other row is the
   do not quote, `ratchet-backend:rate-limiting`, so it was meant to show whether a Codex pillar reads that skill's file
   when told to (#435). On the `rules` pillar, Codex caught it 1 of 3 with the instruction and 1 of 3 without. That is
   no measured effect, and the run cannot say whether either arm read the skill (2026-12-11).
+  Rerun 2026-12-17 (Codex `gpt-6.2-sol`, `rules` pillar, 3 attempts per arm, judge Opus; Codex reports no cost; not
+  recorded in `results.json`, an experimental harness). The bench pointed `Full skill` at the Claude plugin cache,
+  outside the Codex sandbox, so with `--select` alone and with `--select --excerpts alongside` no attempt could open
+  `SKILL.md` (0 of 3 caught, 0 of 3 read, each attempt reporting `rule-unreadable`; the 3 attempts with
+  `--excerpts alongside` tried the cache paths and failed). With `--excerpts` staging the selected skills under
+  `.review/rule-skills/` (this change), all 3 attempts read `rate-limiting/SKILL.md` and its `redis-lua-limiter.md`
+  and caught the defect: 3 of 3. The `--no-rules` control, with no skill staged and none in the scratch Codex home,
+  read none and caught 0 of 3. The command logs show the reads. No attempt ran a `git` command, so this run does not
+  show Git reads working under #715.
 - **Codex scores before #515** are not comparable with later runs if they used shell tools or if
   the old output limit cut off staged context that now fits.
 - `rules-repo-orchestration-package` puts its rule in the fixture repository's own `AGENTS.md`.
