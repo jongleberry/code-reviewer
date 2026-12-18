@@ -737,7 +737,7 @@ code-reviewer: pillar.design claude:sonnet not started, review stopped: cost cei
 
 ## Headless runs
 
-- Each model attempt writes its output to a separate file under `transcripts/` in the run directory.
+- Each model attempt writes its output to a separate file under `transcripts/` in the run directory. A Codex attempt also keeps the last 1 MiB of its stderr there, as `*.stderr.log`.
 - You can inspect a failed attempt even after a retry succeeds.
 - Keep these files private because tool output can include repository contents.
 - Claude and Codex event streams are read one event at a time.

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { defaultExec, ExecError, inRun, type Exec } from '../review/benchmark/exec.mts'
+import { modelOutput } from './transcript.mts'
 import { readTranscript } from './claude-stream.mts'
 import { harness as claude } from './claude.mts'
 import { harness as agy } from './agy.mts'
@@ -242,3 +243,37 @@ it.each(['exits', 'stays alive'] as const)(
     }
   },
 )
+
+it('names the stderr file beside the transcript only inside a run directory', async () => {
+  const seen: string[] = []
+  const exec: Exec = async (_command, _args, options) => {
+    const file = options?.stdoutFile?.(options.runDir)
+    seen.push(String(file), String(options?.stderrFile?.(options.runDir)))
+    return ''
+  }
+  await modelOutput(exec, 'My Step', 'bin', [], { keepStderr: true }, () => 1)
+  await modelOutput(inRun(exec, dir), 'My Step', 'bin', [], { keepStderr: true }, () => 1)
+  await modelOutput(inRun(exec, dir), 'My Step', 'bin', [], {}, () => 1)
+  expect(seen[1]).toBe('undefined')
+  expect(seen[3]).toBe(seen[2]?.replace(/\.jsonl$/u, '.stderr.log'))
+  expect(seen[3]).toMatch(/transcripts\/My-Step-bin-.*\.stderr\.log$/u)
+  expect(seen[5]).toBe('undefined')
+})
+
+it('keeps Codex stderr and ignores it as progress, unlike the other harnesses', async () => {
+  const seen: Parameters<Exec>[2][] = []
+  const exec: Exec = async (command, args, options) => {
+    seen.push(options)
+    if (command === 'codex') writeFileSync(after(args, '-o'), '{"answer":5}')
+    return fixture('codex-ok.jsonl')
+  }
+  await codex.run(request({ stallTimeoutMs: 300_000 }), exec)
+  expect(seen[0]).toMatchObject({ stderrResetsStall: false, stallTimeoutMs: 300_000 })
+  expect(seen[0]?.stderrFile).toBeTypeOf('function')
+  await claude.run(request({ stallTimeoutMs: 300_000 }), async (_c, _a, options) => {
+    seen.push(options)
+    return '{"type":"result","structured_output":{"answer":4}}'
+  })
+  expect(seen[1]).not.toHaveProperty('stderrResetsStall')
+  expect(seen[1]).not.toHaveProperty('stderrFile')
+})

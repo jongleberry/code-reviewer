@@ -3,7 +3,10 @@ import {
   type ChildProcessWithoutNullStreams,
   type SpawnOptionsWithoutStdio,
 } from 'node:child_process'
-import fs, { closeSync, openSync } from 'node:fs'
+import fs, { closeSync, openSync, writeFileSync } from 'node:fs'
+
+/** The most stderr kept for the run directory: the end of it, where a hang or failure shows. */
+export const STDERR_FILE_BYTES = 1024 * 1024
 
 /** Backpressure pauses stdout alone. Stderr and the deadlines must keep running. */
 export function streamExec(
@@ -12,6 +15,7 @@ export function streamExec(
   options: SpawnOptionsWithoutStdio,
   file: string,
   tail: number,
+  stderrFile?: string,
 ) {
   const { timeout, signal, ...settings } = options
   signal?.throwIfAborted()
@@ -30,6 +34,7 @@ export function streamExec(
   })
   let stdout = ''
   let stderr = ''
+  let stderrKept = ''
   let failure: Error | undefined
   // A tool can inherit the pipes and outlive the CLI. Keep the deadline until close.
   const stop = () => {
@@ -58,6 +63,7 @@ export function streamExec(
   child.stdout.pipe(output, { end: false })
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
     stderr = (stderr + chunk).slice(-tail)
+    if (stderrFile) stderrKept = (stderrKept + chunk).slice(-STDERR_FILE_BYTES)
   })
   const done = new Promise<{ stdout: string }>((resolve, reject) => {
     child.on('error', (error) => {
@@ -65,6 +71,14 @@ export function streamExec(
     })
     child.once('close', (code, exitSignal) => {
       output.end()
+      // Evidence only: a failed write must not fail the step.
+      if (stderrFile && stderrKept) {
+        try {
+          writeFileSync(stderrFile, stderrKept, { mode: 0o600 })
+        } catch {
+          // Ignored.
+        }
+      }
       void flushed.then(() => {
         if (failure || signal?.aborted || code !== 0) {
           reject(

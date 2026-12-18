@@ -117,6 +117,9 @@ export const harness: Harness = {
           ...(view.cwd === undefined ? {} : { cwd: view.cwd }),
           ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
           ...(stallTimeoutMs === undefined ? {} : { stallTimeoutMs }),
+          // Codex prints reconnect notices while its response stream is dead. They are not progress.
+          stderrResetsStall: false,
+          keepStderr: true,
           env,
         },
         (stdout) => {
