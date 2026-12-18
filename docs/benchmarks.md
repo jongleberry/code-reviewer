@@ -102,6 +102,7 @@
 | [`--shell PREFIX`](#shell-for-the-pillar-agent)                    | Grant a command prefix     |
 | [`--effort LEVEL`](#reasoning-effort-for-the-pillar-agent)         | Set reasoning effort       |
 | [`--only-path PATH`](#diff-narrowed-to-paths-for-the-pillar-agent) | Narrow the diff            |
+| [`--rules-groups MODE`](#split-rules-pass)                         | Split the rules pass       |
 
 - `--select` runs the same Haiku skill-selection step `review` runs, once per case, and ends the `rules` pillar's prompt with the instruction to load the skills it named, so the bench measures the prompt `review` really sends.
 - Every other pillar gets no such instruction and follows the contract's line to load the skills whose description matches.
@@ -294,6 +295,30 @@ pnpm exec code-reviewer bench --cases benchmarks/review/cases.json \
 - A run at another level records `effort` in each raw result and in each pillar of `summary.json`, and `summary.md` opens with an `Effort:` line saying its rows are not comparable with normal rows.
 - `--score-only` reads the effort from the saved results.
 - Only the pillar agent changes; the judge, selection and verifier keep their own effort.
+
+### Split rules pass
+
+- `--rules-groups source|plugin|haiku|skill` (needs `--select`; not with `--no-rules` or `--loads-only`) is an experiment flag: the `rules` pillar runs once per group of the skills `--select` chose, and the groups' findings, skills, reads, searches, commands, friction and cost are merged into one raw result that is judged as usual. It compares today's single pass with split passes (#468). The live review does not change.
+- Every group run keeps the repository rules and the unchanged pillar prompt; only the skills it is told to load change. Other pillars run as usual.
+- With 0 or 1 selected skills every mode is one run.
+
+| Mode     | Runs                                                                                                                             |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `source` | Two: every selected skill, then none (repository rules only)                                                                     |
+| `plugin` | One per plugin prefix in the selection                                                                                           |
+| `skill`  | One per selected skill                                                                                                           |
+| `haiku`  | One per group from a grouping call on the selection step's model, at most 3, each `no-mistakes-rules` skill with its counterpart |
+
+- The `haiku` answer must partition the selected skills exactly (each once, none invented, none empty); otherwise one group runs and the log says so. The call's cost is added to the case's usage.
+- The groups of a case run one after another, so a case holds one `--jobs` slot.
+- The raw result records `rulesGroups` and `groups`, `summary.json` records them per case, and `summary.md` opens with a note. Such rows are not comparable with normal rows, and `--record` skips them.
+- `--score-only` reads the mode from the saved results and refuses a directory whose results differ.
+
+```bash
+pnpm exec code-reviewer bench --cases benchmarks/review/cases.json \
+  --prompts skills/review/references/pillars --out "$TMPDIR/review-bench-rules-groups" \
+  --pillar rules --select --rules-groups haiku
+```
 
 ### Diff narrowed to paths for the pillar agent
 
@@ -583,7 +608,7 @@ pnpm exec code-reviewer bench-learnings \
 - A run replaces only the case, step and arm entries it measured. One `--out` holds one attempt, so a run whose date, commit,
   model and judge equal the entry's adds its counts under its `--out` in `runs` (three directories make 3 attempts); any other
   run replaces the entry. Recording an `--out` again replaces its counts instead of adding them twice.
-- An experiment is not recorded, so it cannot replace a normal row: another harness, `--shell`, `--only-path`, `--effort`,
+- An experiment is not recorded, so it cannot replace a normal row: another harness, `--shell`, `--only-path`, `--rules-groups`, `--effort`,
   `--excerpts`, `--loads-only`, `bench-focus --mode light`, or a model other than `sonnet`. The command logs which flag skipped it. Record experiment scores
   in the [benchmark README](../benchmarks/review/README.md#current-results).
 - The model, arm, harness and experiment flags come from what each saved result records (`model`, `skillTool`, `selected`,

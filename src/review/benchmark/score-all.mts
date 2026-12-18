@@ -19,6 +19,12 @@ import { savedEffort } from './effort-option.mts'
 import type { BenchEffort } from '../../harness/types.mts'
 import { otherHarness } from './harness-option.mts'
 import { grantedOnlyPath, onlyPathNote } from './only-path-option.mts'
+import {
+  rulesGroupsLabel,
+  rulesGroupsNote,
+  type RulesGroupsMode,
+  type RulesGroupsRecord,
+} from './rules-groups-option.mts'
 import { grantedShell, shellNote } from './shell-option.mts'
 import { renderCostTable } from './usage-summary.mts'
 import { verdictLines } from './expected-verdict.mts'
@@ -51,6 +57,8 @@ export type Options = {
   shell?: string[]
   /** Set by `--only-path`: the pillar agent is shown only the diff of these paths. */
   onlyPath?: string[]
+  /** Set by `--rules-groups`: the `rules` pass runs once per group of the selected skills. */
+  rulesGroups?: RulesGroupsMode
   /** Set by `--effort` when not the default `medium`. */
   effort?: BenchEffort
 }
@@ -80,6 +88,7 @@ export function scoreAll(
     const shells: Array<string[] | null> = []
     const onlyPaths: Array<string[] | null> = []
     const efforts: Array<BenchEffort | null> = []
+    const splits: Array<{ caseId: string; record: RulesGroupsRecord | null }> = []
     for (const item of casesForPillar(cases, pillar)) {
       const result = readCaseResult(item, pillar, out, judge, deps)
       runUsages.push(result.usage)
@@ -90,6 +99,7 @@ export function scoreAll(
         shells.push(result.shell)
         onlyPaths.push(result.onlyPath)
         efforts.push(result.effort)
+        splits.push({ caseId: item.id, record: result.rulesGroups })
       }
       if (result.usage !== null) usages.push(result.usage)
       if ('error' in result) {
@@ -115,6 +125,7 @@ export function scoreAll(
     if (granted !== undefined) summary.shell = granted
     const shown = grantedOnlyPath(options.onlyPath, onlyPaths)
     if (shown !== undefined) summary.onlyPath = shown
+    if (pillar === 'rules') Object.assign(summary, rulesGroupsLabel(options.rulesGroups, splits))
     const level = savedEffort(options.effort, efforts)
     if (level !== undefined) summary.effort = level
     if (control !== undefined)
@@ -156,12 +167,14 @@ export function scoreAll(
   const ranOn = [...new Set(report.map((entry) => entry.summary.harness).filter(Boolean))]
   const shelled = report.find((entry) => entry.summary.shell !== undefined)?.summary.shell
   const onlyShown = report.find((entry) => entry.summary.onlyPath !== undefined)?.summary.onlyPath
+  const split = report.find((entry) => entry.summary.rulesGroups !== undefined)?.summary.rulesGroups
   const levels = [...new Set(report.map((entry) => entry.summary.effort).filter(Boolean))]
   const matching = judge === undefined ? 'file and line' : `claims judged by ${judge}`
   const markdown = [
     ...harnessLines(ranOn, savedModels),
     ...(shelled === undefined ? [] : [shellNote(shelled)]),
     ...(onlyShown === undefined ? [] : [onlyPathNote(onlyShown)]),
+    ...(split === undefined ? [] : [rulesGroupsNote(split)]),
     ...(levels.length === 0
       ? []
       : [

@@ -13,6 +13,7 @@ import { casesForPillar, type EvalCase, type ExpectedFinding } from './cases.mts
 import { expectedFor } from './pillar-applies.mts'
 import { judgeFindings, type Assignment, type Judged } from './judge.mts'
 import type { Exec } from './snapshot.mts'
+import type { RulesGroupsMode } from './rules-groups-option.mts'
 import type { Usage } from './usage.mts'
 
 /**
@@ -48,6 +49,9 @@ export type RawResult =
       shell?: string[]
       /** Paths `bench --only-path` limited the shown diff to; absent for a normal run. */
       onlyPath?: string[]
+      /** The `--rules-groups` mode and the skill groups the `rules` pass ran in; absent for a normal run. */
+      rulesGroups?: RulesGroupsMode
+      groups?: string[][]
       /** The `--effort` the pillar agent ran at; absent for the default. */
       effort?: BenchEffort
       /** The model that ran the pillar agent, and whether `--select-all-pillars` was set; absent in older results. */
@@ -62,6 +66,8 @@ export type RawResult =
       harness?: string
       shell?: string[]
       onlyPath?: string[]
+      rulesGroups?: RulesGroupsMode
+      groups?: string[][]
       effort?: BenchEffort
       rounds?: number
       plugins?: string[]

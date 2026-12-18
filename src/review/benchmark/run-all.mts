@@ -17,6 +17,8 @@ import { runPillar } from './runner.mts'
 import { parseRunText, RUN_TEXT_FILE } from '../run/run-text.mts'
 import type { Options } from './score-all.mts'
 import { NO_RULES } from './rules.mts'
+import type { RulesGroupsMode } from './rules-groups-option.mts'
+import { planRulesGroups, runRulesGroups } from './rules-groups.mts'
 import type { Snapshot } from './snapshot.mts'
 
 /** Prepares every case once, then runs each pillar over its cases and saves the raw results. */
@@ -111,6 +113,20 @@ export async function runAll(
       ...(options.shell === undefined ? {} : { shell: options.shell }),
       ...(options.onlyPath === undefined ? {} : { onlyPath: options.onlyPath }),
     }
+    // Only the `rules` pass is split; its groups are known before the run, so a failed run records them too.
+    const split =
+      pillar === 'rules' && options.rulesGroups !== undefined
+        ? await planRulesGroups(
+            options.rulesGroups,
+            chosen as string[],
+            { cwd: dir, label: item.id, settings },
+            deps,
+          )
+        : undefined
+    const grouped =
+      split === undefined
+        ? {}
+        : { rulesGroups: options.rulesGroups as RulesGroupsMode, groups: split.groups }
     let result: RawResult
     try {
       // The coverage step has its own turn cap, which `--max-turns` does not change.
@@ -135,14 +151,18 @@ export async function runAll(
       }
       const runOne = (call: typeof run) => runPillar(item, dir, call, deps.exec)
       const { findings, friction, skills, reads, searches, commands, usage } =
-        pillar === COVERAGE_PILLAR
-          ? // The coverage step's prompt is the file's text and the files of each group the case hands it, as the live step builds it.
-            await runCoverageGroups(
-              pillarPrompt,
-              covering.get(item.id) as ReviewedFile[][],
-              (text) => runOne({ ...run, pillarPrompt: text }),
+        split !== undefined
+          ? await runRulesGroups(split.groups, split.usage, (selected) =>
+              runOne({ ...run, selected }),
             )
-          : await runOne(run)
+          : pillar === COVERAGE_PILLAR
+            ? // The coverage step's prompt is the file's text and the files of each group the case hands it, as the live step builds it.
+              await runCoverageGroups(
+                pillarPrompt,
+                covering.get(item.id) as ReviewedFile[][],
+                (text) => runOne({ ...run, pillarPrompt: text }),
+              )
+            : await runOne(run)
       result = {
         findings,
         skills,
@@ -158,6 +178,7 @@ export async function runAll(
         ...seen,
         ...ranOn,
         ...shelled,
+        ...grouped,
       }
     } catch (error) {
       const { message, usage } = describeStepFailure(error)
@@ -167,6 +188,7 @@ export async function runAll(
         ...seen,
         ...ranOn,
         ...shelled,
+        ...grouped,
       }
     }
     deps.writeFile(rawPath(pillar, item.id), `${JSON.stringify(result, null, 2)}\n`)
