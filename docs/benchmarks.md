@@ -110,6 +110,8 @@
 - `--no-rules` ignores it.
 - Without `--select` no pillar gets more than the contract's general instruction to load matching skills.
 - `--excerpts alongside|replace` (needs `--select`, not with `--no-rules`) also builds review's `rule-excerpts` section for the selected skills and writes it to `.review/review-context.md` in each snapshot, with the line `review` gives the pillar about that file; a plain `bench` has neither.
+- Each `Full skill` path in that file points at a copy of the skill under `.review/rule-skills/` in the snapshot (with an `INDEX.md`), as `review` copies skills into its run directory, so a harness that cannot read the plugin cache, such as Codex, can open them.
+- A Codex pillar needs `--select --excerpts alongside` to be told where the skills are: plain `--select` names skills but writes no context file.
 - The two values differ only in the instruction.
 - `alongside` is what a review sends: excerpts, and, for the `rules` pillar, load every selected skill.
 - `replace` marks each skill in the excerpts as "quoted in full", "quoted in part (sections dropped: ...)" or "not quoted", and ends the prompt with a block telling the pillar not to load a skill quoted in full and to load only the others.
@@ -255,6 +257,7 @@ pnpm exec code-reviewer bench --cases benchmarks/review/synthetic.json \
 ```
 
 - Codex reports no cost and no loaded skills.
+- Its raw result's `commands` lists each shell command and exit code, and `reads` lists the files it opened, so a skill was read when its `SKILL.md` appears in them. A control that read no skill needs no installed plugins in the Codex home: a run with Git access uses a scratch `CODEX_HOME`.
 - Such a run records `harness` in each raw result and in each pillar of `summary.json`, and `summary.md` opens with a `Harness:` line.
 - Its cost cells show `-`, never `$0`, and its Skills loaded and Grounded recall cells read "not reported".
 - Rows from another harness are not comparable with Claude rows: the model, tools and cost accounting differ.

@@ -1,5 +1,8 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { EXCERPTS_FILE, excerptWriter, parseExcerpts } from './excerpts.mts'
 
@@ -26,20 +29,29 @@ describe('excerptWriter', () => {
   const plugins = JSON.stringify([
     { id: 'ratchet-workflows@m', enabled: true, scope: 'user', installPath: PLUGIN },
   ])
-  const run = async (mode: 'alongside' | 'replace', selected: string[]) => {
+  const dirs: string[] = []
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+  })
+  const snap = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'excerpts-'))
+    dirs.push(dir)
+    return dir
+  }
+  const run = async (mode: 'alongside' | 'replace', selected: string[], dir = snap()) => {
     const written = new Map<string, string>()
     const write = await excerptWriter(mode, {
       exec: async () => plugins,
       readFile: (path) => path,
       writeFile: (path, text) => void written.set(path, text),
     })
-    await write('/snap', selected)
-    return written
+    await write(dir, selected)
+    return { written, dir }
   }
 
   it('writes the excerpts of the selected skills only, marked in the replace arm', async () => {
-    const written = await run('replace', ['ratchet-workflows:sample-prose'])
-    const text = written.get(`/snap/${EXCERPTS_FILE}`) as string
+    const { written, dir } = await run('replace', ['ratchet-workflows:sample-prose'])
+    const text = written.get(join(dir, EXCERPTS_FILE)) as string
     expect(text).toContain('### ratchet-workflows:sample-prose')
     expect(text).toContain('Status: not quoted')
     expect(text).not.toContain('sample-rules')
@@ -47,8 +59,17 @@ describe('excerptWriter', () => {
 
   it('leaves the alongside arm unmarked and still writes a file when nothing is selected', async () => {
     const marked = await run('alongside', ['ratchet-workflows:sample-prose'])
-    expect(marked.get(`/snap/${EXCERPTS_FILE}`)).not.toContain('Status:')
+    expect(marked.written.get(join(marked.dir, EXCERPTS_FILE))).not.toContain('Status:')
     const empty = await run('replace', [])
-    expect(empty.get(`/snap/${EXCERPTS_FILE}`)).toContain('# Review context')
+    expect(empty.written.get(join(empty.dir, EXCERPTS_FILE))).toContain('# Review context')
+  })
+
+  it('points each Full skill at a copy inside the snapshot, not the plugin cache', async () => {
+    const { written, dir } = await run('alongside', ['ratchet-workflows:sample-prose'])
+    const staged = join(dir, '.review', 'rule-skills', 'ratchet-workflows')
+    const text = written.get(join(dir, EXCERPTS_FILE)) as string
+    expect(text).toContain(`Full skill: ${join(staged, 'prose-skill', 'SKILL.md')}`)
+    expect(text).not.toContain(PLUGIN)
+    expect(existsSync(join(staged, 'prose-skill', 'SKILL.md'))).toBe(true)
   })
 })

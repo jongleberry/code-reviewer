@@ -5,6 +5,7 @@ import { renderContext } from '../context/render.mts'
 import type { ExcerptsMode } from '../context/types.mts'
 import { DEFAULT_RULE_PLUGINS, parsePluginInstalls } from '../plugins.mts'
 import { listRuleSkillFiles } from '../run/select-skills.mts'
+import { stageRuleSkills } from '../run/stage-skills.mts'
 import type { Exec } from './exec.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
 
@@ -33,7 +34,8 @@ export function parseExcerpts(
 
 /**
  * Makes `bench --excerpts` build review's rule-excerpts section for the skills `--select` chose,
- * as `review` does, and write it to each snapshot. Returns the writer for one case.
+ * as `review` does, and write it to each snapshot. Its `Full skill` paths point at a copy of each
+ * skill under `.review/rule-skills/` in the snapshot. Returns the writer for one case.
  */
 export async function excerptWriter(
   mode: ExcerptsMode,
@@ -42,7 +44,13 @@ export async function excerptWriter(
   const installs = parsePluginInstalls(await deps.exec('claude', ['plugin', 'list', '--json']))
   const all = listRuleSkillFiles(installs, DEFAULT_RULE_PLUGINS)
   return async (dir, selected) => {
-    const skills = all.filter((skill) => selected.includes(skill.name))
+    // Copy the skills into the snapshot, as `review` copies them into its run directory: the
+    // `Full skill` path then sits where a confined harness can read it, not in the plugin cache.
+    const skills = stageRuleSkills(
+      all.filter((skill) => selected.includes(skill.name)),
+      join(dir, CONTEXT_DIR),
+      selected,
+    )
     // The rule-excerpts builder reads only `skills` and `excerpts`; the rest names no real pull request.
     const built = await buildContext(
       { repo: '', pr: 0, tree: dir, baseSha: '', headSha: '', out: dir, skills, excerpts: mode },
