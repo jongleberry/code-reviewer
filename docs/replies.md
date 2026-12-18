@@ -101,7 +101,7 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 - A retry can reproduce the same hold.
 - There is no apply command for this file.
 - A new `replies` invocation judges the threads again.
-- Without a configured App, replies use the local `gh` login and report it in `attention`.
+- Without a configured App, replies use the local `gh` login and report it in `attention`. That includes a failed post of the revised review, whose error line keeps the notice; a run that fails before it writes does not name the login.
 - `--post hold` writes nothing. The line says `held` and `applyCommand` runs the model again to apply the replies.
 - A configured App that fails is a configuration problem, never a fall back to the login.
 

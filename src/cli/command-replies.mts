@@ -9,7 +9,7 @@ import { defaultRunEnv, type RunEnv } from '../run/command.mts'
 import { line, type RepliesLine } from './command-replies-line.mts'
 import { assessReplies } from './command-replies-run.mts'
 import { withSinceDiffs } from './command-replies-since.mts'
-import { message } from './command-replies-write.mts'
+import { LOCAL_LOGIN, message, ReviewPostFailed } from './command-replies-write.mts'
 import type { ReviewDeps } from './deps.mts'
 import { labelsFor } from './review-settings.mts'
 
@@ -100,7 +100,7 @@ export async function repliesCommand(
   // Every applied judgment attempts a reply, even when none of the writes succeed.
   const attemptedReply = result.outcome === 'applied' && result.judged.length > 0
   if ((attemptedReply || problem !== undefined) && deps.authMode() === 'gh') {
-    attention.push('calls use the local gh login')
+    attention.push(LOCAL_LOGIN)
   }
   if (problem !== undefined) attention.push(problem)
   return { ...result, attention }
@@ -112,7 +112,14 @@ async function repliesLine(values: RepliesValues, deps: ReviewDeps): Promise<Rep
     return await repliesCommand(values, deps)
   } catch (error) {
     const code = error instanceof Precondition ? RUN_EXIT.precondition : RUN_EXIT.failed
-    return line({ outcome: 'error', exitCode: code, reason: message(error) })
+    // Only a failed write names the identity; a failure before writing says nothing about it.
+    const local = error instanceof ReviewPostFailed && deps.authMode() === 'gh'
+    return line({
+      outcome: 'error',
+      exitCode: code,
+      reason: message(error),
+      attention: local ? [LOCAL_LOGIN] : [],
+    })
   }
 }
 

@@ -102,6 +102,8 @@ export type Setup = {
   /** The conversation read this many times is the one in which another review of the reviewer has landed. */
   landedAt?: number
   postFails?: boolean
+  /** The post succeeds but the read-back never finds it. */
+  unconfirmed?: boolean
   checkWritesFail?: string
 }
 
@@ -111,6 +113,7 @@ export function setup(options: Setup = {}) {
     labels: options.labels ?? [],
     ...(options.authMode === undefined ? {} : { authMode: options.authMode }),
     ...(options.postFails === true ? { postFails: true } : {}),
+    ...(options.unconfirmed === true ? { unconfirmed: true } : {}),
     ...(options.checkWritesFail === undefined ? {} : { checkWritesFail: options.checkWritesFail }),
   })
   const { deps, io } = fake
