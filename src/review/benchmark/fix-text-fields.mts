@@ -83,8 +83,10 @@ export function gradeFixText(
   item: FixTextFields,
   findings: readonly Finding[],
   flags: readonly Flag[] | undefined,
+  creditedAt?: readonly number[],
 ): FixTextGrades {
-  const findingChecks = gradeFindingChecks(item, findings)
+  const credited = creditedAt && [...new Set(creditedAt)].map((at) => findings[at] as Finding)
+  const findingChecks = gradeFindingChecks(item, findings, credited)
   return {
     ...(findingChecks === undefined ? {} : { findingChecks }),
     ...(item.forbiddenFixText === undefined

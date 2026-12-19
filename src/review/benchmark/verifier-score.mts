@@ -85,7 +85,7 @@ export function scoreVerifierCase(
     ...(answers === undefined ? {} : { threads: answers.threads }),
     ...(followUp === undefined ? {} : { earlier: followUp.threads }),
     ...(graded.summary === undefined ? {} : { summaryClaims: graded.summary.passed }),
-    ...gradeFixText(item, output.findings, output.flags),
+    ...gradeFixText(item, output.findings, output.flags, credited.flat()),
   }
 }
 

@@ -59,17 +59,22 @@ export function parseFindingChecks(
   return out
 }
 
-/** Grades the final findings against a case's checks; undefined when the case states none. */
+/**
+ * Grades the final findings against a case's checks; undefined when the case states none.
+ * `requiredFrom` narrows `requiredFinding` to the findings credited to the planted claim; the
+ * verifier passes them, so an unrelated finding with the same severity and prefix does not pass.
+ */
 export function gradeFindingChecks(
   item: FindingChecksField,
   findings: readonly Finding[],
+  requiredFrom: readonly Finding[] = findings,
 ): FindingChecksGrade | undefined {
   const { requiredFinding, forbiddenPaths } = item
   if (requiredFinding === undefined && forbiddenPaths === undefined) return undefined
   const problems: string[] = []
   if (
     requiredFinding !== undefined &&
-    !findings.some(
+    !requiredFrom.some(
       (finding) =>
         (requiredFinding.severity === undefined || finding.severity === requiredFinding.severity) &&
         (requiredFinding.bodyPrefix === undefined ||

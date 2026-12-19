@@ -43,7 +43,7 @@ const trimEnd = (text: string) => text.replace(/\n+$/u, '')
 
 /**
  * Passes when a final finding's `suggestion` equals the planted replacement and that finding sits on
- * the planted `path`, `line` and `startLine` (or no finding has one for `"none"`), and no `body` or `fix` holds a suggestion block.
+ * the planted `path`, `line` and `startLine`, not on the deleted (`LEFT`) side where no suggestion block renders (or no finding has one for `"none"`), and no `body` or `fix` holds a suggestion block.
  */
 export function gradeExpectedSuggestion(
   expected: ExpectedSuggestion,
@@ -67,6 +67,7 @@ export function gradeExpectedSuggestion(
     else if (
       !same.some(
         (finding) =>
+          finding.side !== 'LEFT' &&
           finding.path === expected.path &&
           finding.line === expected.line &&
           (finding.startLine ?? finding.line) === first,
@@ -80,7 +81,7 @@ export function gradeExpectedSuggestion(
 }
 
 const where = (finding: Finding): string =>
-  `${finding.path ?? 'no path'}:${finding.startLine ?? finding.line ?? '?'}-${finding.line ?? '?'}`
+  `${finding.path ?? 'no path'}:${finding.startLine ?? finding.line ?? '?'}-${finding.line ?? '?'}${finding.side === 'LEFT' ? ' (LEFT side)' : ''}`
 
 /** The summary line for cases that state `expectedSuggestion`; nothing when none do. */
 export function renderExpectedSuggestion(passed: number, total: number): string[] {
