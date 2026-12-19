@@ -27,12 +27,23 @@ rule skills (see the contract), never from the pull request head.
   package, dependency policy (latest or LTS version, pinned Actions with version comments,
   license policy), and file-length caps.
 
+## Design alternatives a rule calls for are in scope
+
+A shared rule skill may call for a simpler design instead of forbidding a statement: a column on the
+existing row, one `jsonb` or array value, a rung below a new table. Applying that rule to a change
+that adds a table, column or trigger is rules work, not the design pillar's: it asks whether the
+shape the diff chose is the one the skill names for this data, not whether the SQL runs. For each
+table the diff adds, read the skill's design guidance for it (and the reference file it links) and
+compare the table's columns and how the data is read and written. Report a table that the skill
+says belongs in a simpler shape, quoting the skill's line, at `medium`, even when the SQL itself is
+correct. This repository's own instruction wins only when it speaks to this shape of data.
+
 ## Not in scope
 
-Logic bugs (correctness), approach and simplicity (design), consumer breakage (blast-radius),
-vulnerabilities no rule states, and whether the description matches the code
-(congruence). A break of a security rule that an installed rule skill or this repository's
-instructions state is in scope like any other rule.
+Logic bugs (correctness), approach and simplicity (design) except a design a loaded rule skill
+calls for (see above), consumer breakage (blast-radius), vulnerabilities no rule states, and
+whether the description matches the code (congruence). A break of a security rule that an
+installed rule skill or this repository's instructions state is in scope like any other rule.
 
 ## Precedence
 
