@@ -187,8 +187,8 @@ Mined cases (8 real pull requests from `cases.json`):
   rules recall rows in #713 for these three cases measured the old labels.
 - Design alternatives a loaded rule calls for are in the `rules` pillar's scope, capped at a `low` question to the author
   (#761, 2026-12-18, owner decision). The `vouchington-1081` `rules` expectation is relabeled `low` (it was `high`) and the case
-  has `requiredFinding` `{ "severity": "low" }`, because severity agreement accepts one level apart; an attempt without a `low`
-  final finding fails. The old prompt caught it 0 of 3 forced. Measured on Sonnet, judge Opus, `--select`, `--jobs 1`:
+  has `requiredFinding` `{ "severity": "low", "pillar": "rules" }`, because severity agreement accepts one level apart; a `rules`
+  attempt fails unless the finding credited to the claim is `low`. The old prompt caught it 0 of 3 forced. Measured on Sonnet, judge Opus, `--select`, `--jobs 1`:
   - **Verifier case, recorded** (`design-verifier.json`, `rules-design-question-low`, `bench-verifier`, 3 attempts, `--prompts
     skills/review/references`): a planted `medium` rules finding must come out `low`, because `pillars/_contract.md` (Premise)
     now states the cap and the verifier rates severity from it. New contract 3 of 3; the old contract (copy of
