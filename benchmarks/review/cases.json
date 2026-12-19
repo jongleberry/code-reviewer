@@ -31,21 +31,13 @@
     "title": "feat(storage): normalize messaging and distribution relations",
     "baseSha": "7a15a7b9547b0079b2feb40bbd1dd6f1df6da255",
     "headSha": "07855ca8abdc2fab9f4622f1cfbaa2c85ec1580f",
-    "kind": "positive",
+    "kind": "negative",
     "revertedBy": {
       "pr": 1286,
       "sha": "fd3a2b103c000d26950a090f9010583dde53d077"
     },
-    "reason": "Chat message envelope {role, content, error} holds no entity ids; under the settled storage rule (only entity ids / UUID arrays of entity ids become FKs or child rows, structured documents stay JSON) it should have stayed jsonb. Only the chat typing was reverted.",
-    "expected": [
-      {
-        "pillar": "rules",
-        "severity": "high",
-        "path": "backend/data-stores/psql/migrations/0110-00-00-conversations-agentic-runs.sql",
-        "lines": null,
-        "claim": "The chat envelope (role, text, error) contains no entity references, so splitting it into chat_role/chat_text/chat_error columns plus a new enum and cross-column CHECKs does not follow the repo storage rule that only entity ids become relations while structured documents stay JSON. This adds schema and service churn without enforcing any relation."
-      }
-    ],
+    "reason": "Relabeled negative on 2026-12-18 (owner decision, #713). It was a rules-pillar positive: the chat envelope {role, content, error} should have stayed jsonb. chat_role, chat_text and chat_error are typed, constrained columns (an enum, and cross-column CHECKs by message kind), which the postgres-schema-design rule keeps as columns, and the code updates and filters them one at a time (chat_error is set alone; a pending assistant turn is found by chat_role, chat_text and chat_error). Only the chat typing was later reverted (#1286).",
+    "expected": [],
     "relation": "revert",
     "expectedSkills": ["ratchet-backend:postgres-schema-design"]
   },
@@ -145,15 +137,8 @@
       "pr": 1157,
       "sha": "ccb721fc32e37ed49ef44753d74ff5143b9504a3"
     },
-    "reason": "Option labels and typed answers were exploded into option, answer and selection tables with triggers; only question-id references should be relational, so options went back to a JSON label array and answers to one row per question with a JSON value.",
+    "reason": "Rules expectation dropped on 2026-12-18 (owner decision, #713): the option rows are changed and constrained one at a time (own id, deleted_at, unique active-label index) and answer selections reference them by foreign key, so a child table is right. Option labels and typed answers were exploded into option, answer and selection tables with triggers; only question-id references should be relational, so options went back to a JSON label array and answers to one row per question with a JSON value.",
     "expected": [
-      {
-        "pillar": "rules",
-        "severity": "high",
-        "path": "backend/data-stores/psql/migrations/0140-00-00-communities-publications.sql",
-        "lines": null,
-        "claim": "community_application_question_options stores an ordered list of display labels as rows with order-cap and uniqueness constraints. Labels are a structured document, not entity references, so under the storage rule the option list should remain a JSON array on the question."
-      },
       {
         "pillar": "design",
         "severity": "medium",
