@@ -4,6 +4,7 @@ import type { HarnessResult } from './types.mts'
 import { IncompleteRun, parseUsage, resultEvent } from './claude-usage.mts'
 import { isObject, jsonEvents, jsonLines, toolParts } from './json.mts'
 import { shellCommands } from './claude-shell.mts'
+import { answersDisagree, DISAGREEMENT } from './claude-answers.mts'
 
 export function finalResultDetector() {
   const observe = trackAgents()
@@ -141,7 +142,7 @@ type RunStream = Pick<
   'structured' | 'reads' | 'searches' | 'skills' | 'commands' | 'usage'
 >
 
-/** Use the last top-level answer after agent completion and the last result for usage. */
+/** Use the last top-level answer after agent completion; differing `StructuredOutput` calls throw. */
 export function readStream(stdout: string | Transcript, what: string): RunStream {
   let printed = false
   const events = jsonLines(stdout)
@@ -163,12 +164,14 @@ export function readStream(stdout: string | Transcript, what: string): RunStream
   }
   if (!printed) throw new ReviewError(`${what} did not print JSON.`)
   const final = result ?? answer
-  if (incomplete)
-    throw new IncompleteRun(what, parseUsage(final), shellCommands(jsonEvents(stdout)))
+  const commands = shellCommands(jsonEvents(stdout))
+  if (incomplete) throw new IncompleteRun(what, parseUsage(final), commands)
+  if (answersDisagree(jsonEvents(stdout)))
+    throw new IncompleteRun(what, parseUsage(final), commands, DISAGREEMENT)
   return {
     structured: answer?.structured_output,
     ...toolUses(jsonEvents(stdout)),
-    commands: shellCommands(jsonEvents(stdout)),
+    commands,
     usage: parseUsage(final),
   }
 }

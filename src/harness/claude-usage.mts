@@ -57,8 +57,13 @@ export class IncompleteRun extends ReviewError {
   readonly usage: Usage
   readonly commands: string[]
 
-  constructor(what: string, usage: Usage, commands: string[] = []) {
-    super(`${what} incomplete: no answer after agent completion.`)
+  constructor(
+    what: string,
+    usage: Usage,
+    commands: string[] = [],
+    reason = 'no answer after agent completion',
+  ) {
+    super(`${what} incomplete: ${reason}.`)
     this.usage = usage
     this.commands = commands
   }

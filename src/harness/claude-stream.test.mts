@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { readStream } from './claude-stream.mts'
+import { IncompleteRun } from './claude-usage.mts'
 
 const use = (name: string, input: unknown, id: string, extra: object = {}) => ({
   type: 'assistant',
@@ -127,5 +128,40 @@ describe('readStream shell commands', () => {
 
   it('records an empty list when the run used no shell', () => {
     expect(readStream(stream(answer), 'Run').commands).toEqual([])
+  })
+})
+
+describe('readStream StructuredOutput calls', () => {
+  const calls = (...inputs: unknown[]) => ({
+    type: 'assistant',
+    message: {
+      content: inputs.map((input, index) => ({
+        type: 'tool_use',
+        name: 'StructuredOutput',
+        input,
+        id: `so${index}`,
+      })),
+    },
+  })
+  const finding = { findings: [{ title: 'Partition DROP blocked' }] }
+  const answer = (structured_output: unknown) => ({ type: 'result', structured_output })
+
+  it('fails the run when a later call replaces the findings with a different answer', () => {
+    const output = stream(calls(finding, { findings: [] }), answer({ findings: [] }))
+    expect(() => readStream(output, 'Rules')).toThrow(IncompleteRun)
+  })
+
+  it('keeps the answer when the calls are identical', () => {
+    const output = stream(calls(finding, { ...finding }), answer(finding))
+    expect(readStream(output, 'Rules').structured).toEqual(finding)
+  })
+
+  it('ignores a subagent StructuredOutput call', () => {
+    const output = stream(
+      calls(finding),
+      { ...calls({ findings: [] }), parent_tool_use_id: 'agent1' },
+      answer(finding),
+    )
+    expect(readStream(output, 'Rules').structured).toEqual(finding)
   })
 })
