@@ -4,6 +4,7 @@ import type { HarnessResult } from './types.mts'
 import { IncompleteRun, parseUsage, resultEvent } from './claude-usage.mts'
 import { isObject, jsonEvents, jsonLines, toolParts } from './json.mts'
 import { shellCommands } from './claude-shell.mts'
+import { answerCalls, DISAGREEMENT } from './claude-answers.mts'
 
 export function finalResultDetector() {
   const observe = trackAgents()
@@ -141,11 +142,12 @@ type RunStream = Pick<
   'structured' | 'reads' | 'searches' | 'skills' | 'commands' | 'usage'
 >
 
-/** Use the last top-level answer after agent completion and the last result for usage. */
+/** Use the last top-level answer after agent completion; differing `StructuredOutput` calls throw. */
 export function readStream(stdout: string | Transcript, what: string): RunStream {
   let printed = false
   const events = jsonLines(stdout)
   const observe = trackAgents()
+  const calls = answerCalls()
   let answer: Record<string, unknown> | undefined
   let incomplete = false
   let result
@@ -153,7 +155,9 @@ export function readStream(stdout: string | Transcript, what: string): RunStream
     printed = true
     if (!isObject(event)) continue
     if (event.type === 'result') result = event
-    if (!observe(event)) {
+    const settled = observe(event)
+    calls.observe(event, settled)
+    if (!settled) {
       incomplete = true
       answer = undefined
     } else if (event.parent_tool_use_id == null && isObject(event.structured_output)) {
@@ -163,12 +167,13 @@ export function readStream(stdout: string | Transcript, what: string): RunStream
   }
   if (!printed) throw new ReviewError(`${what} did not print JSON.`)
   const final = result ?? answer
-  if (incomplete)
-    throw new IncompleteRun(what, parseUsage(final), shellCommands(jsonEvents(stdout)))
+  const commands = shellCommands(jsonEvents(stdout))
+  if (incomplete) throw new IncompleteRun(what, parseUsage(final), commands)
+  if (calls.disagree()) throw new IncompleteRun(what, parseUsage(final), commands, DISAGREEMENT)
   return {
     structured: answer?.structured_output,
     ...toolUses(jsonEvents(stdout)),
-    commands: shellCommands(jsonEvents(stdout)),
+    commands,
     usage: parseUsage(final),
   }
 }

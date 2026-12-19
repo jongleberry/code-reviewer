@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { readStream } from './claude-stream.mts'
+import { IncompleteRun } from './claude-usage.mts'
 
 const use = (name: string, input: unknown, id: string, extra: object = {}) => ({
   type: 'assistant',
@@ -127,5 +128,73 @@ describe('readStream shell commands', () => {
 
   it('records an empty list when the run used no shell', () => {
     expect(readStream(stream(answer), 'Run').commands).toEqual([])
+  })
+})
+
+describe('readStream StructuredOutput calls', () => {
+  const calls = (...inputs: unknown[]) => ({
+    type: 'assistant',
+    message: {
+      content: inputs.map((input, index) => ({
+        type: 'tool_use',
+        name: 'StructuredOutput',
+        input,
+        id: `so${index}`,
+      })),
+    },
+  })
+  const callOf = (input: unknown) => ({ type: 'tool_use', name: 'StructuredOutput', input })
+  const finding = { findings: [{ title: 'Partition DROP blocked' }] }
+  const answer = (structured_output: unknown) => ({ type: 'result', structured_output })
+
+  it('fails the run when a later call replaces the findings with a different answer', () => {
+    const output = stream(calls(finding, { findings: [] }), answer({ findings: [] }))
+    expect(() => readStream(output, 'Rules')).toThrow(IncompleteRun)
+  })
+
+  it('keeps the answer when the calls are identical', () => {
+    const output = stream(calls(finding, { ...finding }), answer(finding))
+    expect(readStream(output, 'Rules').structured).toEqual(finding)
+  })
+
+  it('accepts a call the schema rejected followed by a corrected call', () => {
+    const corrected = { findings: [{ title: 'Corrected' }] }
+    const output = stream(
+      calls({ findings: 'wrong' }),
+      done('so0', true),
+      { ...calls(corrected), message: { content: [{ ...callOf(corrected), id: 'so1' }] } },
+      done('so1'),
+      answer(corrected),
+    )
+    expect(readStream(output, 'Rules').structured).toEqual(corrected)
+  })
+
+  it('takes the later answer when the earlier one came while a background agent was pending', () => {
+    const output = stream(
+      use('Agent', { run_in_background: true }, 'a1'),
+      {
+        type: 'user',
+        message: { content: [{ type: 'tool_result', tool_use_id: 'a1' }] },
+        tool_use_result: { status: 'async_launched', agentId: 't1' },
+      },
+      calls({ findings: [] }),
+      { type: 'system', subtype: 'task_notification', tool_use_id: 'a1', task_id: 't1' },
+      { ...calls(finding), message: { content: [{ ...callOf(finding), id: 'so9' }] } },
+      answer(finding),
+    )
+    expect(readStream(output, 'Rules').structured).toEqual(finding)
+  })
+
+  it('ignores a subagent StructuredOutput call', () => {
+    const output = stream(
+      calls(finding),
+      {
+        type: 'assistant',
+        message: { content: [{ ...callOf({ findings: [] }), id: 'sub0' }] },
+        parent_tool_use_id: 'agent1',
+      },
+      answer(finding),
+    )
+    expect(readStream(output, 'Rules').structured).toEqual(finding)
   })
 })
