@@ -27,7 +27,7 @@ code-reviewer bench --cases cases.json --prompts DIR --out DIR [--pillar NAME]..
 code-reviewer bench-verifier --cases cases.json --findings-from DIR --prompts DIR --out DIR [--case ID]... [--model NAME] [--jobs N] [--max-turns N] [--score-only] [--judge MODEL] [--checker MODEL] [--no-rules] [--record FILE]
 code-reviewer bench-selection --cases cases.json... --out DIR [--case ID]... [--attempts N] [--jobs N] [--cache DIR] [--no-rules] [--score-only] [--record FILE]
 code-reviewer bench-context [--cases cases.json]... [--history history.json]... --out DIR [--case ID]...
-code-reviewer bench-replies --cases cases.json --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--attempts N] [--record FILE]
+code-reviewer bench-replies --cases cases.json --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--attempts N] [--record FILE] [--operator [--judge MODEL | --no-judge]]
 code-reviewer bench-learnings --cases cases.json --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--attempts N]
 code-reviewer bench-results --results FILE [--older-than YYYY-MM-DD]
 code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prompts DIR] [--model NAME] [--mode light|full] [--jobs N] [--cache DIR] [--no-rules] [--score-only] [--record FILE]
@@ -131,7 +131,7 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   section for exactly those skills and reports each skill quoted in full, in part or not, and
   whether each expectedRules text is quoted, cut, or missing from the installed skill; --history
   files build small git repositories and check the history sections find the commits. It exits 0.
-  bench-replies runs the real replies step on each case's finding and author replies (no checkout, no tools), grades the outcome (settled, downgraded to expectedSeverity, or open) deterministically, repeats each case --attempts times, writes summary.json and summary.md, and prints one JSON line {summary, attempts, passed, costUsd}.
+  bench-replies runs the real replies step on each case's finding and author replies (no checkout, no tools), grades the outcome (settled, downgraded to expectedSeverity, or open) deterministically, repeats each case --attempts times, writes summary.json and summary.md, and prints one JSON line {summary, attempts, passed, costUsd}. With --operator, a say reply the word match fails goes to a judge model (--judge MODEL, default opus; --no-judge keeps pure word matching) and the attempt records whether the judge overrode the match and why.
   bench-learnings runs the learnings step's model call on each case's offered learnings (no service, no checkout, no tools), passes an attempt that keeps every expected id and no excluded one, repeats each case --attempts times, writes summary.json and summary.md, and prints one JSON line {summary, attempts, passed, costUsd}.
   bench-results prints a Markdown table from a results file (benchmarks/review/results.json), a row per case and step with both arms, their dates and commits, and ceiling and stale marks; it makes no model call. bench, bench-verifier, bench-focus, bench-selection, bench-replies --record FILE merge the run's per-case counts into that file (an experiment run is skipped; the same --out recorded again replaces its counts, another --out of the same date, commit, model and judge adds to them).
   bench-focus runs the real focus step (with computed change facts) on each case declaring focus

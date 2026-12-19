@@ -132,23 +132,25 @@ export async function runRepliesBenchCli(
       record: { type: 'string' },
       'record-only': { type: 'boolean' },
       operator: { type: 'boolean' },
+      judge: { type: 'string' },
+      'no-judge': { type: 'boolean' },
     },
   })
   if (values['record-only'] === true) {
     if (values.record === undefined || values.out === undefined)
       throw new Error('bench-replies --record-only needs --record and --out.')
-    for (const flag of ['cases', 'prompts', 'model', 'attempts'] as const)
+    for (const flag of ['cases', 'prompts', 'model', 'attempts', 'judge', 'no-judge'] as const)
       if (values[flag] !== undefined)
         throw new Error(`bench-replies --${flag} does not apply to --record-only.`)
     await recordSavedReplies(values.record, values.out, values.case ?? [], deps)
     return 0
   }
-  if (values.cases === undefined || values.out === undefined) {
+  if (values.cases === undefined || values.out === undefined)
     throw new Error('bench-replies needs --cases and --out.')
-  }
-  if (values.operator === true)
-    return runOperatorCli({ ...values, cases: values.cases, out: values.out }, deps)
-  // A malformed record stops the command before any model call.
+  const operator = { ...values, cases: values.cases, out: values.out }
+  if (values.operator === true) return runOperatorCli(operator, deps)
+  if (values.judge !== undefined || values['no-judge'] !== undefined)
+    throw new Error('bench-replies --judge and --no-judge need --operator.')
   if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
   const cases = parseRepliesCases(JSON.parse(deps.readFile(values.cases)) as unknown).filter(

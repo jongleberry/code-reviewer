@@ -22,6 +22,12 @@ export type OperatorScore = {
   said: string
   /** Why the attempt errored: the first line of the failure, cut short; absent for a graded attempt. */
   error?: string
+  /**
+   * Present only when the word match failed a reply and the judge was asked: `overrode` is true when
+   * the judge passed it, `reason` is its one-line reason (or why it failed), `failed` marks a judge
+   * call that errored, which leaves the attempt failed.
+   */
+  judge?: { overrode: boolean; reason: string; failed?: true }
 }
 
 export const SAY_SCHEMA = {
@@ -137,14 +143,22 @@ export function renderOperator(scores: readonly OperatorScore[]): string {
       `| ${score.id} | ${score.expected} | ${score.got} | ${score.pass ? 'pass' : 'FAIL'} | ${score.costUsd === null ? 'n/a' : `$${score.costUsd.toFixed(4)}`} |`,
   )
   const passed = scores.filter((score) => score.pass).length
+  const overrides = scores.filter((score) => score.judge?.overrode).length
   return [
-    `Passed ${passed} of ${scores.length}.`,
+    `Passed ${passed} of ${scores.length}${overrides === 0 ? '' : ` (${overrides} by the judge overriding the word match)`}.`,
     '',
     '| Case | Expected | Got | Result | Cost |',
     '| --- | --- | --- | --- | --- |',
     ...rows,
     ...scores.flatMap((score) =>
       score.error === undefined ? [] : [`\n${score.id}: ${score.error}`],
+    ),
+    ...scores.flatMap((score) =>
+      score.judge === undefined
+        ? []
+        : [
+            `\n${score.id}: judge ${score.judge.failed ? 'failed' : score.judge.overrode ? 'overrode the word match' : 'rejected'}: ${score.judge.reason}`,
+          ],
     ),
   ].join('\n')
 }

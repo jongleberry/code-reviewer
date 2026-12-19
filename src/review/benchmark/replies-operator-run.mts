@@ -21,12 +21,20 @@ import {
 } from './replies-operator.mts'
 import { recordRepliesRun, repliesSaved } from './results-replies.mts'
 import { RECORDED_MODEL, readRecord } from './results-write.mts'
-import { knownCost } from './usage.mts'
+import { judgeOperator } from './replies-operator-judge.mts'
+import { knownCost, type Usage } from './usage.mts'
 
 /** Runs each case's wait result through Step 2 of the skill on the `replies` step's model, no tools. */
 export async function runOperatorBench(
   cases: readonly OperatorCase[],
-  options: { out: string; model: string | undefined; attempts: number; skill?: string },
+  options: {
+    out: string
+    model: string | undefined
+    attempts: number
+    /** The model that decides a reply the word match failed; absent keeps pure word matching. */
+    judge?: string | undefined
+    skill?: string
+  },
   deps: BenchDeps,
 ): Promise<OperatorScore[]> {
   const skill = options.skill ?? join(pluginRoot(), 'skills/review-loop/SKILL.md')
@@ -70,14 +78,46 @@ export async function runOperatorBench(
       }
       const id = options.attempts === 1 ? item.id : `${item.id}#${attempt}`
       if (error !== undefined) deps.log(`operator ${id} errored: ${error}`)
-      scores.push({
-        ...scoreOperator(item, said, knownCost(usage)),
-        id,
-        ...(error === undefined ? {} : { error }),
-      })
+      const word = scoreOperator(item, said, knownCost(usage))
+      const judged =
+        options.judge === undefined || word.pass || word.got !== 'said' || item.expected !== 'say'
+          ? word
+          : await judgeFailed(item, word, options.judge, options.out, deps)
+      scores.push({ ...judged, id, ...(error === undefined ? {} : { error }) })
     }
   }
   return scores
+}
+
+/** Asks the judge about a reply the word match failed; its failure keeps the attempt failed and says why. */
+async function judgeFailed(
+  item: OperatorCase,
+  word: OperatorScore,
+  model: string,
+  out: string,
+  deps: BenchDeps,
+): Promise<OperatorScore> {
+  let usage: Usage | null
+  let judge: NonNullable<OperatorScore['judge']>
+  let pass = false
+  try {
+    const result = await judgeOperator(item, word.said, model, inRun(deps.exec, out))
+    usage = result.usage
+    pass = result.verdict.pass
+    judge = { overrode: pass, reason: result.verdict.reason }
+  } catch (caught) {
+    const failure = describeStepFailure(caught)
+    usage = failure.usage
+    judge = { overrode: false, reason: shortError(failure.message), failed: true }
+    deps.log(`operator ${item.id} judge failed: ${judge.reason}`)
+  }
+  const cost = knownCost(usage)
+  return {
+    ...word,
+    pass,
+    judge,
+    costUsd: word.costUsd === null && cost === null ? null : (word.costUsd ?? 0) + (cost ?? 0),
+  }
 }
 
 /** What `bench-replies --operator` was given: the same flags as the reply-only mode. */
@@ -89,12 +129,18 @@ export type OperatorArgs = {
   attempts?: string | undefined
   record?: string | undefined
   prompts?: string | undefined
+  /** The judge model for a reply the word match failed; defaults to Opus. */
+  judge?: string | undefined
+  /** Keeps pure word matching: no judge call. */
+  'no-judge'?: boolean | undefined
 }
 
 /** `bench-replies --operator`: grades what the loop tells the operator for each simulated wait result. */
 export async function runOperatorCli(args: OperatorArgs, deps: BenchDeps): Promise<number> {
   if (args.prompts !== undefined)
     throw new Error('bench-replies --prompts does not apply to --operator.')
+  if (args.judge !== undefined && args['no-judge'] === true)
+    throw new Error('bench-replies --operator takes --judge or --no-judge, not both.')
   // A malformed record stops the command before any model call.
   if (args.record !== undefined) readRecord(args.record, deps)
   const ids = new Set(args.case ?? [])
@@ -103,7 +149,16 @@ export async function runOperatorCli(args: OperatorArgs, deps: BenchDeps): Promi
   )
   if (cases.length === 0) throw new Error('bench-replies --operator found no cases.')
   const attempts = positive(args.attempts ?? '1', 'attempts')
-  const scores = await runOperatorBench(cases, { out: args.out, model: args.model, attempts }, deps)
+  const scores = await runOperatorBench(
+    cases,
+    {
+      out: args.out,
+      model: args.model,
+      attempts,
+      judge: args['no-judge'] === true ? undefined : (args.judge ?? 'opus'),
+    },
+    deps,
+  )
   const summaryPath = join(args.out, 'summary.md')
   const saved = await repliesSaved(args.model ?? RECORDED_MODEL, scores, deps)
   deps.writeFile(join(args.out, 'summary.json'), `${JSON.stringify(saved, null, 2)}\n`)

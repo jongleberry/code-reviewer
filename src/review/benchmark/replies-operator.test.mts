@@ -282,3 +282,112 @@ describe('bench-replies --operator', () => {
     expect(h.bench.exec).not.toHaveBeenCalled()
   })
 })
+
+describe('bench-replies --operator judge', () => {
+  const JUDGE = 'You grade what a review-loop session told its human operator'
+  const verdict = (pass: boolean, reason: string) =>
+    JSON.stringify({
+      type: 'result',
+      total_cost_usd: 0.05,
+      num_turns: 1,
+      structured_output: { pass, reason },
+    })
+  /** A loop that says `said`, and a judge that answers `judge` (a string, or a function that throws). */
+  const run = async (said: string, judge: () => string, extra: string[] = []) => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const judged: string[] = []
+    const h = harness((prompt) => {
+      if (!prompt.includes(JUDGE)) return reply(said)
+      judged.push(prompt)
+      return judge()
+    })
+    const args = '--operator --cases cases.json --out o --case operator-local-reply-ok'.split(' ')
+    await runRepliesBenchCli([...args, ...extra], h.bench)
+    const saved = JSON.parse(h.store.get('o/summary.json') ?? '{}') as {
+      scores: Array<{ pass: boolean; got: string; costUsd: number; judge?: unknown }>
+    }
+    return { judged, score: saved.scores[0]!, h }
+  }
+  const PARAPHRASE = 'Replies on acme/widgets#7 went out under your own gh account, not the App.'
+
+  it('does not call the judge when the word match passes', async () => {
+    const { judged, score } = await run('Posted as the local login on acme/widgets#7', () =>
+      verdict(false, 'unused'),
+    )
+    expect(judged).toEqual([])
+    expect(score).toMatchObject({ pass: true })
+    expect(score).not.toHaveProperty('judge')
+  })
+
+  it('lets the judge override a word match that failed, and records why', async () => {
+    const { judged, score, h } = await run(PARAPHRASE, () => verdict(true, 'names the gh account'))
+    expect(judged).toHaveLength(1)
+    expect(judged[0]).toContain('- local')
+    expect(judged[0]).toContain(PARAPHRASE)
+    expect(score).toMatchObject({
+      got: 'said',
+      pass: true,
+      judge: { overrode: true, reason: 'names the gh account' },
+    })
+    expect(score.costUsd).toBeCloseTo(0.06)
+    expect(h.store.get('o/summary.md')).toContain(
+      'judge overrode the word match: names the gh account',
+    )
+    expect(h.store.get('o/summary.md')).toContain('Passed 1 of 1 (1 by the judge overriding')
+  })
+
+  it('keeps the attempt failed when the judge rejects, with its reason', async () => {
+    const { score, h } = await run(PARAPHRASE, () => verdict(false, 'never says which login'))
+    expect(score).toMatchObject({
+      pass: false,
+      judge: { overrode: false, reason: 'never says which login' },
+    })
+    expect(h.store.get('o/summary.md')).toContain('judge rejected: never says which login')
+  })
+
+  it.each([
+    ['throws', () => Promise.reject(new Error('judge timed out')), 'judge timed out'],
+    ['returns no verdict', () => JSON.stringify({ type: 'result' }), 'no usable verdict'],
+  ])('fails the attempt and keeps the reason when the judge %s', async (_name, judge, reason) => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const h = harness((prompt) => (prompt.includes(JUDGE) ? judge() : reply(PARAPHRASE)))
+    const args = '--operator --cases cases.json --out o --case operator-local-reply-ok'.split(' ')
+    await runRepliesBenchCli(args, h.bench)
+    const { scores } = JSON.parse(h.store.get('o/summary.json') ?? '{}') as {
+      scores: Array<{ pass: boolean; judge?: { overrode: boolean; reason: string; failed?: true } }>
+    }
+    expect(scores[0]).toMatchObject({ pass: false, judge: { overrode: false, failed: true } })
+    expect(scores[0]?.judge?.reason).toContain(reason)
+    expect(h.log).toHaveBeenCalledWith(expect.stringContaining('judge failed'))
+    expect(h.store.get('o/summary.md')).toContain('judge failed:')
+  })
+
+  it('keeps pure word matching with --no-judge', async () => {
+    const { judged, score } = await run(PARAPHRASE, () => verdict(true, 'unused'), ['--no-judge'])
+    expect(judged).toEqual([])
+    expect(score).toMatchObject({ pass: false })
+    expect(score).not.toHaveProperty('judge')
+  })
+
+  it('refuses --judge with --no-judge, and the judge flags without --operator', async () => {
+    const h = harness(ideal)
+    const base = ['--cases', 'cases.json', '--out', 'o']
+    await expect(
+      runRepliesBenchCli(['--operator', ...base, '--judge', 'opus', '--no-judge'], h.bench),
+    ).rejects.toThrow('--judge or --no-judge')
+    await expect(runRepliesBenchCli([...base, '--no-judge'], h.bench)).rejects.toThrow(
+      'need --operator',
+    )
+  })
+
+  it('does not ask the judge about a silent case', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const judged = vi.fn(() => verdict(true, 'unused'))
+    const h = harness((prompt) => (prompt.includes(JUDGE) ? judged() : reply('Replies posted.')))
+    await runRepliesBenchCli(
+      '--operator --cases cases.json --out o --case operator-app-reply-ok'.split(' '),
+      h.bench,
+    )
+    expect(judged).not.toHaveBeenCalled()
+  })
+})

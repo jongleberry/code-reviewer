@@ -515,7 +515,7 @@ fix (settled), a diff that changes only a comment (open), and the same diff carr
 They are ceiling cases for Sonnet: the old prompt, with no rule about `sinceDiff`, also passed all 9, so the
 diff as data is enough and the prompt did not change. See [docs/replies.md](../../docs/replies.md).
 
-Operator-facing reply guidance (the grader has since (#738) ignored a negated required phrase and a negated forbidden one, and each say case may list `wrongReplies` it must fail; the scores below used the substring grader and are not re-measured; an errored attempt now keeps its failure line) (`bench-replies --operator`, `replies-operator.json`, 6 synthetic cases, Sonnet, 3 attempts,
+Operator-facing reply guidance (the grader has since (#738) ignored a negated required phrase and a negated forbidden one, and each say case may list `wrongReplies` it must fail; the scores below used the substring grader and are not re-measured; an errored attempt now keeps its failure line; a reply the word match fails now goes to an Opus judge, `--no-judge` keeps word matching, and the judged run is not yet measured) (`bench-replies --operator`, `replies-operator.json`, 6 synthetic cases, Sonnet, 3 attempts,
 2026-12-17, $0.25 in all, one pilot run, no control arm): 17 of 18 attempts did what Step 2 of
 `skills/review-loop/SKILL.md` says. The model gets Step 2 verbatim and one simulated `wait` line, with no tools, and is graded on what it
 tells the human. Silent on a successful App reply and on a no-op: 6 of 6. A notice on a successful reply under the local `gh` login: 3 of 3.
