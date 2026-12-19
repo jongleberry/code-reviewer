@@ -69,24 +69,40 @@
       "correctness": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3dbda8f",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/b727/carried-own-line-interacts-1": {
+            "/var/tmp/b741/carried-own-line-interacts-1": {
               "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/b727/carried-own-line-interacts-2": {
+            "/var/tmp/b741/carried-own-line-interacts-2": {
               "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/b727/carried-own-line-interacts-3": {
+            "/var/tmp/b741/carried-own-line-interacts-3": {
               "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
               "passed": 1,
               "total": 1
             }
@@ -283,27 +299,43 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             }
+          },
+          "threads": {
+            "passed": 3,
+            "total": 3
           },
           "total": 3
         }
@@ -313,27 +345,43 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 0,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 0,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 0,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 0,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             }
+          },
+          "threads": {
+            "passed": 3,
+            "total": 3
           },
           "total": 3
         }
@@ -343,23 +391,23 @@
       "follow-up-rounds": {
         "no-rules-follow-up-rounds:0": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -371,39 +419,55 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1,
               "verdict": {
                 "passed": 1,
                 "total": 1
               }
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 0,
+                "total": 1
+              },
               "total": 1,
               "verdict": {
                 "passed": 1,
                 "total": 1
               }
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1,
               "verdict": {
                 "passed": 1,
                 "total": 1
               }
             }
+          },
+          "threads": {
+            "passed": 2,
+            "total": 3
           },
           "total": 3,
           "verdict": {
@@ -417,23 +481,23 @@
       "follow-up-rounds": {
         "no-rules-follow-up-rounds:0": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -445,39 +509,55 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
-          "passed": 2,
+          "passed": 3,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1,
               "verdict": {
                 "passed": 1,
                 "total": 1
               }
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
-              "passed": 0,
+              "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1,
               "verdict": {
                 "passed": 1,
                 "total": 1
               }
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1,
               "verdict": {
                 "passed": 1,
                 "total": 1
               }
             }
+          },
+          "threads": {
+            "passed": 3,
+            "total": 3
           },
           "total": 3,
           "verdict": {
@@ -491,27 +571,43 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 2,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
+              "attempts": 1,
+              "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1
+            },
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 0,
-              "total": 1
-            },
-            "/var/tmp/agent.K1CNRl/fu3": {
-              "attempts": 1,
-              "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             }
+          },
+          "threads": {
+            "passed": 3,
+            "total": 3
           },
           "total": 3
         }
@@ -521,39 +617,55 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1,
               "verdict": {
                 "passed": 1,
                 "total": 1
               }
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1,
               "verdict": {
                 "passed": 1,
                 "total": 1
               }
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1,
               "verdict": {
                 "passed": 1,
                 "total": 1
               }
             }
+          },
+          "threads": {
+            "passed": 3,
+            "total": 3
           },
           "total": 3,
           "verdict": {
@@ -567,27 +679,43 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 2,
+                "total": 2
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 2,
+                "total": 2
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 2,
+                "total": 2
+              },
               "total": 1
             }
+          },
+          "threads": {
+            "passed": 6,
+            "total": 6
           },
           "total": 3
         }
@@ -597,27 +725,43 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
-          "passed": 1,
+          "passed": 2,
           "runs": {
-            "/var/tmp/agent.3H2Dkl/out1": {
-              "attempts": 1,
-              "passed": 0,
-              "total": 1
-            },
-            "/var/tmp/agent.3H2Dkl/out2": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             },
-            "/var/tmp/agent.3H2Dkl/out3": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 0,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1
+            },
+            "/var/tmp/b734/run-3": {
+              "attempts": 1,
+              "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             }
+          },
+          "threads": {
+            "passed": 3,
+            "total": 3
           },
           "total": 3
         }
@@ -627,27 +771,43 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
-          "passed": 2,
+          "passed": 3,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
-              "passed": 0,
+              "passed": 1,
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
               "total": 1
             }
+          },
+          "threads": {
+            "passed": 3,
+            "total": 3
           },
           "total": 3
         }
@@ -657,27 +817,43 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 0,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 0,
+              "threads": {
+                "passed": 3,
+                "total": 3
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 0,
+              "threads": {
+                "passed": 3,
+                "total": 3
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 0,
+              "threads": {
+                "passed": 3,
+                "total": 3
+              },
               "total": 1
             }
+          },
+          "threads": {
+            "passed": 9,
+            "total": 9
           },
           "total": 3
         }
@@ -687,27 +863,43 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "2c06b47",
-          "date": "2026-12-18",
+          "commit": "1bb5335",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 0,
           "runs": {
-            "/var/tmp/agent.K1CNRl/fu1": {
+            "/var/tmp/b734/run-1": {
               "attempts": 1,
               "passed": 0,
+              "threads": {
+                "passed": 2,
+                "total": 2
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu2": {
+            "/var/tmp/b734/run-2": {
               "attempts": 1,
               "passed": 0,
+              "threads": {
+                "passed": 2,
+                "total": 2
+              },
               "total": 1
             },
-            "/var/tmp/agent.K1CNRl/fu3": {
+            "/var/tmp/b734/run-3": {
               "attempts": 1,
               "passed": 0,
+              "threads": {
+                "passed": 2,
+                "total": 2
+              },
               "total": 1
             }
+          },
+          "threads": {
+            "passed": 6,
+            "total": 6
           },
           "total": 3
         }
@@ -1387,204 +1579,6 @@
         }
       }
     },
-    "stack-later-member-fixes": {
-      "correctness": {
-        "no-rules": {
-          "attempts": 3,
-          "commit": "3dbda8f",
-          "date": "2026-12-18",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 3,
-          "runs": {
-            "/var/tmp/b727/stack-later-member-fixes-1": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            },
-            "/var/tmp/b727/stack-later-member-fixes-2": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            },
-            "/var/tmp/b727/stack-later-member-fixes-3": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            }
-          },
-          "total": 3
-        }
-      }
-    },
-    "stack-later-member-unrelated": {
-      "correctness": {
-        "no-rules": {
-          "attempts": 3,
-          "commit": "3dbda8f",
-          "date": "2026-12-18",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 3,
-          "runs": {
-            "/var/tmp/b727/stack-later-member-unrelated-1": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            },
-            "/var/tmp/b727/stack-later-member-unrelated-2": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            },
-            "/var/tmp/b727/stack-later-member-unrelated-3": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            }
-          },
-          "total": 3
-        }
-      },
-      "verifier": {
-        "no-rules": {
-          "attempts": 3,
-          "commit": "3dbda8f",
-          "date": "2026-12-18",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 3,
-          "runs": {
-            "/var/tmp/b727/v-stack-later-member-unrelated-1": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            },
-            "/var/tmp/b727/v-stack-later-member-unrelated-2": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            },
-            "/var/tmp/b727/v-stack-later-member-unrelated-3": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            }
-          },
-          "total": 3
-        }
-      }
-    },
-    "stack-verifier-later-member-fixes": {
-      "verifier": {
-        "no-rules": {
-          "attempts": 3,
-          "commit": "3dbda8f",
-          "date": "2026-12-18",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 3,
-          "runs": {
-            "/var/tmp/b727/v-stack-verifier-1": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            },
-            "/var/tmp/b727/v-stack-verifier-2": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            },
-            "/var/tmp/b727/v-stack-verifier-3": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            }
-          },
-          "total": 3
-        }
-      }
-    },
-    "supervisor-182-a941507": {
-      "security": {
-        "with-skills-select": {
-          "attempts": 1,
-          "commit": "01d2524",
-          "date": "2026-12-05",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 0,
-          "runs": {
-            "/tmp/claude-1000/s/153250483854/scratchpad/p-sup-182": {
-              "attempts": 1,
-              "passed": 0,
-              "total": 1
-            }
-          },
-          "total": 1
-        }
-      }
-    },
-    "supervisor-218-7eace4e": {
-      "correctness": {
-        "with-skills-select": {
-          "attempts": 1,
-          "commit": "01d2524",
-          "date": "2026-12-05",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 0,
-          "runs": {
-            "/tmp/claude-1000/s/153250483854/scratchpad/p-sup-218": {
-              "attempts": 1,
-              "passed": 0,
-              "total": 1
-            }
-          },
-          "total": 1
-        }
-      }
-    },
-    "vouchington-7027-c2ea1a0": {
-      "security": {
-        "with-skills-select": {
-          "attempts": 1,
-          "commit": "01d2524",
-          "date": "2026-12-05",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 0,
-          "runs": {
-            "/tmp/claude-1000/s/153250483854/scratchpad/p-v-7027": {
-              "attempts": 1,
-              "passed": 0,
-              "total": 1
-            }
-          },
-          "total": 1
-        }
-      }
-    },
-    "vouchington-infra-679-85c1737": {
-      "correctness": {
-        "with-skills-select": {
-          "attempts": 1,
-          "commit": "01d2524",
-          "date": "2026-12-05",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 1,
-          "runs": {
-            "/tmp/claude-1000/s/153250483854/scratchpad/p-inf-679": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            }
-          },
-          "total": 1
-        }
-      }
-    },
     "since-clean": {
       "correctness": {
         "no-rules": {
@@ -1705,8 +1699,8 @@
         }
       }
     },
-    "suggestion-exact-one-line": {
-      "verifier": {
+    "stack-later-member-fixes": {
+      "correctness": {
         "no-rules": {
           "attempts": 3,
           "commit": "3dbda8f",
@@ -1715,17 +1709,17 @@
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-1": {
+            "/var/tmp/b727/stack-later-member-fixes-1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-2": {
+            "/var/tmp/b727/stack-later-member-fixes-2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-3": {
+            "/var/tmp/b727/stack-later-member-fixes-3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -1735,7 +1729,35 @@
         }
       }
     },
-    "suggestion-fix-spans-other-lines": {
+    "stack-later-member-unrelated": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3dbda8f",
+          "date": "2026-12-18",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b727/stack-later-member-unrelated-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/stack-later-member-unrelated-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b727/stack-later-member-unrelated-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      },
       "verifier": {
         "no-rules": {
           "attempts": 3,
@@ -1745,23 +1767,241 @@
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-1": {
+            "/var/tmp/b727/v-stack-later-member-unrelated-1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-2": {
+            "/var/tmp/b727/v-stack-later-member-unrelated-2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/claude-1000/s/056004924178/scratchpad/sug-3": {
+            "/var/tmp/b727/v-stack-later-member-unrelated-3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             }
           },
           "total": 3
+        }
+      }
+    },
+    "stack-verifier-later-member-fixes": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "1bb5335",
+          "date": "2026-12-19",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b741/stack-verifier-later-member-fixes-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b741/stack-verifier-later-member-fixes-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/b741/stack-verifier-later-member-fixes-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "suggestion-exact-one-line": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "1bb5335",
+          "date": "2026-12-19",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b739/suggestion-exact-one-line-1": {
+              "attempts": 1,
+              "passed": 1,
+              "suggestion": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1
+            },
+            "/var/tmp/b739/suggestion-exact-one-line-2": {
+              "attempts": 1,
+              "passed": 1,
+              "suggestion": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1
+            },
+            "/var/tmp/b739/suggestion-exact-one-line-3": {
+              "attempts": 1,
+              "passed": 1,
+              "suggestion": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1
+            }
+          },
+          "suggestion": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3
+        }
+      }
+    },
+    "suggestion-fix-spans-other-lines": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "1bb5335",
+          "date": "2026-12-19",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/b739/suggestion-fix-spans-other-lines-1": {
+              "attempts": 1,
+              "passed": 1,
+              "suggestion": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1
+            },
+            "/var/tmp/b739/suggestion-fix-spans-other-lines-2": {
+              "attempts": 1,
+              "passed": 1,
+              "suggestion": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1
+            },
+            "/var/tmp/b739/suggestion-fix-spans-other-lines-3": {
+              "attempts": 1,
+              "passed": 1,
+              "suggestion": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1
+            }
+          },
+          "suggestion": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3
+        }
+      }
+    },
+    "supervisor-182-a941507": {
+      "security": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-sup-182": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "supervisor-218-7eace4e": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-sup-218": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "vouchington-7027-c2ea1a0": {
+      "security": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-v-7027": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "vouchington-infra-679-85c1737": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "01d2524",
+          "date": "2026-12-05",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/tmp/claude-1000/s/153250483854/scratchpad/p-inf-679": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     }
