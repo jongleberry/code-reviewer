@@ -188,7 +188,11 @@ describe('readStream StructuredOutput calls', () => {
   it('ignores a subagent StructuredOutput call', () => {
     const output = stream(
       calls(finding),
-      { ...calls({ findings: [] }), parent_tool_use_id: 'agent1' },
+      {
+        type: 'assistant',
+        message: { content: [{ ...callOf({ findings: [] }), id: 'sub0' }] },
+        parent_tool_use_id: 'agent1',
+      },
       answer(finding),
     )
     expect(readStream(output, 'Rules').structured).toEqual(finding)
