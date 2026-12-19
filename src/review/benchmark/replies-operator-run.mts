@@ -14,6 +14,7 @@ import {
   renderOperator,
   SAY_SCHEMA,
   scoreOperator,
+  shortError,
   stepTwo,
   type OperatorCase,
   type OperatorScore,
@@ -42,6 +43,7 @@ export async function runOperatorBench(
       deps.log(`operator ${item.id} ${attempt}/${options.attempts}`)
       let said: string | undefined
       let usage = null
+      let error: string | undefined
       try {
         const run = await runModelStep(
           models,
@@ -60,11 +62,19 @@ export async function runOperatorBench(
         usage = run.usage
         const answer = run.structured as { say?: unknown } | null
         if (typeof answer?.say === 'string') said = answer.say
-      } catch (error) {
-        usage = describeStepFailure(error).usage
+        else error = 'the model returned no `say` string'
+      } catch (caught) {
+        const failure = describeStepFailure(caught)
+        usage = failure.usage
+        error = shortError(failure.message)
       }
-      const score = scoreOperator(item, said, knownCost(usage))
-      scores.push({ ...score, id: options.attempts === 1 ? item.id : `${item.id}#${attempt}` })
+      const id = options.attempts === 1 ? item.id : `${item.id}#${attempt}`
+      if (error !== undefined) deps.log(`operator ${id} errored: ${error}`)
+      scores.push({
+        ...scoreOperator(item, said, knownCost(usage)),
+        id,
+        ...(error === undefined ? {} : { error }),
+      })
     }
   }
   return scores
