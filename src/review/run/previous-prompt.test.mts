@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { PreviousReview } from '../context/types.mts'
-import { previousLines } from './previous-prompt.mts'
+import { FIXED_THREADS_LINES, previousLines } from './previous-prompt.mts'
 import { buildVerifierRunPrompt } from './verify.mts'
 import type { VerifierInput } from './verify.mts'
 
@@ -42,6 +42,15 @@ describe('the earlier review block', () => {
     const text = previousLines(PREVIOUS, [], true).join('\n')
     expect(text).not.toContain('an ancestor of the head')
     expect(text).toContain('before it was rewritten')
+  })
+
+  it('lists a fixed thread even when a new finding cites its lines', () => {
+    const text = FIXED_THREADS_LINES.join(' ')
+    expect(text).toContain(
+      'list the thread, even when you also raise a new finding on the same lines',
+    )
+    expect(text).toContain('never keeps the old thread open')
+    expect(text).toContain('partly fixed, or whose defect remains, stays out of the list')
   })
 
   it('has no lines without an earlier review', () => {
