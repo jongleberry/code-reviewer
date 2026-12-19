@@ -79,6 +79,9 @@ describe('the operator cases', () => {
       'needs mustMention',
     )
     expect(() =>
+      parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'say', mustMention: ['x'] }]),
+    ).toThrow('needs meaning')
+    expect(() =>
       parseOperatorCases([
         { id: 'a', waitResult: {}, expected: 'silent' },
         { id: 'a', waitResult: {}, expected: 'silent' },
@@ -91,6 +94,7 @@ describe('the operator cases', () => {
         id: 'a',
         waitResult: {},
         expected: 'silent',
+        meaning: '',
         mustMention: [],
         mustNotMention: [],
         wrongReplies: [],
@@ -323,6 +327,7 @@ describe('bench-replies --operator judge', () => {
     const { judged, score, h } = await run(PARAPHRASE, () => verdict(true, 'names the gh account'))
     expect(judged).toHaveLength(1)
     expect(judged[0]).toContain('- local')
+    expect(judged[0]).toContain(by('operator-local-reply-ok').meaning)
     expect(judged[0]).toContain(PARAPHRASE)
     expect(score).toMatchObject({
       got: 'said',
