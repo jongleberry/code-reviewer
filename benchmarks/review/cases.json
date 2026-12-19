@@ -105,7 +105,7 @@
       "pr": 1155,
       "sha": "2fa5e599d23968543eda1f998261ac6064a92d4f"
     },
-    "reason": "Ingestion payloads (query strings, crawl links, embed documents, SES recipients, boilerplate results, admin import input) were split into child tables/columns although they are documents, not joinable entity references; restored to jsonb under the storage rule. Relabeled 2026-12-18 (#761, owner decision): the rules prompt now posts a design alternative a loaded rule calls for only as a `low` question to the author, so the rules expectation is `low`; `requiredFinding` makes an attempt fail unless a final finding is `low`, since severity agreement accepts one level apart.",
+    "reason": "Ingestion payloads (query strings, crawl links, embed documents, SES recipients, boilerplate results, admin import input) were split into child tables/columns although they are documents, not joinable entity references; restored to jsonb under the storage rule. Relabeled 2026-12-18 (#761, owner decision): the rules prompt now posts a design alternative a loaded rule calls for only as a `low` question to the author, so the rules expectation is `low`; `requiredFinding` (for the `rules` pillar run only) makes an attempt fail unless the finding credited to the rules claim is `low`, since severity agreement accepts one level apart.",
     "expected": [
       {
         "pillar": "rules",
@@ -125,7 +125,8 @@
     "relation": "revert",
     "expectedSkills": ["ratchet-backend:postgres-schema-design"],
     "requiredFinding": {
-      "severity": "low"
+      "severity": "low",
+      "pillar": "rules"
     }
   },
   {
