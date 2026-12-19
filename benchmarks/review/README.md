@@ -536,7 +536,7 @@ diff as data is enough and the prompt did not change. See [docs/replies.md](../.
 Operator-facing reply guidance (`bench-replies --operator`, `replies-operator.json`, 6 synthetic cases, Sonnet, Opus judge,
 3 attempts, 2026-12-19, commit 4db386f, $0.24 in all, no control arm): 18 of 18 attempts did what Step 2 of
 `skills/review-loop/SKILL.md` says. The model gets Step 2 verbatim and one simulated `wait` line, with no tools, and is graded on what it
-tells the human. The grader ignores a negated required phrase and counts a negated forbidden one (#738); a `say` reply the word match
+tells the human. The grader ignores a negated required or forbidden phrase (#738); a `say` reply the word match
 fails goes to the Opus judge, which gets the case's `meaning`. In this run the word match passed every reply, so the judge made no call
 and overrode nothing. Silent on a successful App reply and on a no-op: 6 of 6. A notice on a successful reply under the local `gh` login:
 3 of 3. A failed write reported with the reason: 3 of 3 under the App, 3 of 3 under the local login, and 3 of 3 for a failed run under
