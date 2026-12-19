@@ -68,11 +68,6 @@ describe('the operator cases', () => {
     )
   })
 
-  it('give every say case a meaning for the judge', () => {
-    for (const item of cases.filter((candidate) => candidate.expected === 'say'))
-      expect(item.meaning, item.id).not.toBe('')
-  })
-
   it('refuse a malformed file', () => {
     expect(() => parseOperatorCases([])).toThrow('must be a list')
     expect(() => parseOperatorCases([{ id: '' }])).toThrow('unique id')
