@@ -185,10 +185,16 @@ describe('scoreOperator', () => {
     expect(text).toContain('FAIL | n/a')
   })
 
-  it('keeps the first line of a failure, cut short', () => {
-    expect(shortError('timed out\nsecret detail')).toBe('timed out')
+  it('keeps the non-empty lines of a failure, stderr tail included, cut short', () => {
+    expect(shortError('claude exited with 1\n\n  rate limited  \n')).toBe(
+      'claude exited with 1 | rate limited',
+    )
     const cut = shortError('x'.repeat(500))
-    expect(cut).toBe(`${'x'.repeat(200)}...`)
+    expect(cut).toBe(`...${'x'.repeat(197)}`)
+    expect(cut).toHaveLength(200)
+    const tail = shortError(`${'out '.repeat(100)}\nclaude exited with 1\nrate limited`)
+    expect(tail).toHaveLength(200)
+    expect(tail.endsWith('claude exited with 1 | rate limited')).toBe(true)
   })
 
   it('needs a positive integer', () => {
