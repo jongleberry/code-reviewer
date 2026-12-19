@@ -149,18 +149,14 @@ export async function runOperatorCli(args: OperatorArgs, deps: BenchDeps): Promi
   )
   if (cases.length === 0) throw new Error('bench-replies --operator found no cases.')
   const attempts = positive(args.attempts ?? '1', 'attempts')
+  const judge = args['no-judge'] === true ? undefined : (args.judge ?? 'opus')
   const scores = await runOperatorBench(
     cases,
-    {
-      out: args.out,
-      model: args.model,
-      attempts,
-      judge: args['no-judge'] === true ? undefined : (args.judge ?? 'opus'),
-    },
+    { out: args.out, model: args.model, attempts, judge },
     deps,
   )
   const summaryPath = join(args.out, 'summary.md')
-  const saved = await repliesSaved(args.model ?? RECORDED_MODEL, scores, deps)
+  const saved = await repliesSaved(args.model ?? RECORDED_MODEL, scores, deps, judge)
   deps.writeFile(join(args.out, 'summary.json'), `${JSON.stringify(saved, null, 2)}\n`)
   deps.writeFile(summaryPath, `${renderOperator(scores)}\n`)
   const passed = scores.filter((score) => score.pass).length

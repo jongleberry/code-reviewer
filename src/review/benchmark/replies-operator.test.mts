@@ -380,6 +380,58 @@ describe('bench-replies --operator judge', () => {
     )
   })
 
+  it.each([
+    ['an unknown cost stays unknown', undefined, null],
+    ['a known judge cost is kept', 0.05, 0.05],
+  ])('%s when the reply call reported no cost', async (_name, judgeCost, expected) => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const h = harness((prompt) =>
+      prompt.includes(JUDGE)
+        ? JSON.stringify({
+            type: 'result',
+            ...(judgeCost === undefined ? {} : { total_cost_usd: judgeCost }),
+            structured_output: { pass: true, reason: 'fine\nsecond line' },
+          })
+        : JSON.stringify({ type: 'result', structured_output: { say: PARAPHRASE } }),
+    )
+    await runRepliesBenchCli(
+      '--operator --cases cases.json --out o --case operator-local-reply-ok'.split(' '),
+      h.bench,
+    )
+    const { scores } = JSON.parse(h.store.get('o/summary.json') ?? '{}') as {
+      scores: Array<{ costUsd: number | null; judge: { reason: string } }>
+    }
+    expect(scores[0]?.costUsd).toBe(expected)
+    expect(scores[0]?.judge.reason).toBe('fine')
+  })
+
+  it('records the grading mode so a word-only and a judged run never merge', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const h = harness(ideal)
+    const run = (out: string, ...extra: string[]) =>
+      runRepliesBenchCli(
+        [
+          ...`--operator --cases cases.json --out ${out} --record results.json`.split(' '),
+          ...extra,
+        ],
+        h.bench,
+      )
+    const cell = () =>
+      parseResults(h.store.get('results.json') ?? '', 'results.json').cases[
+        'operator-local-reply-ok'
+      ]?.replies?.['with-skills']
+    await run('judged')
+    expect(cell()).toMatchObject({ judge: 'opus', attempts: 1, runs: { judged: {} } })
+    await run('words', '--no-judge')
+    expect(cell()?.judge).toBeUndefined()
+    expect(cell()).toMatchObject({ attempts: 1 })
+    expect(Object.keys(cell()?.runs ?? {})).toEqual(['words'])
+    await run('words2', '--no-judge')
+    expect(cell()).toMatchObject({ attempts: 2 })
+    await run('sonnet', '--judge', 'sonnet')
+    expect(cell()).toMatchObject({ judge: 'sonnet', attempts: 1 })
+  })
+
   it('does not ask the judge about a silent case', async () => {
     vi.spyOn(process.stdout, 'write').mockReturnValue(true)
     const judged = vi.fn(() => verdict(true, 'unused'))

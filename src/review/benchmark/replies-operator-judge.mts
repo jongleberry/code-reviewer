@@ -55,7 +55,7 @@ export function parseOperatorVerdict(structured: unknown): OperatorVerdict {
   const record = structured as { pass?: unknown; reason?: unknown } | null | undefined
   if (typeof record?.pass !== 'boolean' || typeof record.reason !== 'string')
     throw new Error('Operator judge returned no usable verdict.')
-  return { pass: record.pass, reason: record.reason.split('\n')[0]?.trim() ?? '' }
+  return { pass: record.pass, reason: record.reason.trim().split('\n')[0] as string }
 }
 
 /** Asks the judge model whether a reply the word match failed still says what the case expects. */

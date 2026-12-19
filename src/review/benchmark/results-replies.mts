@@ -15,7 +15,13 @@ import {
  * What `bench-replies` saves in `summary.json`: the model it ran on, when it ran (absent when git
  * could not name the commit, or in a summary saved before the stamp was kept), and every attempt.
  */
-export type RepliesSaved = { model: string; ranAt?: RunStamp; scores: RecordedAttempt[] }
+export type RepliesSaved = {
+  model: string
+  /** The judge model that graded replies the word match failed; absent for pure word matching. */
+  judge?: string
+  ranAt?: RunStamp
+  scores: RecordedAttempt[]
+}
 
 /** What recording reads of an attempt; `bench-replies` and its `--operator` mode save more. */
 export type RecordedAttempt = { caseId: string; pass: boolean }
@@ -28,9 +34,15 @@ export async function repliesSaved(
   model: string,
   scores: RecordedAttempt[],
   deps: RecordDeps,
+  judge?: string,
 ): Promise<RepliesSaved> {
   const ranAt = await stampNow(deps).catch(() => undefined)
-  return { model, ...(ranAt === undefined ? {} : { ranAt }), scores }
+  return {
+    model,
+    ...(judge === undefined ? {} : { judge }),
+    ...(ranAt === undefined ? {} : { ranAt }),
+    scores,
+  }
 }
 
 /** One case's counts: attempts that passed of the attempts made, a failed call counting as a fail. */
@@ -42,6 +54,7 @@ export function repliesMeasured(saved: RepliesSaved): Measured[] {
     caseId,
     model: saved.model,
     arm: 'with-skills',
+    judge: saved.judge,
     counts: {
       attempts: scores.length,
       passed: scores.filter((score) => score.pass).length,
