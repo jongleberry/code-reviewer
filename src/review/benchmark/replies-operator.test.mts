@@ -68,6 +68,11 @@ describe('the operator cases', () => {
     )
   })
 
+  it('give every say case a meaning for the judge', () => {
+    for (const item of cases.filter((candidate) => candidate.expected === 'say'))
+      expect(item.meaning, item.id).not.toBe('')
+  })
+
   it('refuse a malformed file', () => {
     expect(() => parseOperatorCases([])).toThrow('must be a list')
     expect(() => parseOperatorCases([{ id: '' }])).toThrow('unique id')
@@ -78,6 +83,9 @@ describe('the operator cases', () => {
     expect(() => parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'say' }])).toThrow(
       'needs mustMention',
     )
+    expect(() =>
+      parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'say', mustMention: ['x'] }]),
+    ).toThrow('needs meaning')
     expect(() =>
       parseOperatorCases([
         { id: 'a', waitResult: {}, expected: 'silent' },
@@ -91,6 +99,7 @@ describe('the operator cases', () => {
         id: 'a',
         waitResult: {},
         expected: 'silent',
+        meaning: '',
         mustMention: [],
         mustNotMention: [],
         wrongReplies: [],
@@ -323,6 +332,7 @@ describe('bench-replies --operator judge', () => {
     const { judged, score, h } = await run(PARAPHRASE, () => verdict(true, 'names the gh account'))
     expect(judged).toHaveLength(1)
     expect(judged[0]).toContain('- local')
+    expect(judged[0]).toContain(by('operator-local-reply-ok').meaning)
     expect(judged[0]).toContain(PARAPHRASE)
     expect(score).toMatchObject({
       got: 'said',
