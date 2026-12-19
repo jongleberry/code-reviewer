@@ -85,8 +85,9 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
    An Approve replaces an earlier Request Changes on GitHub by itself; a Comment dismisses this reviewer's
    stale Request Changes, as for any review ([Posting](posting.md#review-event-and-dismissals)).
 2. In each judged thread it replies in one line with the outcome and why, carrying a hidden marker.
-   When `toolsUnenforced` is set, the reviewer replaces the reason with a fixed notice before
-   reporting or posting it because the model could quote local files.
+   The reason is posted as the model wrote it, also when the harness could not enforce no tools
+   (`toolsUnenforced`): the step still asks for no tools, but a model with local reads could quote a
+   file in a public reply.
 3. It resolves the threads of settled findings.
 
 - The review goes first: a failed post writes nothing in the threads and the command can be run again.

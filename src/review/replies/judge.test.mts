@@ -166,7 +166,7 @@ describe('judgeReplies', () => {
     expect(result.error).toBeUndefined()
   })
 
-  it('withholds free text from a reply when the model could read local files', async () => {
+  it('keeps the reason when the harness could not enforce no tools', async () => {
     const plan = resolveModelPlan({
       steps: {
         replies: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }],
@@ -188,12 +188,13 @@ describe('judgeReplies', () => {
         })
       },
     })
+    expect(result.ran?.toolsUnenforced).toBe(true)
     expect(result.judgments).toEqual([
       {
         thread: 'T1',
         outcome: 'settled',
         severity: 'blocking',
-        why: 'Explanation withheld because the model could read local files.',
+        why: 'Local file contents',
       },
     ])
   })
