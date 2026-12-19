@@ -7,6 +7,7 @@ import type { Options } from './score-all.mts'
 import { experimentReason, recordRuns, singleRun, type PendingRun } from './results-write.mts'
 import type { RunRow } from './results-record.mts'
 import type { VerdictGrade } from './expected-verdict.mts'
+import type { FindingChecksGrade } from './expected-findings.mts'
 
 /** One attempt's counts: expected findings found, or 1 of 1 for a case with none and no false alarm. */
 export function pillarCounts(score: {
@@ -14,6 +15,7 @@ export function pillarCounts(score: {
   matched: number
   falseAlarms: number
   verdict?: VerdictGrade
+  findingChecks?: FindingChecksGrade
 }): Omit<RunRow, 'caseId'> {
   return {
     attempts: 1,
@@ -22,6 +24,9 @@ export function pillarCounts(score: {
     ...(score.verdict === undefined
       ? {}
       : { verdict: { passed: score.verdict.passed ? 1 : 0, total: 1 } }),
+    ...(score.findingChecks === undefined
+      ? {}
+      : { findingChecks: { passed: score.findingChecks.passed ? 1 : 0, total: 1 } }),
   }
 }
 

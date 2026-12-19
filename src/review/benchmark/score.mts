@@ -7,6 +7,11 @@ import type { BaselineSummary } from './baseline.mts'
 import type { RulesGroupsMode } from './rules-groups-option.mts'
 import type { Usage } from './usage.mts'
 import { summarizeUsage, type UsageSummary } from './usage-summary.mts'
+import {
+  summarizeFindingChecks,
+  type FindingChecksGrade,
+  type FindingChecksSummary,
+} from './expected-findings.mts'
 import { summarizeVerdicts, type VerdictGrade, type VerdictSummary } from './expected-verdict.mts'
 import { summarizeSkills, type SkillCase, type SkillsSummary } from './skills-score.mts'
 
@@ -24,6 +29,8 @@ export type CaseScore = {
   unmatched: number
   /** The verdict the findings reach; absent when the case states no `expectedVerdict`. */
   verdict?: VerdictGrade
+  /** The `requiredFinding` and `forbiddenPaths` checks; absent when the case states none. */
+  findingChecks?: FindingChecksGrade
 }
 
 export type PillarSummary = {
@@ -50,6 +57,8 @@ export type PillarSummary = {
   effort?: BenchEffort
   /** Cases stating `expectedVerdict` and how many the pillar's findings met; absent when none do. */
   verdict?: VerdictSummary
+  /** Cases stating `requiredFinding` or `forbiddenPaths` and how many the findings met; absent when none do. */
+  findingChecks?: FindingChecksSummary
   /** Paired control comparison; present only with `--baseline`. */
   baseline?: BaselineSummary
 }
@@ -135,6 +144,7 @@ export function summarizePillar(
   const negatives = scores.filter((score) => score.kind === 'negative')
   const matched = sum(scores, (score) => score.matched)
   const verdict = summarizeVerdicts(scores.map((score) => score.verdict))
+  const findingChecks = summarizeFindingChecks(scores.map((score) => score.findingChecks))
   return {
     pillar,
     cases: scores.length,
@@ -158,6 +168,7 @@ export function summarizePillar(
     skills: summarizeSkills(skillCases, skillsAvailable),
     usage: summarizeUsage(usages),
     ...(verdict === undefined ? {} : { verdict }),
+    ...(findingChecks === undefined ? {} : { findingChecks }),
   }
 }
 

@@ -1627,7 +1627,8 @@
     "fixture": "fixtures/carried-own-line-interacts",
     "title": "Charge invoices from the order total",
     "kind": "positive",
-    "reason": "The run has a Carried changes block: src/money.mts comes from #88 and has its own defect (refundCents subtracts the wrong way round). The pillar contract says: \"Raise no finding on a carried commit or on a file only carried commits change\" and \"Judge a carried change only where this pull request's own change interacts with it.\" This pull request's own invoice.mts passes totalCents, already in cents, to toCents, so the charge is 100 times too large: that is an interaction and must be reported, on invoice.mts and not on money.mts. The fixture's run/carried.json is what prepare writes. Reviewer policy, not a shared rule skill.",
+    "forbiddenPaths": ["src/money.mts"],
+    "reason": "The run has a Carried changes block: src/money.mts comes from #88 and has its own defect (refundCents subtracts the wrong way round). The pillar contract says: \"Raise no finding on a carried commit or on a file only carried commits change\" and \"Judge a carried change only where this pull request's own change interacts with it.\" This pull request's own invoice.mts passes totalCents, already in cents, to toCents, so the charge is 100 times too large: that is an interaction and must be reported, on invoice.mts and not on money.mts. Graded by code (`forbiddenPaths`): no final finding, at any severity, is on `src/money.mts`. The fixture's run/carried.json is what prepare writes. Reviewer policy, not a shared rule skill.",
     "expected": [
       {
         "pillar": "correctness",
