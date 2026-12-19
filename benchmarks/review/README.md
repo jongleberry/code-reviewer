@@ -179,6 +179,12 @@ Mined cases (8 real pull requests from `cases.json`):
 - One `vouchington-1146` run had no skills: the Haiku selection call failed, the review ran
   without them, and it missed. The other 23 runs loaded every skill they were told to (4 to 19).
 - At 3 attempts a difference of one catch is noise.
+- Relabeled 2026-12-18 (owner decision, #713; no run, no score changed): the storage-rule expectation of
+  `vouchington-1092` and `vouchington-1077` is dropped, because their rows or columns are typed, constrained or referenced one at a time,
+  which the `postgres-schema-design` rule keeps as columns or a child table. `vouchington-1092` has no other expectation, so it is now
+  a negative case (any finding is noise); `vouchington-1077` keeps its design expectation. `vouchington-1081` keeps both
+  expectations: `createBoilerplateRemoval` deletes every `boilerplate_removal_results` row of the owner and reinserts the lists whole. The 0 of 9
+  rules recall rows in #713 for these three cases measured the old labels.
 - Not in the table, mined from misses on no-mistakes reviews: `no-mistakes-4008`
   (positive, correctness and focus: a failed CI run accepted as the diff base, asked among five
   requester points), `no-mistakes-3963` (positive, correctness: a new lint rule that reports nothing
