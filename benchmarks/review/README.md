@@ -533,14 +533,16 @@ fix (settled), a diff that changes only a comment (open), and the same diff carr
 They are ceiling cases for Sonnet: the old prompt, with no rule about `sinceDiff`, also passed all 9, so the
 diff as data is enough and the prompt did not change. See [docs/replies.md](../../docs/replies.md).
 
-Operator-facing reply guidance (the grader has since (#738) ignored a negated required phrase and a negated forbidden one, and each say case may list `wrongReplies` it must fail; the scores below used the substring grader and are not re-measured; an errored attempt now keeps its failure line; a reply the word match fails now goes to an Opus judge, `--no-judge` keeps word matching, and the judged run is not yet measured) (`bench-replies --operator`, `replies-operator.json`, 6 synthetic cases, Sonnet, 3 attempts,
-2026-12-17, $0.25 in all, one pilot run, no control arm): 17 of 18 attempts did what Step 2 of
+Operator-facing reply guidance (`bench-replies --operator`, `replies-operator.json`, 6 synthetic cases, Sonnet, Opus judge,
+3 attempts, 2026-12-19, commit 4db386f, $0.24 in all, no control arm): 18 of 18 attempts did what Step 2 of
 `skills/review-loop/SKILL.md` says. The model gets Step 2 verbatim and one simulated `wait` line, with no tools, and is graded on what it
-tells the human. Silent on a successful App reply and on a no-op: 6 of 6. A notice on a successful reply under the local `gh` login: 3 of 3.
-A failed write reported with the reason: 2 of 3 for a failure under the App (the miss added a local-login notice the line did not carry),
-3 of 3 under the local login, and 3 of 3 for a failed run under the local login. The line does not say which identity wrote, so the
-App-failure case only checks that the model does not invent the notice. It does not measure a wait line that carries a request and
-a reply result together, or held replies. See [docs/replies.md](../../docs/replies.md).
+tells the human. The grader ignores a negated required phrase and counts a negated forbidden one (#738); a `say` reply the word match
+fails goes to the Opus judge, which gets the case's `meaning`. In this run the word match passed every reply, so the judge made no call
+and overrode nothing. Silent on a successful App reply and on a no-op: 6 of 6. A notice on a successful reply under the local `gh` login:
+3 of 3. A failed write reported with the reason: 3 of 3 under the App, 3 of 3 under the local login, and 3 of 3 for a failed run under
+the local login. The earlier substring-graded pilot (2026-12-17) scored 17 of 18; its miss added a local-login notice to the App-failure
+case. The line does not say which identity wrote, so the App-failure case only checks that the model does not invent the notice. It
+does not measure a wait line that carries a request and a reply result together, or held replies. See [docs/replies.md](../../docs/replies.md).
 
 Learnings read (`bench-learnings`, `learnings.json`, 5 synthetic cases, 3 attempts per arm, 2026-12-11,
 commit 1a48358): Haiku 15 of 15 ($0.011), Sonnet 15 of 15 ($0.173). Both are at the ceiling: Haiku, the
