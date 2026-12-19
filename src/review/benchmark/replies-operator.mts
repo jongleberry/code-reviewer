@@ -121,14 +121,14 @@ export function scoreOperator(
 
 const MAX_ERROR = 200
 
-/** A failure message's non-empty lines, so the stderr tail stays, joined and cut to a length that is safe to log and save. */
+/** A failure message's non-empty lines joined, cut to a length that is safe to log and save. A long one keeps its end, where stderr follows stdout. */
 export function shortError(message: string): string {
   const text = message
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '')
     .join(' | ')
-  return text.length > MAX_ERROR ? `${text.slice(0, MAX_ERROR)}...` : text
+  return text.length > MAX_ERROR ? `...${text.slice(-(MAX_ERROR - 3))}` : text
 }
 
 export function renderOperator(scores: readonly OperatorScore[]): string {

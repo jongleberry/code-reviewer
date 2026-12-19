@@ -190,7 +190,11 @@ describe('scoreOperator', () => {
       'claude exited with 1 | rate limited',
     )
     const cut = shortError('x'.repeat(500))
-    expect(cut).toBe(`${'x'.repeat(200)}...`)
+    expect(cut).toBe(`...${'x'.repeat(197)}`)
+    expect(cut).toHaveLength(200)
+    const tail = shortError(`${'out '.repeat(100)}\nclaude exited with 1\nrate limited`)
+    expect(tail).toHaveLength(200)
+    expect(tail.endsWith('claude exited with 1 | rate limited')).toBe(true)
   })
 
   it('needs a positive integer', () => {
