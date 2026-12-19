@@ -199,8 +199,8 @@ Mined cases (8 real pull requests from `cases.json`):
     $1.52 ($4.07). The first-version `medium` prompt's unforced runs (2 of 3) are not comparable and not recorded.
   - **1081 forced to its migration** (`--only-path`, an experiment, so `--record` skips it and it is not in `results.json`): capped
     prompt 3 of 3 caught, each a `low` question; the first version (`medium`) 3 of 3; old 0 of 3. Pillar cost $0.34 to $0.36,
-    first version $0.38 to $0.46, old $0.22 to $0.23. Unforced 1081 was run only on the first version (2 of 3, $1.08 to $1.17
-    a run); it was not re-run on the capped prompt and is not recorded.
+    first version $0.38 to $0.46, old $0.22 to $0.23. Unforced 1081 on the first version was 2 of 3 ($1.08 to $1.17
+    a run), not recorded; the capped prompt's unforced runs are recorded in the bullet above (2 of 3 at 42636c2).
   - **Noise screen, not a quoted score and not recorded:** one attempt per case, comparing prompt variants in one session, on
     `vouchington-1092` (negative), `-402` and `-613` (mined negatives, schema and index migrations). Findings per PR: old 2, 3, 2;
     first version 4, 4, 4; capped 2, 4, 4. At `medium` or above: old 0, 1, 2; first version 1 (a design finding on `-1092`) plus a
