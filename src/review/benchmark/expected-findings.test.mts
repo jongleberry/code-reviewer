@@ -8,6 +8,7 @@ import {
   renderFindingChecks,
   summarizeFindingChecks,
 } from './expected-findings.mts'
+import { readCaseResult } from './case-result.mts'
 import { gradeFixText, renderFixText, summarizeFixText } from './fix-text-fields.mts'
 import { pillarCounts } from './results-pillar.mts'
 import { scoreCase, summarizePillar } from './score.mts'
@@ -36,6 +37,9 @@ describe('parseFindingChecks', () => {
     ).toEqual({
       requiredFinding: { severity: 'low', bodyPrefix: 'Fixed in #3: ' },
       forbiddenPaths: ['a'],
+    })
+    expect(parseFindingChecks({ requiredFinding: { severity: 'low' } }, 'c')).toEqual({
+      requiredFinding: { severity: 'low' },
     })
     expect(parseFindingChecks({ requiredFinding: { bodyPrefix: 'x' } }, 'c')).toEqual({
       requiredFinding: { bodyPrefix: 'x' },
@@ -152,6 +156,49 @@ describe('summary, record and fix-text wiring', () => {
 function required() {
   return { requiredFinding: { severity: 'low' as const } }
 }
+
+describe('a saved pillar result', () => {
+  const raw = (findings: object[]) =>
+    JSON.stringify({ findings, skills: [], reads: [], searches: [] })
+  const read = (item: object, findings: object[]) =>
+    readCaseResult(
+      { id: 'c', kind: 'negative', expected: [], ...item } as never,
+      'correctness',
+      'out',
+      undefined,
+      { exists: () => true, readFile: () => raw(findings) },
+    )
+
+  it('is graded on the finding checks the case states, and on none otherwise', () => {
+    const bad = read({ forbiddenPaths: ['a.mts'] }, [finding({ path: 'a.mts' })])
+    expect('score' in bad && bad.score.findingChecks?.passed).toBe(false)
+    const good = read({ forbiddenPaths: ['a.mts'] }, [])
+    expect('score' in good && good.score.findingChecks?.passed).toBe(true)
+    const none = read({}, [])
+    expect('score' in none && none.score).not.toHaveProperty('findingChecks')
+  })
+})
+
+describe('what a failed check names', () => {
+  it('states only the part the case requires', () => {
+    expect(gradeFindingChecks({ requiredFinding: { severity: 'low' } }, [])?.problems[0]).toBe(
+      'no finding with severity low and a body starting ""',
+    )
+    expect(gradeFindingChecks({ requiredFinding: { bodyPrefix: 'Fixed' } }, [])?.problems[0]).toBe(
+      'no finding with severity any and a body starting "Fixed"',
+    )
+  })
+
+  it('records a passed pillar check as 1 of 1', () => {
+    const counts = pillarCounts({
+      expected: 1,
+      matched: 1,
+      falseAlarms: 0,
+      findingChecks: { passed: true, problems: [] },
+    })
+    expect(counts.findingChecks).toEqual({ passed: 1, total: 1 })
+  })
+})
 
 describe('the cases that state the checks', () => {
   const load = (file: string): Array<Record<string, unknown>> =>
