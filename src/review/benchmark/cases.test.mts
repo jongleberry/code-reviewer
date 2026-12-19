@@ -331,18 +331,18 @@ describe('expectedFlags', () => {
 describe('expectedSuggestion', () => {
   it('is kept when stated and absent otherwise', () => {
     const [text, none, plain] = parseEvalCases([
-      positive({ expectedSuggestion: { text: 'return a' } }),
+      positive({ expectedSuggestion: { text: 'return a', path: 'a.mts', line: 1 } }),
       positive({ id: 'p2', expectedSuggestion: 'none' }),
       positive({ id: 'p3' }),
     ])
-    expect(text?.expectedSuggestion).toEqual({ text: 'return a' })
+    expect(text?.expectedSuggestion).toEqual({ text: 'return a', path: 'a.mts', line: 1 })
     expect(none?.expectedSuggestion).toBe('none')
     expect(plain).not.toHaveProperty('expectedSuggestion')
   })
 
   it('rejects another shape', () => {
     expect(message([positive({ expectedSuggestion: 'some' })])).toBe(
-      'cases[0]: expectedSuggestion must be "none" or { "text": "<replacement>" }',
+      'cases[0]: expectedSuggestion must be "none" or { "text": "<replacement>", "path": "<file>", "line": <last commented line>, "startLine"?: <first, at most line> }',
     )
   })
 })

@@ -247,8 +247,16 @@ describe('expectedSuggestion', () => {
   })
 
   it('grades the final findings and counts passed cases on their own line', () => {
-    const listed = { ...item('negative'), expectedSuggestion: { text: 'x = 1' } }
-    const pass = scoreVerifierCase(listed, input, output({ suggestion: 'x = 1' }), graded())
+    const listed = {
+      ...item('negative'),
+      expectedSuggestion: { text: 'x = 1', path: 'src/a.mts', line: 1 },
+    }
+    const pass = scoreVerifierCase(
+      listed,
+      input,
+      output({ suggestion: 'x = 1', path: 'src/a.mts', line: 1 }),
+      graded(),
+    )
     const fail = scoreVerifierCase(listed, input, output({}), graded())
     expect([pass.suggestion?.passed, fail.suggestion?.passed]).toEqual([true, false])
     expect(scoreVerifierCase(item('negative'), input, output({}), graded())).not.toHaveProperty(
