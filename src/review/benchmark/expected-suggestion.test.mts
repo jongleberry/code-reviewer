@@ -95,6 +95,15 @@ describe('gradeExpectedSuggestion', () => {
     expect(grade({ ...at, startLine: 6 }).passed).toBe(true)
   })
 
+  it('fails a finding on the deleted (LEFT) side, where no suggestion block renders', () => {
+    const left = finding({ suggestion: planted.text, ...at, side: 'LEFT' })
+    expect(gradeExpectedSuggestion(planted, [left]).problems).toEqual([
+      'the replacement is on src/a.mts:6-6 (LEFT side), not src/a.mts:6-6',
+    ])
+    const right = finding({ suggestion: planted.text, ...at, side: 'RIGHT' })
+    expect(gradeExpectedSuggestion(planted, [left, right]).passed).toBe(true)
+  })
+
   it('checks a multi-line replacement against startLine and line', () => {
     const multi = { text: 'x', path: 'src/a.mts', line: 6, startLine: 5 }
     const on = (extra: object) =>

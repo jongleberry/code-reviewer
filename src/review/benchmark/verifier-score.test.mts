@@ -107,6 +107,47 @@ describe('scoreVerifierCase', () => {
   })
 })
 
+describe('requiredFinding', () => {
+  const required = { requiredFinding: { severity: 'low' as const, bodyPrefix: 'Fixed in #302: ' } }
+  const listed = {
+    ...item('positive', ['medium']),
+    ...required,
+    expected: [
+      {
+        pillar: 'design' as const,
+        severity: 'medium' as const,
+        path: null,
+        lines: null,
+        claim: 'c',
+      },
+    ],
+  }
+  const input = {
+    findings: [finding('medium')],
+    real: [[0, 0]] as Array<[number, number]>,
+    planted: [],
+  }
+  const prefixed = { ...finding('low'), body: 'Fixed in #302: unrelated' }
+  const output = (credited: ReturnType<typeof finding>) => ({
+    summary: '',
+    questions: [],
+    findings: [credited, prefixed],
+    // Output 0 is credited to the planted finding; output 1 is an unrelated finding.
+    sources: [[0], []],
+  })
+
+  it('does not credit an unrelated finding that has the required attributes', () => {
+    const score = scoreVerifierCase(listed, input, output(finding('medium')), graded())
+    expect(score.findingChecks?.passed).toBe(false)
+  })
+
+  it('passes when the credited finding has them', () => {
+    const credited = { ...finding('low'), body: 'Fixed in #302: parsePrice' }
+    const score = scoreVerifierCase(listed, input, output(credited), graded())
+    expect(score.findingChecks).toEqual({ passed: true, problems: [] })
+  })
+})
+
 describe('summary claims', () => {
   const input = { findings: [], real: [], planted: [] }
   const output = { summary: '', findings: [], questions: [], sources: [] }
