@@ -32,14 +32,26 @@ export type VerifierRow = {
  */
 export function verifierCounts(row: VerifierRow): Omit<RunRow, 'caseId'> {
   const { score, verdict, summary } = row
-  const { flags } = score
+  const { flags, suggestion, forbiddenFix, requiredFix, earlier } = score
+  const one = (grade: { passed: boolean }) => ({ passed: grade.passed ? 1 : 0, total: 1 })
   return {
     attempts: 1,
     passed: score.expected > 0 ? score.raisedOut : score.after === 0 ? 1 : 0,
     total: score.expected > 0 ? score.expected : 1,
     ...(verdict === undefined ? {} : { verdict: { passed: verdict.passed ? 1 : 0, total: 1 } }),
     ...(summary === undefined ? {} : { summary: { passed: summary.passed ? 1 : 0, total: 1 } }),
-    ...(flags === undefined ? {} : { flags: { passed: flags.passed ? 1 : 0, total: 1 } }),
+    ...(flags === undefined ? {} : { flags: one(flags) }),
+    ...(earlier === undefined || earlier.length === 0
+      ? {}
+      : {
+          threads: {
+            passed: earlier.filter((thread) => thread.passed).length,
+            total: earlier.length,
+          },
+        }),
+    ...(suggestion === undefined ? {} : { suggestion: one(suggestion) }),
+    ...(forbiddenFix === undefined ? {} : { forbiddenFix: one(forbiddenFix) }),
+    ...(requiredFix === undefined ? {} : { requiredFix: one(requiredFix) }),
   }
 }
 

@@ -304,6 +304,37 @@ describe('bench-verifier --record', () => {
     expect(verifierCounts(wrong).flags).toEqual({ passed: 0, total: 1 })
   })
 
+  it('counts earlier-finding verdicts, suggestion and fix-text grades apart from new findings', () => {
+    const plain = verifierCounts(row())
+    for (const key of ['threads', 'suggestion', 'forbiddenFix', 'requiredFix'])
+      expect(plain).not.toHaveProperty(key)
+    const earlier = [
+      { id: 'a', expect: 'open', verdict: 'open', passed: true },
+      { id: 'b', expect: 'fixed', verdict: 'open', passed: false },
+      { id: 'c', expect: 'open', verdict: 'open', passed: true },
+    ]
+    const counts = verifierCounts(
+      row({
+        score: {
+          expected: 0,
+          after: 1,
+          earlier,
+          suggestion: { passed: false, problems: ['x'] },
+          forbiddenFix: { passed: true, found: [] },
+          requiredFix: { passed: false },
+        },
+      } as never),
+    )
+    expect(counts).toMatchObject({
+      passed: 0,
+      threads: { passed: 2, total: 3 },
+      suggestion: { passed: 0, total: 1 },
+      forbiddenFix: { passed: 1, total: 1 },
+      requiredFix: { passed: 0, total: 1 },
+    })
+    expect(verifierCounts(row({ score: { earlier: [] } }))).not.toHaveProperty('threads')
+  })
+
   it('records the model and arm the saved results name', async () => {
     const { files, deps } = setup({})
     await recordVerifierRun('results.json', [row({ noRules: true })], options, deps)

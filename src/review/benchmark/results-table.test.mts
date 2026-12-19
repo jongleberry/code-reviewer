@@ -97,6 +97,31 @@ describe('renderResultsTable', () => {
   })
 })
 
+describe('the new side grades', () => {
+  it('renders each tally and blocks the ceiling when one failed', () => {
+    const counts = (threads: number) => ({
+      caseId: 't',
+      attempts: 1,
+      passed: 1,
+      total: 1,
+      threads: { passed: threads, total: 3 },
+      suggestion: { passed: 1, total: 1 },
+      forbiddenFix: { passed: 1, total: 1 },
+      requiredFix: { passed: 1, total: 1 },
+    })
+    const table = renderResultsTable(
+      mergeRuns(EMPTY_RECORD, [
+        run({ rows: [counts(3)] }),
+        run({ arm: 'no-rules', rows: [counts(1)] }),
+      ]),
+    )
+    expect(table).toContain(
+      '1/1 in 1 attempt, threads 1/3, suggestion 1/1, forbiddenFix 1/1, requiredFix 1/1, 2026-12-04 abc1234',
+    )
+    expect(table).not.toContain('ceiling')
+  })
+})
+
 describe('runResultsCli', () => {
   const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
   const deps = (text: string | undefined) => ({
