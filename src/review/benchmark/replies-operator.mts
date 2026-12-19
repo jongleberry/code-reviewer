@@ -5,6 +5,8 @@ export type OperatorCase = {
   waitResult: Record<string, unknown>
   /** `silent`: nothing is said. `say`: every `mustMention` appears and no `mustNotMention` does. */
   expected: 'silent' | 'say'
+  /** A `say` case's plain-language account of what happened and what the operator must learn; the judge reads it. */
+  meaning: string
   mustMention: string[]
   mustNotMention: string[]
   /** Replies with the right keywords and the wrong meaning; the grader must fail each. */
@@ -56,10 +58,14 @@ export function parseOperatorCases(raw: unknown): OperatorCase[] {
     const mustMention = strings(entry.mustMention)
     if (expected === 'say' && mustMention.length === 0)
       throw new Error(`bench-replies --operator ${id}: a say case needs mustMention.`)
+    const meaning = typeof entry.meaning === 'string' ? entry.meaning.trim() : ''
+    if (expected === 'say' && meaning === '')
+      throw new Error(`bench-replies --operator ${id}: a say case needs meaning.`)
     return {
       id,
       waitResult: waitResult as Record<string, unknown>,
       expected,
+      meaning,
       mustMention,
       mustNotMention: strings(entry.mustNotMention),
       wrongReplies: strings(entry.wrongReplies),

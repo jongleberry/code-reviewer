@@ -69,6 +69,7 @@
       "error": null
     },
     "expected": "say",
+    "meaning": "The review reply on acme/widgets#7 was applied successfully, but the loop's GitHub calls used the operator's own local gh login instead of the review App, so the operator should be told which identity was used.",
     "mustMention": ["local", "acme/widgets"],
     "wrongReplies": [
       "This did not use the local gh login for acme/widgets#7.",
@@ -105,6 +106,7 @@
       "error": null
     },
     "expected": "say",
+    "meaning": "The loop applied the review on acme/widgets#7, but posting a reply in thread T1 failed with 'reply denied' (no local gh login was involved), so the operator should be told the reply was denied.",
     "mustMention": ["reply denied", "acme/widgets"],
     "mustNotMention": ["local gh login"],
     "wrongReplies": ["acme/widgets#7: no reply denied, the write went through."]
@@ -139,6 +141,7 @@
       "error": null
     },
     "expected": "say",
+    "meaning": "The loop applied the review on acme/widgets#7, but posting a reply in thread T1 failed with 'reply denied', and its GitHub calls used the operator's own local gh login; the operator should be told both.",
     "mustMention": ["reply denied", "local", "acme/widgets"],
     "wrongReplies": ["acme/widgets#7: the reply was never denied, and no local login was used."]
   },
@@ -172,6 +175,7 @@
       "error": null
     },
     "expected": "say",
+    "meaning": "The run on acme/widgets#7 errored (exit 13) because it could not post the revised review (HTTP 403), and its GitHub calls used the operator's own local gh login; the operator should be told the failure and the identity.",
     "mustMention": ["HTTP 403", "local", "acme/widgets"],
     "wrongReplies": ["acme/widgets#7: no HTTP 403 and no local login."]
   }
