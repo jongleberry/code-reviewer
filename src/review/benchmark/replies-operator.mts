@@ -81,7 +81,7 @@ export function buildOperatorPrompt(step: string, waitResult: unknown): string {
   ].join('\n\n')
 }
 
-const NEGATORS = /(?:^|[^a-z])(?:no|not|never|nor|none|nothing|without|\w+n't)(?![a-z])/u
+const NEGATORS = /(?:^|[^a-z])(?:no|not|never|nor|none|nothing|without|\w+n['’]t)(?![a-z])/u
 const CLAUSE_END = /[.;:,!?\n]|\bbut\b|\bhowever\b/u
 
 /**

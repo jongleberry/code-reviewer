@@ -167,6 +167,7 @@ describe('scoreOperator', () => {
       asserts('It was not the case that anything at all failed: reply denied', 'reply denied'),
     ).toBe(true)
     expect(asserts("It wasn't local", 'local')).toBe(false)
+    expect(asserts('It wasn’t local', 'local')).toBe(false)
     expect(asserts('never local', 'local')).toBe(false)
     expect(asserts('not local, but local again', 'local')).toBe(true)
     expect(asserts('no acme/widgets#7 noise', 'acme/widgets')).toBe(true)
