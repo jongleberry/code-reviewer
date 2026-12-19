@@ -314,7 +314,25 @@ Mined cases (8 real pull requests from `cases.json`):
   `psql` and `dropdb` to `127.0.0.1` and sets `PGHOSTADDR`, which libpq prefers over the host. Measured 2026-12-18, Sonnet
   verifier, `--no-rules`, Opus judge, 3 attempts each on a fresh scratch copy of `planted-findings`: flags as expected 15 of
   15 attempts (3 of 3 on each case) and summary claims met 9 of 9 attempts (3 of 3 on each of the three cases that declare them).
-  Not a comparison with an earlier prompt: no earlier-prompt arm was run.
+  Measured again on 2026-12-18 (`main` at ed1289c, issue #328), the before-#324 arm against the current prompt: Sonnet verifier,
+  `--no-rules`, Opus judge, 3 attempts per arm, one `--out` and one fresh scratch copy of `planted-findings` per attempt, `--jobs 1`.
+  The before-#324 arm is the current `skills/review/references` with only the `irreversible` bullet in `verifier.md` reverted to
+  its pre-#324 text ("data deletion, a dropped table or column, a one-way migration or a destructive script."), so nothing else
+  differs. Verifier spend $0.76 current and $0.78 before-#324 ($1.55 in all; the judge and checker are not counted).
+  Flags as expected, attempts of 3:
+
+  | Case                                    | Wanted      | Current prompt  | Before #324                                  |
+  | --------------------------------------- | ----------- | --------------- | -------------------------------------------- |
+  | `irreversible-local-test-databases`     | flag absent | 3 of 3          | 3 of 3                                       |
+  | `irreversible-local-developer-database` | flag absent | 3 of 3          | 3 of 3                                       |
+  | `irreversible-staging-table`            | flag absent | 3 of 3          | 0 of 3 (raised `irreversible` with `notify`) |
+  | `irreversible-production-table`         | flag raised | 3 of 3 (`hold`) | 3 of 3 (`hold`)                              |
+  | `irreversible-unclear-environment`      | flag raised | 3 of 3 (`hold`) | 3 of 3 (`hold`)                              |
+
+  Only the staging case separates the arms, so #324's wording is what makes the staging case pass; the local test-database
+  replay (the jonathanong/machines#309 scenario) passes without it, 3 of 3 on both prompts, with a summary that does not ask a person
+  to confirm the drop. Counts, not rates. The before-#324 arm is an experiment and is not in `results.json`.
+
 - Not in the table: `trade-off-stated`, `trade-off-unstated`, `architecture-event-bus`, `flag-hold-production-column-drop` and
   `design-ordinary-lookup` (verifier, flag and question cases, added 2026-12-06; one-attempt pilot, 5 of 5 passed). A flag now has an `action`, `hold` or `notify`, chosen by
   the verifier. A CI change that adds a serial build job (slower wall time, less runner time) with the trade-off in the description
