@@ -2011,6 +2011,52 @@
         }
       }
     },
+    "vouchington-1081": {
+      "rules": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "42636c2",
+          "date": "2026-12-19",
+          "findingChecks": {
+            "passed": 2,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 2,
+          "runs": {
+            "/var/tmp/rr761-run/rr1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/rr761-run/rr2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 0,
+                "total": 1
+              },
+              "passed": 0,
+              "total": 1
+            },
+            "/var/tmp/rr761-run/rr3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "vouchington-7027-c2ea1a0": {
       "security": {
         "with-skills-select": {

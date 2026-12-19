@@ -193,10 +193,16 @@ Mined cases (8 real pull requests from `cases.json`):
     skills/review/references`): a planted `medium` rules finding must come out `low`, because `pillars/_contract.md` (Premise)
     now states the cap and the verifier rates severity from it. New contract 3 of 3; the old contract (copy of
     `origin/main`'s `_contract.md`) 0 of 1, one attempt. Verifier cost $0.21 to $0.23 a run.
+  - **1081 unforced, recorded after #763** (`bench`, `rules` pillar, `--select`, 3 attempts, commit 42636c2): 2 of 3 caught, 2 of 3
+    met `requiredFinding` (a `low` finding credited to the rules claim). Findings per attempt 4, 0, 6; the catches were `low`
+    questions ("Would a `text[]` column on the owner fit the plain-value lists?"). The miss was not the prompt: its transcript
+    has 6 findings, including the same `low` question, in a first `StructuredOutput` call, and an empty second call in the
+    same turn replaced them (#767). Cost $1.33, $1.22,
+    $1.52 ($4.07). The first-version `medium` prompt's unforced runs (2 of 3) are not comparable and not recorded.
   - **1081 forced to its migration** (`--only-path`, an experiment, so `--record` skips it and it is not in `results.json`): capped
     prompt 3 of 3 caught, each a `low` question; the first version (`medium`) 3 of 3; old 0 of 3. Pillar cost $0.34 to $0.36,
-    first version $0.38 to $0.46, old $0.22 to $0.23. Unforced 1081 was run only on the first version (2 of 3, $1.08 to $1.17
-    a run); it was not re-run on the capped prompt and is not recorded.
+    first version $0.38 to $0.46, old $0.22 to $0.23. Unforced 1081 on the first version was 2 of 3 ($1.08 to $1.17
+    a run), not recorded; the capped prompt's unforced runs are recorded in the bullet above (2 of 3 at 42636c2).
   - **Noise screen, not a quoted score and not recorded:** one attempt per case, comparing prompt variants in one session, on
     `vouchington-1092` (negative), `-402` and `-613` (mined negatives, schema and index migrations). Findings per PR: old 2, 3, 2;
     first version 4, 4, 4; capped 2, 4, 4. At `medium` or above: old 0, 1, 2; first version 1 (a design finding on `-1092`) plus a
