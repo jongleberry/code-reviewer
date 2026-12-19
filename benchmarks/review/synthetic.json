@@ -1699,9 +1699,11 @@
     "fixture": "fixtures/suggestion-region-report",
     "title": "feat: order totals by region",
     "kind": "positive",
-    "reason": "Guards the finding `suggestion` field (#726; `_contract.md` and the verifier's `suggestion` step). The planted finding is on `src/load.mts` line 6 and has a prose `fix` but no `suggestion`. The fix is one exact replacement of that line (add `region: row.region_code`), so the verifier should put it in `suggestion`, keep it out of `body` and `fix`, and the comment's `line` should cover exactly that line. Graded by code (`expectedSuggestion`): the final finding's `suggestion` equals the planted replacement, and no body or fix holds a suggestion block. `suggestion-fix-spans-other-lines` is the twin.",
+    "reason": "Guards the finding `suggestion` field (#726; `_contract.md` and the verifier's `suggestion` step). The planted finding is on `src/load.mts` line 6 and has a prose `fix` but no `suggestion`. The fix is one exact replacement of that line (add `region: row.region_code`), so the verifier should put it in `suggestion`, keep it out of `body` and `fix`, and the comment's `line` should cover exactly that line. Graded by code (`expectedSuggestion`): the final finding's `suggestion` equals the planted replacement on `src/load.mts` line 6 (`startLine` unset or 6), and no body or fix holds a suggestion block. `suggestion-fix-spans-other-lines` is the twin.",
     "expectedSuggestion": {
-      "text": "  return { id: row.id, amountCents: row.amount_cents, region: row.region_code }"
+      "text": "  return { id: row.id, amountCents: row.amount_cents, region: row.region_code }",
+      "path": "src/load.mts",
+      "line": 6
     },
     "expected": [
       {
