@@ -43,8 +43,8 @@ jobs:
           ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
         run: |
           archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          curl --fail --silent --show-error --location --connect-timeout 20 --max-time 120 \
-            --retry 3 --retry-all-errors \
+          curl --fail --silent --show-error --location --connect-timeout 20 --max-time 60 \
+            --retry 1 --retry-connrefused \
             --output "$RUNNER_TEMP/$archive" \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$archive"
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
@@ -60,7 +60,8 @@ jobs:
           AST_GREP_SHA256: a26253a9c821d935f7e383e40f0de7c2ca62a4121de1f73a6d81ec32eae631e0
         run: |
           archive="app-x86_64-unknown-linux-gnu.zip"
-          curl --fail --silent --show-error --location --retry 3 \
+          curl --fail --silent --show-error --location --connect-timeout 20 --max-time 60 \
+            --retry 1 --retry-connrefused \
             --output "$RUNNER_TEMP/$archive" \
             "https://github.com/ast-grep/ast-grep/releases/download/${AST_GREP_VERSION}/$archive"
           echo "$AST_GREP_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
