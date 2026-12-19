@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "rules",
+      "severity": "medium",
+      "title": "Report results fit one array column, not a new child table",
+      "body": "report_result_rows holds an ordered list that saveReportResults deletes and reinserts whole and loadReportResults reads whole; nothing reads or updates one value. The postgres-schema-design skill's simplest-design-first guidance puts a value that is read and replaced as a whole in one `jsonb` or array column on the owner. A `TEXT[]` column on `reports` would drop the table, the ordinal and the delete-and-reinsert loop.",
+      "path": "db/migrations/0002-report-result-rows.sql",
+      "line": 1,
+      "side": "RIGHT"
+    }
+  ]
+}

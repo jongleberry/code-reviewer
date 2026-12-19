@@ -1579,6 +1579,52 @@
         }
       }
     },
+    "rules-design-question-low": {
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "c2e0314",
+          "date": "2026-12-19",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/rr761-run/vnew1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/rr761-run/vnew2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/rr761-run/vnew3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "since-clean": {
       "correctness": {
         "no-rules": {

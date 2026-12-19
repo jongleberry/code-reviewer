@@ -106,6 +106,11 @@ line) or the stated goal in `context.md` that the change misses or overshoots. R
 turn it into a question for the author or product. A premise challenge is never `blocking` or
 `high` by itself, and a preference for another design is not a premise challenge.
 
+A design alternative that a loaded rule skill calls for (one `jsonb` or array column on the owner
+instead of a new child table, a rung below a new table) is posted as a `low` finding that asks the
+author a question, not a defect. It stays `low` when the verifier rates it, and is never `medium`,
+`high` or `blocking`, unless the rule itself states a defect.
+
 ## Stacks
 
 When the run has a Stack block, the pull request is one member of a stack and the diff under

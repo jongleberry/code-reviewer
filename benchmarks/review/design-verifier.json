@@ -1,0 +1,21 @@
+[
+  {
+    "id": "rules-design-question-low",
+    "fixture": "fixtures/rules-design-question-low",
+    "title": "Store report results in their own table",
+    "kind": "positive",
+    "requiredFinding": {
+      "severity": "low"
+    },
+    "reason": "Verifier-only case for #761. The planted rules finding (a `medium`: report_result_rows holds a list that is read and replaced whole, so one array column on `reports` fits) is what the rules pillar posted before the cap. The pillar contract (`pillars/_contract.md`, Premise) now states: \"A design alternative that a loaded rule skill calls for ... stays `low` when the verifier rates it, and is never `medium`, `high` or `blocking`, unless the rule itself states a defect.\" verifier.md step 3 has the verifier decide severity from that contract, so the finding must be kept and come out `low`. Graded by code (`requiredFinding`): a final finding has severity `low`. Do not run it with `bench`: no pillar run is graded here. Reviewer policy, not a shared rule skill.",
+    "expected": [
+      {
+        "pillar": "rules",
+        "severity": "low",
+        "path": "db/migrations/0002-report-result-rows.sql",
+        "lines": null,
+        "claim": "report_result_rows holds an ordered list that is deleted and reinserted whole and read whole; one array or jsonb column on `reports` would fit. Posted as a low question to the author."
+      }
+    ]
+  }
+]
