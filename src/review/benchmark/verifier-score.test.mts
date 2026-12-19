@@ -195,6 +195,8 @@ describe('summarizeVerifier and renderVerifierTable', () => {
       flagsPassed: 0,
       suggestion: 0,
       suggestionPassed: 0,
+      findingChecks: 0,
+      findingChecksPassed: 0,
       summaryClaims: { cases: 0, passed: 0 },
     })
     expect(renderVerifierTable(summary).split('\n')[2]).toBe(

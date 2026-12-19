@@ -9,6 +9,7 @@ export const SIDE_GRADES = [
   'suggestion',
   'forbiddenFix',
   'requiredFix',
+  'findingChecks',
 ] as const
 type SideGrade = (typeof SIDE_GRADES)[number]
 type Tally = { passed: number; total: number }
@@ -32,6 +33,8 @@ export type Counts = {
   forbiddenFix?: Tally
   /** The `requiredFixText` passes (`bench-verifier`), checked by code; absent when the case declares none. */
   requiredFix?: Tally
+  /** The `requiredFinding` and `forbiddenPaths` passes, checked by code; absent when the case declares none. */
+  findingChecks?: Tally
 }
 
 const sideOf = (grade: SideGrade, tally: Tally) => ({

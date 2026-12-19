@@ -27,7 +27,7 @@ import {
 } from './rules-groups-option.mts'
 import { grantedShell, shellNote } from './shell-option.mts'
 import { renderCostTable } from './usage-summary.mts'
-import { verdictLines } from './expected-verdict.mts'
+import { gradeLines } from './expected-findings.mts'
 import { harnessLines } from './harness-models.mts'
 
 export type Options = {
@@ -182,7 +182,7 @@ export function scoreAll(
         ]),
     `Matching: ${matching}.${armed ? ` Excerpts: ${armLabel(report)}.` : ''}`,
     renderSummaryTable(report.map((entry) => entry.summary)),
-    ...verdictLines(report.map((entry) => entry.summary)),
+    ...gradeLines(report.map((entry) => entry.summary)),
     'Cost (runs with recorded usage):',
     renderCostTable(report.map((entry) => entry.summary)),
     ...renderArms(report.map((entry) => ({ pillar: entry.summary.pillar, arm: entry.arm }))),

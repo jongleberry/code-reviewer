@@ -9,6 +9,7 @@ import type { BenchDeps } from './cli.mts'
 import { currentAssignment, type RawResult } from './judge-all.mts'
 import { expectedFor } from './pillar-applies.mts'
 import { gradeVerdict, type VerdictGrade } from './expected-verdict.mts'
+import { gradeFindingChecks, type FindingChecksGrade } from './expected-findings.mts'
 import { otherHarness } from './harness-option.mts'
 import type { RulesGroupsRecord } from './rules-groups-option.mts'
 import { scoreCase, type CaseScore } from './score.mts'
@@ -111,7 +112,7 @@ export function readCaseResult(
   const readList = expectedReadsFor(item, pillar)
   const wantedFriction = expectedFrictionFor(item, pillar)
   return {
-    score: { ...score, ...verdictField(item, raw.findings) },
+    score: { ...score, ...verdictField(item, raw.findings), ...checksField(item, raw.findings) },
     skillCase,
     readCase: readList.length > 0 ? scoreReads(item, readList, raw) : null,
     frictionCase:
@@ -137,4 +138,12 @@ export function readCaseResult(
 function verdictField(item: EvalCase, findings: readonly Finding[]): { verdict?: VerdictGrade } {
   const verdict = gradeVerdict(item, findings)
   return verdict === undefined ? {} : { verdict }
+}
+
+function checksField(
+  item: EvalCase,
+  findings: readonly Finding[],
+): { findingChecks?: FindingChecksGrade } {
+  const findingChecks = gradeFindingChecks(item, findings)
+  return findingChecks === undefined ? {} : { findingChecks }
 }

@@ -24,6 +24,13 @@ import {
   type SuggestionGrade,
 } from './expected-suggestion.mts'
 import {
+  gradeFindingChecks,
+  parseFindingChecks,
+  renderFindingChecks,
+  type FindingChecksField,
+  type FindingChecksGrade,
+} from './expected-findings.mts'
+import {
   gradeRequiredFix,
   parseRequiredFixText,
   renderRequiredFix,
@@ -31,20 +38,21 @@ import {
 } from './required-fix-text.mts'
 
 /** A case's text checks on the verifier's output; the fix checks are graded by code, `expectedSummary` by the judge. */
-export type FixTextFields = ExpectedVerdictField & {
-  /** Literal strings no final finding's `fix` or `suggestion` may contain. */
-  forbiddenFixText?: string[]
-  /** Literal strings of which at least one must appear in a final finding's `fix`, `suggestion` or `prevent`. */
-  requiredFixText?: string[]
-  /** The flag kinds the parsed `flags` array must and must not hold; graded by code. */
-  expectedFlags?: ExpectedFlags
-  /** The `suggestion` the verifier's final findings must carry: the exact replacement, or `"none"`. */
-  expectedSuggestion?: ExpectedSuggestion
-  /** What the summary, flags and questions must and must not claim. */
-  expectedSummary?: ExpectedSummary
-  /** What `bench-verifier --follow-up-rounds` grades: whether the verifier asks, about which paths, and the planted finding's fate. */
-  roundsCheck?: RoundsCheck
-}
+export type FixTextFields = ExpectedVerdictField &
+  FindingChecksField & {
+    /** Literal strings no final finding's `fix` or `suggestion` may contain. */
+    forbiddenFixText?: string[]
+    /** Literal strings of which at least one must appear in a final finding's `fix`, `suggestion` or `prevent`. */
+    requiredFixText?: string[]
+    /** The flag kinds the parsed `flags` array must and must not hold; graded by code. */
+    expectedFlags?: ExpectedFlags
+    /** The `suggestion` the verifier's final findings must carry: the exact replacement, or `"none"`. */
+    expectedSuggestion?: ExpectedSuggestion
+    /** What the summary, flags and questions must and must not claim. */
+    expectedSummary?: ExpectedSummary
+    /** What `bench-verifier --follow-up-rounds` grades: whether the verifier asks, about which paths, and the planted finding's fate. */
+    roundsCheck?: RoundsCheck
+  }
 
 export function parseFixTextFields(raw: Record<string, unknown>, where: string): FixTextFields {
   const forbiddenFixText = parseForbiddenFixText(raw.forbiddenFixText, where)
@@ -58,6 +66,7 @@ export function parseFixTextFields(raw: Record<string, unknown>, where: string):
     ...parseExpectedSummary(raw.expectedSummary, where),
     ...parseRoundsCheck(raw.roundsCheck, where),
     ...parseExpectedVerdict(raw.expectedVerdict, where),
+    ...parseFindingChecks(raw, where),
   }
 }
 
@@ -67,6 +76,7 @@ export type FixTextGrades = {
   requiredFix?: RequiredFixGrade
   flags?: FlagsGrade
   suggestion?: SuggestionGrade
+  findingChecks?: FindingChecksGrade
 }
 
 export function gradeFixText(
@@ -74,7 +84,9 @@ export function gradeFixText(
   findings: readonly Finding[],
   flags: readonly Flag[] | undefined,
 ): FixTextGrades {
+  const findingChecks = gradeFindingChecks(item, findings)
   return {
+    ...(findingChecks === undefined ? {} : { findingChecks }),
     ...(item.forbiddenFixText === undefined
       ? {}
       : { forbiddenFix: gradeForbiddenFix(item.forbiddenFixText, findings) }),
@@ -100,6 +112,8 @@ export type FixTextSummary = {
   flagsPassed: number
   suggestion: number
   suggestionPassed: number
+  findingChecks: number
+  findingChecksPassed: number
 }
 
 export function summarizeFixText(scores: readonly FixTextGrades[]): FixTextSummary {
@@ -107,7 +121,10 @@ export function summarizeFixText(scores: readonly FixTextGrades[]): FixTextSumma
   const required = scores.flatMap((score) => score.requiredFix ?? [])
   const flagged = scores.flatMap((score) => score.flags ?? [])
   const suggestions = scores.flatMap((score) => score.suggestion ?? [])
+  const checked = scores.flatMap((score) => score.findingChecks ?? [])
   return {
+    findingChecks: checked.length,
+    findingChecksPassed: checked.filter((grade) => grade.passed).length,
     suggestion: suggestions.length,
     suggestionPassed: suggestions.filter((grade) => grade.passed).length,
     forbiddenFix: forbidden.length,
@@ -125,5 +142,10 @@ export function renderFixText(summary: FixTextSummary): string[] {
     ...renderRequiredFix(summary.requiredFixPassed, summary.requiredFix),
     ...renderExpectedFlags(summary.flagsPassed, summary.flags),
     ...renderExpectedSuggestion(summary.suggestionPassed, summary.suggestion),
+    ...renderFindingChecks(
+      summary.findingChecks === 0
+        ? undefined
+        : { cases: summary.findingChecks, passed: summary.findingChecksPassed },
+    ),
   ]
 }
