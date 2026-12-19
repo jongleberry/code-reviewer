@@ -34,9 +34,12 @@ existing row, one `jsonb` or array value, a rung below a new table. Applying tha
 that adds a table, column or trigger is rules work, not the design pillar's: it asks whether the
 shape the diff chose is the one the skill names for this data, not whether the SQL runs. For each
 table the diff adds, read the skill's design guidance for it (and the reference file it links) and
-compare the table's columns and how the data is read and written. Report a table that the skill
-says belongs in a simpler shape, quoting the skill's line, at `medium`, even when the SQL itself is
-correct. This repository's own instruction wins only when it speaks to this shape of data.
+compare the table's columns and how the data is read and written. Quote the skill's line and post
+it only as a `low` finding that states the evidence and asks the author a question (does the code
+read and replace this whole? would one `jsonb` or array column on the owner fit?), as the contract
+does for a premise challenge; the verifier may turn it into a question. It is never `medium`,
+`high` or `blocking`, even when the SQL itself is correct, unless the rule itself states a defect.
+This repository's own instruction wins only when it speaks to this shape of data.
 
 ## Not in scope
 

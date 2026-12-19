@@ -185,14 +185,17 @@ Mined cases (8 real pull requests from `cases.json`):
   a negative case (any finding is noise); `vouchington-1077` keeps its design expectation. `vouchington-1081` keeps both
   expectations: `createBoilerplateRemoval` deletes every `boilerplate_removal_results` row of the owner and reinserts the lists whole. The 0 of 9
   rules recall rows in #713 for these three cases measured the old labels.
-- Design alternatives a loaded rule calls for are in the `rules` pillar's scope (#761, 2026-12-18, owner decision; Sonnet, Opus judge,
-  `--select`, `--jobs 1`, `--out` per attempt, not recorded in `results.json`). `vouchington-1081`, forced to its migration with
-  `--only-path`: 3 of 3 caught, severity agrees (the old prompt: 0 of 3); unforced: 2 of 3. Pillar cost per run: $0.38 to $0.46 forced
-  and $1.08 to $1.17 unforced. Noise, one attempt per case, same session, new prompt against the old on `vouchington-1092` (negative),
-  `-402` and `-613` (mined negatives, schema and index migrations): findings per PR 4, 4, 4 against 2, 3, 2; false alarms 1 of 3
-  against 0 of 3 (a `high` on `-402`, a deploy-order claim; the new prompt also raised a `medium` "simpler shape than deferred
-  triggers" on `-1092`); cost $0.99, $0.74, $0.80 against $0.92, $0.76, $0.92. One attempt each, so a difference of one finding is
-  noise. `vouchington-1077` has a design expectation and is not a rules case, so it ran no rules attempt.
+- Design alternatives a loaded rule calls for are in the `rules` pillar's scope, capped at a `low` finding phrased as a question
+  to the author (#761, 2026-12-18, owner decision; Sonnet, Opus judge, `--select`, `--jobs 1`, `--out` per attempt, not recorded
+  in `results.json`). `vouchington-1081`, forced to its migration with `--only-path`: the old prompt 0 of 3; the first version
+  (a `medium` finding) 3 of 3; the capped version 3 of 3 caught, each a `low` question, so severity agreement is 0 of 3 against
+  the case's `medium` expectation by design. Unforced, first version only: 2 of 3. Noise, one attempt per case, on `vouchington-1092`
+  (negative), `-402` and `-613` (mined negatives, schema and index migrations): findings per PR old 2, 3, 2; first version 4, 4, 4;
+  capped 2, 4, 4. Findings at `medium` or above: old 0, 1, 2; first version 1 (a `medium` design finding on `-1092`) plus a `high`
+  on `-402`, 1, 1; capped 0, 1, 1 (an EXPLAIN-gate and a reconcile-cap finding, the kinds the old prompt also raised, none a
+  design finding). Pillar cost per run: forced $0.34 to $0.36 (first version $0.38 to $0.46, old $0.22 to $0.23); negatives
+  $0.92, $0.81, $0.83 (old $0.92, $0.76, $0.92). One attempt each, so a difference of one finding is noise. `vouchington-1077`
+  has a design expectation and is not a rules case, so it ran no rules attempt.
 - Not in the table, mined from misses on no-mistakes reviews: `no-mistakes-4008`
   (positive, correctness and focus: a failed CI run accepted as the diff base, asked among five
   requester points), `no-mistakes-3963` (positive, correctness: a new lint rule that reports nothing
