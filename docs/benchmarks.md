@@ -622,7 +622,9 @@ pnpm exec code-reviewer bench-learnings \
   finding). `verdict` counts `expectedVerdict` passes and is absent when the case declares none. `summary` (verifier only)
   counts attempts whose `expectedSummary` claims were met and is absent when the case declares none; a flag-only or question
   case keeps its planted finding, so its `passed` stays 0 when it passes and `summary` is its score. `bench-results` prints
-  both as `verdict p/t` and `summary p/t` after the finding count. `date` is the UTC date of
+  both as `verdict p/t` and `summary p/t` after the finding count. `bench-verifier` also records, each absent when the case
+  declares none: `flags` (`expectedFlags`), `threads` (the earlier findings of a follow-up case judged `fixed` or `open` as
+  expected, one unit per finding), `suggestion` (`expectedSuggestion`), `forbiddenFix` and `requiredFix`, all printed the same way. `date` is the UTC date of
   recording and `commit` is `git rev-parse --short HEAD` then, so record right after the run. `judge` is the model that graded the
   run and is absent for a step graded with no judge (`focus`, `replies`, `selection*`), so the format needs no change for them.
 - A run replaces only the case, step and arm entries it measured. One `--out` holds one attempt, so a run whose date, commit,
