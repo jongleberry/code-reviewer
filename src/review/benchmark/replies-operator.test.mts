@@ -432,6 +432,26 @@ describe('bench-replies --operator judge', () => {
     expect(cell()).toMatchObject({ judge: 'sonnet', attempts: 1 })
   })
 
+  it('keeps the judge cost when its verdict is unusable', async () => {
+    const { score } = await run(PARAPHRASE, () =>
+      JSON.stringify({ type: 'result', total_cost_usd: 0.05, structured_output: {} }),
+    )
+    expect(score).toMatchObject({ pass: false, judge: { failed: true } })
+    expect(score.costUsd).toBeCloseTo(0.06)
+  })
+
+  it('refuses an empty or blank --judge as a configuration error naming the flag', async () => {
+    const h = harness(ideal)
+    for (const blank of ['', '  '])
+      await expect(
+        runRepliesBenchCli(
+          ['--operator', '--cases', 'cases.json', '--out', 'o', `--judge=${blank}`],
+          h.bench,
+        ),
+      ).rejects.toThrow('--judge needs a model name')
+    expect(h.bench.exec).not.toHaveBeenCalled()
+  })
+
   it('does not ask the judge about a silent case', async () => {
     vi.spyOn(process.stdout, 'write').mockReturnValue(true)
     const judged = vi.fn(() => verdict(true, 'unused'))

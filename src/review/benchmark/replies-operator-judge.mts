@@ -64,10 +64,15 @@ export async function judgeOperator(
   said: string,
   model: string,
   exec: Exec,
-): Promise<{ verdict: OperatorVerdict; usage: Usage | null }> {
+): Promise<{ verdict: OperatorVerdict | string; usage: Usage | null }> {
   const result = await runFixedModel(
     operatorJudgeRequest(buildOperatorJudgePrompt(item, said), model),
     exec,
   )
-  return { verdict: parseOperatorVerdict(result.structured), usage: result.usage }
+  // A rejected verdict still cost money: the reason travels with the usage instead of throwing.
+  try {
+    return { verdict: parseOperatorVerdict(result.structured), usage: result.usage }
+  } catch (caught) {
+    return { verdict: (caught as Error).message, usage: result.usage }
+  }
 }

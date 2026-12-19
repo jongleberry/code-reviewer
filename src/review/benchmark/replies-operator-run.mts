@@ -97,17 +97,18 @@ async function judgeFailed(
   out: string,
   deps: BenchDeps,
 ): Promise<OperatorScore> {
-  let usage: Usage | null
+  let usage: Usage | null = null
   let judge: NonNullable<OperatorScore['judge']>
   let pass = false
   try {
     const result = await judgeOperator(item, word.said, model, inRun(deps.exec, out))
     usage = result.usage
+    if (typeof result.verdict === 'string') throw new Error(result.verdict)
     pass = result.verdict.pass
     judge = { overrode: pass, reason: result.verdict.reason }
   } catch (caught) {
     const failure = describeStepFailure(caught)
-    usage = failure.usage
+    usage ??= failure.usage
     judge = { overrode: false, reason: shortError(failure.message), failed: true }
     deps.log(`operator ${item.id} judge failed: ${judge.reason}`)
   }
@@ -139,6 +140,8 @@ export type OperatorArgs = {
 export async function runOperatorCli(args: OperatorArgs, deps: BenchDeps): Promise<number> {
   if (args.prompts !== undefined)
     throw new Error('bench-replies --prompts does not apply to --operator.')
+  if (args.judge?.trim() === '')
+    throw new Error('bench-replies --operator: --judge needs a model name.')
   if (args.judge !== undefined && args['no-judge'] === true)
     throw new Error('bench-replies --operator takes --judge or --no-judge, not both.')
   // A malformed record stops the command before any model call.
