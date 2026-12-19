@@ -143,6 +143,7 @@ describe('readStream StructuredOutput calls', () => {
       })),
     },
   })
+  const callOf = (input: unknown) => ({ type: 'tool_use', name: 'StructuredOutput', input })
   const finding = { findings: [{ title: 'Partition DROP blocked' }] }
   const answer = (structured_output: unknown) => ({ type: 'result', structured_output })
 
@@ -153,6 +154,34 @@ describe('readStream StructuredOutput calls', () => {
 
   it('keeps the answer when the calls are identical', () => {
     const output = stream(calls(finding, { ...finding }), answer(finding))
+    expect(readStream(output, 'Rules').structured).toEqual(finding)
+  })
+
+  it('accepts a call the schema rejected followed by a corrected call', () => {
+    const corrected = { findings: [{ title: 'Corrected' }] }
+    const output = stream(
+      calls({ findings: 'wrong' }),
+      done('so0', true),
+      { ...calls(corrected), message: { content: [{ ...callOf(corrected), id: 'so1' }] } },
+      done('so1'),
+      answer(corrected),
+    )
+    expect(readStream(output, 'Rules').structured).toEqual(corrected)
+  })
+
+  it('takes the later answer when the earlier one came while a background agent was pending', () => {
+    const output = stream(
+      use('Agent', { run_in_background: true }, 'a1'),
+      {
+        type: 'user',
+        message: { content: [{ type: 'tool_result', tool_use_id: 'a1' }] },
+        tool_use_result: { status: 'async_launched', agentId: 't1' },
+      },
+      calls({ findings: [] }),
+      { type: 'system', subtype: 'task_notification', tool_use_id: 'a1', task_id: 't1' },
+      { ...calls(finding), message: { content: [{ ...callOf(finding), id: 'so9' }] } },
+      answer(finding),
+    )
     expect(readStream(output, 'Rules').structured).toEqual(finding)
   })
 
