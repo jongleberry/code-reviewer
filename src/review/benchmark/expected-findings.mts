@@ -1,8 +1,15 @@
 import { verdictLines, type VerdictSummary } from './expected-verdict.mts'
 import { ReviewError, SEVERITIES, type Finding, type Severity } from '../finding.mts'
+import { BENCH_PILLARS } from '../guard.mts'
+import type { Pillar } from '../pillar-name.mts'
 
-/** A finding the final output must hold: this `severity`, and a body that starts with `bodyPrefix`. */
-export type RequiredFinding = { severity?: Severity; bodyPrefix?: string }
+/**
+ * A finding the final output must hold: this `severity`, and a body that starts with `bodyPrefix`.
+ * `pillar` names the pillar run (`bench`) the requirement belongs to; the other pillars' runs are
+ * not graded on it. It is graded on the finding credited to that pillar's expected claim, not on
+ * any finding of the run.
+ */
+export type RequiredFinding = { severity?: Severity; bodyPrefix?: string; pillar?: Pillar }
 
 /** What a case claims of the final findings beyond the planted ones; graded by code, no judge. */
 export type FindingChecksField = {
@@ -27,24 +34,28 @@ export function parseFindingChecks(
   const { requiredFinding, forbiddenPaths } = raw
   const out: FindingChecksField = {}
   if (requiredFinding !== undefined) {
-    const { severity, bodyPrefix } = (requiredFinding ?? {}) as Record<string, unknown>
+    const { severity, bodyPrefix, pillar } = (requiredFinding ?? {}) as Record<string, unknown>
     const badSeverity =
       severity !== undefined && !(SEVERITIES as readonly unknown[]).includes(severity)
     const badPrefix =
       bodyPrefix !== undefined && (typeof bodyPrefix !== 'string' || bodyPrefix === '')
+    const badPillar =
+      pillar !== undefined && !(BENCH_PILLARS as readonly unknown[]).includes(pillar)
     if (
       typeof requiredFinding !== 'object' ||
       requiredFinding === null ||
       badSeverity ||
       badPrefix ||
+      badPillar ||
       (severity === undefined && bodyPrefix === undefined)
     )
       throw new ReviewError(
-        `${where}: requiredFinding must be { "severity"?: <severity>, "bodyPrefix"?: "<text>" } with at least one`,
+        `${where}: requiredFinding must be { "severity"?: <severity>, "bodyPrefix"?: "<text>", "pillar"?: <pillar> } with a severity or a bodyPrefix`,
       )
     out.requiredFinding = {
       ...(severity === undefined ? {} : { severity: severity as Severity }),
       ...(bodyPrefix === undefined ? {} : { bodyPrefix: bodyPrefix as string }),
+      ...(pillar === undefined ? {} : { pillar: pillar as Pillar }),
     }
   }
   if (forbiddenPaths !== undefined) {

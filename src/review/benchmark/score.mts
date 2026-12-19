@@ -1,7 +1,8 @@
 import type { BenchEffort } from '../../harness/types.mts'
 import type { Finding, Severity } from '../finding.mts'
 import type { Pillar } from '../pillar-name.mts'
-import type { EvalCase, ExpectedFinding } from './cases.mts'
+import type { EvalCase } from './cases.mts'
+import { creditedPairs } from './credited.mts'
 import { expectedFor } from './pillar-applies.mts'
 import type { BaselineSummary } from './baseline.mts'
 import type { RulesGroupsMode } from './rules-groups-option.mts'
@@ -14,8 +15,6 @@ import {
 } from './expected-findings.mts'
 import { summarizeVerdicts, type VerdictGrade, type VerdictSummary } from './expected-verdict.mts'
 import { summarizeSkills, type SkillCase, type SkillsSummary } from './skills-score.mts'
-
-const LINE_TOLERANCE = 10
 
 export type CaseScore = {
   id: string
@@ -65,26 +64,6 @@ export type PillarSummary = {
 
 const RANK: Record<Severity, number> = { blocking: 0, high: 1, medium: 2, low: 3 }
 
-function normalize(path: string): string {
-  return path.replace(/^\.\//u, '').replace(/^\/+/u, '')
-}
-
-/** A finding matches when the path agrees and its line falls near the expected range. */
-export function matches(
-  expected: ExpectedFinding,
-  finding: Finding,
-  tolerance = LINE_TOLERANCE,
-): boolean {
-  if (expected.path === null) return true
-  if (finding.path === undefined || normalize(finding.path) !== normalize(expected.path))
-    return false
-  if (expected.lines === null || finding.line === undefined) return true
-  const [start, end] = expected.lines
-  const low = (finding.startLine ?? finding.line) - tolerance
-  const high = finding.line + tolerance
-  return high >= start && low <= end
-}
-
 function isAlarm(finding: Finding): boolean {
   return RANK[finding.severity] <= RANK.high
 }
@@ -99,30 +78,20 @@ export function scoreCase(
   findings: readonly Finding[],
   assignment?: ReadonlyArray<number | null>,
 ): CaseScore {
-  const targets = expectedFor(item, pillar)
-  const used = new Set<number>()
-  let matched = 0
+  const credited = creditedPairs(item, pillar, findings, assignment)
   let severityAgreed = 0
-  for (const [position, target] of targets.entries()) {
-    const at =
-      assignment === undefined
-        ? findings.findIndex((finding, index) => !used.has(index) && matches(target, finding))
-        : (assignment[position] ?? -1)
-    if (!Number.isInteger(at) || at < 0 || at >= findings.length || used.has(at)) continue
-    used.add(at)
-    matched += 1
-    const found = findings[at] as Finding
-    if (Math.abs(RANK[found.severity] - RANK[target.severity]) <= 1) severityAgreed += 1
-  }
+  for (const { target, at } of credited)
+    if (Math.abs(RANK[(findings[at] as Finding).severity] - RANK[target.severity]) <= 1)
+      severityAgreed += 1
   return {
     id: item.id,
     kind: item.kind,
-    expected: targets.length,
-    matched,
+    expected: expectedFor(item, pillar).length,
+    matched: credited.length,
     severityAgreed,
     falseAlarms: item.kind === 'negative' ? findings.filter(isAlarm).length : 0,
     findings: findings.length,
-    unmatched: findings.length - used.size,
+    unmatched: findings.length - credited.length,
   }
 }
 

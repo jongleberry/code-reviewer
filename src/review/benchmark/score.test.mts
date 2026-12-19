@@ -2,13 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { Finding } from '../finding.mts'
 import type { EvalCase, ExpectedFinding } from './cases.mts'
-import {
-  matches,
-  renderSummaryTable,
-  scoreCase,
-  summarizePillar,
-  type CaseScore,
-} from './score.mts'
+import { matches } from './credited.mts'
+import { renderSummaryTable, scoreCase, summarizePillar, type CaseScore } from './score.mts'
 import { summarizeSkills } from './skills-score.mts'
 import { summarizeUsage } from './usage-summary.mts'
 

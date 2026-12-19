@@ -12,6 +12,7 @@ import { gradeVerdict, type VerdictGrade } from './expected-verdict.mts'
 import { gradeFindingChecks, type FindingChecksGrade } from './expected-findings.mts'
 import { otherHarness } from './harness-option.mts'
 import type { RulesGroupsRecord } from './rules-groups-option.mts'
+import { creditedFindings } from './credited.mts'
 import { scoreCase, type CaseScore } from './score.mts'
 import type { Usage } from './usage.mts'
 import { expectedReadsFor, scoreReads, type ReadCase } from './reads-score.mts'
@@ -112,7 +113,11 @@ export function readCaseResult(
   const readList = expectedReadsFor(item, pillar)
   const wantedFriction = expectedFrictionFor(item, pillar)
   return {
-    score: { ...score, ...verdictField(item, raw.findings), ...checksField(item, raw.findings) },
+    score: {
+      ...score,
+      ...verdictField(item, raw.findings),
+      ...checksField(item, pillar, raw.findings, assignment),
+    },
     skillCase,
     readCase: readList.length > 0 ? scoreReads(item, readList, raw) : null,
     frictionCase:
@@ -140,10 +145,30 @@ function verdictField(item: EvalCase, findings: readonly Finding[]): { verdict?:
   return verdict === undefined ? {} : { verdict }
 }
 
+/**
+ * The case's finding checks for one pillar run. `requiredFinding` is graded only for the pillar it
+ * belongs to (its `pillar`, or any pillar the case expects a finding from), and only on the
+ * finding credited to that pillar's expected claim, as `bench-verifier` grades it; `forbiddenPaths`
+ * covers every finding of every run.
+ */
 function checksField(
   item: EvalCase,
+  pillar: Pillar,
   findings: readonly Finding[],
+  assignment: ReadonlyArray<number | null> | undefined,
 ): { findingChecks?: FindingChecksGrade } {
-  const findingChecks = gradeFindingChecks(item, findings)
+  const { requiredFinding, forbiddenPaths } = item
+  const applies =
+    requiredFinding !== undefined &&
+    (requiredFinding.pillar ?? pillar) === pillar &&
+    expectedFor(item, pillar).length > 0
+  const findingChecks = gradeFindingChecks(
+    {
+      ...(applies ? { requiredFinding } : {}),
+      ...(forbiddenPaths === undefined ? {} : { forbiddenPaths }),
+    },
+    findings,
+    creditedFindings(item, pillar, findings, assignment),
+  )
   return findingChecks === undefined ? {} : { findingChecks }
 }

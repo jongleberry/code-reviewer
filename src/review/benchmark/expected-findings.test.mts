@@ -44,6 +44,9 @@ describe('parseFindingChecks', () => {
     expect(parseFindingChecks({ requiredFinding: { bodyPrefix: 'x' } }, 'c')).toEqual({
       requiredFinding: { bodyPrefix: 'x' },
     })
+    expect(
+      parseFindingChecks({ requiredFinding: { severity: 'low', pillar: 'rules' } }, 'c'),
+    ).toEqual({ requiredFinding: { severity: 'low', pillar: 'rules' } })
   })
 
   it.each([
@@ -52,6 +55,7 @@ describe('parseFindingChecks', () => {
     [{ requiredFinding: { severity: 'huge' } }],
     [{ requiredFinding: { bodyPrefix: '' } }],
     [{ requiredFinding: { bodyPrefix: 3 } }],
+    [{ requiredFinding: { severity: 'low', pillar: 'nope' } }],
     [{ forbiddenPaths: [] }],
     [{ forbiddenPaths: [''] }],
     [{ forbiddenPaths: 'a' }],
@@ -176,6 +180,76 @@ describe('a saved pillar result', () => {
     expect('score' in good && good.score.findingChecks?.passed).toBe(true)
     const none = read({}, [])
     expect('score' in none && none.score).not.toHaveProperty('findingChecks')
+  })
+})
+
+describe('a saved pillar result graded on requiredFinding', () => {
+  const claim = (pillar: string, path: string) => ({
+    pillar,
+    severity: 'low',
+    path,
+    lines: null,
+    claim: 'c',
+  })
+  const item = {
+    id: 'c',
+    kind: 'positive',
+    expected: [claim('rules', 'a.sql'), claim('design', 'a.sql')],
+    requiredFinding: { severity: 'low', pillar: 'rules' },
+  }
+  const read = (pillar: 'rules' | 'design', findings: object[]) =>
+    readCaseResult(item as never, pillar, 'out', undefined, {
+      exists: () => true,
+      readFile: () => JSON.stringify({ findings, skills: [], reads: [], searches: [] }),
+    })
+  const at = (extra: object) => finding({ pillar: 'rules', path: 'a.sql', ...extra })
+  const checks = (result: ReturnType<typeof read>) => ('score' in result ? result.score : undefined)
+
+  it('fails a rules run whose credited finding is medium, though an unrelated finding is low', () => {
+    const result = checks(
+      read('rules', [at({ severity: 'medium' }), at({ severity: 'low', path: 'b.sql' })]),
+    )
+    expect(result?.matched).toBe(1)
+    expect(result?.findingChecks?.passed).toBe(false)
+  })
+
+  it('passes a rules run whose credited finding is low', () => {
+    const result = checks(read('rules', [at({ severity: 'low' })]))
+    expect(result?.findingChecks).toEqual({ passed: true, problems: [] })
+  })
+
+  it('fails a rules run that credits no finding to the claim', () => {
+    const result = checks(read('rules', [at({ severity: 'low', path: 'b.sql' })]))
+    expect(result?.matched).toBe(0)
+    expect(result?.findingChecks?.passed).toBe(false)
+  })
+
+  it('grades the pillars the case expects from when the requirement names none, and no others', () => {
+    const run = (pillar: 'rules' | 'design', expected: object[], findings: object[]) =>
+      checks(
+        readCaseResult(
+          { id: 'c', kind: 'positive', expected, requiredFinding: { severity: 'low' } } as never,
+          pillar,
+          'out',
+          undefined,
+          {
+            exists: () => true,
+            readFile: () => JSON.stringify({ findings, skills: [], reads: [], searches: [] }),
+          },
+        ),
+      )
+    expect(
+      run('rules', [claim('rules', 'a.sql')], [at({ severity: 'medium' })])?.findingChecks?.passed,
+    ).toBe(false)
+    expect(
+      run('design', [claim('rules', 'a.sql')], [at({ severity: 'medium' })]),
+    ).not.toHaveProperty('findingChecks')
+  })
+
+  it('does not grade a design run on the rules requirement', () => {
+    const result = checks(read('design', [at({ pillar: 'design', severity: 'medium' })]))
+    expect(result?.matched).toBe(1)
+    expect(result).not.toHaveProperty('findingChecks')
   })
 })
 
