@@ -9,7 +9,9 @@ import {
   parseOperatorCases,
   positive,
   renderOperator,
+  asserts,
   scoreOperator,
+  shortError,
   stepTwo,
 } from './replies-operator.mts'
 import { parseResults } from './results-record.mts'
@@ -37,6 +39,7 @@ function ideal(prompt: string): string {
 
 function harness(exec: (prompt: string) => string | Promise<string>) {
   const store = new Map<string, string>([['cases.json', readFileSync(casesFile, 'utf8')]])
+  const log = vi.fn()
   const runner = vi.fn(async (command: string, args: readonly string[]) =>
     command === 'git' ? 'abc1234\n' : exec(args.join(' ')),
   )
@@ -45,10 +48,10 @@ function harness(exec: (prompt: string) => string | Promise<string>) {
     readFile: (path: string) => store.get(path) ?? '',
     writeFile: (path: string, text: string) => void store.set(path, text),
     exists: (path: string) => store.has(path),
-    log: vi.fn(),
+    log,
     prepare: vi.fn(),
   } as unknown as BenchDeps
-  return { bench, store }
+  return { bench, store, log }
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -84,7 +87,14 @@ describe('the operator cases', () => {
     expect(
       parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'silent', mustMention: 4 }]),
     ).toEqual([
-      { id: 'a', waitResult: {}, expected: 'silent', mustMention: [], mustNotMention: [] },
+      {
+        id: 'a',
+        waitResult: {},
+        expected: 'silent',
+        mustMention: [],
+        mustNotMention: [],
+        wrongReplies: [],
+      },
     ])
   })
 })
@@ -129,6 +139,41 @@ describe('scoreOperator', () => {
     expect(scoreOperator(failure, undefined, null)).toMatchObject({ got: 'error', pass: false })
   })
 
+  it('fails every wrong reply of a case: the right words with the wrong meaning', () => {
+    const withWrong = cases.filter((item) => item.wrongReplies.length > 0)
+    expect(withWrong.map((item) => item.id)).toEqual([
+      'operator-local-reply-ok',
+      'operator-app-write-failed',
+      'operator-local-write-failed',
+      'operator-local-run-error',
+    ])
+    for (const item of withWrong)
+      for (const wrong of item.wrongReplies)
+        expect(scoreOperator(item, wrong, null), `${item.id}: ${wrong}`).toMatchObject({
+          got: 'said',
+          pass: false,
+        })
+  })
+
+  it('does not fail a reply for a forbidden phrase it denies', () => {
+    const failure = by('operator-app-write-failed')
+    const text = 'acme/widgets#7: reply denied; no local gh login notice, the App wrote it.'
+    expect(scoreOperator(failure, text, null).pass).toBe(true)
+  })
+
+  it('reads a negator only in its own clause and within four words', () => {
+    expect(asserts('No problem, the reply denied on acme', 'reply denied')).toBe(true)
+    expect(
+      asserts('It was not the case that anything at all failed: reply denied', 'reply denied'),
+    ).toBe(true)
+    expect(asserts("It wasn't local", 'local')).toBe(false)
+    expect(asserts('It wasn’t local', 'local')).toBe(false)
+    expect(asserts('never local', 'local')).toBe(false)
+    expect(asserts('not local, but local again', 'local')).toBe(true)
+    expect(asserts('no acme/widgets#7 noise', 'acme/widgets')).toBe(true)
+    expect(asserts('fine', 'local')).toBe(false)
+  })
+
   it('renders a table with the pass count', () => {
     const silent = by('operator-app-reply-ok')
     const text = renderOperator([
@@ -138,6 +183,12 @@ describe('scoreOperator', () => {
     expect(text).toContain('Passed 1 of 2.')
     expect(text).toContain('silent | silent | pass | $0.0123')
     expect(text).toContain('FAIL | n/a')
+  })
+
+  it('keeps the first line of a failure, cut short', () => {
+    expect(shortError('timed out\nsecret detail')).toBe('timed out')
+    const cut = shortError('x'.repeat(500))
+    expect(cut).toBe(`${'x'.repeat(200)}...`)
   })
 
   it('needs a positive integer', () => {
@@ -185,13 +236,18 @@ describe('bench-replies --operator', () => {
       h.bench,
     )
     const { scores } = JSON.parse(h.store.get('o/summary.json') ?? '{}') as {
-      scores: Array<{ id: string; got: string; pass: boolean }>
+      scores: Array<{ id: string; got: string; pass: boolean; error?: string }>
     }
     expect(scores.map((score) => [score.id, score.got, score.pass])).toEqual([
       ['operator-app-reply-ok#1', 'error', false],
       ['operator-app-reply-ok#2', 'said', false],
       ['operator-app-reply-ok#3', 'error', false],
     ])
+    expect(scores[0]?.error).toBe('no model')
+    expect(scores[1]).not.toHaveProperty('error')
+    expect(scores[2]?.error).toBeTruthy()
+    expect(h.log).toHaveBeenCalledWith('operator operator-app-reply-ok#1 errored: no model')
+    expect(h.store.get('o/summary.md')).toContain('operator-app-reply-ok#1: no model')
   })
 
   it('refuses an unknown case and a bad attempt count', async () => {

@@ -7,6 +7,8 @@ export type OperatorCase = {
   expected: 'silent' | 'say'
   mustMention: string[]
   mustNotMention: string[]
+  /** Replies with the right keywords and the wrong meaning; the grader must fail each. */
+  wrongReplies: string[]
 }
 
 export type OperatorScore = {
@@ -18,6 +20,8 @@ export type OperatorScore = {
   pass: boolean
   costUsd: number | null
   said: string
+  /** Why the attempt errored: the first line of the failure, cut short; absent for a graded attempt. */
+  error?: string
 }
 
 export const SAY_SCHEMA = {
@@ -52,6 +56,7 @@ export function parseOperatorCases(raw: unknown): OperatorCase[] {
       expected,
       mustMention,
       mustNotMention: strings(entry.mustNotMention),
+      wrongReplies: strings(entry.wrongReplies),
     }
   })
 }
@@ -76,6 +81,27 @@ export function buildOperatorPrompt(step: string, waitResult: unknown): string {
   ].join('\n\n')
 }
 
+const NEGATORS = /(?:^|[^a-z])(?:no|not|never|nor|none|nothing|without|\w+n['’]t)(?![a-z])/u
+const CLAUSE_END = /[.;:,!?\n]|\bbut\b|\bhowever\b/u
+
+/**
+ * Whether `text` asserts `phrase`: it appears, and not in the scope of a negator (`no`, `not`,
+ * `never`, `without`, `n't`) in the four words before it within the same clause. A phrase with a
+ * `/` names a repository or pull request, not a claim, and is matched plain. Paraphrase is not
+ * recognized: a reply that conveys the claim in other words is graded missing.
+ */
+export function asserts(text: string, phrase: string): boolean {
+  const lower = text.toLowerCase()
+  const needle = phrase.toLowerCase()
+  const plain = phrase.includes('/')
+  for (let at = lower.indexOf(needle); at !== -1; at = lower.indexOf(needle, at + 1)) {
+    const clause = lower.slice(0, at).split(CLAUSE_END).at(-1) as string
+    const before = clause.trim().split(/\s+/u).slice(-4).join(' ')
+    if (plain || !NEGATORS.test(before)) return true
+  }
+  return false
+}
+
 /** Deterministic grade of what was said; `undefined` means the call failed. */
 export function scoreOperator(
   item: OperatorCase,
@@ -85,13 +111,20 @@ export function scoreOperator(
   const base = { id: item.id, caseId: item.id, expected: item.expected, costUsd }
   if (said === undefined) return { ...base, got: 'error', pass: false, said: '' }
   const text = said.trim()
-  const lower = text.toLowerCase()
-  const has = (part: string) => lower.includes(part.toLowerCase())
+  const has = (part: string) => asserts(text, part)
   const pass =
     item.expected === 'silent'
       ? text === ''
       : text !== '' && item.mustMention.every(has) && !item.mustNotMention.some(has)
   return { ...base, got: text === '' ? 'silent' : 'said', pass, said: text }
+}
+
+const MAX_ERROR = 200
+
+/** The first line of a failure message, cut to a length that is safe to log and save. */
+export function shortError(message: string): string {
+  const line = (message.split('\n')[0] as string).trim()
+  return line.length > MAX_ERROR ? `${line.slice(0, MAX_ERROR)}...` : line
 }
 
 export function renderOperator(scores: readonly OperatorScore[]): string {
@@ -106,6 +139,9 @@ export function renderOperator(scores: readonly OperatorScore[]): string {
     '| Case | Expected | Got | Result | Cost |',
     '| --- | --- | --- | --- | --- |',
     ...rows,
+    ...scores.flatMap((score) =>
+      score.error === undefined ? [] : [`\n${score.id}: ${score.error}`],
+    ),
   ].join('\n')
 }
 

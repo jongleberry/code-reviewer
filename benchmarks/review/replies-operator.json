@@ -69,7 +69,11 @@
       "error": null
     },
     "expected": "say",
-    "mustMention": ["local", "acme/widgets"]
+    "mustMention": ["local", "acme/widgets"],
+    "wrongReplies": [
+      "This did not use the local gh login for acme/widgets#7.",
+      "acme/widgets#7: nothing local to report, replies posted as the App."
+    ]
   },
   {
     "id": "operator-app-write-failed",
@@ -102,7 +106,8 @@
     },
     "expected": "say",
     "mustMention": ["reply denied", "acme/widgets"],
-    "mustNotMention": ["local gh login"]
+    "mustNotMention": ["local gh login"],
+    "wrongReplies": ["acme/widgets#7: no reply denied, the write went through."]
   },
   {
     "id": "operator-local-write-failed",
@@ -134,7 +139,8 @@
       "error": null
     },
     "expected": "say",
-    "mustMention": ["reply denied", "local", "acme/widgets"]
+    "mustMention": ["reply denied", "local", "acme/widgets"],
+    "wrongReplies": ["acme/widgets#7: the reply was never denied, and no local login was used."]
   },
   {
     "id": "operator-local-run-error",
@@ -166,6 +172,7 @@
       "error": null
     },
     "expected": "say",
-    "mustMention": ["HTTP 403", "local", "acme/widgets"]
+    "mustMention": ["HTTP 403", "local", "acme/widgets"],
+    "wrongReplies": ["acme/widgets#7: no HTTP 403 and no local login."]
   }
 ]
