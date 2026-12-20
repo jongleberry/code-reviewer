@@ -1,0 +1,117 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { PrConversation } from '../review/context-query.mts'
+import { renderQuestionComment } from '../review/question.mts'
+import { renderHeader } from '../review/render.mts'
+import { APP, HEAD } from '../run/fake-deps.mts'
+import {
+  comment,
+  conversation,
+  dropRoot,
+  makeRoot,
+  model,
+  run,
+  setup,
+} from './command-replies-fake-io.mts'
+import { replyText } from './command-replies-write.mts'
+
+const ASKED = {
+  question: 'Does bun load a nested config?',
+  askOf: 'author' as const,
+  why: 'It decides the fix.',
+}
+
+beforeEach(makeRoot)
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  dropRoot()
+})
+
+/** A Comment review with one medium finding in a thread and one author question in its own thread. */
+function asking(options: { reply?: string; head?: string } = {}): PrConversation {
+  const pull = conversation({ verdict: 'Comment', severity: 'medium', replies: [] })
+  pull.reviews.nodes[0]!.body = renderHeader(
+    { effort: 'high', summary: '', skipped: [], findings: [], questions: [ASKED] },
+    HEAD,
+  )
+  pull.reviewThreads.nodes.push({
+    id: 'Q1',
+    isResolved: false,
+    isOutdated: false,
+    path: 'a.ts',
+    line: 1,
+    comments: {
+      nodes: [
+        comment(APP, renderQuestionComment(ASKED), true),
+        ...(options.reply === undefined ? [] : [comment('dev', options.reply)]),
+      ],
+    },
+  })
+  if (options.head !== undefined) pull.headRefOid = options.head
+  return pull
+}
+
+const answered = model([{ thread: 'Q1', outcome: 'answered', why: 'It says the config loads.' }])
+
+describe('replies on an author question', () => {
+  it('turns Comment into Approve on the same head, replies in the thread and resolves it', async () => {
+    const fake = setup({
+      pull: asking({ reply: 'Yes, it loads nested configs.' }),
+      answer: answered,
+    })
+    expect(await run(fake)).toMatchObject({
+      outcome: 'applied',
+      verdictBefore: 'Comment',
+      verdictAfter: 'Approve',
+      event: 'APPROVE',
+      replied: ['Q1'],
+      resolved: ['Q1'],
+    })
+    const [posted] = fake.io.postReview.mock.calls[0] ?? []
+    expect(posted?.body).toContain('answered "Does bun load a nested config?"')
+    expect(posted?.body).not.toContain('### Questions')
+    expect(posted?.comments ?? []).toEqual([])
+    expect(fake.reply).toHaveBeenCalledWith('Q1', expect.stringContaining('Answered: It says'))
+  })
+
+  it('keeps Comment, and posts no review, while the question stays open', async () => {
+    const open = model([{ thread: 'Q1', outcome: 'open', why: 'It promises an answer later.' }])
+    const fake = setup({ pull: asking({ reply: 'Will check.' }), answer: open })
+    expect(await run(fake)).toMatchObject({
+      outcome: 'applied',
+      verdictBefore: 'Comment',
+      verdictAfter: 'Comment',
+      replied: ['Q1'],
+      resolved: [],
+    })
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+    expect(fake.reply).toHaveBeenCalledWith('Q1', expect.stringContaining('Still open:'))
+  })
+
+  it('answers the thread on a moved head but keeps the verdict and posts no review', async () => {
+    const moved = 'c'.repeat(40)
+    const fake = setup({
+      pull: asking({ reply: 'Fixed in abc.', head: moved }),
+      answer: answered,
+      newHead: moved,
+    })
+    expect(await run(fake)).toMatchObject({
+      outcome: 'applied',
+      verdictAfter: 'Comment',
+      replied: ['Q1'],
+      resolved: ['Q1'],
+    })
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+  })
+})
+
+describe('replyText for a question', () => {
+  it('says an answered question was answered, not settled', () => {
+    const base = { thread: 'T', severity: 'low', why: 'Because.', question: true } as const
+    expect(replyText({ ...base, outcome: 'settled' })).toBe(
+      'Answered: Because.\n\n<!-- final-review-reply state=settled -->',
+    )
+    expect(replyText({ ...base, outcome: 'open' })).toContain('Still open: Because.')
+  })
+})

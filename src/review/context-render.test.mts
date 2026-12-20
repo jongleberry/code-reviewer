@@ -181,4 +181,18 @@ describe('renderFollowUpContext', () => {
     expect(out).toContain('## Other reviewers and comments (1)')
     expect(out).toContain('- **bob** [issue comment]: hello')
   })
+
+  it('lists an answered question apart, and not again as open', () => {
+    const asked = { question: 'Cap retries?', askOf: 'author' as const, why: 'It loops.' }
+    const text = renderFollowUpContext(
+      context({
+        priorQuestions: [asked, { ...asked, question: 'Still open?' }],
+        answeredQuestions: [{ question: asked.question, why: asked.why, answer: 'Yes, at 3.' }],
+      }),
+    )
+    expect(text).toContain('## Questions the author answered (1)')
+    expect(text).toContain('Answer by the author: Yes, at 3.')
+    expect(text).toContain('## Open questions from the last review (1)')
+    expect(text.match(/Cap retries\?/gu)).toHaveLength(1)
+  })
 })

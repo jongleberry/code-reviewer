@@ -6,6 +6,8 @@ import { DESCRIPTION_MARKER_RE, MARKER_RE } from '../markers.mts'
 import type { Question } from '../question.mts'
 import { VERDICTS, type Verdict } from '../render.mts'
 import { isTrustedAuthor } from '../trust.mts'
+import type { JudgedCandidate, StandingFinding } from './candidates.mts'
+import { questionCandidates, questionThreads } from './question-threads.mts'
 import {
   flat,
   FINDING_CHARS,
@@ -13,41 +15,9 @@ import {
   resolvedReplies,
   type Dropped,
   standingSeverity,
-  type AuthorReply,
 } from './thread-read.mts'
 
 export const MAX_CANDIDATES = 10
-
-/** An earlier finding with new author replies, as the judging call sees it. */
-export type ReplyCandidate = {
-  thread: string
-  /** The severity the finding stands at now: its posted one, or the one this reviewer lowered it to. */
-  severity: Severity
-  pillar: string
-  title: string
-  path: string | null
-  line: number | null
-  /** The start of the finding's own comment, which says what would settle it. */
-  finding: string
-  replies: AuthorReply[]
-  /**
-   * Set only when the head moved since the review: the git diff of the finding's file from the
-   * reviewed commit to the current head, which the author's reply may be about. Untrusted code.
-   */
-  sinceDiff?: string
-}
-
-/** An earlier finding still open; it counts toward the verdict. */
-export type StandingFinding = {
-  /** Null for a finding in the review body, which has no thread. */
-  thread: string | null
-  severity: Severity
-  pillar: string
-  title: string
-  body?: string
-  path: string | null
-  line: number | null
-}
 
 export type ReplyPlan = {
   headSha: string
@@ -63,12 +33,14 @@ export type ReplyPlan = {
   /** The verdict of the newest review of this head by this reviewer. */
   posted: Verdict
   questions: Question[]
+  /** The question threads this reviewer posted for those questions, and whether each was already judged answered. */
+  questionThreads: { thread: string; question: Question; answered: boolean }[]
   /** The description hash the reviewed review recorded; a reply never reads the description, so its verdict keeps this one. */
   descriptionHash?: string | undefined
   resolvedThreads: Set<string>
   dropped: Dropped[]
   standing: StandingFinding[]
-  candidates: ReplyCandidate[]
+  candidates: JudgedCandidate[]
   /** Threads with new replies that were not judged, each with why. */
   unjudged: { thread: string; why: string }[]
   /** Incomplete threads can hide findings, so the verdict must stay unchanged. */
@@ -122,7 +94,7 @@ export function planReplies(
   const clearedByFullReview = fullReviewClearedHead(newest.input, context.headSha)
   const threads = new Map(pull.reviewThreads.nodes.map((thread) => [thread.id, thread]))
   const standing: StandingFinding[] = []
-  const candidates: ReplyCandidate[] = []
+  const candidates: JudgedCandidate[] = []
   const read = resolvedReplies(pull, own, context.author, trusted)
   const unjudged = [...read.incomplete]
   for (const prior of [...context.unresolved, ...read.findings]) {
@@ -158,6 +130,10 @@ export function planReplies(
       })
     }
   }
+  const asked = questionThreads(pull, own, context.priorQuestions, trusted)
+  const more = questionCandidates(asked, context.author, trusted, candidates.length, MAX_CANDIDATES)
+  candidates.push(...more.candidates)
+  unjudged.push(...more.unjudged)
   if (candidates.length === 0)
     return {
       noop: unjudged.length
@@ -174,6 +150,11 @@ export function planReplies(
     effort: String(context.effort),
     posted,
     questions: context.priorQuestions,
+    questionThreads: asked.map(({ thread, question, answered }) => ({
+      thread: thread.id,
+      question,
+      answered,
+    })),
     descriptionHash: DESCRIPTION_MARKER_RE.exec(
       instance.map((review) => review.body).join('\n'),
     )?.[1],

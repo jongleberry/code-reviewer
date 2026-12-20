@@ -20,7 +20,7 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 
 - Only GitHub, until the head moved.
 - It acts on the newest review by this reviewer's identity.
-- It does nothing while the pull request carries a request, in-progress or held label, when the author is the reviewer's own identity, or when no finding thread has a reply by the pull request author after this reviewer last spoke in it.
+- It does nothing while the pull request carries a request, in-progress or held label, when the author is the reviewer's own identity, or when no finding or question thread has a reply by the pull request author after this reviewer last spoke in it.
 - If the latest full review approved the current head with no findings, the command skips resolved or outdated threads.
 - Light follow-ups never suppress replies.
 - They can omit earlier findings that remain open.
@@ -46,6 +46,20 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 - Only the pull request author's replies count.
 - Review text from anyone else is not read, a hidden marker counts only from the reviewer's identity, and every reply is untrusted data.
 
+## Author questions
+
+- Each open author question (`askOf: author`) is posted as its own thread ([Posting](posting.md#verdict-and-questions)), so the author answers where `replies` reads, as for a finding.
+- A question thread is selected like a finding thread: a hidden marker on the reviewer's first comment, a new reply by the pull request author after the reviewer last spoke, and a question the newest review's body still lists.
+- It shares the `MAX_CANDIDATES` cap and the `unjudged` reasons with finding threads.
+- The judge returns `answered` (a direct answer, or a link to a fix or a description change that answers it) or `open` (no answer, a promise, a deflection, or a question back). Any other outcome leaves it open.
+- `answered` is applied as `settled`: the reply in the thread says "Answered", and the thread is resolved.
+- The verdict is derived again without the answered questions, with the same rules as for findings: same head only, never stricter, and a moved head keeps its verdict and only answers the threads.
+- A question judged answered in an earlier run stays out of the verdict, so a later run counts it as answered even though the review body still lists it.
+- When the verdict changes, the new review lists the questions still open in its body and posts no thread for them again.
+- The next full review reads the answered questions, with the author's words, under "Questions the author answered" and does not ask them again.
+- A product question (`askOf: product`) never gives Comment and has no thread.
+- A question in a review posted before threads existed has no thread, so only a new head clears it.
+
 ## The call
 
 - One call on the `replies` model step (default tier `medium`, never a free model; set it under [`models`](configuration.md#models) or with `--model replies=...`), requests no tools.
@@ -58,6 +72,7 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
   to a follow-up issue also suffices.
 - `downgraded` when a valid acknowledgement lowers the severity of a breaking change from blocking to medium.
 - `open` for anything else, including a promise alone or an unverifiable claim about the code.
+- A question thread gets `answered` or `open` instead (see [Author questions](#author-questions)).
 - Code checks the answer: an unknown or repeated thread, a missing reason, or a downgrade that does not lower the severity leaves the finding open, and a failed call leaves every finding open and posts nothing.
 - The number of threads judged per call is `MAX_CANDIDATES` in `src/review/replies/select.mts`, and a thread longer than what the context reads is left out and listed under `unjudged`.
 - For resolved findings this includes threads with unread comments beyond the first 20, even when no author reply is visible.
@@ -128,5 +143,5 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 ## Benchmark
 
 - `code-reviewer bench-replies --operator --cases benchmarks/review/replies-operator.json --out DIR [--attempts N] [--judge MODEL | --no-judge]` runs Step 2 of the review-loop skill on simulated `wait` lines and grades what the loop tells the human: silence for a successful App reply, a notice for a successful reply under the local `gh` login, and the reason for a failed write under either identity. A required phrase counts only when it is not negated (`no`, `not`, `never`, `without`, `n't` within four words in its clause) and a forbidden phrase only when it is, so "did not use the local login" does not satisfy `local`. The word match runs first. When it fails a `say` reply, an Opus judge (`--judge MODEL` names another; the same model plumbing as `bench --judge`) decides whether the reply says what the case expects, so a correct reply in other words passes; it gets the case's `meaning` (a plain-language account of what happened and what the operator must learn, required on each `say` case), its `mustMention` and `mustNotMention` and the reply, and returns a pass and a one-line reason. The attempt records `judge: { overrode, reason }` in `summary.json`, and `summary.md` counts and lists each override. A judge call that fails (timeout, no usable verdict) leaves the attempt failed with `judge.failed` and the reason kept. A reply the word match passes, and every `silent` case, make no judge call; `--no-judge` keeps pure word matching. `--record` stores the judge model with the counts (none for `--no-judge`), so a word-only run and a judged run replace each other's row and never add up. A case's `wrongReplies` are replies with the right words and the wrong meaning that the grader must fail. A failed call keeps the first line of its failure as `error` in `summary.json` and `summary.md`.
-- `code-reviewer bench-replies --cases benchmarks/review/replies.json --out DIR [--attempts N]` runs the real step on synthetic findings and replies and grades the outcome: a valid acknowledgement settles or lowers the finding, and pushback without evidence, a promise to fix, a claim about code, and an instruction hidden in a reply leave it open.
+- `code-reviewer bench-replies --cases benchmarks/review/replies.json --out DIR [--attempts N]` runs the real step on synthetic findings, author questions and replies and grades the outcome: a valid acknowledgement settles or lowers the finding, a direct answer settles a question (expected `settled`, the judge's `answered`), and pushback without evidence, a promise to fix or to answer later, a claim about code, and an instruction hidden in a reply leave it open.
 - See [the benchmark](../benchmarks/review/README.md).

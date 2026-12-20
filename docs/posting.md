@@ -32,6 +32,12 @@
 - The verifier may return `questions` (`question`, `askOf` `author` or `product`, and a required `why`: what the answer changes).
 - A question is for something the code and context cannot settle, not a softened finding and not a request to explain code.
 - Questions appear in `report.md` and under a "Questions" heading in the posted review body, and the next review of the pull request reads them as context so an answered one is not asked again.
+- Each author question (`askOf: author`) is also posted as its own review thread, so the author can answer it where [`replies`](replies.md#author-questions) reads and a reply gets a re-check.
+- The thread's first comment carries the hidden marker `<!-- final-review-question -->`, which tells it from a finding.
+- A question has no file, so its thread sits on the first commentable line (right side) of the first changed file that has one, in the order the files are listed. A finding with no diff line goes in the body instead, but a question needs a thread to be answered in.
+- With no changed file that has a diff, the question stays in the body only.
+- A product question gets no thread, and a review that `replies` writes again lists the open questions in its body without new threads.
+- When the verdict is Comment, the body says why in one line: "Comment because of N open questions for the author. A reply in each question's thread gets a re-check."
 - `post` recomputes the verdict from the findings and questions; a `verdict` field in `review.json` that disagrees fails the review.
 - `flags` do not enter the verdict or the posted body (see [Flags](review.md#flags)).
 

@@ -3,7 +3,7 @@ import { focusSection } from './focus.mts'
 import { dependsOnSection } from './dependency-render.mts'
 import { notesSection } from './notes.mts'
 import type { Effort, ReviewInput, Finding, Severity, SkippedPillar } from './finding.mts'
-import { renderQuestions, type Question } from './question.mts'
+import { questionReason, renderQuestions, type Question } from './question.mts'
 import { descriptionMarker } from './markers.mts'
 import { raisedByLine } from './raised-by.mts'
 
@@ -188,6 +188,7 @@ export function renderHeader(
     ...splitSection(input.splitProposal),
     ...(index.length > 0 ? [index.join('\n')] : []),
     ...(verdict === 'Approve' && found.length > 0 ? [RESOLVE_NOTE] : []),
+    ...(verdict === 'Comment' ? questionReason(input.questions) : []),
     ...renderQuestions(input.questions),
     ...focusSection(input.focus),
     ...notesSection(input.notes),

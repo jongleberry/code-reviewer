@@ -96,6 +96,7 @@ describe('buildFollowUpContext', () => {
       othersDropped: 0,
       restatable: [],
       answerable: [],
+      answeredQuestions: [],
     })
   })
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ReplyCandidate, ReplyPlan } from '../review/replies/select.mts'
+import type { JudgedCandidate, ReplyCandidate } from '../review/replies/candidates.mts'
+import type { ReplyPlan } from '../review/replies/select.mts'
 import { checkoutHead } from '../run/tree.mts'
 import { SINCE_DIFF_CHARS, withSinceDiffs } from './command-replies-since.mts'
 import type { ReviewDeps } from './deps.mts'
@@ -24,7 +25,7 @@ const candidate = (thread: string, path: string | null): ReplyCandidate => ({
   replies: [{ text: `fixed in ${HEAD.slice(0, 7)}` }],
 })
 
-const plan = (candidates: ReplyCandidate[]): ReplyPlan =>
+const plan = (candidates: JudgedCandidate[]): ReplyPlan =>
   ({ headSha: HEAD, reviewedSha: REVIEWED, candidates, unjudged: [] }) as unknown as ReplyPlan
 
 const remove = vi.fn(async () => undefined)
@@ -41,7 +42,7 @@ function setup(git: (args: string[]) => Promise<string>, root?: string) {
   return { git: run, env: env as never }
 }
 
-const read = (candidates: ReplyCandidate[], env: never) =>
+const read = (candidates: JudgedCandidate[], env: never) =>
   withSinceDiffs({} as ReviewDeps, 'acme/widgets', plan(candidates), env)
 
 afterEach(() => {
@@ -49,6 +50,14 @@ afterEach(() => {
 })
 
 describe('withSinceDiffs', () => {
+  it('judges a question as written, with no file to diff', async () => {
+    const { git, env } = setup(async () => '')
+    const asked = { thread: 'Q1', question: 'Cap?', why: 'Loops.', replies: [{ text: 'Yes, 3.' }] }
+    const result = await read([asked], env)
+    expect(result).toMatchObject({ candidates: [asked], unjudged: [] })
+    expect(git).not.toHaveBeenCalledWith(expect.arrayContaining(['diff']))
+  })
+
   it('gives each candidate the diff of its file from the reviewed commit to the head', async () => {
     const { git, env } = setup(
       async (args) => (args.includes('diff') ? '-old\n+new\n' : ''),

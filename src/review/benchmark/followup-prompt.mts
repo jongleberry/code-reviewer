@@ -78,6 +78,7 @@ export function followUpContextText(
       ...(followUp.unposted === undefined ? (followUp.bodyFindings ?? []) : []),
     ],
     priorQuestions: [],
+    answeredQuestions: [],
     others: [],
     othersDropped: 0,
     restatable: [],

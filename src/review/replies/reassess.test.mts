@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { Judgment } from './judge.mts'
 import { parseReplyMarker, replyMarker } from './marker.mts'
 import { reassess, replyReviewInput, summaryLine } from './reassess.mts'
-import type { ReplyPlan, StandingFinding } from './select.mts'
+import type { StandingFinding } from './candidates.mts'
+import type { ReplyPlan } from './select.mts'
 
 const standing = (
   thread: string | null,
@@ -19,6 +20,7 @@ const plan = (overrides: Partial<ReplyPlan> = {}): ReplyPlan => ({
   effort: 'high',
   posted: 'Request Changes',
   questions: [],
+  questionThreads: [],
   standing: [standing('T1', 'blocking')],
   candidates: [],
   unjudged: [],
@@ -266,5 +268,90 @@ describe('the review id', () => {
     expect(first.reviewId).toBe(again.reviewId)
     expect(first.reviewId).not.toBe(other.reviewId)
     expect(first.reviewId).toMatch(/^[A-Za-z0-9_-]{8,64}$/u)
+  })
+})
+
+describe('author questions', () => {
+  const asked = { question: 'Should retries cap?', askOf: 'author' as const, why: 'It loops.' }
+  const other = { question: 'Is v1 gone?', askOf: 'author' as const, why: 'Rollout.' }
+  const asking = (overrides: Partial<ReplyPlan> = {}) =>
+    plan({
+      posted: 'Comment',
+      standing: [standing('T1', 'medium')],
+      questions: [asked],
+      questionThreads: [{ thread: 'Q1', question: asked, answered: false }],
+      ...overrides,
+    })
+  const answer = (thread: string, outcome: Judgment['outcome']): Judgment => ({
+    thread,
+    outcome,
+    severity: 'low',
+    why: 'Because.',
+    question: true,
+  })
+
+  it('turns Comment into Approve on the same head when the only open question is answered', () => {
+    const judgments = [answer('Q1', 'settled')]
+    const result = reassess(asking(), judgments)
+    expect(result).toMatchObject({ before: 'Comment', after: 'Approve', changes: true })
+    expect(result.openQuestions).toEqual([])
+    expect(result.remaining).toEqual([standing('T1', 'medium')])
+    const input = replyReviewInput(asking(), result, judgments)
+    expect(input.questions).toEqual([])
+    expect(input.summary).toBe(
+      'Re-assessed after the author\'s replies: answered "Should retries cap?".',
+    )
+  })
+
+  it('keeps Comment while the question stays open', () => {
+    const result = reassess(asking(), [answer('Q1', 'open')])
+    expect(result).toMatchObject({ before: 'Comment', after: 'Comment', changes: false })
+    expect(result.refused).toBeUndefined()
+    expect(result.openQuestions).toEqual([asked])
+  })
+
+  it('keeps Comment while another question stays open, and writes it again without a new thread', () => {
+    const two = asking({
+      questions: [asked, other],
+      questionThreads: [{ thread: 'Q1', question: asked, answered: false }],
+    })
+    const judgments = [answer('Q1', 'settled'), judged('T1', 'settled', 'medium')]
+    const result = reassess(two, judgments)
+    expect(result).toMatchObject({ after: 'Comment', changes: false })
+    expect(replyReviewInput(two, result, judgments).questions).toEqual([
+      { ...other, standing: true },
+    ])
+  })
+
+  it('counts a question judged answered by an earlier run as answered', () => {
+    const two = asking({
+      questions: [asked, other],
+      questionThreads: [
+        { thread: 'Q1', question: asked, answered: true },
+        { thread: 'Q2', question: other, answered: false },
+      ],
+    })
+    expect(reassess(two, [answer('Q2', 'open')]).openQuestions).toEqual([other])
+    expect(reassess(two, [answer('Q2', 'settled')])).toMatchObject({
+      after: 'Approve',
+      changes: true,
+    })
+  })
+
+  it('never changes the verdict when the head moved, whatever the answer', () => {
+    const moved = asking({ headSha: 'c'.repeat(40) })
+    expect(reassess(moved, [answer('Q1', 'settled')])).toMatchObject({
+      before: 'Comment',
+      after: 'Comment',
+      changes: false,
+      refused: expect.stringContaining('follow-up review'),
+    })
+  })
+
+  it('names an answered question in the summary and leaves an open one out', () => {
+    const long = { ...asked, question: 'x'.repeat(80) }
+    const plain = asking({ questionThreads: [{ thread: 'Q1', question: long, answered: false }] })
+    expect(summaryLine([answer('Q1', 'settled')], plain)).toContain(`"${'x'.repeat(60)}..."`)
+    expect(summaryLine([answer('Q1', 'open')], plain)).toContain('current verdict policy')
   })
 })

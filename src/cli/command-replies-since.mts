@@ -1,7 +1,8 @@
 import { headPaths } from './head-paths.mts'
 import { resolve } from 'node:path'
 
-import type { NoPlan, ReplyCandidate, ReplyPlan } from '../review/replies/select.mts'
+import type { JudgedCandidate } from '../review/replies/candidates.mts'
+import type { NoPlan, ReplyPlan } from '../review/replies/select.mts'
 import type { RunEnv } from '../run/command.mts'
 import { checkoutHead } from '../run/tree.mts'
 import { message } from './command-replies-write.mts'
@@ -39,12 +40,17 @@ export async function withSinceDiffs(
     return { noop: `the changes since the reviewed commit could not be read: ${message(error)}` }
   }
   let paths: Set<string>
-  const candidates: ReplyCandidate[] = []
+  const candidates: JudgedCandidate[] = []
   const unjudged = [...plan.unjudged]
   try {
     await env.git(['-C', tree.path, 'fetch', '--quiet', 'origin', plan.reviewedSha])
     paths = await headPaths(deps, repo, plan.headSha, tree.path)
     for (const candidate of plan.candidates) {
+      if ('question' in candidate) {
+        // A question has no file; the reply is judged as written, with no diff.
+        candidates.push(candidate)
+        continue
+      }
       if (candidate.path === null) {
         unjudged.push({ thread: candidate.thread, why: 'the finding has no file to diff' })
         continue
