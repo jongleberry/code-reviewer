@@ -227,7 +227,7 @@ describe('reviewCommand', () => {
   it('hands the review the learnings client deps builds for the repository, and none without one', async () => {
     expect((await steps()).wired).not.toHaveProperty('learnings')
     vi.clearAllMocks()
-    const client = { search: vi.fn(), get: vi.fn(), write: vi.fn() }
+    const client = { search: vi.fn() } as never
     learnings.mockReturnValueOnce(client)
     expect((await steps()).wired.learnings).toBe(client)
     expect(learnings).toHaveBeenCalledWith('acme/widgets')

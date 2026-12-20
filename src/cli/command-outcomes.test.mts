@@ -22,7 +22,12 @@ function temp() {
   return dir
 }
 
-function run(args: string[], env: Record<string, string>, gh = fakeGh({})) {
+function run(
+  args: string[],
+  env: Record<string, string>,
+  gh = fakeGh({}),
+  over: Partial<ReturnType<typeof createDefaultDeps>> = {},
+) {
   const out: string[] = []
   const err: string[] = []
   vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => (out.push(String(chunk)), true))
@@ -33,17 +38,34 @@ function run(args: string[], env: Record<string, string>, gh = fakeGh({})) {
     checkInstallation: async () => undefined,
     runner: () => gh.run,
   }
-  return runReviewCommand(
-    args,
-    createDefaultDeps(() => auth, env),
-  ).then((code) => ({
-    code,
-    out: out.join(''),
-    err: err.join(''),
-  }))
+  return runReviewCommand(args, { ...createDefaultDeps(() => auth, env), ...over }).then(
+    (code) => ({
+      code,
+      out: out.join(''),
+      err: err.join(''),
+    }),
+  )
 }
 
 describe('the outcomes subcommand', () => {
+  it('asks the machine config for the learnings service of a pull request it reads as merged', async () => {
+    const state = join(temp(), 'state')
+    appendRow(
+      createTrackerIo({ CODE_REVIEWER_STATE_DIR: state }),
+      posted({ postedAt: new Date().toISOString() }),
+    )
+    const gh = fakeGh({ 7: { state: 'MERGED', branch: { name: 'topic', merge: 'abc1234' } } })
+    const learnings = vi.fn(() => undefined)
+    const found = await run(
+      ['outcomes', '--repo', 'acme/widgets'],
+      { CODE_REVIEWER_STATE_DIR: state },
+      gh,
+      { learnings },
+    )
+    expect(found.code).toBe(0)
+    expect(learnings).toHaveBeenCalledWith('acme/widgets')
+  })
+
   it('records outcomes, reports them as one JSON line, and writes a digest', async () => {
     const state = join(temp(), 'state')
     const tracker = createTrackerIo({ CODE_REVIEWER_STATE_DIR: state })

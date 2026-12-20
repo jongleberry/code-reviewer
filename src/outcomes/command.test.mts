@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { digestCommand, lockedOutcomes, outcomesCommand } from './command.mts'
 import { runningFile } from './lock.mts'
@@ -27,6 +27,8 @@ describe('outcomesCommand', () => {
       settled: 0,
       unread: [],
       warnings: [],
+      promoted: 0,
+      archived: 0,
       byOutcome: {
         fixed: 1,
         disputed: 0,
@@ -48,6 +50,51 @@ describe('outcomesCommand', () => {
         .map((row) => row.outcome)
         .sort(),
     ).toEqual(['fixed', 'ignored'])
+  })
+
+  it('settles the branch notes of a merged pull request, and reads it again when that fails', async () => {
+    const tracker = seeded()
+    const merged = { ...pull, state: 'MERGED', branch: { name: 'topic', merge: 'deadbeef' } }
+    const note = {
+      id: 'n1',
+      version: 1,
+      repository: 'acme/widgets',
+      paths: ['/a.ts'],
+      title: 't',
+      description: 'd',
+      markdown: 'm',
+      source: {
+        harness: 'h',
+        model: 'm',
+        sessionId: 's',
+        pr: 7,
+        evidence: 'https://github.com/acme/widgets/pull/7/commits/abc1234',
+      },
+    }
+    const promote = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('HTTP 503'))
+      .mockResolvedValue(undefined)
+    const learnings = () =>
+      ({ branchNotes: async () => ({ notes: [note], truncated: false }), promote }) as never
+    const first = await outcomesCommand(
+      { repo: ['acme/widgets'] },
+      tracker,
+      io({ learnings }, fakeGh({ 7: merged })),
+    )
+    expect(first.messages.join('\n')).toContain('acme/widgets#7: branch notes not settled')
+    const retry = await outcomesCommand(
+      { repo: ['acme/widgets'] },
+      tracker,
+      io({ learnings }, fakeGh({ 7: merged })),
+    )
+    expect(retry.summary).toMatchObject({ settled: 0, promoted: 1 })
+    const done = await outcomesCommand(
+      { repo: ['acme/widgets'] },
+      tracker,
+      io({ learnings }, fakeGh({ 7: merged })),
+    )
+    expect(done.summary).toMatchObject({ settled: 1, promoted: 0 })
   })
 
   it('takes --owner, --pr and --since', async () => {

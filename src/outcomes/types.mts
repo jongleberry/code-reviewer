@@ -1,3 +1,4 @@
+import type { LearningsService } from '../learnings/client.mts'
 import type { RunTextCommand } from '../gh-cli/index.mts'
 
 export const OUTCOMES = [
@@ -76,6 +77,12 @@ export type ReviewData = {
 export type PullData = {
   state: string
   head: string
+  /** The branch the reviewer saved notes under: the head ref, or `refs/pull/<n>/head` for a fork. */
+  branch: string
+  /** The merge commit of a merged pull request. */
+  mergeCommit: string | null
+  /** The pull request targets the default branch; a stacked one targets its parent's branch. */
+  intoDefault: boolean
   reviews: ReviewData[]
   threads: ThreadData[]
   /** A connection had more pages than the bound allows. */
@@ -88,4 +95,6 @@ export type OutcomesIo = {
   run(owner: string, repo: string): RunTextCommand
   git: RunTextCommand
   findClone(repo: string): Promise<string | undefined>
+  /** The learnings service the machine sets for `repo`, for promoting a finished pull request's notes. */
+  learnings?(repo: string): LearningsService | undefined
 }

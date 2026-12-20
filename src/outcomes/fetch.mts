@@ -95,16 +95,35 @@ const review = (node: Json): ReviewData => ({
   reactions: readReactions(node.reactionGroups),
 })
 
+/** Whether the pull request targets the repository's default branch, not another pull request's. */
+function defaultBase(pull: Json): boolean {
+  const base = asString(pull.baseRefName)
+  const fallback = asString(
+    asRecord(asRecord(asRecord(pull.baseRef).repository).defaultBranchRef).name,
+  )
+  return base !== null && base === fallback
+}
+
 /** Read both first pages together, then follow each connection's own cursor. */
 export async function fetchPull(run: RunTextCommand, repo: string, pr: number): Promise<PullData> {
   const [owner = '', name = ''] = repo.split('/')
   const target = { owner, name, pr }
-  const first = await readPage(run, target, `state headRefOid ${REVIEWS} ${THREADS}`)
+  const first = await readPage(
+    run,
+    target,
+    `state headRefOid headRefName isCrossRepository mergeCommit { oid } baseRefName baseRef { repository { defaultBranchRef { name } } } ${REVIEWS} ${THREADS}`,
+  )
   const reviews = await pages(run, target, first, 'reviews')
   const threads = await pages(run, target, first, 'reviewThreads')
   return {
     state: asString(first.state) ?? 'OPEN',
     head: asString(first.headRefOid) ?? '',
+    branch:
+      first.isCrossRepository === true
+        ? `refs/pull/${pr}/head`
+        : (asString(first.headRefName) ?? `refs/pull/${pr}/head`),
+    mergeCommit: asString(asRecord(first.mergeCommit).oid),
+    intoDefault: defaultBase(first),
     reviews: reviews.nodes.map(review),
     threads: threads.nodes.map(thread),
     truncated: reviews.truncated || threads.truncated,

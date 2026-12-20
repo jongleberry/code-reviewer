@@ -119,7 +119,7 @@ A `pull_request_review_comment` `created` event is dropped, in this order, when:
 ## Daily outcomes sweep
 
 - Once per UTC day for each `--owner`, `wait` runs [`outcomes --owner`](outcomes.md) and then `outcomes digest` (no model; clones from `CODE_REVIEWER_CLONE_ROOT`, else the compare API answers).
-- It needs no setting: it reads GitHub, writes files in the state directory, and may fetch commits by SHA into a local clone (no refs, tags or `FETCH_HEAD` change).
+- It needs no setting: it reads GitHub, writes files in the state directory, settles a finished pull request's branch notes when a [learnings](configuration.md#learnings) service is configured, and may fetch commits by SHA into a local clone (no refs, tags or `FETCH_HEAD` change).
 - It runs to its end before the poll starts, before any event is read or the cursor is written, so a few minutes' delay at the start of the first wait of a day loses nothing: hook-harness replays events from the cursor, and with no saved cursor the poll starts from the time the wait began (`since`), not from when the sweep ended.
 - Due owners are swept oldest attempt first, never-attempted ones before all, so an owner that uses the whole deadline goes last next time.
 - A running marker that cannot be taken skips the sweep, and one that cannot be cleared is reported, both in `problems`; neither stops the poll.
