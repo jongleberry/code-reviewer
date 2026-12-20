@@ -123,5 +123,6 @@ export function claudeArgs(request: HarnessRun, git?: GitStep): string[] {
         ]
       : []),
     ...(addDirs.length === 0 ? [] : ['--add-dir', ...addDirs]),
+    ...(request.pluginDirs ?? []).flatMap((dir) => ['--plugin-dir', dir]),
   ]
 }

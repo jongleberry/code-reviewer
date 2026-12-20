@@ -14,6 +14,7 @@ import { prepareFocusCase } from './focus-prepare.mts'
 import type { FocusRawResult } from './focus-score.mts'
 import { rawPath, scoreAll, type FocusCase } from './focus-summary.mts'
 import { assertInstalledCaseSkills } from './case-skills.mts'
+import { rulesOverride, type RulesOverride } from './rules-dir.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { stageCaseRules } from './rules.mts'
 import { readRecord, RECORDED_MODEL } from './results-write.mts'
@@ -40,6 +41,7 @@ type Options = {
   model: string | undefined
   jobs: number
   noRules: boolean
+  rules?: RulesOverride
 }
 
 function positive(value: string, name: string): number {
@@ -50,9 +52,9 @@ function positive(value: string, name: string): number {
 }
 
 function parseMode(value: string | undefined): 'light' | 'full' {
-  if (value === undefined || value === 'full') return 'full'
-  if (value === 'light') return 'light'
-  throw new Error('--mode must be light or full.')
+  if (value !== undefined && value !== 'full' && value !== 'light')
+    throw new Error('--mode must be light or full.')
+  return value ?? 'full'
 }
 
 const modelsFor = (model: string | undefined): StepModels | undefined =>
@@ -65,22 +67,23 @@ async function runAll(
   options: Options,
   deps: FocusBenchDeps,
 ): Promise<void> {
-  const { settings, installs } = await benchPlugins(
+  const { settings, installs, pluginDirs } = await benchPlugins(
     deps.exec,
     process.cwd(),
     !options.noRules,
     (line) => deps.log(line),
+    options.rules,
   )
   assertInstalledCaseSkills(cases, options.noRules ? undefined : installs)
   const contract = deps.readFile(join(options.prompts, 'pillars', '_contract.md'))
-  const runTextPath = join(options.prompts, 'pillars', RUN_TEXT_FILE)
-  const runText = parseRunText(deps.readFile(runTextPath), runTextPath)
+  const textPath = join(options.prompts, 'pillars', RUN_TEXT_FILE)
+  const runText = parseRunText(deps.readFile(textPath), textPath)
   const models = modelsFor(options.model)
-  // The step runs on Sonnet unless `--model` names another; the saved result records which.
   const identity = {
     model: options.model ?? RECORDED_MODEL,
     noRules: options.noRules,
     mode: options.mode,
+    ...(options.rules === undefined ? {} : { rulesDir: options.rules.dir }),
   }
   await pool(cases, options.jobs, async (item) => {
     deps.log(`focus ${item.id}`)
@@ -108,6 +111,7 @@ async function runAll(
         contract,
         runText,
         ...(settings === undefined ? {} : { settings }),
+        ...(pluginDirs === undefined ? {} : { pluginDirs }),
         ...(models === undefined ? {} : { models }),
         exec: inRun(deps.exec, options.out),
       })
@@ -155,20 +159,21 @@ export async function runReviewFocusBenchCli(
       cache: { type: 'string' },
       'no-rules': { type: 'boolean' },
       'score-only': { type: 'boolean' },
+      'rules-dir': { type: 'string' },
       record: { type: 'string' },
     },
   })
   const files = values.cases ?? []
   if (files.length === 0 || values.out === undefined)
     throw new Error('bench-focus needs --cases and --out.')
-  // A malformed record stops the command before any model call.
+  const rules = rulesOverride('bench-focus', values)
   if (values.record !== undefined) readRecord(values.record, deps)
   const prompts = values.prompts ?? defaultReferencesDir()
-  const targets = await benchTargets(deps, prompts)
+  const targets = await benchTargets(deps, prompts, rules)
   const ids = new Set(values.case ?? [])
   const cases = files
     .flatMap((file) =>
-      parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file), targets),
+      parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file), targets, ids),
     )
     .filter((item): item is FocusCase => item.focus !== undefined)
     .filter((item) => ids.size === 0 || ids.has(item.id))
@@ -184,6 +189,7 @@ export async function runReviewFocusBenchCli(
     model: values.model,
     jobs: positive(values.jobs ?? '3', 'jobs'),
     noRules: values['no-rules'] === true,
+    ...(rules === undefined ? {} : { rules }),
   }
   if (values['score-only'] !== true) await runAll(cases, options, deps)
   const { line, measured } = scoreAll(cases, options.out, deps)

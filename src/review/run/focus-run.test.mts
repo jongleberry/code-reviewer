@@ -100,6 +100,12 @@ describe('runFocus', () => {
     expect((call as unknown as [string, string[]])[1]).toContain('--settings')
   })
 
+  it('hands the step the plugin directories of a --rules-dir run', async () => {
+    const exec = vi.fn(async () => answer(HOLDS))
+    await runFocus({ ...setup({ exec }), pluginDirs: ['/rules/a'], points: POINTS })
+    expect(flag(exec.mock.calls[0], '--plugin-dir')).toBe('/rules/a')
+  })
+
   it('runs on the focus model when one is set, then the pillars model', async () => {
     const exec = vi.fn(async () => answer(HOLDS))
     const own = resolveModelPlan(undefined, { focus: [{ harness: 'claude', model: 'opus' }] })

@@ -11,6 +11,7 @@ import {
 import { resolveModelPlan, type StepModels } from '../models.mts'
 import { pool } from '../run/pool.mts'
 import { listRuleSkills, selectSkills } from '../run/select-skills.mts'
+import { rulesOverride, type RulesOverride } from './rules-dir.mts'
 import { benchTargets } from './bench-targets.mts'
 import { assertCaseSkills } from './case-skills.mts'
 import { parseEvalCases, type EvalCase } from './cases.mts'
@@ -46,6 +47,7 @@ type Options = {
   jobs: number
   model: string
   models: StepModels
+  rules?: RulesOverride
 }
 
 function positive(value: string, name: string): number {
@@ -63,8 +65,16 @@ async function runAll(
 ): Promise<void> {
   // One listing gives both the rule skills offered and the isolation settings, as in `review`.
   const listed = await deps.exec('claude', ['plugin', 'list', '--json'])
-  const settings = pluginSettings(parsePluginList(listed, process.cwd()), DEFAULT_RULE_PLUGINS)
-  const skills = deps.skills(parsePluginInstalls(listed), DEFAULT_RULE_PLUGINS)
+  // An override run turns the installed rule plugins off and offers the override's skills instead.
+  const settings = pluginSettings(
+    parsePluginList(listed, process.cwd()),
+    DEFAULT_RULE_PLUGINS,
+    options.rules === undefined,
+  )
+  const skills = deps.skills(
+    options.rules?.installs ?? parsePluginInstalls(listed),
+    DEFAULT_RULE_PLUGINS,
+  )
   assertCaseSkills(
     cases,
     skills.map((skill) => skill.name),
@@ -91,7 +101,12 @@ async function runAll(
     })
     // The saved attempt records its model, so `--record` knows what it measured, and the target
     // names it was offered, so `--score-only` never grades it against renamed targets.
-    const saved = { ...choice, model: options.model, offeredTargets: targets.map((t) => t.name) }
+    const saved = {
+      ...choice,
+      model: options.model,
+      offeredTargets: targets.map((t) => t.name),
+      ...(options.rules === undefined ? {} : { rulesDir: options.rules.dir }),
+    }
     deps.writeFile(rawPath(options.out, item.id, attempt), `${JSON.stringify(saved, null, 2)}\n`)
   })
 }
@@ -116,19 +131,21 @@ export async function runReviewSelectionBenchCli(
       jobs: { type: 'string' },
       model: { type: 'string' },
       'score-only': { type: 'boolean' },
+      'rules-dir': { type: 'string' },
       record: { type: 'string' },
     },
   })
   const files = values.cases ?? []
   if (files.length === 0 || values.out === undefined)
     throw new Error('bench-selection needs --cases and --out.')
+  const rules = rulesOverride('bench-selection', values)
   // A malformed record stops the command before any model call.
   if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
-  const known = await deps.targets(deps)
+  const known = await deps.targets(deps, undefined, rules)
   const cases = files
     .flatMap((file) =>
-      parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file), known),
+      parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file), known, ids),
     )
     .filter((item) => isSelectable(item) && (ids.size === 0 || ids.has(item.id)))
   if (new Set(cases.map((item) => item.id)).size !== cases.length)
@@ -144,6 +161,7 @@ export async function runReviewSelectionBenchCli(
     jobs: positive(values.jobs ?? '3', 'jobs'),
     model,
     models: { plan: resolveModelPlan(undefined, { select }) },
+    ...(rules === undefined ? {} : { rules }),
   }
   if (values['score-only'] !== true) await runAll(cases, options, deps, known)
   const { line, rows } = scoreAll(cases, options, deps)

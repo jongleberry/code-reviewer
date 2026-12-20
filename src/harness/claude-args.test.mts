@@ -123,3 +123,16 @@ describe('isolationArgs', () => {
     })
   })
 })
+
+describe('claudeArgs pluginDirs', () => {
+  it('passes each plugin directory with --plugin-dir, and none by default', () => {
+    expect(claudeArgs(run())).not.toContain('--plugin-dir')
+    const args = claudeArgs(run({ pluginDirs: ['/a', '/b'] }))
+    expect(args.slice(args.indexOf('--plugin-dir'))).toEqual([
+      '--plugin-dir',
+      '/a',
+      '--plugin-dir',
+      '/b',
+    ])
+  })
+})

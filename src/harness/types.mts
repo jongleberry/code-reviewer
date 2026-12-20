@@ -76,6 +76,8 @@ export type HarnessRun = {
   addDirs?: readonly string[]
   /** The `pluginSettings` object limiting the step to the rule plugins; opaque to callers. */
   settings?: object
+  /** Plugin directories Claude loads for this step only (`--plugin-dir`); a benchmark's `--rules-dir`. Claude only. */
+  pluginDirs?: readonly string[]
   /** The machine config accepts that this candidate's harness may read outside the checkout and run directory. */
   readsOutsideCheckout?: boolean
   /**

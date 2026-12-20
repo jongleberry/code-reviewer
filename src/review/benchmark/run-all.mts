@@ -16,6 +16,7 @@ import { coverageFilesFor, coverageGroups, patchesOf, runCoverageGroups } from '
 import { excerptWriter } from './excerpts.mts'
 import type { RawResult } from './judge-all.mts'
 import { benchPlugins } from './plugin-settings.mts'
+import { rawLabels } from './raw-labels.mts'
 import { runPillar } from './runner.mts'
 import { parseRunText, RUN_TEXT_FILE } from '../run/run-text.mts'
 import type { Options } from './score-all.mts'
@@ -40,18 +41,27 @@ export async function runAll(
     labels: plugins,
     settings,
     installs,
-  } = await benchPlugins(deps.exec, deps.cwd(), !options.noRules, (line) => deps.log(line))
+    pluginDirs,
+  } = await benchPlugins(
+    deps.exec,
+    deps.cwd(),
+    !options.noRules,
+    (line) => deps.log(line),
+    options.rules,
+  )
   const snapshots = new Map<string, Snapshot>()
   const covering = new Map<string, ReviewedFile[][]>()
   const digests = new Map<string, string>()
   // `--select` adds review's skill-selection step, so a pillar is told which skills to load.
   const select =
     options.select && !options.noRules
-      ? await caseSelector(options.out, settings, deps, deps.selection)
+      ? await caseSelector(options.out, settings, deps, deps.selection, options.rules)
       : undefined
   const selected = new Map<string, string[]>()
   const writeExcerpts =
-    options.excerpts === undefined ? undefined : await excerptWriter(options.excerpts, deps)
+    options.excerpts === undefined
+      ? undefined
+      : await excerptWriter(options.excerpts, deps, options.rules)
   const items = new Set(pillars.flatMap((pillar) => benchCases(cases, pillar, options.loadsOnly)))
   assertInstalledCaseSkills([...items], options.noRules ? undefined : installs)
   // Every snapshot is prepared before any model call, so a case `--only-path` cannot serve stops the run first.
@@ -98,21 +108,11 @@ export async function runAll(
     deps.log(`run ${pillar} ${item.id}`)
     const dir = (snapshots.get(item.id) as Snapshot).dir
     const chosen = selected.get(item.id)
-    const seen = {
+    const labels = rawLabels(options, {
       rules: digests.get(item.id) as string,
       plugins,
-      model: options.model,
-      ...(options.loadsOnly === true ? { loadsOnly: true } : {}),
-      ...(options.selectAllPillars === true ? { selectAll: true } : {}),
-      ...(chosen === undefined ? {} : { selected: chosen }),
-      ...(options.excerpts === undefined ? {} : { excerpts: options.excerpts }),
-    }
-    const ranOn = {
-      ...(options.harness === undefined ? {} : { harness: options.harness }),
-      ...(options.effort === undefined ? {} : { effort: options.effort }),
-      ...(options.shell === undefined ? {} : { shell: options.shell }),
-      ...(options.onlyPath === undefined ? {} : { onlyPath: options.onlyPath }),
-    }
+      selected: chosen,
+    })
     // Only the `rules` pass is split; its groups are known before the run, so a failed run records them too.
     const split =
       pillar === 'rules' && options.rulesGroups !== undefined
@@ -148,6 +148,7 @@ export async function runAll(
         ...(chosen === undefined ? {} : { selected: chosen }),
         ...(options.selectAllPillars === true ? { selectAllPillars: true } : {}),
         ...(settings === undefined ? {} : { settings }),
+        ...(pluginDirs === undefined ? {} : { pluginDirs }),
       }
       const runOne = (call: typeof run) => runPillar(item, dir, call, deps.exec)
       const { findings, friction, skills, reads, searches, commands, usage } =
@@ -176,8 +177,7 @@ export async function runAll(
           ? { patches: patchesOf((covering.get(item.id) as ReviewedFile[][]).flat()) }
           : {}),
         usage,
-        ...seen,
-        ...ranOn,
+        ...labels,
         ...grouped,
       }
     } catch (error) {
@@ -187,8 +187,7 @@ export async function runAll(
         error: message,
         ...(usage === null ? {} : { usage }),
         ...(commands.length === 0 ? {} : { commands }),
-        ...seen,
-        ...ranOn,
+        ...labels,
         ...grouped,
       }
     }

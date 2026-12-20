@@ -58,6 +58,8 @@ export type RawResult =
       model?: string
       selectAll?: boolean
       loadsOnly?: boolean
+      /** The `--rules-dir` the rule skills came from; absent for a normal run, which is the only kind recorded. */
+      rulesDir?: string
     }
   | {
       error: string
@@ -75,6 +77,7 @@ export type RawResult =
       model?: string
       selectAll?: boolean
       loadsOnly?: boolean
+      rulesDir?: string
       usage?: Usage
     }
 

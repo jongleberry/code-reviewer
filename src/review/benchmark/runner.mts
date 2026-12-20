@@ -83,6 +83,8 @@ export type PillarRun = {
   shell?: readonly string[]
   /** The `pluginSettings` object limiting the run to the rule plugins; omitted when unknown. */
   settings?: object
+  /** `bench --rules-dir`: the plugin directories Claude loads in place of the installed rule plugins. */
+  pluginDirs?: readonly string[]
 }
 
 /** Runs one pillar in the snapshot directory with the tools `review` grants that pillar and, by default, skills. */
@@ -125,6 +127,7 @@ export async function runPillar(
       effort: run.effort ?? EFFORT.full,
       transcript: true,
       ...(run.settings === undefined ? {} : { settings: run.settings }),
+      ...(run.pluginDirs === undefined ? {} : { pluginDirs: run.pluginDirs }),
     },
     exec,
     ...(run.harness === undefined

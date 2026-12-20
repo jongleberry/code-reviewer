@@ -19,6 +19,7 @@ import { parseFocusFields, type FocusFields } from './focus-case.mts'
 import { appliesToPillar } from './pillar-applies.mts'
 import { parseReviewedAt, type ReviewedAt } from './reviewed-at.mts'
 import { parseSelectionTargets } from './selection-targets.mts'
+import { targetsFor } from './case-stand-ins.mts'
 
 export type ExpectedFinding = {
   pillar: Pillar
@@ -172,14 +173,17 @@ function evalCase(
   }
 }
 
-/** Parses labeled eval cases; ids must be unique. Fixture paths resolve against `baseDir`. */
+/** Parses labeled eval cases; ids must be unique. Only a case in `only` (default all) resolves its named checks. */
 export function parseEvalCases(
   raw: unknown,
   baseDir = '.',
   targets?: readonly ReviewTarget[],
+  only?: ReadonlySet<string>,
 ): EvalCase[] {
   if (!Array.isArray(raw)) throw new ReviewError('Eval cases must be a JSON array.')
-  const cases = raw.map((item, index) => evalCase(item, index, baseDir, targets))
+  const cases = raw.map((item, index) =>
+    evalCase(item, index, baseDir, targetsFor(targets, item, only)),
+  )
   const seen = new Set<string>()
   for (const item of cases) {
     if (seen.has(item.id)) throw new ReviewError(`Duplicate eval case id: ${item.id}`)

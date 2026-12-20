@@ -34,6 +34,8 @@ export type FocusInput = {
   /** The fixed sentences of the prompt, from the pillars directory's `_run.md`. */
   runText: RunText
   settings?: object
+  /** `bench-focus --rules-dir`: plugin directories Claude loads for the step. */
+  pluginDirs?: readonly string[]
   models?: StepModels | undefined
   analysis?: StepAnalysis | undefined
   contextFile?: string | undefined
@@ -89,6 +91,7 @@ async function runFocusCall(input: FocusInput, points: readonly FocusPoint[]): P
     transcript: true,
     analysis: input.analysis,
     ...(input.settings === undefined ? {} : { settings: input.settings }),
+    ...(input.pluginDirs === undefined ? {} : { pluginDirs: input.pluginDirs }),
   }
   const { result, parsed } = await attemptPillar({
     pillar: FOCUS_PILLAR,

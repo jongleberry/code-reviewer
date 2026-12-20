@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { runReviewBenchCli, type PillarBenchDeps } from './cli.mts'
@@ -105,5 +106,68 @@ describe('runReviewBenchCli --loads-only', () => {
       await expect(
         runReviewBenchCli([...BASE, '--pillar', 'rules', '--loads-only', ...extra], deps),
       ).rejects.toThrow(extra[0] as string)
+  })
+})
+
+describe('runReviewBenchCli --rules-dir', () => {
+  const rulesDir = join(import.meta.dirname, 'fixtures', 'rules-dir')
+  const OVERRIDE_CASES = [{ ...CASES[0], expectedSkills: ['ratchet-code:demo'] }]
+  const pluginDir = join(rulesDir, 'plugins', 'ratchet-code')
+
+  it('loads the override plugins in the pillar run and labels the result and summary', async () => {
+    const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness('[]', OVERRIDE_CASES)
+    await runReviewBenchCli(
+      [...BASE, '--pillar', 'history', '--loads-only', '--rules-dir', rulesDir],
+      h.deps,
+    )
+    const args = h.calls[0] as string[]
+    expect(args.slice(args.indexOf('--plugin-dir'))).toEqual(['--plugin-dir', pluginDir])
+    const settings = JSON.parse(args[args.indexOf('--settings') + 1] as string)
+    expect(settings.enabledPlugins).toEqual({})
+    expect(JSON.parse(h.files.get('out/raw/history/p1.json') as string)).toMatchObject({
+      rulesDir,
+      plugins: [`ratchet-code override ${pluginDir}`],
+    })
+    expect(String(stdout.mock.calls[0]?.[0])).toContain(`the rule skills came from ${rulesDir}`)
+    expect(JSON.parse(h.files.get('out/summary.json') as string)[0]).toMatchObject({
+      rulesDir,
+      override: true,
+    })
+  })
+
+  it('refuses --record and another harness', async () => {
+    const h = harness()
+    await expect(
+      runReviewBenchCli([...BASE, '--rules-dir', rulesDir, '--record', 'r.json'], h.deps),
+    ).rejects.toThrow('cannot be combined with --record')
+    await expect(
+      runReviewBenchCli([...BASE, '--rules-dir', rulesDir, '--harness', 'codex'], h.deps),
+    ).rejects.toThrow('needs --harness claude')
+  })
+
+  it('never records the saved results of an override run', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness('[]', OVERRIDE_CASES)
+    const logs: string[] = []
+    h.deps.log = (line) => void logs.push(line)
+    await runReviewBenchCli([...BASE, '--pillar', 'rules', '--rules-dir', rulesDir], h.deps)
+    await runReviewBenchCli(
+      [...BASE, '--pillar', 'rules', '--score-only', '--record', 'r.json'],
+      h.deps,
+    )
+    expect(logs.some((line) => line.includes('an experiment (rules-dir)'))).toBe(true)
+  })
+
+  it('refuses to score saved results from different rule sources', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness()
+    const second = { ...CASES[0], id: 'p2' }
+    h.files.set('cases.json', JSON.stringify([CASES[0], second]))
+    h.files.set('out/raw/history/p1.json', JSON.stringify({ skills: [], rulesDir }))
+    h.files.set('out/raw/history/p2.json', JSON.stringify({ skills: [] }))
+    await expect(
+      runReviewBenchCli([...BASE, '--pillar', 'history', '--loads-only', '--score-only'], h.deps),
+    ).rejects.toThrow('different rule sources')
   })
 })
