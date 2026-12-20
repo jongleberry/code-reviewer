@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -43,6 +44,22 @@ async function start() {
   await git('remote', 'add', 'origin', origin)
   await git('fetch', '-q', 'origin')
   await git('remote', 'set-head', 'origin', 'main')
+}
+/** Adds `count` empty commits on `branch` in one git process, instead of one `git commit` each. */
+async function addEmptyCommits(branch: string, count: number) {
+  const lines: string[] = []
+  for (let at = 0; at < count; at += 1) {
+    const message = `c${at}`
+    lines.push(
+      `commit refs/heads/${branch}`,
+      'committer t <t@example.test> 0 +0000',
+      `data ${message.length}`,
+      message,
+      ...(at === 0 ? [`from ${await sha(branch)}`] : []),
+      '',
+    )
+  }
+  execFileSync('git', ['-C', dir, 'fast-import', '--quiet'], { input: `${lines.join('\n')}\n` })
 }
 const push = (branch: string) => git('push', '-q', 'origin', branch)
 
@@ -244,7 +261,7 @@ describe('inspectCarried', () => {
   it('compares nothing in a range over the cap', async () => {
     await start()
     await git('checkout', '-q', '-b', 'pr')
-    for (let at = 0; at <= 200; at += 1) await git('commit', '-q', '--allow-empty', '-m', `c${at}`)
+    await addEmptyCommits('pr', 201)
     const found = await inspect()
     expect(found.commits).toEqual([])
     expect(found.problems.join(' ')).toContain('More than 200 commits')
@@ -275,8 +292,9 @@ describe('inspectCarried', () => {
     await git('init', '-q', '-b', 'main')
     await commit('base.txt', BASE_TEXT)
     const base = await sha('main')
-    for (let at = 0; at <= 200; at += 1) await git('commit', '-q', '--allow-empty', '-m', `c${at}`)
+    await addEmptyCommits('main', 201)
     const found = await inspect({ baseSha: base })
     expect(found).toMatchObject({ commits: [], defaultBranch: null })
+    expect(found.problems.join(' ')).toContain('More than 200 commits')
   })
 })
