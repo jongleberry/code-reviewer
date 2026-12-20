@@ -22,6 +22,7 @@ const summary = (id: string) => ({
 const search = vi.fn(async () => [summary('a'), summary('b')])
 const client = (): LearningsClient => ({
   search,
+  write: vi.fn(),
   get: async (id: string) => ({ ...summary(id), markdown: `text ${id}` }),
 })
 

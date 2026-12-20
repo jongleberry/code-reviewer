@@ -69,14 +69,13 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
   })
   const extraPillars = withCarriedCoverage(input.extraPillars, findings)
   const learned = await input.learnings
-  const write = steps.learnings?.write
   const {
     output,
     report: followUps,
     skipped: followUpSkips,
   } = await verifyWithFollowUps(
     {
-      ...(write ? { learningEvidence: { pr: input.pr, head: headSha } } : {}),
+      ...(steps.learnings ? { learningEvidence: { pr: input.pr, head: headSha } } : {}),
       verifierPrompt: read(join(steps.references, 'verifier.md')),
       references: steps.references,
       run,
@@ -121,7 +120,8 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
     ...harness,
   })
   throwIfStopped(models.watch)
-  if (write && learned) await writeLearnings(write, { ...input, pillars, learned, output })
+  if (steps.learnings && learned)
+    await writeLearnings(steps.learnings.write, { ...input, pillars, learned, output })
   const learnings = learned === undefined ? undefined : learningsReport(learned)
   return { findings, output, skipped, evidence, verified, followUps, learnings }
 }

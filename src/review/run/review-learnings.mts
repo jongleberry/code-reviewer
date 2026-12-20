@@ -53,7 +53,7 @@ export async function startLearnings(
         exec: steps.exec,
         cwd: input.tree,
       })
-      return client.write ? { ...result, paths } : result
+      return { ...result, paths }
     } catch (error) {
       return { offered: 0, kept: [], error: (error as Error).message, usage: null }
     }
