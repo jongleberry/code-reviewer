@@ -1,26 +1,54 @@
 name: Release
 
+# Run from the Actions tab on main. `prepare` checks the code, bumps package.json, commits
+# "Release x.y.z", tags it, packs it, and only then pushes the commit and tag to main through the
+# release GitHub App, which bypasses main's ruleset. `publish` publishes that packed commit with
+# provenance, and `github-release` creates the GitHub release. Follows no-mistakes' release
+# workflow and ratchet-code:npm-publishing (release-bump-and-push): npm provenance names the
+# commit this run started on, and the tag names the released source.
+#
+# A failed publish or GitHub release is finished with "Re-run failed jobs": starting the workflow
+# again would bump a second time.
 on:
-  push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Semver bump type
+        type: choice
+        required: true
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
 
-permissions:
-  contents: read
+run-name: Release (${{ inputs.bump }})
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  build:
+  prepare:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Holds the App's key. Only main may deploy to this environment.
+    environment: release
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: main
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Verify the tag matches the package version
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - id: pnpm-version
         uses: ./.github/actions/resolve-pnpm-version
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
@@ -30,6 +58,19 @@ jobs:
           node-version-file: false
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm run typecheck
+      - name: Commit and tag the release
+        id: bump
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm version "$BUMP" --no-git-tag-version --ignore-scripts
+          version="$(node -p "require('./package.json').version")"
+          git commit --all --message "Release $version"
+          git tag --annotate "v$version" --message "v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$version from $(git rev-parse HEAD) (this run is listed under the commit before the bump)." >> "$GITHUB_STEP_SUMMARY"
       - run: pnpm pack --out "$RUNNER_TEMP/reviewer.tgz"
       - name: Check both installed commands
         run: |
@@ -41,11 +82,26 @@ jobs:
           name: reviewer
           path: ${{ runner.temp }}/reviewer.tgz
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
           overwrite: true
+      # The write token is minted after the checks and packing; only release-push.sh runs with it.
+      - name: Create release app token
+        id: release-app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Push the release commit and tag
+        env:
+          RELEASE_APP_TOKEN: ${{ steps.release-app-token.outputs.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git remote set-url origin "https://x-access-token:${RELEASE_APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          bash .github/scripts/release-push.sh "$VERSION"
 
   publish:
-    needs: build
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -60,4 +116,30 @@ jobs:
         with:
           name: reviewer
           path: ${{ runner.temp }}
-      - run: npm publish "$RUNNER_TEMP/reviewer.tgz" --ignore-scripts --provenance --access public
+      - name: Publish unless this version is already on npm
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          if [ -n "$(npm view "@jongleberry/code-reviewer@$VERSION" version)" ]; then
+            echo "@jongleberry/code-reviewer@$VERSION is already published."
+          else
+            npm publish "$RUNNER_TEMP/reviewer.tgz" --ignore-scripts --provenance --access public
+          fi
+
+  github-release:
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.prepare.outputs.version }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null; then
+            echo "GitHub release $TAG already exists."
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --generate-notes
+          fi
