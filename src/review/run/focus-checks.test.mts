@@ -54,4 +54,8 @@ describe('findingChecks', () => {
     expect(findingChecks([[0, 1]], [gate, other], two)).toEqual([null])
     expect(findingChecks([[1]], findings, undefined)).toEqual([null])
   })
+
+  it('has none for a source index that names no input finding', () => {
+    expect(findingChecks([[9]], findings, focus)).toEqual([null])
+  })
 })
