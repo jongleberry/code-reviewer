@@ -3,6 +3,7 @@ import { fakeExec, request } from '../../harness/codex-fake-io.mts'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { isCompletedCommand } from '../../harness/codex-stall.mts'
 import { watchStall } from './stall.mts'
 
 const fakeChild = () => ({
@@ -47,6 +48,77 @@ describe('watchStall', () => {
     vi.advanceTimersByTime(600_000)
     expect(watcher.state).toBe('stalled')
     expect(child.kill).toHaveBeenCalledOnce()
+  })
+
+  describe('after a completed command', () => {
+    const done = '{"type":"item.completed","item":{"type":"command_execution"}}\n'
+    const message = '{"type":"item.completed","item":{"type":"agent_message"}}\n'
+    const watch = () => {
+      const child = fakeChild()
+      const watcher = watchStall(child, 600_000, undefined, undefined, false, {
+        ms: 120_000,
+        completed: isCompletedCommand,
+      })
+      return { child, watcher }
+    }
+
+    it('kills a step that goes quiet after a completed command at the shorter window', () => {
+      const { child, watcher } = watch()
+      child.stdout.write(done)
+      vi.advanceTimersByTime(119_999)
+      expect(child.kill).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      expect(watcher.state).toBe('stalled')
+      expect(watcher.stalledMs).toBe(120_000)
+      expect(watcher.afterCompleted).toBe(true)
+      expect(child.kill).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves a long gap that does not follow a completed command to the ordinary window', () => {
+      const { child, watcher } = watch()
+      child.stdout.write(done)
+      child.stdout.write(message)
+      vi.advanceTimersByTime(599_999)
+      expect(child.kill).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      expect(watcher.state).toBe('stalled')
+      expect(watcher.afterCompleted).toBe(false)
+    })
+
+    it('does not kill a step that keeps emitting after each command', () => {
+      const { child, watcher } = watch()
+      for (let i = 0; i < 20; i += 1) {
+        child.stdout.write(done)
+        vi.advanceTimersByTime(100_000)
+        child.stdout.write(message)
+      }
+      expect(child.kill).not.toHaveBeenCalled()
+      expect(watcher.state).toBe('working')
+      watcher.stop()
+    })
+
+    it('does not count a partly written line or stderr as the end of a command', () => {
+      const { child, watcher } = watch()
+      child.stdout.write(done.slice(0, 20))
+      vi.advanceTimersByTime(300_000)
+      child.stderr.write('reconnecting')
+      vi.advanceTimersByTime(299_999)
+      expect(child.kill).not.toHaveBeenCalled()
+      watcher.stop()
+    })
+
+    it('applies even when no overall stall limit is set', () => {
+      const child = fakeChild()
+      const watcher = watchStall(child, undefined, undefined, undefined, false, {
+        ms: 120_000,
+        completed: isCompletedCommand,
+      })
+      vi.advanceTimersByTime(1_000_000)
+      expect(child.kill).not.toHaveBeenCalled()
+      child.stdout.write(done)
+      vi.advanceTimersByTime(120_000)
+      expect(watcher.state).toBe('stalled')
+    })
   })
 
   it('reports the stall and kills a child that writes nothing', () => {

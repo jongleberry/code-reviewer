@@ -17,6 +17,8 @@ export type LimitSettings = {
   /** Seconds a run may write no output before it is killed; absent when no layer sets it (stall detection off). */
   stallTimeoutSeconds?: number
   codexFullStallTimeoutSeconds?: number
+  /** Seconds a Codex step may print nothing after a completed command; the built-in value when no layer sets it. */
+  codexCommandIdleSeconds: number
   selectTimeoutSeconds: number
   contextDeadlineSeconds: number
   /** Pillars that run at once when `--jobs` is absent. */
@@ -59,7 +61,15 @@ export function resolveLimits(configs: RepoConfigs, scope: string): LimitSetting
       `limits.codexFullStallTimeoutSeconds (${codexFullStallTimeoutSeconds}, from the ${layerOf('codexFullStallTimeoutSeconds')}) must exceed limits.stallTimeoutSeconds (${stallTimeoutSeconds ?? 'off'}, from the ${layerOf('stallTimeoutSeconds')}) and be less than limits.runTimeoutSeconds (${runTimeoutSeconds}, from the ${layerOf('runTimeoutSeconds')})`,
     )
   }
+  const codexCommandIdleSeconds =
+    pick('codexCommandIdleSeconds') ?? INT_LIMITS.codexCommandIdleSeconds.default
+  if (codexCommandIdleSeconds >= runTimeoutSeconds) {
+    throw new Error(
+      `limits.codexCommandIdleSeconds (${codexCommandIdleSeconds}, from the ${layerOf('codexCommandIdleSeconds')}) must be less than limits.runTimeoutSeconds (${runTimeoutSeconds}, from the ${layerOf('runTimeoutSeconds')})`,
+    )
+  }
   return {
+    codexCommandIdleSeconds,
     ...(codexFullStallTimeoutSeconds === undefined ? {} : { codexFullStallTimeoutSeconds }),
     maxCostUsd: pick('maxCostUsd') ?? DEFAULT_MAX_COST_USD,
     maxCostFrom: layers.find(({ limits }) => limits.maxCostUsd !== undefined)?.layer ?? null,

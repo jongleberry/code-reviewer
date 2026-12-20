@@ -110,6 +110,7 @@ export const LIMIT_DEFAULTS = {
   maxCostUsd: DEFAULT_MAX_COST_USD,
   runTimeoutSeconds: 1800,
   selectTimeoutSeconds: 120,
+  codexCommandIdleSeconds: 120,
   contextDeadlineSeconds: 60,
   pillarJobs: 3,
 }

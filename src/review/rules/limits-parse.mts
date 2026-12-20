@@ -9,6 +9,8 @@ export type LimitsConfig = {
   /** Seconds a run may write no output before it is killed as a timeout is; off unless set, and below `runTimeoutSeconds`. */
   stallTimeoutSeconds?: number
   codexFullStallTimeoutSeconds?: number
+  /** Seconds a Codex step may print nothing after a completed command before it is killed as a stall. */
+  codexCommandIdleSeconds?: number
   /** Seconds the skill-selection call may take. */
   selectTimeoutSeconds?: number
   /** Seconds the whole context build may take before the review goes on without it. */
@@ -20,7 +22,12 @@ export type LimitsConfig = {
 /** The cost ceiling a review has when no config or `--max-cost` sets one, in US dollars. */
 export const DEFAULT_MAX_COST_USD = 25
 
-type IntKey = 'runTimeoutSeconds' | 'selectTimeoutSeconds' | 'contextDeadlineSeconds' | 'pillarJobs'
+type IntKey =
+  | 'runTimeoutSeconds'
+  | 'selectTimeoutSeconds'
+  | 'contextDeadlineSeconds'
+  | 'codexCommandIdleSeconds'
+  | 'pillarJobs'
 
 /** The range of `stallTimeoutSeconds`, which has no built-in value: stall detection is off until set. */
 export const STALL_LIMIT = { min: 60, max: 3600 }
@@ -30,6 +37,8 @@ export const INT_LIMITS: Record<IntKey, { default: number; min: number; max: num
   runTimeoutSeconds: { default: 1800, min: 60, max: 14_400 },
   selectTimeoutSeconds: { default: 120, min: 10, max: 1800 },
   contextDeadlineSeconds: { default: 60, min: 5, max: 600 },
+  // A healthy Codex step prints an event every 1-2 seconds after a command.
+  codexCommandIdleSeconds: { default: 120, min: 60, max: 3600 },
   pillarJobs: { default: 3, min: 1, max: 16 },
 }
 

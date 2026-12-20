@@ -68,12 +68,9 @@ async function steps(values: Parameters<typeof reviewCommand>[0] = { out: 'o', t
 
 describe('reviewCommand', () => {
   it('needs --out and --tree', async () => {
-    await expect(reviewCommand({ out: 'o' }, TARGET, deps)).rejects.toThrow(
-      'review needs --out and --tree.',
-    )
-    await expect(reviewCommand({ tree: 't' }, TARGET, deps)).rejects.toThrow(
-      'review needs --out and --tree.',
-    )
+    const needs = 'review needs --out and --tree.'
+    await expect(reviewCommand({ out: 'o' }, TARGET, deps)).rejects.toThrow(needs)
+    await expect(reviewCommand({ tree: 't' }, TARGET, deps)).rejects.toThrow(needs)
   })
 
   it('resolves --out and --tree to absolute paths and defaults to three jobs', async () => {
@@ -92,6 +89,7 @@ describe('reviewCommand', () => {
       runTimeoutSeconds: 600,
       stallTimeoutSeconds: 120,
       codexFullStallTimeoutSeconds: 420,
+      codexCommandIdleSeconds: 90,
       selectTimeoutSeconds: 30,
       contextDeadlineSeconds: 20,
     }
@@ -107,6 +105,7 @@ describe('reviewCommand', () => {
       runTimeoutMs: 600_000,
       stallTimeoutMs: 120_000,
       codexFullStallTimeoutMs: 420_000,
+      codexCommandIdleMs: 90_000,
       selectTimeoutMs: 30_000,
       contextDeadlineMs: 20_000,
     })
