@@ -1,4 +1,4 @@
-import { isCompletedCommand } from '../../harness/codex-stall.mts'
+import { commandIdleDetector } from '../../harness/codex-stall.mts'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -98,7 +98,7 @@ describe('defaultExec stall timeout', () => {
     const error = (await defaultExec('node', ['-e', script], {
       stallTimeoutMs: 600_000,
       stderrResetsStall: false,
-      stallAfterCompleted: { ms: 1000, completed: isCompletedCommand },
+      stallAfterCompleted: { ms: 1000, completed: commandIdleDetector() },
     }).catch((failure: unknown) => failure)) as ExecError
     expect(error).toBeInstanceOf(StallError)
     expect(error.message.split('\n')[0]).toBe(

@@ -63,7 +63,11 @@ export function resolveLimits(configs: RepoConfigs, scope: string): LimitSetting
   }
   const codexCommandIdleSeconds =
     pick('codexCommandIdleSeconds') ?? INT_LIMITS.codexCommandIdleSeconds.default
-  if (codexCommandIdleSeconds >= runTimeoutSeconds) {
+  // The built-in window never fires before a shorter run deadline, so only a configured one is checked.
+  if (
+    pick('codexCommandIdleSeconds') !== undefined &&
+    codexCommandIdleSeconds >= runTimeoutSeconds
+  ) {
     throw new Error(
       `limits.codexCommandIdleSeconds (${codexCommandIdleSeconds}, from the ${layerOf('codexCommandIdleSeconds')}) must be less than limits.runTimeoutSeconds (${runTimeoutSeconds}, from the ${layerOf('runTimeoutSeconds')})`,
     )

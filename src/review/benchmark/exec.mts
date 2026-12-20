@@ -24,7 +24,7 @@ export type Exec = (
     stallTimeoutMs?: number
     /** When false, stderr output does not count as activity for `stallTimeoutMs`. Defaults to true. */
     stderrResetsStall?: boolean
-    /** Kills the child as a stall when its last complete stdout line satisfies `completed` and nothing follows for `ms`. */
+    /** Kills the child as a stall when `completed`, fed each stdout line in order, accepts the last one and nothing follows for `ms`. */
     stallAfterCompleted?: { ms: number; completed: (line: string) => boolean }
     /** Where to save the end of the child's stderr (at most 1 MiB), or nothing for the run directory-less case. */
     stderrFile?: (runDir?: string) => string | undefined

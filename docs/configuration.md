@@ -522,10 +522,12 @@ limits:
 - A value that is not a number above 0 is a usage error.
 - Codex can be silent after a command while it reasons. Neither silence nor a live process tells us whether the model is still working.
 - To allow more time, set `limits.codexFullStallTimeoutSeconds` to 600 alongside `stallTimeoutSeconds: 300`. Full reviews use medium effort. The override covers medium, high and xhigh Codex steps, excluding skill selection. Light reviews and other harnesses keep their ordinary limit.
-- The override must exceed the ordinary stall limit when set and stay below `runTimeoutSeconds`. This also delays fallback for a frozen turn. With neither stall limit set, only the run deadline applies before an answer.
+- The override must exceed the ordinary stall limit when set and stay below `runTimeoutSeconds`. This also delays fallback for a frozen turn. With neither stall limit set, only the run deadline applies before an answer, except for the Codex wait after a completed command below.
 - When a pillar, verifier or evidence process writes nothing to stdout or stderr for the configured interval (for Codex, nothing to stdout: its stderr does not count as activity), the runner kills it, records a timeout and moves straight to the next candidate, if any.
 - `codexCommandIdleSeconds` is a shorter wait for one case. When a Codex step's last stdout event is a completed `command_execution` and no further event arrives for that long, the runner kills it as a stall, records a timeout and moves to the next candidate, as above. A healthy step prints an event every 1-2 seconds after a command, so a longer silence there means the response stream is dead (#716).
-- It is on by default, applies even when `stallTimeoutSeconds` is unset, and does not touch the other windows: a step quiet at any other point keeps `stallTimeoutSeconds` or `codexFullStallTimeoutSeconds`. It must be less than `runTimeoutSeconds`.
+- It is on by default, applies even when `stallTimeoutSeconds` is unset, and does not touch the other windows: a step quiet at any other point keeps `stallTimeoutSeconds` or `codexFullStallTimeoutSeconds`.
+- Codex overlaps commands, so the wait starts only once no command or other item is still running.
+- A value you set must be less than `runTimeoutSeconds`. The built-in 120 is not checked, so a `runTimeoutSeconds` of 60-120 stays valid: the run deadline fires first.
 - The failure message says it stalled (`no output for N seconds`) so it can be told from a run that hit `runTimeoutSeconds`.
 - Codex's stderr is saved beside its transcript as `transcripts/*-codex-*.stderr.log` (the last 1 MiB), so reconnect notices from a hung response stream survive the step.
 - It applies only to harnesses that print while they work (Claude with its transcript output, and Codex), never to a harness that prints once at the end.

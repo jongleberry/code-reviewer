@@ -20,7 +20,7 @@ import { inlineContext } from './codex-context.mts'
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
 import { codexTools, describeCodexFailure, readCodexAnswer } from './codex-output.mts'
-import { isCompletedCommand } from './codex-stall.mts'
+import { commandIdleDetector } from './codex-stall.mts'
 import type { FailureClass, Harness, HarnessResult, HarnessRun } from './types.mts'
 
 const BINARY = 'codex'
@@ -119,7 +119,7 @@ export const harness: Harness = {
             : {
                 stallAfterCompleted: {
                   ms: request.codexCommandIdleMs,
-                  completed: isCompletedCommand,
+                  completed: commandIdleDetector(),
                 },
               }),
           keepStderr: true,

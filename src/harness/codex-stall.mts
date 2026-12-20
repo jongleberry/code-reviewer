@@ -1,17 +1,28 @@
 import { isObject } from './json.mts'
 
-/** Whether one stdout line is Codex reporting a finished command: the model's next event should follow within seconds. */
-export function isCompletedCommand(line: string): boolean {
-  if (!line.includes('command_execution')) return false
-  try {
-    const event: unknown = JSON.parse(line)
-    return (
-      isObject(event) &&
-      event.type === 'item.completed' &&
-      isObject(event.item) &&
-      event.item.type === 'command_execution'
-    )
-  } catch {
-    return false
+/**
+ * A detector for one Codex step, fed every stdout line in order. It returns true when the line
+ * finishes a command and no other item is still running: the model's next event should follow
+ * within seconds. Codex overlaps commands, so a command that is still running can be silent for
+ * minutes while a sibling completes.
+ */
+export function commandIdleDetector(): (line: string) => boolean {
+  const running = new Set<string>()
+  return (line) => {
+    let event: unknown
+    try {
+      event = JSON.parse(line)
+    } catch {
+      return false
+    }
+    if (!isObject(event) || !isObject(event.item)) return false
+    const { id, type } = event.item
+    if (event.type === 'item.started') {
+      running.add(String(id))
+      return false
+    }
+    if (event.type !== 'item.completed') return false
+    running.delete(String(id))
+    return type === 'command_execution' && running.size === 0
   }
 }

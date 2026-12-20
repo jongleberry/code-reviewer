@@ -3,7 +3,7 @@ import { fakeExec, request } from '../../harness/codex-fake-io.mts'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { isCompletedCommand } from '../../harness/codex-stall.mts'
+import { commandIdleDetector } from '../../harness/codex-stall.mts'
 import { watchStall } from './stall.mts'
 
 const fakeChild = () => ({
@@ -57,7 +57,7 @@ describe('watchStall', () => {
       const child = fakeChild()
       const watcher = watchStall(child, 600_000, undefined, undefined, false, {
         ms: 120_000,
-        completed: isCompletedCommand,
+        completed: commandIdleDetector(),
       })
       return { child, watcher }
     }
@@ -83,6 +83,20 @@ describe('watchStall', () => {
       vi.advanceTimersByTime(1)
       expect(watcher.state).toBe('stalled')
       expect(watcher.afterCompleted).toBe(false)
+    })
+
+    it('waits for the command still running when two overlap and the first to finish goes quiet', () => {
+      const { child, watcher } = watch()
+      const line = (type: string, id: string) =>
+        JSON.stringify({ type, item: { id, type: 'command_execution' } }) + '\n'
+      child.stdout.write(line('item.started', 'item_1') + line('item.started', 'item_2'))
+      child.stdout.write(line('item.completed', 'item_2'))
+      vi.advanceTimersByTime(300_000)
+      expect(child.kill).not.toHaveBeenCalled()
+      child.stdout.write(line('item.completed', 'item_1'))
+      vi.advanceTimersByTime(120_000)
+      expect(watcher.state).toBe('stalled')
+      expect(watcher.afterCompleted).toBe(true)
     })
 
     it('does not kill a step that keeps emitting after each command', () => {
@@ -111,7 +125,7 @@ describe('watchStall', () => {
       const child = fakeChild()
       const watcher = watchStall(child, undefined, undefined, undefined, false, {
         ms: 120_000,
-        completed: isCompletedCommand,
+        completed: commandIdleDetector(),
       })
       vi.advanceTimersByTime(1_000_000)
       expect(child.kill).not.toHaveBeenCalled()

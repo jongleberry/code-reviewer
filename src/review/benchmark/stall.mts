@@ -11,7 +11,7 @@ export function watchStall(
   onStall?: () => void,
   /** Codex prints reconnect notices on stderr while its response stream is dead; only its event stream proves progress. */
   stderrResets = true,
-  /** Kills the child sooner when its last complete stdout line satisfies `completed` and nothing follows for `ms`. */
+  /** Kills the child sooner when `completed`, fed each stdout line in order, accepts the last one and nothing follows for `ms`. */
   afterCompleted?: { ms: number; completed: (line: string) => boolean },
 ) {
   let timer: NodeJS.Timeout | undefined
@@ -53,8 +53,10 @@ export function watchStall(
     if (afterCompleted && !isFinal) {
       const lines = (pending + chunk).split('\n')
       pending = lines.pop()!
-      const last = lines.at(-1)
-      idle = pending === '' && last !== undefined && afterCompleted.completed(last)
+      // The detector may track state across lines, so it sees every one.
+      let last = false
+      for (const line of lines) last = afterCompleted.completed(line)
+      idle = pending === '' && lines.length > 0 && last
       return activity(false)
     }
     if (!isFinal) return activity(false)

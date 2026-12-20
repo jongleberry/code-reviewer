@@ -175,3 +175,10 @@ it('rejects an idle window outside its range', () => {
     expect(config.problems.join()).toContain('limits.codexCommandIdleSeconds')
   }
 })
+
+it('keeps a short run timeout valid when no idle window is configured', () => {
+  expect(resolveLimits(configs({ runTimeoutSeconds: 60 }), 'acme/widgets')).toMatchObject({
+    runTimeoutSeconds: 60,
+    codexCommandIdleSeconds: 120,
+  })
+})
