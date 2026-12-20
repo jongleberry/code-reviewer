@@ -38,7 +38,7 @@ Resolve these first and ask when one is missing:
 - **Clone root**: where local clones of those repositories live, for review worktrees, rule
   sources, and dependencies. Set `CODE_REVIEWER_CLONE_ROOT` or pass `prepare --clones`. Rules are read
   from each clone's `origin/HEAD`, so run `git fetch` in those clones at start.
-- **Event source**: `code-reviewer wait` (which polls hook-harness in process and needs its login), the hook-harness MCP server, or none.
+- **Event source**: `code-reviewer dispatch`, whose `wait` polls hook-harness in process and needs its login (`hook-harness login` or `HOOK_HARNESS_URL` and `HOOK_HARNESS_TOKEN`).
 - **GitHub App** (optional): `app.yaml` (or `.yml`, `.json`, `.jsonc`) and its key in the config home; `docs/authentication.md`'s
   "Creating the GitHub App" section has the steps and permissions. Without it, the local `gh`
   login is used. Check with `code-reviewer auth`. Never search for or print keys.
@@ -50,10 +50,12 @@ Requests reach the reviewer in two ways. Both end up as the same label, so GitHu
 - **Label**: anyone adds `final-review:requested` to a pull request. A requester that wants a
   follow-up after pushing fixes adds it again.
 - **Message**: another session sends `review-loop` (for example with SendMessage)
-  `owner/name#number` and optionally an effort. Add the label yourself with
+  `owner/name#number` and optionally an effort. Without a list of checks, add the label yourself with
   `gh api --method POST repos/<repo>/issues/<n>/labels -f 'labels[]=final-review:requested'` (not
-  `gh pr edit --add-label`, which rejects a label the repository has not defined yet), and
-  remember the requester so you can reply.
+  `gh pr edit --add-label`, which rejects a label the repository has not defined yet); `dispatch`
+  takes it from there. With a list of checks, `dispatch` would take the label without them: do not
+  add it, and run `code-reviewer run --repo <repo> --pr <n> --focus FILE` yourself (Step 3).
+  Remember the requester so you can reply.
 
 A request often lists what the requester wants checked. The label carries no text, so `run` reads
 the list itself when the machine config enables `requestFocus` (check with `settings --repo`): the
@@ -90,166 +92,108 @@ change to how you queue, review or post; `report.md` says which kind of push it 
    The rules are only as new as the installed plugins, and nothing updates them for you. Say nothing
    about the printed versions when the check passes; an update
    (`claude plugin update <plugin>@<marketplace>`) needs a session restart.
-2. `code-reviewer auth` (App or `gh`) and `code-reviewer queue --owner <owner>[,<owner>...]` (the same
-   owner list `wait` takes; one array, each owner's entries in order).
-3. Entries in state `in-progress` were abandoned by an earlier session: review them with
-   `claim --force`. Entries in state `requested` are queued in the order listed. Entries in state
-   `held` carry the `final-review:held` label (or have a finished review waiting in this machine's
-   `runDir`) and need a human's attention; a review may not exist (a cost-ceiling hold has none): skip them, and do not claim, rerun or `--force` them. A person
-   who adds the request label to a held pull request does not release it; `claim` declines it with
-   `held for a person` while the hold is on the current head; a head pushed after the hold is claimed
-   normally and the claim clears the stale label. `queue` still lists such a pull request as `held`, so
-   for a `held` entry whose head moved since the hold, run `run` directly (unforced) once: it checks
-   the new head, clears a stale hold, and declines a current or unknown one. Leave holds on the current
-   head, and holds whose head cannot be determined, for a person. On `claim lost`, leave the labels alone.
-   The run releases its own claim and may restore the request for retry. Let `wait` or the next
-   queue sweep pick it up.
+2. `code-reviewer auth` (App or `gh`).
+3. Sweep once, in the background, as the first round:
+   `code-reviewer dispatch --owner <owner>[,<owner>...] --sweep`. It reads the queue and reviews what
+   it finds: `requested` entries, `in-progress` entries an earlier session abandoned (forced, except
+   one whose claim is under 30 minutes old: its `problems` entry names it, so sweep again once it is
+   idle), and `held` entries this machine has no review for (`run` declines a current hold, and
+   clears one whose head moved). A `held` entry that a person must read is left alone. Never run
+   `--sweep` again in the session: it would force a live review. Never run `dispatch` beside a
+   hand-started `wait` or `run` loop.
+4. Read its status line as in Step 2, then start the loop.
 
 Keep nothing that a restart would lose. GitHub is the source of truth: the labels hold the queue,
 and the newest review's hidden marker holds the reviewed SHA, verdict, and effort.
 
-## Step 2 - Wait for events
+## Step 2 - Run dispatch
 
-Label names are configurable per organization and repository. Read the request label with
-`code-reviewer settings --owner <owner>` (`labels.requested`), and with `settings --repo` for each
-repository whose config (machine or `.code-reviewer.yaml`/`.yml`/`.json`/`.jsonc`) overrides it; wait on every distinct request label. The examples below show
-the default, `final-review:requested`.
+Label names are configurable per organization and repository; `dispatch` reads them from the machine
+config. Pass `--label NAME` for a repository that overrides the request label (`settings --repo`).
 
-Keep exactly one wait running. It is a background command, which wakes the session when it exits
-and leaves it free for messages meanwhile:
+Keep exactly one `dispatch` running. It is a background command, which wakes the session when it
+exits and leaves it free for messages meanwhile:
 
 ```bash
-code-reviewer wait --owner <owner>[,<owner>...] [--timeout 2h]
+code-reviewer dispatch --owner <owner>[,<owner>...] [--timeout 2h]
 ```
 
-`wait` polls hook-harness itself (one call for every owner, under `hook-harness login` or `HOOK_HARNESS_URL`
-and `HOOK_HARNESS_TOKEN`), keeps its cursor in the state directory, and exits only with
-work for the session ([docs/wait.md](../../docs/wait.md)). It prints one JSON line
-`{outcome, exitCode, requests, attention, handled, dropped, problems, gap, timedOut, cursor, error}`.
-It reads each owner's request label from the machine config; pass `--label NAME` for a repository
-that overrides it. Start it again after each exit, with no cursor to pass.
+One round is the whole loop: it waits for events ([docs/wait.md](../../docs/wait.md)), sweeps the
+queue after a gap or an outage, runs `run` for each request (at most three at once, each on a
+different pull request, a stack's members one at a time bottom-up), retries a failed run once, and
+keeps a request parked under `--post hold` held ([docs/dispatch.md](../../docs/dispatch.md)). It
+prints one status line
+`{outcome, exitCode, source, ran, posted, attention, problems, friction, skipped, gap, timedOut, outage}`;
+the content of each run is in an outbox file. Read only that line and its exit code; never open run
+files, and never paste diffs, pillar output or review bodies into the session. A routine post adds
+nothing to it. Start `dispatch` again after each exit (no cursor to pass), except after exit 12
+below.
 
-- `requests: [{repo, pr, headSha, post?}]`: one per pull request at its current head, already checked: open
-  (or merged: see Post-merge reviews), request label present, head not reviewed, held or in progress. Review each as in Step 3; when `post` is `"hold"` (a request parked for a usage limit), run it with `--post hold`.
-- `attention` includes held (10) and failed (12, 13) reply runs and any run with attention items.
-  Flag holds and failures to the human with the reason and any `applyCommand`. Never apply a hold yourself.
-  For applied and no-op runs, report failed writes and the local `gh` login notice. The CLI adds that
-  notice when a reply posted under the local login instead of the App or a write failed under that login.
-  Otherwise stay silent. Runs without attention at exit 0 or 11 count toward `handled`.
-  Do not rerun `replies`. `wait` already ran it with `--post auto`.
-- `gap: true`: run `queue` to sweep what was missed, skipping `held` entries, except a `held` entry whose head moved since the hold: run `run` directly (unforced) once, as in Step 1.
-- `outcome: "error"`: exit 12 is a configuration problem, such as no hook-harness login or a refused token (tell
-  the human `error`); exit 13 is a hook-harness outage, five failed polls in a row for one owner: use a
-  fallback below until it is healthy again.
-- `timedOut`: check `problems` for an outcomes sweep failure that keeps recurring (see Daily digest), say nothing for the timeout itself, and start it again.
+Exit and outcome:
 
-`problems` lists reads that failed; a request listed with one is still returned, and `run` checks it
-again. A `could not check the reply` entry means a read in the reply checks failed and no `replies` run started: say nothing, as the reply is counted under `dropped` as `reply check failed`.
-`wait` accepts one of your own request events within `REQUEUE_RECORD_MAX_AGE_MS` of a recorded requeue.
-A lost claim can restore a request on the same head. A moving-head requeue needs a different head.
-Dispatch the retry normally on the same machine. `run` retains saved hold mode and focus
-points even after the event expires. Parked requests return after `parkedUntil`.
-CodeRabbit replies never reach you.
+- 0 `done`, 11 `idle` (the timeout, nothing ran): say nothing, then check `problems` for an outcomes sweep failure that keeps recurring (see Daily digest) and start it again.
+- 10 `attention`: tell the human each `attention` item (below), then start it again.
+- 12 `error`: a configuration problem (no hook-harness login, a refused token, a missing plugin, another dispatcher holding the machine lock, a bad flag). Tell the human `error` or the `configuration` item and stop until it is fixed. Items in `skipped` were not started and their labels are still on: after the fix, run `dispatch --queue` once (it sweeps without waiting and leaves in-progress entries alone), then `dispatch` as usual.
+- 13 `error`: an unexpected failure of the command itself: tell the human `error`.
 
-**Fallbacks**, when `wait` itself cannot run:
+`attention` is `[{kind, repo, pr, reason, outbox}]`. Tell the human one line per item, leading with the
+action, with the pull request link and `reason`:
 
-- **hook-harness CLI by hand**: a background `npx -y hook-harness@0.6.0 wait --owner <owner> --on
-  label:final-review:requested --no-payload --timeout 2h [--after <cursor>]` (it prints `{events,
-  gap, cursor, timedOut?}`). For each event, ignore it when `issue` is set; the label is the truth, since
-  `claim` re-reads it. For replies, add `--filter '{"event":"pull_request_review_comment","action":"created","ignoreSenders":["<reviewer login>","coderabbitai[bot]"]}'`
-  (`<reviewer login>` is `login` from `code-reviewer auth`), and for each such event on a pull request that
-  carries no request, in-progress or held label, run `code-reviewer replies --repo <repo> --pr <n> --post auto`
-  as a background command ([docs/replies.md](../../docs/replies.md)): exit 11 nothing to do, 10 held,
-  0 applied, 13 failed. Follow the same reporting rules as for `wait` above.
-- **hook-harness MCP**: `wait_for_events` with `owner`, `on: ["label:final-review:requested"]`,
-  `include_payload: false`, `timeout_seconds` at most 240 (under the MCP tool timeout), and
-  `after: <cursor>`.
-- **Neither works** (not logged in, not installed, or failing): run `queue` and pace the loop with
-  the host's wakeup tool (for example `ScheduleWakeup`, inside `/loop`): about every 5 minutes
-  while reviews are queued, every 20 to 30 minutes otherwise. Stop once a wait is healthy again.
+- `held`: a rule matched, `--post hold` was requested or a safeguard stopped posting. The human reads the explainer (`code-reviewer explain` output at `explainPath` in the outbox file) and, when they agree, posts with the printed `postCommand`. Do not post a held review yourself, rerun it to change the answer, or `--force` it unless the human asks. For `possible-secret`, tell the human to inspect `explainPath` privately and remove the suspected secret from `runDir/review.json`, including any affected answers; never paste or attach run files. A reply hold points to the local masked judgments file named in `reason`. `held: ["cost-ceiling"]` means the review produced nothing: tell the human `reason` and `costUsd`, and do not retry until they raise the ceiling. `held: ["diff-too-large"]` means no diff could be read: tell the human `reason`; do not retry it.
+- `failed`: a run failed again after its one retry, may or may not have posted (tell the human to look at the pull request first), or the retry found the finished review still unposted. Say `reason` and the link. Do not retry it yourself.
+- `usage-limit`: a harness's usage limit parked the request until `parkedUntil` (a hold stays a hold): tell the human `reason` once. Do not retry or re-request it; `dispatch` returns it after that time.
+- `configuration`: as exit 12 above.
+- `flagged`: a run posted (or was a first-attempt noop) with `notify` flags, an incomplete read or a local `gh` login. The flag is not in the posted review: say the review itself is out, then the kind and the concern.
+- `problems`: a posted review reports a problem (for example a harness timeout) and nothing else, or a retried run's first attempt left something behind (an unreleased claim, an unrestored label): say it in one line.
+- `post-merge-findings`: see Post-merge reviews.
+- `reply-held`, `reply-failed`: a `replies` run that `wait` made is held or failed. Flag it with the reason and any `applyCommand` from its outbox file. Never apply a hold yourself. Do not rerun `replies`: `wait` ran it with `--post auto`.
+- `skipped`: see exit 12.
+- `wait-failing`: `wait` failed three rounds in a row (hook-harness is down or refusing); `dispatch` already sweeps the queue and backs off, so tell the human `reason` once.
 
-A `replies` run never posts a verdict at a moved head, so a follow-up review stays the way to get one on
-the new head ([docs/replies.md](../../docs/replies.md)).
+`problems` lists reads that failed, `friction` the runs that reported friction about the reviewer
+itself. Neither is an item for the human. Friction is never posted: read its outbox file and follow
+`improvement-issues` for what, if anything, to file. A run that reports a `problems` entry beginning
+`requested checks` did not use the requester's list: tell the human (a failure to flag).
 
-## Step 3 - Review
+A `run` that exits 11 `noop` (nothing to do, `parkedUntil` while parked, or `rebase needed`: the
+pull request has merge conflicts and the author was told) shows nowhere in the status: take no
+action. Do not retry or `--force` it.
 
-For each queued pull request (state `requested` or `in-progress`, never `held`), follow the [review](../review/SKILL.md) skill: check out the head,
-then run `code-reviewer review` as a background command. Run at most three at once. Each is a
-separate headless run, not a subagent, so the session keeps only the one JSON line each prints:
-never paste diffs, pillar output, or review bodies into the session.
+`wait` accepts one of your own request events within `REQUEUE_RECORD_MAX_AGE_MS` of a recorded
+requeue. A lost claim can restore a request on the same head, and `dispatch` runs it again normally.
+CodeRabbit replies never reach you. A `replies` run never posts a verdict at a moved head, so a
+follow-up review stays the way to get one on the new head ([docs/replies.md](../../docs/replies.md)).
 
-A skip (`mode: "skip"`) is finished when the command exits (it posted a skip review that makes
-`status` pass): note it in the document, if you keep one, and move on without a word in the session.
+**Fallbacks**, when `dispatch` itself cannot run (it prints no line, or a crash): run
+`dispatch --queue` paced with the host's wakeup tool (for example `ScheduleWakeup`, inside `/loop`),
+about every 5 minutes while reviews are queued and every 20 to 30 minutes otherwise, and tell the
+human once. Stop once `dispatch` is healthy again.
 
-### Unattended: `run` per label event
+## Step 3 - Review by hand
 
-An orchestrator that is not watching each review dispatches one background command per label
-event instead of the checkout and `review` steps above:
+Only when the human asks for a review outside the loop, or for a message request that lists checks
+(Intake). Follow the [review](../review/SKILL.md) skill: check out the head, then run
+`code-reviewer review` as a background command, or `code-reviewer run --repo <repo> --pr <n>
+[--effort <e>] [--focus <file>]` for the unattended path. Each is a separate headless run, not a
+subagent. Read only the JSON line and exit code. Count these runs with `dispatch`'s three: run no more
+than three in all, each on a different pull request. GitHub labels have no owner ID or
+compare-and-set: two concurrent claims on one pull request can both succeed, or one can remove a label
+the other is using, so never start a hand run on a pull request `dispatch` is reviewing.
 
-```bash
-code-reviewer run --repo <repo> --pr <n> [--effort <e>] [--focus <file>]
-```
-
-Run at most three at once, each on a different pull request. GitHub labels have no owner ID
-or compare-and-set. Two concurrent claims on the same pull request can both succeed, or one
-can remove a label the other is using. Read only the JSON line and exit code from `run`.
-Leave the run files alone.
-
-### Exit codes
-
-- 0 `posted`: the review is posted. Say nothing in the session; the verdict and `reviewUrl` go in the document if you keep one. Raise `attention` (below) when it is set.
-  By default, open questions, verifier hold flags, incomplete reads and partial failures go to
-  `attention`. Only matches listed in `run.hold` block posting. Use of the local `gh` login
-  also appears in `attention` and never blocks posting.
-- 10 `held`: a configured rule matched, `--post hold` was requested or a safeguard stopped posting.
-  Flag it to the human, one line
-  with the pull request link, `attention` and `explainPath`, and wait: they read the explainer and, when they agree, post with
-  the printed `postCommand`. Do not post a held review yourself, do not rerun it to change the
-  answer, and do not use `--force` unless the human asks.
-  For `possible-secret`, tell the human to inspect `explainPath` privately and remove the suspected
-  secret from `runDir/review.json`, including any affected answers. The explainer lists masked matches even when another rule holds the review.
-  Editing it does not change the draft. `postCommand` refuses unchanged matching text.
-  Never paste or attach the run files. For a reply hold, point the human to the local masked
-  judgments file named in `reason`. Its `matches` list includes the reassessed review and replies.
-  If earlier posted text caused the hold, tell the human to have the original reviewer correct it
-  or request a fresh review. Editing the inspection file has no effect. A retry can repeat the match.
-  A hold with `held: ["cost-ceiling"]` means the review hit the cost ceiling and produced nothing: tell
-  the human `reason` and `costUsd`; do not retry or `--force` it until they raise the ceiling.
-  A hold with `held: ["diff-too-large"]` means no diff could be read (above GitHub's 300 files, and
-  the local diff failed twice): tell the human `reason`; do not retry it.
-- 11 `noop`: nothing to do; `reason` says why. Take no action and say nothing. A `reason` starting `rebase needed` means the pull request has merge conflicts, or its base is not the default branch and it is not in a native GitHub stack on it: the author was told in a comment and the request ended; do not retry or `--force` it.
-- 12 `error`: a precondition failed (a missing plugin, a settings problem, no auth, a bad flag).
-  Stop dispatching and tell the human `reason`.
-- 13 `error`: the run failed and released its claim. Retry once at most, without comment; when the retry does not post (it fails, or exits 11 `noop` because the finished review is still unposted), tell the human `reason` and the pull request link. When
-  `reason` says the review may or may not have posted, do not retry: tell the human to look at the
-  pull request first. When `usageLimit` is not null (a harness's usage limit), the request is already
-  parked until `parkedUntil` (the reset plus a margin, or 60 minutes when the CLI printed no reset, which
-  `problems` says): do not retry or re-request it; tell the human `reason` once. `wait` returns it in
-  `requests` after that time, with `post: "hold"` when it was parked under `--post hold`: dispatch such a request with `run --post hold`. Other requests that arrive meanwhile exit 11 `noop` with `parkedUntil`: take no action.
-
-Anything in `attention` goes to the human even when the review was posted. A posted review with a
-`notify` flag carries one `attention` line per flag (`flag <kind> (<where>): <concern>`): tell the
-human in one line with the pull request link, the kind and the concern. The flag is not in the
-posted review, so say that the review itself is out.
-
-A run's `friction` (empty is normal) is what preparation and model steps reported about the reviewer itself. It is never
-posted and never an `attention` item: read it, and follow `improvement-issues` for what, if anything,
-to file.
+A `run` line's exit codes are those `dispatch` classifies (Step 2): 0 posted, 10 held, 11 noop, 12
+precondition, 13 failed (retry once at most, without comment). A skip (`mode: "skip"`) is finished when
+the command exits.
 
 ### Post-merge reviews
 
-`queue`, `wait` and `run` also take a merged pull request that carries the request label and has no
-review of its merged head (an entry with `merged: true`; a merged pull request without the label is
-never picked up). Review it as any other. The line then has `postMerge: true`, and nothing it finds
-can block the merge, so route it:
-
-- Findings (`findings` counts above zero, or `questions` above zero): send the supervisor session,
-  by its session name and never a socket path, the pull request URL, `reviewUrl` and a one-line
-  summary of `findings` and the verdict, with SendMessage. The supervisor triages; do not fix,
-  revert or open a pull request yourself.
-- No findings (an Approve): say nothing.
-
-A held post-merge review is flagged to the human like any held review.
+`dispatch` takes a merged pull request that carries the request label and has no review of its
+merged head (a merged pull request without the label is never picked up). It reviews it as any
+other, and nothing it finds can block the merge. An approve is routine and says nothing. A
+`post-merge-findings` item (its `reason` gives the findings, questions, verdict and `reviewUrl`)
+goes, with SendMessage, to the supervisor session by its session name (never a socket path): the
+pull request URL, `reviewUrl` and a one-line summary of the findings and verdict. The supervisor
+triages; do not fix, revert or open a pull request yourself. A held post-merge review is flagged to
+the human like any held review.
 
 ## Step 4 - Explain, then ask before posting
 
@@ -291,15 +235,15 @@ Merge authority is separate: the human, or the triage loop within its grant, mer
 
 ## Daily digest
 
-`code-reviewer wait` runs the sweep itself: once per UTC day for each owner it polls, it runs
+`code-reviewer wait` (which `dispatch` runs) does the sweep itself: once per UTC day for each owner it polls, it runs
 `code-reviewer outcomes --owner <owner>` and then `outcomes digest` (clones from
-`CODE_REVIEWER_CLONE_ROOT`) and records the day. It runs before the poll starts, so the first `wait`
-of a UTC day can take several minutes (10 at most) to print. A session that polls with `wait` does not run
+`CODE_REVIEWER_CLONE_ROOT`) and records the day. It runs before the poll starts, so the first `dispatch`
+round of a UTC day can take several minutes (10 at most) to print. A session that polls with `wait` does not run
 them by hand. A session without `wait` (hook-harness MCP, or no event source) still runs them once per UTC
 day, at start and again the first time a pass finds the date changed: `code-reviewer outcomes --owner <owner>`
 (with `--repo` for a repository list, `--clones` as in Step 1), then `code-reviewer outcomes digest`; a
 failure of either is noted in the document, does not stop the loop, and is raised to the human only when it persists on the next day's try. A failure under `wait` appears in the
-wait line's `problems` (`outcomes sweep for <owner> failed: ...`); `wait` tries again an hour later and
+status line's `problems` (`outcomes sweep for <owner> failed: ...`); `wait` tries again an hour later and
 never stops the poll; tell the human only when a failure outlasts that retry on the next day too. `code-reviewer doctor` warns when an owner's last sweep is older than a day.
 The durable record is `outcomes-sweep-<owner>.json` in the state directory: `day` is the last UTC day a sweep
 succeeded, `attemptAt` the last attempt, and `failedSince` the UTC day of the first failed attempt since the

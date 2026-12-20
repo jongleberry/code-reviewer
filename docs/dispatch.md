@@ -6,7 +6,7 @@ code-reviewer dispatch --owner LOGIN[,LOGIN...] [--sweep | --queue] [--timeout 2
 ```
 
 - The review loop's dispatch rules in one deterministic command, for the agent loop and a daemon to share.
-- The [review-loop skill](../skills/review-loop/SKILL.md) does not use it yet: it still runs `wait` and `run` itself. Switching it to `dispatch` is a follow-up. Until then `dispatch` is an opt-in command, and it never runs beside the skill's loop ([Machine lock](#machine-lock)).
+- The [review-loop skill](../skills/review-loop/SKILL.md) runs `dispatch` instead of `wait` and `run` itself. A daemon shares the same command. Never run `dispatch` beside a hand-started `wait`/`run` loop ([Machine lock](#machine-lock)).
 - Both modes are supported (owner decision, 2026-12-19, [#639](https://github.com/jongleberry/code-reviewer/issues/639)).
 - Flags other than `--sweep` and `--queue` are [`wait`](wait.md)'s and are passed to it.
 
@@ -88,4 +88,4 @@ flowchart TD
 - A lock whose pid is gone, or that holds no readable holder, is stale. It is replaced under a takeover claim (`dispatch.lock.takeover.<hash of its text>`) and only while it still holds that text, so two starters that both found it stale cannot remove each other's new lock. A claim left by a dead starter is replaced the same way, under a second claim named for its text, and only while it still holds that text. A second claim left by a crash must be removed by hand (the error names it).
 - The holder removes it when the round ends, only while it is still its own.
 - A pid reused by another process after a crash keeps the lock until that process ends: remove the file by hand.
-- The lock covers only `dispatch`. The skill's own `wait` and `run` loop takes none: `wait` and `run` are also the children `dispatch` starts, so a lock in them would refuse dispatch's own runs. **Never run `dispatch` beside that loop**: `--sweep` forces in-progress entries a live loop may be reviewing. The review-loop skill's switch to `dispatch` removes the loop.
+- The lock covers only `dispatch`. The skill's own `wait` and `run` loop takes none: `wait` and `run` are also the children `dispatch` starts, so a lock in them would refuse dispatch's own runs. **Never run `dispatch` beside that loop**: `--sweep` forces in-progress entries a live loop may be reviewing. The review-loop skill no longer has that loop.
