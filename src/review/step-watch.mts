@@ -8,6 +8,8 @@ export type StepLimits = {
   /** Kill a model run that writes no output for this long; absent means no stall detection. */
   stallTimeoutMs?: number
   codexFullStallTimeoutMs?: number
+  /** Silence allowed after a Codex command completes; the response stream may have died. */
+  codexCommandIdleMs?: number
   selectTimeoutMs?: number
   contextDeadlineMs?: number
 }

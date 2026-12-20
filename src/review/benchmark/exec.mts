@@ -24,6 +24,8 @@ export type Exec = (
     stallTimeoutMs?: number
     /** When false, stderr output does not count as activity for `stallTimeoutMs`. Defaults to true. */
     stderrResetsStall?: boolean
+    /** Kills the child as a stall when `completed`, fed each stdout line in order, accepts the last one and nothing follows for `ms`. */
+    stallAfterCompleted?: { ms: number; completed: (line: string) => boolean }
     /** Where to save the end of the child's stderr (at most 1 MiB), or nothing for the run directory-less case. */
     stderrFile?: (runDir?: string) => string | undefined
     isFinal?: (line: string) => boolean
@@ -95,13 +97,18 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
         inputError = error
       })
       .end(options.stdinBytes ?? options.stdin)
-    if (options.stallTimeoutMs !== undefined || options.isFinal !== undefined) {
+    if (
+      options.stallTimeoutMs !== undefined ||
+      options.isFinal !== undefined ||
+      options.stallAfterCompleted !== undefined
+    ) {
       watcher = watchStall(
         running.child,
         options.stallTimeoutMs,
         options.isFinal,
         'stopBlockedWrite' in running ? running.stopBlockedWrite : undefined,
         options.stderrResetsStall,
+        options.stallAfterCompleted,
       )
     }
     const { stdout } = await running
@@ -137,7 +144,7 @@ export const defaultExec: Exec = async (command, args, options = {}) => {
     const label = stalled && options.stepLabel ? options.stepLabel + ': ' : ''
     const parts = [
       stalled
-        ? `${label}${command} stalled: no output for ${String((options.stallTimeoutMs as number) / 1000)} seconds`
+        ? `${label}${command} stalled: no output for ${String((watcher?.stalledMs as number) / 1000)} seconds${watcher?.afterCompleted ? ' after a completed command' : ''}`
         : `${command} exited with ${String(failure.code)}`,
       blocked
         ? 'Transcript write blocked'

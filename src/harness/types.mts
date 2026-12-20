@@ -67,6 +67,8 @@ export type HarnessRun = {
    */
   stallTimeoutMs?: number
   codexFullStallTimeoutMs?: number
+  /** Kill a Codex step as stalled when it prints nothing this long after a completed command. */
+  codexCommandIdleMs?: number
   /** Added to this process's environment for the step only. */
   env?: Record<string, string>
   effort?: BenchEffort

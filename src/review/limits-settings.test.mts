@@ -17,6 +17,7 @@ const DEFAULTS = {
   runTimeoutSeconds: 1800,
   selectTimeoutSeconds: 120,
   contextDeadlineSeconds: 60,
+  codexCommandIdleSeconds: 120,
   pillarJobs: 3,
 }
 
@@ -61,6 +62,7 @@ describe('resolveLimits', () => {
       runTimeoutSeconds: 600,
       selectTimeoutSeconds: 30,
       contextDeadlineSeconds: 90,
+      codexCommandIdleSeconds: 120,
       pillarJobs: 5,
       maxCostUsd: DEFAULT_MAX_COST_USD,
       maxCostFrom: null,
@@ -149,4 +151,34 @@ it('requires the full Codex stall window to extend the ordinary one and stay bel
       resolveLimits(configs({ codexFullStallTimeoutSeconds }, owner), 'acme/widgets'),
     ).toThrow('limits.codexFullStallTimeoutSeconds')
   }
+})
+
+it('resolves the idle window after a Codex command and keeps it below the run cap', () => {
+  expect(
+    resolveLimits(configs({ codexCommandIdleSeconds: 300 }), 'acme/widgets')
+      .codexCommandIdleSeconds,
+  ).toBe(300)
+  expect(() =>
+    resolveLimits(
+      configs({ codexCommandIdleSeconds: 900 }, { runTimeoutSeconds: 600 }),
+      'acme/widgets',
+    ),
+  ).toThrow(
+    'limits.codexCommandIdleSeconds (900, from the machine repo) must be less than limits.runTimeoutSeconds (600, from the machine owner)',
+  )
+})
+
+it('rejects an idle window outside its range', () => {
+  for (const codexCommandIdleSeconds of [59, 3601, 90.5]) {
+    const config = file({ codexCommandIdleSeconds })
+    expect(config.limits).toBeUndefined()
+    expect(config.problems.join()).toContain('limits.codexCommandIdleSeconds')
+  }
+})
+
+it('keeps a short run timeout valid when no idle window is configured', () => {
+  expect(resolveLimits(configs({ runTimeoutSeconds: 60 }), 'acme/widgets')).toMatchObject({
+    runTimeoutSeconds: 60,
+    codexCommandIdleSeconds: 120,
+  })
 })

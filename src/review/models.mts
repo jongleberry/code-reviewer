@@ -149,6 +149,7 @@ export function runModelStep(
   const timeoutMs = select ? models.limits?.selectTimeoutMs : models.limits?.runTimeoutMs
   const stallTimeoutMs = select ? undefined : models.limits?.stallTimeoutMs
   const codexFullStallTimeoutMs = select ? undefined : models.limits?.codexFullStallTimeoutMs
+  const codexCommandIdleMs = select ? undefined : models.limits?.codexCommandIdleMs
   const hosts = models.referenceDomains ?? []
   const request = {
     explorerModel: explorerModelFor(models.plan),
@@ -156,6 +157,7 @@ export function runModelStep(
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
     ...(codexFullStallTimeoutMs === undefined ? {} : { codexFullStallTimeoutMs }),
     ...(stallTimeoutMs === undefined ? {} : { stallTimeoutMs }),
+    ...(codexCommandIdleMs === undefined ? {} : { codexCommandIdleMs }),
     ...(hosts.length === 0 ? {} : { referenceDomains: hosts }),
   }
   const runtime = {

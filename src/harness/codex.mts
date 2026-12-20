@@ -20,6 +20,7 @@ import { inlineContext } from './codex-context.mts'
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
 import { codexTools, describeCodexFailure, readCodexAnswer } from './codex-output.mts'
+import { commandIdleDetector } from './codex-stall.mts'
 import type { FailureClass, Harness, HarnessResult, HarnessRun } from './types.mts'
 
 const BINARY = 'codex'
@@ -113,6 +114,14 @@ export const harness: Harness = {
           ...(stallTimeoutMs === undefined ? {} : { stallTimeoutMs }),
           // Codex prints reconnect notices while its response stream is dead. They are not progress.
           stderrResetsStall: false,
+          ...(request.codexCommandIdleMs === undefined
+            ? {}
+            : {
+                stallAfterCompleted: {
+                  ms: request.codexCommandIdleMs,
+                  completed: commandIdleDetector(),
+                },
+              }),
           keepStderr: true,
           env,
         },

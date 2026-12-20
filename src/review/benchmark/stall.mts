@@ -11,10 +11,14 @@ export function watchStall(
   onStall?: () => void,
   /** Codex prints reconnect notices on stderr while its response stream is dead; only its event stream proves progress. */
   stderrResets = true,
+  /** Kills the child sooner when `completed`, fed each stdout line in order, accepts the last one and nothing follows for `ms`. */
+  afterCompleted?: { ms: number; completed: (line: string) => boolean },
 ) {
   let timer: NodeJS.Timeout | undefined
   let pending = ''
   let state: 'working' | 'answered' | 'terminating' | 'stalled' = 'working'
+  let idle = false
+  let firedMs: number | undefined
 
   const terminate = () => {
     state = 'terminating'
@@ -32,16 +36,29 @@ export function watchStall(
     clearTimeout(timer)
     state = answered ? 'answered' : 'working'
     if (answered) timer = setTimeout(terminate, RESULT_SILENCE_MS)
-    else if (ms !== undefined) {
-      timer = setTimeout(() => {
-        state = 'stalled'
-        child.kill()
-        onStall?.()
-      }, ms)
+    else {
+      const limit = idle && afterCompleted ? Math.min(afterCompleted.ms, ms ?? Infinity) : ms
+      if (limit !== undefined) {
+        timer = setTimeout(() => {
+          state = 'stalled'
+          firedMs = limit
+          child.kill()
+          onStall?.()
+        }, limit)
+      }
     }
   }
 
   const stdout = (chunk: string) => {
+    if (afterCompleted && !isFinal) {
+      const lines = (pending + chunk).split('\n')
+      pending = lines.pop()!
+      // The detector may track state across lines, so it sees every one.
+      let last = false
+      for (const line of lines) last = afterCompleted.completed(line)
+      idle = pending === '' && lines.length > 0 && last
+      return activity(false)
+    }
     if (!isFinal) return activity(false)
     // Feed every event to the per-run detector, even when dispatch and result
     // share a chunk. Plain JSON can finish without a trailing newline.
@@ -60,6 +77,14 @@ export function watchStall(
   return {
     get state() {
       return state
+    },
+    /** The silence, in milliseconds, that killed the child; undefined until it stalls. */
+    get stalledMs() {
+      return firedMs
+    },
+    /** True when the stall came from the shorter wait after a completed command. */
+    get afterCompleted() {
+      return firedMs !== undefined && firedMs !== ms
     },
     stop() {
       child.stdout?.off('data', stdout)
