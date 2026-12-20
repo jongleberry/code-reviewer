@@ -71,7 +71,7 @@ async function runAll(
     !options.noRules,
     (line) => deps.log(line),
   )
-  assertInstalledCaseSkills(cases, options.noRules ? [] : installs)
+  assertInstalledCaseSkills(cases, options.noRules ? undefined : installs)
   const contract = deps.readFile(join(options.prompts, 'pillars', '_contract.md'))
   const runTextPath = join(options.prompts, 'pillars', RUN_TEXT_FILE)
   const runText = parseRunText(deps.readFile(runTextPath), runTextPath)

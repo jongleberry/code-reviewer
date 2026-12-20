@@ -16,8 +16,8 @@ export type BenchPlugins = {
   settings: object | undefined
   /** Every plugin off, for the judge, which needs none. */
   noPlugins: object | undefined
-  /** Where the enabled user-scope plugins live, to read their skills; empty when unlisted. */
-  installs: PluginInstall[]
+  /** Where the enabled user-scope plugins live, to read their skills; undefined when they could not be listed (an empty array is a successful listing with none). */
+  installs: PluginInstall[] | undefined
 }
 
 /**
@@ -39,7 +39,7 @@ export async function benchPlugins(
   } catch (error) {
     log(`plugins: ${error instanceof Error ? error.message : String(error)}`)
     const labels = rules ? ['unknown'] : []
-    return { labels, settings: undefined, noPlugins: undefined, installs: [] }
+    return { labels, settings: undefined, noPlugins: undefined, installs: undefined }
   }
   return {
     labels: rules ? pluginLabels(listed) : [],

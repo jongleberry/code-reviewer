@@ -34,6 +34,11 @@ describe('benchPlugins', () => {
     })
   })
 
+  it('returns an empty install list, not undefined, for a successful empty listing', async () => {
+    const result = await benchPlugins(async () => '[]', '/cwd', true, vi.fn())
+    expect(result.installs).toEqual([])
+  })
+
   it('logs and returns no settings when plugins cannot be listed', async () => {
     const log = vi.fn()
     const failing = async () => {
@@ -43,13 +48,13 @@ describe('benchPlugins', () => {
       labels: ['unknown'],
       settings: undefined,
       noPlugins: undefined,
-      installs: [],
+      installs: undefined,
     })
     expect(await benchPlugins(async () => '{}', '/cwd', false, log)).toEqual({
       labels: [],
       settings: undefined,
       noPlugins: undefined,
-      installs: [],
+      installs: undefined,
     })
     expect(log).toHaveBeenCalledWith('plugins: no claude')
     expect(log).toHaveBeenCalledWith('plugins: claude plugin list did not print an array.')

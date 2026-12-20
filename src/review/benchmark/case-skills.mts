@@ -36,12 +36,12 @@ export function assertCaseSkills(
     )
 }
 
-/** `assertCaseSkills` against the rule skills the plugin installs provide; with no install to read, nothing can be checked and the run goes on. */
+/** `assertCaseSkills` against the rule skills the plugin installs provide; an empty list is a successful listing with nothing installed, so every named skill is unknown. `undefined` means the installs could not be listed (or rules are off), so nothing can be checked and the run goes on. */
 export function assertInstalledCaseSkills(
   cases: readonly SkillCase[],
-  installs: readonly PluginInstall[],
+  installs: readonly PluginInstall[] | undefined,
 ): void {
-  if (installs.length === 0) return
+  if (installs === undefined) return
   const skills = listRuleSkills(installs, DEFAULT_RULE_PLUGINS).map((skill) => skill.name)
   assertCaseSkills(cases, skills)
 }

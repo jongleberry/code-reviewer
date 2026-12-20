@@ -53,7 +53,7 @@ export async function runAll(
   const writeExcerpts =
     options.excerpts === undefined ? undefined : await excerptWriter(options.excerpts, deps)
   const items = new Set(pillars.flatMap((pillar) => benchCases(cases, pillar, options.loadsOnly)))
-  assertInstalledCaseSkills([...items], options.noRules ? [] : installs)
+  assertInstalledCaseSkills([...items], options.noRules ? undefined : installs)
   // Every snapshot is prepared before any model call, so a case `--only-path` cannot serve stops the run first.
   for (const item of items) {
     deps.log(`snapshot ${item.id}`)

@@ -53,9 +53,18 @@ describe('assertInstalledCaseSkills', () => {
     ).toThrow('case a: expectedSkills names ratchet-backend:glide-mq')
   })
 
-  it('checks nothing when no plugin install could be read', () => {
+  it('checks nothing when the plugin installs could not be listed', () => {
+    expect(() =>
+      assertInstalledCaseSkills(
+        [{ id: 'a', expectedSkills: ['ratchet-backend:glide-mq'] }],
+        undefined,
+      ),
+    ).not.toThrow()
+  })
+
+  it('fails a successfully listed empty inventory like any inventory missing the skill', () => {
     expect(() =>
       assertInstalledCaseSkills([{ id: 'a', expectedSkills: ['ratchet-backend:glide-mq'] }], []),
-    ).not.toThrow()
+    ).toThrow('case a: expectedSkills names ratchet-backend:glide-mq')
   })
 })
