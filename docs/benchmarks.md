@@ -312,17 +312,18 @@ pnpm exec code-reviewer bench --cases benchmarks/review/cases.json \
 ### Rule skills from a directory
 
 - `--rules-dir DIR` (on `bench`, `bench-selection` and `bench-focus`) A/B tests rule-skill wording without touching the installed Claude plugins that the live review loop uses. It is an experiment flag.
-- `DIR` holds plugin folders laid out like a ratchet-stack checkout: `DIR/plugins/<plugin>/skills/<skill>/SKILL.md`, with `review-checks/` beside a skill when it declares checks. Folders directly in `DIR` work too. Only the default rule plugins count (`no-mistakes-rules`, `ratchet-workflows`, `ratchet-github`, `ratchet-backend`, `ratchet-code`); a plugin's name is `name` in its `.claude-plugin/plugin.json`, else its folder name. A directory with none of them is an error.
+- `DIR` holds plugin folders laid out like a ratchet-stack checkout: `DIR/plugins/<plugin>/skills/<skill>/SKILL.md`, with `DIR/plugins/<plugin>/skills/<skill>/review-checks/<name>.md` for a check a skill declares (read per skill, not per plugin). Folders directly in `DIR` work too. Only the default rule plugins count (`no-mistakes-rules`, `ratchet-workflows`, `ratchet-github`, `ratchet-backend`, `ratchet-code`); a plugin's name is `name` in its `.claude-plugin/plugin.json`, else its folder name. A directory with none of them is an error.
 - With it, the run uses the override's plugins in place of the installed ones everywhere the bench reads rules:
 
 | What                                                        | Where it comes from                                                          |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Skills offered to selection (`bench-selection`, `--select`) | the override's `SKILL.md` names and descriptions                             |
-| Targeted checks a case may name, and focus points           | the override's `review-checks/`                                              |
+| Targeted checks a case may name, and focus points           | the override's skill `review-checks/`                                        |
 | What the `rules` pillar is told to load (`--select`)        | the names selection chose from the override                                  |
 | What a pillar loads (`--loads-only` too)                    | the override's bodies, through `claude --plugin-dir <plugin folder>` (below) |
 | `--excerpts` copies                                         | the override's skill files                                                   |
 
+- `--rules-dir` passes each plugin folder to Claude as `--plugin-dir`, so its hooks, agents and commands load too; only point it at a checkout you trust.
 - Loads are redirected without touching `~/.claude`: the run passes each override plugin folder to Claude with `--plugin-dir`, which loads a plugin for that one session, and its `--settings` switches every installed plugin off, so the installed bodies cannot also load. Nothing is installed, enabled or written under `~/.claude`.
 - Limits: `--plugin-dir` is Claude's, so `--rules-dir` needs `--harness claude` (a Codex or other harness is refused). It cannot combine with `--no-rules`. `claude plugin list` must work, because the installed plugins are switched off from its list. A run loads the override plugin under the name in its manifest, so skill names match the installed ones (`ratchet-code:typescript-authoring`).
 - The raw results record `rulesDir` and label `plugins` as `<plugin> override <path>`; `summary.json` records `rulesDir` and `override: true`, and `summary.md` opens with a `Rules override:` line. `--score-only` labels the summary from the saved results, but resolves targets from the installed plugins unless `--rules-dir` is given again.
