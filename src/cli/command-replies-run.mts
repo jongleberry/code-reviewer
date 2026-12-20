@@ -66,11 +66,11 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   }
 
   if (judged.error !== undefined) {
-    const problem = recordCost(deps, runDir, undefined, judged)
+    const problems = recordCost(deps, runDir, undefined, judged)
     return line({
       ...where,
       ran: judged.ran,
-      attention: problem === undefined ? [] : [problem],
+      attention: problems,
       outcome: 'error',
       exitCode: RUN_EXIT.failed,
       reason: `the replies step failed, so nothing was written to GitHub: ${judged.error}`,
@@ -119,39 +119,39 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       checkUnposted(input, plan.headSha, [], paths, replies)
     } else checkDraft(replies, paths)
     if (held.length > 0) {
-      const problem = recordCost(deps, runDir, record, judged)
+      const problems = recordCost(deps, runDir, record, judged)
       return line({
         ...summary,
         outcome: 'held',
         exitCode: RUN_EXIT.held,
         reason: 'nothing was written',
-        attention: [...held, ...notes, ...(problem === undefined ? [] : [problem])],
+        attention: [...held, ...notes, ...problems],
         applyCommand: `code-reviewer replies --repo ${pull.repo} --pr ${pull.pr}`,
       })
     }
     const stale = await moved(run)
     if (stale !== undefined) {
-      const problem = recordCost(deps, runDir, record, judged)
+      const problems = recordCost(deps, runDir, record, judged)
       return line({
         ...where,
         reason: stale,
-        attention: [...notes, ...(problem === undefined ? [] : [problem])],
+        attention: [...notes, ...problems],
       })
     }
     written = await applyWrites(deps, pull, plan, judged.judgments, result, paths)
   } catch (error) {
     if (!(error instanceof PossibleSecret)) throw error
-    const problem = recordCost(deps, runDir, record, judged)
+    const problems = recordCost(deps, runDir, record, judged)
     const reason = saveHeldReplies(runDir, judged.judgments, error)
     return line({
       ...where,
       outcome: 'held',
       exitCode: RUN_EXIT.held,
       reason,
-      attention: [...held, ...notes, reason, ...(problem === undefined ? [] : [problem])],
+      attention: [...held, ...notes, reason, ...problems],
     })
   }
-  const problem = recordCost(
+  const problems = recordCost(
     deps,
     runDir,
     { ...record, verdictAfter: written.verdictAfter, posted: written.review !== undefined },
@@ -166,6 +166,6 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     event: written.review?.event ?? null,
     replied: written.replied,
     resolved: written.resolved,
-    attention: [...notes, ...written.problems, ...(problem === undefined ? [] : [problem])],
+    attention: [...notes, ...written.problems, ...problems],
   })
 }
