@@ -2,6 +2,7 @@ import { isMarkedReview, priorFinding, type PriorFinding } from '../context.mts'
 import type { PrConversation, PrReview, ReviewThread } from '../context-query.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { isTrustedAuthor } from '../trust.mts'
+import { pathMentions } from './mentions.mts'
 import { parseReplyMarker } from './marker.mts'
 
 /** Replies shown for each thread: the call stays small. */
@@ -10,7 +11,12 @@ export const FINDING_CHARS = 2000
 const REPLY_CHARS = 1500
 
 /** One of the author's new replies, flattened and cut; untrusted. */
-export type AuthorReply = { url?: string | undefined; text: string }
+export type AuthorReply = {
+  url?: string | undefined
+  text: string
+  /** The file paths the whole reply names, read before the cut; used to pick diffs, never shown to the call. */
+  mentions?: string[]
+}
 
 const rank = (severity: Severity) => SEVERITIES.indexOf(severity)
 
@@ -56,9 +62,11 @@ export function newReplies(
   const byAuthor = eligible
     ? fresh.filter((comment) => sameLogin(comment.author?.login, author))
     : []
-  const replies = byAuthor
-    .slice(-MAX_REPLIES)
-    .map((comment) => ({ url: comment.url, text: flat(comment.body, REPLY_CHARS) }))
+  const replies = byAuthor.slice(-MAX_REPLIES).map((comment) => ({
+    url: comment.url,
+    text: flat(comment.body, REPLY_CHARS),
+    mentions: pathMentions(comment.body),
+  }))
   return { replies, ignored: fresh.length - byAuthor.length }
 }
 

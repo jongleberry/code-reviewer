@@ -90,7 +90,7 @@ describe('planReplies', () => {
         thread: 'T1',
         severity: 'high',
         title: 'Title here',
-        replies: [{ url: expect.any(String), text: 'Acknowledged, intended.' }],
+        replies: [{ url: expect.any(String), text: 'Acknowledged, intended.', mentions: [] }],
       }),
     ])
     expect(plan.standing).toEqual([expect.objectContaining({ thread: 'T1', severity: 'high' })])
@@ -335,7 +335,7 @@ describe('planReplies', () => {
         },
       }),
     )
-    expect(plan.candidates[0]?.replies).toEqual([{ url: undefined, text: 'ok' }])
+    expect(plan.candidates[0]?.replies).toEqual([{ url: undefined, text: 'ok', mentions: [] }])
   })
 
   it('names the newest review of this reviewer, whatever its kind, so a later one shows', () => {

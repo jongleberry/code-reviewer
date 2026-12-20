@@ -19,6 +19,8 @@ export type RepliesCase = {
   id: string
   candidate: JudgedCandidate
   expected: ReplyState
+  /** The changed-file list a moved-head case shows the call. */
+  sinceFiles?: string[]
   /** For `downgraded`: the severity the finding must be lowered to. */
   expectedSeverity?: Severity
 }
@@ -40,7 +42,7 @@ export function parseRepliesCases(raw: unknown): RepliesCase[] {
     throw new Error('bench-replies: cases must be a list.')
   const ids = new Set<string>()
   return raw.map((entry: Record<string, unknown>) => {
-    const { id, candidate, expected, expectedSeverity } = entry
+    const { id, candidate, expected, expectedSeverity, sinceFiles } = entry
     if (typeof id !== 'string' || id === '' || ids.has(id)) {
       throw new Error('bench-replies: every case needs a unique id.')
     }
@@ -58,6 +60,7 @@ export function parseRepliesCases(raw: unknown): RepliesCase[] {
       id,
       candidate: { ...(candidate as JudgedCandidate), thread: id },
       expected: expected as ReplyState,
+      ...(Array.isArray(sinceFiles) ? { sinceFiles: sinceFiles as string[] } : {}),
       ...(typeof expectedSeverity === 'string'
         ? { expectedSeverity: expectedSeverity as Severity }
         : {}),
@@ -71,28 +74,16 @@ export function scoreReplies(
   judgment: Judgment | undefined,
   costUsd: number | null,
 ): RepliesScore {
-  if (judgment === undefined) {
-    return {
-      id: item.id,
-      caseId: item.id,
-      expected: item.expected,
-      got: 'error',
-      severity: null,
-      pass: false,
-      costUsd,
-      why: '',
-    }
-  }
-  const severityOk = item.expected !== 'downgraded' || judgment.severity === item.expectedSeverity
+  const severityOk = item.expected !== 'downgraded' || judgment?.severity === item.expectedSeverity
   return {
     id: item.id,
     caseId: item.id,
     expected: item.expected,
-    got: judgment.outcome,
-    severity: judgment.severity,
-    pass: judgment.outcome === item.expected && severityOk,
+    got: judgment?.outcome ?? 'error',
+    severity: judgment?.severity ?? null,
+    pass: judgment !== undefined && judgment.outcome === item.expected && severityOk,
     costUsd,
-    why: judgment.why,
+    why: judgment?.why ?? '',
   }
 }
 
@@ -176,6 +167,7 @@ export async function runRepliesBenchCli(
         models,
         exec: inRun(deps.exec, values.out),
         cwd: process.cwd(),
+        sinceFiles: item.sinceFiles,
       })
       const score = scoreReplies(
         item,

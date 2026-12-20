@@ -47,7 +47,7 @@ describe('planReplies on author questions', () => {
         thread: 'Q1',
         question: asked.question,
         why: asked.why,
-        replies: [{ url: expect.any(String), text: 'Yes, capped at 3.' }],
+        replies: [{ url: expect.any(String), text: 'Yes, capped at 3.', mentions: [] }],
       },
     ])
   })

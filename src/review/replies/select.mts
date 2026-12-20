@@ -7,6 +7,7 @@ import type { Question } from '../question.mts'
 import { VERDICTS, type Verdict } from '../render.mts'
 import { isTrustedAuthor } from '../trust.mts'
 import type { JudgedCandidate, StandingFinding } from './candidates.mts'
+import { pathMentions } from './mentions.mts'
 import { questionCandidates, questionThreads } from './question-threads.mts'
 import {
   flat,
@@ -43,6 +44,10 @@ export type ReplyPlan = {
   candidates: JudgedCandidate[]
   /** Threads with new replies that were not judged, each with why. */
   unjudged: { thread: string; why: string }[]
+  /** Set only when the head moved: the files changed since the reviewed commit, capped, shown once to the judging call. */
+  sinceFiles?: string[]
+  /** Set only when the head moved: what was cut from the changed files and diffs to keep the prompt in its budget. */
+  sinceCut?: string[]
   /** Incomplete threads can hide findings, so the verdict must stay unchanged. */
   unreadThreads: number
 }
@@ -126,6 +131,12 @@ export function planReplies(
           .slice(0, 1)
           .map((first) => flat(first.body, FINDING_CHARS))
           .join(''),
+        mentions: pathMentions(
+          nodes
+            .slice(0, 1)
+            .map((first) => first.body)
+            .join(''),
+        ),
         replies,
       })
     }
