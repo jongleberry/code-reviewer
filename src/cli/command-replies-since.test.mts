@@ -55,7 +55,7 @@ describe('withSinceDiffs', () => {
     const asked = { thread: 'Q1', question: 'Cap?', why: 'Loops.', replies: [{ text: 'Yes, 3.' }] }
     const result = await read([asked], env)
     expect(result).toMatchObject({ candidates: [asked], unjudged: [] })
-    expect(git).not.toHaveBeenCalledWith(expect.arrayContaining(['diff']))
+    expect(git).not.toHaveBeenCalledWith(expect.arrayContaining(['--no-color']))
   })
 
   it('gives each candidate the diff of its file from the reviewed commit to the head', async () => {
@@ -71,6 +71,24 @@ describe('withSinceDiffs', () => {
       expect.objectContaining({ headSha: HEAD, clones: '/clones' }),
     )
     expect(remove).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives a finding the changed files and the diff of another file its text names', async () => {
+    const { env } = setup(async (args) => {
+      if (args.includes('--name-only')) return 'a.ts\0src/fix.ts\0other.ts\0'
+      return `diff of ${args.at(-1)}`
+    })
+    const named = { ...candidate('T1', 'a.ts'), finding: 'Fix it in src/fix.ts.' }
+    const result = await read([named], env)
+    expect(result).toMatchObject({
+      candidates: [
+        {
+          sinceDiff: 'diff of a.ts',
+          sinceFiles: ['a.ts', 'src/fix.ts', 'other.ts'],
+          sinceOtherDiffs: [{ path: 'src/fix.ts', diff: 'diff of src/fix.ts' }],
+        },
+      ],
+    })
   })
 
   it('says a file did not change, and cuts a long diff', async () => {

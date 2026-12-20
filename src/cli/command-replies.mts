@@ -6,7 +6,9 @@ import { headMoved, newestOwnReview, planReplies } from '../review/replies/selec
 import { RUN_EXIT, type RunExit } from '../run/output.mts'
 import { checkPreconditions, parseFlags, Precondition } from '../run/preflight.mts'
 import { defaultRunEnv, type RunEnv } from '../run/command.mts'
+import { postedRunDirFor } from '../run/run-dir.mts'
 import { line, type RepliesLine } from './command-replies-line.mts'
+import { saveSinceContext } from './command-replies-others.mts'
 import { assessReplies } from './command-replies-run.mts'
 import { withSinceDiffs } from './command-replies-since.mts'
 import { LOCAL_LOGIN, message, ReviewPostFailed } from './command-replies-write.mts'
@@ -59,6 +61,7 @@ export async function repliesCommand(
   if ('noop' in planned) return line({ ...read, reason: planned.noop })
   const plan = headMoved(planned) ? await withSinceDiffs(deps, pull.repo, planned, env) : planned
   if ('noop' in plan) return line({ ...read, headSha: planned.headSha, reason: plan.noop })
+  saveSinceContext(postedRunDirFor(deps, pull.repo, pull.pr, plan.reviewedSha), plan)
   const rule = breakingChangeRule(deps.references())
   if (rule === undefined) {
     throw new Precondition('the breaking-change rule is no longer in verifier.md.')

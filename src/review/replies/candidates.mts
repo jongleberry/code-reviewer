@@ -18,6 +18,16 @@ export type ReplyCandidate = {
    * reviewed commit to the current head, which the author's reply may be about. Untrusted code.
    */
   sinceDiff?: string
+  /**
+   * Set with `sinceDiff`: every file changed since the reviewed commit (capped), because the fix
+   * may be in a file other than the finding's own. Untrusted names.
+   */
+  sinceFiles?: string[]
+  /**
+   * Set with `sinceDiff`: the diffs of the other changed files that the finding or a reply names,
+   * within a total size cap. Untrusted code.
+   */
+  sinceOtherDiffs?: Array<{ path: string; diff: string }>
 }
 
 /** An author question posted as a thread, with the author's new replies, as the judging call sees it. */

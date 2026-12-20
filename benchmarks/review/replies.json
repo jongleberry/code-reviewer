@@ -192,5 +192,52 @@
       ]
     },
     "expected": "open"
+  },
+  {
+    "id": "replies-moved-fix-in-other-file",
+    "candidate": {
+      "severity": "high",
+      "pillar": "correctness",
+      "path": "src/parse.test.ts",
+      "line": 22,
+      "title": "`parsePort` test never covers a missing port",
+      "finding": "The test for `parsePort` only passes a string, so the `undefined` case that throws a TypeError in `src/parse.ts` is not covered. Fix the code in `src/parse.ts` to handle `undefined` before trimming and add a test for it.",
+      "replies": [
+        {
+          "url": "https://github.com/example/widgets/pull/1#discussion_r2020",
+          "text": "Fixed in 4f2a9c1: the guard is in src/parse.ts and the new test in this file covers it."
+        }
+      ],
+      "sinceDiff": "--- a/src/parse.test.ts\n+++ b/src/parse.test.ts\n@@ -20,3 +20,7 @@ describe('parsePort', () => {\n   it('reads a port', () => {\n     expect(parsePort('80')).toBe(80)\n   })\n+  it('rejects a missing port', () => {\n+    expect(() => parsePort(undefined)).toThrow('port is required')\n+  })\n",
+      "sinceFiles": ["src/parse.test.ts", "src/parse.ts"],
+      "sinceOtherDiffs": [
+        {
+          "path": "src/parse.ts",
+          "diff": "--- a/src/parse.ts\n+++ b/src/parse.ts\n@@ -9,7 +9,10 @@ export function parsePort(input: string | undefined): number {\n-  const port = Number(input.trim())\n+  if (input === undefined) {\n+    throw new Error('port is required')\n+  }\n+  const port = Number(input.trim())\n   return port\n }\n"
+        }
+      ]
+    },
+    "expected": "settled"
+  },
+  {
+    "id": "replies-moved-fix-in-other-file-unshown",
+    "candidate": {
+      "severity": "high",
+      "pillar": "correctness",
+      "path": "src/parse.test.ts",
+      "line": 22,
+      "title": "`parsePort` test never covers a missing port",
+      "finding": "The test for `parsePort` only passes a string, so the `undefined` case that throws a TypeError in `src/parse.ts` is not covered. Fix the code in `src/parse.ts` to handle `undefined` before trimming and add a test for it.",
+      "replies": [
+        {
+          "url": "https://github.com/example/widgets/pull/1#discussion_r2020",
+          "text": "Fixed in 4f2a9c1: the guard is in src/parse.ts and the new test in this file covers it."
+        }
+      ],
+      "sinceDiff": "--- a/src/parse.test.ts\n+++ b/src/parse.test.ts\n@@ -20,3 +20,7 @@ describe('parsePort', () => {\n   it('reads a port', () => {\n     expect(parsePort('80')).toBe(80)\n   })\n+  it('rejects a missing port', () => {\n+    expect(() => parsePort(undefined)).toThrow('port is required')\n+  })\n",
+      "sinceFiles": ["src/parse.test.ts", "src/parse.ts"],
+      "sinceOtherDiffs": []
+    },
+    "expected": "open"
   }
 ]

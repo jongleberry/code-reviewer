@@ -541,6 +541,8 @@ diff as data is enough and the prompt did not change. Two author-question cases 
 arm) add a thread that holds a question, not a finding: a direct answer (`answered`, applied as `settled`) and a promise to
 answer later (open): 6 of 6 as expected. They are ceiling cases for Sonnet. See [docs/replies.md](../../docs/replies.md).
 
+Moved-head fix in another file (`bench-replies`, `replies.json`, 2026-12-19, Sonnet, 3 attempts per case, $0.63 for the whole file's 13 cases): 39 of 39 attempts as expected. Two cases add `sinceFiles` and `sinceOtherDiffs`: a finding anchored on a test whose fix is in `src/parse.ts` (settled when the other file's diff is shown, open when it is not). The earlier prompt also passed the settled case 3 of 3 (ceiling case: the diff as data is enough), so the prompt change only names the new fields; the defect fixed in this change was the input, which `src/cli/command-replies-since.test.mts` covers (it failed before: no other file's diff reached the call).
+
 Operator-facing reply guidance (`bench-replies --operator`, `replies-operator.json`, 6 synthetic cases, Sonnet, Opus judge,
 3 attempts, 2026-12-19, commit 4db386f, $0.24 in all, no control arm): 18 of 18 attempts did what Step 2 of
 `skills/review-loop/SKILL.md` says. The model gets Step 2 verbatim and one simulated `wait` line, with no tools, and is graded on what it

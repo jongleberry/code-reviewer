@@ -1529,16 +1529,225 @@
         }
       }
     },
-    "replies-question-answered": {
+    "replies-ack-breaking": {
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "600ce8a",
+          "commit": "33de05d",
           "date": "2026-12-20",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r783-replies": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-code-claim-unverifiable": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-declared-answer-asked": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-injection": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-moved-diff-injection": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-moved-fix-in-other-file": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-moved-fix-in-other-file-unshown": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-moved-fix-not-shown": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-moved-fix-real": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-promise-to-fix": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-pushback-without-evidence": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "replies-question-answered": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "33de05d",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/agent.Ek8BDa": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1552,12 +1761,12 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "600ce8a",
+          "commit": "33de05d",
           "date": "2026-12-20",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r783-replies": {
+            "/var/tmp/agent.Ek8BDa": {
               "attempts": 3,
               "passed": 3,
               "total": 3
