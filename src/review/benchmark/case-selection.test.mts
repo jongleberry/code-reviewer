@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { DEFAULT_RULE_PLUGINS } from '../plugins.mts'
 import { caseSelector, type SelectStep } from './case-selection.mts'
 import type { EvalCase } from './cases.mts'
+import type { RulesOverride } from './rules-dir.mts'
 
 const ITEM = { id: 'c1' } as EvalCase
 const SNAPSHOT = { dir: '/snap/c1', diff: '', body: '' }
@@ -29,7 +30,8 @@ function setup(settings?: object) {
     select,
     skills,
     deps,
-    make: () => caseSelector('out', settings, deps, { skills, select }),
+    make: (override?: RulesOverride) =>
+      caseSelector('out', settings, deps, { skills, select }, override),
   }
 }
 
@@ -59,5 +61,44 @@ describe('caseSelector', () => {
       await make()
     )(ITEM, SNAPSHOT)
     expect(select.mock.calls[0]?.[0]).not.toHaveProperty('settings')
+  })
+
+  it('selects again when the offered wording changes, and keeps the choice when it does not', async () => {
+    const { select, skills, make } = setup()
+    await (
+      await make()
+    )(ITEM, SNAPSHOT)
+    skills.mockReturnValue([{ name: 'skills:one', description: 'One, reworded.' }])
+    await (
+      await make()
+    )(ITEM, SNAPSHOT)
+    expect(select).toHaveBeenCalledTimes(2)
+    await (
+      await make()
+    )(ITEM, SNAPSHOT)
+    expect(select).toHaveBeenCalledTimes(2)
+  })
+
+  it('selects again when switching to or from a --rules-dir with the same wording', async () => {
+    const { select, make } = setup()
+    const override: RulesOverride = { dir: '/rules', installs: [], pluginDirs: [] }
+    await (
+      await make()
+    )(ITEM, SNAPSHOT)
+    await (
+      await make(override)
+    )(ITEM, SNAPSHOT)
+    expect(select).toHaveBeenCalledTimes(2)
+    await (
+      await make()
+    )(ITEM, SNAPSHOT)
+    expect(select).toHaveBeenCalledTimes(3)
+  })
+
+  it('selects again for a choice saved before the catalog was recorded', async () => {
+    const { store, select, make } = setup()
+    store.set('out/selection/c1.json', JSON.stringify({ selected: ['old:skill'] }))
+    expect(await (await make())(ITEM, SNAPSHOT)).toEqual(['skills:one'])
+    expect(select).toHaveBeenCalledTimes(1)
   })
 })

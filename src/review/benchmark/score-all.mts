@@ -100,7 +100,7 @@ export function scoreAll(
     if (pillar === 'rules') Object.assign(summary, rulesGroupsLabel(options.rulesGroups, splits))
     // The flag, else what the saved results record, so a `--score-only` still labels an override run.
     const overridden = options.rules?.dir ?? overrides.find((dir) => dir !== undefined)
-    if (overridden !== undefined) summary.rulesDir = overridden
+    if (overridden !== undefined) Object.assign(summary, { rulesDir: overridden, override: true })
     const level = savedEffort(options.effort, efforts)
     if (level !== undefined) summary.effort = level
     if (control !== undefined)

@@ -56,6 +56,8 @@ export type PillarSummary = {
   effort?: BenchEffort
   /** The `--rules-dir` the rule skills came from; such rows are an experiment. */
   rulesDir?: string
+  /** True with `rulesDir`: the rows are an override experiment. */
+  override?: true
   /** Cases stating `expectedVerdict` and how many the pillar's findings met; absent when none do. */
   verdict?: VerdictSummary
   /** Cases stating `requiredFinding` or `forbiddenPaths` and how many the findings met; absent when none do. */

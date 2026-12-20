@@ -11,13 +11,13 @@ import type { Exec } from './exec.mts'
 import { overrideLabels, type RulesOverride } from './rules-dir.mts'
 
 export type BenchPlugins = {
-  /** Enabled plugins and versions recorded with a run; `['unknown']` when they could not be listed. */
+  /** Enabled plugins and versions, or each `--rules-dir` plugin and its path; `['unknown']` when they could not be listed. */
   labels: string[]
   /** The `--settings` object for the run, or undefined when the plugins could not be listed. */
   settings: object | undefined
   /** Every plugin off, for the judge, which needs none. */
   noPlugins: object | undefined
-  /** Where the enabled user-scope plugins live, to read their skills; undefined when they could not be listed (an empty array is a successful listing with none). */
+  /** Where to read rule skills: the enabled user-scope plugins, or the `--rules-dir` ones (never undefined); undefined when the installed plugins could not be listed (an empty array is a successful listing with none). */
   installs: PluginInstall[] | undefined
   /** The `--plugin-dir` directories of a `--rules-dir` run; absent otherwise. */
   pluginDirs?: string[]

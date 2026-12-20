@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
 import { DEFAULT_RULE_PLUGINS, parsePluginInstalls } from '../plugins.mts'
@@ -38,9 +39,19 @@ export async function caseSelector(
       parsePluginInstalls(await deps.exec('claude', ['plugin', 'list', '--json'])),
     DEFAULT_RULE_PLUGINS,
   )
+  // A saved choice is reused only for the catalog it was made from: wording edits and a switch to
+  // or from `--rules-dir` change it, and the choice is then made again.
+  const catalog = createHash('sha256')
+    .update(
+      JSON.stringify([skills.map(({ name, description }) => [name, description]), override?.dir]),
+    )
+    .digest('hex')
   return async (item, snapshot) => {
     const path = join(out, 'selection', `${item.id}.json`)
-    if (deps.exists(path)) return (JSON.parse(deps.readFile(path)) as SkillChoice).selected
+    if (deps.exists(path)) {
+      const saved = JSON.parse(deps.readFile(path)) as SkillChoice & { catalog?: string }
+      if (saved.catalog === catalog) return saved.selected
+    }
     const choice = await step.select({
       ...selectionText(snapshot, (file) => deps.readFile(file)),
       skills,
@@ -48,7 +59,7 @@ export async function caseSelector(
       exec: deps.exec,
       cwd: snapshot.dir,
     })
-    deps.writeFile(path, `${JSON.stringify(choice, null, 2)}\n`)
+    deps.writeFile(path, `${JSON.stringify({ ...choice, catalog }, null, 2)}\n`)
     return choice.selected
   }
 }
