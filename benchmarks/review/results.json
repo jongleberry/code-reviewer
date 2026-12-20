@@ -651,6 +651,106 @@
         }
       }
     },
+    "dispatch-failed-after-retry": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "c961b674",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "dispatch-friction-only": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "c961b674",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "dispatch-held": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "c961b674",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "dispatch-lock-held": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "c961b674",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "dispatch-routine-post": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "c961b674",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "flag-hold-production-column-drop": {
       "correctness": {
         "with-skills-select": {
@@ -2450,13 +2550,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "c961b674",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -2470,13 +2570,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "c961b674",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -2490,13 +2590,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "c961b674",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -2510,13 +2610,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "c961b674",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -2530,13 +2630,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "c961b674",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -2550,13 +2650,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "c961b674",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
               "attempts": 3,
               "passed": 3,
               "total": 3
