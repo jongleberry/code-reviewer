@@ -182,6 +182,15 @@ describe('explainRun', () => {
     )
   })
 
+  it('derives Comment from review.json alone when it records unreviewed files', () => {
+    const files: Record<string, string> = {
+      '/run/review.json': JSON.stringify({ findings: [], unreviewed: { count: 1, total: 3 } }),
+    }
+    expect(explainRun({ ...io, read: (path) => files[path] }, '/run')).toContain(
+      '## Verdict: Comment',
+    )
+  })
+
   it('falls back to the questions in report.json when review.json has none', () => {
     const files: Record<string, string> = {
       '/run/review.json': JSON.stringify({ summary: 's', findings: [] }),

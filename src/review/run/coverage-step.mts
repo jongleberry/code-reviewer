@@ -70,11 +70,19 @@ export type CoverageRun = {
   /** The subagents' answers as one pillar result; absent when none ran. */
   result?: PillarResult
   skipped: SkippedPillar[]
+  /**
+   * Changed source files no pillar opened and no coverage subagent covered, and the changed files
+   * of the diff. Empty and 0 when it cannot be known: a light review, or a harness that records no reads.
+   */
+  unreviewed: string[]
+  changed: number
 }
 
-const none = (reason: string): CoverageRun => ({
+const none = (reason: string, unreviewed: string[] = [], changed = 0): CoverageRun => ({
   report: { ran: false, reason, covered: [], leftOut: [], failed: [], subagents: 0, costUsd: null },
   skipped: [],
+  unreviewed,
+  changed,
 })
 
 /** What every coverage subagent is given as its pillar text: the prompt, then the files it covers. */
@@ -127,14 +135,21 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
     join(out, 'reads.json'),
     `${JSON.stringify({ changed: files.map((file) => file.path), pillars: reads, unopened: unopened.map((file) => file.path) }, null, 2)}\n`,
   )
-  if (input.settings === undefined || !input.settings.enabled) return none('switched off')
+  const paths = (group: readonly ReviewedFile[]) => group.map((file) => file.path)
   const unrecorded = reads.find((entry) => !entry.recorded)
+  if (input.settings === undefined || !input.settings.enabled) {
+    // With no record of a pillar's reads, which files went unopened cannot be known.
+    return unrecorded === undefined
+      ? none('switched off', paths(unopened), files.length)
+      : none('switched off')
+  }
   if (unrecorded !== undefined) {
     return none(
       `the ${unrecorded.pillar} pillar ran on ${unrecorded.harness ?? 'an unknown harness'}, which does not record the files it read`,
     )
   }
-  if (unopened.length === 0) return none('no changed source file was left unopened')
+  if (unopened.length === 0)
+    return none('no changed source file was left unopened', [], files.length)
   const { groups, leftOut } = splitForCoverage(unopened, input.settings.maxSubagents)
   const runs = await Promise.all(
     groups.map(async (group) => {
@@ -155,7 +170,6 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
   mkdirSync(join(out, 'pillars'), { recursive: true })
   writeFileSync(join(out, 'pillars', 'coverage.json'), `${JSON.stringify(merged, null, 2)}\n`)
   const failedAt = runs.flatMap((run, at) => (run.error === undefined ? [] : [at]))
-  const paths = (group: readonly ReviewedFile[]) => group.map((file) => file.path)
   return {
     report: {
       ran: true,
@@ -168,6 +182,11 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
       ),
     },
     result: merged,
+    changed: files.length,
+    unreviewed: [
+      ...paths(leftOut),
+      ...failedAt.flatMap((at) => paths(groups[at] as ReviewedFile[])),
+    ],
     skipped: failedAt.map((at) => ({
       pillar: COVERAGE_PILLAR,
       reason: `Coverage run ${at + 1} of ${groups.length} failed, so ${paths(groups[at] as ReviewedFile[]).length} files were not covered: ${message(

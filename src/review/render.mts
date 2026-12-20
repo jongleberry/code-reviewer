@@ -1,3 +1,5 @@
+import { checksSection, splitSection, unreviewedSection } from './header-lines.mts'
+import type { Unreviewed } from './unreviewed.mts'
 import { classLine } from './class-line.mts'
 import { focusSection } from './focus.mts'
 import { dependsOnSection } from './dependency-render.mts'
@@ -23,14 +25,21 @@ export function actionable(findings: readonly Finding[]): Finding[] {
 
 /**
  * Top-down: a blocking finding requests changes; else an open author question
- * comments; else approve. A failed pillar changes none of this: it is listed as skipped, and a
+ * comments, as does a change with files no pillar reviewed; else approve. A failed pillar changes none of this: it is listed as skipped, and a
  * review where every pillar failed never reaches a verdict. A finding marked pre-existing is an
  * FYI and is ignored here.
  */
-export function deriveVerdict(all: readonly Finding[], questions: readonly Question[]): Verdict {
+export function deriveVerdict(
+  all: readonly Finding[],
+  questions: readonly Question[],
+  unreviewed?: Unreviewed,
+): Verdict {
   const findings = actionable(all)
   if (findings.some((finding) => finding.severity === 'blocking')) return 'Request Changes'
-  if (questions.some((question) => question.askOf === 'author')) return 'Comment'
+  // An approval never stands on files nobody opened; it becomes a Comment.
+  if (questions.some((question) => question.askOf === 'author') || (unreviewed?.count ?? 0) > 0) {
+    return 'Comment'
+  }
   return 'Approve'
 }
 
@@ -142,22 +151,10 @@ export function regressionSection(prevent: string | undefined): string[] {
   return prevent === undefined ? [] : [detail('Preventing this regression', prevent)]
 }
 
-/** The proposal to split a large change, for the person reading: one line, not collapsed. */
-export function splitSection(proposal: string | undefined): string[] {
-  return proposal === undefined ? [] : [`**Consider splitting this up:** ${proposal}`]
-}
-
 function skippedSection(skipped: readonly SkippedPillar[]): string[] {
   if (skipped.length === 0) return []
   const rows = skipped.map((entry) => `- **${entry.pillar}**: ${entry.reason}`).join('\n')
   return [detail(`Skipped pillars (${skipped.length})`, rows)]
-}
-
-/** One line naming the repository's static checks, so a reader knows what this review did not look at. */
-export function checksSection(checks: readonly string[] | undefined): string[] {
-  return checks === undefined || checks.length === 0
-    ? []
-    : [`Repository checks the reviewer did not read: ${checks.join(', ')}.`]
 }
 
 /** The ask under the counts of an approval that still has findings: none blocks, each is resolved before merge. */
@@ -170,7 +167,7 @@ export function renderHeader(
   headSha: string,
   paths: readonly string[] = [],
 ): string {
-  const verdict = deriveVerdict(input.findings, input.questions)
+  const verdict = deriveVerdict(input.findings, input.questions, input.unreviewed)
   const found = actionable(input.findings)
   // A finding posted in this review is not listed again: an inline comment or a "Not on a diff line"
   // block carries its full text. Only a standing finding, posted by an earlier review, is listed.
@@ -185,6 +182,7 @@ export function renderHeader(
     `Reviewed \`${headSha.slice(0, 12)}\` at ${input.effort} effort · ${counts(found)}`,
     ...classLine(paths, input.impact),
     ...(input.summary ? [input.summary] : []),
+    ...unreviewedSection(input.unreviewed),
     ...splitSection(input.splitProposal),
     ...(index.length > 0 ? [index.join('\n')] : []),
     ...(verdict === 'Approve' && found.length > 0 ? [RESOLVE_NOTE] : []),

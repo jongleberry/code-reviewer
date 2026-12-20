@@ -296,6 +296,16 @@ describe('planReplies', () => {
     expect(planned(pull({ reviews: { nodes: [review(old)] } })).descriptionHash).toBeUndefined()
   })
 
+  it('carries the unreviewed count the reviewed review stated, and none when it stated none', () => {
+    const body = `${reviewMarker(HEAD, 'Comment', 'high')}\n\n2 of 5 files not reviewed.`
+    expect(planned(pull({ reviews: { nodes: [review(body)] } })).unreviewed).toEqual({
+      count: 2,
+      total: 5,
+    })
+    const none = reviewMarker(HEAD, 'Comment', 'high')
+    expect(planned(pull({ reviews: { nodes: [review(none)] } }))).not.toHaveProperty('unreviewed')
+  })
+
   it('reads the verdict of a review whose body lists a skipped approval check from an older version', () => {
     const body = `${reviewMarker(HEAD, 'Comment', 'high')}\n\n- **approval-check**: skipped`
     const plan = planned(pull({ reviews: { nodes: [review(body)] } }))

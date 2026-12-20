@@ -1,3 +1,4 @@
+import { parseUnreviewed, type Unreviewed } from './unreviewed.mts'
 import type { ReviewSide } from '../review-payload/index.mts'
 import type { Flag } from './flag.mts'
 import type { Question } from './question.mts'
@@ -84,6 +85,8 @@ export type ReviewInput = {
   focus?: FocusAnswer[]
   /** The static checks (ast-grep, oxlint, ...) the repository runs, by tool name. The reviewer did not read their rules and does not report what they catch. Never part of the verdict. */
   checks?: string[]
+  /** Changed files no pillar or coverage subagent opened; the posted review says so and an approval becomes a Comment. Absent when none. */
+  unreviewed?: Unreviewed
 }
 
 export class ReviewError extends Error {
@@ -157,7 +160,8 @@ export function list(record: Json, field: string): unknown[] {
 
 /**
  * Validates the verifier's collected findings and questions; malformed input fails closed. An
- * optional `verdict` must equal the one the findings and questions give.
+ * optional `verdict` must equal the one the findings, the questions and the `unreviewed` count
+ * give: unreviewed files lower an Approve to a Comment.
  */
 export function parseReviewInput(raw: unknown): ReviewInput {
   if (!isRecord(raw)) throw new ReviewError('Input must be a JSON object.')
@@ -176,12 +180,13 @@ export function parseReviewInput(raw: unknown): ReviewInput {
     ...parseChecks(raw.checks),
     ...parseIds(raw),
     ...parseAdvice(raw),
+    ...parseUnreviewed(raw.unreviewed),
     ...parseAnswers(raw.answers),
     ...parseFocus(raw.focus),
   }
   if (raw.verdict !== undefined) {
     const given = oneOf(VERDICTS, raw.verdict, 'verdict')
-    const derived = deriveVerdict(review.findings, review.questions)
+    const derived = deriveVerdict(review.findings, review.questions, review.unreviewed)
     const mismatch = `verdict ${given} does not match the findings and questions (${derived})`
     if (given !== derived) throw new ReviewError(`${mismatch}; remove it to recompute.`)
   }
