@@ -203,6 +203,42 @@
         }
       }
     },
+    "focus-target-guard-needed": {
+      "focus": {
+        "with-skills": {
+          "attempts": 1,
+          "commit": "7e3f899",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r774-guard/focus": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
+      "selection-targets": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "7e3f899",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r774-guard/selection": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "focus-target-restriction-trial-allow-only": {
       "focus": {
         "with-skills": {
@@ -1631,6 +1667,25 @@
         }
       }
     },
+    "select-target-concurrency-guard": {
+      "selection-targets": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "7e3f899",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r774-guard/selection": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "since-clean": {
       "correctness": {
         "no-rules": {
@@ -2057,6 +2112,78 @@
               },
               "passed": 1,
               "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "vouchington-6254": {
+      "selection-targets": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "7e3f899",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/r774-guard/selection": {
+              "attempts": 3,
+              "passed": 0,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "vouchington-6282": {
+      "focus": {
+        "with-skills": {
+          "attempts": 1,
+          "commit": "7e3f899",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r774-guard/focus": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
+      "selection": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "7e3f899",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r774-guard/selection": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      },
+      "selection-targets": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "7e3f899",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/r774-guard/selection": {
+              "attempts": 3,
+              "passed": 0,
+              "total": 3
             }
           },
           "total": 3
