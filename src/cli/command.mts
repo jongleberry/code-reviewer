@@ -8,6 +8,7 @@ import { doctorCommand } from './command-doctor.mts'
 import { NEEDS_APP, NEEDS_IDENTITY, requireApp } from './command-auth.mts'
 import { runRepliesCommand } from './command-replies.mts'
 import { runWaitCommand, waitUsageFailure } from './command-wait.mts'
+import { runDispatchCommand } from './command-dispatch.mts'
 import { runFinalReviewCommand } from './command-final-review.mts'
 import { runLazyBench } from './command-lazy-bench.mts'
 import { runLoopCommand } from './command-loop.mts'
@@ -28,7 +29,7 @@ const OUTCOMES_GIT_TIMEOUT_MS = 120_000
 export type { ReviewDeps } from './deps.mts'
 
 const SUBCOMMANDS =
-  'post, diff, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, bench-learnings, replies, wait, or final-review'
+  'post, diff, status, auth, settings, queue, claim, abort, skip, prepare, review, run, context, report, resolve, plugins, tracker, explain, outcomes, doctor, bench, bench-verifier, bench-selection, bench-context, bench-focus, bench-results, bench-replies, bench-learnings, replies, wait, dispatch, or final-review'
 
 function target(values: { repo?: string[] | undefined; pr?: string | undefined }): PullTarget {
   const repo = values.repo?.[0]
@@ -65,7 +66,8 @@ async function run(
   const digest = subcommand === 'outcomes' && args[0] === 'digest'
   const values = parse(digest ? args.slice(1) : args)
   if (subcommand === undefined) throw new Error(`give a subcommand: ${SUBCOMMANDS}.`)
-  if (subcommand !== 'queue' && subcommand !== 'wait') assertSingleOwner(values.owner)
+  if (subcommand !== 'queue' && subcommand !== 'wait' && subcommand !== 'dispatch')
+    assertSingleOwner(values.owner)
   if (!digest && NEEDS_APP.has(subcommand)) {
     await requireApp(values, deps, NEEDS_IDENTITY.has(subcommand), subcommand === 'outcomes')
   }
@@ -108,6 +110,7 @@ async function run(
   if (subcommand === 'run') return runCommand(values, deps)
   if (subcommand === 'replies') return runRepliesCommand(values, deps)
   if (subcommand === 'wait') return runWaitCommand(values, deps)
+  if (subcommand === 'dispatch') return runDispatchCommand(values, deps)
   if (subcommand === 'context') return contextCommand(values, deps)
   if (subcommand === 'review') {
     const result = await reviewCommand(values, target(values), deps)

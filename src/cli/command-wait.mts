@@ -19,6 +19,7 @@ export type WaitValues = {
   'cursor-name'?: string | undefined
   'ignore-sender'?: string[] | undefined
   label?: string[] | undefined
+  'keep-parked'?: boolean | undefined
 }
 
 /** Agents reply to CodeRabbit's threads under the same login authors use; its events never need the reviewer. */
@@ -173,6 +174,7 @@ export async function runWaitCommand(
         timeoutSeconds: parseTimeout(values.timeout),
         cursorName: values['cursor-name'] ?? DEFAULT_CURSOR_NAME,
         own,
+        keepParked: values['keep-parked'] === true,
       },
       deps,
       run,

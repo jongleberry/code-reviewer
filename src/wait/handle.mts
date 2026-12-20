@@ -62,6 +62,8 @@ export type HandleContext = {
   ignoreSenders: readonly string[]
   /** Replies on a pull request whose replies run was busy, tried again on the next poll. */
   pending: Map<string, PendingReplies>
+  /** Leave the parked record of a request handed over in place; the caller drops it once a run finishes it. */
+  keepParked?: boolean
 }
 
 export const emptyBatch = (): Batch => ({
@@ -139,6 +141,8 @@ async function vetRequests(
 ): Promise<void> {
   for (const { pull, headSha, post, finish } of newest.values()) {
     const kept = post === undefined ? {} : { post }
+    // A request handed to the caller keeps its parked record when the caller asked for that.
+    let handedOver = false
     try {
       if (!(await ctx.io.isReviewable(pull))) {
         finish?.()
@@ -162,13 +166,17 @@ async function vetRequests(
             `${key(pull)}: queued request lost its request label; check whether it was withdrawn`,
           )
         drop(batch, 'no request label')
-      } else batch.requests.push({ ...pull, headSha: found.headSha, ...kept })
+      } else {
+        batch.requests.push({ ...pull, headSha: found.headSha, ...kept })
+        handedOver = true
+      }
     } catch (error) {
       batch.problems.push(`${pull.repo}#${pull.pr}: could not check the request: ${message(error)}`)
       batch.requests.push({ ...pull, headSha, ...kept })
+      handedOver = true
     }
     // Even a failed read hands the request to run, which repeats the checks.
-    finish?.()
+    if (!(ctx.keepParked === true && handedOver)) finish?.()
   }
 }
 

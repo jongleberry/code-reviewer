@@ -1,0 +1,198 @@
+import { PARK_FALLBACK_MS } from '../review/park-record.mts'
+import type { QueueEntry } from '../review/index.mts'
+import { RUN_EXIT, runLine, type RunExit, type RunLine } from '../run/output.mts'
+import { classify, type Attention, type AttentionKind } from './classify.mts'
+import { chainsOf, keyOf, runChains, sweepRequests, withSavedHolds } from './chains.mts'
+import type { DispatchIo, DispatchOptions, DispatchStatus, RunRequest } from './types.mts'
+
+const message = (error: unknown) => (error as Error).message
+
+const stampOf = (io: DispatchIo) => io.now().toISOString().replace(/[:.]/gu, '-')
+const fileOf = (io: DispatchIo, label: string, pull: { repo: string; pr: number }) =>
+  `${stampOf(io)}-${label}-${pull.repo.replace('/', '_')}-${pull.pr}.json`
+
+/** Run exits that finish a request: posted, held, or nothing to do. */
+const FINISHED = new Set<RunExit>([RUN_EXIT.posted, RUN_EXIT.held, RUN_EXIT.noop])
+
+/** Rounds of `wait` failing in a row before the failure is listed for a person. */
+export const WAIT_FAILURES_REPORTED = 3
+/** The pause before the next `wait` doubles from here with each failed round, up to the cap. */
+const BACKOFF_MS = 30_000
+const BACKOFF_CAP_MS = 10 * 60_000
+
+/**
+ * One round: `wait` (or a queue sweep after a gap, an outage or on request), then `run` for each
+ * request. Each finished run goes to the outbox as its own file the moment it ends; the status
+ * lists only what needs a person, so a routine post produces nothing for the session.
+ */
+export async function dispatchRound(
+  options: DispatchOptions,
+  io: DispatchIo,
+): Promise<DispatchStatus> {
+  const attention: Attention[] = []
+  const problems: string[] = []
+  const friction: DispatchStatus['friction'] = []
+  const requests = new Map<string, RunRequest>()
+  const add = (found: readonly RunRequest[]) => {
+    for (const request of found)
+      if (!requests.has(keyOf(request))) requests.set(keyOf(request), request)
+  }
+  const note = (
+    kind: AttentionKind,
+    pull: { repo: string; pr: number } | null,
+    reason: string,
+    outbox: string | null = null,
+  ) => attention.push({ kind, repo: pull?.repo ?? null, pr: pull?.pr ?? null, reason, outbox })
+  const finish = (patch: Partial<DispatchStatus> & Pick<DispatchStatus, 'source'>) => {
+    const exitCode: RunExit = attention.some((item) => item.kind === 'configuration')
+      ? RUN_EXIT.precondition
+      : attention.length > 0
+        ? RUN_EXIT.held
+        : patch.ran === 0 && patch.timedOut === true
+          ? RUN_EXIT.noop
+          : RUN_EXIT.posted
+    const outcome: DispatchStatus['outcome'] =
+      exitCode === RUN_EXIT.precondition
+        ? 'error'
+        : exitCode === RUN_EXIT.held
+          ? 'attention'
+          : exitCode === RUN_EXIT.noop
+            ? 'idle'
+            : 'done'
+    return {
+      ran: 0,
+      posted: 0,
+      gap: false,
+      timedOut: false,
+      outage: false,
+      skipped: [],
+      ...patch,
+      friction,
+      outcome,
+      exitCode,
+      attention,
+      problems,
+    }
+  }
+
+  let gap = false
+  let outage = false
+  let timedOut = false
+  let sweep = options.mode !== 'wait'
+  const source = sweep ? 'sweep' : 'wait'
+  if (!sweep) {
+    const streak = io.waitFailures()
+    if (streak > 0) await io.sleep(Math.min(BACKOFF_MS * 2 ** (streak - 1), BACKOFF_CAP_MS))
+    // A `wait` that cannot run or prints no line fails the same way as one that prints an error.
+    const waited: Awaited<ReturnType<DispatchIo['wait']>> = await io
+      .wait()
+      .catch((error: unknown) => ({
+        outcome: 'error' as const,
+        exitCode: RUN_EXIT.failed,
+        error: message(error),
+      }))
+    if (waited.exitCode === RUN_EXIT.precondition) {
+      note('configuration', null, waited.error ?? 'wait failed')
+      return finish({ source })
+    }
+    outage = waited.exitCode === RUN_EXIT.failed
+    if (outage) {
+      const reason = waited.error ?? 'no reason given'
+      io.setWaitFailures(streak + 1)
+      problems.push(`wait failed: ${reason}`)
+      if (streak + 1 >= WAIT_FAILURES_REPORTED)
+        note('wait-failing', null, `wait failed ${streak + 1} rounds in a row: ${reason}`)
+    } else if (streak > 0) io.setWaitFailures(0)
+    problems.push(...(waited.problems ?? []))
+    for (const item of waited.attention ?? []) {
+      const kind =
+        item.exitCode === RUN_EXIT.held
+          ? 'reply-held'
+          : item.exitCode === RUN_EXIT.posted || item.exitCode === RUN_EXIT.noop
+            ? 'flagged'
+            : 'reply-failed'
+      note(
+        kind,
+        item,
+        [item.reason, ...item.attention].filter((part) => part).join('; '),
+        io.outbox(fileOf(io, kind, item), JSON.stringify(item)),
+      )
+    }
+    add(waited.requests ?? [])
+    gap = waited.gap === true
+    timedOut = waited.timedOut === true
+    sweep = gap || outage
+  }
+  // A sweep takes the queue's requests; two or more requests also need its stack order.
+  let entries: QueueEntry[] | undefined
+  if (sweep || requests.size > 1) {
+    try {
+      entries = await io.queue()
+    } catch (error) {
+      problems.push(`could not read the queue: ${message(error)}`)
+      if (sweep) note('failed', null, `could not read the queue: ${message(error)}`)
+    }
+  }
+  if (sweep && entries !== undefined)
+    add(sweepRequests(entries, options.mode === 'start', io.parkedHolds()))
+  const stacks = new Map<string, NonNullable<QueueEntry['stack']>>()
+  const unordered = new Set<string>()
+  for (const request of requests.values()) {
+    const found = entries?.find((entry) => keyOf(entry) === keyOf(request))
+    if (found?.stack !== undefined) stacks.set(keyOf(request), found.stack)
+    // Without the stack order a request may sit on another of its repository: run them one by one.
+    if (requests.size > 1 && (found === undefined || found.stackUnknown === true))
+      unordered.add(request.repo.toLowerCase())
+  }
+  for (const repo of unordered)
+    problems.push(`stack order unknown for ${repo}: its requests run one at a time`)
+
+  let ran = 0
+  let posted = 0
+  const skipped = await runChains(
+    chainsOf(withSavedHolds([...requests.values()], io.parkedHolds()), stacks, unordered),
+    io,
+    (done) => {
+      const { request, line, attempts } = done
+      const outbox = io.outbox(fileOf(io, 'run', request), JSON.stringify({ attempts, line }))
+      ran++
+      // `wait` leaves the parked record in place: it goes only when a run finished the request. A
+      // run that stopped on a configuration problem or failed has not; its record moves an hour on,
+      // or `wait` would return it first on every round and never read a new event. One parked
+      // again by a usage limit wrote its own record.
+      if (line.parkedUntil === null) {
+        if (FINISHED.has(line.exitCode)) io.releaseParked(request)
+        else io.deferParked(request, new Date(io.now().getTime() + PARK_FALLBACK_MS).toISOString())
+      }
+      if (line.outcome === 'posted') posted++
+      if (line.friction.length > 0) friction.push({ repo: request.repo, pr: request.pr, outbox })
+      for (const found of classify(line, attempts > 1))
+        note(found.kind, request, found.reason, outbox)
+    },
+  )
+  for (const request of skipped)
+    note(
+      'skipped',
+      request,
+      'not started: a run hit a configuration problem. The label is still on; fix it, then run dispatch --queue',
+    )
+  return finish({
+    source,
+    ran,
+    posted,
+    gap,
+    outage,
+    timedOut,
+    skipped: skipped.map(({ repo, pr }) => ({ repo, pr })),
+  })
+}
+
+/** The line a child that printed no JSON becomes. */
+export const failedLine = (request: RunRequest, reason: string): RunLine =>
+  runLine('error', RUN_EXIT.failed, {
+    repo: request.repo,
+    pr: request.pr,
+    headSha: request.headSha,
+    reason,
+    attention: [reason],
+  })

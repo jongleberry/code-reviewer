@@ -17,8 +17,9 @@ async function annotate(
   try {
     pulls = await fetchOpenPulls(run, repo)
   } catch {
-    // The queue still lists the pull requests, just unordered; prepare reports the problem.
-    return [...entries]
+    // The queue still lists the pull requests, just unordered; prepare reports the problem. A loop
+    // that runs them in parallel must know the order is missing.
+    return entries.map((entry) => ({ ...entry, stackUnknown: true as const }))
   }
   return entries.map((entry) => {
     const walk = walkStack(entry.pr, pulls)

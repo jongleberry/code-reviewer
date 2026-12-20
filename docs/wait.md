@@ -66,6 +66,7 @@ It prints one JSON line and exits:
 - With a saved cursor (`wait-<cursor-name>.cursor`), check before the first poll: return eligible work at once, otherwise poll.
 - Without a saved cursor, poll first, so the cursor is saved before work is returned.
 - Once `until` has passed, check that the PR is open, the request label remains and the head is unhandled. Then clear the record and return the request in `requests`.
+- `--keep-parked` (used by [`dispatch`](dispatch.md)) leaves the record of each request it hands back on disk, so the caller drops it only once a run has finished the request. A record for a closed, handled or label-less request is still dropped. Without the flag `wait` removes the record when it hands the request back, as the agent loop expects: it runs the request right away and nothing else would drop the record.
 - A request that was parked under `--post hold` is returned with `post: "hold"`, which the loop passes on to `run`; one parked before this field existed has none.
 - A request that was reviewed or closed meanwhile is dropped.
 - Nothing is returned before the time.
