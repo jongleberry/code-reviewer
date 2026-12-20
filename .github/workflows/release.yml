@@ -70,6 +70,7 @@ jobs:
           git commit --all --message "Release $version"
           git tag --annotate "v$version" --message "v$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$version from $(git rev-parse HEAD) (this run is listed under the commit before the bump)." >> "$GITHUB_STEP_SUMMARY"
       - run: pnpm pack --out "$RUNNER_TEMP/reviewer.tgz"
       - name: Check both installed commands
         run: |
@@ -83,7 +84,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           overwrite: true
-      # The write token is minted after the checks, so no repository code runs while it exists.
+      # The write token is minted after the checks and packing; only release-push.sh runs with it.
       - name: Create release app token
         id: release-app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
