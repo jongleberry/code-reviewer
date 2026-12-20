@@ -548,7 +548,7 @@ successful App reply, on a no-op and on a routine post: 9 of 9. A notice on a su
 failed write reported with the reason: 3 of 3 under the App, 3 of 3 under the local login, and 3 of 3 for a failed run under the local
 login. A held run and a configuration problem are said: 6 of 6. A first run of the 9 cases scored 24 of 27: the `dispatch` item for a
 failed replies run kept the `reason` and dropped the local-login line, so `dispatch` now joins both, and the skill says to flag the whole
-`reason`. It does not measure post-merge findings, a skipped request, or an item list with several kinds. See [docs/replies.md](../../docs/replies.md).
+`reason`. The re-run after the held-run case began requiring `secret` in the reply scored 27 of 27 ($0.36). It does not measure post-merge findings, a skipped request, or an item list with several kinds. See [docs/replies.md](../../docs/replies.md).
 
 Learnings read (`bench-learnings`, `learnings.json`, 5 synthetic cases, 3 attempts per arm, 2026-12-11,
 commit 1a48358): Haiku 15 of 15 ($0.011), Sonnet 15 of 15 ($0.173). Both are at the ceiling: Haiku, the
