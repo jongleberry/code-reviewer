@@ -3,6 +3,7 @@ import type { StepRan } from '../../harness/runner.mts'
 import type { LearningsClient } from '../../learnings/client.mts'
 import type { Finding } from '../finding.mts'
 import { isRecord } from '../rules/settings-parse.mts'
+import { checkDraft, PossibleSecret } from '../secrets.mts'
 import type { LearningsRead } from './learnings-read.mts'
 import { writeJson } from './review-support.mts'
 import type { ReviewVerifierOutput } from './verify-output.mts'
@@ -114,12 +115,32 @@ function noteFor(raw: unknown, context: Context) {
   }
 }
 
+// The posting path's possible-secret check, run on every text field sent to the service.
+// Only field names are returned; the matched text never leaves this function.
+function secretFields(note: NonNullable<ReturnType<typeof noteFor>>): string[] {
+  const { title, description, markdown, branch, paths, source } = note
+  const texts = [
+    { source: 'title', text: title },
+    { source: 'description', text: description },
+    { source: 'markdown', text: markdown },
+    { source: 'branch', text: branch },
+    { source: 'paths', text: paths.join('\n') },
+    { source: 'source', text: JSON.stringify(source) },
+  ]
+  try {
+    checkDraft(texts)
+    return []
+  } catch (error) {
+    return (error as PossibleSecret).matches.map((match) => match.source)
+  }
+}
+
 export async function writeLearnings(
   write: NonNullable<LearningsClient['write']>,
   context: Context,
 ) {
   const raw = context.output.learningProposals
-  const results: Array<{ status: string; id?: string }> = []
+  const results: Array<{ status: string; id?: string; reason?: string }> = []
   const seen = new Set<string>()
   if (raw !== undefined && (!Array.isArray(raw) || raw.length > proposalSchema.maxItems))
     results.push({ status: 'invalid batch' })
@@ -128,6 +149,11 @@ export async function writeLearnings(
       const note = noteFor(proposal, context)
       if (!note || seen.has(note.markdown)) {
         results.push({ status: 'rejected' })
+        continue
+      }
+      const fields = secretFields(note)
+      if (fields.length > 0) {
+        results.push({ status: 'rejected', reason: `possible secret in ${fields.join(', ')}` })
         continue
       }
       seen.add(note.markdown)

@@ -278,3 +278,36 @@ it('records a malformed service acknowledgement as a failed write', async () => 
   )
   expect(records(out)).toEqual([{ status: 'write failed' }])
 })
+
+it('does not send a note that holds a possible secret and still sends a clean one', async () => {
+  const sent: string[] = []
+  const { out, review } = await run(
+    {
+      ...SERVICE,
+      write: async (note) => {
+        sent.push(note.markdown)
+        return 'saved'
+      },
+    },
+    {
+      learningUses: [],
+      findings: [
+        {
+          ...BLOCKING,
+          title: missed.title,
+          body: 'Leaks ghp_' + 'x'.repeat(36) + ' in the log.',
+          sources: [],
+        },
+      ],
+      learningProposals: [missed, stale],
+    },
+  )
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toContain('Learning L1 is contradicted')
+  expect(records(out)).toEqual([
+    { status: 'rejected', reason: 'possible secret in title, description, markdown' },
+    { status: 'saved', id: 'saved' },
+  ])
+  expect(JSON.stringify(records(out))).not.toContain('ghp_')
+  expect(review.findings).toHaveLength(1)
+})
