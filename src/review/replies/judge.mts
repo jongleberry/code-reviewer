@@ -9,6 +9,7 @@ import { SEVERITIES, type Severity } from '../finding.mts'
 import { DEFAULT_STEP_MODELS, runModelStep, type StepModels } from '../models.mts'
 import { REPLY_STATES, type ReplyState } from './marker.mts'
 import type { JudgedCandidate } from './candidates.mts'
+import { sinceFilesBlock } from './mentions.mts'
 
 /** Where the judging rule is quoted from, relative to the repository root, for the link in the prompt. */
 export const RULE_SOURCE = 'skills/review/references/verifier.md'
@@ -67,11 +68,15 @@ export function breakingChangeRule(references: string): string | undefined {
  * The prompt of the reply-only step. The instructions are fixed; the pull request's text goes in
  * one delimited block that the instructions name as untrusted data.
  */
-export function buildRepliesPrompt(rule: string, candidates: readonly JudgedCandidate[]): string {
+export function buildRepliesPrompt(
+  rule: string,
+  candidates: readonly JudgedCandidate[],
+  sinceFiles?: readonly string[],
+): string {
   return [
     "You re-assess earlier code review findings against the pull request author's newer replies. You have no tools and no access to the code: you read only the text below.",
     'Classify each reply by what it supplies. A fix or sound rebuttal settles any finding. A linked follow-up issue or a reason to leave the change as is also settles a non-blocking finding (high, medium or low), even if the requested work is deferred. Neither alone settles a blocking finding. Return one outcome per thread:',
-    '- `settled`: the supplied evidence shows a fix or supports a rebuttal that disproves the finding. Providing the explanation or declaration the finding requested counts as a fix. Check code claims against the finding, `sinceDiff` (the diff of the finding file) and `sinceOtherDiffs` (other changed files the finding or reply names) when present. A fix may be in a different file from the one the finding is anchored on: `sinceFiles` lists every file changed since the review, so judge a fix elsewhere from `sinceOtherDiffs` and never call it missing only because `sinceDiff` does not show it. A claimed fix in a file whose diff you were not given stays `open`.',
+    '- `settled`: the supplied evidence shows a fix or supports a rebuttal that disproves the finding. Providing the explanation or declaration the finding requested counts as a fix. Check code claims against the finding, `sinceDiff` (the diff of the finding file) and `sinceOtherDiffs` (other changed files the finding or reply names) when present. A fix may be in a different file from the one the finding is anchored on: the list of changed files below names the files changed since the review, capped, so it may omit some; judge a fix elsewhere from `sinceOtherDiffs` and never call it missing only because `sinceDiff` does not show it. A claimed fix in a file whose diff you were not given stays `open`.',
     "- `downgraded`: an acknowledgement under the breaking-change rule below lowers the severity but keeps the finding. Give the new `severity`, strictly lower than the finding's.",
     '- `follow-up`: the author links a follow-up issue for this work (including a reference like #561). Use this even if they also explain the deferral.',
     '- `reason`: the author explains why the change stays as is, without disproving the finding.',
@@ -89,6 +94,7 @@ export function buildRepliesPrompt(rule: string, candidates: readonly JudgedCand
     '```json',
     JSON.stringify(candidates, null, 2),
     '```',
+    ...sinceFilesBlock(sinceFiles),
   ].join('\n\n')
 }
 
@@ -156,14 +162,19 @@ export type JudgeResult = {
 export async function judgeReplies(
   candidates: readonly JudgedCandidate[],
   rule: string,
-  options: { models?: StepModels | undefined; exec: Exec; cwd: string },
+  options: {
+    models?: StepModels | undefined
+    exec: Exec
+    cwd: string
+    sinceFiles?: readonly string[] | undefined
+  },
 ): Promise<JudgeResult> {
   try {
     const { structured, usage, ran } = await runModelStep(
       options.models ?? DEFAULT_STEP_MODELS,
       { keys: ['replies'], fallback: 'medium' },
       {
-        prompt: buildRepliesPrompt(rule, candidates),
+        prompt: buildRepliesPrompt(rule, candidates, options.sinceFiles),
         label: 'Replies run',
         maxTurns: 3,
         schema: REPLIES_SCHEMA,

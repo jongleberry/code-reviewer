@@ -84,10 +84,11 @@ describe('withSinceDiffs', () => {
       candidates: [
         {
           sinceDiff: 'diff of a.ts',
-          sinceFiles: ['a.ts', 'src/fix.ts', 'other.ts'],
           sinceOtherDiffs: [{ path: 'src/fix.ts', diff: 'diff of src/fix.ts' }],
         },
       ],
+      sinceFiles: ['a.ts', 'src/fix.ts', 'other.ts'],
+      sinceCut: [],
     })
   })
 

@@ -21,23 +21,25 @@ afterEach(() => {
 })
 
 describe('saveSinceContext', () => {
-  it('records what a moved-head run showed the judging call', () => {
+  it('records the files and diffs a moved-head run showed the judging call, and what it cut', () => {
     const dir = join(scratch(), 'run')
-    saveSinceContext(
-      dir,
-      plan([
+    saveSinceContext(dir, {
+      ...plan([
         { thread: 'Q1', question: 'Cap?', why: 'Loops.', replies: [] },
         {
           thread: 'T1',
-          sinceFiles: ['a.ts'],
           sinceOtherDiffs: [{ path: 'a.ts', diff: '+x' }],
         } as unknown as JudgedCandidate,
       ]),
-    )
+      sinceFiles: ['a.ts'],
+      sinceCut: ['the changed-file list, to 1 names'],
+    })
     const saved = JSON.parse(readFileSync(join(dir, `replies-since-${HEAD}.json`), 'utf8'))
-    expect(saved).toEqual([
-      { thread: 'T1', sinceFiles: ['a.ts'], sinceOtherDiffs: [{ path: 'a.ts', diff: '+x' }] },
-    ])
+    expect(saved).toEqual({
+      sinceFiles: ['a.ts'],
+      cut: ['the changed-file list, to 1 names'],
+      threads: [{ thread: 'T1', sinceOtherDiffs: [{ path: 'a.ts', diff: '+x' }] }],
+    })
   })
 
   it('writes nothing for a head that did not move, and survives an unwritable directory', () => {
@@ -47,10 +49,7 @@ describe('saveSinceContext', () => {
     const blocked = join(dir, 'file')
     writeFileSync(blocked, 'x')
     expect(() =>
-      saveSinceContext(
-        join(blocked, 'under'),
-        plan([{ thread: 'T', sinceFiles: [] } as unknown as JudgedCandidate]),
-      ),
+      saveSinceContext(join(blocked, 'under'), { ...plan([]), sinceFiles: [] }),
     ).not.toThrow()
   })
 })

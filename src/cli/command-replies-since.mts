@@ -5,7 +5,7 @@ import type { JudgedCandidate } from '../review/replies/candidates.mts'
 import type { NoPlan, ReplyPlan } from '../review/replies/select.mts'
 import type { RunEnv } from '../run/command.mts'
 import { checkoutHead } from '../run/tree.mts'
-import { changedSince, otherDiffs, SINCE_FILES_MAX } from './command-replies-others.mts'
+import { changedSince, fitSince, otherDiffs, SINCE_FILES_MAX } from './command-replies-others.mts'
 import { message } from './command-replies-write.mts'
 import type { ReviewDeps } from './deps.mts'
 
@@ -41,12 +41,13 @@ export async function withSinceDiffs(
     return { noop: `the changes since the reviewed commit could not be read: ${message(error)}` }
   }
   let paths: Set<string>
+  let changed: string[] = []
   const candidates: JudgedCandidate[] = []
   const unjudged = [...plan.unjudged]
   try {
     await env.git(['-C', tree.path, 'fetch', '--quiet', 'origin', plan.reviewedSha])
     paths = await headPaths(deps, repo, plan.headSha, tree.path)
-    const changed = await changedSince(env.git, tree.path, plan.reviewedSha, plan.headSha)
+    changed = await changedSince(env.git, tree.path, plan.reviewedSha, plan.headSha)
     for (const candidate of plan.candidates) {
       if ('question' in candidate) {
         // A question has no file; the reply is judged as written, with no diff.
@@ -73,7 +74,6 @@ export async function withSinceDiffs(
           ...candidate,
           sinceDiff:
             text.length > SINCE_DIFF_CHARS ? `${text.slice(0, SINCE_DIFF_CHARS)}\n[cut]` : text,
-          sinceFiles: changed.slice(0, SINCE_FILES_MAX),
           sinceOtherDiffs: await otherDiffs(
             env.git,
             tree.path,
@@ -97,5 +97,13 @@ export async function withSinceDiffs(
   }
   if (candidates.length === 0)
     return { noop: 'no thread with a new reply could be read against the new head' }
-  return { ...plan, candidates, unjudged, paths }
+  const fit = fitSince(candidates, changed.slice(0, SINCE_FILES_MAX))
+  return {
+    ...plan,
+    candidates: fit.candidates,
+    unjudged,
+    paths,
+    sinceFiles: fit.files,
+    sinceCut: fit.cut,
+  }
 }

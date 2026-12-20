@@ -209,7 +209,6 @@
         }
       ],
       "sinceDiff": "--- a/src/parse.test.ts\n+++ b/src/parse.test.ts\n@@ -20,3 +20,7 @@ describe('parsePort', () => {\n   it('reads a port', () => {\n     expect(parsePort('80')).toBe(80)\n   })\n+  it('rejects a missing port', () => {\n+    expect(() => parsePort(undefined)).toThrow('port is required')\n+  })\n",
-      "sinceFiles": ["src/parse.test.ts", "src/parse.ts"],
       "sinceOtherDiffs": [
         {
           "path": "src/parse.ts",
@@ -235,7 +234,6 @@
         }
       ],
       "sinceDiff": "--- a/src/parse.test.ts\n+++ b/src/parse.test.ts\n@@ -20,3 +20,7 @@ describe('parsePort', () => {\n   it('reads a port', () => {\n     expect(parsePort('80')).toBe(80)\n   })\n+  it('rejects a missing port', () => {\n+    expect(() => parsePort(undefined)).toThrow('port is required')\n+  })\n",
-      "sinceFiles": ["src/parse.test.ts", "src/parse.ts"],
       "sinceOtherDiffs": []
     },
     "expected": "open"
