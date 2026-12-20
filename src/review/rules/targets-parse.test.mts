@@ -42,24 +42,24 @@ describe('parseTargets', () => {
     expect(repeated[0]).toContain('listed more than once')
   })
 
-  it('no longer knows the four lint-rule checks by their bare names, which moved to the ratchet-code plugin', () => {
+  it('no longer knows the nine moved checks by their bare names, which rule skills declare', () => {
     const known = targetNamesIn(defaultReferencesDir())
-    for (const name of [
-      'untraced-name-passes',
-      'undecided-input-passes',
-      'clean-code-newly-reports',
-      'matcher-input-can-occur',
-    ]) {
+    for (const [skill, name] of [
+      ['ratchet-code:lint-rule-authoring', 'untraced-name-passes'],
+      ['ratchet-code:lint-rule-authoring', 'undecided-input-passes'],
+      ['ratchet-code:lint-rule-authoring', 'clean-code-newly-reports'],
+      ['ratchet-code:lint-rule-authoring', 'matcher-input-can-occur'],
+      ['ratchet-code:static-analysis-checklist', 'gate-scope-has-data'],
+      ['ratchet-workflows:change-review', 'restriction-dropped-in-one-pass'],
+      ['ratchet-workflows:change-review', 'sibling-keeps-old-shape'],
+      ['ratchet-backend:bounded-iteration', 'peers-stand-down'],
+      ['ratchet-backend:postgres-locking', 'unneeded-concurrency-guard'],
+    ] as const) {
       const problems: string[] = []
       expect(parseTargets({ disabled: [name] }, 'f targets', problems, known)).toBeUndefined()
       expect(problems[0]).toContain(`unknown target "${name}"`)
       const moved: string[] = []
-      parseTargets(
-        { disabled: [`ratchet-code:lint-rule-authoring:${name}`] },
-        'f targets',
-        moved,
-        known,
-      )
+      parseTargets({ disabled: [`${skill}:${name}`] }, 'f targets', moved, known)
       expect(moved).toEqual([])
     }
   })
@@ -85,12 +85,14 @@ describe('parseTargets', () => {
 
   it('integrates with parseRepoConfig for both machine and repository files', () => {
     const ok = parseRepoConfig(
-      'targets:\n  disabled: [unneeded-concurrency-guard]\n',
+      'targets:\n  disabled: [ratchet-backend:postgres-locking:unneeded-concurrency-guard]\n',
       '.code-reviewer.yaml',
       'target',
     )
     expect(ok.problems).toEqual([])
-    expect(ok.targets).toEqual({ disabled: ['unneeded-concurrency-guard'] })
+    expect(ok.targets).toEqual({
+      disabled: ['ratchet-backend:postgres-locking:unneeded-concurrency-guard'],
+    })
 
     const bad = parseRepoConfig(
       'targets:\n  disabled: [unknown-target]\n',

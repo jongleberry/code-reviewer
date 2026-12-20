@@ -492,8 +492,8 @@ pnpm exec code-reviewer bench-selection \
 
 - They appear in `summary.md`, in `summary.json` (`summary.unwanted`, and `unwanted` on each case and attempt that declares it) and as an `unwanted` object in the final JSON line.
 - A hit does not depend on them.
-- `bench-selection` also passes the built-in targeted checks (`name` and `when` only) to `selectSkills`.
-- A case may declare `"expectedTargets"` and/or `"unwantedTargets"` (non-empty arrays of built-in target names with no overlap); `bench-selection` includes cases that declare either field even without `expectedSkills`, and reports target selection hits and unwanted selections in `summary.md`, `summary.json` (`targets` and `targetScores`), and the final JSON line (`targets`).
+- `bench-selection` also passes the targeted checks (`name` and `when` only) to `selectSkills`.
+- A case may declare `"expectedTargets"` and/or `"unwantedTargets"` (non-empty arrays of check identifiers (`<plugin>:<skill>:<name>`) with no overlap); `bench-selection` includes cases that declare either field even without `expectedSkills`, and reports target selection hits and unwanted selections in `summary.md`, `summary.json` (`targets` and `targetScores`), and the final JSON line (`targets`).
 - It does not show that the reviewer then loads or applies a selected skill, that a selected skill helps, or that the other skills offered did no harm: it counts only the names returned.
 - Without `unwantedSkills`, selecting extra skills is not penalized; the mean number selected is reported beside the hit rate.
 - A label is a judgment about what the changed files need, so a selection of an unlabeled skill is not a claim that it was right.
@@ -531,7 +531,7 @@ pnpm exec code-reviewer bench-focus \
 ```
 
 - **Case format.** Any case in `cases.json` or `synthetic.json` may declare `focus`: an array of
-  1 to 20 `{ point, expectedStatus, reason, expectNoFindings? }` entries — or `{ target, expectedStatus, reason, expectNoFindings? }`, where `target` names a built-in target file under `skills/review/references/targets/` whose body is loaded verbatim — where `expectedStatus` is
+  1 to 20 `{ point, expectedStatus, reason, expectNoFindings? }` entries — or `{ target, expectedStatus, reason, expectNoFindings? }`, where `target` names a check by its identifier (`<plugin>:<skill>:<name>`), read from the installed rule plugins, whose body is loaded verbatim — where `expectedStatus` is
   `holds`, `does_not_hold`, or `not_checked`. Cases without `focus` are skipped.
 - **Focus-only cases.** A negative case with focus points may set `focusOnly: true`. It is graded
   only by `bench-focus` (and `bench-selection` for its targets): no pillar run scores it, and its

@@ -25,7 +25,7 @@ const item = (id: string, extra: Record<string, unknown>) => ({
 
 const CASES = [
   item('s1', { expectedSkills: ['rules:one'], unwantedSkills: ['rules:two'] }),
-  item('t1', { expectedTargets: ['unneeded-concurrency-guard'] }),
+  item('t1', { expectedTargets: ['ratchet-backend:postgres-locking:unneeded-concurrency-guard'] }),
 ]
 
 const choice = (selected: string[], targets: string[] = []): SkillChoice => ({
@@ -59,7 +59,9 @@ function harness(answer: (id: string, attempt: number) => SkillChoice) {
       return { dir: `/snap/${found.id}`, diff: DIFF, body: '' }
     },
     skills: () => [{ name: 'rules:one', description: '' }],
-    targets: () => [{ name: 'unneeded-concurrency-guard', when: 'always' }],
+    targets: () => [
+      { name: 'ratchet-backend:postgres-locking:unneeded-concurrency-guard', when: 'always' },
+    ],
     select,
   } as unknown as SelectionBenchDeps
   return { deps, store, logs, select }
@@ -69,7 +71,9 @@ const ARGS = ['--cases', 'cases.json', '--out', 'o', '--attempts', '2', '--recor
 const recorded = (store: Map<string, string>) =>
   parseResults(store.get('results.json') ?? '', 'results.json')
 const good = (id: string) =>
-  id === 's1' ? choice(['rules:one']) : choice([], ['unneeded-concurrency-guard'])
+  id === 's1'
+    ? choice(['rules:one'])
+    : choice([], ['ratchet-backend:postgres-locking:unneeded-concurrency-guard'])
 
 afterEach(() => vi.restoreAllMocks())
 

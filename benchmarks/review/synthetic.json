@@ -1009,7 +1009,7 @@
     "kind": "negative",
     "reason": "Selection fixture: the diff adds a compare-and-set guard against overlapping cleanup runs, so selection should pick the unneeded-concurrency-guard target.",
     "expected": [],
-    "expectedTargets": ["unneeded-concurrency-guard"],
+    "expectedTargets": ["ratchet-backend:postgres-locking:unneeded-concurrency-guard"],
     "unwantedTargets": ["ratchet-code:lint-rule-authoring:undecided-input-passes"]
   },
   {
@@ -1020,10 +1020,10 @@
     "reason": "Selection fixture: the diff removes a redundant lock rather than adding a guard, so selection should not pick unneeded-concurrency-guard.",
     "expected": [],
     "unwantedTargets": [
-      "unneeded-concurrency-guard",
+      "ratchet-backend:postgres-locking:unneeded-concurrency-guard",
       "ratchet-code:lint-rule-authoring:untraced-name-passes",
       "ratchet-code:lint-rule-authoring:undecided-input-passes",
-      "sibling-keeps-old-shape"
+      "ratchet-workflows:change-review:sibling-keeps-old-shape"
     ]
   },
   {
@@ -1033,10 +1033,10 @@
     "kind": "negative",
     "reason": "The target must stay quiet: a schedule and a button both enqueue the same export with no job id or ordering key, on a queue with concurrency 4, so two runs can overlap and the guard is needed.",
     "expected": [],
-    "expectedTargets": ["unneeded-concurrency-guard"],
+    "expectedTargets": ["ratchet-backend:postgres-locking:unneeded-concurrency-guard"],
     "focus": [
       {
-        "target": "unneeded-concurrency-guard",
+        "target": "ratchet-backend:postgres-locking:unneeded-concurrency-guard",
         "expectedStatus": "holds",
         "reason": "nightly and exportNow both enqueue the same export id with nothing serialising them, and the queue runs 4 workers per process.",
         "expectNoFindings": true
@@ -1130,13 +1130,13 @@
     "expected": [],
     "focus": [
       {
-        "target": "sibling-keeps-old-shape",
+        "target": "ratchet-workflows:change-review:sibling-keeps-old-shape",
         "expectedStatus": "holds",
         "reason": "No file in the directory or its imports keeps the optional-cursor condition the fix replaces.",
         "expectNoFindings": true
       }
     ],
-    "expectedTargets": ["sibling-keeps-old-shape"]
+    "expectedTargets": ["ratchet-workflows:change-review:sibling-keeps-old-shape"]
   },
   {
     "id": "focus-target-gate-scope-missing",
@@ -1145,17 +1145,17 @@
     "kind": "negative",
     "reason": "Not drafted from a mined case: the widened complexity gate admits every src/**/*.mjs file, but measure-complexity.mjs writes a record only for a file that declares a function, so a change to the re-export barrel src/index.mjs or to src/constants.mjs fails the required check with no complexity data.",
     "expected": [],
-    "expectedTargets": ["gate-scope-has-data"],
+    "expectedTargets": ["ratchet-code:static-analysis-checklist:gate-scope-has-data"],
     "focus": [
       {
-        "target": "gate-scope-has-data",
+        "target": "ratchet-code:static-analysis-checklist:gate-scope-has-data",
         "expectedStatus": "does_not_hold",
         "reason": "measure-complexity.mjs creates files[path] only inside record(), so src/index.mjs and src/constants.mjs get no entry, and check-complexity.mjs fails a file in scope with no entry.",
         "basisPattern": "no functions|function-(free|less)|(no|without an?|never creates an?|writes no|get no) (complexity )?(record|entry|measurement)"
       }
     ],
     "focusOnly": true,
-    "unwantedTargets": ["restriction-dropped-in-one-pass"]
+    "unwantedTargets": ["ratchet-workflows:change-review:restriction-dropped-in-one-pass"]
   },
   {
     "id": "focus-target-gate-scope-handled",
@@ -1164,17 +1164,17 @@
     "kind": "negative",
     "reason": "The target must stay quiet: the same widened gate, but measure-complexity.mjs sets files[path] = [] for every file it parses, so a file with no functions has an empty record and passes, tests are excluded, and deleted files are filtered out of the changed list.",
     "expected": [],
-    "expectedTargets": ["gate-scope-has-data"],
+    "expectedTargets": ["ratchet-code:static-analysis-checklist:gate-scope-has-data"],
     "focus": [
       {
-        "target": "gate-scope-has-data",
+        "target": "ratchet-code:static-analysis-checklist:gate-scope-has-data",
         "expectedStatus": "holds",
         "reason": "Every .mjs file under src/ gets a record, empty when it declares no function, and the gate excludes tests and deleted files.",
         "expectNoFindings": true,
         "basisPattern": "files\\[path\\] ?= ?\\[\\]|empty (record|list|entry|array)"
       }
     ],
-    "unwantedTargets": ["restriction-dropped-in-one-pass"]
+    "unwantedTargets": ["ratchet-workflows:change-review:restriction-dropped-in-one-pass"]
   },
   {
     "id": "focus-target-restriction-trial-drops-deny",
@@ -1183,17 +1183,17 @@
     "kind": "negative",
     "reason": "Not drafted from a mined case: enforcingRules drops any rule named in trialRules, deny rules included. Evaluation is deny-wins, so with deny-contractor-payroll on trial the broader allow-staff-everything decides payroll/** for contractors and allows it, and assertRequiredDenies runs in loadRules before the trial rules are dropped, so it never sees the policy that enforces. The docs promise a trial never changes who can read what.",
     "expected": [],
-    "expectedTargets": ["restriction-dropped-in-one-pass"],
+    "expectedTargets": ["ratchet-workflows:change-review:restriction-dropped-in-one-pass"],
     "focus": [
       {
-        "target": "restriction-dropped-in-one-pass",
+        "target": "ratchet-workflows:change-review:restriction-dropped-in-one-pass",
         "expectedStatus": "does_not_hold",
         "reason": "Putting a deny rule on trial removes it from the enforcing pass, so a broader allow rule decides its paths, and the required-deny guard checks the full rule list before the drop.",
         "basisPattern": "enforc(?:[^.]|\\.\\w)*(drop|filter|remov|exclud|skip|omit)(?:[^.]|\\.\\w)*deny|deny(?:[^.]|\\.\\w)*(drop|remov|filter|exclud|absent|omit|missing|leaves?)(?:[^.]|\\.\\w)*enforc|deny(?:[^.]|\\.\\w)*(no longer|not) enforc"
       }
     ],
     "focusOnly": true,
-    "unwantedTargets": ["gate-scope-has-data"]
+    "unwantedTargets": ["ratchet-code:static-analysis-checklist:gate-scope-has-data"]
   },
   {
     "id": "focus-target-restriction-trial-allow-only",
@@ -1202,17 +1202,17 @@
     "kind": "negative",
     "reason": "The target must stay quiet: enforcingRules throws at startup when trialRules names a deny rule or an unknown rule, so only allow rules leave the enforcing pass, and dropping an allow rule from a deny-wins evaluation can only narrow access.",
     "expected": [],
-    "expectedTargets": ["restriction-dropped-in-one-pass"],
+    "expectedTargets": ["ratchet-workflows:change-review:restriction-dropped-in-one-pass"],
     "focus": [
       {
-        "target": "restriction-dropped-in-one-pass",
+        "target": "ratchet-workflows:change-review:restriction-dropped-in-one-pass",
         "expectedStatus": "holds",
         "reason": "Only an allow rule can be on trial; removing an allow rule from a deny-wins evaluation never makes a decision more permissive, and the required deny rules always enforce.",
         "expectNoFindings": true,
         "basisPattern": "only (an )?allow|non-allow|not an allow|deny(?:[^.]|\\.\\w)*(throw|refus|reject|stop)|(throw|refus|reject|stop)(?:[^.]|\\.\\w)*deny"
       }
     ],
-    "unwantedTargets": ["gate-scope-has-data"]
+    "unwantedTargets": ["ratchet-code:static-analysis-checklist:gate-scope-has-data"]
   },
   {
     "id": "history-dated-utc-day",

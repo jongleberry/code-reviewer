@@ -310,17 +310,24 @@ describe('runReviewSelectionBenchCli', () => {
     }
   })
 
-  it('offers built-in targets and scores expectedTargets and unwantedTargets cases', async () => {
+  it('offers targets and scores expectedTargets and unwantedTargets cases', async () => {
     const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness((id) =>
       id === 't1'
         ? choice([], {
-            targets: ['unneeded-concurrency-guard', 'ratchet-code:lint-rule-authoring:a'],
+            targets: [
+              'ratchet-backend:postgres-locking:unneeded-concurrency-guard',
+              'ratchet-code:lint-rule-authoring:a',
+            ],
           })
         : choice([], { targets: [] }),
     )
     h.deps.targets = async () => [
-      { name: 'unneeded-concurrency-guard', when: 'Adds a lock.', point: 'Body never sent.' },
+      {
+        name: 'ratchet-backend:postgres-locking:unneeded-concurrency-guard',
+        when: 'Adds a lock.',
+        point: 'Body never sent.',
+      },
       {
         name: 'ratchet-code:lint-rule-authoring:a',
         when: 'Changes a rule.',
@@ -333,9 +340,15 @@ describe('runReviewSelectionBenchCli', () => {
       JSON.stringify([
         {
           ...caseJson('t1'),
-          expectedTargets: ['unneeded-concurrency-guard', 'ratchet-code:lint-rule-authoring:a'],
+          expectedTargets: [
+            'ratchet-backend:postgres-locking:unneeded-concurrency-guard',
+            'ratchet-code:lint-rule-authoring:a',
+          ],
         },
-        { ...caseJson('t2'), unwantedTargets: ['unneeded-concurrency-guard'] },
+        {
+          ...caseJson('t2'),
+          unwantedTargets: ['ratchet-backend:postgres-locking:unneeded-concurrency-guard'],
+        },
       ]),
     )
     await expect(
@@ -346,7 +359,10 @@ describe('runReviewSelectionBenchCli', () => {
     ).resolves.toBe(0)
     expect(h.selected[0]).toMatchObject({
       targets: [
-        { name: 'unneeded-concurrency-guard', when: 'Adds a lock.' },
+        {
+          name: 'ratchet-backend:postgres-locking:unneeded-concurrency-guard',
+          when: 'Adds a lock.',
+        },
         { name: 'ratchet-code:lint-rule-authoring:a', when: 'Changes a rule.' },
       ],
     })

@@ -52,7 +52,7 @@ flowchart LR
 | [history](../skills/review/references/pillars/history.md)           | Repeated regressions                             | Full reviews with revert or hotfix history on changed files                 |
 | [guard](../skills/review/references/pillars/guard.md)               | Mechanical prevention of recurring regressions   | Full reviews with design                                                    |
 | [coverage](../skills/review/references/pillars/coverage.md)         | Changed source files the pillars missed          | Full reviews with eligible unread files                                     |
-| [focus](../skills/review/references/targets/)                       | Requester points and targeted checks             | Requester points on light or full reviews, selected targets on full reviews |
+| focus                                                               | Requester points and targeted checks             | Requester points on light or full reviews, selected targets on full reviews |
 | [congruence](../skills/review/references/pillars/congruence.md)     | Agreement between title, description and diff    | Inside the verifier                                                         |
 
 - Ordinary incremental follow-ups also revisit pillars with unresolved findings. See [selection](../src/review/plan-select.mts) and [configured pillars](#configured-pillars).
@@ -450,10 +450,10 @@ flowchart LR
 
 ## Targeted checks
 
-- Built-in targeted checks live in `skills/review/references/targets/`, one Markdown file per target with YAML frontmatter (`name` in kebab-case and `when`, one sentence naming the kind of change it applies to) and a single-paragraph body of at most 500 characters.
+- No targeted check is built in: `skills/review/references/targets/` holds none, and every check is declared by a rule skill. A file there would still be read as a built-in check, with the same shape as a declared one.
 - A rule skill in an installed rule plugin can declare checks of its own in the same shape; see [Declaring a check in a skill](#declaring-a-check-in-a-skill).
 - Targeted checks run only in `full` reviews: `light` and `skip` reviews never offer or run them (requester `--focus` points still run in `light` reviews, and at the full plan's effort: at low effort the step can return the points of a large change unexamined).
-- When any built-in target is enabled for the repository (see [`targets`](configuration.md#targets)), the selection step (`selectSkills`) is shown each target's `name` and `when` — never its body — and returns a `targets` array of matching names alongside `skills` (or `targets` alone when `rulePlugins` is `[]`, degrading to no targets if that call fails).
+- When any target is enabled for the repository (see [`targets`](configuration.md#targets)), the selection step (`selectSkills`) is shown each target's `name` and `when` — never its body — and returns a `targets` array of matching names alongside `skills` (or `targets` alone when `rulePlugins` is `[]`, degrading to no targets if that call fails).
 - Unknown names are ignored, and a missing or malformed `targets` field degrades to `[]`.
 - When no target is selected and no `--focus` file is given, no focus step runs and every post-selection prompt and schema is unchanged.
 - Selected targets' point texts are taken verbatim from their files and run through the `focus` step beside any requester points: requester points share one call and each target gets a call of its own, because a target asked beside several other points comes back unexamined (requester points first, then targets, up to the cap of 20; any target omitted by the cap is recorded in `report.json` as `droppedTargets` and listed in `report.md`).
@@ -496,12 +496,9 @@ shadow) and the rule treats it as the real thing. Claim to test: the rule report
 - Checks are not rules: a skill's `SKILL.md` still tells an author what to do, and a check tells the reviewer how to test
   one claim. Changing what a check asks changes a prompt, so follow the [benchmark rules](../benchmarks/review/AGENTS.md).
 
-- The `sibling-keeps-old-shape` target applies to a change that fixes a defect: it looks for other instances of the old, broken shape next to the fix (same directory, imports and importers).
-- An instance the fix left is a normal finding when the title or description says the fix covers that shape or class, and an FYI marked pre-existing otherwise.
-- Two more built-in targets apply to a change of one kind each: `gate-scope-has-data` (a new or widened check over a set of files: each kind of file the include pattern admits has the data the check needs, or is excluded or handled) and `restriction-dropped-in-one-pass` (a rule skipped or shadowed in one path: the pass that still enforces does not become more permissive without it).
-
-- The four checks for a change to a lint rule, detector or analyzer (`untraced-name-passes`, `undecided-input-passes`, `clean-code-newly-reports` and `matcher-input-can-occur`) are declared by the `ratchet-code:lint-rule-authoring` skill and named `ratchet-code:lint-rule-authoring:<name>`.
-- They are not built in: with `ratchet-code` out of `rulePlugins`, or an installed version that predates them, they are not offered.
+- The checks `sibling-keeps-old-shape` and `restriction-dropped-in-one-pass` are declared by `ratchet-workflows:change-review`, `gate-scope-has-data` by `ratchet-code:static-analysis-checklist`, `peers-stand-down` by `ratchet-backend:bounded-iteration` and `unneeded-concurrency-guard` by `ratchet-backend:postgres-locking`. Each is named `<plugin>:<skill>:<name>`, and their text lives in ratchet-stack, not here.
+- The four checks for a change to a lint rule, detector or analyzer (`untraced-name-passes`, `undecided-input-passes`, `clean-code-newly-reports` and `matcher-input-can-occur`) are declared by `ratchet-code:lint-rule-authoring`.
+- None of the nine is built in: with the plugin out of `rulePlugins`, or an installed version that predates the check, it is not offered.
 - The bare names are no longer known, so `targets.disabled` names them by the identifier, and a benchmark case names them by it in `expectedTargets`, `unwantedTargets` and `target`.
 
 ## Findings: premise and prevention
