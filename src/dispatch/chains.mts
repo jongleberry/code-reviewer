@@ -8,13 +8,15 @@ export const keyOf = (pull: { repo: string; pr: number }) => `${pull.repo.toLowe
 /**
  * The requests a sweep takes from the queue: requested pull requests, and held ones this machine
  * has no review for (`run` declines a current hold, and clears one whose head moved). In-progress
- * entries belong to a live review unless this is the start-up sweep. A request parked under
- * `--post hold` keeps that mode, which only `wait` reads from the parked record.
+ * entries belong to a live review unless this is the start-up sweep, and even then a fresh claim
+ * (`freshClaims`) is left alone. A request parked under `--post hold` keeps that mode: the caller
+ * passes `parkedHolds` (the `repo#pr` keys of the parked records, which dispatch reads itself).
  */
 export function sweepRequests(
   entries: readonly QueueEntry[],
   takeInProgress: boolean,
   parkedHolds: ReadonlySet<string>,
+  now: Date,
 ) {
   return entries.flatMap((entry): RunRequest[] => {
     const base: RunRequest = {
@@ -25,17 +27,30 @@ export function sweepRequests(
     }
     if (entry.state === 'requested') return [base]
     if (entry.state === 'held') return entry.runDir === undefined ? [base] : []
-    return takeInProgress ? [{ ...base, force: true }] : []
+    return takeInProgress && !isFresh(entry, now) ? [{ ...base, force: true }] : []
   })
 }
 
-export type Finished = { request: RunRequest; line: RunLine; attempts: number }
+/** An in-progress claim younger than this may belong to a `run` that outlived its dispatcher. */
+export const FRESH_CLAIM_MS = 30 * 60 * 1000
+
+/** Whether the pull request changed lately: a live review's claim label and check touch it. */
+const isFresh = (entry: QueueEntry, now: Date) =>
+  now.getTime() - Date.parse(entry.updatedAt) < FRESH_CLAIM_MS
+
+/** The in-progress entries a start-up sweep leaves alone because their claim is still fresh. */
+export const freshClaims = (entries: readonly QueueEntry[], now: Date) =>
+  entries.filter((entry) => entry.state === 'in-progress' && isFresh(entry, now))
+
+/** `lines` holds every attempt's line in order; `line` is the last. */
+export type Finished = { request: RunRequest; line: RunLine; lines: RunLine[]; attempts: number }
 
 /** One run, and a second when the first failed in a way a retry can fix. */
 async function runWithRetry(request: RunRequest, io: DispatchIo): Promise<Finished> {
   const first = await io.run(request)
-  if (!isRetryable(first)) return { request, line: first, attempts: 1 }
-  return { request, line: await io.run(request), attempts: 2 }
+  if (!isRetryable(first)) return { request, line: first, lines: [first], attempts: 1 }
+  const second = await io.run(request)
+  return { request, line: second, lines: [first, second], attempts: 2 }
 }
 
 /**

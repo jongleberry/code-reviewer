@@ -221,7 +221,7 @@ describe('sweeps', () => {
   })
 
   it('lists no request from an empty queue', () => {
-    expect(sweepRequests([], true, new Set())).toEqual([])
+    expect(sweepRequests([], true, new Set(), new Date())).toEqual([])
   })
 })
 
@@ -300,7 +300,7 @@ describe('outbox', () => {
     const saved = JSON.parse(
       outbox.get('2026-12-19T01-02-03-456Z-run-acme_widgets-2.json') as string,
     )
-    expect(saved).toEqual({ attempts: 1, line: held })
+    expect(saved).toEqual({ attempts: 1, line: held, lines: [held] })
     expect(status.attention).toEqual([
       {
         kind: 'held',
