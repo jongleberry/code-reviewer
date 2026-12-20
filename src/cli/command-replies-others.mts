@@ -94,10 +94,13 @@ export function fitSince(
   files: readonly string[],
 ): { candidates: JudgedCandidate[]; files: string[]; cut: string[] } {
   const budget = PROMPT_BYTES - FIXED_PROMPT_BYTES
-  const kept = candidates.map((candidate) => ({
-    ...candidate,
-    replies: candidate.replies.map((reply) => ({ ...reply })),
-  })) as JudgedCandidate[]
+  // `mentions` served `otherDiffs` and is not shown to the call.
+  const kept = candidates.map(
+    ({ mentions: _mentions, ...candidate }: JudgedCandidate & { mentions?: string[] }) => ({
+      ...candidate,
+      replies: candidate.replies.map((reply) => ({ ...reply })),
+    }),
+  ) as JudgedCandidate[]
   let list = [...files]
   const cut: string[] = []
   const over = () => bytes(kept) + bytes(list) > budget
@@ -145,7 +148,7 @@ export function fitSince(
   return { candidates: kept, files: list, cut }
 }
 
-/** Keeps what a moved-head run showed the judging call, so a "still open" can be traced to it. */
+/** Keeps the other files' diffs, the changed-file list and the cut notes of a moved-head run, so a "still open" can be traced to them. */
 export function saveSinceContext(runDir: string, plan: ReplyPlan): void {
   if (plan.sinceFiles === undefined) return
   const shown = {

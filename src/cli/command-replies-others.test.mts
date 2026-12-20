@@ -173,6 +173,11 @@ describe('fitSince and the prompt budget', () => {
     expect(fitSince(small, ['a.ts'])).toMatchObject({ files: ['a.ts'], cut: [] })
   })
 
+  it('does not carry the mentions into the prompt', () => {
+    const [kept] = fitSince(worst().slice(0, 1), []).candidates
+    expect(kept).not.toHaveProperty('mentions')
+  })
+
   it('passes a question as it is', () => {
     const asked = { thread: 'Q', question: 'Cap?', why: 'W', replies: [] }
     expect(fitSince([asked], [])).toMatchObject({ candidates: [asked], cut: [] })
