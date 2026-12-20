@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { ReportData } from '../review/run/report.mts'
 import type { PrConversation } from '../review/context-query.mts'
 import { renderQuestionComment } from '../review/question.mts'
 import { renderHeader } from '../review/render.mts'
@@ -30,6 +34,12 @@ afterEach(() => {
   vi.restoreAllMocks()
   dropRoot()
 })
+
+/** The verdict the saved report.json records for the replies step, . */
+function recorded(fake: ReturnType<typeof setup>) {
+  const report = JSON.parse(readFileSync(join(fake.runDir, 'report.json'), 'utf8')) as ReportData
+  return { verdictAfter: report.replies?.at(-1)?.verdictAfter }
+}
 
 /** A Comment review with one medium finding in a thread and one author question in its own thread. */
 function asking(options: { reply?: string; head?: string; also?: boolean } = {}): PrConversation {
@@ -114,6 +124,8 @@ describe('replies on an author question', () => {
     expect(line.attention).toContain('no reply in thread Q1: reply denied')
     expect(fake.io.postReview).not.toHaveBeenCalled()
     expect(fake.graphql).not.toHaveBeenCalled()
+    const saved = recorded(fake)
+    expect(saved.verdictAfter).toBe('Comment')
   })
 
   it('posts the verdict the other judgments allow, with the unanswered question still open', async () => {
@@ -168,6 +180,8 @@ describe('replies on an author question', () => {
       replied: ['T1'],
     })
     const [posted] = fake.io.postReview.mock.calls[0] ?? []
+    const saved = recorded(fake)
+    expect(saved.verdictAfter).toBe('Comment')
     expect(posted?.body).not.toContain('answered "Does bun')
     expect(posted?.body).toContain('Does bun load a nested config?')
     // The question is carried, so its thread stays open for the next run.
