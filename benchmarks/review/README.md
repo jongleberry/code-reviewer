@@ -609,6 +609,10 @@ The last column is a later run (2026-12-11, Sonnet reviewer, Opus judge) of the 
 rule now exists in an installed skill and that name it in `expectedSkills`, under the `rules` pillar with a scratch
 copy of the cases. The other six were not re-measured.
 
+- `vouchington-7027-c2ea1a0` re-measured 2026-12-19 at `298f6b7` (`rules`, `--select`, Sonnet, Opus judge, 3 attempts,
+  `no-mistakes-rules` 0.112.0, whose cache rule now says to search for each embedded column's writers): 3 of 3 (the
+  2026-12-11 run was 1 of 3; no same-session control, so no gain is claimed). About $2.04 for the three pillar runs, judge not counted (#713).
+
 The fixture row is the 28 fixture cases that have pillar findings from the rules and correctness runs (labels
 judged by Opus, other high or blocking findings checked by Opus); the mined row is stale.
 

@@ -2191,6 +2191,34 @@
       }
     },
     "vouchington-7027-c2ea1a0": {
+      "rules": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "8508387",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r713-7027/a1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/r713-7027/a2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/r713-7027/a3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      },
       "security": {
         "with-skills-select": {
           "attempts": 1,
