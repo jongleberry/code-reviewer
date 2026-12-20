@@ -2,7 +2,7 @@ import { document, failedOutput } from './transcript.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
-import { isObject } from './json.mts'
+import { isObject, jsonEvents } from './json.mts'
 import type { HarnessResult } from './types.mts'
 
 const FENCE = /^```(?:json)?[ \t]*\n([\s\S]*?)\n?```$/u
@@ -116,13 +116,30 @@ export function readAgyResult(stdout: string, what: string, model: string): Harn
   }
 }
 
+/** A stream whose events parsed but that never printed its `result` event: cut off, not malformed. */
+export function missingAgyResult(what: string, events: number): ReviewError {
+  const count = events === 1 ? '1 event' : `${events} events`
+  return new ReviewError(
+    `${what} ended without a result: agy streamed ${count} but no result event, so the run was interrupted or cut off.`,
+  )
+}
+
+/** The `result` object of the `result` event in a stream-json run, if it printed one. */
+function streamResult(output: string): Record<string, unknown> | undefined {
+  for (const event of jsonEvents(output)) {
+    if (event.event === 'result' && isObject(event.result)) return event.result
+  }
+  return undefined
+}
+
 /** The message to record for a failed run; a non-zero exit keeps the error agy printed. */
 export function describeAgyFailure(error: unknown): { message: string; usage: Usage | null } {
   if (error instanceof AgyDeniedError) return { message: error.message, usage: error.usage }
   if (!(error instanceof ExecError)) {
     return { message: error instanceof Error ? error.message : String(error), usage: null }
   }
-  const message = errorMessage(parseObject(document(failedOutput(error))))
+  const output = document(failedOutput(error))
+  const message = errorMessage(streamResult(output) ?? parseObject(output))
   if (message === undefined) return { message: error.message, usage: null }
   const [first = ''] = error.message.split('\n')
   return { message: `${first}: ${message}`, usage: null }

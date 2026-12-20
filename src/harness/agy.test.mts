@@ -330,5 +330,66 @@ it('takes only completed file reads from tool events and ignores claimed skills'
   const result = await run(events.map((event) => JSON.stringify(event)).join('\n'), options)
   expect(result.reads).toEqual(['/run/a/SKILL.md'])
   expect(result.skills).toEqual([])
-  await expect(run(JSON.stringify(tool(view)), options)).rejects.toThrow('did not print JSON')
+  await expect(run(JSON.stringify(tool(view)), options)).rejects.toThrow(
+    'Step ended without a result: agy streamed 1 event but no result event',
+  )
+})
+
+describe('agy stream-json shapes observed from agy 1.6.1', () => {
+  const staged = {
+    transcript: true,
+    stagedSkills: new Map([['/run/x/SKILL.md', 'x']]),
+    cwd: '/run',
+  }
+  const stream = (name: string) => run(fixture(name), staged)
+
+  it('reads the answer from result.structured_output and sums usage at the top level only', async () => {
+    const result = await stream('agy-stream-structured.jsonl')
+    expect(result.structured).toStrictEqual({ answer: 'ok' })
+    expect(result.usage).toMatchObject({
+      costUsd: null,
+      turns: 2,
+      inputTokens: 27125,
+      outputTokens: 121,
+      cacheReadTokens: 22607,
+      cacheCreationTokens: null,
+    })
+    expect(Object.keys(result.usage.byModel)).toStrictEqual(['m1'])
+  })
+
+  it('has no answer for a run that ended in prose after a tool call, and no read from echo', async () => {
+    const result = await stream('agy-stream-tool-run.jsonl')
+    expect(result.structured).toBeUndefined()
+    expect(result.reads).toStrictEqual([])
+    expect(result.usage.turns).toBe(1)
+  })
+
+  it.each([
+    ['agy-stream-error.jsonl', 'invalid model selection'],
+    ['agy-stream-print-timeout.jsonl', 'print timeout after 3s'],
+  ])('fails %s with the error the result event carries', async (name, message) => {
+    await expect(stream(name)).rejects.toThrow(`Step failed: ${message}`)
+  })
+
+  it.each([
+    ['agy-stream-error.jsonl', 1, 'invalid model selection'],
+    ['agy-stream-print-timeout.jsonl', 3, 'print timeout after 3s'],
+  ])('keeps the result error of %s when agy exits %i', (name, code, message) => {
+    const error = new ExecError(`agy exited ${code}\nx`, code, fixture(name), null)
+    const { message: described, usage } = harness.describeFailure(error)
+    expect(described).toMatch(new RegExp(`^agy exited ${code}: ${message}`))
+    expect(usage).toBeNull()
+  })
+
+  it('reports an interrupted stream as a missing result, not as malformed JSON', async () => {
+    const attempt = stream('agy-stream-interrupted.jsonl')
+    await expect(attempt).rejects.toThrow(
+      'Step ended without a result: agy streamed 3 events but no result event',
+    )
+    await expect(attempt).rejects.not.toThrow('did not print JSON')
+  })
+
+  it.each(['', 'agy: not JSON', '[1]'])('still reports %j as not printing JSON', async (stdout) => {
+    await expect(run(stdout, staged)).rejects.toThrow('did not print JSON')
+  })
 })
