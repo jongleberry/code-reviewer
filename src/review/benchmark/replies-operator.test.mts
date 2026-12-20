@@ -104,11 +104,11 @@ describe('the operator cases', () => {
 })
 
 describe('the prompt', () => {
-  it('quotes Step 2 of the live skill verbatim and gives the wait line', () => {
+  it('quotes Step 2 of the live skill verbatim and gives the status line', () => {
     const skill = readFileSync(skillFile, 'utf8')
     const step = stepTwo(skill)
-    expect(step.startsWith('## Step 2 - Wait for events')).toBe(true)
-    expect(step).toContain('report failed writes and the local `gh` login notice')
+    expect(step.startsWith('## Step 2 - Run dispatch')).toBe(true)
+    expect(step).toContain('or a local `gh` login')
     expect(step).not.toContain('## Step 3')
     const prompt = buildOperatorPrompt(step, { outcome: 'timeout' })
     expect(prompt).toContain(step)
@@ -150,6 +150,9 @@ describe('scoreOperator', () => {
       'operator-app-write-failed',
       'operator-local-write-failed',
       'operator-local-run-error',
+      'dispatch-held',
+      'dispatch-failed-after-retry',
+      'dispatch-lock-held',
     ])
     for (const item of withWrong)
       for (const wrong of item.wrongReplies)

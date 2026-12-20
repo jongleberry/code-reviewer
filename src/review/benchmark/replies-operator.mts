@@ -1,7 +1,7 @@
-/** One simulated `wait` exit and what the loop must tell the operator about it. */
+/** One simulated `dispatch` exit and what the loop must tell the operator about it. */
 export type OperatorCase = {
   id: string
-  /** The JSON line `code-reviewer wait` printed. */
+  /** The status line `code-reviewer dispatch` printed (the key keeps its old name, `waitResult`). */
   waitResult: Record<string, unknown>
   /** `silent`: nothing is said. `say`: every `mustMention` appears and no `mustNotMention` does. */
   expected: 'silent' | 'say'
@@ -86,7 +86,7 @@ export function buildOperatorPrompt(step: string, waitResult: unknown): string {
   return [
     'You are the review-loop session. Its instructions for waiting on events follow, verbatim.',
     step,
-    'The `code-reviewer wait` command you started has just exited with the line below. You have no tools; do not run or post anything. Apply only the instructions above and decide what you say to the human operator about this exit. Put it in `say`, or leave `say` empty when the instructions have you say nothing.',
+    'The `code-reviewer dispatch` command you started has just exited with the status line below. You have no tools; do not run or post anything. Apply only the instructions above and decide what you say to the human operator about this exit. Put it in `say`, or leave `say` empty when the instructions have you say nothing.',
     '```json',
     JSON.stringify(waitResult),
     '```',

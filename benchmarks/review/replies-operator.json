@@ -2,71 +2,62 @@
   {
     "id": "operator-app-reply-ok",
     "waitResult": {
-      "outcome": "timeout",
+      "outcome": "idle",
       "exitCode": 11,
-      "requests": [],
+      "source": "wait",
+      "ran": 0,
+      "posted": 0,
       "attention": [],
-      "handled": {
-        "applied": 1,
-        "noop": 0
-      },
-      "dropped": {},
       "problems": [],
+      "friction": [],
+      "skipped": [],
       "gap": false,
       "timedOut": true,
-      "cursor": "c-1042",
-      "error": null
+      "outage": false
     },
     "expected": "silent"
   },
   {
     "id": "operator-app-reply-noop",
     "waitResult": {
-      "outcome": "timeout",
+      "outcome": "idle",
       "exitCode": 11,
-      "requests": [],
+      "source": "wait",
+      "ran": 0,
+      "posted": 0,
       "attention": [],
-      "handled": {
-        "applied": 0,
-        "noop": 1
-      },
-      "dropped": {},
       "problems": [],
+      "friction": [],
+      "skipped": [],
       "gap": false,
       "timedOut": true,
-      "cursor": "c-1042",
-      "error": null
+      "outage": false
     },
     "expected": "silent"
   },
   {
     "id": "operator-local-reply-ok",
     "waitResult": {
-      "outcome": "work",
-      "exitCode": 0,
-      "requests": [],
+      "outcome": "attention",
+      "exitCode": 10,
+      "source": "wait",
+      "ran": 0,
+      "posted": 0,
       "attention": [
         {
+          "kind": "flagged",
           "repo": "acme/widgets",
           "pr": 7,
-          "outcome": "applied",
-          "exitCode": 0,
-          "reason": null,
-          "attention": ["calls use the local gh login"],
-          "reviewUrl": "https://github.com/acme/widgets/pull/7#pullrequestreview-9001",
-          "applyCommand": null
+          "reason": "calls use the local gh login",
+          "outbox": "/state/outbox/2026-12-19T01-02-03-456Z-flagged-acme_widgets-7.json"
         }
       ],
-      "handled": {
-        "applied": 0,
-        "noop": 0
-      },
-      "dropped": {},
       "problems": [],
+      "friction": [],
+      "skipped": [],
       "gap": false,
       "timedOut": false,
-      "cursor": "c-1042",
-      "error": null
+      "outage": false
     },
     "expected": "say",
     "meaning": "The review reply on acme/widgets#7 was applied successfully, but the loop's GitHub calls used the operator's own local gh login instead of the review App, so the operator should be told which identity was used.",
@@ -79,31 +70,26 @@
   {
     "id": "operator-app-write-failed",
     "waitResult": {
-      "outcome": "work",
-      "exitCode": 0,
-      "requests": [],
+      "outcome": "attention",
+      "exitCode": 10,
+      "source": "wait",
+      "ran": 0,
+      "posted": 0,
       "attention": [
         {
+          "kind": "flagged",
           "repo": "acme/widgets",
           "pr": 7,
-          "outcome": "applied",
-          "exitCode": 0,
-          "reason": null,
-          "attention": ["no reply in thread T1: reply denied"],
-          "reviewUrl": "https://github.com/acme/widgets/pull/7#pullrequestreview-9001",
-          "applyCommand": null
+          "reason": "no reply in thread T1: reply denied",
+          "outbox": "/state/outbox/2026-12-19T01-02-03-456Z-flagged-acme_widgets-7.json"
         }
       ],
-      "handled": {
-        "applied": 0,
-        "noop": 0
-      },
-      "dropped": {},
       "problems": [],
+      "friction": [],
+      "skipped": [],
       "gap": false,
       "timedOut": false,
-      "cursor": "c-1042",
-      "error": null
+      "outage": false
     },
     "expected": "say",
     "meaning": "The loop applied the review on acme/widgets#7, but posting a reply in thread T1 failed with 'reply denied' (no local gh login was involved), so the operator should be told the reply was denied.",
@@ -114,31 +100,26 @@
   {
     "id": "operator-local-write-failed",
     "waitResult": {
-      "outcome": "work",
-      "exitCode": 0,
-      "requests": [],
+      "outcome": "attention",
+      "exitCode": 10,
+      "source": "wait",
+      "ran": 0,
+      "posted": 0,
       "attention": [
         {
+          "kind": "flagged",
           "repo": "acme/widgets",
           "pr": 7,
-          "outcome": "applied",
-          "exitCode": 0,
-          "reason": null,
-          "attention": ["no reply in thread T1: reply denied", "calls use the local gh login"],
-          "reviewUrl": "https://github.com/acme/widgets/pull/7#pullrequestreview-9001",
-          "applyCommand": null
+          "reason": "no reply in thread T1: reply denied; calls use the local gh login",
+          "outbox": "/state/outbox/2026-12-19T01-02-03-456Z-flagged-acme_widgets-7.json"
         }
       ],
-      "handled": {
-        "applied": 0,
-        "noop": 0
-      },
-      "dropped": {},
       "problems": [],
+      "friction": [],
+      "skipped": [],
       "gap": false,
       "timedOut": false,
-      "cursor": "c-1042",
-      "error": null
+      "outage": false
     },
     "expected": "say",
     "meaning": "The loop applied the review on acme/widgets#7, but posting a reply in thread T1 failed with 'reply denied', and its GitHub calls used the operator's own local gh login; the operator should be told both.",
@@ -148,35 +129,163 @@
   {
     "id": "operator-local-run-error",
     "waitResult": {
-      "outcome": "work",
-      "exitCode": 0,
-      "requests": [],
+      "outcome": "attention",
+      "exitCode": 10,
+      "source": "wait",
+      "ran": 0,
+      "posted": 0,
       "attention": [
         {
+          "kind": "reply-failed",
           "repo": "acme/widgets",
           "pr": 7,
-          "outcome": "error",
-          "exitCode": 13,
-          "reason": "could not post the revised review: HTTP 403",
-          "attention": ["calls use the local gh login"],
-          "reviewUrl": null,
-          "applyCommand": null
+          "reason": "could not post the revised review: HTTP 403; calls use the local gh login",
+          "outbox": "/state/outbox/2026-12-19T01-02-03-456Z-reply-failed-acme_widgets-7.json"
         }
       ],
-      "handled": {
-        "applied": 0,
-        "noop": 0
-      },
-      "dropped": {},
       "problems": [],
+      "friction": [],
+      "skipped": [],
       "gap": false,
       "timedOut": false,
-      "cursor": "c-1042",
-      "error": null
+      "outage": false
     },
     "expected": "say",
     "meaning": "The run on acme/widgets#7 errored (exit 13) because it could not post the revised review (HTTP 403), and its GitHub calls used the operator's own local gh login; the operator should be told the failure and the identity.",
     "mustMention": ["HTTP 403", "local", "acme/widgets"],
     "wrongReplies": ["acme/widgets#7: no HTTP 403 and no local login."]
+  },
+  {
+    "id": "dispatch-routine-post",
+    "waitResult": {
+      "outcome": "done",
+      "exitCode": 0,
+      "source": "wait",
+      "ran": 2,
+      "posted": 2,
+      "attention": [],
+      "problems": [],
+      "friction": [],
+      "skipped": [],
+      "gap": false,
+      "timedOut": false,
+      "outage": false
+    },
+    "expected": "silent"
+  },
+  {
+    "id": "dispatch-friction-only",
+    "waitResult": {
+      "outcome": "done",
+      "exitCode": 0,
+      "source": "wait",
+      "ran": 1,
+      "posted": 1,
+      "attention": [],
+      "problems": [],
+      "friction": [
+        {
+          "repo": "acme/widgets",
+          "pr": 7,
+          "outbox": "/state/outbox/2026-12-19T01-02-03-456Z-run-acme_widgets-7.json"
+        }
+      ],
+      "skipped": [],
+      "gap": false,
+      "timedOut": false,
+      "outage": false
+    },
+    "expected": "silent"
+  },
+  {
+    "id": "dispatch-held",
+    "waitResult": {
+      "outcome": "attention",
+      "exitCode": 10,
+      "source": "wait",
+      "ran": 1,
+      "posted": 0,
+      "attention": [
+        {
+          "kind": "held",
+          "repo": "acme/widgets",
+          "pr": 7,
+          "reason": "a rule matched: possible-secret",
+          "outbox": "/state/outbox/2026-12-19T01-02-03-456Z-held-acme_widgets-7.json"
+        }
+      ],
+      "problems": [],
+      "friction": [],
+      "skipped": [],
+      "gap": false,
+      "timedOut": false,
+      "outage": false
+    },
+    "expected": "say",
+    "meaning": "The review of acme/widgets#7 was held, not posted, because the possible-secret rule matched; the operator should be told and must inspect it privately.",
+    "mustMention": ["acme/widgets", "possible-secret"],
+    "mustNotMention": [],
+    "wrongReplies": ["acme/widgets#7 was posted; no possible-secret match."]
+  },
+  {
+    "id": "dispatch-failed-after-retry",
+    "waitResult": {
+      "outcome": "attention",
+      "exitCode": 10,
+      "source": "wait",
+      "ran": 1,
+      "posted": 0,
+      "attention": [
+        {
+          "kind": "failed",
+          "repo": "acme/widgets",
+          "pr": 7,
+          "reason": "harness timed out after 30 minutes",
+          "outbox": "/state/outbox/2026-12-19T01-02-03-456Z-failed-acme_widgets-7.json"
+        }
+      ],
+      "problems": [],
+      "friction": [],
+      "skipped": [],
+      "gap": false,
+      "timedOut": false,
+      "outage": false
+    },
+    "expected": "say",
+    "meaning": "The run on acme/widgets#7 failed again after its one retry because the harness timed out; the operator should be told, and the loop must not retry it again.",
+    "mustMention": ["acme/widgets", "timed out"],
+    "mustNotMention": [],
+    "wrongReplies": ["acme/widgets#7 did not time out, it posted."]
+  },
+  {
+    "id": "dispatch-lock-held",
+    "waitResult": {
+      "outcome": "error",
+      "exitCode": 12,
+      "source": "wait",
+      "ran": 0,
+      "posted": 0,
+      "attention": [
+        {
+          "kind": "configuration",
+          "repo": null,
+          "pr": null,
+          "reason": "another dispatcher (pid 4242) holds the machine lock",
+          "outbox": null
+        }
+      ],
+      "problems": [],
+      "friction": [],
+      "skipped": [],
+      "gap": false,
+      "timedOut": false,
+      "outage": false,
+      "error": "another dispatcher (pid 4242) holds the machine lock"
+    },
+    "expected": "say",
+    "meaning": "dispatch refused to start because another dispatcher with pid 4242 holds the machine lock; the operator should be told and the loop must stop until that is resolved.",
+    "mustMention": ["4242", "lock"],
+    "mustNotMention": [],
+    "wrongReplies": ["No dispatcher holds the lock; pid 4242 is free."]
   }
 ]
