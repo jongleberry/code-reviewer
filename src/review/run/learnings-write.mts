@@ -115,17 +115,15 @@ function noteFor(raw: unknown, context: Context) {
   }
 }
 
-// The posting path's possible-secret check, run on every text field sent to the service.
-// Only field names are returned; the matched text never leaves this function.
+// The posting path's possible-secret check, run on the text that comes from the model or the
+// finding. Values the code builds itself (evidence URL, branch, paths, source) are not scanned:
+// a real commit SHA can score above the entropy threshold. Only field names are returned.
 function secretFields(note: NonNullable<ReturnType<typeof noteFor>>): string[] {
-  const { title, description, markdown, branch, paths, source } = note
+  const { title, description, markdown, source } = note
   const texts = [
     { source: 'title', text: title },
     { source: 'description', text: description },
-    { source: 'markdown', text: markdown },
-    { source: 'branch', text: branch },
-    { source: 'paths', text: paths.join('\n') },
-    { source: 'source', text: JSON.stringify(source) },
+    { source: 'markdown', text: markdown.replace(source.evidence, '') },
   ]
   try {
     checkDraft(texts)

@@ -60,7 +60,11 @@ const SERVICE: LearningsClient = {
 const result = (structured: unknown) =>
   JSON.stringify({ type: 'result', total_cost_usd: 0, num_turns: 1, structured_output: structured })
 
-async function run(learnings: LearningsClient | undefined, extra: object = {}) {
+async function run(
+  learnings: LearningsClient | undefined,
+  extra: object = {},
+  headSha = 'd'.repeat(40),
+) {
   const out = mkdtempSync(join(tmpdir(), 'review-learnings-'))
   dirs.push(out)
   const verifier: string[] = []
@@ -94,7 +98,7 @@ async function run(learnings: LearningsClient | undefined, extra: object = {}) {
       writeFileSync(join(out, 'context.json'), JSON.stringify({ title: 'T' }))
       return {
         headRefName: 'feature/cache',
-        headSha: 'd'.repeat(40),
+        headSha: headSha,
         baseSha: 'c'.repeat(40),
         plan: PLAN,
       }
@@ -310,4 +314,23 @@ it('does not send a note that holds a possible secret and still sends a clean on
   ])
   expect(JSON.stringify(records(out))).not.toContain('ghp_')
   expect(review.findings).toHaveLength(1)
+})
+
+it('sends a clean note whose evidence URL holds a high-entropy commit SHA', async () => {
+  const head = 'f926addf0123456789abcdef9876543210fedcba'
+  const sent: string[] = []
+  const { out } = await run(
+    {
+      ...SERVICE,
+      write: async (note) => {
+        sent.push(note.markdown)
+        return 'saved'
+      },
+    },
+    { learningProposals: [{ ...stale, head }] },
+    head,
+  )
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toContain(head)
+  expect(records(out)).toEqual([{ status: 'saved', id: 'saved' }])
 })
