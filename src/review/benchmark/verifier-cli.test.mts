@@ -343,6 +343,17 @@ describe('runReviewVerifierBenchCli', () => {
       JSON.stringify({ structured_output: { summary: 's', findings: [] } }),
     )
     const h = harness(exec)
+    // A case with answerable notes also reads rule text from the installs, so it goes on without any.
+    const note = {
+      thread: 'PRRT_1',
+      login: 'a',
+      url: 'https://x.test/1',
+      where: 'a.ts:1',
+      text: 'T',
+      replies: [],
+    }
+    const answerable = [{ note, expect: 'leave' }]
+    h.store.set('cases.json', JSON.stringify([{ ...caseJson('p1', 'positive'), answerable }]))
     const listing = h.deps.exec
     h.deps.exec = async (command, args, options) => {
       if (args[0] === 'plugin') throw new Error('no claude')

@@ -1,5 +1,24 @@
 {
   "cases": {
+    "architecture-event-bus": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
     "blocker-sweep": {
       "verifier": {
         "no-rules": {
@@ -62,6 +81,21 @@
             }
           },
           "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
@@ -108,10 +142,628 @@
             }
           },
           "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "findingChecks": {
+            "passed": 1,
+            "total": 1
+          },
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "congruence-acknowledged-breaking": {
+      "congruence": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/cong-after": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "congruence-declared-breaking-vague": {
+      "congruence": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/cong-after": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "congruence-description-command-paths-resolve": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "congruence-description-command-paths-unresolved": {
+      "congruence": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/cong-after": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "congruence-documented-unused-allow-failure": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "congruence-missing-real-run": {
+      "congruence": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/cong-after": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "congruence-test-only-edits-source": {
+      "congruence": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/cong-after": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "congruence-test-only-with-helper": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "congruence-undocumented-unused-allow-failure": {
+      "congruence": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/cong-after": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-eslint-destructure-crash": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-eslint-destructure-guarded": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-fix-obeys-policies": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-fix-recommends-lint-rule": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-gate-operators-complete": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-introduced-sibling-gap": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-preexisting-sibling-gap": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-read-then-act-rechecked": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-replaced-loop": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 1,
+          "verdict": {
+            "passed": 1,
+            "total": 1
+          }
+        }
+      }
+    },
+    "correctness-selection-alias-escapes": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-selection-alias-invalidates": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-stated-purpose-human-gate": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-strict-config-nested-complete": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-unanalyzable-conditional-skip": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "correctness-unanalyzable-skip-swallows": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "design-ordinary-lookup": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "flag-hold-production-column-drop": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "focus-fact-decides": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "focus-hostile-point": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "focus-plain-fails": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "focus-plain-holds": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
     "focus-target-gate-scope-handled": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "focus": {
         "with-skills": {
           "attempts": 3,
@@ -204,6 +856,23 @@
       }
     },
     "focus-target-guard-needed": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "focus": {
         "with-skills": {
           "attempts": 1,
@@ -240,6 +909,23 @@
       }
     },
     "focus-target-restriction-trial-allow-only": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "focus": {
         "with-skills": {
           "attempts": 3,
@@ -328,6 +1014,101 @@
             }
           },
           "total": 3
+        }
+      }
+    },
+    "focus-target-sibling-fixed": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "focus-target-undecided-reported": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "focus-target-undecided-skipped": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "focus-target-untraced-reported": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "focus-unanswerable": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
@@ -941,7 +1722,100 @@
         }
       }
     },
+    "friction-contradictory-rules": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "friction-none-ordinary-finding": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "history-dated-future": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "history-dated-utc-day": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
     "irreversible-local-developer-database": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "verifier": {
         "no-rules": {
           "attempts": 3,
@@ -1004,6 +1878,23 @@
       }
     },
     "irreversible-local-test-databases": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "verifier": {
         "no-rules": {
           "attempts": 3,
@@ -1066,6 +1957,23 @@
       }
     },
     "irreversible-production-table": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "verifier": {
         "no-rules": {
           "attempts": 3,
@@ -1112,6 +2020,23 @@
       }
     },
     "irreversible-staging-table": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "verifier": {
         "no-rules": {
           "attempts": 3,
@@ -1174,6 +2099,23 @@
       }
     },
     "irreversible-unclear-environment": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "verifier": {
         "no-rules": {
           "attempts": 3,
@@ -1216,6 +2158,101 @@
             }
           },
           "total": 3
+        }
+      }
+    },
+    "links-consumer-additive-field": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "links-declared-api-payload": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "lock-scope-ancestor-locks": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "lock-scope-race-response": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "lock-scope-written-row-only": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
@@ -1266,6 +2303,21 @@
             }
           },
           "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
@@ -1296,6 +2348,21 @@
             }
           },
           "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
@@ -1499,6 +2566,25 @@
         }
       }
     },
+    "options-forwarded-to-helper": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
     "pr-shepherd-927-81468df": {
       "correctness": {
         "with-skills": {
@@ -1567,7 +2653,43 @@
         }
       }
     },
+    "review-md-local-only-drop": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
     "review-md-own-data-delete-stated": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "verifier": {
         "with-skills": {
           "attempts": 3,
@@ -1614,6 +2736,23 @@
       }
     },
     "review-md-own-data-delete-unstated": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "verifier": {
         "with-skills": {
           "attempts": 3,
@@ -1656,6 +2795,25 @@
             "total": 3
           },
           "total": 3
+        }
+      }
+    },
+    "rules-dependency-flag-ok": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
@@ -1702,6 +2860,44 @@
             }
           },
           "total": 3
+        }
+      }
+    },
+    "rules-docs-only-readme": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "rules-local-override": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
@@ -1839,6 +3035,44 @@
             }
           },
           "total": 3
+        }
+      }
+    },
+    "rules-near-miss-renamed-log-field-monitor-updated": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "rules-rule-effect-absent": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
@@ -2389,6 +3623,23 @@
       }
     },
     "select-target-concurrency-guard": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "selection-targets": {
         "with-skills": {
           "attempts": 3,
@@ -2404,6 +3655,25 @@
             }
           },
           "total": 3
+        }
+      }
+    },
+    "select-target-no-guard": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
@@ -2554,6 +3824,21 @@
             }
           },
           "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 0,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       }
     },
@@ -2584,6 +3869,21 @@
             }
           },
           "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
         }
       },
       "verifier": {
@@ -2661,7 +3961,81 @@
         }
       }
     },
+    "stated-outcome-edge-form": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "stated-outcome-named-case": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "stated-outcome-named-category": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
     "suggestion-exact-one-line": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "verifier": {
         "no-rules": {
           "attempts": 3,
@@ -2708,6 +4082,23 @@
       }
     },
     "suggestion-fix-spans-other-lines": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
       "verifier": {
         "no-rules": {
           "attempts": 3,
@@ -2790,6 +4181,52 @@
             }
           },
           "total": 1
+        }
+      }
+    },
+    "trade-off-stated": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      }
+    },
+    "trade-off-unstated": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 1,
+          "commit": "0bcaa56",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/crbench/after-out": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 0,
+                "total": 1
+              }
+            }
+          },
+          "total": 1,
+          "verdict": {
+            "passed": 0,
+            "total": 1
+          }
         }
       }
     },

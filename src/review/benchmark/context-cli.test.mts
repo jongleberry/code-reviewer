@@ -53,6 +53,7 @@ const FILES: Record<string, unknown> = {
     caseJson('plain'),
   ],
   'history.json': HISTORY,
+  'stale.json': [caseJson('old', { expectedSkills: ['ratchet-workflows:renamed-away'] })],
 }
 
 const dirs: string[] = []
@@ -112,6 +113,14 @@ describe('runReviewContextBenchCli', () => {
     )
     expect(exec).toHaveBeenCalledTimes(1)
     expect(JSON.parse(written.get(join('o', 'summary.json')) as string).history).toEqual([])
+  })
+
+  it('stops on a case naming a skill that is not installed', async () => {
+    const { deps, written } = harness()
+    await expect(
+      runReviewContextBenchCli(['--cases', 'stale.json', '--out', 'o'], deps),
+    ).rejects.toThrow('case old: expectedSkills names ratchet-workflows:renamed-away')
+    expect(written.size).toBe(0)
   })
 
   it('fails on usage errors', async () => {

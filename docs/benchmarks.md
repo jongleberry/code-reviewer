@@ -74,6 +74,7 @@
 - A name must be the full `plugin:skill` name (a bare name is rejected when the cases load), and only a loaded skill with exactly that name satisfies it, so a same-named skill from a stale plugin does not.
 - An entry may instead be a non-empty array of full names, meaning any one of them satisfies it: `[["ratchet-backend:bounded-iteration", "no-mistakes-rules:queue-rules"]]`; a missing group is listed as `a | b`.
 - The expectation applies to the pillars of the case's `expected` findings, and to every pillar run for a negative case.
+- A name must also be installed. Before any snapshot or model call, `bench`, `bench-focus`, `bench-selection` and `bench-context` check every `expectedSkills` and `unwantedSkills` name of the cases they run against the skills of the rule plugins the run loads, and stop with a line naming the case, the field and the skill (`case <id>: expectedSkills names <skill>, which no installed rule plugin provides.`). It is how a skill renamed in ratchet-stack shows up: fix the name in the case file; the reviewer prompts do not name skills, so nothing else changes. A `--no-rules` run loads no rule plugin and skips the check, and a run whose plugins cannot be listed skips it too.
 - The summary adds:
 
 | Metric              | Details                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -482,7 +483,7 @@ pnpm exec code-reviewer bench-selection \
 - `--score-only` re-scores saved attempts, `--case <id>` limits the run, and `--cache <dir>` reuses the clone cache of an earlier `bench` run.
 - A case may also declare `"unwantedSkills": ["ratchet-workflows:implementing-changes"]`: full `plugin:skill` names the call should leave out because nothing in the changed files falls under what the skill governs.
 - The loader rejects an empty array, a bare name, a repeat, and a name that is also in `expectedSkills` (an any-of member counts).
-- The names are only scored here; `bench` ignores them.
+- The names are scored only here; `bench` ignores them beyond the installed-skill check above.
 - When any case declares them, the run also reports over-selection, and cases without the field are unaffected:
 
 | Selection metric        | Details                                                                                                                                                         |

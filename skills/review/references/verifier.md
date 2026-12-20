@@ -121,8 +121,8 @@ were not selected for `context.md`.
    note is not yet an open thread; if it is, link that thread in one line instead. Drop the
    rest; never repeat a note only because another reviewer made it. When a note asks for a lock
    or a wider one (parents, ancestors, roots, or other rows the transaction only reads), load
-   `ratchet-backend:postgres-locking`: unless that skill allows the lock, drop the note and prefer
-   what the skill recommends.
+   the installed skill that covers locks: unless it allows the lock, drop the note and prefer
+   what it recommends.
 7. **Stacks.** When the run has a Stack block, do this last, for every finding you are about to
    keep, including those kept in steps 5 and 6: check it against the later members' diffs (each
    has an index, `stack/<number>/INDEX.md`, of its changed files with one numbered patch per file

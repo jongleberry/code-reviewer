@@ -19,9 +19,10 @@ const CASES = [
 ]
 const BASE = ['--cases', 'cases.json', '--out', 'out', '--prompts', 'prompts']
 
-function harness() {
+/** `listing` is what `claude plugin list --json` prints; `{}` is an unavailable listing, `[]` a successful empty one. */
+function harness(listing = '{}', cases: readonly object[] = CASES) {
   const files = new Map([
-    ['cases.json', JSON.stringify(CASES)],
+    ['cases.json', JSON.stringify(cases)],
     ['prompts/_run.md', SHIPPED_RUN_MD],
     ['prompts/rules.md', 'R'],
     ['prompts/history.md', 'S'],
@@ -30,7 +31,7 @@ function harness() {
   const calls: string[][] = []
   const deps: PillarBenchDeps = {
     exec: async (_command, args) => {
-      if (args[0] === 'plugin') return '[]'
+      if (args[0] === 'plugin') return listing
       calls.push(args)
       return JSON.stringify({ structured_output: { findings: [] } })
     },
@@ -68,7 +69,8 @@ describe('runReviewBenchCli --loads-only', () => {
 
   it('works with --select', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
-    const h = harness()
+    const { expectedSkills: _skills, ...unnamed } = CASES[0]!
+    const h = harness('[]', [unnamed])
     await runReviewBenchCli([...BASE, '--pillar', 'history', '--loads-only', '--select'], h.deps)
     expect(h.calls).toHaveLength(1)
     expect(JSON.parse(h.files.get('out/raw/history/p1.json') as string).selected).toEqual([

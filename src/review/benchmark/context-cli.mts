@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util'
 
 import { DEFAULT_RULE_PLUGINS, parsePluginInstalls } from '../plugins.mts'
 import { listRuleSkillFiles } from '../run/select-skills.mts'
+import { assertCaseSkills } from './case-skills.mts'
 import { parseEvalCases } from './cases.mts'
 import { defaultBenchDeps } from './cli.mts'
 import { checkHistory, parseHistoryCases, type HistoryCase } from './context-history.mts'
@@ -45,7 +46,8 @@ const read = (deps: ContextBenchDeps, file: string): unknown =>
 /**
  * `code-reviewer bench-context`: no model. Builds the rule-excerpts section for exactly each
  * case's `expectedSkills` and checks the expected rules are quoted; builds the git-history cases
- * in temp repositories and checks the history sections find the commits. Always exits 0.
+ * in temp repositories and checks the history sections find the commits. Scores never change
+ * the exit code (0), but an error such as a skill no installed plugin provides throws.
  */
 export async function runReviewContextBenchCli(
   args: string[],
@@ -78,6 +80,10 @@ export async function runReviewContextBenchCli(
   if (cases.length > 0) {
     const listed = await deps.exec('claude', ['plugin', 'list', '--json'])
     const installed = listRuleSkillFiles(parsePluginInstalls(listed), DEFAULT_RULE_PLUGINS)
+    assertCaseSkills(
+      cases,
+      installed.map((skill) => skill.name),
+    )
     for (const item of cases) {
       deps.log(`excerpts ${item.id}`)
       const names = [...new Set(item.expectedSkills!.flat())]

@@ -101,7 +101,7 @@
       "ratchet-backend:postgres-locking",
       "ratchet-backend:postgres-partitioning-uuid-v7",
       "no-mistakes-rules:postgresql-rules",
-      "ratchet-backend:glide-mq",
+      "ratchet-backend:job-queues",
       "ratchet-backend:bounded-iteration",
       "ratchet-backend:feature-rollout",
       "no-mistakes-rules:rollout-rules"
@@ -191,7 +191,7 @@
       "ratchet-backend:postgres-locking",
       "ratchet-backend:postgres-partitioning-uuid-v7",
       "no-mistakes-rules:postgresql-rules",
-      "ratchet-backend:glide-mq",
+      "ratchet-backend:job-queues",
       "ratchet-backend:bounded-iteration",
       "ratchet-backend:feature-rollout",
       "no-mistakes-rules:rollout-rules",
@@ -239,7 +239,7 @@
       "ratchet-backend:postgres-locking",
       "ratchet-backend:postgres-partitioning-uuid-v7",
       "no-mistakes-rules:postgresql-rules",
-      "ratchet-backend:glide-mq",
+      "ratchet-backend:job-queues",
       "ratchet-backend:bounded-iteration"
     ],
     "expectedRules": [
@@ -286,7 +286,7 @@
       "ratchet-backend:postgres-locking",
       "ratchet-backend:postgres-partitioning-uuid-v7",
       "no-mistakes-rules:postgresql-rules",
-      "ratchet-backend:glide-mq",
+      "ratchet-backend:job-queues",
       "ratchet-backend:bounded-iteration",
       "ratchet-backend:feature-rollout",
       "no-mistakes-rules:rollout-rules"
@@ -335,7 +335,7 @@
       "ratchet-backend:postgres-locking",
       "ratchet-backend:postgres-partitioning-uuid-v7",
       "no-mistakes-rules:postgresql-rules",
-      "ratchet-backend:glide-mq",
+      "ratchet-backend:job-queues",
       "ratchet-backend:bounded-iteration"
     ],
     "expectedRules": [
@@ -377,7 +377,7 @@
       "ratchet-code:test-authoring",
       "no-mistakes-rules:testing-rules",
       "ratchet-backend:postgres-partitioning-uuid-v7",
-      "ratchet-backend:glide-mq",
+      "ratchet-backend:job-queues",
       "ratchet-backend:bounded-iteration"
     ],
     "expectedRules": [
@@ -464,7 +464,7 @@
       "ratchet-backend:postgres-locking",
       "ratchet-backend:postgres-partitioning-uuid-v7",
       "no-mistakes-rules:postgresql-rules",
-      "ratchet-backend:glide-mq"
+      "ratchet-backend:job-queues"
     ],
     "expectedRules": [
       {
@@ -559,7 +559,7 @@
       "ratchet-backend:postgres-locking",
       "ratchet-backend:postgres-partitioning-uuid-v7",
       "no-mistakes-rules:postgresql-rules",
-      "ratchet-backend:glide-mq",
+      "ratchet-backend:job-queues",
       "ratchet-backend:bounded-iteration"
     ],
     "expectedRules": [

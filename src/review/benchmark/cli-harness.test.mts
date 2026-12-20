@@ -35,7 +35,7 @@ function setup() {
   const calls: Array<[string, string[]]> = []
   const deps: PillarBenchDeps = {
     exec: async (command, args) => {
-      if (args[0] === 'plugin') return '[]'
+      if (args[0] === 'plugin') return '{}'
       calls.push([command, args])
       if (command === 'codex') {
         writeFileSync(after(args, '-o'), JSON.stringify({ findings: [] }))

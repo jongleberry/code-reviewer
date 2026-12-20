@@ -71,7 +71,7 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
     ...(settings === undefined ? {} : { settings }),
   }
   const citable = cases.some((item) => item.answerable !== undefined)
-    ? answerRules(installs, DEFAULT_RULE_PLUGINS, [])
+    ? answerRules(installs ?? [], DEFAULT_RULE_PLUGINS, [])
     : undefined
   const tasks = cases.flatMap((item) => {
     let input: VerifierInput | null
