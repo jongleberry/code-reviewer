@@ -8,6 +8,8 @@ export type EndedPull = {
   state: 'MERGED' | 'CLOSED'
   branch: string
   mergeCommit: string | null
+  /** The pull request targets the default branch. */
+  intoDefault: boolean
 }
 
 export type Promotion = {
@@ -41,6 +43,8 @@ export async function settleBranchNotes(
     try {
       const service = io.learnings?.(pull.repo)
       if (service === undefined) continue
+      // A stacked pull request merged into its parent's branch has not reached the default branch.
+      if (pull.state === 'MERGED' && !pull.intoDefault) continue
       if (pull.state === 'MERGED' && pull.mergeCommit === null)
         throw new Error('GitHub reports no merge commit')
       const { notes, truncated } = await service.branchNotes(pull.repo, pull.branch)

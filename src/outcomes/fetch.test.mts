@@ -37,6 +37,18 @@ describe('fetchPull', () => {
     },
   )
 
+  it.each([
+    ['the default branch', 'main', true],
+    ['another pull request branch', 'feature', false],
+  ])('reads whether a pull request targets the default branch: %s', async (_, base, into) => {
+    const pull = await fetchPull(
+      fakeGh({ 7: { branch: { name: 'topic', base } } }).run,
+      'acme/widgets',
+      7,
+    )
+    expect(pull.intoDefault).toBe(into)
+  })
+
   it('fills defaults for fields GitHub left out', async () => {
     const thread = { comments: { nodes: [{ pullRequestReview: { databaseId: 100 } }] } }
     const run = async () => answer({ reviews: { nodes: [{}] }, reviewThreads: { nodes: [thread] } })
@@ -46,6 +58,7 @@ describe('fetchPull', () => {
       head: '',
       branch: 'refs/pull/7/head',
       mergeCommit: null,
+      intoDefault: false,
       truncated: false,
     })
     expect(pull.reviews).toEqual([

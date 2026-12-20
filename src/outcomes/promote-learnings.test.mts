@@ -29,6 +29,7 @@ const merged: EndedPull = {
   state: 'MERGED',
   branch: 'topic',
   mergeCommit: 'deadbeef',
+  intoDefault: true,
 }
 const closed: EndedPull = { ...merged, state: 'CLOSED', mergeCommit: null }
 
@@ -70,6 +71,15 @@ describe('settleBranchNotes', () => {
     )
     expect(svc.archive).not.toHaveBeenCalled()
     expect(result).toEqual({ promoted: 1, archived: 0, failed: [], problems: [] })
+  })
+
+  it('leaves the notes of a pull request merged into another branch where they are', async () => {
+    const svc = service([note()])
+    const stacked = { ...merged, intoDefault: false }
+    const result = await settleBranchNotes([stacked], { learnings: () => svc })
+    expect(svc.branchNotes).not.toHaveBeenCalled()
+    expect(svc.promote).not.toHaveBeenCalled()
+    expect(result).toEqual({ promoted: 0, archived: 0, failed: [], problems: [] })
   })
 
   it('archives, and never promotes, the notes of a pull request closed unmerged', async () => {

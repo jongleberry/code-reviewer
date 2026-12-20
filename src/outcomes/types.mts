@@ -81,6 +81,8 @@ export type PullData = {
   branch: string
   /** The merge commit of a merged pull request. */
   mergeCommit: string | null
+  /** The pull request targets the default branch; a stacked one targets its parent's branch. */
+  intoDefault: boolean
   reviews: ReviewData[]
   threads: ThreadData[]
   /** A connection had more pages than the bound allows. */

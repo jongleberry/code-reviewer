@@ -24,7 +24,7 @@ Track what happened to posted findings. GitHub access is read-only.
 - `outcomes-checked.json` in the state directory records each pull request's last read, its state then (`UNREAD` when the read failed, so it waits behind the others next time), and the oldest review that read covered.
 - A pull request that was merged or closed at its last read, with no review posted since and none older than that read covered (a wider `--since` reaches older ones), is settled and is not read again (`settled` counts them). stderr says how many more were not checked, and a pull request cut short by the page bound is named there too.
 - A pull request that cannot be read is reported and skipped.
-- A pull request read as merged or closed also has its branch notes settled in the [learnings](configuration.md#learnings) service, when the machine configures one: the reviewer's own notes are promoted to the default branch after a merge, or archived after a close without merge. The summary counts `promoted` and `archived`. A failure is a warning, and the pull request waits behind the others and is read again until its notes are settled.
+- A pull request read as merged or closed also has its branch notes settled in the [learnings](configuration.md#learnings) service, when the machine configures one: the reviewer's own notes are promoted to the default branch after a merge into the default branch (a stacked pull request merged into its parent keeps its notes on the branch), or archived after a close without merge. The summary counts `promoted` and `archived`. A failure is a warning, and the pull request waits behind the others and is read again until its notes are settled.
 - Use [standard authentication](authentication.md).
 
 ### Repository moves

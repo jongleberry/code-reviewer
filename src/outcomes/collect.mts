@@ -127,6 +127,7 @@ export async function collectOutcomes(
           state: pull.state,
           branch: pull.branch,
           mergeCommit: pull.mergeCommit,
+          intoDefault: pull.intoDefault,
         })
       if (pull.truncated) problems.push(`${repo}#${pr} has more reviews or threads than were read.`)
       const ctx = { repo, source, pr, pull, io, now: now.toISOString(), problems }

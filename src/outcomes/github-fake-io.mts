@@ -86,7 +86,7 @@ export function thread(options: ThreadOptions): Json {
 export type FakePull = {
   state?: string
   /** The head branch, whether it is from a fork, and the merge commit. */
-  branch?: { name: string; fork?: boolean; merge?: string }
+  branch?: { name: string; fork?: boolean; merge?: string; base?: string }
   reviews?: Json[]
   threads?: Json[]
   /** Nodes per page, so a test can paginate. */
@@ -118,6 +118,8 @@ export function fakeGh(pulls: Record<number, FakePull>, compare: Json | Error = 
     if (pull.branch !== undefined) {
       pullRequest.headRefName = pull.branch.name
       pullRequest.isCrossRepository = pull.branch.fork === true
+      pullRequest.baseRefName = pull.branch.base ?? 'main'
+      pullRequest.baseRef = { repository: { defaultBranchRef: { name: 'main' } } }
       pullRequest.mergeCommit = pull.branch.merge === undefined ? null : { oid: pull.branch.merge }
     }
     if (query.includes('reviews(')) pullRequest.reviews = connection(pull.reviews)
