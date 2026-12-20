@@ -37,9 +37,11 @@ export function questionThreads(
       (item) => item.askOf === 'author' && item.question === asked?.question,
     )
     if (question === undefined) return []
-    // The tail holds a marker written after the first page, on a thread longer than what was read.
-    const lastOwn = [...thread.comments.nodes.slice(1), ...(thread.tail?.nodes ?? [])].findLast(
-      (comment) => isTrustedAuthor(comment.author?.login, trusted),
+    // The tail is read only on a thread longer than the first page, where it cannot hold the question.
+    const { nodes, totalCount } = thread.comments
+    const tail = (totalCount ?? nodes.length) > nodes.length ? (thread.tail?.nodes ?? []) : []
+    const lastOwn = [...nodes.slice(1), ...tail].findLast((comment) =>
+      isTrustedAuthor(comment.author?.login, trusted),
     )
     return [
       {

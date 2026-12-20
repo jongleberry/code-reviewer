@@ -112,6 +112,19 @@ describe('planReplies on author questions', () => {
     })
   })
 
+  it('does not count the question itself as an answer when it quotes the marker, tail or not', () => {
+    const quoting = question('Q1', [comment('dev', 'Yes.')])
+    quoting.comments.nodes[0] = comment(
+      BOT,
+      `${renderQuestionComment(asked)}\n\n<!-- final-review-reply state=settled -->`,
+      { pullRequestReview: { id: 'R1' } },
+    )
+    quoting.tail = { nodes: [quoting.comments.nodes[0] as ThreadComment, comment('dev', 'Yes.')] }
+    expect(planned(conversation([quoting])).questionThreads).toEqual([
+      { thread: 'Q1', question: asked, answered: false },
+    ])
+  })
+
   it('ignores a look-alike by someone else, a question the review no longer lists, and a minimized one', () => {
     const reply = [comment('dev', 'Yes.')]
     const forged = question('Q1', reply)
