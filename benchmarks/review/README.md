@@ -739,6 +739,14 @@ as a review does, so a case naming one fails to parse, naming the check, on a ma
 predates them. The numbers in this section were measured under the bare names; see the 2026-12-05 notes in commit `e0929df`
 for which rows are not comparable.
 
+**Moved checks (2026-12-19, #713).** `gate-scope-has-data`, `restriction-dropped-in-one-pass`, `sibling-keeps-old-shape`, `peers-stand-down` and `unneeded-concurrency-guard`, named in this document, are no longer built in. Installed rule skills declare them under the same names, and every case now names them `<plugin>:<skill>:<name>` in `target`, `expectedTargets` and `unwantedTargets`: `ratchet-code:static-analysis-checklist:gate-scope-has-data`, `ratchet-workflows:change-review:restriction-dropped-in-one-pass` and `:sibling-keeps-old-shape`, `ratchet-backend:bounded-iteration:peers-stand-down`, `ratchet-backend:postgres-locking:unneeded-concurrency-guard`. The check text is unchanged except `unneeded-concurrency-guard`, which now carries ratchet-stack's newer wording (a fixed job id or dedupe key must be held while a run is active; a schedule alone does not serialise runs). The numbers elsewhere in this document were measured under the bare names. The guard cases were re-measured on 2026-12-19 (recorded in `results.json`), this PR against main in the same session:
+
+- Selection `vouchington-6282`: 0 of 3 on both (both pick `peers-stand-down`).
+- Selection `vouchington-6254`: 0 of 3 here, 2 of 3 on main (the guard check was picked 3 times here, once on main).
+- Selection `select-target-concurrency-guard` and `focus-target-guard-needed`: 3 of 3 on both.
+- Focus `focus-target-guard-needed`: 1 of 1 (`holds`).
+- Focus `vouchington-6282`: 1 of 1 (`does_not_hold`).
+
 `focus-target-sibling-fixed` (`sibling-keeps-old-shape`) is the false-alarm check, piloted on Claude Sonnet 2 of 2 attempts, and the mined case below 1 of 1; pilots, not rates.
 
 `focus-target-undecided-skipped` and `focus-target-undecided-reported` (`undecided-input-passes`) were piloted once each on Claude Sonnet (skipped 1 of 1; reported 1 of 5, passing only after fixture repairs); they are pilots, not rates. Both fixtures have since pinned `yaml` 2.8.3 on both sides and were not re-run after that edit.

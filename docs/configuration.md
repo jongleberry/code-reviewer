@@ -377,17 +377,21 @@ pillars:
 
 ```yaml
 targets:
-  disabled: [unneeded-concurrency-guard]
+  disabled: [ratchet-backend:postgres-locking:unneeded-concurrency-guard]
 ```
 
 - Targeted checks (see [Targeted checks](review.md#targeted-checks)) are all enabled by default.
 - `disabled` lists the checks to skip, or `"all"` to switch every check off.
-- A built-in check is named by its bare name; a check that a rule skill declares (see [Declaring a check in a skill](review.md#declaring-a-check-in-a-skill)) is named `<plugin>:<skill>:<name>`, and a bare name never switches off a plugin check.
-- The four lint-rule checks (`untraced-name-passes`, `undecided-input-passes`, `clean-code-newly-reports` and `matcher-input-can-occur`) are no longer built in: a config that names one by its bare name has an unknown name, which stops the command, so name it `ratchet-code:lint-rule-authoring:<name>`:
+- A check that a rule skill declares (see [Declaring a check in a skill](review.md#declaring-a-check-in-a-skill)) is named `<plugin>:<skill>:<name>`. No check is built in any more, so a bare name is an unknown name, which stops the command.
+- The nine checks that moved to rule skills (`untraced-name-passes`, `undecided-input-passes`, `clean-code-newly-reports`, `matcher-input-can-occur`, `gate-scope-has-data`, `restriction-dropped-in-one-pass`, `sibling-keeps-old-shape`, `peers-stand-down` and `unneeded-concurrency-guard`) are named by their identifier, for example `ratchet-backend:postgres-locking:unneeded-concurrency-guard`:
 
 ```yaml
 targets:
-  disabled: [unneeded-concurrency-guard, ratchet-code:lint-rule-authoring:untraced-name-passes]
+  disabled:
+    [
+      ratchet-backend:postgres-locking:unneeded-concurrency-guard,
+      ratchet-code:lint-rule-authoring:untraced-name-passes,
+    ]
 ```
 
 ```yaml

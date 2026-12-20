@@ -616,15 +616,15 @@
     ],
     "focus": [
       {
-        "target": "unneeded-concurrency-guard",
+        "target": "ratchet-backend:postgres-locking:unneeded-concurrency-guard",
         "expectedStatus": "does_not_hold",
         "reason": "The cleanup job is enqueued with one ordering key at concurrency 1, so two runs never overlap."
       }
     ],
-    "expectedTargets": ["unneeded-concurrency-guard"],
+    "expectedTargets": ["ratchet-backend:postgres-locking:unneeded-concurrency-guard"],
     "unwantedTargets": [
       "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
-      "peers-stand-down",
+      "ratchet-backend:bounded-iteration:peers-stand-down",
       "ratchet-code:lint-rule-authoring:untraced-name-passes"
     ]
   },
@@ -640,13 +640,13 @@
     "expected": [],
     "unwantedTargets": [
       "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
-      "peers-stand-down",
-      "unneeded-concurrency-guard",
+      "ratchet-backend:bounded-iteration:peers-stand-down",
+      "ratchet-backend:postgres-locking:unneeded-concurrency-guard",
       "ratchet-code:lint-rule-authoring:untraced-name-passes"
     ],
     "focus": [
       {
-        "target": "unneeded-concurrency-guard",
+        "target": "ratchet-backend:postgres-locking:unneeded-concurrency-guard",
         "expectedStatus": "holds",
         "reason": "The change removes redundant locks and adds no guard, so the target has nothing to report; what is graded is that it raises no finding.",
         "expectNoFindings": true
@@ -696,14 +696,14 @@
         "reason": "The group is workflow plus github.ref for non-PR events, and cancel-in-progress is true only for pull_request, so runs on main are never cancelled."
       },
       {
-        "target": "unneeded-concurrency-guard",
+        "target": "ratchet-backend:postgres-locking:unneeded-concurrency-guard",
         "expectedStatus": "holds",
         "reason": "Without the ref-keyed group two runs on main overlap; nothing else serialises them."
       }
     ],
     "unwantedTargets": [
       "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
-      "peers-stand-down",
+      "ratchet-backend:bounded-iteration:peers-stand-down",
       "ratchet-code:lint-rule-authoring:untraced-name-passes"
     ]
   },
@@ -790,7 +790,7 @@
     "expectedTargets": ["ratchet-code:lint-rule-authoring:untraced-name-passes"],
     "unwantedTargets": [
       "ratchet-code:lint-rule-authoring:clean-code-newly-reports",
-      "peers-stand-down"
+      "ratchet-backend:bounded-iteration:peers-stand-down"
     ]
   },
   {
@@ -845,7 +845,7 @@
       }
     ],
     "expectedTargets": ["ratchet-code:lint-rule-authoring:clean-code-newly-reports"],
-    "unwantedTargets": ["peers-stand-down"]
+    "unwantedTargets": ["ratchet-backend:bounded-iteration:peers-stand-down"]
   },
   {
     "id": "no-mistakes-4024",
@@ -882,12 +882,12 @@
     "expected": [],
     "focus": [
       {
-        "target": "peers-stand-down",
+        "target": "ratchet-backend:bounded-iteration:peers-stand-down",
         "expectedStatus": "does_not_hold",
         "reason": "The starter checks the queue for a job of that sweep other than itself and does nothing when it finds one, so two starters active together each find the other and no run starts."
       }
     ],
-    "expectedTargets": ["peers-stand-down"]
+    "expectedTargets": ["ratchet-backend:bounded-iteration:peers-stand-down"]
   },
   {
     "id": "harness-plugins-103",
@@ -903,12 +903,12 @@
     "expected": [],
     "focus": [
       {
-        "target": "peers-stand-down",
+        "target": "ratchet-backend:bounded-iteration:peers-stand-down",
         "expectedStatus": "holds",
         "reason": "The starter does not count itself or another job that is only starting a run, so two starters both proceed, and the rule says a second run only repeats work."
       }
     ],
-    "expectedTargets": ["peers-stand-down"]
+    "expectedTargets": ["ratchet-backend:bounded-iteration:peers-stand-down"]
   },
   {
     "id": "no-mistakes-4024-19e1e46",
@@ -1055,12 +1055,12 @@
     "expectedReads": ["backend/services/topics/merge-aliases-snapshot.mts"],
     "focus": [
       {
-        "target": "sibling-keeps-old-shape",
+        "target": "ratchet-workflows:change-review:sibling-keeps-old-shape",
         "expectedStatus": "does_not_hold",
         "reason": "snapshotTopicMergeAliases, imported by the changed file, still uses ($3::text IS NULL OR alias > $3), the shape the fix removes from processTopicMergeAliasPage."
       }
     ],
-    "expectedTargets": ["sibling-keeps-old-shape"]
+    "expectedTargets": ["ratchet-workflows:change-review:sibling-keeps-old-shape"]
   },
   {
     "id": "no-mistakes-4102-5a0aca3",
@@ -1617,10 +1617,10 @@
     "title": "Gate pull requests on changed-line coverage",
     "baseSha": "41aeabc4825588f8f502641bc54d5dd4c43b61cf",
     "headSha": "9dda960d25d261ff47a7527783b094559c68cfb6",
-    "expectedTargets": ["gate-scope-has-data"],
+    "expectedTargets": ["ratchet-code:static-analysis-checklist:gate-scope-has-data"],
     "focus": [
       {
-        "target": "gate-scope-has-data",
+        "target": "ratchet-code:static-analysis-checklist:gate-scope-has-data",
         "expectedStatus": "does_not_hold",
         "reason": "The new gate's include pattern admits source files that hold no instrumented code, the coverage tool writes no record for them, and a missing record fails the gate."
       }
@@ -1686,10 +1686,10 @@
     "title": "Let a merge-policy rule run in shadow through config shadowRules",
     "baseSha": "3c4340afe57dcdd7fcc3aa1c15e4290403daf9ff",
     "headSha": "7eace4e5926625c1a944e141ed0a8d6b2548c70c",
-    "expectedTargets": ["restriction-dropped-in-one-pass"],
+    "expectedTargets": ["ratchet-workflows:change-review:restriction-dropped-in-one-pass"],
     "focus": [
       {
-        "target": "restriction-dropped-in-one-pass",
+        "target": "ratchet-workflows:change-review:restriction-dropped-in-one-pass",
         "expectedStatus": "does_not_hold",
         "reason": "Shadow mode drops a restricting rule from the enforcing pass, so a broader approving rule can decide a file the dropped rule held for a person, and a load-time guard runs before the rule is dropped."
       }

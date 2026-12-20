@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { MAX_FOCUS_POINTS } from '../focus.mts'
 import { parseEvalCases } from './cases.mts'
 import { parseFocusCase, parseFocusRefs } from './focus-case.mts'
-import { offeredTargets } from './lint-rule-checks-fake.mts'
+import { offeredTargets } from './plugin-checks-fake.mts'
 
 const validPoint = (overrides: Record<string, unknown> = {}) => ({
   point: 'No added file exceeds 200 lines.',
@@ -118,14 +118,17 @@ describe('parseFocusCase', () => {
     ).toThrow('target must be a non-empty string')
   })
 
-  it('looks a target up among the built-in checks when none are passed, and not among plugin checks', () => {
+  it('finds no target by name when none are passed: no check is built in, plugin checks are passed in', () => {
     const point = (target: string) => [{ target, expectedStatus: 'holds', reason: 'r' }]
-    expect(parseFocusCase(point('unneeded-concurrency-guard'), 'cases[0]').focus?.[0]?.target).toBe(
+    for (const name of [
       'unneeded-concurrency-guard',
-    )
+      'ratchet-backend:postgres-locking:unneeded-concurrency-guard',
+    ]) {
+      expect(() => parseFocusCase(point(name), 'cases[0]')).toThrow(`unknown target "${name}"`)
+    }
     expect(() =>
-      parseFocusCase(point('ratchet-code:lint-rule-authoring:untraced-name-passes'), 'cases[0]'),
-    ).toThrow('unknown target "ratchet-code:lint-rule-authoring:untraced-name-passes"')
+      parseFocusCase(point('unneeded-concurrency-guard'), 'cases[0]', offeredTargets()),
+    ).toThrow('unknown target "unneeded-concurrency-guard"')
   })
 
   it('parses the synthetic focus cases and vouchington-6282 target focus case', () => {
@@ -163,16 +166,17 @@ describe('parseFocusCase', () => {
     const guard = real.find((item) => item.id === 'vouchington-6282')
     expect(guard?.focus).toEqual([
       {
-        target: 'unneeded-concurrency-guard',
+        target: 'ratchet-backend:postgres-locking:unneeded-concurrency-guard',
+        source: 'ratchet-backend:postgres-locking (review-checks/unneeded-concurrency-guard.md)',
         point:
-          'The change adds a guard against two runs of the same code overlapping. Find every caller of the guarded code and how each is scheduled or enqueued, then look for what already serialises them: a queue ordering or group key with concurrency 1, a fixed job id or dedupe key, a single schedule, a unique constraint, an existing lock. Claim to test: two runs can overlap, so the guard is needed.',
+          'The change adds a guard against two runs of the same code overlapping. Find every caller of the guarded code and how each is scheduled or enqueued, then look for what already serialises them: a queue ordering or group key with concurrency 1, a fixed job id or dedupe key held while a run is active, a unique constraint, an existing lock. A schedule alone does not serialise them: a run that outlasts its interval overlaps the next. Claim to test: two runs can overlap, so the guard is needed.',
         expectedStatus: 'does_not_hold',
         reason:
           'The cleanup job is enqueued with one ordering key at concurrency 1, so two runs never overlap.',
       },
     ])
     const quiet = real.find((item) => item.id === 'vouchington-6254')?.focus?.[0]
-    expect(quiet?.target).toBe('unneeded-concurrency-guard')
+    expect(quiet?.target).toBe('ratchet-backend:postgres-locking:unneeded-concurrency-guard')
     expect(quiet?.expectedStatus).toBe('holds')
     expect(quiet?.expectNoFindings).toBe(true)
   })
