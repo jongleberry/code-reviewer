@@ -251,6 +251,7 @@ learnings:
 - A correction names the earlier note and leaves the default branch untouched, as the [service API](https://github.com/jongleberry/agent-learnings/blob/main/docs/api.md) requires for unmerged changes.
 - The default-branch read does not pick up branch notes until the [daily outcomes sweep](wait.md#daily-outcomes-sweep) settles them (see below).
 - `learnings-write.json` records saved IDs, rejections and failures in proposal order.
+- A note whose text matches the possible-secret check that guards posting is not sent; it is recorded as rejected with the field names, never the matched text.
 - A failed write leaves the verdict unchanged.
 - The sweep settles the reviewer's own notes of each pull request it reads as merged or closed, and only those: a note whose `source.pr` is the pull request and whose evidence is that pull request's commit URL (a note another agent saved on the branch is left to it).
   - Merged: the note is promoted in place (`PATCH` with `branch: null`, `source.commit` set to the merge commit, its current version and a note), so the next review reads it.
