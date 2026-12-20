@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { resolveModelPlan } from '../models.mts'
 import { ExecError } from '../benchmark/exec.mts'
-import { breakingChangeRule, buildRepliesPrompt, checkedJudgments, judgeReplies } from './judge.mts'
+import { buildRepliesPrompt } from './judge-prompt.mts'
+import { breakingChangeRule, checkedJudgments, judgeReplies } from './judge.mts'
 import type { QuestionCandidate, ReplyCandidate } from './candidates.mts'
 
 const references = fileURLToPath(new URL('../../../skills/review/references', import.meta.url))

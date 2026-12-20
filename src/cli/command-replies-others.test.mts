@@ -2,7 +2,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { JudgedCandidate, ReplyCandidate } from '../review/replies/candidates.mts'
-import { breakingChangeRule, buildRepliesPrompt } from '../review/replies/judge.mts'
+import { breakingChangeRule } from '../review/replies/judge.mts'
+import { buildRepliesPrompt } from '../review/replies/judge-prompt.mts'
 import { MAX_CANDIDATES } from '../review/replies/select.mts'
 import {
   changedSince,
