@@ -104,7 +104,13 @@ describe('replies on an author question', () => {
       replyFails: true,
     })
     const line = await run(fake)
-    expect(line).toMatchObject({ outcome: 'applied', replied: [], resolved: [], reviewUrl: null })
+    expect(line).toMatchObject({
+      outcome: 'applied',
+      verdictAfter: 'Comment',
+      replied: [],
+      resolved: [],
+      reviewUrl: null,
+    })
     expect(line.attention).toContain('no reply in thread Q1: reply denied')
     expect(fake.io.postReview).not.toHaveBeenCalled()
     expect(fake.graphql).not.toHaveBeenCalled()
@@ -155,7 +161,12 @@ describe('replies on an author question', () => {
       if (thread === 'Q1') throw new Error('reply denied')
     })
     const line = await run(fake)
-    expect(line).toMatchObject({ outcome: 'applied', event: 'COMMENT', replied: ['T1'] })
+    expect(line).toMatchObject({
+      outcome: 'applied',
+      event: 'COMMENT',
+      verdictAfter: 'Comment',
+      replied: ['T1'],
+    })
     const [posted] = fake.io.postReview.mock.calls[0] ?? []
     expect(posted?.body).not.toContain('answered "Does bun')
     expect(posted?.body).toContain('Does bun load a nested config?')

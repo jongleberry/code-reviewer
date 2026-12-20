@@ -71,6 +71,8 @@ export function recordCost(
 }
 
 type Write = {
+  /** The verdict the pull request holds after the writes, which a failed "Answered" reply can keep from changing. */
+  verdictAfter: Reassessment['after']
   review: { url: string; event: string } | undefined
   replied: string[]
   resolved: string[]
@@ -92,7 +94,13 @@ export async function applyWrites(
   result: Reassessment,
   paths: Set<string>,
 ): Promise<Write> {
-  const out: Write = { review: undefined, replied: [], resolved: [], problems: [] }
+  const out: Write = {
+    verdictAfter: result.changes ? result.after : plan.posted,
+    review: undefined,
+    replied: [],
+    resolved: [],
+    problems: [],
+  }
   const io = deps.createIo(pull)
   const answers = deps.createAnswerIo(pull, paths)
   const { owner, name } = splitRepo(pull.repo)
@@ -114,6 +122,7 @@ export async function applyWrites(
     // A question whose "Answered" write failed stays open, with its thread, so a rerun judges it again.
     const kept = judgments.filter((judgment) => wrote.get(judgment.thread) !== false)
     const next = kept.length === judgments.length ? result : reassess(plan, kept)
+    out.verdictAfter = next.changes ? next.after : plan.posted
     if (next.changes) {
       const posted = await postPreparedReview({
         pull,

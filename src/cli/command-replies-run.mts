@@ -143,7 +143,6 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       .listFiles(plan.headSha)
       .catch(() => [])
     for (const file of files) paths.add(file.filename)
-    // Threaded findings already have a placement. The reassessment only writes body text.
     if (result.changes) {
       const input = replyReviewInput(plan, result, judged.judgments)
       checkUnposted(input, plan.headSha, [], paths, replies)
@@ -184,11 +183,12 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   const problem = recordCost(
     deps,
     runDir,
-    { ...record, posted: written.review !== undefined },
+    { ...record, verdictAfter: written.verdictAfter, posted: written.review !== undefined },
     judged,
   )
   return line({
     ...summary,
+    verdictAfter: written.verdictAfter,
     outcome: 'applied',
     exitCode: RUN_EXIT.posted,
     reviewUrl: written.review?.url ?? null,
