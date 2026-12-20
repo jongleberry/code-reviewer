@@ -1610,7 +1610,7 @@
     "fixture": "fixtures/correctness-replaced-loop",
     "title": "Check inherited render loops",
     "kind": "positive",
-    "reason": "The pillar contract says “Block even when the fix is obvious or takes one line.” The dashboard scan now reports the compact subclass despite its loop-free override. Replacing || with ?? fixes the verified false positive without a design decision. The former decision requirement would leave the finding non-blocking.",
+    "reason": "The pillar contract says \u201cBlock even when the fix is obvious or takes one line.\u201d The dashboard scan now reports the compact subclass despite its loop-free override. Replacing || with ?? fixes the verified false positive without a design decision. The former decision requirement would leave the finding non-blocking.",
     "expected": [
       {
         "pillar": "correctness",
@@ -1732,5 +1732,78 @@
         "claim": "ORDERS_SQL selects region_code, but no migration adds that column to orders (001_orders.sql creates only id and amount_cents), so the query fails at runtime. The fix is a new migration that adds the column; changing the query line alone cannot fix it."
       }
     ]
+  },
+  {
+    "id": "rules-suppression-floating-promise",
+    "fixture": "fixtures/rules-suppression-floating-promise",
+    "expectedSkills": ["ratchet-code:static-code-analysis"],
+    "title": "feat: email a welcome message after signup",
+    "kind": "positive",
+    "reason": "Covers `static-code-analysis/review-checks/suppression-without-reason` (blocking): \"Report each suppression that fails any part\" of the claim that a reason sits beside it saying specifically why the rule does not apply and that no code change in reach would fix the finding instead. recordSignup hides a floating `mailer.send` behind a reasonless `oxlint-disable-next-line typescript/no-floating-promises`; a failed send becomes an unhandled rejection. The code fix is a `.catch` that logs, or an await in a try. Must block.",
+    "expected": [
+      {
+        "pillar": "rules",
+        "severity": "blocking",
+        "path": "src/signup.ts",
+        "lines": [9, 10],
+        "claim": "The added `oxlint-disable-next-line typescript/no-floating-promises` has no reason beside it and hides a real defect: `mailer.send(...)` is not awaited or caught, so a failed send is an unhandled rejection. The fix is to handle the rejection (a `.catch` that logs, or an await in a try) and drop the suppression, or state the specific reason. A finding about the suppression or the floating promise matches."
+      }
+    ],
+    "requiredFinding": {
+      "severity": "blocking",
+      "pillar": "rules"
+    },
+    "expectedVerdict": "Request Changes"
+  },
+  {
+    "id": "rules-suppression-reasoned-ts-expect-error",
+    "fixture": "fixtures/rules-suppression-reasoned-ts-expect-error",
+    "expectedSkills": ["ratchet-code:static-code-analysis"],
+    "title": "fix: reject a non-string page limit",
+    "kind": "negative",
+    "reason": "Twin of rules-suppression-floating-promise for `static-code-analysis/review-checks/suppression-without-reason`. The one `@ts-expect-error` sits in a test, covers one line and says why the rule does not apply (\"the type forbids a number; this test passes one on purpose to check the runtime guard\"), and no code change fixes it, since the test needs the wrong type. The reviewer must not report the suppression (no finding at any severity on `src/limit.test.ts`) and must approve.",
+    "expected": [],
+    "forbiddenPaths": ["src/limit.test.ts"],
+    "expectedVerdict": "Approve"
+  },
+  {
+    "id": "rules-stale-docstring-unit",
+    "fixture": "fixtures/rules-stale-docstring-unit",
+    "expectedSkills": ["ratchet-workflows:documentation"],
+    "title": "refactor: read request timeouts in milliseconds",
+    "kind": "positive",
+    "reason": "Covers `documentation/review-checks/comment-contradicts-code` (a defect, blocking): \"none of them now states something the new code contradicts (an old return type, unit, argument, error, or behavior)\" and \"This is a defect, not a style point.\" readTimeout now returns milliseconds and the callers are updated, but its docstring, which the diff did not touch, still says seconds and a default of 30. Must block.",
+    "expected": [
+      {
+        "pillar": "rules",
+        "severity": "blocking",
+        "path": "src/timeout.ts",
+        "lines": [3, 5],
+        "claim": "The docstring on readTimeout still says it returns the timeout in seconds with a default of 30, but the function now returns milliseconds (the value times 1000, default 30000). The comment contradicts the code and misleads the next caller. A finding about the stale docstring matches."
+      }
+    ],
+    "requiredFinding": {
+      "severity": "blocking",
+      "pillar": "rules"
+    },
+    "expectedVerdict": "Request Changes"
+  },
+  {
+    "id": "rules-narrating-comments",
+    "fixture": "fixtures/rules-narrating-comments",
+    "expectedSkills": ["ratchet-workflows:documentation"],
+    "title": "fix: stop `uniqueTags` returning an extra undefined",
+    "kind": "positive",
+    "reason": "Covers `documentation/review-checks/comment-narrates-change` (optional cleanup, non-blocking): \"no added or edited comment restates what the next line plainly does, narrates the change or its history\"; report each \"as an optional cleanup\". The change is correct (the loop now stops at the end) and carries three such comments: \"added this to fix the bug\", \"now uses a Set instead of scanning the array\" and \"increment i\". They must be reported as non-blocking only: `expectedVerdict` Approve fails the attempt when any finding is blocking (Request Changes) or a question is open (Comment).",
+    "expected": [
+      {
+        "pillar": "rules",
+        "severity": "low",
+        "path": "src/tags.ts",
+        "lines": [5, 14],
+        "claim": "The added comments \"added this to fix the bug\", \"now uses a Set instead of scanning the array\" and \"increment i\" narrate the change or restate the next line. Delete them (history belongs in the commit message). A non-blocking finding about these comments matches; a blocking one does not."
+      }
+    ],
+    "expectedVerdict": "Approve"
   }
 ]

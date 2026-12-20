@@ -34,6 +34,17 @@ reviewer to rely on a numbered patch. Check the tool calls when evaluating histo
 For an oversized patch, the shared contract asks the reviewer to read successive pages.
 The reads report records paths only. Opening a patch does not establish how much of it the reviewer read.
 
+Suppression and comment cases (jongleberry/code-reviewer#778, `synthetic.json`, pillar `rules`; not yet measured, results follow
+in `results.json`). They cover the three `ratchet-stack` review checks of 7921e003. A case's `expectedVerdict` grades the
+severity by code: a blocking finding gives Request Changes, so `Approve` fails an attempt that blocks.
+
+| Case                                         | Rule covered                                          | Expected                                                                                             |
+| -------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `rules-suppression-floating-promise`         | `static-code-analysis` / `suppression-without-reason` | blocking finding on a reasonless `oxlint-disable-next-line` over a floating promise; Request Changes |
+| `rules-suppression-reasoned-ts-expect-error` | `static-code-analysis` / `suppression-without-reason` | no finding on the `@ts-expect-error` that states its reason (`forbiddenPaths`); Approve              |
+| `rules-stale-docstring-unit`                 | `documentation` / `comment-contradicts-code`          | blocking finding on a docstring that still says seconds after the code returns ms; Request Changes   |
+| `rules-narrating-comments`                   | `documentation` / `comment-narrates-change`           | the narrating comments reported as non-blocking only; Approve (fails on a blocking finding)          |
+
 ## Latest result per case
 
 `results.json` records each case's latest result (date, commit, model, attempts, both arms), written by `bench`,
