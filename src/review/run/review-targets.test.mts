@@ -231,6 +231,8 @@ describe('targeted checks raised by the reviewer', () => {
     expect(header).not.toContain('Unneeded compare-and-set guard')
     expect(header).not.toContain('Requested checks')
     expect(run.report.focus).toEqual(run.review.focus)
+    const verifier = JSON.parse(readFileSync(join(run.out, 'verifier.json'), 'utf8'))
+    expect(verifier.checks).toEqual(['target:unneeded-concurrency-guard'])
     expect(run.reportMd).toContain('Targets selected: unneeded-concurrency-guard')
     expect(run.reportMd).toContain('### Focus checks')
     expect(run.reportMd).toContain('[target:unneeded-concurrency-guard] **does_not_hold**')

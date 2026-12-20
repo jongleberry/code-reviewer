@@ -124,9 +124,23 @@ describe('renderDigest', () => {
     expect(text).toContain('| unknown | 2 | 2 | 0 |')
   })
 
+  it('splits the outcomes by targeted check, leaving out findings from none', () => {
+    const text = renderDigest(
+      [
+        row('fixed', { check: 'target:fixture-check' }),
+        row('rejected', { check: 'target:fixture-check' }),
+        row('fixed', { check: null }),
+        row('fixed'),
+      ],
+      '2026-06-10',
+    )
+    expect(text).toContain('| check | total |')
+    expect(text).toContain('| target:fixture-check | 2 | 1 | 0 |')
+  })
+
   it('says None for empty sections', () => {
     const empty = renderDigest([], '2026-06-10')
-    expect(empty.match(/None\./gu)).toHaveLength(7)
+    expect(empty.match(/None\./gu)).toHaveLength(8)
   })
 })
 

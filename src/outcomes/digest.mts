@@ -52,6 +52,10 @@ export function renderDigest(rows: readonly OutcomeRow[], day: string): string {
       tally(rows, (row) => row.origin ?? 'unknown'),
     ),
     ...table(
+      'By check',
+      tally(rows, (row) => row.check ?? null),
+    ),
+    ...table(
       'By severity',
       tally(rows, (row) => row.severity),
     ),

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { parseBodyFindings } from '../review/body-findings.mts'
 import type { Finding } from '../review/finding.mts'
 import { renderBodyFinding } from '../review/render.mts'
-import { originOf, readOrigins } from './origin.mts'
+import { checkOf, originOf, readChecks, readOrigins } from './origin.mts'
 
 const files = (text: string | undefined) => (path: string) =>
   path === '/runs/1/verifier.json' ? text : undefined
@@ -67,5 +67,46 @@ describe('readOrigins', () => {
       '/runs/1',
     )
     expect(origins.size).toBe(0)
+  })
+})
+
+describe('readChecks', () => {
+  const withChecks = (findings: unknown[], checks: unknown) =>
+    JSON.stringify({ findings, sources: [], checks })
+
+  it('reads the check of each finding by title, skipping an entry that has none', () => {
+    const checks = readChecks(
+      files(withChecks([null, { title: 'A' }, { title: 'B' }], ['x:y:z', 'x:y:a', null])),
+      '/runs/1',
+    )
+    expect(checkOf(checks, { title: 'A' })).toBe('x:y:a')
+    expect(checkOf(checks, { title: 'B' })).toBeNull()
+  })
+
+  it('gives no check where two findings share a title and disagree', () => {
+    const same = { title: 'Twice' }
+    const agree = readChecks(files(withChecks([same, same], ['c', 'c'])), '/runs/1')
+    expect(checkOf(agree, same)).toBe('c')
+    const disagree = readChecks(files(withChecks([same, same], ['c', 'd'])), '/runs/1')
+    expect(checkOf(disagree, same)).toBeNull()
+  })
+
+  it('gives no check to a finding from no check that shares a title with one from a check', () => {
+    const same = { title: 'Twice' }
+    for (const list of [
+      ['c', null],
+      [null, 'c'],
+    ]) {
+      const checks = readChecks(files(withChecks([same, same], list)), '/runs/1')
+      expect(checkOf(checks, same)).toBeNull()
+    }
+  })
+
+  it.each([
+    ['no run directory', files(withChecks([{ title: 'A' }], ['c'])), null],
+    ['no file', files(undefined), '/runs/1'],
+    ['no checks', files(JSON.stringify({ findings: [{ title: 'A' }] })), '/runs/1'],
+  ])('has none with %s', (_name, read, runDir) => {
+    expect(checkOf(readChecks(read, runDir), { title: 'A' })).toBeNull()
   })
 })
