@@ -81,11 +81,47 @@ describe('planReplies on author questions', () => {
       comment(BOT, 'Answered: ok.\n\n<!-- final-review-reply state=settled -->'),
       comment('dev', 'Thanks!'),
     ])
-    const plan = planReplies(conversation([done]), TRUSTED)
-    expect(plan).toEqual({ noop: 'no thread has a new reply by the pull request author' })
+    // Nothing to judge, but the answered question is kept: the verdict may still have to drop.
+    expect(planned(conversation([done]))).toMatchObject({
+      candidates: [],
+      questionThreads: [{ thread: 'Q1', answered: true }],
+    })
     const other = thread('T1', [comment('dev', 'Acknowledged.')])
     expect(planned(conversation([done, other])).questionThreads).toEqual([
       { thread: 'Q1', question: asked, answered: true },
+    ])
+  })
+
+  it('sees the Answered marker past the first page of a long thread, and judges nothing else of it', () => {
+    const long = question('Q1', [comment('dev', 'Yes.')])
+    long.comments.totalCount = 21
+    long.tail = {
+      nodes: [comment(BOT, 'Answered: ok.\n\n<!-- final-review-reply state=settled -->')],
+    }
+    expect(planned(conversation([long]))).toMatchObject({
+      candidates: [],
+      unjudged: [],
+      questionThreads: [{ thread: 'Q1', answered: true }],
+    })
+    // Without the marker the long thread is still not judged on a partial read.
+    const open = question('Q2', [comment('dev', 'Yes.')])
+    open.comments.totalCount = 21
+    open.tail = { nodes: [comment('dev', 'Anything else?')] }
+    expect(planReplies(conversation([open]), TRUSTED)).toMatchObject({
+      unjudged: [{ thread: 'Q2', why: 'the thread is longer than what was read' }],
+    })
+  })
+
+  it('does not count the question itself as an answer when it quotes the marker, tail or not', () => {
+    const quoting = question('Q1', [comment('dev', 'Yes.')])
+    quoting.comments.nodes[0] = comment(
+      BOT,
+      `${renderQuestionComment(asked)}\n\n<!-- final-review-reply state=settled -->`,
+      { pullRequestReview: { id: 'R1' } },
+    )
+    quoting.tail = { nodes: [quoting.comments.nodes[0] as ThreadComment, comment('dev', 'Yes.')] }
+    expect(planned(conversation([quoting])).questionThreads).toEqual([
+      { thread: 'Q1', question: asked, answered: false },
     ])
   })
 

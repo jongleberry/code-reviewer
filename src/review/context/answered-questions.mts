@@ -20,7 +20,8 @@ const flat = (text: string): string =>
  * The questions this reviewer posted as threads and judged answered (its last comment in the thread
  * carries a `settled` marker), so a follow-up review does not ask them again. A question asked
  * again has a newer thread, and only the newest thread of a question decides. The answer is the
- * pull request author's own text up to that reply, untrusted; the end of it is kept when cut.
+ * pull request author's own text up to that reply, untrusted; the end of it is kept when cut. Past
+ * ten questions the newest ten are kept.
  */
 export function answeredQuestions(
   pull: PrConversation,
@@ -41,9 +42,9 @@ export function answeredQuestions(
       .map((comment) => flat(comment.body))
       .join(' ')
     const cut = answer.length > ANSWER_CHARS ? `[cut] ${answer.slice(-ANSWER_CHARS)}` : answer
+    // Delete first so a newer thread moves the question to the end.
+    newest.delete(asked.question)
     newest.set(asked.question, done ? { ...asked, answer: cut } : null)
   }
-  return [...newest.values()]
-    .flatMap((item) => (item === null ? [] : [item]))
-    .slice(0, MAX_ANSWERED)
+  return [...newest.values()].flatMap((item) => (item === null ? [] : [item])).slice(-MAX_ANSWERED)
 }

@@ -34,9 +34,13 @@ export type ReviewThread = {
   line: number | null
   /** `totalCount` is the thread's real size; `nodes` holds at most `THREAD_COMMENTS` of them. */
   comments: { totalCount?: number; nodes: ThreadComment[] }
+  /** The last few comments, so a marker past the first `THREAD_COMMENTS` is still seen. */
+  tail?: { nodes: ThreadComment[] }
 }
 
 export const THREAD_COMMENTS = 20
+/** Comments read from the end of a thread, past the first `THREAD_COMMENTS`. */
+const THREAD_TAIL = 3
 
 export { MAX_OLDER_REVIEW_PAGES, MAX_OLDER_THREAD_PAGES } from './context-older.mts'
 
@@ -88,14 +92,19 @@ export type PrConversation = {
   commits: { nodes: { commit: { oid: string; messageHeadline: string } }[] }
 }
 
+const COMMENT_FIELDS = `
+              url body createdAt isMinimized
+              author { login __typename }
+              pullRequestReview { id }`
 const THREAD_FIELDS = `
           id isResolved isOutdated path line
           comments(first: ${THREAD_COMMENTS}) {
             totalCount
-            nodes {
-              url body createdAt isMinimized
-              author { login __typename }
-              pullRequestReview { id }
+            nodes {${COMMENT_FIELDS}
+            }
+          }
+          tail: comments(last: ${THREAD_TAIL}) {
+            nodes {${COMMENT_FIELDS}
             }
           }`
 const REVIEW_FIELDS = `

@@ -278,3 +278,14 @@ describe('judgeReplies', () => {
     expect(result.judgments.map((item) => item.outcome)).toEqual(['open'])
   })
 })
+
+describe('judgeReplies with no candidate', () => {
+  it('judges nothing and calls no model', async () => {
+    const exec = vi.fn()
+    expect(await judgeReplies([], 'rule', { exec, cwd: tmpdir() })).toEqual({
+      judgments: [],
+      usage: null,
+    })
+    expect(exec).not.toHaveBeenCalled()
+  })
+})

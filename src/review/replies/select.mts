@@ -134,7 +134,9 @@ export function planReplies(
   const more = questionCandidates(asked, context.author, trusted, candidates.length, MAX_CANDIDATES)
   candidates.push(...more.candidates)
   unjudged.push(...more.unjudged)
-  if (candidates.length === 0)
+  // A question judged answered by an earlier run whose review never posted still lowers the
+  // verdict; `replies` checks that with nothing to judge (see `reassess`).
+  if (candidates.length === 0 && (unjudged.length > 0 || !asked.some((item) => item.answered)))
     return {
       noop: unjudged.length
         ? 'reply assessment incomplete'

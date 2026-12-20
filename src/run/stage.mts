@@ -86,7 +86,7 @@ export async function finish(
         attention: [...new Set([...reasons, ...notes, ...extra])].map((text) => maskSecrets(text)),
       })
     }
-    const { outcome, printed, checkProblem } = result
+    const { outcome, printed, checkProblem, staleQuestionsProblem } = result
     const explain = writeExplain(deps, out)
     const tracked = (printed as { trackerProblem?: string }).trackerProblem
     // The labels moved, so an unconfirmed read-back is only a warning.
@@ -95,9 +95,13 @@ export async function finish(
       : ['the review was not confirmed on the pull request']
     // The review is out, but its check is not completed, so `status` and `claim` do not see it as
     // finished; `post` again completes the check without posting twice.
-    const extra = [tracked, explain.problem, ...unconfirmed, checkProblem].filter(
-      (p) => p !== undefined,
-    )
+    const extra = [
+      tracked,
+      explain.problem,
+      ...unconfirmed,
+      checkProblem,
+      staleQuestionsProblem,
+    ].filter((p) => p !== undefined)
     const identity = deps.authMode() === 'gh' ? ['calls use the local gh login'] : []
     return runLine('posted', RUN_EXIT.posted, {
       ...fields,

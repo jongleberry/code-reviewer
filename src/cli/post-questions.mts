@@ -17,7 +17,7 @@ export async function resolveStaleQuestions(
   input: ReviewInput,
   outcome: Pick<PostOutcome, 'confirmed' | 'landedReviewId' | 'firstReview'>,
   paths: ReadonlySet<string>,
-): Promise<{ staleQuestions: { resolved: string[]; problem?: string } } | Record<string, never>> {
+): Promise<{ staleQuestions?: { resolved: string[]; problem?: string } }> {
   if (!outcome.confirmed || outcome.landedReviewId === undefined) return {}
   // With no earlier review of its own there is no earlier thread to resolve, and no call to make.
   if (outcome.firstReview === true) return {}

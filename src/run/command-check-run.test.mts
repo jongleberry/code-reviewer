@@ -112,6 +112,18 @@ describe('run writes the check run', () => {
     ])
   })
 
+  it('reports an earlier question thread that could not be resolved', async () => {
+    const { fake } = setup({ reviews: ['earlier'] })
+    fake.deps.createAnswerIo.mockReturnValue({
+      conversation: async () => {
+        throw new Error('read denied')
+      },
+    } as never)
+    const { lines } = await runWith(fake, stdout, PULL)
+    expect(lines[0]?.attention).toContain('earlier question threads were not resolved: read denied')
+    expect(lines[0]?.problems).toContain('earlier question threads were not resolved: read denied')
+  })
+
   it('names a check run that could not be completed when a review is held', async () => {
     const { fake, gh } = setup()
     gh.mockRejectedValue(new Error('403'))

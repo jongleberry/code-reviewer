@@ -78,16 +78,20 @@ describe('answeredQuestions', () => {
     expect(answeredQuestions(pull(open, silent, foreign, finding, empty), TRUSTED)).toEqual([])
   })
 
-  it('reads at most ten', () => {
+  it('reads the newest ten', () => {
     const done = (at: number) =>
       askedOf(
         { ...ask, question: `Q${at}?` },
         note('dev', 'Yes.'),
         note('bot[bot]', replyMarker('settled')),
       )
-    expect(
-      answeredQuestions(pull(...Array.from({ length: 12 }, (_, at) => done(at))), TRUSTED),
-    ).toHaveLength(10)
+    const kept = answeredQuestions(
+      pull(...Array.from({ length: 12 }, (_, at) => done(at))),
+      TRUSTED,
+    )
+    expect(kept.map((item) => item.question)).toEqual(
+      Array.from({ length: 10 }, (_, at) => `Q${at + 2}?`),
+    )
   })
 
   it('keeps only the pull request author, and only what came before the reviewer reply', () => {
@@ -121,5 +125,21 @@ describe('answeredQuestions', () => {
     expect(answeredQuestions(gone as unknown as PrConversation, TRUSTED)).toEqual([
       { question: 'Cap retries?', why: 'It loops.', answer: '' },
     ])
+  })
+})
+
+describe('answeredQuestions order', () => {
+  it('moves a question asked again to the end, so the cap keeps it', () => {
+    const done = (question: string) =>
+      askedOf({ ...ask, question }, note('dev', 'Yes.'), note('bot[bot]', replyMarker('settled')))
+    const threads = [
+      done('again?'),
+      ...Array.from({ length: 10 }, (_, at) => done(`Q${at}?`)),
+      done('again?'),
+    ]
+    const kept = answeredQuestions(pull(...threads), TRUSTED).map((item) => item.question)
+    expect(kept).toHaveLength(10)
+    expect(kept.at(-1)).toBe('again?')
+    expect(kept).not.toContain('Q0?')
   })
 })

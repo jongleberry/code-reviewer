@@ -23,11 +23,16 @@ export const asFinding = (item: StandingFinding): Finding & Standing => ({
   ...(item.thread === null ? {} : { standing: true as const }),
 })
 
-/** The same replies judged the same way on the same head give the same id, so a repeated run cannot post twice. */
+/**
+ * The same replies judged the same way on the same head give the same id, so a repeated run cannot
+ * post twice. The question threads already answered count too: a run that only posts the verdict
+ * has no judgments, and two such runs for different questions of one head are different reviews.
+ */
 function reviewIdFor(plan: ReplyPlan, judgments: readonly Judgment[]): string {
   const basis = JSON.stringify([
     plan.headSha,
     judgments.map(({ thread, outcome, severity }) => [thread, outcome, severity]),
+    plan.questionThreads.filter((item) => item.answered).map((item) => item.thread),
   ])
   return `replies-${createHash('sha256').update(basis).digest('hex').slice(0, 32)}`
 }
@@ -129,6 +134,12 @@ export function summaryLine(judgments: readonly Judgment[], plan: ReplyPlan): st
     if (judgment.outcome === 'downgraded') return [`lowered "${title}" to ${judgment.severity}`]
     return []
   })
+  const judged = new Set(judgments.map((judgment) => judgment.thread))
+  for (const item of plan.questionThreads) {
+    if (item.answered && !judged.has(item.thread)) {
+      parts.push(`answered "${clip(item.question.question)}"`)
+    }
+  }
   if (parts.length === 0)
     return 'The open findings allow approval under the current verdict policy.'
   return `Re-assessed after the author's replies: ${parts.join('; ')}.`
