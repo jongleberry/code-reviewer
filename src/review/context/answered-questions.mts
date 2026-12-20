@@ -42,6 +42,8 @@ export function answeredQuestions(
       .map((comment) => flat(comment.body))
       .join(' ')
     const cut = answer.length > ANSWER_CHARS ? `[cut] ${answer.slice(-ANSWER_CHARS)}` : answer
+    // Delete first so a newer thread moves the question to the end.
+    newest.delete(asked.question)
     newest.set(asked.question, done ? { ...asked, answer: cut } : null)
   }
   return [...newest.values()].flatMap((item) => (item === null ? [] : [item])).slice(-MAX_ANSWERED)

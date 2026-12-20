@@ -127,3 +127,19 @@ describe('answeredQuestions', () => {
     ])
   })
 })
+
+describe('answeredQuestions order', () => {
+  it('moves a question asked again to the end, so the cap keeps it', () => {
+    const done = (question: string) =>
+      askedOf({ ...ask, question }, note('dev', 'Yes.'), note('bot[bot]', replyMarker('settled')))
+    const threads = [
+      done('again?'),
+      ...Array.from({ length: 10 }, (_, at) => done(`Q${at}?`)),
+      done('again?'),
+    ]
+    const kept = answeredQuestions(pull(...threads), TRUSTED).map((item) => item.question)
+    expect(kept).toHaveLength(10)
+    expect(kept.at(-1)).toBe('again?')
+    expect(kept).not.toContain('Q0?')
+  })
+})

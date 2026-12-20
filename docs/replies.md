@@ -107,7 +107,7 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
    file in a public reply.
 3. It resolves the threads of settled findings.
 
-- The "Answered" replies in question threads go first, because the new review resolves those threads and the reply is what marks the question settled for the next review. The review then goes before the other replies: a failed post writes nothing in their threads and the command can be run again.
+- The "Answered" replies in question threads go first, because the new review resolves those threads and the reply is what marks the question settled for the next review. The review then goes before the other replies: a failed post writes nothing in their threads and the command can be run again. When an "Answered" write fails, that question stays open: the verdict is derived with it open and its thread is carried, not resolved, so a rerun judges it again.
 - A run with no new reply still posts the lowered verdict when an earlier run answered every question that kept Comment but its review post failed: the questions are read as answered from the thread markers, the verdict is derived again, and no model call is made. When another question or finding still holds the verdict, it does nothing.
 - A failed reply or resolve is listed in `attention`, not an error.
 - The markers are how the next run knows what was judged and at what severity a finding stands: a thread whose last comment is the reviewer's has no new reply.

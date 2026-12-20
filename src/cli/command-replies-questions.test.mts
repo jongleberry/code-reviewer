@@ -12,8 +12,10 @@ import {
   model,
   run,
   setup,
+  VALUES,
 } from './command-replies-fake-io.mts'
 import { replyMarker } from '../review/replies/marker.mts'
+import { runRepliesCommand } from './command-replies.mts'
 import { replyText } from './command-replies-write.mts'
 
 const ASKED = {
@@ -95,16 +97,70 @@ describe('replies on an author question', () => {
     )
   })
 
-  it('still posts the review, and says so, when the Answered reply fails', async () => {
+  it('keeps the question open, and posts no review, when the Answered reply fails', async () => {
     const fake = setup({
       pull: asking({ reply: 'Yes, it loads nested configs.' }),
       answer: answered,
       replyFails: true,
     })
     const line = await run(fake)
-    expect(line).toMatchObject({ outcome: 'applied', replied: [], resolved: [] })
+    expect(line).toMatchObject({ outcome: 'applied', replied: [], resolved: [], reviewUrl: null })
     expect(line.attention).toContain('no reply in thread Q1: reply denied')
-    expect(fake.io.postReview).toHaveBeenCalledTimes(1)
+    expect(fake.io.postReview).not.toHaveBeenCalled()
+    expect(fake.graphql).not.toHaveBeenCalled()
+  })
+
+  it('posts the verdict the other judgments allow, with the unanswered question still open', async () => {
+    const pull = conversation({ verdict: 'Request Changes', severity: 'blocking' })
+    pull.reviews.nodes[0]!.body = renderHeader(
+      {
+        effort: 'high',
+        summary: '',
+        skipped: [],
+        findings: [
+          {
+            pillar: 'congruence',
+            severity: 'blocking',
+            title: 'Option removed',
+            body: 'The option was removed.',
+            path: 'a.ts',
+            line: 3,
+          },
+        ],
+        questions: [ASKED],
+      },
+      HEAD,
+    )
+    pull.reviewThreads.nodes.push({
+      id: 'Q1',
+      isResolved: false,
+      isOutdated: false,
+      path: 'a.ts',
+      line: 1,
+      comments: {
+        nodes: [
+          comment(APP, renderQuestionComment(ASKED), true),
+          comment('dev', 'Yes, it loads nested configs.'),
+        ],
+      },
+    })
+    const fake = setup({
+      pull,
+      answer: model([
+        { thread: 'T1', outcome: 'settled', why: 'Declared.' },
+        { thread: 'Q1', outcome: 'answered', why: 'It says the config loads.' },
+      ]),
+    })
+    fake.reply.mockImplementation(async (thread) => {
+      if (thread === 'Q1') throw new Error('reply denied')
+    })
+    const line = await run(fake)
+    expect(line).toMatchObject({ outcome: 'applied', event: 'COMMENT', replied: ['T1'] })
+    const [posted] = fake.io.postReview.mock.calls[0] ?? []
+    expect(posted?.body).not.toContain('answered "Does bun')
+    expect(posted?.body).toContain('Does bun load a nested config?')
+    // The question is carried, so its thread stays open for the next run.
+    expect(fake.graphql.mock.calls.flat().join(' ')).not.toContain('Q1')
   })
 
   it('reports an earlier question thread the new review could not resolve', async () => {
@@ -146,6 +202,50 @@ describe('replies on an author question', () => {
     expect(again.deps.exec).not.toHaveBeenCalled()
     const [posted] = again.io.postReview.mock.calls[0] ?? []
     expect(posted?.body).toContain('answered "Does bun load a nested config?"')
+  })
+
+  it('reports the local login when a rerun only posts the lowered verdict', async () => {
+    const left = asking({ reply: 'Yes.' })
+    left.reviewThreads.nodes[1]?.comments.nodes.push(
+      comment(APP, `Answered: ok.\n\n${replyMarker('settled')}`, true),
+    )
+    const fake = setup({ pull: left, reviews: ['earlier'], authMode: 'gh' })
+    const line = await run(fake)
+    expect(line).toMatchObject({ outcome: 'applied', event: 'APPROVE' })
+    expect(line.attention).toContain('calls use the local gh login')
+  })
+
+  it('reports the local login when the head moves after the Answered reply was written', async () => {
+    const fake = setup({
+      pull: asking({ reply: 'Yes, it loads nested configs.' }),
+      answer: answered,
+      authMode: 'gh',
+    })
+    const head = await fake.io.headSha()
+    let reads = 0
+    fake.io.headSha.mockImplementation(async () => {
+      if (fake.deps.exec.mock.calls.length > 0) reads += 1
+      return reads >= 2 ? 'f'.repeat(40) : head
+    })
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    expect(await runRepliesCommand(VALUES, fake.deps as never)).toBe(13)
+    const printed = JSON.parse(String(write.mock.calls[0]?.[0]))
+    expect(printed).toMatchObject({ outcome: 'error', attention: ['calls use the local gh login'] })
+    expect(fake.reply).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks nothing out when a moved head has only an answered question to read', async () => {
+    const moved = 'c'.repeat(40)
+    const left = asking({ reply: 'Yes.', head: moved })
+    left.reviewThreads.nodes[1]?.comments.nodes.push(
+      comment(APP, `Answered: ok.\n\n${replyMarker('settled')}`, true),
+    )
+    const fake = setup({ pull: left, reviews: ['earlier'], newHead: moved })
+    expect(await run(fake)).toMatchObject({
+      outcome: 'noop',
+      reason: 'no thread has a new reply by the pull request author',
+    })
+    expect(fake.deps.exec).not.toHaveBeenCalled()
   })
 
   it('does nothing on a rerun when another question still holds Comment', async () => {

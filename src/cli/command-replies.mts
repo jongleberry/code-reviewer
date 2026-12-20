@@ -58,16 +58,16 @@ export async function repliesCommand(
   const planned = planReplies(conversation, trusted)
   const read = { ...base, dropped: planned.dropped ?? [], unjudged: planned.unjudged ?? [] }
   if ('noop' in planned) return line({ ...read, reason: planned.noop })
-  const plan = headMoved(planned) ? await withSinceDiffs(deps, pull.repo, planned, env) : planned
-  if ('noop' in plan) return line({ ...read, headSha: planned.headSha, reason: plan.noop })
   // Nothing new to judge: only a verdict the answered questions already lower is written.
-  if (plan.candidates.length === 0 && !reassess(plan, []).changes) {
+  if (planned.candidates.length === 0 && !reassess(planned, []).changes) {
     return line({
       ...read,
-      headSha: plan.headSha,
+      headSha: planned.headSha,
       reason: 'no thread has a new reply by the pull request author',
     })
   }
+  const plan = headMoved(planned) ? await withSinceDiffs(deps, pull.repo, planned, env) : planned
+  if ('noop' in plan) return line({ ...read, headSha: planned.headSha, reason: plan.noop })
   const rule = breakingChangeRule(deps.references())
   if (rule === undefined) {
     throw new Precondition('the breaking-change rule is no longer in verifier.md.')
@@ -107,7 +107,8 @@ export async function repliesCommand(
   )
   const attention = [...result.attention]
   // Every applied judgment attempts a reply, even when none of the writes succeed.
-  const attemptedReply = result.outcome === 'applied' && result.judged.length > 0
+  const attemptedReply =
+    result.outcome === 'applied' && (result.judged.length > 0 || result.reviewUrl !== null)
   if ((attemptedReply || problem !== undefined) && deps.authMode() === 'gh') {
     attention.push(LOCAL_LOGIN)
   }
