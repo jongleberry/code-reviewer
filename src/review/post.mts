@@ -89,7 +89,7 @@ export async function postFinalReview(
   for (const file of files) paths.add(file.filename)
   const index = indexReviewFiles(files)
   const placements = findingPlacements(actionable(input.findings), index)
-  const verdict = deriveVerdict(input.findings, input.questions)
+  const verdict = deriveVerdict(input.findings, input.questions, input.unreviewed)
   const choice = await chooseEvent(io, verdict, options.author)
   const reviews = withEvent(
     buildReviews(
