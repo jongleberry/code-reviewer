@@ -204,3 +204,62 @@ describe('a wait that cannot run or prints no line', () => {
     expect(status.attention).toMatchObject([{ kind: 'wait-failing' }])
   })
 })
+
+describe('a start-up sweep and a fresh claim', () => {
+  const live = entry(1, { state: 'in-progress', updatedAt: '2026-12-19T00:50:00Z' })
+  const abandoned = entry(2, { state: 'in-progress', updatedAt: '2026-12-19T00:10:00Z' })
+
+  it('leaves an in-progress entry alone while its claim is fresh, and says so', async () => {
+    const { io, calls } = fakeIo({ queue: [live, abandoned] })
+    const status = await dispatchRound({ mode: 'start' }, io)
+    expect(calls).toEqual([{ ...request(2), force: true }])
+    expect(status.problems).toEqual([expect.stringContaining('acme/widgets#1 is in progress')])
+  })
+
+  it('says nothing about fresh claims in a queue sweep, which never forces', async () => {
+    const { io, calls } = fakeIo({ queue: [live] })
+    const status = await dispatchRound({ mode: 'queue' }, io)
+    expect(calls).toEqual([])
+    expect(status.problems).toEqual([])
+  })
+})
+
+describe('a retried run', () => {
+  it('keeps both attempts in the outbox and lists what the first one left behind', async () => {
+    const { io, outbox } = fakeIo({
+      wait: waitResult({ requests: [request(1)] }),
+      answers: {
+        1: [
+          runResult(13, { reason: 'boom', problems: ['could not release the claim'] }),
+          runResult(0, { friction: [{ step: 'select', note: 'slow' }] as never }),
+        ],
+      },
+    })
+    const status = await dispatchRound(WAIT, io)
+    const saved = JSON.parse([...outbox.values()][0] as string) as {
+      attempts: number
+      lines: { exitCode: number }[]
+    }
+    expect(saved.attempts).toBe(2)
+    expect(saved.lines.map((line) => line.exitCode)).toEqual([13, 0])
+    expect(status.attention).toMatchObject([
+      { kind: 'problems', reason: 'first attempt: could not release the claim' },
+    ])
+    expect(status.friction).toHaveLength(1)
+  })
+
+  it('lists friction only the first attempt reported', async () => {
+    const { io } = fakeIo({
+      wait: waitResult({ requests: [request(1)] }),
+      answers: {
+        1: [
+          runResult(13, { reason: 'boom', friction: [{ step: 'select', note: 'slow' }] as never }),
+          runResult(0),
+        ],
+      },
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(status.friction).toHaveLength(1)
+    expect(status.attention).toEqual([])
+  })
+})

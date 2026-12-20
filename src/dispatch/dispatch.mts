@@ -2,7 +2,15 @@ import { PARK_FALLBACK_MS } from '../review/park-record.mts'
 import type { QueueEntry } from '../review/index.mts'
 import { RUN_EXIT, runLine, type RunExit, type RunLine } from '../run/output.mts'
 import { classify, type Attention, type AttentionKind } from './classify.mts'
-import { chainsOf, keyOf, runChains, sweepRequests, withSavedHolds } from './chains.mts'
+import {
+  chainsOf,
+  freshClaims,
+  keyOf,
+  runChains,
+  sweepRequests,
+  withSavedHolds,
+} from './chains.mts'
+import { statusOf } from './status.mts'
 import type { DispatchIo, DispatchOptions, DispatchStatus, RunRequest } from './types.mts'
 
 const message = (error: unknown) => (error as Error).message
@@ -43,37 +51,8 @@ export async function dispatchRound(
     reason: string,
     outbox: string | null = null,
   ) => attention.push({ kind, repo: pull?.repo ?? null, pr: pull?.pr ?? null, reason, outbox })
-  const finish = (patch: Partial<DispatchStatus> & Pick<DispatchStatus, 'source'>) => {
-    const exitCode: RunExit = attention.some((item) => item.kind === 'configuration')
-      ? RUN_EXIT.precondition
-      : attention.length > 0
-        ? RUN_EXIT.held
-        : patch.ran === 0 && patch.timedOut === true
-          ? RUN_EXIT.noop
-          : RUN_EXIT.posted
-    const outcome: DispatchStatus['outcome'] =
-      exitCode === RUN_EXIT.precondition
-        ? 'error'
-        : exitCode === RUN_EXIT.held
-          ? 'attention'
-          : exitCode === RUN_EXIT.noop
-            ? 'idle'
-            : 'done'
-    return {
-      ran: 0,
-      posted: 0,
-      gap: false,
-      timedOut: false,
-      outage: false,
-      skipped: [],
-      ...patch,
-      friction,
-      outcome,
-      exitCode,
-      attention,
-      problems,
-    }
-  }
+  const finish = (patch: Partial<DispatchStatus> & Pick<DispatchStatus, 'source'>) =>
+    statusOf(patch, attention, problems, friction)
 
   let gap = false
   let outage = false
@@ -133,8 +112,14 @@ export async function dispatchRound(
       if (sweep) note('failed', null, `could not read the queue: ${message(error)}`)
     }
   }
-  if (sweep && entries !== undefined)
-    add(sweepRequests(entries, options.mode === 'start', io.parkedHolds()))
+  if (sweep && entries !== undefined) {
+    add(sweepRequests(entries, options.mode === 'start', io.parkedHolds(), io.now()))
+    if (options.mode === 'start')
+      for (const fresh of freshClaims(entries, io.now()))
+        problems.push(
+          `${fresh.repo}#${fresh.pr} is in progress with a claim from the last 30 minutes: not forced, a live review may be running; run dispatch --sweep again once it is idle`,
+        )
+  }
   const stacks = new Map<string, NonNullable<QueueEntry['stack']>>()
   const unordered = new Set<string>()
   for (const request of requests.values()) {
@@ -153,8 +138,11 @@ export async function dispatchRound(
     chainsOf(withSavedHolds([...requests.values()], io.parkedHolds()), stacks, unordered),
     io,
     (done) => {
-      const { request, line, attempts } = done
-      const outbox = io.outbox(fileOf(io, 'run', request), JSON.stringify({ attempts, line }))
+      const { request, line, lines, attempts } = done
+      const outbox = io.outbox(
+        fileOf(io, 'run', request),
+        JSON.stringify({ attempts, line, lines }),
+      )
       ran++
       // `wait` leaves the parked record in place: it goes only when a run finished the request. A
       // run that stopped on a configuration problem or failed has not; its record moves an hour on,
@@ -165,7 +153,12 @@ export async function dispatchRound(
         else io.deferParked(request, new Date(io.now().getTime() + PARK_FALLBACK_MS).toISOString())
       }
       if (line.outcome === 'posted') posted++
-      if (line.friction.length > 0) friction.push({ repo: request.repo, pr: request.pr, outbox })
+      if (lines.some((attempt) => attempt.friction.length > 0))
+        friction.push({ repo: request.repo, pr: request.pr, outbox })
+      // A retried run's first attempt may have left a claim or label behind: the retry's line hides it.
+      const earlier = lines.slice(0, -1).flatMap((attempt) => attempt.problems)
+      if (earlier.length > 0)
+        note('problems', request, `first attempt: ${earlier.join('; ')}`, outbox)
       for (const found of classify(line, attempts > 1))
         note(found.kind, request, found.reason, outbox)
     },
