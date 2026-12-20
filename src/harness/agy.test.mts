@@ -371,6 +371,16 @@ describe('agy stream-json shapes observed from agy 1.6.1', () => {
     await expect(stream(name)).rejects.toThrow(`Step failed: ${message}`)
   })
 
+  it.each([
+    ['agy-stream-error.jsonl', 1, 'invalid model selection'],
+    ['agy-stream-print-timeout.jsonl', 3, 'print timeout after 3s'],
+  ])('keeps the result error of %s when agy exits %i', (name, code, message) => {
+    const error = new ExecError(`agy exited ${code}\nx`, code, fixture(name), null)
+    const { message: described, usage } = harness.describeFailure(error)
+    expect(described).toMatch(new RegExp(`^agy exited ${code}: ${message}`))
+    expect(usage).toBeNull()
+  })
+
   it('reports an interrupted stream as a missing result, not as malformed JSON', async () => {
     const attempt = stream('agy-stream-interrupted.jsonl')
     await expect(attempt).rejects.toThrow(
