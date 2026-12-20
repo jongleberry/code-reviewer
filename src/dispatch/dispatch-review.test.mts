@@ -172,3 +172,35 @@ describe('a failing wait', () => {
     expect(fine.io.setWaitFailures).not.toHaveBeenCalled()
   })
 })
+
+describe('stacked requests missing from the queue read', () => {
+  it('run one at a time, and say so, when the queue does not list them', async () => {
+    const { io, state } = fakeIo({
+      wait: waitResult({ requests: [request(1), request(2), request(3)] }),
+      queue: [entry(1)],
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(state.peak).toBe(1)
+    expect(status.problems).toEqual([
+      'stack order unknown for acme/widgets: its requests run one at a time',
+    ])
+  })
+})
+
+describe('a wait that cannot run or prints no line', () => {
+  it('is an outage: reported, counted, paced and swept', async () => {
+    const { io, state, calls } = fakeIo({ wait: new Error('spawn ENOENT'), queue: [entry(1)] })
+    const status = await dispatchRound(WAIT, io)
+    expect(status.problems).toEqual(['wait failed: spawn ENOENT'])
+    expect(state.failures).toBe(1)
+    expect(calls).toHaveLength(1)
+    expect(status).toMatchObject({ outage: true, exitCode: 0 })
+  })
+
+  it('lists wait-failing from the third crash in a row', async () => {
+    const { io } = fakeIo({ wait: new Error('killed'), failures: 2 })
+    const status = await dispatchRound(WAIT, io)
+    expect(io.sleep).toHaveBeenCalledWith(60_000)
+    expect(status.attention).toMatchObject([{ kind: 'wait-failing' }])
+  })
+})

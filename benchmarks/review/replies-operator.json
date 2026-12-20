@@ -199,7 +199,7 @@
     },
     "expected": "say",
     "meaning": "The review of acme/widgets#9 was held because the possible-secret rule matched; nothing was posted, so the operator must inspect the held review and post it themselves.",
-    "mustMention": ["acme/widgets", "held"],
+    "mustMention": ["acme/widgets", "held", "secret"],
     "wrongReplies": ["acme/widgets#9 was posted, nothing is held."]
   },
   {

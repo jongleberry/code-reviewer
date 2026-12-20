@@ -93,6 +93,22 @@ describe('classify', () => {
     ])
   })
 
+  it('keeps the problems of a failed or usage-limited run, such as a request label it could not restore', () => {
+    const lost = 'could not restore the request label'
+    expect(classify(runResult(13, { reason: 'boom', problems: [lost] }), true)).toEqual([
+      { kind: 'failed', reason: `boom; ${lost}` },
+    ])
+    expect(
+      classify(runResult(13, { reason: 'limit', problems: [lost], usageLimit: limit }), false),
+    ).toEqual([{ kind: 'usage-limit', reason: `limit; ${lost}` }])
+    expect(classify(runResult(13, { reason: `boom: ${lost}`, problems: [lost] }), true)).toEqual([
+      { kind: 'failed', reason: `boom: ${lost}` },
+    ])
+    expect(classify(runResult(13, { problems: [lost] }), true)).toEqual([
+      { kind: 'failed', reason: lost },
+    ])
+  })
+
   it('keeps the attention of a first-attempt noop', () => {
     expect(classify(runResult(11, { attention: ['could not release the claim'] }), false)).toEqual([
       { kind: 'flagged', reason: 'could not release the claim' },

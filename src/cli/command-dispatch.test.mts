@@ -108,7 +108,9 @@ describe('runDispatchCommand', () => {
 
   it('reports an unexpected failure with exit 13 and still frees the lock', async () => {
     const { io } = fakeIo()
-    io.wait.mockRejectedValueOnce(new Error('spawn failed'))
+    io.waitFailures.mockImplementationOnce(() => {
+      throw new Error('spawn failed')
+    })
     await expect(runDispatchCommand({ owner: 'acme' }, deps(), io, lockEnv(100))).resolves.toBe(13)
     expect(printed()).toMatchObject({ outcome: 'error', exitCode: 13, error: 'spawn failed' })
     expect(() => readFileSync(lockFile(dir))).toThrow(/ENOENT/u)
@@ -214,6 +216,17 @@ describe('createDispatchIo', () => {
     expect(io.waitFailures()).toBe(3)
     io.setWaitFailures(0)
     await expect(io.sleep(1)).resolves.toBeUndefined()
+  })
+
+  it('saves a hold again and drops it once finished, leaving other requests alone', () => {
+    const d = deps()
+    const io = createDispatchIo({ owner: 'acme' }, d)
+    const held = { repo: 'Acme/Widgets', pr: 4, headSha: null, post: 'hold' as const }
+    io.keepHold(held)
+    io.keepHold({ repo: 'acme/other', pr: 4, headSha: null, post: 'hold' })
+    expect([...io.parkedHolds()].toSorted()).toEqual(['acme/other#4', 'acme/widgets#4'])
+    io.releaseHold(held)
+    expect([...io.parkedHolds()]).toEqual(['acme/other#4'])
   })
 
   it('reads the queue of the owners, writes outbox files in the state directory and tells the time', async () => {

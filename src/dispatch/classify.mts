@@ -34,6 +34,12 @@ export const isRetryable = (line: RunLine): boolean =>
 
 const reasonOf = (line: RunLine) => line.reason ?? line.attention.join('; ')
 
+/** The reason with the problems the run reported, such as a request label it could not restore or a claim it could not release. */
+const reasonWithProblems = (line: RunLine) =>
+  [reasonOf(line), ...line.problems.filter((problem) => !reasonOf(line).includes(problem))]
+    .filter((part) => part !== '')
+    .join('; ')
+
 const findingsOf = (line: RunLine) =>
   line.findings === null
     ? 0
@@ -63,7 +69,7 @@ export function classify(
       return [
         {
           kind: line.usageLimit === null ? 'failed' : 'usage-limit',
-          reason: reasonOf(line),
+          reason: reasonWithProblems(line),
         },
       ]
     case RUN_EXIT.noop:

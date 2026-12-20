@@ -10,6 +10,9 @@ const stampOf = (io: DispatchIo) => io.now().toISOString().replace(/[:.]/gu, '-'
 const fileOf = (io: DispatchIo, label: string, pull: { repo: string; pr: number }) =>
   `${stampOf(io)}-${label}-${pull.repo.replace('/', '_')}-${pull.pr}.json`
 
+/** Run exits that finish a request: posted, held, or nothing to do. */
+const FINISHED = new Set<RunExit>([RUN_EXIT.posted, RUN_EXIT.held, RUN_EXIT.noop])
+
 /** Rounds of `wait` failing in a row before the failure is listed for a person. */
 export const WAIT_FAILURES_REPORTED = 3
 /** The pause before the next `wait` doubles from here with each failed round, up to the cap. */
@@ -79,7 +82,14 @@ export async function dispatchRound(
   if (!sweep) {
     const streak = io.waitFailures()
     if (streak > 0) await io.sleep(Math.min(BACKOFF_MS * 2 ** (streak - 1), BACKOFF_CAP_MS))
-    const waited = await io.wait()
+    // A `wait` that cannot run or prints no line fails the same way as one that prints an error.
+    const waited: Awaited<ReturnType<DispatchIo['wait']>> = await io
+      .wait()
+      .catch((error: unknown) => ({
+        outcome: 'error' as const,
+        exitCode: RUN_EXIT.failed,
+        error: message(error),
+      }))
     if (waited.exitCode === RUN_EXIT.precondition) {
       note('configuration', null, waited.error ?? 'wait failed')
       return finish({ source })
@@ -108,6 +118,8 @@ export async function dispatchRound(
       )
     }
     add(waited.requests ?? [])
+    // `wait` has already cleared the parked records of these; keep the hold until a run finishes it.
+    for (const request of requests.values()) if (request.post === 'hold') io.keepHold(request)
     gap = waited.gap === true
     timedOut = waited.timedOut === true
     sweep = gap || outage
@@ -130,7 +142,7 @@ export async function dispatchRound(
     const found = entries?.find((entry) => keyOf(entry) === keyOf(request))
     if (found?.stack !== undefined) stacks.set(keyOf(request), found.stack)
     // Without the stack order a request may sit on another of its repository: run them one by one.
-    if (requests.size > 1 && (entries === undefined || found?.stackUnknown === true))
+    if (requests.size > 1 && (found === undefined || found.stackUnknown === true))
       unordered.add(request.repo.toLowerCase())
   }
   for (const repo of unordered)
@@ -145,6 +157,10 @@ export async function dispatchRound(
       const { request, line, attempts } = done
       const outbox = io.outbox(fileOf(io, 'run', request), JSON.stringify({ attempts, line }))
       ran++
+      // A hold stays on disk unless a run finished the request; a run that stopped on a configuration
+      // problem or failed has not, and one parked again by a usage limit wrote its own record.
+      if (request.post === 'hold' && FINISHED.has(line.exitCode) && line.parkedUntil === null)
+        io.releaseHold(request)
       if (line.outcome === 'posted') posted++
       if (line.friction.length > 0) friction.push({ repo: request.repo, pr: request.pr, outbox })
       for (const found of classify(line, attempts > 1))

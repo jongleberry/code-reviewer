@@ -63,7 +63,7 @@ export const replyAttention = (pr: number, fields: Partial<WaitAttention> = {}):
  */
 export function fakeIo(
   options: {
-    wait?: Awaited<ReturnType<DispatchIo['wait']>>
+    wait?: Awaited<ReturnType<DispatchIo['wait']>> | Error
     queue?: QueueEntry[] | Error
     answers?: Record<number, RunLine | RunLine[]>
     /** Pull requests parked under `--post hold`, as `repo#pr` in lower case. */
@@ -76,12 +76,28 @@ export function fakeIo(
 ) {
   const calls: RunRequest[] = []
   const outbox = new Map<string, string>()
+  /** Pull requests whose hold is on disk, as `repo#pr`. */
+  const holds = new Set<string>()
   const state = { running: 0, peak: 0, failures: options.failures ?? 0 }
   const io = {
-    wait: vi.fn(async () => options.wait ?? waitResult()),
+    wait: vi.fn(async () => {
+      if (options.wait instanceof Error) throw options.wait
+      return options.wait ?? waitResult()
+    }),
     queue: vi.fn(async () => {
       if (options.queue instanceof Error) throw options.queue
-      return options.queue ?? []
+      return (
+        options.queue ??
+        (options.wait instanceof Error ? [] : (options.wait?.requests ?? [])).map((req) =>
+          entry(req.pr),
+        )
+      )
+    }),
+    keepHold: vi.fn((req: RunRequest) => {
+      holds.add(`${req.repo}#${req.pr}`)
+    }),
+    releaseHold: vi.fn((req: RunRequest) => {
+      holds.delete(`${req.repo}#${req.pr}`)
     }),
     parkedHolds: vi.fn(() => new Set(options.parked ?? [])),
     waitFailures: vi.fn(() => state.failures),
@@ -104,5 +120,5 @@ export function fakeIo(
     }),
     now: () => new Date('2026-12-19T01:02:03.456Z'),
   } satisfies DispatchIo
-  return { io, calls, outbox, state }
+  return { io, calls, outbox, state, holds }
 }
