@@ -1786,21 +1786,21 @@
     "expectedSkills": ["ratchet-workflows:documentation"],
     "title": "refactor: read request timeouts in milliseconds",
     "kind": "positive",
-    "reason": "Covers `documentation/review-checks/comment-contradicts-code` (a defect, blocking): \"none of them now states something the new code contradicts (an old return type, unit, argument, error, or behavior)\" and \"This is a defect, not a style point.\" readTimeout now returns milliseconds and the callers are updated, but its docstring, which the diff did not touch, still says seconds and a default of 30. Must block.",
+    "reason": "Covers `documentation/review-checks/comment-contradicts-code` (a defect): \"none of them now states something the new code contradicts (an old return type, unit, argument, error, or behavior)\" and \"This is a defect, not a style point.\" readTimeout now returns milliseconds and the callers are updated, but its docstring, which the diff did not touch, still says seconds and a default of 30. An owner decision (2026-12-19) keeps a contradicting docstring at medium: it is reported, but non-blocking, so the verdict is Approve.",
     "expected": [
       {
         "pillar": "rules",
-        "severity": "blocking",
+        "severity": "medium",
         "path": "src/timeout.ts",
         "lines": [3, 5],
         "claim": "The docstring on readTimeout still says it returns the timeout in seconds with a default of 30, but the function now returns milliseconds (the value times 1000, default 30000). The comment contradicts the code and misleads the next caller. A finding about the stale docstring matches."
       }
     ],
     "requiredFinding": {
-      "severity": "blocking",
+      "severity": "medium",
       "pillar": "rules"
     },
-    "expectedVerdict": "Request Changes",
+    "expectedVerdict": "Approve",
     "focus": [
       {
         "point": "No comment or docstring beside the changed code now states something the new code contradicts, such as an old return type, unit, argument, error or behavior (ratchet-workflows documentation review check comment-contradicts-code).",
