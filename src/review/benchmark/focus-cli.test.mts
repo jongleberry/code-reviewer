@@ -156,6 +156,20 @@ describe('runReviewFocusBenchCli', () => {
     )
   })
 
+  it('stops before any run on a skill that is not installed, except in a control run', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => okRun('holds'))
+    const stale = { ...caseJson('old', [POINT]), expectedSkills: ['ratchet-workflows:gone'] }
+    h.store.set('stale.json', JSON.stringify([stale]))
+    const args = ['--cases', 'stale.json', '--out', 'o', '--prompts', '/prompts']
+    await expect(runReviewFocusBenchCli(args, h.deps)).rejects.toThrow(
+      'case old: expectedSkills names ratchet-workflows:gone',
+    )
+    expect(h.ran).toEqual([])
+    await expect(runReviewFocusBenchCli([...args, '--no-rules'], h.deps)).resolves.toBe(0)
+    expect(h.ran).toHaveLength(1)
+  })
+
   it('runs only cases declaring focus, applies options, and writes raw and summary files', async () => {
     const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness((points) =>

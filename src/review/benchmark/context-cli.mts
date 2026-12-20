@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util'
 
 import { DEFAULT_RULE_PLUGINS, parsePluginInstalls } from '../plugins.mts'
 import { listRuleSkillFiles } from '../run/select-skills.mts'
+import { assertCaseSkills } from './case-skills.mts'
 import { parseEvalCases } from './cases.mts'
 import { defaultBenchDeps } from './cli.mts'
 import { checkHistory, parseHistoryCases, type HistoryCase } from './context-history.mts'
@@ -78,6 +79,10 @@ export async function runReviewContextBenchCli(
   if (cases.length > 0) {
     const listed = await deps.exec('claude', ['plugin', 'list', '--json'])
     const installed = listRuleSkillFiles(parsePluginInstalls(listed), DEFAULT_RULE_PLUGINS)
+    assertCaseSkills(
+      cases,
+      installed.map((skill) => skill.name),
+    )
     for (const item of cases) {
       deps.log(`excerpts ${item.id}`)
       const names = [...new Set(item.expectedSkills!.flat())]

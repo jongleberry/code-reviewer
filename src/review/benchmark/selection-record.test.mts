@@ -58,7 +58,10 @@ function harness(answer: (id: string, attempt: number) => SkillChoice) {
       store.set(`/snap/${found.id}/.review/pr.md`, `# Title of ${found.id}\n\nbody`)
       return { dir: `/snap/${found.id}`, diff: DIFF, body: '' }
     },
-    skills: () => [{ name: 'rules:one', description: '' }],
+    skills: () => [
+      { name: 'rules:one', description: '' },
+      { name: 'rules:two', description: '' },
+    ],
     targets: () => [
       { name: 'ratchet-backend:postgres-locking:unneeded-concurrency-guard', when: 'always' },
     ],

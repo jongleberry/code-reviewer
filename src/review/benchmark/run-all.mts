@@ -4,6 +4,8 @@ import { failedCommands } from '../../harness/failure-commands.mts'
 import { describeStepFailure } from '../../harness/runner.mts'
 import { COVERAGE_MAX_TURNS, COVERAGE_PILLAR } from '../coverage.mts'
 import type { Pillar } from '../pillar-name.mts'
+import { assertInstalledCaseSkills } from './case-skills.mts'
+import { readContract } from './contract-text.mts'
 import { caseSelector } from './case-selection.mts'
 import type { EvalCase } from './cases.mts'
 import { benchCases } from './loads-only.mts'
@@ -34,12 +36,11 @@ export async function runAll(
   // A prompts directory without its `_run.md` stops the run before any snapshot or model call.
   const runTextPath = join(options.prompts, RUN_TEXT_FILE)
   const runText = parseRunText(deps.readFile(runTextPath), runTextPath)
-  const { labels: plugins, settings } = await benchPlugins(
-    deps.exec,
-    deps.cwd(),
-    !options.noRules,
-    (line) => deps.log(line),
-  )
+  const {
+    labels: plugins,
+    settings,
+    installs,
+  } = await benchPlugins(deps.exec, deps.cwd(), !options.noRules, (line) => deps.log(line))
   const snapshots = new Map<string, Snapshot>()
   const covering = new Map<string, ReviewedFile[][]>()
   const digests = new Map<string, string>()
@@ -52,6 +53,7 @@ export async function runAll(
   const writeExcerpts =
     options.excerpts === undefined ? undefined : await excerptWriter(options.excerpts, deps)
   const items = new Set(pillars.flatMap((pillar) => benchCases(cases, pillar, options.loadsOnly)))
+  assertInstalledCaseSkills([...items], options.noRules ? [] : installs)
   // Every snapshot is prepared before any model call, so a case `--only-path` cannot serve stops the run first.
   for (const item of items) {
     deps.log(`snapshot ${item.id}`)
@@ -83,8 +85,7 @@ export async function runAll(
       await writeExcerpts?.(snapshot.dir, chosen)
     }
   }
-  const contractPath = join(options.prompts, '_contract.md')
-  const contract = deps.exists(contractPath) ? deps.readFile(contractPath).trim() : ''
+  const contract = readContract(options.prompts, deps)
   const tasks = pillars.flatMap((pillar) => {
     const pillarPrompt = deps.readFile(join(options.prompts, `${pillar}.md`))
     return benchCases(cases, pillar, options.loadsOnly).map((item) => ({
@@ -109,8 +110,6 @@ export async function runAll(
     const ranOn = {
       ...(options.harness === undefined ? {} : { harness: options.harness }),
       ...(options.effort === undefined ? {} : { effort: options.effort }),
-    }
-    const shelled = {
       ...(options.shell === undefined ? {} : { shell: options.shell }),
       ...(options.onlyPath === undefined ? {} : { onlyPath: options.onlyPath }),
     }
@@ -179,7 +178,6 @@ export async function runAll(
         usage,
         ...seen,
         ...ranOn,
-        ...shelled,
         ...grouped,
       }
     } catch (error) {
@@ -191,7 +189,6 @@ export async function runAll(
         ...(commands.length === 0 ? {} : { commands }),
         ...seen,
         ...ranOn,
-        ...shelled,
         ...grouped,
       }
     }

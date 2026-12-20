@@ -12,6 +12,7 @@ import { resolveModelPlan, type StepModels } from '../models.mts'
 import { pool } from '../run/pool.mts'
 import { listRuleSkills, selectSkills } from '../run/select-skills.mts'
 import { benchTargets } from './bench-targets.mts'
+import { assertCaseSkills } from './case-skills.mts'
 import { parseEvalCases, type EvalCase } from './cases.mts'
 import { defaultBenchDeps, type BenchDeps } from './cli.mts'
 import { selectionText, type SelectionText } from './selection-input.mts'
@@ -64,6 +65,10 @@ async function runAll(
   const listed = await deps.exec('claude', ['plugin', 'list', '--json'])
   const settings = pluginSettings(parsePluginList(listed, process.cwd()), DEFAULT_RULE_PLUGINS)
   const skills = deps.skills(parsePluginInstalls(listed), DEFAULT_RULE_PLUGINS)
+  assertCaseSkills(
+    cases,
+    skills.map((skill) => skill.name),
+  )
   const targets = offered.map(({ name, when }) => ({ name, when }))
   const tasks: Array<{ item: EvalCase; attempt: number; dir: string; text: SelectionText }> = []
   for (const item of cases) {

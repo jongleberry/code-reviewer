@@ -13,6 +13,7 @@ import { defaultBenchDeps, type BenchDeps } from './cli.mts'
 import { prepareFocusCase } from './focus-prepare.mts'
 import type { FocusRawResult } from './focus-score.mts'
 import { rawPath, scoreAll, type FocusCase } from './focus-summary.mts'
+import { assertInstalledCaseSkills } from './case-skills.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { stageCaseRules } from './rules.mts'
 import { readRecord, RECORDED_MODEL } from './results-write.mts'
@@ -64,9 +65,13 @@ async function runAll(
   options: Options,
   deps: FocusBenchDeps,
 ): Promise<void> {
-  const { settings } = await benchPlugins(deps.exec, process.cwd(), !options.noRules, (line) =>
-    deps.log(line),
+  const { settings, installs } = await benchPlugins(
+    deps.exec,
+    process.cwd(),
+    !options.noRules,
+    (line) => deps.log(line),
   )
+  assertInstalledCaseSkills(cases, options.noRules ? [] : installs)
   const contract = deps.readFile(join(options.prompts, 'pillars', '_contract.md'))
   const runTextPath = join(options.prompts, 'pillars', RUN_TEXT_FILE)
   const runText = parseRunText(deps.readFile(runTextPath), runTextPath)

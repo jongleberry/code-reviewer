@@ -79,7 +79,12 @@ function harness(answer: (id: string, attempt: number) => SkillChoice) {
       return { dir: `/snap/${item.id}`, diff: DIFF, body: '' }
     },
     skills: (installs) =>
-      installs.map((install) => ({ name: `${install.name}:one`, description: '' })),
+      installs.flatMap((install) =>
+        (install.name === 'ratchet-workflows' ? ['one', 'two', 'three'] : ['one']).map((name) => ({
+          name: `${install.name}:${name}`,
+          description: '',
+        })),
+      ),
     targets: async () => [],
     select: async (input) => {
       selected.push(input)
@@ -139,6 +144,8 @@ describe('runReviewSelectionBenchCli', () => {
       cwd: '/snap/s1',
       skills: [
         { name: 'ratchet-workflows:one', description: '' },
+        { name: 'ratchet-workflows:two', description: '' },
+        { name: 'ratchet-workflows:three', description: '' },
         { name: 'other:one', description: '' },
       ],
       settings: { enabledPlugins: { 'ratchet-workflows@m': true, 'other@m': false } },
@@ -170,6 +177,16 @@ describe('runReviewSelectionBenchCli', () => {
     expect(JSON.parse(h.store.get('o/summary.json') as string)).toMatchObject({
       summary: { hits: 3 },
     })
+  })
+
+  it('stops before any snapshot or selection on a skill that is not installed', async () => {
+    const h = harness(() => choice([]))
+    h.store.set('stale.json', JSON.stringify([caseJson('old', ['ratchet-workflows:renamed-away'])]))
+    await expect(
+      runReviewSelectionBenchCli(['--cases', 'stale.json', '--out', 'o'], h.deps),
+    ).rejects.toThrow('case old: expectedSkills names ratchet-workflows:renamed-away')
+    expect(h.prepared).toEqual([])
+    expect(h.selected).toEqual([])
   })
 
   it('records an errored selection and counts its usage without scoring it', async () => {
