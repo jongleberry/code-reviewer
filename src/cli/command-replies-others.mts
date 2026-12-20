@@ -37,7 +37,9 @@ export async function otherDiffs(
   changed: readonly string[],
   renamedFrom: ReadonlyMap<string, string> = new Map(),
 ): Promise<Diffs> {
+  // The anchored path counts as named: a fix may move that file, and its text need not repeat it.
   const named = new Set([
+    ...(candidate.path === null ? [] : [candidate.path]),
     ...(candidate.mentions ?? []),
     ...candidate.replies.flatMap((reply) => reply.mentions ?? []),
     ...pathMentions(
