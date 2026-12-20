@@ -1,123 +1,30 @@
 name: Release
 
-# Run from the Actions tab on main. `prepare` bumps package.json, commits "Release x.y.z" to main
-# and pushes it with the tag `vx.y.z` through the release GitHub App, which bypasses main's
-# ruleset; then the package is built from that commit, published with provenance, and given a
-# GitHub release. Follows no-mistakes' release workflow.
+# Starts when prepare-release.yml pushes a version tag through the release GitHub App. Building
+# and publishing in this tag-push run keeps the npm provenance source (GITHUB_SHA) on the tagged
+# release commit.
+
 on:
-  workflow_dispatch:
-    inputs:
-      bump:
-        description: Semver bump type
-        type: choice
-        required: true
-        default: patch
-        options:
-          - patch
-          - minor
-          - major
-      resume_version:
-        description: Existing tagged version (x.y.z) to build and publish again without another bump
-        type: string
-        required: false
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
-run-name: Release (${{ inputs.resume_version || inputs.bump }})
-
-permissions: {}
-
-concurrency:
-  group: release
-  cancel-in-progress: false
+permissions:
+  contents: read
 
 jobs:
-  prepare:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      release-sha: ${{ steps.bump.outputs.release-sha }}
-      version: ${{ steps.bump.outputs.version }}
-    steps:
-      - name: Create release app token
-        id: release-app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ secrets.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-      # Credentials persist on purpose: the bump step pushes the release commit and tag.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          fetch-depth: 0
-          token: ${{ steps.release-app-token.outputs.token }}
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - name: Configure git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Prepare the release commit and tag
-        id: bump
-        env:
-          BUMP: ${{ inputs.bump }}
-          RESUME_VERSION: ${{ inputs.resume_version }}
-        run: |
-          if [ -n "$RESUME_VERSION" ]; then
-            if ! [[ "$RESUME_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::resume_version must look like 1.2.3, received '$RESUME_VERSION'." >&2
-              exit 1
-            fi
-            tag="v$RESUME_VERSION"
-            if ! git rev-parse --verify --quiet "refs/tags/$tag^{commit}" >/dev/null; then
-              echo "::error::Release tag $tag does not exist." >&2
-              exit 1
-            fi
-            release_sha="$(git rev-list -n 1 "$tag")"
-            tag_version="$(git show "$release_sha:package.json" | node -e 'let s = ""; process.stdin.on("data", (c) => { s += c }); process.stdin.on("end", () => { process.stdout.write(JSON.parse(s).version) })')"
-            if [ "$tag_version" != "$RESUME_VERSION" ]; then
-              echo "::error::Tag $tag holds package.json version $tag_version, expected $RESUME_VERSION." >&2
-              exit 1
-            fi
-            version="$RESUME_VERSION"
-          else
-            npm version "$BUMP" --no-git-tag-version --ignore-scripts
-            version="$(node -p "require('./package.json').version")"
-            git commit --all --message "Release $version"
-            if ! git pull --rebase origin main; then
-              git rebase --abort || true
-              echo "::error::Could not rebase the release commit onto current main. Run the release workflow again." >&2
-              exit 1
-            fi
-            release_sha="$(git rev-parse HEAD)"
-            git tag --annotate "v$version" --message "v$version"
-            bash .github/scripts/release-push.sh "$version"
-          fi
-          echo "release-sha=$release_sha" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Releasing v$version from $release_sha" >> "$GITHUB_STEP_SUMMARY"
-
   build:
-    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.release-sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Verify the package version
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: test "$VERSION" = "$(node -p "require('./package.json').version")"
+      - name: Verify the tag matches the package version
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - id: pnpm-version
         uses: ./.github/actions/resolve-pnpm-version
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
@@ -159,8 +66,10 @@ jobs:
           path: ${{ runner.temp }}
       - run: npm publish "$RUNNER_TEMP/reviewer.tgz" --ignore-scripts --provenance --access public
 
+  # A failed publish or release is finished by re-running the failed jobs of this run, which keeps
+  # the tag's commit as the provenance source.
   github-release:
-    needs: [prepare, publish]
+    needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -169,10 +78,9 @@ jobs:
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ needs.prepare.outputs.version }}
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null; then
-            echo "GitHub release $TAG already exists."
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null; then
+            echo "GitHub release $GITHUB_REF_NAME already exists."
           else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --generate-notes
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
           fi
