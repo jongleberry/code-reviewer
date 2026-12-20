@@ -1,8 +1,10 @@
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 import { dispatchRound, failedLine } from '../dispatch/dispatch.mts'
 import type { DispatchIo, RunRequest } from '../dispatch/types.mts'
 import { processLockEnv, takeDispatchLock, type LockEnv } from '../dispatch/lock.mts'
+import { parkedRequests } from '../review/park-record.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import { RUN_EXIT, type RunExit, type RunLine } from '../run/output.mts'
 import { Precondition } from '../run/preflight.mts'
@@ -14,6 +16,7 @@ import { listQueueFor } from './queue.mts'
 export type DispatchValues = {
   owner?: string | undefined
   sweep?: boolean | undefined
+  queue?: boolean | undefined
   timeout?: string | undefined
   'cursor-name'?: string | undefined
   'ignore-sender'?: string[] | undefined
@@ -57,10 +60,20 @@ const runArgs = (request: RunRequest): string[] => [
 /** The real children, queue and outbox directory. */
 export function createDispatchIo(values: DispatchValues, deps: ReviewDeps): DispatchIo {
   const tracker = deps.tracker()
+  const failuresPath = join(tracker.dir, 'dispatch-wait-failures')
   return {
     wait: async () =>
       (await childLine(deps, waitArgs(values))) as Awaited<ReturnType<DispatchIo['wait']>>,
     queue: () => listQueueFor(deps, parseOwners(values.owner), []),
+    parkedHolds: () =>
+      new Set(
+        parkedRequests(tracker)
+          .filter((parked) => parked.post === 'hold')
+          .map((parked) => `${parked.repo.toLowerCase()}#${parked.pr}`),
+      ),
+    waitFailures: () => Number(tracker.read(failuresPath) ?? 0) || 0,
+    setWaitFailures: (count) => tracker.write(failuresPath, String(count)),
+    sleep: (ms) => sleep(ms),
     run: async (request) => {
       try {
         return (await childLine(deps, runArgs(request))) as RunLine
@@ -91,8 +104,11 @@ export async function runDispatchCommand(
   try {
     if (parseOwners(values.owner).length === 0)
       throw new Precondition('dispatch needs --owner (a login, or a comma list).')
+    if (values.sweep === true && values.queue === true)
+      throw new Precondition('--sweep and --queue are two ways to sweep: give one.')
     release = takeDispatchLock(deps.tracker().dir, lockEnv)
-    const status = await dispatchRound({ sweep: values.sweep === true }, io)
+    const mode = values.sweep === true ? 'start' : values.queue === true ? 'queue' : 'wait'
+    const status = await dispatchRound({ mode }, io)
     process.stdout.write(`${JSON.stringify(status)}\n`)
     return status.exitCode
   } catch (error) {

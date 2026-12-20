@@ -21,6 +21,13 @@ export type DispatchIo = {
   /** Runs `wait` and returns its JSON line, including the error lines of exits 12 and 13. */
   wait(): Promise<Pick<WaitLine, 'outcome' | 'exitCode' | 'error'> & Partial<WaitLine>>
   queue(): Promise<QueueEntry[]>
+  /** Pull requests (`repo#pr`, repo lower-cased) parked under `--post hold`: a sweep keeps that mode. */
+  parkedHolds(): ReadonlySet<string>
+  /** Consecutive rounds whose `wait` failed unexpectedly (exit 13), kept across processes. */
+  waitFailures(): number
+  setWaitFailures(count: number): void
+  /** Pauses before the next `wait` after repeated failures. */
+  sleep(ms: number): Promise<void>
   /** Runs `run` for the request and returns its JSON line; a child that printed none becomes an `error` line. */
   run(request: RunRequest): Promise<RunLine>
   /** Saves `text` as one file in the outbox and returns its path. */
@@ -29,8 +36,12 @@ export type DispatchIo = {
 }
 
 export type DispatchOptions = {
-  /** Start-up: sweep the queue instead of waiting, and take in-progress entries abandoned earlier. */
-  sweep: boolean
+  /**
+   * `wait`: wait for events. `queue`: sweep the queue instead of waiting; in-progress entries are
+   * left alone. `start`: as `queue`, and also take in-progress entries an earlier session abandoned
+   * (`run --force`), so only a session start may use it.
+   */
+  mode: 'wait' | 'queue' | 'start'
 }
 
 /** What a round prints: a short status, with the work for a person listed. */
@@ -44,6 +55,10 @@ export type DispatchStatus = {
   problems: string[]
   gap: boolean
   timedOut: boolean
-  /** hook-harness was down, so the queue was swept instead. */
+  /** `wait` failed unexpectedly, so the queue was swept instead. */
   outage: boolean
+  /** Requests a configuration problem kept from starting; the labels are still on. */
+  skipped: { repo: string; pr: number }[]
+  /** Runs that reported friction about the reviewer itself: read the outbox file. */
+  friction: { repo: string; pr: number; outbox: string }[]
 }

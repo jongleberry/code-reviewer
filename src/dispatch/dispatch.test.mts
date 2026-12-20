@@ -13,7 +13,7 @@ import {
   waitResult,
 } from './dispatch-fake-io.mts'
 
-const WAIT = { sweep: false }
+const WAIT = { mode: 'wait' } as const
 
 describe('concurrency', () => {
   it('runs at most three reviews at once and finishes them all', async () => {
@@ -55,7 +55,11 @@ describe('concurrency', () => {
     expect(status).toMatchObject({
       exitCode: RUN_EXIT.precondition,
       outcome: 'error',
-      attention: [{ kind: 'configuration', pr: 1, reason: 'no plugin' }],
+      attention: [
+        { kind: 'configuration', pr: 1, reason: 'no plugin' },
+        { kind: 'skipped', pr: 4 },
+      ],
+      skipped: [{ repo: 'acme/widgets', pr: 4 }],
     })
   })
 })
@@ -92,7 +96,10 @@ describe('stacks', () => {
     })
     const status = await dispatchRound(WAIT, io)
     expect(calls).toHaveLength(2)
-    expect(status.problems).toEqual(['could not read the queue: gh down'])
+    expect(status.problems).toEqual([
+      'could not read the queue: gh down',
+      'stack order unknown for acme/widgets: its requests run one at a time',
+    ])
     expect(status.attention).toEqual([])
   })
 })
@@ -178,7 +185,7 @@ describe('sweeps', () => {
 
   it('sweeps instead of waiting at start-up, and forces entries an earlier session abandoned', async () => {
     const { io, calls } = fakeIo({ queue: entries })
-    const status = await dispatchRound({ sweep: true }, io)
+    const status = await dispatchRound({ mode: 'start' }, io)
     expect(io.wait).not.toHaveBeenCalled()
     expect(calls.find((call) => call.pr === 2)).toMatchObject({ force: true })
     expect(calls).toHaveLength(3)
@@ -214,7 +221,7 @@ describe('sweeps', () => {
   })
 
   it('lists no request from an empty queue', () => {
-    expect(sweepRequests([], true)).toEqual([])
+    expect(sweepRequests([], true, new Set())).toEqual([])
   })
 })
 
@@ -246,7 +253,12 @@ describe('wait results', () => {
 
   it('lists a replies run that needs a person, with an outbox file for each', async () => {
     const heldReply = replyAttention(7)
-    const failed = replyAttention(8, { outcome: 'error', exitCode: 13, reason: 'x' })
+    const failed = replyAttention(8, {
+      outcome: 'error',
+      exitCode: 13,
+      reason: 'x',
+      attention: ['calls use the local gh login'],
+    })
     const flagged = replyAttention(9, {
       outcome: 'applied',
       exitCode: 0,
@@ -259,7 +271,7 @@ describe('wait results', () => {
     const status = await dispatchRound(WAIT, io)
     expect(status.attention.map((item) => [item.kind, item.pr, item.reason])).toEqual([
       ['reply-held', 7, 'a reply hold'],
-      ['reply-failed', 8, 'x'],
+      ['reply-failed', 8, 'x; calls use the local gh login'],
       ['flagged', 9, 'wrote as gh'],
     ])
     expect(outbox.size).toBe(3)

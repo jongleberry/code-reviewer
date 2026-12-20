@@ -11,6 +11,8 @@ export type AttentionKind =
   | 'post-merge-findings'
   | 'reply-held'
   | 'reply-failed'
+  | 'skipped'
+  | 'wait-failing'
 
 export type Attention = {
   kind: AttentionKind
@@ -38,33 +40,44 @@ const findingsOf = (line: RunLine) =>
     : line.findings.blocking + line.findings.high + line.findings.medium + line.findings.low
 
 /**
- * Sorts a finished run into routine (undefined) or something for a person, as the review-loop skill
- * lists them. `retried` is true when this is the second attempt, so a retry that does not post fails.
+ * Sorts a finished run into the items for a person, as the review-loop skill lists them; none is
+ * routine. `retried` is true when this is the second attempt, so a retry that does not post fails.
  */
 export function classify(
   line: RunLine,
   retried: boolean,
-): { kind: AttentionKind; reason: string } | undefined {
+): { kind: AttentionKind; reason: string }[] {
+  const flags = line.attention.length > 0 ? line.attention.join('; ') : undefined
+  const warned: { kind: AttentionKind; reason: string }[] =
+    flags !== undefined
+      ? [{ kind: 'flagged', reason: flags }]
+      : line.problems.length > 0
+        ? [{ kind: 'problems', reason: line.problems.join('; ') }]
+        : []
   switch (line.exitCode) {
     case RUN_EXIT.held:
-      return { kind: 'held', reason: reasonOf(line) }
+      return [{ kind: 'held', reason: reasonOf(line) }]
     case RUN_EXIT.precondition:
-      return { kind: 'configuration', reason: reasonOf(line) }
+      return [{ kind: 'configuration', reason: reasonOf(line) }]
     case RUN_EXIT.failed:
-      return line.usageLimit === null
-        ? { kind: 'failed', reason: reasonOf(line) }
-        : { kind: 'usage-limit', reason: reasonOf(line) }
+      return [
+        {
+          kind: line.usageLimit === null ? 'failed' : 'usage-limit',
+          reason: reasonOf(line),
+        },
+      ]
     case RUN_EXIT.noop:
       // A retry that finds the finished review still unposted did not recover.
-      return retried ? { kind: 'failed', reason: reasonOf(line) } : undefined
+      return retried ? [{ kind: 'failed', reason: reasonOf(line) }] : warned
     case RUN_EXIT.posted:
-      if (line.postMerge && (findingsOf(line) > 0 || (line.questions ?? 0) > 0))
-        return {
-          kind: 'post-merge-findings',
-          reason: `${findingsOf(line)} findings, ${line.questions ?? 0} questions, verdict ${line.verdict ?? 'none'}: ${line.reviewUrl ?? 'no review url'}`,
-        }
-      if (line.attention.length > 0) return { kind: 'flagged', reason: line.attention.join('; ') }
-      if (line.problems.length > 0) return { kind: 'problems', reason: line.problems.join('; ') }
-      return undefined
+      return line.postMerge && (findingsOf(line) > 0 || (line.questions ?? 0) > 0)
+        ? [
+            {
+              kind: 'post-merge-findings',
+              reason: `${findingsOf(line)} findings, ${line.questions ?? 0} questions, verdict ${line.verdict ?? 'none'}: ${line.reviewUrl ?? 'no review url'}`,
+            },
+            ...warned,
+          ]
+        : warned
   }
 }

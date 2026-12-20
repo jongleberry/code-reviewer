@@ -71,9 +71,11 @@ describe('groupStacks', () => {
     expect(grouped[2]?.stack).toBeUndefined()
   })
 
-  it('leaves the rows as they are when open pull requests cannot be listed', async () => {
+  it('keeps the order of the rows, and marks them unknown, when open pull requests cannot be listed', async () => {
     const entries = [entry('x/y', 2), entry('x/y', 1)]
-    expect(await groupStacks(run({}), entries)).toEqual(entries)
+    expect(await groupStacks(run({}), entries)).toEqual(
+      entries.map((item) => ({ ...item, stackUnknown: true })),
+    )
   })
 
   it('returns nothing for an empty queue', async () => {

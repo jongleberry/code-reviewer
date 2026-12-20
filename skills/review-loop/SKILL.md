@@ -123,11 +123,17 @@ the run files alone and never paste diffs, pillar output or review bodies into t
 dispatcher runs per machine (a `dispatch.lock` in the state directory): when it refuses and names a live
 holder, an agent or a daemon is already dispatching, so do not start a second; tell the human.
 
-It prints one status line, `{outcome, exitCode, source, ran, posted, attention, problems, gap, timedOut, outage}`,
+It prints one status line, `{outcome, exitCode, source, ran, posted, attention, problems, friction, skipped, gap, timedOut, outage}`,
 and exits 0 (nothing for a person), 10 (`attention` has items), 11 (timeout, nothing ran), 12 (configuration
 problem) or 13. Start it again after each exit, with no cursor to pass. Say nothing for exit 0 or 11, nor for
-`gap`, `outage` or `timedOut`. Read `problems` for an outcomes sweep failure that keeps recurring (see Daily
-digest).
+`gap`, `outage` or `timedOut`. When `wait` itself failed, `problems` says `wait failed: ...` and `outage` is true;
+dispatch pauses before the next round (30 seconds, doubling to 10 minutes) and lists the failure as `wait-failing`
+from the third round in a row, so restart it at once and do not add a pause of your own. Read `problems` for an
+outcomes sweep failure that keeps recurring (see Daily digest).
+
+`friction` lists the runs that reported friction about the reviewer itself, with their outbox file. It is empty
+for most rounds, and a run listed there still posted: read each file, and follow `improvement-issues` for what,
+if anything, to file. It is never an `attention` item and never posted.
 
 ### What `attention` lists
 
@@ -149,6 +155,9 @@ line is the `outbox` file. Never post, release or rerun anything for them.
   the pull request first), or the retry exited 11 because the finished review is still unposted.
 - `usage-limit`: the request is parked until `parkedUntil`; tell the human `reason` once. `dispatch` hands it
   back after that time with `--post hold` when it was parked under `--post hold`. Do not re-request it.
+- `skipped`: a run hit a configuration problem and this request never started; its label is still on. Say so with
+  the configuration item, and run `dispatch --queue` once the human has fixed it.
+- `wait-failing`: `wait` has failed for three rounds in a row; tell the human `reason`.
 - `configuration`: a missing plugin, a settings problem, no auth, a bad flag, a hook-harness login problem
   or a refused token. Dispatching has stopped: tell the human `reason`.
 - `flagged`: a review posted with `attention` lines (`flag <kind> (<where>): <concern>` for a `notify` flag,
@@ -158,16 +167,15 @@ line is the `outbox` file. Never post, release or rerun anything for them.
 - `post-merge-findings`: a post-merge review found something, and nothing it finds can block the merge. Send the
   supervisor session, by its session name and never a socket path, the pull request URL, `reviewUrl` and a
   one-line summary of the findings and the verdict, with SendMessage. The supervisor triages; do not fix, revert
-  or open a pull request yourself. An approve is not listed.
-- `reply-held` and `reply-failed`: a `replies` run that `wait` made needs a person. Flag it with the reason and
-  any `applyCommand` from the outbox line. Never apply a hold yourself, and do not rerun `replies`. For applied
+  or open a pull request yourself. An approve is not listed. The same review can also list a `flagged` or `problems`
+  item for its flags and problems: raise those to the human as above.
+- `reply-held` and `reply-failed`: a `replies` run that `wait` made needs a person. Flag it with the whole `reason`
+  (it carries the failure and any local `gh` login notice) and any `applyCommand` from the outbox line. Never apply a hold yourself, and do not rerun `replies`. For applied
   and no-op replies runs, report failed writes and the local `gh` login notice (the CLI adds that notice when a
   reply posted under the local login instead of the App or a write failed under that login); they reach
   `attention` as `flagged` only when they carry such lines. Otherwise stay silent.
 
-A run's `friction` (empty is normal) is what preparation and model steps reported about the reviewer itself.
-It is never posted and never an `attention` item: read it in the outbox file when a run shows one, and follow
-`improvement-issues` for what, if anything, to file. A `rebase needed` noop (exit 11) is not listed: the author
+A `rebase needed` noop (exit 11) is not listed: the author
 was told in a comment and the request ended; do not retry or `--force` it.
 
 A `replies` run never posts a verdict at a moved head, so a follow-up review stays the way to get one on
@@ -193,9 +201,11 @@ the second run). A requester that messaged also gets a reply with the verdict an
 - **hook-harness MCP**: `wait_for_events` with `owner`, `on: ["label:final-review:requested"]`,
   `include_payload: false`, `timeout_seconds` at most 240 (under the MCP tool timeout), and
   `after: <cursor>`.
-- **Neither works**: run `dispatch --sweep` (it sweeps the queue and runs what it finds) and pace the loop with
+- **Neither works**: run `dispatch --queue` (it sweeps the queue and runs what it finds, and leaves `in-progress`
+  entries alone: a live review may own them) and pace the loop with
   the host's wakeup tool (for example `ScheduleWakeup`, inside `/loop`): about every 5 minutes
-  while reviews are queued, every 20 to 30 minutes otherwise. Stop once dispatch is healthy again.
+  while reviews are queued, every 20 to 30 minutes otherwise. Never repeat `dispatch --sweep`: it runs `in-progress` entries with `--force`, so it is for session start only.
+  Stop once dispatch is healthy again.
 
 ## Step 3 - Review a message request
 

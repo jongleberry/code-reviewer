@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash, randomUUID } from 'node:crypto'
+import { linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { Precondition } from '../run/preflight.mts'
@@ -29,16 +30,20 @@ export const processLockEnv = (): LockEnv => ({
   },
 })
 
-function readHolder(path: string): LockHolder | undefined {
-  let text: string
+/** The file's text, or undefined when there is none. */
+function readText(path: string): string | undefined {
   try {
-    text = readFileSync(path, 'utf8')
+    return readFileSync(path, 'utf8')
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
     throw error
   }
+}
+
+/** The holder a lock text names; text that is not a holder names none. */
+function parseHolder(text: string | undefined): LockHolder | undefined {
   try {
-    const { pid, startedAt } = JSON.parse(text) as Partial<LockHolder>
+    const { pid, startedAt } = JSON.parse(text ?? '') as Partial<LockHolder>
     return typeof pid === 'number' && typeof startedAt === 'string' ? { pid, startedAt } : undefined
   } catch {
     return undefined
@@ -46,33 +51,66 @@ function readHolder(path: string): LockHolder | undefined {
 }
 
 /**
+ * Creates `path` with `text` already in it, or not at all: the text goes to a private temp file,
+ * which is hard-linked to `path`. The link fails when `path` exists, so exactly one creator wins and
+ * a reader never sees an empty lock.
+ */
+function createExclusive(path: string, text: string): boolean {
+  const temp = `${path}.${process.pid}.${randomUUID()}.tmp`
+  writeFileSync(temp, text)
+  try {
+    linkSync(temp, path)
+    return true
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false
+    throw error
+  } finally {
+    rmSync(temp, { force: true })
+  }
+}
+
+/**
  * Takes the machine's dispatch lock, or throws a `Precondition` (a configuration-problem stop)
- * naming the holder's pid and start time. A lock whose holder process is gone, or that holds no
- * readable holder, is stale and is replaced. The create is exclusive, so of two dispatchers started
- * at once exactly one wins. Returns the release, which removes the file only while it is still ours.
+ * naming the holder's pid and start time. A lock whose holder process is gone, or that names no
+ * holder, is stale. A stale lock is replaced only under a takeover claim named for its exact text,
+ * and only while it still holds that text, so two starters that both found it stale cannot remove
+ * each other's new lock. Returns the release, which removes the file only while it is still ours.
  */
 export function takeDispatchLock(dir: string, env: LockEnv): () => void {
   const path = lockFile(dir)
-  const mine: LockHolder = { pid: env.pid, startedAt: env.now().toISOString() }
+  const text = JSON.stringify({ pid: env.pid, startedAt: env.now().toISOString() })
   mkdirSync(dirname(path), { recursive: true })
   const release = () => {
-    const held = readHolder(path)
-    if (held?.pid === mine.pid && held.startedAt === mine.startedAt) rmSync(path, { force: true })
+    if (readText(path) === text) rmSync(path, { force: true })
   }
-  try {
-    writeFileSync(path, JSON.stringify(mine), { flag: 'wx' })
-    return release
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
-  }
-  const holder = readHolder(path)
+  if (createExclusive(path, text)) return release
+  const seen = readText(path)
+  const holder = parseHolder(seen)
   if (holder !== undefined && env.isAlive(holder.pid)) {
     throw new Precondition(
       `another dispatcher holds ${path}: pid ${holder.pid}, started ${holder.startedAt}. Only one agent or daemon dispatches per machine.`,
     )
   }
-  // Stale: its holder is gone. A contender that wins the race to recreate it makes this create fail.
-  rmSync(path, { force: true })
-  writeFileSync(path, JSON.stringify(mine), { flag: 'wx' })
-  return release
+  const claim = `${path}.takeover.${createHash('sha256')
+    .update(String(seen))
+    .digest('hex')
+    .slice(0, 16)}`
+  if (!createExclusive(claim, text)) {
+    // A claim left by a starter that died does not block for good.
+    const other = parseHolder(readText(claim))
+    if (other !== undefined && env.isAlive(other.pid))
+      throw new Precondition(
+        `another dispatcher is replacing the stale ${path} (pid ${other.pid}).`,
+      )
+    rmSync(claim, { force: true })
+    if (!createExclusive(claim, text))
+      throw new Precondition(`another dispatcher is replacing the stale ${path}.`)
+  }
+  try {
+    if (readText(path) === seen) rmSync(path, { force: true })
+    if (createExclusive(path, text)) return release
+    throw new Precondition(`could not take ${path}: another dispatcher took it first.`)
+  } finally {
+    rmSync(claim, { force: true })
+  }
 }

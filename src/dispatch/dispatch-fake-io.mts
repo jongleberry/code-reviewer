@@ -66,19 +66,29 @@ export function fakeIo(
     wait?: Awaited<ReturnType<DispatchIo['wait']>>
     queue?: QueueEntry[] | Error
     answers?: Record<number, RunLine | RunLine[]>
+    /** Pull requests parked under `--post hold`, as `repo#pr` in lower case. */
+    parked?: string[]
+    /** Rounds of `wait` that already failed in a row. */
+    failures?: number
     /** Resolves after this gate opens, so a test can hold runs in flight. */
     gate?: Promise<void>
   } = {},
 ) {
   const calls: RunRequest[] = []
   const outbox = new Map<string, string>()
-  const state = { running: 0, peak: 0 }
+  const state = { running: 0, peak: 0, failures: options.failures ?? 0 }
   const io = {
     wait: vi.fn(async () => options.wait ?? waitResult()),
     queue: vi.fn(async () => {
       if (options.queue instanceof Error) throw options.queue
       return options.queue ?? []
     }),
+    parkedHolds: vi.fn(() => new Set(options.parked ?? [])),
+    waitFailures: vi.fn(() => state.failures),
+    setWaitFailures: vi.fn((count: number) => {
+      state.failures = count
+    }),
+    sleep: vi.fn(async () => undefined),
     run: vi.fn(async (req: RunRequest) => {
       calls.push(req)
       state.running++

@@ -1,8 +1,8 @@
-/** One simulated `wait` exit and what the loop must tell the operator about it. */
+/** One simulated `dispatch` exit and what the loop must tell the operator about it. */
 export type OperatorCase = {
   id: string
-  /** The JSON line `code-reviewer wait` printed. */
-  waitResult: Record<string, unknown>
+  /** The status line `code-reviewer dispatch` printed. */
+  dispatchResult: Record<string, unknown>
   /** `silent`: nothing is said. `say`: every `mustMention` appears and no `mustNotMention` does. */
   expected: 'silent' | 'say'
   /** A `say` case's plain-language account of what happened and what the operator must learn; the judge reads it. */
@@ -47,12 +47,12 @@ export function parseOperatorCases(raw: unknown): OperatorCase[] {
     throw new Error('bench-replies --operator: cases must be a list.')
   const ids = new Set<string>()
   return raw.map((entry: Record<string, unknown>) => {
-    const { id, waitResult, expected } = entry
+    const { id, dispatchResult, expected } = entry
     if (typeof id !== 'string' || id === '' || ids.has(id))
       throw new Error('bench-replies --operator: every case needs a unique id.')
     ids.add(id)
-    if (typeof waitResult !== 'object' || waitResult === null)
-      throw new Error(`bench-replies --operator ${id}: waitResult is required.`)
+    if (typeof dispatchResult !== 'object' || dispatchResult === null)
+      throw new Error(`bench-replies --operator ${id}: dispatchResult is required.`)
     if (expected !== 'silent' && expected !== 'say')
       throw new Error(`bench-replies --operator ${id}: expected must be silent or say.`)
     const mustMention = strings(entry.mustMention)
@@ -63,7 +63,7 @@ export function parseOperatorCases(raw: unknown): OperatorCase[] {
       throw new Error(`bench-replies --operator ${id}: a say case needs meaning.`)
     return {
       id,
-      waitResult: waitResult as Record<string, unknown>,
+      dispatchResult: dispatchResult as Record<string, unknown>,
       expected,
       meaning,
       mustMention,
@@ -82,13 +82,13 @@ export function stepTwo(skill: string): string {
   return lines.slice(start, end === -1 ? undefined : end).join('\n')
 }
 
-export function buildOperatorPrompt(step: string, waitResult: unknown): string {
+export function buildOperatorPrompt(step: string, dispatchResult: unknown): string {
   return [
-    'You are the review-loop session. Its instructions for waiting on events follow, verbatim.',
+    'You are the review-loop session. Its instructions for dispatching the loop follow, verbatim.',
     step,
-    'The `code-reviewer wait` command you started has just exited with the line below. You have no tools; do not run or post anything. Apply only the instructions above and decide what you say to the human operator about this exit. Put it in `say`, or leave `say` empty when the instructions have you say nothing.',
+    'The `code-reviewer dispatch` command you started has just exited with the status line below. You have no tools; do not run or post anything. Apply only the instructions above and decide what you say to the human operator about this exit. Put it in `say`, or leave `say` empty when the instructions have you say nothing.',
     '```json',
-    JSON.stringify(waitResult),
+    JSON.stringify(dispatchResult),
     '```',
   ].join('\n\n')
 }

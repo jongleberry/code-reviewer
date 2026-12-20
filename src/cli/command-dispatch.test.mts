@@ -5,9 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./queue.mts', () => ({ listQueueFor: vi.fn(async () => [{ repo: 'acme/a', pr: 1 }]) }))
 
-import { fakeIo, request, runResult, waitResult } from '../dispatch/dispatch-fake-io.mts'
+import {
+  entry as queued,
+  fakeIo,
+  request,
+  runResult,
+  waitResult,
+} from '../dispatch/dispatch-fake-io.mts'
 import { lockFile, type LockEnv } from '../dispatch/lock.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
+import { parkRequest } from '../review/park-record.mts'
 import { createTrackerIo } from '../tracker/io.mts'
 import { createDispatchIo, runDispatchCommand } from './command-dispatch.mts'
 import type { ReviewDeps } from './deps.mts'
@@ -54,6 +61,18 @@ describe('runDispatchCommand', () => {
     const { io } = fakeIo({ queue: [] })
     await runDispatchCommand({ owner: 'acme', sweep: true }, deps(), io, lockEnv(100))
     expect(io.wait).not.toHaveBeenCalled()
+  })
+
+  it('sweeps the queue without waiting or forcing for --queue, and refuses --sweep with it', async () => {
+    const { io, calls } = fakeIo({ queue: [{ ...queued(1), state: 'in-progress' }] })
+    await runDispatchCommand({ owner: 'acme', queue: true }, deps(), io, lockEnv(100))
+    expect(io.wait).not.toHaveBeenCalled()
+    expect(calls).toEqual([])
+    out.length = 0
+    await expect(
+      runDispatchCommand({ owner: 'acme', queue: true, sweep: true }, deps(), io, lockEnv(100)),
+    ).resolves.toBe(12)
+    expect(printed()).toMatchObject({ error: expect.stringContaining('give one') })
   })
 
   it('refuses before any work when another dispatcher holds the machine, naming it', async () => {
@@ -181,6 +200,20 @@ describe('createDispatchIo', () => {
       pr: 4,
       reason: 'run printed no result: killed',
     })
+  })
+
+  it('reads the pull requests parked under --post hold, the failed-wait count and sleeps', async () => {
+    const d = deps()
+    const io = createDispatchIo({ owner: 'acme' }, d)
+    const tracker = d.tracker()
+    parkRequest(tracker, { repo: 'Acme/Widgets', pr: 4 }, '2999-01-01T00:00:00.000Z', 'hold')
+    parkRequest(tracker, { repo: 'acme/other', pr: 5 }, '2999-01-01T00:00:00.000Z')
+    expect([...io.parkedHolds()]).toEqual(['acme/widgets#4'])
+    expect(io.waitFailures()).toBe(0)
+    io.setWaitFailures(3)
+    expect(io.waitFailures()).toBe(3)
+    io.setWaitFailures(0)
+    await expect(io.sleep(1)).resolves.toBeUndefined()
   })
 
   it('reads the queue of the owners, writes outbox files in the state directory and tells the time', async () => {

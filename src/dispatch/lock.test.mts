@@ -1,10 +1,22 @@
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { Precondition } from '../run/preflight.mts'
 import { lockFile, processLockEnv, takeDispatchLock, type LockEnv } from './lock.mts'
+
+const claimFile = (stale: string) =>
+  `${lockFile(dir)}.takeover.${createHash('sha256').update(stale).digest('hex').slice(0, 16)}`
 
 let dir: string
 beforeEach(() => {
@@ -55,6 +67,47 @@ describe('takeDispatchLock', () => {
   it('passes on a file system failure other than a missing or stale lock', () => {
     mkdirSync(lockFile(dir))
     expect(() => takeDispatchLock(dir, env(100))).toThrow(/EISDIR/u)
+  })
+
+  it("does not let a second starter that found the same stale lock replace the first one's", () => {
+    writeFileSync(lockFile(dir), JSON.stringify({ pid: 55, startedAt: 'old' }))
+    // While the second starter checks the holder, the first replaces the stale lock with its own.
+    const racing: LockEnv = {
+      ...env(200),
+      isAlive: () => {
+        writeFileSync(lockFile(dir), JSON.stringify({ pid: 100, startedAt: 'fresh' }))
+        return false
+      },
+    }
+    expect(() => takeDispatchLock(dir, racing)).toThrow('another dispatcher took it first')
+    expect(JSON.parse(readFileSync(lockFile(dir), 'utf8'))).toEqual({
+      pid: 100,
+      startedAt: 'fresh',
+    })
+    expect(readdirSync(dir)).toEqual(['dispatch.lock'])
+  })
+
+  it('stops while a live starter is replacing the same stale lock', () => {
+    const stale = JSON.stringify({ pid: 55, startedAt: 'old' })
+    writeFileSync(lockFile(dir), stale)
+    writeFileSync(claimFile(stale), JSON.stringify({ pid: 300, startedAt: 'now' }))
+    expect(() => takeDispatchLock(dir, env(200, [300]))).toThrow('is replacing the stale')
+    expect(readFileSync(lockFile(dir), 'utf8')).toBe(stale)
+  })
+
+  it('takes over past a claim left by a starter that died', () => {
+    const stale = JSON.stringify({ pid: 55, startedAt: 'old' })
+    writeFileSync(lockFile(dir), stale)
+    writeFileSync(claimFile(stale), JSON.stringify({ pid: 300, startedAt: 'then' }))
+    takeDispatchLock(dir, env(200))
+    expect(JSON.parse(readFileSync(lockFile(dir), 'utf8')).pid).toBe(200)
+    expect(readdirSync(dir)).toEqual(['dispatch.lock'])
+  })
+
+  it('leaves the lock with its content in place and no temp file behind', () => {
+    takeDispatchLock(dir, env(100))
+    expect(JSON.parse(readFileSync(lockFile(dir), 'utf8')).pid).toBe(100)
+    expect(readdirSync(dir)).toEqual(['dispatch.lock'])
   })
 
   it('passes on a failure to create the lock', () => {

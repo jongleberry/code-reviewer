@@ -1347,13 +1347,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "81b7af5",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/r775-operator2": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1367,13 +1367,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "81b7af5",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/r775-operator2": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1387,13 +1387,33 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "81b7af5",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/r775-operator2": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "operator-configuration": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "81b7af5",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r775-operator2": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1407,13 +1427,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "81b7af5",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/r775-operator2": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1427,13 +1447,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "81b7af5",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/r775-operator2": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1447,13 +1467,53 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "4db386f",
-          "date": "2026-12-19",
+          "commit": "81b7af5",
+          "date": "2026-12-20",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r738-judged": {
+            "/var/tmp/r775-operator2": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "operator-run-held": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "81b7af5",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r775-operator2": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "operator-run-posted-routine": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "81b7af5",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r775-operator2": {
               "attempts": 3,
               "passed": 3,
               "total": 3

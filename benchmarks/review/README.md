@@ -539,16 +539,16 @@ fix (settled), a diff that changes only a comment (open), and the same diff carr
 They are ceiling cases for Sonnet: the old prompt, with no rule about `sinceDiff`, also passed all 9, so the
 diff as data is enough and the prompt did not change. See [docs/replies.md](../../docs/replies.md).
 
-Operator-facing reply guidance (`bench-replies --operator`, `replies-operator.json`, 6 synthetic cases, Sonnet, Opus judge,
-3 attempts, 2026-12-19, commit 4db386f, $0.24 in all, no control arm): 18 of 18 attempts did what Step 2 of
-`skills/review-loop/SKILL.md` says. The model gets Step 2 verbatim and one simulated `wait` line, with no tools, and is graded on what it
-tells the human. The grader ignores a negated required or forbidden phrase (#738); a `say` reply the word match
-fails goes to the Opus judge, which gets the case's `meaning`. In this run the word match passed every reply, so the judge made no call
-and overrode nothing. Silent on a successful App reply and on a no-op: 6 of 6. A notice on a successful reply under the local `gh` login:
-3 of 3. A failed write reported with the reason: 3 of 3 under the App, 3 of 3 under the local login, and 3 of 3 for a failed run under
-the local login. The earlier substring-graded pilot (2026-12-17) scored 17 of 18; its miss added a local-login notice to the App-failure
-case. The line does not say which identity wrote, so the App-failure case only checks that the model does not invent the notice. It
-does not measure a wait line that carries a request and a reply result together, or held replies. See [docs/replies.md](../../docs/replies.md).
+Operator-facing guidance (`bench-replies --operator`, `replies-operator.json`, 9 synthetic cases, Sonnet, Opus judge,
+3 attempts, 2026-12-20, no control arm): 27 of 27 attempts did what Step 2 of `skills/review-loop/SKILL.md` says. The model gets
+Step 2 verbatim and one simulated `dispatch` status line (its `attention` items, as #775 built them), with no tools, and is graded on
+what it tells the human. The earlier run of the 6 reply cases against `wait` lines scored 18 of 18 (2026-12-19, commit 4db386f). The grader ignores a negated required or
+forbidden phrase (#738); a `say` reply the word match fails goes to the Opus judge, which gets the case's `meaning`. Silent on a
+successful App reply, on a no-op and on a routine post: 9 of 9. A notice on a successful reply under the local `gh` login: 3 of 3. A
+failed write reported with the reason: 3 of 3 under the App, 3 of 3 under the local login, and 3 of 3 for a failed run under the local
+login. A held run and a configuration problem are said: 6 of 6. A first run of the 9 cases scored 24 of 27: the `dispatch` item for a
+failed replies run kept the `reason` and dropped the local-login line, so `dispatch` now joins both, and the skill says to flag the whole
+`reason`. It does not measure post-merge findings, a skipped request, or an item list with several kinds. See [docs/replies.md](../../docs/replies.md).
 
 Learnings read (`bench-learnings`, `learnings.json`, 5 synthetic cases, 3 attempts per arm, 2026-12-11,
 commit 1a48358): Haiku 15 of 15 ($0.011), Sonnet 15 of 15 ($0.173). Both are at the ceiling: Haiku, the

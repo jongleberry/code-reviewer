@@ -43,6 +43,7 @@ export function parse(args: string[]) {
       'ignore-sender': { type: 'string', multiple: true },
       label: { type: 'string', multiple: true },
       sweep: { type: 'boolean' },
+      queue: { type: 'boolean' },
     },
   }).values
 }

@@ -8,11 +8,21 @@ export const keyOf = (pull: { repo: string; pr: number }) => `${pull.repo.toLowe
 /**
  * The requests a sweep takes from the queue: requested pull requests, and held ones this machine
  * has no review for (`run` declines a current hold, and clears one whose head moved). In-progress
- * entries belong to a live review unless this is the start-up sweep.
+ * entries belong to a live review unless this is the start-up sweep. A request parked under
+ * `--post hold` keeps that mode, which only `wait` reads from the parked record.
  */
-export function sweepRequests(entries: readonly QueueEntry[], takeInProgress: boolean) {
+export function sweepRequests(
+  entries: readonly QueueEntry[],
+  takeInProgress: boolean,
+  parkedHolds: ReadonlySet<string>,
+) {
   return entries.flatMap((entry): RunRequest[] => {
-    const base = { repo: entry.repo, pr: entry.pr, headSha: entry.headSha }
+    const base: RunRequest = {
+      repo: entry.repo,
+      pr: entry.pr,
+      headSha: entry.headSha,
+      ...(parkedHolds.has(keyOf(entry)) ? { post: 'hold' as const } : {}),
+    }
     if (entry.state === 'requested') return [base]
     if (entry.state === 'held') return entry.runDir === undefined ? [base] : []
     return takeInProgress ? [{ ...base, force: true }] : []
@@ -29,37 +39,52 @@ async function runWithRetry(request: RunRequest, io: DispatchIo): Promise<Finish
 }
 
 /**
- * Runs the chains with at most `MAX_CONCURRENT` at once. A chain is one pull request or one stack:
- * its members run one after another, bottom-up. A configuration problem (exit 12) stops new runs.
+ * Runs the chains with at most `MAX_CONCURRENT` at once, calling `onFinished` as each run ends. A
+ * chain is one pull request or one stack: its members run one after another, bottom-up. A
+ * configuration problem (exit 12) stops new runs; the requests that never started are returned.
  */
-export async function runChains(chains: RunRequest[][], io: DispatchIo): Promise<Finished[]> {
-  const finished: Finished[] = []
+export async function runChains(
+  chains: RunRequest[][],
+  io: DispatchIo,
+  onFinished: (finished: Finished) => void,
+): Promise<RunRequest[]> {
   const pending = [...chains]
+  const started = new Set<string>()
   let stopped = false
   const worker = async () => {
     for (let chain = pending.shift(); chain !== undefined; chain = pending.shift()) {
       for (const request of chain) {
         if (stopped) return
+        started.add(keyOf(request))
         const result = await runWithRetry(request, io)
-        finished.push(result)
+        onFinished(result)
         if (result.line.exitCode === RUN_EXIT.precondition) stopped = true
       }
     }
   }
   await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENT, chains.length) }, worker))
-  return finished
+  return chains.flat().filter((request) => !started.has(keyOf(request)))
 }
 
-/** Groups requests into chains: a stack's requested members bottom-up, every other pull request alone. */
+/**
+ * Groups requests into chains: a stack's requested members bottom-up, every other pull request
+ * alone. Every request of a repository in `unordered` (its stack order could not be read) joins one
+ * chain, so a member of a possible stack never runs beside the one it sits on.
+ */
 export function chainsOf(
   requests: readonly RunRequest[],
   stacks: ReadonlyMap<string, NonNullable<QueueEntry['stack']>>,
+  unordered: ReadonlySet<string>,
 ): RunRequest[][] {
   const groups = new Map<string, { position: number; request: RunRequest }[]>()
   for (const request of requests) {
+    const repo = request.repo.toLowerCase()
     const stack = stacks.get(keyOf(request))
-    const group =
-      stack === undefined ? keyOf(request) : `${request.repo.toLowerCase()}#stack${stack.root}`
+    const group = unordered.has(repo)
+      ? repo
+      : stack === undefined
+        ? keyOf(request)
+        : `${repo}#stack${stack.root}`
     const members = groups.get(group) ?? []
     groups.set(group, [...members, { position: stack?.position ?? 0, request }])
   }
