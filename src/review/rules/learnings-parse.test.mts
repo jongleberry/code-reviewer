@@ -19,14 +19,8 @@ describe('parseRepoConfig learnings', () => {
     ).toEqual({ url: 'http://127.0.0.1:8787', tokenEnv: 'MY_TOKEN' })
   })
 
-  it('enables writing only explicitly', () => {
-    expect(
-      parseRepoConfig('{"learnings":{"url":"https://learn.example","write":true}}', FILE).learnings
-        ?.write,
-    ).toBe(true)
-  })
   it.each([
-    ['invalid write', '{"url":"https://learn.example","write":"yes"}', 'write: must be a boolean'],
+    ['a leftover write key', '{"url":"https://learn.example","write":true}', 'write'],
     ['not an object', '"https://learn.example"', 'must be an object'],
     ['no URL', '{}', 'url: must be an https:// URL'],
     [

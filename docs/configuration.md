@@ -222,18 +222,17 @@ requestFocus:
 
 ## `learnings`
 
-- Reads the notes an agent saved about the repository in an [agent-learnings](https://github.com/jongleberry/agent-learnings) service, and gives the verifier those that apply to the change.
+- Reads the notes an agent saved about the repository in an [agent-learnings](https://github.com/jongleberry/agent-learnings) service, gives the verifier those that apply to the change, and saves the verifier's proposals back. One setting does both: there is no separate switch for saving.
 
 ```yaml
 learnings:
-  write: false # opt in to saving observations from the verifier
   url: https://learnings.example.com # https://, or http:// to 127.0.0.1 or localhost
   tokenEnv: AGENT_LEARNINGS_TOKEN # default; the variable that holds the bearer token
 ```
 
 - It is off until configured and machine-only: a repository's own file cannot turn it on.
 - The token is never in a config file.
-- A value that is not an object, a `url` that is not `https://` (plain `http://` only to the loopback host), a `tokenEnv` that is not a variable name, or an unknown key is a configuration problem and stops the command, naming the file and key; so does a configured service whose token variable is unset or empty.
+- A value that is not an object, a `url` that is not `https://` (plain `http://` only to the loopback host), a `tokenEnv` that is not a variable name, or an unknown key (a leftover `write` is one) is a configuration problem and stops the command, naming the file and key; so does a configured service whose token variable is unset or empty.
 - `code-reviewer settings` prints the resolved value and its layer, never the token.
 - Beside the pillars, the review sends the service the repository name and the changed paths, never the diff or the title, and reads the learnings of the default branch saved for those paths and their folders, searched with `countUsage: false`.
 - One call on the `learnings` step of [`models`](#models) (default `small`, which matched `medium` on the [read benchmark](../benchmarks/review/README.md)), requesting no tools, keeps the ones that apply.
@@ -243,15 +242,14 @@ learnings:
 - A learning may lead it to drop a finding, but a `blocking` finding it drops, lowers or marks pre-existing for a learning stays at `blocking`, counted toward the verdict, and raises a `learning-dispute` flag with action `notify`, so a person settles it.
 - `learnings.json` in the run directory and the report record what was offered, kept and why, and any failure; a failed read leaves the review without learnings and never stops it.
 - The step's cost is in the report's cost and counts toward `limits.maxCostUsd`.
-- With `write: true`, the final verifier can propose a false positive with its dismissal reason, a defect the pillars missed, or a correction to a note it read.
+- With a service configured, the final verifier can propose a false positive with its dismissal reason, a defect the pillars missed, or a correction to a note it read.
 - The reviewer checks the pull request, head commit, changed file and supporting finding or learning before saving a note.
 - It records the verifier model and harness with the evidence.
 - Keep rules in skills or AGENTS.md.
 - Each note belongs to the pull request branch.
 - Forks use the unique `refs/pull/<number>/head` ref.
 - A correction names the earlier note and leaves the default branch untouched, as the [service API](https://github.com/jongleberry/agent-learnings/blob/main/docs/api.md) requires for unmerged changes.
-- The default-branch read does not pick up branch notes.
-- The reviewer does not promote them on merge.
+- The default-branch read does not pick up branch notes, and the reviewer does not yet promote them on merge ([#786](https://github.com/jongleberry/code-reviewer/issues/786)); promote them with the agent-journaling `promote-learnings` skill.
 - `learnings-write.json` records saved IDs, rejections and failures in proposal order.
 - A failed write leaves the verdict unchanged.
 

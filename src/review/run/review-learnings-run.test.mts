@@ -38,6 +38,7 @@ const BLOCKING = {
   line: 1,
 }
 const SERVICE: LearningsClient = {
+  write: async () => 'saved',
   search: async () => [
     {
       id: 'L1',
@@ -121,7 +122,7 @@ async function run(learnings: LearningsClient | undefined, extra: object = {}) {
 describe('runReview with a learnings service', () => {
   it('gives the verifier the kept learning, and keeps a blocking finding it dropped for it', async () => {
     const { prompt, schema, review, report, rendered } = await run(SERVICE)
-    expect(schema).not.toContain('learningProposals')
+    expect(schema).toContain('learningProposals')
     expect(schema).toContain('learningUses')
     expect(report.learnings).toEqual({
       offered: 1,
@@ -175,12 +176,12 @@ it('asks only the verifier for evidence and saves validated notes on the PR bran
     return { ok: true, status: 201, json: async () => ({ learning: { id: 'saved' } }) }
   }
   const client = configuredLearnings(
-    { url: 'https://learn.example', tokenEnv: 'TOKEN', write: true },
+    { url: 'https://learn.example', tokenEnv: 'TOKEN' },
     { TOKEN: 'fake' },
     fetchJson,
   )
   const { out, prompt, schema } = await run(
-    { ...client, ...SERVICE },
+    { ...SERVICE, write: client?.write as LearningsClient['write'] },
     {
       learningUses: [],
       findings: [{ ...BLOCKING, title: missed.title, sources: [] }],
@@ -267,10 +268,13 @@ it('accepts corrections for repository-wide notes', async () => {
 })
 it('records a malformed service acknowledgement as a failed write', async () => {
   const client = configuredLearnings(
-    { url: 'https://learn.example', tokenEnv: 'TOKEN', write: true },
+    { url: 'https://learn.example', tokenEnv: 'TOKEN' },
     { TOKEN: 'fake' },
     async () => ({ ok: true, status: 201, json: async () => ({}) }),
   )
-  const { out } = await run({ ...client, ...SERVICE }, { learningProposals: [stale] })
+  const { out } = await run(
+    { ...SERVICE, write: client?.write as LearningsClient['write'] },
+    { learningProposals: [stale] },
+  )
   expect(records(out)).toEqual([{ status: 'write failed' }])
 })

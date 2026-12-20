@@ -25,7 +25,7 @@ const summary = (id: string): LearningSummary => ({
 const mocks = (found: LearningSummary[]) => {
   const search = vi.fn(async () => found)
   const get = vi.fn(async (id: string) => ({ ...summary(id), markdown: `text of ${id}` }))
-  return { search, get, service: { search, get } as LearningsClient }
+  return { search, get, service: { search, get, write: vi.fn() } as LearningsClient }
 }
 const client = (found: LearningSummary[]) => mocks(found).service
 
@@ -194,6 +194,7 @@ describe('readLearnings', () => {
         throw new Error('HTTP 503')
       },
       get: notFound,
+      write: vi.fn(),
     }
     const noModel = vi.fn(answer([]))
     expect(await readLearnings({ ...base, client: failing, exec: noModel })).toMatchObject({
@@ -214,6 +215,7 @@ describe('readLearnings', () => {
     const { search } = mocks([summary('a'), summary('b')])
     const partial: LearningsClient = {
       search,
+      write: vi.fn(),
       get: async (id) => {
         if (id === 'a') return notFound()
         return { ...summary(id), markdown: 'text' }
@@ -242,7 +244,7 @@ describe('readLearnings', () => {
     }))
     const read = await readLearnings({
       ...base,
-      client: { search, get },
+      client: { search, get, write: vi.fn() },
       exec: vi.fn(answer(ids.map((id) => ({ id, why: '' })))),
     })
     expect(read.kept.map((learning) => learning.id)).toEqual(ids.slice(0, MAX_KEPT_LEARNINGS))
