@@ -48,18 +48,21 @@ export function replyText(judgment: Judgment): string {
   return `${lead}: ${judgment.why}\n\n${marker}`
 }
 
-/** Adds this call's cost to the head's `report.json` and renders `report.md` again; a note or problem is returned, never thrown. */
+/**
+ * Adds this call's cost to the head's `report.json` and renders `report.md` again; a problem is
+ * returned, never thrown. A head without a local `report.json` was reviewed on another machine
+ * (its run directory may still exist and hold only transcripts), so there is nothing to add to
+ * and nothing to report: the line still carries `costUsd`.
+ */
 export function recordCost(
   deps: ReviewDeps,
   runDir: string,
   record: RepliesRecord | undefined,
   judged: Awaited<ReturnType<typeof judgeReplies>>,
 ): string | undefined {
+  const path = join(runDir, 'report.json')
   try {
-    if (statSync(runDir, { throwIfNoEntry: false }) === undefined) {
-      return 'skipped cost recording because the review has no local run directory'
-    }
-    const path = join(runDir, 'report.json')
+    if (statSync(path, { throwIfNoEntry: false }) === undefined) return undefined
     const data = JSON.parse(deps.readFile(path)) as ReportData
     const next = withReplies(data, record, judged.usage, judged.ran)
     deps.writeFile(path, `${JSON.stringify(next, null, 2)}\n`)

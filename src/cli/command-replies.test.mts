@@ -389,7 +389,7 @@ describe('replies', () => {
       harness: 'claude',
       skipped: [{ harness: 'codex', toolsUnenforced: true }],
     })
-    expect(line.attention.join(' ')).toContain('no local run directory')
+    expect(line.attention).toEqual([])
   })
 
   it('reports a failed resolve as a problem, not an error', async () => {
@@ -397,23 +397,6 @@ describe('replies', () => {
     expect(resolveFailed.replied).toEqual(['T1'])
     expect(resolveFailed.resolved).toEqual([])
     expect(resolveFailed.attention.join(' ')).toContain('resolve denied')
-  })
-
-  it('applies replies and skips cost recording without a local run directory', async () => {
-    const line = await run(setup({ noReport: true }))
-    expect(line.outcome).toBe('applied')
-    expect(line.costUsd).toBe(0.02)
-    expect(line.attention).toEqual([
-      'skipped cost recording because the review has no local run directory',
-    ])
-  })
-
-  it('reports a missing report.json as a problem and still applies', async () => {
-    const fake = setup({ noReport: true })
-    mkdirSync(fake.runDir, { recursive: true })
-    const line = await run(fake)
-    expect(line.outcome).toBe('applied')
-    expect(line.attention.join(' ')).toContain('report.json')
   })
 
   it('does not post twice: the same judgments carry the same review id', async () => {
@@ -450,13 +433,6 @@ describe('replies, further cases', () => {
     const line = await run(setup({ pull: conversation({ severity: 'high' }) }))
     expect(line.verdictAfter).toBe('Request Changes')
     expect(line.attention.join(' ')).toContain('the verdict was kept')
-  })
-
-  it('notes skipped cost recording when held, and when the head moved', async () => {
-    const held = await run(setup({ noReport: true }), { ...VALUES, post: 'hold' })
-    expect(held.attention.join(' ')).toContain('skipped cost recording')
-    const moved = await run(setup({ noReport: true, newHead: 'c'.repeat(40) }))
-    expect(moved.attention.join(' ')).toContain('skipped cost recording')
   })
 })
 
