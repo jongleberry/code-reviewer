@@ -116,6 +116,14 @@ export function readAgyResult(stdout: string, what: string, model: string): Harn
   }
 }
 
+/** A stream whose events parsed but that never printed its `result` event: cut off, not malformed. */
+export function missingAgyResult(what: string, events: number): ReviewError {
+  const count = events === 1 ? '1 event' : `${events} events`
+  return new ReviewError(
+    `${what} ended without a result: agy streamed ${count} but no result event, so the run was interrupted or cut off.`,
+  )
+}
+
 /** The message to record for a failed run; a non-zero exit keeps the error agy printed. */
 export function describeAgyFailure(error: unknown): { message: string; usage: Usage | null } {
   if (error instanceof AgyDeniedError) return { message: error.message, usage: error.usage }

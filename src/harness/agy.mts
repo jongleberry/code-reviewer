@@ -3,7 +3,7 @@ import { isObject, jsonEvents } from './json.mts'
 import { document, modelOutput } from './transcript.mts'
 import { gitStep } from './git-step.mts'
 import { agyArgs, assertAgyCan } from './agy-args.mts'
-import { describeAgyFailure, readAgyResult } from './agy-output.mts'
+import { describeAgyFailure, missingAgyResult, readAgyResult } from './agy-output.mts'
 import type { FailureClass, Harness, HarnessResult, HarnessRun } from './types.mts'
 
 const BINARY = 'agy'
@@ -31,7 +31,9 @@ export const harness: Harness = {
           return readAgyResult(document(source), request.label, request.model)
         const reads = new Set<string>()
         let answer
+        let events = 0
         for (const event of jsonEvents(source)) {
+          if (typeof event.event === 'string') events += 1
           if (event.event === 'result') answer = event.result
           const step = event.step_update
           if (
@@ -58,6 +60,7 @@ export const harness: Harness = {
           })
           for (const path of read?.paths ?? []) reads.add(path)
         }
+        if (answer === undefined && events > 0) throw missingAgyResult(request.label, events)
         return {
           ...readAgyResult(JSON.stringify(answer) ?? '', request.label, request.model),
           reads: [...reads],
