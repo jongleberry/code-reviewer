@@ -35,7 +35,7 @@ afterEach(() => {
   dropRoot()
 })
 
-/** The verdict the saved report.json records for the replies step, . */
+/** The verdict the saved report.json records for the replies step. */
 function recorded(fake: ReturnType<typeof setup>) {
   const report = JSON.parse(readFileSync(join(fake.runDir, 'report.json'), 'utf8')) as ReportData
   return { verdictAfter: report.replies?.at(-1)?.verdictAfter }
