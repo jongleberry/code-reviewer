@@ -1,3 +1,5 @@
+import { createPromotion, type LearningsPromotion } from './promotion.mts'
+
 /** Minimal `fetch` shape, injectable for tests. */
 export type LearningsFetch = (
   url: string,
@@ -42,6 +44,9 @@ export type LearningsClient = {
   get(id: string): Promise<Learning>
 }
 
+/** A client with both halves: reading and writing, and settling a pull request's branch notes. */
+export type LearningsService = LearningsClient & LearningsPromotion
+
 /** The service takes at most 500 paths in one search. */
 export const MAX_SEARCH_PATHS = 500
 /** Pages of 50 read per search; the read step's model filters what comes back. */
@@ -80,7 +85,7 @@ const rooted = (path: string) => (path.startsWith('/') ? path : `/${path}`)
 function createLearningsClient(
   config: { url: string; token: string },
   fetchJson: LearningsFetch = fetch as unknown as LearningsFetch,
-): LearningsClient {
+): LearningsService {
   const headers = {
     Authorization: `Bearer ${config.token}`,
     'Content-Type': 'application/json',
@@ -99,6 +104,7 @@ function createLearningsClient(
     return response.json()
   }
   return {
+    ...createPromotion(call),
     async write(note) {
       const answer = await call('POST', '/v1/learnings', note)
       if (
@@ -151,7 +157,7 @@ export function configuredLearnings(
   config: { url: string; tokenEnv: string } | undefined,
   env: Readonly<Record<string, string | undefined>>,
   fetchJson?: LearningsFetch,
-): LearningsClient | undefined {
+): LearningsService | undefined {
   if (config === undefined) return undefined
   const token = env[config.tokenEnv]
   if (token === undefined || token.trim() === '')

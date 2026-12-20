@@ -92,6 +92,7 @@ async function run(
       // A fetch from a stalled origin must not hold the outcomes marker or the sweep's deadline.
       git: createCommandRunner('git', undefined, undefined, OUTCOMES_GIT_TIMEOUT_MS),
       findClone: deps.findClone(values.clones),
+      learnings: (repo: string) => deps.learnings(repo),
     }
     const { summary, messages } = await lockedOutcomes(values, deps.tracker(), io)
     for (const message of messages) process.stderr.write(`code-reviewer: ${message}\n`)

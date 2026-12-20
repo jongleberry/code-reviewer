@@ -25,11 +25,29 @@ describe('fetchPull', () => {
     expect(pull.truncated).toBe(false)
   })
 
+  it.each([
+    ['a branch of the repository', { name: 'topic' }, 'topic', null],
+    ['a fork', { name: 'topic', fork: true }, 'refs/pull/7/head', null],
+    ['a merged pull request', { name: 'topic', merge: 'abc1234' }, 'topic', 'abc1234'],
+  ])(
+    'reads the branch notes are saved under and the merge commit of %s',
+    async (_, branch, saved, merge) => {
+      const pull = await fetchPull(fakeGh({ 7: { branch } }).run, 'acme/widgets', 7)
+      expect(pull).toMatchObject({ branch: saved, mergeCommit: merge })
+    },
+  )
+
   it('fills defaults for fields GitHub left out', async () => {
     const thread = { comments: { nodes: [{ pullRequestReview: { databaseId: 100 } }] } }
     const run = async () => answer({ reviews: { nodes: [{}] }, reviewThreads: { nodes: [thread] } })
     const pull = await fetchPull(run, 'acme/widgets', 7)
-    expect(pull).toMatchObject({ state: 'OPEN', head: '', truncated: false })
+    expect(pull).toMatchObject({
+      state: 'OPEN',
+      head: '',
+      branch: 'refs/pull/7/head',
+      mergeCommit: null,
+      truncated: false,
+    })
     expect(pull.reviews).toEqual([
       {
         id: 0,

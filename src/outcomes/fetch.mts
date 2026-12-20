@@ -99,12 +99,21 @@ const review = (node: Json): ReviewData => ({
 export async function fetchPull(run: RunTextCommand, repo: string, pr: number): Promise<PullData> {
   const [owner = '', name = ''] = repo.split('/')
   const target = { owner, name, pr }
-  const first = await readPage(run, target, `state headRefOid ${REVIEWS} ${THREADS}`)
+  const first = await readPage(
+    run,
+    target,
+    `state headRefOid headRefName isCrossRepository mergeCommit { oid } ${REVIEWS} ${THREADS}`,
+  )
   const reviews = await pages(run, target, first, 'reviews')
   const threads = await pages(run, target, first, 'reviewThreads')
   return {
     state: asString(first.state) ?? 'OPEN',
     head: asString(first.headRefOid) ?? '',
+    branch:
+      first.isCrossRepository === true
+        ? `refs/pull/${pr}/head`
+        : (asString(first.headRefName) ?? `refs/pull/${pr}/head`),
+    mergeCommit: asString(asRecord(first.mergeCommit).oid),
     reviews: reviews.nodes.map(review),
     threads: threads.nodes.map(thread),
     truncated: reviews.truncated || threads.truncated,

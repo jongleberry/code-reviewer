@@ -10,6 +10,7 @@ import {
 } from './checked.mts'
 import { classifyReview } from './classify.mts'
 import { checkOf, originOf, readChecks, readOrigins } from './origin.mts'
+import type { EndedPull } from './promote-learnings.mts'
 import { readPull } from './read-pull.mts'
 import type { OutcomeRow, OutcomesIo } from './types.mts'
 
@@ -37,6 +38,8 @@ export type Collected = {
   behind: number
   /** Pull requests skipped as settled: merged or closed when last read, with no review posted since. */
   settled: number
+  /** Pull requests read as merged or closed, whose branch notes the sweep settles. */
+  ended: EndedPull[]
   /** This run's reads, for `outcomes-checked.json`. */
   checked: CheckedMap
   /** Pull requests whose read failed (`repo#pr: reason`); the bounded-collection notices are not here. */
@@ -107,6 +110,7 @@ export async function collectOutcomes(
   const checked: CheckedMap = new Map()
   const rows: OutcomeRow[] = []
   const unread: string[] = []
+  const ended: EndedPull[] = []
   const notRead = new Set<string>()
   const moves = new Map<string, string>()
   for (const group of groups.slice(0, MAX_PULLS)) {
@@ -116,6 +120,14 @@ export async function collectOutcomes(
     try {
       const { pull, source } = await readPull(io, repo, pr, moves, problems)
       read(pull.state)
+      if (pull.state === 'MERGED' || pull.state === 'CLOSED')
+        ended.push({
+          repo,
+          pr,
+          state: pull.state,
+          branch: pull.branch,
+          mergeCommit: pull.mergeCommit,
+        })
       if (pull.truncated) problems.push(`${repo}#${pr} has more reviews or threads than were read.`)
       const ctx = { repo, source, pr, pull, io, now: now.toISOString(), problems }
       for (const entry of group) {
@@ -155,6 +167,7 @@ export async function collectOutcomes(
       return !readToday(read, oldest(group), now.toISOString().slice(0, 10))
     }).length,
     settled: all.length - open.length,
+    ended,
     checked,
     unread,
     problems,

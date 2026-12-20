@@ -1,9 +1,10 @@
 import { resolve } from 'node:path'
 
 import type { TrackerIo } from '../tracker/types.mts'
-import { saveChecked } from './checked.mts'
+import { checkedKey, saveChecked } from './checked.mts'
 import { collectOutcomes, DEFAULT_SINCE_DAYS, MAX_PULLS } from './collect.mts'
 import { writeDigest } from './digest.mts'
+import { settleBranchNotes } from './promote-learnings.mts'
 import { SWEEP_TOKEN_ENV, runningFile, withLock } from './lock.mts'
 import { saveOutcomes } from './store.mts'
 import { OUTCOMES, type OutcomesIo } from './types.mts'
@@ -26,7 +27,7 @@ const positive = (flag: string, value: string | undefined, fallback: number | un
 }
 
 /**
- * `code-reviewer outcomes`: reads GitHub, never writes to it, and stores one row per finding.
+ * `code-reviewer outcomes`: reads GitHub (it never writes to it), stores one row per finding, and settles the branch notes of a finished pull request.
  * Returns the JSON summary and the lines for stderr.
  */
 export async function outcomesCommand(
@@ -38,7 +39,7 @@ export async function outcomesCommand(
   if (repos.length === 0 && values.owner === undefined) {
     throw new Error('outcomes needs --repo or --owner.')
   }
-  const { rows, pulls, notChecked, behind, settled, checked, unread, problems, warnings } =
+  const { rows, pulls, notChecked, behind, settled, ended, checked, unread, problems, warnings } =
     await collectOutcomes(
       {
         repos,
@@ -50,11 +51,18 @@ export async function outcomesCommand(
       io,
     )
   const stored = saveOutcomes(tracker, rows)
+  const promotion = await settleBranchNotes(ended, io)
+  // A pull request whose notes were not settled is read again next sweep, as an unread one is.
+  for (const label of promotion.failed) {
+    const [repo = '', pr = ''] = label.split('#')
+    const key = checkedKey(repo, Number(pr))
+    checked.set(key, { ...checked.get(key), at: tracker.now().toISOString(), state: 'UNREAD' })
+  }
   saveChecked(tracker, checked)
   const byOutcome = Object.fromEntries(
     OUTCOMES.map((outcome) => [outcome, rows.filter((row) => row.outcome === outcome).length]),
   )
-  const messages = [...problems]
+  const messages = [...problems, ...promotion.problems]
   if (notChecked > 0) {
     messages.push(`${notChecked} more pull requests not checked (at most ${MAX_PULLS} per run).`)
   }
@@ -68,8 +76,10 @@ export async function outcomesCommand(
       settled,
       unread,
       // The problems stderr shows, less those `unread` names, for a sweep that reads only this line.
-      warnings,
+      warnings: [...warnings, ...promotion.problems],
       byOutcome,
+      promoted: promotion.promoted,
+      archived: promotion.archived,
     },
     messages,
   }

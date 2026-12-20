@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { configuredLearnings, type LearningsClient } from '../learnings/client.mts'
+import { configuredLearnings, type LearningsService } from '../learnings/client.mts'
 import { resolveLearnings } from '../review/settings.mts'
 import { join } from 'node:path'
 import {
@@ -49,7 +49,7 @@ export type ReviewDeps = {
   /** The `.code-reviewer` config file on `repo`'s default branch, read once via GitHub API. */
   targetConfig(repo: string): Promise<TargetConfig>
   /** The learnings service the machine config sets for `repo`; throws when its token is not set. */
-  learnings(repo: string): LearningsClient | undefined
+  learnings(repo: string): LearningsService | undefined
   createIo(target: PullTarget): ReviewIo
   createLabelIo(target: PullTarget): LabelIo
   /** Labels as the local `gh` login, whatever the review auth is: the requester's, not the reviewer's. */

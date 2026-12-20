@@ -249,9 +249,16 @@ learnings:
 - Each note belongs to the pull request branch.
 - Forks use the unique `refs/pull/<number>/head` ref.
 - A correction names the earlier note and leaves the default branch untouched, as the [service API](https://github.com/jongleberry/agent-learnings/blob/main/docs/api.md) requires for unmerged changes.
-- The default-branch read does not pick up branch notes, and the reviewer does not yet promote them on merge ([#786](https://github.com/jongleberry/code-reviewer/issues/786)); promote them with the agent-journaling `promote-learnings` skill.
+- The default-branch read does not pick up branch notes until the [daily outcomes sweep](wait.md#daily-outcomes-sweep) settles them (see below).
 - `learnings-write.json` records saved IDs, rejections and failures in proposal order.
 - A failed write leaves the verdict unchanged.
+- The sweep settles the reviewer's own notes of each pull request it reads as merged or closed, and only those: a note whose `source.pr` is the pull request and whose evidence is that pull request's commit URL (a note another agent saved on the branch is left to it).
+  - Merged: the note is promoted in place (`PATCH` with `branch: null`, `source.commit` set to the merge commit, its current version and a note), so the next review reads it.
+  - Closed without merging: the note is archived with a note saying the change never reached the default branch. A note is never promoted for a closed pull request.
+  - The branch searched is the head ref, or `refs/pull/<number>/head` for a fork, as at save time.
+  - At most 50 notes are settled per pull request per sweep, and a read is at most 50 pull requests ([outcomes](outcomes.md#read-limits)).
+  - A failure (service down, no merge commit, a stale version, more notes than the bound) is a warning in the sweep, never a failure of the owner or of `wait`. The pull request is read again next sweep, like an unread one, until its notes are settled.
+  - A pull request merged before this ran, or settled at its last read, is not revisited; promote its notes with the agent-journaling `promote-learnings` skill.
 
 ## `trustRepoConfig`
 
