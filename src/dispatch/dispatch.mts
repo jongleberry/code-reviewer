@@ -2,7 +2,7 @@ import { PARK_FALLBACK_MS } from '../review/park-record.mts'
 import type { QueueEntry } from '../review/index.mts'
 import { RUN_EXIT, runLine, type RunExit, type RunLine } from '../run/output.mts'
 import { classify, type Attention, type AttentionKind } from './classify.mts'
-import { chainsOf, keyOf, runChains, sweepRequests } from './chains.mts'
+import { chainsOf, keyOf, runChains, sweepRequests, withSavedHolds } from './chains.mts'
 import type { DispatchIo, DispatchOptions, DispatchStatus, RunRequest } from './types.mts'
 
 const message = (error: unknown) => (error as Error).message
@@ -150,7 +150,7 @@ export async function dispatchRound(
   let ran = 0
   let posted = 0
   const skipped = await runChains(
-    chainsOf([...requests.values()], stacks, unordered),
+    chainsOf(withSavedHolds([...requests.values()], io.parkedHolds()), stacks, unordered),
     io,
     (done) => {
       const { request, line, attempts } = done

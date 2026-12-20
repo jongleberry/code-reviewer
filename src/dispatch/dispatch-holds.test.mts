@@ -122,6 +122,12 @@ describe('a request that keeps --post hold', () => {
     expect(swept.calls).toEqual([{ ...request(2), post: 'hold' }])
   })
 
+  it('runs held when a label event returned it without post while its record waits', async () => {
+    const { io, calls } = fakeIo({ wait: waitResult({ requests: [request(1)] }), parked: [key(1)] })
+    await dispatchRound(WAIT, io)
+    expect(calls).toEqual([hold(1)])
+  })
+
   it('lets the swept request win only when wait did not return it', async () => {
     const { io, calls } = fakeIo({
       wait: waitResult({ gap: true, requests: [hold(1)] }),

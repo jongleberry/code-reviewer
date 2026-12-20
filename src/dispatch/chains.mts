@@ -100,3 +100,12 @@ export function chainsOf(
     members.toSorted((a, b) => a.position - b.position).map((member) => member.request),
   )
 }
+
+/**
+ * A request keeps the hold its parked record saved, whether or not that record is due: a label
+ * event that arrives while the record waits builds the request without `post`.
+ */
+export const withSavedHolds = (requests: RunRequest[], held: ReadonlySet<string>): RunRequest[] =>
+  requests.map((request) =>
+    held.has(keyOf(request)) ? { ...request, post: 'hold' as const } : request,
+  )

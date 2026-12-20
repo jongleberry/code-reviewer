@@ -24,7 +24,7 @@ import { RECORDED_MODEL, readRecord } from './results-write.mts'
 import { judgeOperator } from './replies-operator-judge.mts'
 import { knownCost, type Usage } from './usage.mts'
 
-/** Runs each case's dispatch status line through Step 2 of the skill on the `replies` step's model, no tools. */
+/** Runs each case's wait result through Step 2 of the skill on the `replies` step's model, no tools. */
 export async function runOperatorBench(
   cases: readonly OperatorCase[],
   options: {
@@ -57,7 +57,7 @@ export async function runOperatorBench(
           models,
           { keys: ['replies'], fallback: 'medium' },
           {
-            prompt: buildOperatorPrompt(step, item.dispatchResult),
+            prompt: buildOperatorPrompt(step, item.waitResult),
             label: 'Operator run',
             maxTurns: 3,
             schema: SAY_SCHEMA,
@@ -136,7 +136,7 @@ export type OperatorArgs = {
   'no-judge'?: boolean | undefined
 }
 
-/** `bench-replies --operator`: grades what the loop tells the operator for each simulated dispatch status line. */
+/** `bench-replies --operator`: grades what the loop tells the operator for each simulated wait result. */
 export async function runOperatorCli(args: OperatorArgs, deps: BenchDeps): Promise<number> {
   if (args.prompts !== undefined)
     throw new Error('bench-replies --prompts does not apply to --operator.')

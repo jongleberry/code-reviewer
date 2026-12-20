@@ -33,7 +33,7 @@ const reply = (say: string) =>
 
 /** A loop that does what the cases expect: nothing for `silent`, the required words otherwise. */
 function ideal(prompt: string): string {
-  const item = cases.find((candidate) => prompt.includes(JSON.stringify(candidate.dispatchResult)))
+  const item = cases.find((candidate) => prompt.includes(JSON.stringify(candidate.waitResult)))
   return reply(item?.expected === 'say' ? item.mustMention.join(' ') : '')
 }
 
@@ -71,28 +71,28 @@ describe('the operator cases', () => {
   it('refuse a malformed file', () => {
     expect(() => parseOperatorCases([])).toThrow('must be a list')
     expect(() => parseOperatorCases([{ id: '' }])).toThrow('unique id')
-    expect(() => parseOperatorCases([{ id: 'a' }])).toThrow('dispatchResult is required')
-    expect(() => parseOperatorCases([{ id: 'a', dispatchResult: {}, expected: 'x' }])).toThrow(
+    expect(() => parseOperatorCases([{ id: 'a' }])).toThrow('waitResult is required')
+    expect(() => parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'x' }])).toThrow(
       'silent or say',
     )
-    expect(() => parseOperatorCases([{ id: 'a', dispatchResult: {}, expected: 'say' }])).toThrow(
+    expect(() => parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'say' }])).toThrow(
       'needs mustMention',
     )
     expect(() =>
-      parseOperatorCases([{ id: 'a', dispatchResult: {}, expected: 'say', mustMention: ['x'] }]),
+      parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'say', mustMention: ['x'] }]),
     ).toThrow('needs meaning')
     expect(() =>
       parseOperatorCases([
-        { id: 'a', dispatchResult: {}, expected: 'silent' },
-        { id: 'a', dispatchResult: {}, expected: 'silent' },
+        { id: 'a', waitResult: {}, expected: 'silent' },
+        { id: 'a', waitResult: {}, expected: 'silent' },
       ]),
     ).toThrow('unique id')
     expect(
-      parseOperatorCases([{ id: 'a', dispatchResult: {}, expected: 'silent', mustMention: 4 }]),
+      parseOperatorCases([{ id: 'a', waitResult: {}, expected: 'silent', mustMention: 4 }]),
     ).toEqual([
       {
         id: 'a',
-        dispatchResult: {},
+        waitResult: {},
         expected: 'silent',
         meaning: '',
         mustMention: [],
@@ -150,8 +150,6 @@ describe('scoreOperator', () => {
       'operator-app-write-failed',
       'operator-local-write-failed',
       'operator-local-run-error',
-      'operator-run-held',
-      'operator-configuration',
     ])
     for (const item of withWrong)
       for (const wrong of item.wrongReplies)

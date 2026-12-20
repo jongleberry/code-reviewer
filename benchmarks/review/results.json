@@ -203,42 +203,6 @@
         }
       }
     },
-    "focus-target-guard-needed": {
-      "focus": {
-        "with-skills": {
-          "attempts": 1,
-          "commit": "7e3f899",
-          "date": "2026-12-20",
-          "model": "sonnet",
-          "passed": 1,
-          "runs": {
-            "/var/tmp/r774-guard/focus": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            }
-          },
-          "total": 1
-        }
-      },
-      "selection-targets": {
-        "with-skills": {
-          "attempts": 3,
-          "commit": "7e3f899",
-          "date": "2026-12-20",
-          "model": "sonnet",
-          "passed": 3,
-          "runs": {
-            "/var/tmp/r774-guard/selection": {
-              "attempts": 3,
-              "passed": 3,
-              "total": 3
-            }
-          },
-          "total": 3
-        }
-      }
-    },
     "focus-target-restriction-trial-allow-only": {
       "focus": {
         "with-skills": {
@@ -1383,13 +1347,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "22dde79",
-          "date": "2026-12-20",
+          "commit": "4db386f",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r775-operator3": {
+            "/var/tmp/r738-judged": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1403,13 +1367,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "22dde79",
-          "date": "2026-12-20",
+          "commit": "4db386f",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r775-operator3": {
+            "/var/tmp/r738-judged": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1423,33 +1387,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "22dde79",
-          "date": "2026-12-20",
+          "commit": "4db386f",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r775-operator3": {
-              "attempts": 3,
-              "passed": 3,
-              "total": 3
-            }
-          },
-          "total": 3
-        }
-      }
-    },
-    "operator-configuration": {
-      "replies": {
-        "with-skills": {
-          "attempts": 3,
-          "commit": "22dde79",
-          "date": "2026-12-20",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 3,
-          "runs": {
-            "/var/tmp/r775-operator3": {
+            "/var/tmp/r738-judged": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1463,13 +1407,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "22dde79",
-          "date": "2026-12-20",
+          "commit": "4db386f",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r775-operator3": {
+            "/var/tmp/r738-judged": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1483,13 +1427,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "22dde79",
-          "date": "2026-12-20",
+          "commit": "4db386f",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r775-operator3": {
+            "/var/tmp/r738-judged": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1503,53 +1447,13 @@
       "replies": {
         "with-skills": {
           "attempts": 3,
-          "commit": "22dde79",
-          "date": "2026-12-20",
+          "commit": "4db386f",
+          "date": "2026-12-19",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/r775-operator3": {
-              "attempts": 3,
-              "passed": 3,
-              "total": 3
-            }
-          },
-          "total": 3
-        }
-      }
-    },
-    "operator-run-held": {
-      "replies": {
-        "with-skills": {
-          "attempts": 3,
-          "commit": "22dde79",
-          "date": "2026-12-20",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 3,
-          "runs": {
-            "/var/tmp/r775-operator3": {
-              "attempts": 3,
-              "passed": 3,
-              "total": 3
-            }
-          },
-          "total": 3
-        }
-      }
-    },
-    "operator-run-posted-routine": {
-      "replies": {
-        "with-skills": {
-          "attempts": 3,
-          "commit": "22dde79",
-          "date": "2026-12-20",
-          "judge": "opus",
-          "model": "sonnet",
-          "passed": 3,
-          "runs": {
-            "/var/tmp/r775-operator3": {
+            "/var/tmp/r738-judged": {
               "attempts": 3,
               "passed": 3,
               "total": 3
@@ -1721,25 +1625,6 @@
               },
               "passed": 1,
               "total": 1
-            }
-          },
-          "total": 3
-        }
-      }
-    },
-    "select-target-concurrency-guard": {
-      "selection-targets": {
-        "with-skills": {
-          "attempts": 3,
-          "commit": "7e3f899",
-          "date": "2026-12-20",
-          "model": "sonnet",
-          "passed": 3,
-          "runs": {
-            "/var/tmp/r774-guard/selection": {
-              "attempts": 3,
-              "passed": 3,
-              "total": 3
             }
           },
           "total": 3
@@ -2172,78 +2057,6 @@
               },
               "passed": 1,
               "total": 1
-            }
-          },
-          "total": 3
-        }
-      }
-    },
-    "vouchington-6254": {
-      "selection-targets": {
-        "with-skills": {
-          "attempts": 3,
-          "commit": "7e3f899",
-          "date": "2026-12-20",
-          "model": "sonnet",
-          "passed": 0,
-          "runs": {
-            "/var/tmp/r774-guard/selection": {
-              "attempts": 3,
-              "passed": 0,
-              "total": 3
-            }
-          },
-          "total": 3
-        }
-      }
-    },
-    "vouchington-6282": {
-      "focus": {
-        "with-skills": {
-          "attempts": 1,
-          "commit": "7e3f899",
-          "date": "2026-12-20",
-          "model": "sonnet",
-          "passed": 1,
-          "runs": {
-            "/var/tmp/r774-guard/focus": {
-              "attempts": 1,
-              "passed": 1,
-              "total": 1
-            }
-          },
-          "total": 1
-        }
-      },
-      "selection": {
-        "with-skills": {
-          "attempts": 3,
-          "commit": "7e3f899",
-          "date": "2026-12-20",
-          "model": "sonnet",
-          "passed": 3,
-          "runs": {
-            "/var/tmp/r774-guard/selection": {
-              "attempts": 3,
-              "passed": 3,
-              "total": 3
-            }
-          },
-          "total": 3
-        }
-      },
-      "selection-targets": {
-        "with-skills": {
-          "attempts": 3,
-          "commit": "7e3f899",
-          "date": "2026-12-20",
-          "model": "sonnet",
-          "passed": 0,
-          "runs": {
-            "/var/tmp/r774-guard/selection": {
-              "attempts": 3,
-              "passed": 0,
-              "total": 3
             }
           },
           "total": 3

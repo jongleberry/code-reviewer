@@ -5,7 +5,8 @@ code-reviewer dispatch --owner LOGIN[,LOGIN...] [--sweep | --queue] [--timeout 2
                        [--ignore-sender LOGIN]... [--label NAME]...
 ```
 
-- The review loop's dispatch rules in one deterministic command, shared by the agent loop ([review-loop skill](../skills/review-loop/SKILL.md)) and a daemon.
+- The review loop's dispatch rules in one deterministic command, for the agent loop and a daemon to share.
+- The [review-loop skill](../skills/review-loop/SKILL.md) does not use it yet: it still runs `wait` and `run` itself. Switching it to `dispatch` is a follow-up. Until then `dispatch` is an opt-in command.
 - Both modes are supported (owner decision, 2026-12-19, [#639](https://github.com/jongleberry/code-reviewer/issues/639)).
 - Flags other than `--sweep` and `--queue` are [`wait`](wait.md)'s and are passed to it.
 
