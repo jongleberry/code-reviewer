@@ -13,7 +13,7 @@ You are the correctness reviewer. Follow [the pillar contract](_contract.md).
 - Data and performance where the change touches them: unbounded reads or loops over rows, N+1
   queries, missing indexes for new query shapes, queue fan-out without caps. Load the installed
   skill that covers it before judging: `ratchet-backend:bounded-iteration` for a loop or job that reads
-  rows, `ratchet-backend:glide-mq` for a queue, `ratchet-backend:postgres-schema-design` and
+  rows, `ratchet-backend:job-queues` for a queue, `ratchet-backend:postgres-schema-design` and
   `no-mistakes-rules:postgresql-rules` for SQL or a migration, and `ratchet-backend:postgres-locking`
   with `no-mistakes-rules:postgresql-rules` for a lock.
 
