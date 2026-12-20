@@ -22,6 +22,6 @@ if grep -Eq \
   <<< "$output"; then
   echo "::error::The release GitHub App could not push the release commit and tag. Verify that the App is installed on this repository with Contents write access and is a bypass actor on main's ruleset." >&2
 elif grep -Eq $'^!\t[^\t]+:refs/heads/main\t\\[rejected\\] \\((non-fast-forward|fetch first)\\)$' <<< "$output"; then
-  echo "::error::main moved while the release commit was being prepared. Run the release workflow again." >&2
+  echo "::error::main moved while the release commit was being prepared. Run the release workflow again from current main." >&2
 fi
 exit "$push_status"
