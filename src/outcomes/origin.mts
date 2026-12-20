@@ -68,10 +68,11 @@ export function readChecks(
   findings.forEach((finding: unknown, index) => {
     const entry = (finding ?? {}) as { title?: unknown }
     const check: unknown = list[index]
-    if (typeof entry.title !== 'string' || typeof check !== 'string') return
+    if (typeof entry.title !== 'string') return
+    const value = typeof check === 'string' ? check : null
     for (const title of titlesOf(entry as { title: string })) {
       const key = normal(title)
-      checks.set(key, checks.has(key) && checks.get(key) !== check ? null : check)
+      checks.set(key, checks.has(key) && checks.get(key) !== value ? null : value)
     }
   })
   return checks

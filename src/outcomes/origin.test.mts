@@ -91,6 +91,17 @@ describe('readChecks', () => {
     expect(checkOf(disagree, same)).toBeNull()
   })
 
+  it('gives no check to a finding from no check that shares a title with one from a check', () => {
+    const same = { title: 'Twice' }
+    for (const list of [
+      ['c', null],
+      [null, 'c'],
+    ]) {
+      const checks = readChecks(files(withChecks([same, same], list)), '/runs/1')
+      expect(checkOf(checks, same)).toBeNull()
+    }
+  })
+
   it.each([
     ['no run directory', files(withChecks([{ title: 'A' }], ['c'])), null],
     ['no file', files(undefined), '/runs/1'],
