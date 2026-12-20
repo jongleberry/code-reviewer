@@ -13,6 +13,7 @@ import {
   run,
   setup,
 } from './command-replies-fake-io.mts'
+import { replyMarker } from '../review/replies/marker.mts'
 import { replyText } from './command-replies-write.mts'
 
 const ASKED = {
@@ -29,10 +30,16 @@ afterEach(() => {
 })
 
 /** A Comment review with one medium finding in a thread and one author question in its own thread. */
-function asking(options: { reply?: string; head?: string } = {}): PrConversation {
+function asking(options: { reply?: string; head?: string; also?: boolean } = {}): PrConversation {
   const pull = conversation({ verdict: 'Comment', severity: 'medium', replies: [] })
   pull.reviews.nodes[0]!.body = renderHeader(
-    { effort: 'high', summary: '', skipped: [], findings: [], questions: [ASKED] },
+    {
+      effort: 'high',
+      summary: '',
+      skipped: [],
+      findings: [],
+      questions: [ASKED, ...(options.also === true ? [OTHER] : [])],
+    },
     HEAD,
   )
   pull.reviewThreads.nodes.push({
@@ -51,6 +58,8 @@ function asking(options: { reply?: string; head?: string } = {}): PrConversation
   if (options.head !== undefined) pull.headRefOid = options.head
   return pull
 }
+
+const OTHER = { question: 'Is bun pinned?', askOf: 'author' as const, why: 'It decides the lock.' }
 
 const answered = model([{ thread: 'Q1', outcome: 'answered', why: 'It says the config loads.' }])
 
@@ -111,6 +120,42 @@ describe('replies on an author question', () => {
         expect.stringContaining('earlier question threads were not resolved'),
       ]),
     )
+  })
+
+  it('posts the lowered verdict on a rerun after the review post failed behind the Answered reply', async () => {
+    const first = setup({
+      pull: asking({ reply: 'Yes, it loads nested configs.' }),
+      answer: answered,
+      postFails: true,
+    })
+    await expect(run(first)).rejects.toThrow('GitHub is down')
+    expect(first.reply).toHaveBeenCalledWith('Q1', expect.stringContaining('Answered:'))
+    // The rerun reads the thread as the first run left it: answered, with no new comment.
+    const left = asking({ reply: 'Yes, it loads nested configs.' })
+    left.reviewThreads.nodes[1]?.comments.nodes.push(
+      comment(APP, `Answered: It says the config loads.\n\n${replyMarker('settled')}`, true),
+    )
+    const again = setup({ pull: left, reviews: ['earlier'] })
+    expect(await run(again)).toMatchObject({
+      outcome: 'applied',
+      verdictBefore: 'Comment',
+      verdictAfter: 'Approve',
+      event: 'APPROVE',
+      replied: [],
+    })
+    expect(again.deps.exec).not.toHaveBeenCalled()
+    const [posted] = again.io.postReview.mock.calls[0] ?? []
+    expect(posted?.body).toContain('answered "Does bun load a nested config?"')
+  })
+
+  it('does nothing on a rerun when another question still holds Comment', async () => {
+    const left = asking({ reply: 'Yes.', also: true })
+    left.reviewThreads.nodes[1]?.comments.nodes.push(
+      comment(APP, `Answered: ok.\n\n${replyMarker('settled')}`, true),
+    )
+    const fake = setup({ pull: left, reviews: ['earlier'] })
+    expect(await run(fake)).toMatchObject({ outcome: 'noop' })
+    expect(fake.io.postReview).not.toHaveBeenCalled()
   })
 
   it('keeps Comment, and posts no review, while the question stays open', async () => {

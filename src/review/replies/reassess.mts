@@ -129,6 +129,12 @@ export function summaryLine(judgments: readonly Judgment[], plan: ReplyPlan): st
     if (judgment.outcome === 'downgraded') return [`lowered "${title}" to ${judgment.severity}`]
     return []
   })
+  const judged = new Set(judgments.map((judgment) => judgment.thread))
+  for (const item of plan.questionThreads) {
+    if (item.answered && !judged.has(item.thread)) {
+      parts.push(`answered "${clip(item.question.question)}"`)
+    }
+  }
   if (parts.length === 0)
     return 'The open findings allow approval under the current verdict policy.'
   return `Re-assessed after the author's replies: ${parts.join('; ')}.`

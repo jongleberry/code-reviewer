@@ -2,6 +2,7 @@ import { claimReplies, releaseReplies } from '../review/index.mts'
 import { parseModelOverrides } from '../review/model-overrides.mts'
 import { resolveModels } from '../review/models-settings.mts'
 import { breakingChangeRule } from '../review/replies/judge.mts'
+import { reassess } from '../review/replies/reassess.mts'
 import { headMoved, newestOwnReview, planReplies } from '../review/replies/select.mts'
 import { RUN_EXIT, type RunExit } from '../run/output.mts'
 import { checkPreconditions, parseFlags, Precondition } from '../run/preflight.mts'
@@ -59,6 +60,14 @@ export async function repliesCommand(
   if ('noop' in planned) return line({ ...read, reason: planned.noop })
   const plan = headMoved(planned) ? await withSinceDiffs(deps, pull.repo, planned, env) : planned
   if ('noop' in plan) return line({ ...read, headSha: planned.headSha, reason: plan.noop })
+  // Nothing new to judge: only a verdict the answered questions already lower is written.
+  if (plan.candidates.length === 0 && !reassess(plan, []).changes) {
+    return line({
+      ...read,
+      headSha: plan.headSha,
+      reason: 'no thread has a new reply by the pull request author',
+    })
+  }
   const rule = breakingChangeRule(deps.references())
   if (rule === undefined) {
     throw new Precondition('the breaking-change rule is no longer in verifier.md.')

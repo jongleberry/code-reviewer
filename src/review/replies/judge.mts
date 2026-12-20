@@ -158,6 +158,8 @@ export async function judgeReplies(
   rule: string,
   options: { models?: StepModels | undefined; exec: Exec; cwd: string },
 ): Promise<JudgeResult> {
+  // Nothing to judge (an earlier run judged the answers): no model call.
+  if (candidates.length === 0) return { judgments: [], usage: null }
   try {
     const { structured, usage, ran } = await runModelStep(
       options.models ?? DEFAULT_STEP_MODELS,

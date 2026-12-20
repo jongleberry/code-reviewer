@@ -81,8 +81,11 @@ describe('planReplies on author questions', () => {
       comment(BOT, 'Answered: ok.\n\n<!-- final-review-reply state=settled -->'),
       comment('dev', 'Thanks!'),
     ])
-    const plan = planReplies(conversation([done]), TRUSTED)
-    expect(plan).toEqual({ noop: 'no thread has a new reply by the pull request author' })
+    // Nothing to judge, but the answered question is kept: the verdict may still have to drop.
+    expect(planned(conversation([done]))).toMatchObject({
+      candidates: [],
+      questionThreads: [{ thread: 'Q1', answered: true }],
+    })
     const other = thread('T1', [comment('dev', 'Acknowledged.')])
     expect(planned(conversation([done, other])).questionThreads).toEqual([
       { thread: 'Q1', question: asked, answered: true },
