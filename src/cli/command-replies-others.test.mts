@@ -81,6 +81,29 @@ describe('otherDiffs', () => {
     expect(found.map((item) => item.path)).toEqual(['src/new.ts'])
   })
 
+  it('finds the file that replaced the anchored file when the text does not name it', async () => {
+    const found = await otherDiffs(
+      git,
+      '/tree',
+      range,
+      { path: 'src/old.ts', finding: 'This is wrong.', replies: [{ text: 'Fixed.' }] },
+      ['src/old.ts', 'src/new.ts', 'src/unrelated.ts'],
+      new Map([['src/new.ts', 'src/old.ts']]),
+    )
+    expect(found.map((item) => item.path)).toEqual(['src/new.ts'])
+  })
+
+  it('reads only the named files for a finding with no anchored file', async () => {
+    const found = await otherDiffs(
+      git,
+      '/tree',
+      range,
+      { path: null, finding: 'Fix src/parse.ts.', replies: [] },
+      ['src/parse.ts', 'src/unrelated.ts'],
+    )
+    expect(found.map((item) => item.path)).toEqual(['src/parse.ts'])
+  })
+
   it('matches names in the whole finding comment, not only the cut text', async () => {
     const found = await otherDiffs(
       git,
