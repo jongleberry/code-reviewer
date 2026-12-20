@@ -20,27 +20,12 @@ export const FIXED_PROMPT_BYTES = 8_000
 type Git = (args: string[]) => Promise<string>
 type Diffs = Array<{ path: string; diff: string }>
 
-/** Every file changed from the reviewed commit to the head, by local git; empty when git cannot say. */
-export async function changedSince(
-  git: Git,
-  tree: string,
-  reviewed: string,
-  head: string,
-): Promise<string[]> {
-  try {
-    const names = await git(['-C', tree, 'diff', '--name-only', '-z', reviewed, head])
-    return names.split('\0').filter(Boolean)
-  } catch {
-    return []
-  }
-}
-
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 
 /**
  * The other changed files a finding or its replies name, with their diffs cut to fit one total
  * cap. A finding is often anchored on a test while its fix belongs in the code under test. A file
- * whose full path is named comes before one only its file name matches (a whole name, never part
+ * whose exact path is named comes before one a named path only ends with, and that before one only its file name matches (a whole name, never part
  * of a longer one), so an unrelated file of the same name cannot use the budget first. The names
  * come from the whole finding comment, not the cut text the model reads.
  */
@@ -50,6 +35,7 @@ export async function otherDiffs(
   range: { reviewed: string; head: string },
   candidate: Pick<ReplyCandidate, 'path' | 'finding' | 'replies' | 'mentions'>,
   changed: readonly string[],
+  renamedFrom: ReadonlyMap<string, string> = new Map(),
 ): Promise<Diffs> {
   const named = new Set([
     ...(candidate.mentions ?? []),
@@ -59,15 +45,23 @@ export async function otherDiffs(
     ),
   ])
   const others = changed.filter((path) => path !== candidate.path)
-  const full = others.filter((path) =>
-    [...named].some((name) => name === path || name.endsWith(`/${path}`)),
+  // A rename is also known by its old path, which a finding written before the fix still names.
+  const known = (path: string) => [path, renamedFrom.get(path) ?? path]
+  const exact = others.filter((path) => known(path).some((own) => named.has(own)))
+  const suffix = others.filter(
+    (path) =>
+      !exact.includes(path) &&
+      known(path).some((own) => [...named].some((name) => name.endsWith(`/${own}`))),
   )
   const byName = others.filter(
-    (path) => !full.includes(path) && [...named].some((name) => baseName(name) === baseName(path)),
+    (path) =>
+      !exact.includes(path) &&
+      !suffix.includes(path) &&
+      known(path).some((own) => [...named].some((name) => baseName(name) === baseName(own))),
   )
   const picked: Diffs = []
   let left = SINCE_OTHER_CHARS
-  for (const path of [...full, ...byName]) {
+  for (const path of [...exact, ...suffix, ...byName]) {
     if (left <= 0) break
     try {
       const diff = (
