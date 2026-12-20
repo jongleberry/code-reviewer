@@ -136,10 +136,13 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
     `${JSON.stringify({ changed: files.map((file) => file.path), pillars: reads, unopened: unopened.map((file) => file.path) }, null, 2)}\n`,
   )
   const paths = (group: readonly ReviewedFile[]) => group.map((file) => file.path)
-  if (input.settings === undefined || !input.settings.enabled) {
-    return none('switched off', paths(unopened), files.length)
-  }
   const unrecorded = reads.find((entry) => !entry.recorded)
+  if (input.settings === undefined || !input.settings.enabled) {
+    // With no record of a pillar's reads, which files went unopened cannot be known.
+    return unrecorded === undefined
+      ? none('switched off', paths(unopened), files.length)
+      : none('switched off')
+  }
   if (unrecorded !== undefined) {
     return none(
       `the ${unrecorded.pillar} pillar ran on ${unrecorded.harness ?? 'an unknown harness'}, which does not record the files it read`,

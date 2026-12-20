@@ -160,7 +160,8 @@ export function list(record: Json, field: string): unknown[] {
 
 /**
  * Validates the verifier's collected findings and questions; malformed input fails closed. An
- * optional `verdict` must equal the one the findings and questions give.
+ * optional `verdict` must equal the one the findings, the questions and the `unreviewed` count
+ * give: unreviewed files lower an Approve to a Comment.
  */
 export function parseReviewInput(raw: unknown): ReviewInput {
   if (!isRecord(raw)) throw new ReviewError('Input must be a JSON object.')

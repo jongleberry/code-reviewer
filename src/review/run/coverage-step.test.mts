@@ -337,6 +337,9 @@ describe('runCoverage unreviewed files', () => {
       unreviewed: [],
       changed: 0,
     })
+    expect(
+      await runCoverage(setup({ settings: undefined, results: [pillar([], 'agy')] }).input),
+    ).toMatchObject({ unreviewed: [], changed: 0 })
     expect(await runCoverage(setup({ mode: 'light' }).input)).toMatchObject({
       unreviewed: [],
       changed: 0,
