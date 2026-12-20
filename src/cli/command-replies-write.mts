@@ -49,27 +49,27 @@ export function replyText(judgment: Judgment): string {
 }
 
 /**
- * Adds this call's cost to the head's `report.json` and renders `report.md` again; a problem is
- * returned, never thrown. A head without a local `report.json` was reviewed on another machine
- * (its run directory may still exist and hold only transcripts), so there is nothing to add to
- * and nothing to report: the line still carries `costUsd`.
+ * Adds this call's cost to the head's `report.json` and renders `report.md` again, and returns the
+ * problems for `attention` instead of throwing. A head without a local `report.json` was reviewed
+ * on another machine (its run directory may still exist and hold only transcripts), so there is
+ * nothing to add to and nothing to report: the line still carries `costUsd`.
  */
 export function recordCost(
   deps: ReviewDeps,
   runDir: string,
   record: RepliesRecord | undefined,
   judged: Awaited<ReturnType<typeof judgeReplies>>,
-): string | undefined {
+): string[] {
   const path = join(runDir, 'report.json')
   try {
-    if (statSync(path, { throwIfNoEntry: false }) === undefined) return undefined
+    if (statSync(path, { throwIfNoEntry: false }) === undefined) return []
     const data = JSON.parse(deps.readFile(path)) as ReportData
     const next = withReplies(data, record, judged.usage, judged.ran)
     deps.writeFile(path, `${JSON.stringify(next, null, 2)}\n`)
     deps.writeFile(join(runDir, 'report.md'), renderReport(next))
-    return undefined
+    return []
   } catch (error) {
-    return `the cost was not added to ${runDir}/report.json: ${message(error)}`
+    return [`the cost was not added to ${runDir}/report.json: ${message(error)}`]
   }
 }
 
