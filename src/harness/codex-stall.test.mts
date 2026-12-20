@@ -44,3 +44,20 @@ it('keeps each step its own state', () => {
   first(event('item.started', 'item_1'))
   expect(commandIdleDetector()(event('item.completed', 'item_2'))).toBe(true)
 })
+
+it('is not held off by a plan item that stays open until the turn ends', () => {
+  const completed = commandIdleDetector()
+  expect(completed(event('item.started', 'plan', 'todo_list'))).toBe(false)
+  expect(completed(event('item.started', 'item_1'))).toBe(false)
+  expect(completed(event('item.completed', 'item_1'))).toBe(true)
+})
+
+it('is held off by any running work item', () => {
+  for (const item of ['mcp_tool_call', 'file_change', 'web_search']) {
+    const completed = commandIdleDetector()
+    completed(event('item.started', 'work', item))
+    expect(completed(event('item.completed', 'item_1'))).toBe(false)
+    completed(event('item.completed', 'work', item))
+    expect(completed(event('item.completed', 'item_2'))).toBe(true)
+  }
+})
