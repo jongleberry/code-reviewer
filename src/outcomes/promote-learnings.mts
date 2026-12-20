@@ -29,9 +29,10 @@ export function isOwnNote(note: BranchNote, repo: string, pr: number): boolean {
 const SOURCE = { harness: 'code-reviewer', model: 'outcomes-sweep', sessionId: 'outcomes-sweep' }
 
 /**
- * Settles the reviewer's own branch notes of each ended pull request: a merged one is promoted to
- * the default branch in place, a closed one is archived. A failure leaves the pull request in
- * `failed`, so the sweep reads it again next time, and never stops the others.
+ * Settles the reviewer's own branch notes of each ended pull request: one merged into the default
+ * branch is promoted in place, a closed one is archived, and one merged into another branch keeps
+ * its notes on the branch. A failure leaves the pull request in `failed`, so the sweep reads it
+ * again next time, and never stops the others.
  */
 export async function settleBranchNotes(
   ended: readonly EndedPull[],
