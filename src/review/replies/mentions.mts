@@ -1,5 +1,13 @@
-/** Path-like names in a text: a name with an extension, in the characters a file name holds. */
-const PATH_NAME = /[\w@./-]*[\w]\.[A-Za-z][A-Za-z0-9]*/gu
+const EXTENSIONLESS =
+  'Dockerfile|Makefile|Jenkinsfile|Procfile|Gemfile|Rakefile|Vagrantfile|CODEOWNERS'
+/**
+ * Path-like names in a text, in the characters a file name holds: a name with an extension, or one
+ * without: a known extensionless name (`Dockerfile`) or a dotfile (`.gitignore`), alone or after a directory.
+ */
+const PATH_NAME = new RegExp(
+  `[\\w@./-]*[\\w]\\.[A-Za-z][A-Za-z0-9]*|(?<![\\w.])(?:[\\w@./-]*/)?(?:${EXTENSIONLESS}|\\.[A-Za-z][\\w-]*(?:\\.[\\w-]+)*)(?![\\w-])`,
+  'gu',
+)
 export const MAX_MENTIONS = 50
 
 /** The file paths a text names, without a leading `./`, at most `MAX_MENTIONS`, in order. */

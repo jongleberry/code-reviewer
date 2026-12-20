@@ -75,7 +75,7 @@ describe('withSinceDiffs', () => {
 
   it('gives a finding the changed files and the diff of another file its text names', async () => {
     const { env } = setup(async (args) => {
-      if (args.includes('--name-only')) return 'a.ts\0src/fix.ts\0other.ts\0'
+      if (args.includes('--name-status')) return 'M\0a.ts\0M\0src/fix.ts\0M\0other.ts\0'
       return `diff of ${args.at(-1)}`
     })
     const named = { ...candidate('T1', 'a.ts'), finding: 'Fix it in src/fix.ts.' }

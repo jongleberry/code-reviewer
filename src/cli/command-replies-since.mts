@@ -5,7 +5,8 @@ import type { JudgedCandidate } from '../review/replies/candidates.mts'
 import type { NoPlan, ReplyPlan } from '../review/replies/select.mts'
 import type { RunEnv } from '../run/command.mts'
 import { checkoutHead } from '../run/tree.mts'
-import { changedSince, fitSince, otherDiffs, SINCE_FILES_MAX } from './command-replies-others.mts'
+import { type Changed, changedSince } from './command-replies-changed.mts'
+import { fitSince, otherDiffs, SINCE_FILES_MAX } from './command-replies-others.mts'
 import { message } from './command-replies-write.mts'
 import type { ReviewDeps } from './deps.mts'
 
@@ -41,7 +42,7 @@ export async function withSinceDiffs(
     return { noop: `the changes since the reviewed commit could not be read: ${message(error)}` }
   }
   let paths: Set<string>
-  let changed: string[] = []
+  let changed: Changed = { files: [], renamedFrom: new Map() }
   const candidates: JudgedCandidate[] = []
   const unjudged = [...plan.unjudged]
   try {
@@ -79,7 +80,8 @@ export async function withSinceDiffs(
             tree.path,
             { reviewed: plan.reviewedSha, head: plan.headSha },
             candidate,
-            changed,
+            changed.files,
+            changed.renamedFrom,
           ),
         })
       } catch (error) {
@@ -97,7 +99,7 @@ export async function withSinceDiffs(
   }
   if (candidates.length === 0)
     return { noop: 'no thread with a new reply could be read against the new head' }
-  const fit = fitSince(candidates, changed.slice(0, SINCE_FILES_MAX))
+  const fit = fitSince(candidates, changed.files.slice(0, SINCE_FILES_MAX))
   return {
     ...plan,
     candidates: fit.candidates,

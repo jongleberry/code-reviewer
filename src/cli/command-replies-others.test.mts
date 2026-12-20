@@ -6,7 +6,6 @@ import { breakingChangeRule } from '../review/replies/judge.mts'
 import { buildRepliesPrompt } from '../review/replies/judge-prompt.mts'
 import { MAX_CANDIDATES } from '../review/replies/select.mts'
 import {
-  changedSince,
   fitSince,
   FIXED_PROMPT_BYTES,
   otherDiffs,
@@ -22,24 +21,6 @@ const finding = (text: string, reply = 'Fixed.') => ({
   path: 'src/a.test.ts',
   finding: text,
   replies: [{ text: reply }],
-})
-
-describe('changedSince', () => {
-  it('lists the files changed between two commits', async () => {
-    const git = vi.fn(async () => 'src/a.ts\0src/b.ts\0')
-    expect(await changedSince(git, '/tree', range.reviewed, range.head)).toEqual([
-      'src/a.ts',
-      'src/b.ts',
-    ])
-    expect(git).toHaveBeenCalledWith(expect.arrayContaining(['--name-only', '-z']))
-  })
-
-  it('lists nothing when git cannot say', async () => {
-    const git = vi.fn(async () => {
-      throw new Error('bad')
-    })
-    expect(await changedSince(git, '/tree', range.reviewed, range.head)).toEqual([])
-  })
 })
 
 describe('otherDiffs', () => {
@@ -74,6 +55,30 @@ describe('otherDiffs', () => {
     ])
     expect(found[0]).toEqual({ path: 'src/foo/index.ts', diff: 'the fix' })
     expect(found[1]?.path).toBe('src/bar/index.ts')
+  })
+
+  it('reads the exactly named path before a longer path that ends with it', async () => {
+    const big = vi.fn(async (args: string[]) =>
+      args.at(-1) === 'src/index.ts' ? 'x'.repeat(SINCE_OTHER_CHARS) : 'the fix',
+    )
+    const found = await otherDiffs(big, '/tree', range, finding('Fix tools/src/index.ts.'), [
+      'src/index.ts',
+      'tools/src/index.ts',
+    ])
+    expect(found[0]).toEqual({ path: 'tools/src/index.ts', diff: 'the fix' })
+    expect(found[1]?.path).toBe('src/index.ts')
+  })
+
+  it('finds a renamed file by the old path the finding names', async () => {
+    const found = await otherDiffs(
+      git,
+      '/tree',
+      range,
+      finding('Fix src/old.ts.'),
+      ['src/new.ts', 'src/unrelated.ts'],
+      new Map([['src/new.ts', 'src/old.ts']]),
+    )
+    expect(found.map((item) => item.path)).toEqual(['src/new.ts'])
   })
 
   it('matches names in the whole finding comment, not only the cut text', async () => {
