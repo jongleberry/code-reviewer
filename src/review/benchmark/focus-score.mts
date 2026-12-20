@@ -15,6 +15,7 @@ export type FocusRawResult = {
   model?: string
   noRules?: boolean
   mode?: 'light' | 'full'
+  rulesDir?: string
 }
 
 export type FocusPointScore = {

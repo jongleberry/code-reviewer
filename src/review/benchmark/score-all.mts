@@ -22,46 +22,16 @@ import { grantedOnlyPath, onlyPathNote } from './only-path-option.mts'
 import {
   rulesGroupsLabel,
   rulesGroupsNote,
-  type RulesGroupsMode,
   type RulesGroupsRecord,
 } from './rules-groups-option.mts'
+import { rulesDirNote } from './rules-dir.mts'
+import type { Options } from './score-options.mts'
 import { grantedShell, shellNote } from './shell-option.mts'
 import { renderCostTable } from './usage-summary.mts'
 import { gradeLines } from './expected-findings.mts'
 import { harnessLines } from './harness-models.mts'
 
-export type Options = {
-  /** Set by `--excerpts`; scoring reads the arm from each saved result. */
-  excerpts?: ExcerptsMode | undefined
-  out: string
-  prompts: string
-  model: string
-  maxTurns: number
-  jobs: number
-  scoreOnly: boolean
-  judge: string | undefined
-  noRules: boolean
-  /** Run review's skill-selection step per case and tell each pillar which skills to load. */
-  select: boolean
-  /** With `--select`, tell every pillar to load the selected skills, not only `rules`. */
-  selectAllPillars?: boolean
-  /** `--out` of an earlier `--no-rules` run of the same cases, for the paired control. */
-  baseline?: string | undefined
-  /** Run each pillar on every selected case and report only the skills it loaded; no judge. */
-  loadsOnly?: boolean
-  /** The harness that ran the pillar agent; omitted for Claude. */
-  harness?: string
-  /** Set by `--reads-outside-checkout`. */
-  readsOutsideCheckout?: boolean
-  /** Set by `--shell`: command prefixes granted to the pillar agent on top of its own. */
-  shell?: string[]
-  /** Set by `--only-path`: the pillar agent is shown only the diff of these paths. */
-  onlyPath?: string[]
-  /** Set by `--rules-groups`: the `rules` pass runs once per group of the selected skills. */
-  rulesGroups?: RulesGroupsMode
-  /** Set by `--effort` when not the default `medium`. */
-  effort?: BenchEffort
-}
+export type { Options }
 
 export function scoreAll(
   cases: EvalCase[],
@@ -88,6 +58,7 @@ export function scoreAll(
     const shells: Array<string[] | null> = []
     const onlyPaths: Array<string[] | null> = []
     const efforts: Array<BenchEffort | null> = []
+    const overrides: Array<string | undefined> = []
     const splits: Array<{ caseId: string; record: RulesGroupsRecord | null }> = []
     for (const item of casesForPillar(cases, pillar)) {
       const result = readCaseResult(item, pillar, out, judge, deps)
@@ -109,6 +80,7 @@ export function scoreAll(
       scores.push(result.score)
       savedModels.push(result.provenance.model ?? null)
       loads.push(result.skillLoads)
+      overrides.push(result.provenance.rulesDir)
       tools.push(result.skillTool)
       if (result.skillCase !== null) skillCases.push(result.skillCase)
       if (result.readCase !== null) readCases.push(result.readCase)
@@ -126,6 +98,9 @@ export function scoreAll(
     const shown = grantedOnlyPath(options.onlyPath, onlyPaths)
     if (shown !== undefined) summary.onlyPath = shown
     if (pillar === 'rules') Object.assign(summary, rulesGroupsLabel(options.rulesGroups, splits))
+    // The flag, else what the saved results record, so a `--score-only` still labels an override run.
+    const overridden = options.rules?.dir ?? overrides.find((dir) => dir !== undefined)
+    if (overridden !== undefined) summary.rulesDir = overridden
     const level = savedEffort(options.effort, efforts)
     if (level !== undefined) summary.effort = level
     if (control !== undefined)
@@ -168,10 +143,13 @@ export function scoreAll(
   const shelled = report.find((entry) => entry.summary.shell !== undefined)?.summary.shell
   const onlyShown = report.find((entry) => entry.summary.onlyPath !== undefined)?.summary.onlyPath
   const split = report.find((entry) => entry.summary.rulesGroups !== undefined)?.summary.rulesGroups
+  const overriddenDir = report.find((entry) => entry.summary.rulesDir !== undefined)?.summary
+    .rulesDir
   const levels = [...new Set(report.map((entry) => entry.summary.effort).filter(Boolean))]
   const matching = judge === undefined ? 'file and line' : `claims judged by ${judge}`
   const markdown = [
     ...harnessLines(ranOn, savedModels),
+    ...(overriddenDir === undefined ? [] : [rulesDirNote(overriddenDir)]),
     ...(shelled === undefined ? [] : [shellNote(shelled)]),
     ...(onlyShown === undefined ? [] : [onlyPathNote(onlyShown)]),
     ...(split === undefined ? [] : [rulesGroupsNote(split)]),

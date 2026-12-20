@@ -396,3 +396,44 @@ describe('runReviewSelectionBenchCli', () => {
     expect(h.store.get('o/summary.md')).toContain('## Target selection per case')
   })
 })
+
+describe('runReviewSelectionBenchCli --rules-dir', () => {
+  const rulesDir = join(import.meta.dirname, 'fixtures', 'rules-dir')
+
+  it('selects from the override skills, turns the installed plugins off and labels the run', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => choice(['ratchet-code:one']))
+    await runReviewSelectionBenchCli(
+      [...BASE, '--case', 's1', '--attempts', '1', '--rules-dir', rulesDir],
+      h.deps,
+    )
+    expect(h.selected[0]).toMatchObject({
+      skills: [{ name: 'ratchet-code:one', description: '' }],
+      settings: { enabledPlugins: { 'ratchet-workflows@m': false, 'other@m': false } },
+    })
+    expect(JSON.parse(h.store.get('o/raw/s1/1.json') as string)).toMatchObject({ rulesDir })
+    expect(h.store.get('o/summary.md')).toContain(`the rule skills came from ${rulesDir}`)
+    expect(JSON.parse(h.store.get('o/summary.json') as string)).toMatchObject({
+      rulesDir,
+      override: true,
+    })
+  })
+
+  it('refuses --record, and never records the saved results of an override run', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness(() => choice(['ratchet-code:one']))
+    await expect(
+      runReviewSelectionBenchCli([...BASE, '--rules-dir', rulesDir, '--record', 'r.json'], h.deps),
+    ).rejects.toThrow('cannot be combined with --record')
+    await runReviewSelectionBenchCli(
+      [...BASE, '--case', 's1', '--attempts', '1', '--rules-dir', rulesDir],
+      h.deps,
+    )
+    await runReviewSelectionBenchCli(
+      [...BASE, '--case', 's1', '--attempts', '1', '--score-only', '--record', 'r.json'],
+      h.deps,
+    )
+    expect(h.logs.some((line) => line.includes('an experiment (rules-dir)'))).toBe(true)
+    expect(h.store.has('r.json')).toBe(false)
+  })
+})

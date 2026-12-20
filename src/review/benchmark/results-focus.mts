@@ -21,7 +21,7 @@ export function focusMeasured(
         : raw.noRules
           ? 'no-rules'
           : 'with-skills',
-    flags: { 'mode light': raw.mode === 'light' },
+    flags: { 'mode light': raw.mode === 'light', 'rules-dir': raw.rulesDir },
     counts: { attempts: 1, passed: score.passed, total: score.total },
   }
 }

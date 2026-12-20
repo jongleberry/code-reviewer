@@ -8,6 +8,8 @@ export type SavedChoice = SkillChoice & {
   model?: string
   /** The target names the attempt was offered; absent in an attempt saved before they were kept. */
   offeredTargets?: string[]
+  /** The `--rules-dir` the attempt's rule skills came from; absent for a normal run. */
+  rulesDir?: string
 }
 
 /**
@@ -44,6 +46,8 @@ export function selectionMeasured(
     caseId,
     model,
     arm: 'with-skills',
+    // An override run's attempts are an experiment, so `--record` skips them.
+    flags: { 'rules-dir': choices.find((choice) => choice?.rulesDir !== undefined)?.rulesDir },
     counts: { attempts, passed, total: attempts },
   })
   const rows: StepRow[] = []

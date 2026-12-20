@@ -46,7 +46,7 @@ function armOf(result: {
  * control run as the normal row. A pillar whose saved results do not record the model or the
  * rules arm, or mix them, is skipped and the log names the missing field. A pillar that ran as an
  * experiment (another harness, `--shell`, `--only-path`, `--rules-groups`, `--effort`, `--excerpts`,
- * `--loads-only`, another model) is skipped too.
+ * `--loads-only`, `--rules-dir`, another model) is skipped too.
  */
 export async function recordPillarRuns(
   path: string,
@@ -73,6 +73,7 @@ export async function recordPillarRuns(
       saved.effort ||= result.effort !== null
       saved.excerpts ||= result.excerpts !== null
       saved['loads-only'] ||= result.provenance.loadsOnly === true
+      saved['rules-dir'] ||= result.provenance.rulesDir !== undefined
       models.add(result.provenance.model)
       arms.add(armOf(result))
       rows.push({ caseId: item.id, ...pillarCounts(result.score) })

@@ -6,6 +6,7 @@ import type { SkillChoice } from '../run/types.mts'
 import type { EvalCase } from './cases.mts'
 import type { Exec } from './exec.mts'
 import { selectionText } from './selection-input.mts'
+import type { RulesOverride } from './rules-dir.mts'
 import type { Snapshot } from './snapshot.mts'
 
 /** The real selection step and skill listing, replaceable in tests. */
@@ -30,9 +31,11 @@ export async function caseSelector(
   settings: object | undefined,
   deps: SelectorDeps,
   step: SelectStep,
+  override?: RulesOverride,
 ): Promise<(item: EvalCase, snapshot: Snapshot) => Promise<string[]>> {
   const skills = step.skills(
-    parsePluginInstalls(await deps.exec('claude', ['plugin', 'list', '--json'])),
+    override?.installs ??
+      parsePluginInstalls(await deps.exec('claude', ['plugin', 'list', '--json'])),
     DEFAULT_RULE_PLUGINS,
   )
   return async (item, snapshot) => {

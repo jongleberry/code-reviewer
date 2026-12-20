@@ -13,6 +13,7 @@ import {
 import { summarizeByModel } from './model-usage.mts'
 import { focusMeasured } from './results-focus.mts'
 import type { Measured } from './results-write.mts'
+import { rulesDirNote } from './rules-dir.mts'
 import type { Usage } from './usage.mts'
 
 export type FocusCase = EvalCase & { focus: FocusCasePoint[] }
@@ -32,10 +33,12 @@ export function scoreAll(
   const usages: Usage[] = []
   const runs: Array<Usage | null> = []
   const measured: Measured[] = []
+  let rulesDir: string | undefined
   for (const item of cases) {
     const file = rawPath(out, item.id)
     const raw = deps.exists(file) ? (JSON.parse(deps.readFile(file)) as FocusRawResult) : undefined
     runs.push(raw?.usage ?? null)
+    rulesDir ??= raw?.rulesDir
     if (raw?.usage !== undefined && raw.usage !== null) usages.push(raw.usage)
     const score = scoreFocusCase(item.id, item.focus, raw)
     scores.push(score)
@@ -47,9 +50,19 @@ export function scoreAll(
   const report = renderFocus(scores, summary, models)
   deps.writeFile(
     join(out, 'summary.json'),
-    `${JSON.stringify({ summary, scores, models: [models] }, null, 2)}\n`,
+    `${JSON.stringify({ summary, scores, models: [models], ...(rulesDir === undefined ? {} : { rulesDir, override: true }) }, null, 2)}\n`,
   )
   const summaryPath = join(out, 'summary.md')
-  deps.writeFile(summaryPath, `${report}\n`)
-  return { line: JSON.stringify({ summary: summaryPath, ...summary }), measured }
+  deps.writeFile(
+    summaryPath,
+    `${rulesDir === undefined ? '' : `${rulesDirNote(rulesDir)}\n\n`}${report}\n`,
+  )
+  return {
+    line: JSON.stringify({
+      summary: summaryPath,
+      ...summary,
+      ...(rulesDir === undefined ? {} : { rulesDir }),
+    }),
+    measured,
+  }
 }

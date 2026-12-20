@@ -54,6 +54,8 @@ export type PillarSummary = {
   groups?: Record<string, string[][]>
   /** The `--effort` the pillar agent ran at when it was not the default: a review does not use it. */
   effort?: BenchEffort
+  /** The `--rules-dir` the rule skills came from; such rows are an experiment. */
+  rulesDir?: string
   /** Cases stating `expectedVerdict` and how many the pillar's findings met; absent when none do. */
   verdict?: VerdictSummary
   /** Cases stating `requiredFinding` or `forbiddenPaths` and how many the findings met; absent when none do. */

@@ -5,6 +5,7 @@ import type { BenchDeps } from './cli.mts'
 import { summarizeByModel } from './model-usage.mts'
 import { selectionMeasured, type SavedChoice } from './results-selection.mts'
 import type { StepRow } from './results-write.mts'
+import { rulesDirNote } from './rules-dir.mts'
 import {
   renderSelection,
   scoreSelectionCase,
@@ -39,11 +40,13 @@ export function scoreAll(
   const usages: Usage[] = []
   const runs: Array<Usage | null> = []
   const rows: StepRow[] = []
+  let rulesDir: string | undefined
   for (const item of cases) {
     const choices = Array.from({ length: options.attempts }, (_, index) =>
       readChoice(rawPath(options.out, item.id, index + 1), deps),
     )
     for (const choice of choices) {
+      rulesDir ??= choice?.rulesDir
       runs.push(choice?.usage ?? null)
       if (choice?.usage) usages.push(choice.usage)
     }
@@ -73,6 +76,7 @@ export function scoreAll(
     scores,
     ...(targets === null ? {} : { targets, targetScores }),
     models: [models],
+    ...(rulesDir === undefined ? {} : { rulesDir, override: true }),
     costUsd: usage.totalCostUsd,
     ...(usage.partialCost && { partialCost: true }),
   }
@@ -80,7 +84,7 @@ export function scoreAll(
   const path = join(options.out, 'summary.md')
   deps.writeFile(
     path,
-    `${renderSelection(scores, summary, usages, models, targetScores, targets)}\n`,
+    `${rulesDir === undefined ? '' : `${rulesDirNote(rulesDir)}\n\n`}${renderSelection(scores, summary, usages, models, targetScores, targets)}\n`,
   )
   const { cases: total, attempts, hits, hitRate, meanSelected, errors, notRun } = summary
   const line = JSON.stringify({
@@ -96,6 +100,7 @@ export function scoreAll(
     ...(targets === null ? {} : { targets }),
     costUsd: usage.totalCostUsd,
     ...(usage.partialCost && { partialCost: true }),
+    ...(rulesDir === undefined ? {} : { rulesDir }),
   })
   return { line, rows }
 }

@@ -15,6 +15,8 @@ import { otherEffort, parseBenchEffort } from './effort-option.mts'
 import { assertPillarHarness, otherHarness } from './harness-option.mts'
 import { judgeAll } from './judge-all.mts'
 import { onlyPaths } from './only-path-option.mts'
+import { rulesOverride } from './rules-dir.mts'
+import { assertLoadsOnly } from './loads-only-option.mts'
 import { checkRulesGroups } from './rules-groups-check.mts'
 import { parseRulesGroups } from './rules-groups-option.mts'
 import { readRecord } from './results-write.mts'
@@ -80,21 +82,6 @@ function pickPillars(requested: string[], cases: readonly EvalCase[]): Pillar[] 
   return BENCH_PILLARS.filter((pillar) => used.has(pillar))
 }
 
-function assertLoadsOnly(values: {
-  pillar?: string[]
-  harness?: unknown
-  [flag: string]: unknown
-}): void {
-  if (values.pillar === undefined) throw new Error('bench --loads-only needs --pillar.')
-  for (const flag of ['judge', 'baseline', 'no-rules'])
-    if (values[flag] !== undefined)
-      throw new Error(`bench --loads-only cannot be combined with --${flag}.`)
-  if (otherHarness(values.harness as string | undefined) !== undefined)
-    throw new Error(
-      'bench --loads-only needs --harness claude: other harnesses report no loaded skills.',
-    )
-}
-
 /** `code-reviewer bench`: run pillar prompts over labeled cases and score them. */
 export async function runReviewBenchCli(
   args: string[],
@@ -126,10 +113,12 @@ export async function runReviewBenchCli(
       excerpts: { type: 'string' },
       baseline: { type: 'string' },
       'loads-only': { type: 'boolean' },
+      'rules-dir': { type: 'string' },
       record: { type: 'string' },
     },
   })
   if (values['loads-only'] === true) assertLoadsOnly(values)
+  const rules = rulesOverride('bench', values)
   const shell = shellPrefixes(values)
   const onlyPath = onlyPaths(values)
   const rulesGroups = parseRulesGroups(values)
@@ -144,7 +133,7 @@ export async function runReviewBenchCli(
   const cases = parseEvalCases(
     JSON.parse(deps.readFile(values.cases)) as unknown,
     dirname(values.cases),
-    await benchTargets(deps),
+    await benchTargets(deps, undefined, rules),
   ).filter((item) => ids.size === 0 || ids.has(item.id))
   const effort = otherEffort(parseBenchEffort(values.effort, values['loads-only']))
   const pillars = pickPillars(values.pillar ?? [], cases)
@@ -179,6 +168,7 @@ export async function runReviewBenchCli(
     ...(onlyPath === undefined ? {} : { onlyPath }),
     ...(rulesGroups && { rulesGroups }),
     ...(effort === undefined ? {} : { effort }),
+    ...(rules === undefined ? {} : { rules }),
     ...excerpts,
     ...(values.baseline === undefined ? {} : { baseline: values.baseline }),
   }

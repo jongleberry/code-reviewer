@@ -8,6 +8,7 @@ import {
   type PluginInstall,
 } from '../plugins.mts'
 import type { Exec } from './exec.mts'
+import { overrideLabels, type RulesOverride } from './rules-dir.mts'
 
 export type BenchPlugins = {
   /** Enabled plugins and versions recorded with a run; `['unknown']` when they could not be listed. */
@@ -18,6 +19,8 @@ export type BenchPlugins = {
   noPlugins: object | undefined
   /** Where the enabled user-scope plugins live, to read their skills; undefined when they could not be listed (an empty array is a successful listing with none). */
   installs: PluginInstall[] | undefined
+  /** The `--plugin-dir` directories of a `--rules-dir` run; absent otherwise. */
+  pluginDirs?: string[]
 }
 
 /**
@@ -29,6 +32,7 @@ export async function benchPlugins(
   cwd: string,
   rules: boolean,
   log: (line: string) => void,
+  override?: RulesOverride,
 ): Promise<BenchPlugins> {
   let listed: Plugin[]
   let installs: PluginInstall[]
@@ -37,14 +41,19 @@ export async function benchPlugins(
     listed = parsePluginList(stdout, cwd)
     installs = parsePluginInstalls(stdout)
   } catch (error) {
+    // An override needs the listing to switch the installed rule plugins off, or both would load.
+    if (override !== undefined) throw error
     log(`plugins: ${error instanceof Error ? error.message : String(error)}`)
     const labels = rules ? ['unknown'] : []
     return { labels, settings: undefined, noPlugins: undefined, installs: undefined }
   }
+  // An override run turns every installed plugin off; Claude is handed the override plugins instead.
+  const installed = override === undefined
   return {
-    labels: rules ? pluginLabels(listed) : [],
-    settings: pluginSettings(listed, DEFAULT_RULE_PLUGINS, rules),
+    labels: rules ? (installed ? pluginLabels(listed) : overrideLabels(override)) : [],
+    settings: pluginSettings(listed, DEFAULT_RULE_PLUGINS, rules && installed),
     noPlugins: pluginSettings(listed, DEFAULT_RULE_PLUGINS, false),
-    installs,
+    installs: installed ? installs : override.installs,
+    ...(installed || !rules ? {} : { pluginDirs: override.pluginDirs }),
   }
 }

@@ -7,6 +7,7 @@ import { DEFAULT_RULE_PLUGINS, parsePluginInstalls } from '../plugins.mts'
 import { listRuleSkillFiles } from '../run/select-skills.mts'
 import { stageRuleSkills } from '../run/stage-skills.mts'
 import type { Exec } from './exec.mts'
+import type { RulesOverride } from './rules-dir.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
 
 /** Where a pillar finds the excerpts, relative to the snapshot, as review's `review-context.md`. */
@@ -40,8 +41,11 @@ export function parseExcerpts(
 export async function excerptWriter(
   mode: ExcerptsMode,
   deps: Deps,
+  override?: RulesOverride,
 ): Promise<(dir: string, selected: readonly string[]) => Promise<void>> {
-  const installs = parsePluginInstalls(await deps.exec('claude', ['plugin', 'list', '--json']))
+  const installs =
+    override?.installs ??
+    parsePluginInstalls(await deps.exec('claude', ['plugin', 'list', '--json']))
   const all = listRuleSkillFiles(installs, DEFAULT_RULE_PLUGINS)
   return async (dir, selected) => {
     // Copy the skills into the snapshot, as `review` copies them into its run directory: the

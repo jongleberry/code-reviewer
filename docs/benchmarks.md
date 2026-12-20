@@ -111,6 +111,7 @@
 | [`--effort LEVEL`](#reasoning-effort-for-the-pillar-agent)         | Set reasoning effort       |
 | [`--only-path PATH`](#diff-narrowed-to-paths-for-the-pillar-agent) | Narrow the diff            |
 | [`--rules-groups MODE`](#split-rules-pass)                         | Split the rules pass       |
+| [`--rules-dir DIR`](#rule-skills-from-a-directory)                 | Test other rule wording    |
 
 - `--select` runs the same Haiku skill-selection step `review` runs, once per case, and ends the `rules` pillar's prompt with the instruction to load the skills it named, so the bench measures the prompt `review` really sends.
 - Every other pillar gets no such instruction and follows the contract's line to load the skills whose description matches.
@@ -307,6 +308,32 @@ pnpm exec code-reviewer bench --cases benchmarks/review/cases.json \
 - A run at another level records `effort` in each raw result and in each pillar of `summary.json`, and `summary.md` opens with an `Effort:` line saying its rows are not comparable with normal rows.
 - `--score-only` reads the effort from the saved results.
 - Only the pillar agent changes; the judge, selection and verifier keep their own effort.
+
+### Rule skills from a directory
+
+- `--rules-dir DIR` (on `bench`, `bench-selection` and `bench-focus`) A/B tests rule-skill wording without touching the installed Claude plugins that the live review loop uses. It is an experiment flag.
+- `DIR` holds plugin folders laid out like a ratchet-stack checkout: `DIR/plugins/<plugin>/skills/<skill>/SKILL.md`, with `review-checks/` beside a skill when it declares checks. Folders directly in `DIR` work too. Only the default rule plugins count (`no-mistakes-rules`, `ratchet-workflows`, `ratchet-github`, `ratchet-backend`, `ratchet-code`); a plugin's name is `name` in its `.claude-plugin/plugin.json`, else its folder name. A directory with none of them is an error.
+- With it, the run uses the override's plugins in place of the installed ones everywhere the bench reads rules:
+
+| What                                                        | Where it comes from                                                          |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Skills offered to selection (`bench-selection`, `--select`) | the override's `SKILL.md` names and descriptions                             |
+| Targeted checks a case may name, and focus points           | the override's `review-checks/`                                              |
+| What the `rules` pillar is told to load (`--select`)        | the names selection chose from the override                                  |
+| What a pillar loads (`--loads-only` too)                    | the override's bodies, through `claude --plugin-dir <plugin folder>` (below) |
+| `--excerpts` copies                                         | the override's skill files                                                   |
+
+- Loads are redirected without touching `~/.claude`: the run passes each override plugin folder to Claude with `--plugin-dir`, which loads a plugin for that one session, and its `--settings` switches every installed plugin off, so the installed bodies cannot also load. Nothing is installed, enabled or written under `~/.claude`.
+- Limits: `--plugin-dir` is Claude's, so `--rules-dir` needs `--harness claude` (a Codex or other harness is refused). It cannot combine with `--no-rules`. `claude plugin list` must work, because the installed plugins are switched off from its list. A run loads the override plugin under the name in its manifest, so skill names match the installed ones (`ratchet-code:typescript-authoring`).
+- The raw results record `rulesDir` and label `plugins` as `<plugin> override <path>`; `summary.json` records `rulesDir` and `override: true`, and `summary.md` opens with a `Rules override:` line. `--score-only` reads the directory from the saved results.
+- Nothing from an override run is ever recorded: `--record` with `--rules-dir` is refused before any work, and `--record` on the saved results of an override run skips them as an experiment (`rules-dir`). Keep the scores in the pull request that tests the wording.
+
+```bash
+pnpm exec code-reviewer bench-selection --cases benchmarks/review/cases.json --out "$TMPDIR/sel-override" \
+  --rules-dir ~/code/ratchet-stack
+pnpm exec code-reviewer bench --cases benchmarks/review/cases.json --prompts skills/review/references/pillars \
+  --pillar rules --select --loads-only --out "$TMPDIR/loads-override" --rules-dir ~/code/ratchet-stack
+```
 
 ### Split rules pass
 
@@ -634,7 +661,7 @@ pnpm exec code-reviewer bench-learnings \
   model and judge equal the entry's adds its counts under its `--out` in `runs` (three directories make 3 attempts); any other
   run replaces the entry. Recording an `--out` again replaces its counts instead of adding them twice.
 - An experiment is not recorded, so it cannot replace a normal row: another harness, `--shell`, `--only-path`, `--rules-groups`, `--effort`,
-  `--excerpts`, `--loads-only`, `bench-focus --mode light`, or a model other than `sonnet`. The command logs which flag skipped it. Record experiment scores
+  `--excerpts`, `--loads-only`, `--rules-dir`, `bench-focus --mode light`, or a model other than `sonnet`. The command logs which flag skipped it. Record experiment scores
   in the [benchmark README](../benchmarks/review/README.md#current-results).
 - The model, arm, harness and experiment flags come from what each saved result records (`model`, `skillTool`, `selected`,
   `selectAll`, `loadsOnly`, `effort` and the rest for `bench`; `model`, `noRules` and `harness` for `bench-verifier`), never from the current

@@ -39,7 +39,13 @@ export type CaseResult =
       frictionCase: FrictionCase | null
       skillTool: boolean
       /** What the saved result records of its run, for `--record`; absent fields are older results. */
-      provenance: { model?: string; selected?: string[]; selectAll?: boolean; loadsOnly?: boolean }
+      provenance: {
+        model?: string
+        selected?: string[]
+        selectAll?: boolean
+        loadsOnly?: boolean
+        rulesDir?: string
+      }
       usage: Usage | null
       /** The `--excerpts` arm of the run; null when the flag was not given. */
       excerpts: ExcerptsMode | null
@@ -128,6 +134,7 @@ export function readCaseResult(
       ...(raw.selected === undefined ? {} : { selected: raw.selected }),
       ...(raw.selectAll === undefined ? {} : { selectAll: raw.selectAll }),
       ...(raw.loadsOnly === undefined ? {} : { loadsOnly: raw.loadsOnly }),
+      ...(raw.rulesDir === undefined ? {} : { rulesDir: raw.rulesDir }),
     },
     usage,
     excerpts,
