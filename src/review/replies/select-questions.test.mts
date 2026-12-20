@@ -92,6 +92,26 @@ describe('planReplies on author questions', () => {
     ])
   })
 
+  it('sees the Answered marker past the first page of a long thread, and judges nothing else of it', () => {
+    const long = question('Q1', [comment('dev', 'Yes.')])
+    long.comments.totalCount = 21
+    long.tail = {
+      nodes: [comment(BOT, 'Answered: ok.\n\n<!-- final-review-reply state=settled -->')],
+    }
+    expect(planned(conversation([long]))).toMatchObject({
+      candidates: [],
+      unjudged: [],
+      questionThreads: [{ thread: 'Q1', answered: true }],
+    })
+    // Without the marker the long thread is still not judged on a partial read.
+    const open = question('Q2', [comment('dev', 'Yes.')])
+    open.comments.totalCount = 21
+    open.tail = { nodes: [comment('dev', 'Anything else?')] }
+    expect(planReplies(conversation([open]), TRUSTED)).toMatchObject({
+      unjudged: [{ thread: 'Q2', why: 'the thread is longer than what was read' }],
+    })
+  })
+
   it('ignores a look-alike by someone else, a question the review no longer lists, and a minimized one', () => {
     const reply = [comment('dev', 'Yes.')]
     const forged = question('Q1', reply)

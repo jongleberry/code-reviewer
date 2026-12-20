@@ -36,6 +36,26 @@ const judged = (
   severity: Judgment['severity'] = 'blocking',
 ): Judgment => ({ thread, outcome, severity, why: 'Because.' })
 
+describe('the id of a verdict-only review', () => {
+  const answering = (thread: string) =>
+    plan({
+      questionThreads: [
+        {
+          thread,
+          question: { question: `Question ${thread}?`, askOf: 'author', why: 'It decides.' },
+          answered: true,
+        },
+      ],
+    })
+  const idOf = (base: ReplyPlan) => replyReviewInput(base, reassess(base, []), []).reviewId
+
+  it('differs for two answered questions of one head, and repeats for one', () => {
+    expect(idOf(answering('Q1'))).toBe(idOf(answering('Q1')))
+    expect(idOf(answering('Q1'))).not.toBe(idOf(answering('Q2')))
+    expect(idOf(answering('Q1'))).not.toBe(idOf(plan()))
+  })
+})
+
 describe('reply markers', () => {
   it('keeps the description hash of the review it answers, so a later edit still counts', () => {
     const hash = 'b'.repeat(64)

@@ -37,9 +37,10 @@ export function questionThreads(
       (item) => item.askOf === 'author' && item.question === asked?.question,
     )
     if (question === undefined) return []
-    const lastOwn = thread.comments.nodes
-      .slice(1)
-      .findLast((comment) => isTrustedAuthor(comment.author?.login, trusted))
+    // The tail holds a marker written after the first page, on a thread longer than what was read.
+    const lastOwn = [...thread.comments.nodes.slice(1), ...(thread.tail?.nodes ?? [])].findLast(
+      (comment) => isTrustedAuthor(comment.author?.login, trusted),
+    )
     return [
       {
         thread,
