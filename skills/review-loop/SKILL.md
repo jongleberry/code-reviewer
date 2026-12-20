@@ -96,8 +96,8 @@ change to how you queue, review or post; `report.md` says which kind of push it 
 3. Sweep once, in the background, as the first round:
    `code-reviewer dispatch --owner <owner>[,<owner>...] --sweep`. It reads the queue and reviews what
    it finds: `requested` entries, `in-progress` entries an earlier session abandoned (forced, except
-   one whose claim is under 30 minutes old: its `problems` entry names it, so sweep again once it is
-   idle), and `held` entries this machine has no review for (`run` declines a current hold, and
+   one whose claim is under 30 minutes old: its `problems` entry names it; tell the human, and the
+   next session start's sweep takes it once the claim is older), and `held` entries this machine has no review for (`run` declines a current hold, and
    clears one whose head moved). A `held` entry that a person must read is left alone. Never run
    `--sweep` again in the session: it would force a live review. Never run `dispatch` beside a
    hand-started `wait` or `run` loop.

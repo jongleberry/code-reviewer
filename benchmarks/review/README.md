@@ -584,16 +584,18 @@ answer later (open): 6 of 6 as expected. They are ceiling cases for Sonnet. See 
 
 Moved-head fix in another file (`bench-replies`, `replies.json`, 2026-12-19, Sonnet, 3 attempts per case, $0.46 for the whole file's 13 cases): 39 of 39 attempts as expected. Two cases add `sinceOtherDiffs`: a finding anchored on a test whose fix is in `src/parse.ts` (settled when the other file's diff is shown, open when it is not). The earlier prompt also passed the settled case 3 of 3 (ceiling case: the diff as data is enough), so the prompt change only names the new fields; the defect fixed in this change was the input, which `src/cli/command-replies-since.test.mts` covers (it failed before: no other file's diff reached the call).
 
-Operator-facing reply guidance (`bench-replies --operator`, `replies-operator.json`, 6 synthetic cases, Sonnet, Opus judge,
-3 attempts, 2026-12-19, commit 4db386f, $0.24 in all, no control arm): 18 of 18 attempts did what Step 2 of
-`skills/review-loop/SKILL.md` says. The model gets Step 2 verbatim and one simulated `wait` line, with no tools, and is graded on what it
-tells the human. The grader ignores a negated required or forbidden phrase (#738); a `say` reply the word match
-fails goes to the Opus judge, which gets the case's `meaning`. In this run the word match passed every reply, so the judge made no call
-and overrode nothing. Silent on a successful App reply and on a no-op: 6 of 6. A notice on a successful reply under the local `gh` login:
-3 of 3. A failed write reported with the reason: 3 of 3 under the App, 3 of 3 under the local login, and 3 of 3 for a failed run under
-the local login. The earlier substring-graded pilot (2026-12-17) scored 17 of 18; its miss added a local-login notice to the App-failure
-case. The line does not say which identity wrote, so the App-failure case only checks that the model does not invent the notice. It
-does not measure a wait line that carries a request and a reply result together, or held replies. See [docs/replies.md](../../docs/replies.md).
+Operator-facing guidance (`bench-replies --operator`, `replies-operator.json`, 11 synthetic cases, Sonnet, Opus judge,
+3 attempts, 2026-12-20, $0.66 in all, no control arm): 33 of 33 attempts did what Step 2 of
+`skills/review-loop/SKILL.md` says; the judge passed 2 replies the word match failed (each said what the case
+expects in other words). The model gets Step 2 verbatim and one simulated `dispatch` status line (kept under the case key
+`waitResult`), with no tools, and is graded on what it tells the human. The grader ignores a negated required or forbidden
+phrase (#738); a `say` reply the word match fails goes to the Opus judge, which gets the case's `meaning`. The 6 reply cases
+(written for `wait` lines on 2026-12-19, 18 of 18 then) now carry dispatch status lines with the same expectations: silent on a
+successful App reply and on a no-op, a notice on a successful reply under the local `gh` login, a failed write reported with the
+reason under the App and under the local login, and a failed run under the local login. 5 dispatch cases are new: silent on a
+routine post and on friction only; a held review, a run that failed after its retry, and a held machine lock each reported
+(each with `wrongReplies` the grader must fail). It does not measure a status line that carries several attention items of
+different kinds together. See [docs/replies.md](../../docs/replies.md) and [docs/dispatch.md](../../docs/dispatch.md).
 
 Learnings read (`bench-learnings`, `learnings.json`, 5 synthetic cases, 3 attempts per arm, 2026-12-11,
 commit 1a48358): Haiku 15 of 15 ($0.011), Sonnet 15 of 15 ($0.173). Both are at the ceiling: Haiku, the
