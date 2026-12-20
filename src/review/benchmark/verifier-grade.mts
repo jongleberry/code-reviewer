@@ -40,13 +40,13 @@ export type VerifierRaw =
       input: VerifierInput
       output: VerifierOutput
       inputs: string
-      /** Absent in results saved before usage was recorded. */
-      usage?: Usage
+      usage?: Usage // absent in results saved before usage was recorded
       /** The harness that ran the verifier when it was not Claude. */
       harness?: string
       /** The model and rules arm of the run; absent in older results, which `--record` refuses. */
       model?: string
       noRules?: boolean
+      rulesDir?: string // the `--rules-dir` of the input findings; absent for installed plugins
       /** Present for a case that lists notes to answer. */
       answers?: AnswerGrade
       /** Present for a follow-up case: each earlier finding judged fixed or still open. */
