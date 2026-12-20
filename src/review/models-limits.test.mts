@@ -86,3 +86,25 @@ it('passes the full Codex limit only outside selection', async () => {
   }
   expect(exec.mock.calls.map((call) => call[2]?.stallTimeoutMs)).toEqual([600_000, undefined])
 })
+
+it('passes the idle window after a Codex command only outside selection', async () => {
+  const models: StepModels = {
+    plan: {
+      ...DEFAULT_MODEL_PLAN,
+      steps: {},
+      tiers: {
+        ...DEFAULT_MODEL_PLAN.tiers,
+        small: [{ harness: 'codex', model: 'm', readsOutsideCheckout: true }],
+      },
+    },
+    limits: { codexCommandIdleMs: 120_000 },
+  }
+  const exec = fakeExec('{}')
+  for (const key of ['pillar.correctness', 'select']) {
+    await runModelStep(models, { keys: [key], fallback: 'small' }, request(), exec)
+  }
+  expect(exec.mock.calls.map((call) => call[2]?.stallAfterCompleted?.ms)).toEqual([
+    120_000,
+    undefined,
+  ])
+})

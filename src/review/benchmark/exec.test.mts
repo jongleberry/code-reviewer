@@ -1,3 +1,4 @@
+import { isCompletedCommand } from '../../harness/codex-stall.mts'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -89,6 +90,20 @@ describe('defaultExec stall timeout', () => {
     expect(error.message).toBe('node stalled: no output for 90 seconds')
     expect((error.cause as { killed?: boolean }).killed).toBe(true)
     expect(harnessFailureKind(error, { kind: 'other' })).toBe('timeout')
+  })
+
+  it('names the wait after a completed command when that is what stalled the child', async () => {
+    const script =
+      'process.stdout.write(\'{"type":"item.completed","item":{"type":"command_execution"}}\\n\');setInterval(() => {}, 1000)'
+    const error = (await defaultExec('node', ['-e', script], {
+      stallTimeoutMs: 600_000,
+      stderrResetsStall: false,
+      stallAfterCompleted: { ms: 1000, completed: isCompletedCommand },
+    }).catch((failure: unknown) => failure)) as ExecError
+    expect(error).toBeInstanceOf(StallError)
+    expect(error.message.split('\n')[0]).toBe(
+      'node stalled: no output for 1 seconds after a completed command',
+    )
   })
 
   it('lets a child that finishes before the stall timeout resolve', async () => {
