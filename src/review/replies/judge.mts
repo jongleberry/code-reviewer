@@ -11,8 +11,6 @@ import { REPLY_STATES, type ReplyState } from './marker.mts'
 import type { JudgedCandidate } from './candidates.mts'
 import { buildRepliesPrompt } from './judge-prompt.mts'
 
-export { buildRepliesPrompt }
-
 const RULE_START = 'An incompatible change to a public API'
 const WHY_CHARS = 200
 
