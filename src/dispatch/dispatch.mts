@@ -118,8 +118,6 @@ export async function dispatchRound(
       )
     }
     add(waited.requests ?? [])
-    // `wait` has already cleared the parked records of these; keep the hold until a run finishes it.
-    for (const request of requests.values()) if (request.post === 'hold') io.keepHold(request)
     gap = waited.gap === true
     timedOut = waited.timedOut === true
     sweep = gap || outage
@@ -157,10 +155,10 @@ export async function dispatchRound(
       const { request, line, attempts } = done
       const outbox = io.outbox(fileOf(io, 'run', request), JSON.stringify({ attempts, line }))
       ran++
-      // A hold stays on disk unless a run finished the request; a run that stopped on a configuration
-      // problem or failed has not, and one parked again by a usage limit wrote its own record.
-      if (request.post === 'hold' && FINISHED.has(line.exitCode) && line.parkedUntil === null)
-        io.releaseHold(request)
+      // `wait` leaves the parked record in place: it goes only when a run finished the request. One
+      // that stopped on a configuration problem or failed has not, and one parked again by a usage
+      // limit wrote its own record.
+      if (FINISHED.has(line.exitCode) && line.parkedUntil === null) io.releaseParked(request)
       if (line.outcome === 'posted') posted++
       if (line.friction.length > 0) friction.push({ repo: request.repo, pr: request.pr, outbox })
       for (const found of classify(line, attempts > 1))

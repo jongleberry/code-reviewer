@@ -43,6 +43,7 @@ describe('wait: requests parked for a usage limit', () => {
     const out = await fake.go()
     expect(out).toMatchObject({ outcome: 'work', requests: [{ repo, pr: 4 }], cursor: 'saved' })
     expect(fake.harness).not.toHaveBeenCalled()
+    expect(parkedRequests(fake.deps.tracker())).toEqual([])
     expect((await fake.go()).requests).toEqual([])
   })
 
@@ -109,6 +110,40 @@ describe('wait: requests parked for a usage limit', () => {
     parkRequest(fake.deps.tracker(), PULL, at(-1000))
     const out = await fake.go()
     expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD }])
+  })
+})
+
+describe('wait with keepParked (dispatch)', () => {
+  const keep = (options: Omit<Setup, 'stateDir'>) => {
+    const fake = start(options)
+    fake.waitOptions.keepParked = true
+    return fake
+  }
+
+  it('hands a due request back and leaves its record on disk, so a dispatcher killed before any run loses nothing', async () => {
+    const fake = keep({ labels: [REQUESTED], calls: [result([])] })
+    writeFileSync(join(dir, 'wait-test.cursor'), 'saved\n')
+    parkRequest(fake.deps.tracker(), PULL, at(-1000), 'hold')
+    const out = await fake.go()
+    expect(out.requests).toEqual([{ repo, pr: 4, headSha: HEAD, post: 'hold' }])
+    expect(parkedRequests(fake.deps.tracker())).toMatchObject([{ ...PULL, post: 'hold' }])
+  })
+
+  it('keeps the record of a request whose check failed, which is still handed to run', async () => {
+    const fake = keep({ labels: [REQUESTED], calls: [result([])] })
+    writeFileSync(join(dir, 'wait-test.cursor'), 'saved\n')
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    fake.labelIo.labels.mockRejectedValueOnce(new Error('boom'))
+    expect((await fake.go()).requests).toHaveLength(1)
+    expect(parkedRequests(fake.deps.tracker())).toHaveLength(1)
+  })
+
+  it('still drops the record of a request that is not handed over', async () => {
+    const fake = keep({ labels: [REQUESTED], calls: [result([])], open: false })
+    writeFileSync(join(dir, 'wait-test.cursor'), 'saved\n')
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    expect((await fake.go()).requests).toEqual([])
+    expect(parkedRequests(fake.deps.tracker())).toEqual([])
   })
 })
 

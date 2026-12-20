@@ -27,9 +27,8 @@ export type DispatchIo = {
    * `wait` clears a parked request's record when it hands the request back, so a request that keeps
    * `--post hold` is saved again here before any run starts, and stays until a run has finished it.
    */
-  keepHold(request: RunRequest): void
   /** Drops the saved hold of a request a run has finished with. */
-  releaseHold(request: RunRequest): void
+  releaseParked(request: RunRequest): void
   /** Consecutive rounds whose `wait` failed unexpectedly (exit 13), kept across processes. */
   waitFailures(): number
   setWaitFailures(count: number): void

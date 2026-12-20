@@ -76,12 +76,13 @@ export function fakeIo(
 ) {
   const calls: RunRequest[] = []
   const outbox = new Map<string, string>()
-  /** Pull requests whose hold is on disk, as `repo#pr`. */
+  /** Pull requests whose parked record is on disk, as `repo#pr`: `wait` leaves it there (`--keep-parked`). */
   const holds = new Set<string>()
   const state = { running: 0, peak: 0, failures: options.failures ?? 0 }
   const io = {
     wait: vi.fn(async () => {
       if (options.wait instanceof Error) throw options.wait
+      for (const req of options.wait?.requests ?? []) holds.add(`${req.repo}#${req.pr}`)
       return options.wait ?? waitResult()
     }),
     queue: vi.fn(async () => {
@@ -93,10 +94,7 @@ export function fakeIo(
         )
       )
     }),
-    keepHold: vi.fn((req: RunRequest) => {
-      holds.add(`${req.repo}#${req.pr}`)
-    }),
-    releaseHold: vi.fn((req: RunRequest) => {
+    releaseParked: vi.fn((req: RunRequest) => {
       holds.delete(`${req.repo}#${req.pr}`)
     }),
     parkedHolds: vi.fn(() => new Set(options.parked ?? [])),

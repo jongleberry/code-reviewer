@@ -152,6 +152,7 @@ describe('createDispatchIo', () => {
       'a[bot]',
       '--label',
       'x',
+      '--keep-parked',
     ])
   })
 
@@ -160,7 +161,13 @@ describe('createDispatchIo', () => {
     const io = createDispatchIo({ owner: 'acme' }, d)
     d.exec.mockResolvedValueOnce('{"outcome":"timeout","exitCode":11}')
     await io.wait()
-    expect(d.exec).toHaveBeenCalledWith(process.execPath, [entry, 'wait', '--owner', 'acme'])
+    expect(d.exec).toHaveBeenCalledWith(process.execPath, [
+      entry,
+      'wait',
+      '--owner',
+      'acme',
+      '--keep-parked',
+    ])
     d.exec.mockRejectedValueOnce(new ExecError('spawn failed', 'ENOENT', '', undefined))
     await expect(io.wait()).rejects.toThrow('spawn failed')
   })
@@ -218,14 +225,15 @@ describe('createDispatchIo', () => {
     await expect(io.sleep(1)).resolves.toBeUndefined()
   })
 
-  it('saves a hold again and drops it once finished, leaving other requests alone', () => {
+  it('drops a parked record once finished, leaving other requests alone', () => {
     const d = deps()
     const io = createDispatchIo({ owner: 'acme' }, d)
     const held = { repo: 'Acme/Widgets', pr: 4, headSha: null, post: 'hold' as const }
-    io.keepHold(held)
-    io.keepHold({ repo: 'acme/other', pr: 4, headSha: null, post: 'hold' })
+    const until = '2999-01-01T00:00:00.000Z'
+    parkRequest(d.tracker(), held, until, 'hold')
+    parkRequest(d.tracker(), { repo: 'acme/other', pr: 4 }, until, 'hold')
     expect([...io.parkedHolds()].toSorted()).toEqual(['acme/other#4', 'acme/widgets#4'])
-    io.releaseHold(held)
+    io.releaseParked(held)
     expect([...io.parkedHolds()]).toEqual(['acme/other#4'])
   })
 

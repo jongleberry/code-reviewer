@@ -17,6 +17,8 @@ export type WaitOptions = {
   timeoutSeconds: number
   cursorName: string
   own: TrustedAuthors
+  /** Leave the parked record of each request handed over on disk (`dispatch` drops it when a run finishes). */
+  keepParked?: boolean
   /** The sweep's deadline in milliseconds; `SWEEP_TIMEOUT_MS` when unset. */
   sweepTimeoutMs?: number
 }
@@ -90,6 +92,7 @@ export async function wait(
     own: options.own,
     ignoreSenders: options.ignoreSenders,
     pending: new Map(),
+    keepParked: options.keepParked === true,
   }
   /** The line to return; replies still waiting on an in-progress pull request are listed, not lost. */
   const finish = (patch: Partial<WaitLine>) => {

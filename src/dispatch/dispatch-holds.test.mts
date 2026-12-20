@@ -9,7 +9,8 @@ const key = (pr: number) => `acme/widgets#${pr}`
 
 /**
  * Every way a request that keeps `--post hold` can leave `wait` and miss a run that keeps it.
- * `holds` is what is on disk: `wait` cleared the parked record, so dispatch saves it again.
+ * `holds` is what is on disk: `wait` leaves the parked record of each request it returns, and only
+ * `releaseParked` drops it.
  */
 describe('a request that keeps --post hold', () => {
   it('is on disk before any run starts, so a dispatcher killed after wait loses nothing', async () => {
@@ -35,14 +36,14 @@ describe('a request that keeps --post hold', () => {
     expect([...holds]).toEqual([])
   })
 
-  it('stays on disk when a later run of the round exits 12 and it never starts', async () => {
+  it('stays on disk when a later run of the round exits 12 and it never starts, as does the one that exited 12', async () => {
     const { io, holds, calls } = fakeIo({
       wait: waitResult({ requests: [request(1), hold(2), hold(3), hold(4)] }),
       answers: { 1: runResult(12, { pr: 1, reason: 'no plugin' }) },
     })
     await dispatchRound(WAIT, io)
     expect(calls.map((call) => call.pr)).toEqual([1, 2, 3])
-    expect([...holds]).toEqual([key(4)])
+    expect([...holds]).toEqual([key(1), key(4)])
   })
 
   it('stays on disk when its own run exits 12 on its preconditions', async () => {
@@ -87,13 +88,11 @@ describe('a request that keeps --post hold', () => {
     expect(calls).toEqual([hold(10), hold(10), hold(11)])
   })
 
-  it('is not saved for a request that never had a hold, nor for a sweep', async () => {
+  it('is not mixed up with a request that never had a hold, nor with a sweep', async () => {
     const plain = fakeIo({ wait: waitResult({ requests: [request(1)] }) })
     await dispatchRound(WAIT, plain.io)
-    expect(plain.io.keepHold).not.toHaveBeenCalled()
     const swept = fakeIo({ queue: [entry(2)], parked: [key(2)] })
     await dispatchRound({ mode: 'queue' }, swept.io)
-    expect(swept.io.keepHold).not.toHaveBeenCalled()
     expect(swept.calls).toEqual([{ ...request(2), post: 'hold' }])
   })
 
@@ -108,6 +107,13 @@ describe('a request that keeps --post hold', () => {
       [1, 'hold'],
       [2, 'hold'],
     ])
+  })
+
+  it('is on disk when the dispatcher dies after wait and before any run', async () => {
+    const { io, holds } = fakeIo({ wait: waitResult({ requests: [hold(1)] }) })
+    io.run.mockRejectedValue(new Error('killed'))
+    await expect(dispatchRound(WAIT, io)).rejects.toThrow('killed')
+    expect([...holds]).toEqual([key(1)])
   })
 
   it('survives an outage of wait and a sweep', async () => {

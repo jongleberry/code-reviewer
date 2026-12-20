@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { dispatchRound, failedLine } from '../dispatch/dispatch.mts'
 import type { DispatchIo, RunRequest } from '../dispatch/types.mts'
 import { processLockEnv, takeDispatchLock, type LockEnv } from '../dispatch/lock.mts'
-import { parkedRequests, parkRequest } from '../review/park-record.mts'
+import { parkedRequests } from '../review/park-record.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import { RUN_EXIT, type RunExit, type RunLine } from '../run/output.mts'
 import { Precondition } from '../run/preflight.mts'
@@ -44,6 +44,8 @@ function waitArgs(values: DispatchValues): string[] {
     ...(values['cursor-name'] === undefined ? [] : ['--cursor-name', values['cursor-name']]),
     ...(values['ignore-sender'] ?? []).flatMap((login) => ['--ignore-sender', login]),
     ...(values.label ?? []).flatMap((name) => ['--label', name]),
+    // dispatch drops a parked record itself, once a run has finished the request.
+    '--keep-parked',
   ]
 }
 
@@ -71,8 +73,7 @@ export function createDispatchIo(values: DispatchValues, deps: ReviewDeps): Disp
           .filter((parked) => parked.post === 'hold')
           .map((parked) => `${parked.repo.toLowerCase()}#${parked.pr}`),
       ),
-    keepHold: (request) => parkRequest(tracker, request, tracker.now().toISOString(), 'hold'),
-    releaseHold: (request) => {
+    releaseParked: (request) => {
       for (const parked of parkedRequests(tracker))
         if (parked.repo.toLowerCase() === request.repo.toLowerCase() && parked.pr === request.pr)
           tracker.write(parked.path, '')
