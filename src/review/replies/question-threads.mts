@@ -17,7 +17,8 @@ export type QuestionThread = {
 /**
  * The question threads of this reviewer's marked reviews that match an author question the newest
  * review lists. A look-alike comment by anyone else, or a question the review no longer lists, is
- * not one: only the trusted identity's own first comment counts.
+ * not one: only the trusted identity's own first comment counts. When a question has several
+ * threads, the newest one stands for it.
  */
 export function questionThreads(
   pull: PrConversation,
@@ -26,7 +27,7 @@ export function questionThreads(
   trusted: ReadonlySet<string>,
 ): QuestionThread[] {
   const marked = new Set(own.filter(isMarkedReview).map((review) => review.id))
-  return pull.reviewThreads.nodes.flatMap((thread): QuestionThread[] => {
+  const every = pull.reviewThreads.nodes.flatMap((thread): QuestionThread[] => {
     const first = thread.comments.nodes[0]
     if (first === undefined || first.isMinimized === true) return []
     if (!isTrustedAuthor(first.author?.login, trusted)) return []
@@ -47,6 +48,8 @@ export function questionThreads(
       },
     ]
   })
+  // A question asked again has a newer thread; only that one decides its state.
+  return [...new Map(every.map((item) => [item.question.question, item])).values()]
 }
 
 /**

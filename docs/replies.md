@@ -57,6 +57,8 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 - A question judged answered in an earlier run stays out of the verdict, so a later run counts it as answered even though the review body still lists it.
 - When the verdict changes, the new review lists the questions still open in its body and posts no thread for them again.
 - The next full review reads the answered questions, with the author's words, under "Questions the author answered" and does not ask them again.
+- A question asked again has a newer thread; only the newest thread of a question decides its state, so an old answered thread never clears a re-asked question.
+- The answer a later review reads is the pull request author's own comments in the thread up to the reviewer's reply; other people's comments are not carried.
 - A product question (`askOf: product`) never gives Comment and has no thread.
 - A question in a review posted before threads existed has no thread, so only a new head clears it.
 

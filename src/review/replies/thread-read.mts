@@ -22,7 +22,7 @@ export function flat(text: string, max: number): string {
   return clean.length > max ? `${clean.slice(0, max)} [cut]` : clean
 }
 
-const sameLogin = (a: string | undefined, b: string): boolean =>
+export const sameLogin = (a: string | undefined, b: string): boolean =>
   a !== undefined && a.toLowerCase().replace(/\[bot\]$/u, '') === b.toLowerCase()
 
 /** The severity this reviewer's last downgrade marker in the thread left, when it is below the posted one. */

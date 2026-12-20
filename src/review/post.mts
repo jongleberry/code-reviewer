@@ -41,6 +41,8 @@ export type PostOutcome = {
   textWarnings: string[]
   /** Set when this reviewer had already posted every part of this review; nothing was submitted. */
   alreadyPosted?: true
+  /** This reviewer had no earlier review on the pull request, so there is nothing of its own to clean up. */
+  firstReview?: true
   /** Earlier requests for changes or approvals of this reviewer's own that a COMMENT review dismissed. */
   dismissed: number[]
   /** On a dry run, the earlier requests for changes or approvals a real post would dismiss. */
@@ -179,6 +181,7 @@ export async function postFinalReview(
     reviewIds: confirmed.map(({ id }) => id),
     ...landedId(confirmed),
     confirmed: landed,
+    ...(earlier.firstReview === true ? { firstReview: true as const } : {}),
   }
   return { ...common, urls, ...sent }
 }

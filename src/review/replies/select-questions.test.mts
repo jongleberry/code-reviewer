@@ -119,13 +119,33 @@ describe('planReplies on author questions', () => {
       noop: 'reply assessment incomplete',
       unjudged: [{ thread: 'Q1', why: 'the thread is longer than what was read' }],
     })
-    const many = Array.from({ length: MAX_CANDIDATES + 1 }, (_, i) =>
-      question(`Q${i}`, [comment('dev', 'Yes.')]),
-    )
-    const plan = planned(conversation(many))
+    const items = Array.from({ length: MAX_CANDIDATES + 1 }, (_, i) => ({
+      ...asked,
+      question: `Question ${i}?`,
+    }))
+    const many = items.map((item, i) => {
+      const found = question(`Q${i}`, [comment('dev', 'Yes.')])
+      found.comments.nodes[0] = comment(BOT, renderQuestionComment(item), {
+        pullRequestReview: { id: 'R1' },
+      })
+      return found
+    })
+    const plan = planned(conversation(many, items))
     expect(plan.candidates).toHaveLength(MAX_CANDIDATES)
     expect(plan.unjudged).toEqual([
       { thread: `Q${MAX_CANDIDATES}`, why: `more than ${MAX_CANDIDATES} threads have new replies` },
     ])
+  })
+
+  it('lets the newest thread of a question decide, so an old answered one does not clear it', () => {
+    const old = question('Q1', [
+      comment('dev', 'Yes.'),
+      comment(BOT, 'Answered: ok.\n\n<!-- final-review-reply state=settled -->'),
+    ])
+    const again = question('Q2', [comment('dev', 'Maybe.')])
+    const finding = thread('T9', [])
+    const plan = planned(conversation([finding, old, again]))
+    expect(plan.questionThreads).toEqual([{ thread: 'Q2', question: asked, answered: false }])
+    expect(plan.candidates.map((item) => item.thread)).toEqual(['Q2'])
   })
 })
