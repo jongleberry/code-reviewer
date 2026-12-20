@@ -188,6 +188,15 @@ effort with no findings. Sonnet, Opus judge, 3 attempts per arm, one session: th
 (an experiment, not comparable) 0 of 3 without and 3 of 3 with it. The line is kept on the owner's decision; at medium it did not
 help on this case; no other positive case was measured, and the four correctness negatives only once each.
 
+**Pillar prompts name no skills, added 2026-12-19:** the correctness, congruence and verifier prompts say to load the installed
+skill that covers a topic (tests, loops that read rows, queues, SQL or migrations, locks, pull request descriptions) instead of
+naming `plugin:skill` pairs, so a skill renamed in ratchet-stack needs no prompt edit. `bench`, `bench-focus`, `bench-selection` and
+`bench-context` stop before any model call when a case's `expectedSkills` or `unwantedSkills` names a skill no installed rule plugin
+provides. Sonnet, Opus judge, `--select`, one attempt per arm, `synthetic.json`, old prompts (the previous commit's) against new:
+correctness (75 runs) recall 96% and 96%, skills loaded 100% and 100%, grounded recall 50% and 50%, severity agreement 79% and 75%,
+false alarms 30% and 32% of 50 negatives (one run), $10.97 and $10.76; congruence (the 6 positives) recall 100% and 100%, skills
+loaded 100% and 100%, $0.76 and $0.82. No recall or skill-loading change; the severity and false-alarm movement is one run's noise.
+
 Mined cases (8 real pull requests from `cases.json`):
 
 | Pillar      | Cases | Expected findings caught, with skills | Without | Runs that loaded every selected skill |
