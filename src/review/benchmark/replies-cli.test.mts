@@ -106,7 +106,13 @@ describe('runRepliesBenchCli', () => {
       return answer([
         {
           thread,
-          outcome: expected?.expected ?? 'open',
+          // The model answers a question with `answered`; the check turns that into `settled`.
+          outcome:
+            expected !== undefined &&
+            'question' in expected.candidate &&
+            expected.expected === 'settled'
+              ? 'answered'
+              : (expected?.expected ?? 'open'),
           ...(expected?.expectedSeverity === undefined
             ? {}
             : { severity: expected.expectedSeverity }),

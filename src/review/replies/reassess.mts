@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto'
 
 import type { Standing } from '../render.mts'
+import type { Question } from '../question.mts'
 import { EFFORTS, DEFAULT_EFFORT, type Finding, type ReviewInput } from '../finding.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { deriveVerdict, type Verdict } from '../render.mts'
 import type { Judgment } from './judge.mts'
-import { headMoved, type ReplyPlan, type StandingFinding } from './select.mts'
+import type { StandingFinding } from './candidates.mts'
+import { headMoved, type ReplyPlan } from './select.mts'
 
 const STRICTNESS: readonly Verdict[] = ['Approve', 'Comment', 'Request Changes']
 
@@ -35,6 +37,8 @@ export type Reassessment = {
   after: Verdict
   /** The findings still open once the judgments are applied, at their severities then. */
   remaining: StandingFinding[]
+  /** The author questions still open once the judgments are applied. */
+  openQuestions: Question[]
   /** Why a changed verdict is not applied; undefined when it may be, or when it did not change. */
   refused?: string
   /** True when the new verdict is strictly less strict than the posted one and may be posted. */
@@ -53,6 +57,13 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
     if (judged?.outcome === 'settled') return []
     return [judged?.outcome === 'downgraded' ? { ...item, severity: judged.severity } : item]
   })
+  // A question answered in an earlier run, or judged answered now, no longer gives Comment.
+  const answered = new Set(
+    plan.questionThreads
+      .filter((item) => item.answered || byThread.get(item.thread)?.outcome === 'settled')
+      .map((item) => item.question.question),
+  )
+  const openQuestions = plan.questions.filter((item) => !answered.has(item.question))
   if (headMoved(plan)) {
     // The commits since the review were not reviewed as a whole, so no verdict, approval or label
     // may follow from replies about them; the threads alone are answered.
@@ -60,6 +71,7 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       before: plan.posted,
       after: plan.posted,
       remaining,
+      openQuestions,
       changes: false,
       refused: `the head moved since the review (${plan.reviewedSha.slice(0, 12)}), so only a follow-up review gives a verdict on the new head`,
     }
@@ -71,6 +83,7 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       before: plan.posted,
       after: plan.posted,
       remaining,
+      openQuestions,
       changes: false,
       refused: `${plan.unreadThreads} review threads were not fully read, so the verdict is kept`,
     }
@@ -83,9 +96,9 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
     plan.questions.length === 0 &&
     plan.standing.some((item) => item.severity === 'high')
   const before = legacyHigh ? plan.posted : original
-  const after = deriveVerdict(remaining.map(asFinding), plan.questions)
+  const after = deriveVerdict(remaining.map(asFinding), openQuestions)
   const lower = (verdict: Verdict) => STRICTNESS.indexOf(verdict) < STRICTNESS.indexOf(plan.posted)
-  const base = { before, after, remaining }
+  const base = { before, after, remaining, openQuestions }
   if (!lower(after)) return { ...base, changes: false }
   if (before !== plan.posted) {
     return {
@@ -97,10 +110,20 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
   return { ...base, changes: true }
 }
 
+const QUESTION_TITLE_CHARS = 60
+
+const clip = (text: string): string =>
+  text.length > QUESTION_TITLE_CHARS ? `${text.slice(0, QUESTION_TITLE_CHARS)}...` : text
+
 /** What the new review of the same head says: the replies that moved it. */
 export function summaryLine(judgments: readonly Judgment[], plan: ReplyPlan): string {
   const titles = new Map(plan.standing.map((item) => [item.thread, item.title]))
+  const asked = new Map(plan.questionThreads.map((item) => [item.thread, item.question.question]))
   const parts = judgments.flatMap((judgment) => {
+    const question = asked.get(judgment.thread)
+    if (question !== undefined) {
+      return judgment.outcome === 'settled' ? [`answered "${clip(question)}"`] : []
+    }
     const title = titles.get(judgment.thread) ?? 'a finding'
     if (judgment.outcome === 'settled') return [`settled "${title}"`]
     if (judgment.outcome === 'downgraded') return [`lowered "${title}" to ${judgment.severity}`]
@@ -129,6 +152,7 @@ export function replyReviewInput(
     summary: summaryLine(judgments, plan),
     skipped: [],
     findings: result.remaining.map(asFinding),
-    questions: plan.questions,
+    // Already threaded (or asked before threads existed), so none is posted as a thread again.
+    questions: result.openQuestions.map((item) => ({ ...item, standing: true as const })),
   }
 }

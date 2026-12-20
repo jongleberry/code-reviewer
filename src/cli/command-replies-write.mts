@@ -38,7 +38,9 @@ export function replyText(judgment: Judgment): string {
   const lead =
     judgment.outcome === 'downgraded'
       ? `Lowered to \`${judgment.severity}\``
-      : WORDS[judgment.outcome]
+      : judgment.question === true && judgment.outcome === 'settled'
+        ? 'Answered'
+        : WORDS[judgment.outcome]
   const marker =
     judgment.outcome === 'downgraded'
       ? replyMarker('downgraded', judgment.severity)

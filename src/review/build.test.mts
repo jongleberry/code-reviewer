@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { indexReviewFiles } from '../review-payload/index.mts'
-import { buildReviews, DEFAULT_LIMITS, packBodies, placeFindings } from './build.mts'
+import {
+  buildReviews,
+  DEFAULT_LIMITS,
+  packBodies,
+  placeFindings,
+  placeQuestions,
+} from './build.mts'
+import type { Question } from './question.mts'
 import type { ReviewInput, Finding } from './finding.mts'
 
 const SHA = 'b'.repeat(40)
@@ -132,5 +139,61 @@ describe('buildReviews', () => {
     expect(reviews[1]?.comments).toEqual([])
     expect(reviews[1]?.body).toContain('part 2 of')
     expect(reviews[1]?.body).toContain('off')
+  })
+})
+
+describe('question threads', () => {
+  const ask = (overrides: Partial<Question> = {}): Question => ({
+    question: 'Should retries cap?',
+    askOf: 'author',
+    why: 'It loops.',
+    ...overrides,
+  })
+  const files = indexReviewFiles([
+    { filename: 'docs/none.md' },
+    { filename: 'src/a.ts', patch: '@@ -1,3 +1,4 @@\n one\n+two\n three\n four\n' },
+    { filename: 'src/b.ts', patch: '@@ -1 +1 @@\n-x\n+y\n' },
+  ])
+
+  it('posts each author question on the first commentable line of the first changed file with one', () => {
+    const comments = placeQuestions(
+      [ask(), ask({ question: 'Second?' })],
+      ['unknown.ts', 'docs/none.md', 'src/a.ts', 'src/b.ts'],
+      files,
+    )
+    expect(comments.map((item) => `${item.path}:${item.side}:${item.line}`)).toEqual([
+      'src/a.ts:RIGHT:1',
+      'src/a.ts:RIGHT:1',
+    ])
+    expect(comments[0]?.body).toContain('<!-- final-review-question -->')
+    expect(comments[1]?.body).toContain('Second?')
+  })
+
+  it('posts none for a product question, a standing one, or a pull request with no commentable file', () => {
+    expect(placeQuestions([ask({ askOf: 'product' })], ['src/a.ts'], files)).toEqual([])
+    expect(placeQuestions([{ ...ask(), standing: true }], ['src/a.ts'], files)).toEqual([])
+    expect(placeQuestions([ask()], ['docs/none.md'], files)).toEqual([])
+    expect(placeQuestions([ask()], [], files)).toEqual([])
+  })
+
+  it('carries the thread in the review beside the findings and keeps the body section', () => {
+    const [review] = buildReviews(
+      { ...input([f({ path: 'src/a.ts', line: 2 })]), questions: [ask()] },
+      SHA,
+      files,
+      DEFAULT_LIMITS,
+      ['src/a.ts'],
+    )
+    expect(review?.comments.map((item) => item.line)).toEqual([2, 1])
+    expect(review?.body).toContain('### Questions')
+    expect(review?.body).toContain(
+      'Comment because of 1 open question for the author. A reply in its thread gets a re-check.',
+    )
+  })
+
+  it('leaves the question in the body only when no changed file is given', () => {
+    const [review] = buildReviews({ ...input([]), questions: [ask()] }, SHA, files)
+    expect(review?.comments).toEqual([])
+    expect(review?.body).toContain('### Questions')
   })
 })

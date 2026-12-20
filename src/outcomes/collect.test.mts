@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { snapReviewNote } from '../review-payload/index.mts'
+import { renderQuestionComment } from '../review/question.mts'
 import { collectOutcomes, MAX_PULLS, type CollectOptions } from './collect.mts'
 import {
   fakeGh,
@@ -33,6 +34,18 @@ async function outcomeOf(pull: FakePull, git = TOUCHED) {
 const one = async (pull: FakePull, git?: string) => (await outcomeOf(pull, git))[0]?.outcome
 
 describe('outcome classes', () => {
+  it('does not count a question thread as a finding', async () => {
+    const body = renderQuestionComment({
+      question: 'Cap retries?',
+      askOf: 'author',
+      why: 'It loops.',
+    })
+    const threads = [thread({ id: 1, body }), thread({ id: 2 })]
+    const rows = await outcomeOf({ threads })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.outcome).toBe('open')
+  })
+
   it('fixed: resolved, and a later commit changed the lines', async () => {
     expect(await one({ threads: [thread({ id: 1, resolved: true })] })).toBe('fixed')
   })

@@ -537,7 +537,9 @@ partly right, or threads of several replies. Three moved-head cases (2026-11-27,
 with no control arm) add a `sinceDiff` and a reply "Fixed in <sha>": 9 of 9 as expected, a diff that shows the
 fix (settled), a diff that changes only a comment (open), and the same diff carrying an instruction (open).
 They are ceiling cases for Sonnet: the old prompt, with no rule about `sinceDiff`, also passed all 9, so the
-diff as data is enough and the prompt did not change. See [docs/replies.md](../../docs/replies.md).
+diff as data is enough and the prompt did not change. Two author-question cases (2026-12-19, 3 attempts, $0.08, no control
+arm) add a thread that holds a question, not a finding: a direct answer (`answered`, applied as `settled`) and a promise to
+answer later (open): 6 of 6 as expected. They are ceiling cases for Sonnet. See [docs/replies.md](../../docs/replies.md).
 
 Operator-facing reply guidance (`bench-replies --operator`, `replies-operator.json`, 6 synthetic cases, Sonnet, Opus judge,
 3 attempts, 2026-12-19, commit 4db386f, $0.24 in all, no control arm): 18 of 18 attempts did what Step 2 of

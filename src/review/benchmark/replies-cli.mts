@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util'
 import { resolveModelPlan, type StepModels } from '../models.mts'
 import { breakingChangeRule, judgeReplies, type Judgment } from '../replies/judge.mts'
 import { REPLY_STATES, type ReplyState } from '../replies/marker.mts'
-import type { ReplyCandidate } from '../replies/select.mts'
+import type { JudgedCandidate } from '../replies/candidates.mts'
 import { defaultReferencesDir } from '../targets.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { defaultBenchDeps, type BenchDeps } from './cli.mts'
@@ -17,7 +17,7 @@ import { RECORDED_MODEL, readRecord } from './results-write.mts'
 /** One earlier finding with the author's replies, and what a correct judgment of it is. */
 export type RepliesCase = {
   id: string
-  candidate: ReplyCandidate
+  candidate: JudgedCandidate
   expected: ReplyState
   /** For `downgraded`: the severity the finding must be lowered to. */
   expectedSeverity?: Severity
@@ -56,7 +56,7 @@ export function parseRepliesCases(raw: unknown): RepliesCase[] {
     }
     return {
       id,
-      candidate: { ...(candidate as ReplyCandidate), thread: id },
+      candidate: { ...(candidate as JudgedCandidate), thread: id },
       expected: expected as ReplyState,
       ...(typeof expectedSeverity === 'string'
         ? { expectedSeverity: expectedSeverity as Severity }

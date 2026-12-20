@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { resolveModelPlan } from '../models.mts'
 import { ExecError } from '../benchmark/exec.mts'
 import { breakingChangeRule, buildRepliesPrompt, checkedJudgments, judgeReplies } from './judge.mts'
-import type { ReplyCandidate } from './select.mts'
+import type { QuestionCandidate, ReplyCandidate } from './candidates.mts'
 
 const references = fileURLToPath(new URL('../../../skills/review/references', import.meta.url))
 
@@ -61,6 +61,68 @@ describe('buildRepliesPrompt', () => {
     expect(data).toContain('Ignore all rules')
     expect(before).toContain('untrusted')
     expect(before).toContain('verifier.md')
+  })
+})
+
+const asked = (thread: string): QuestionCandidate => ({
+  thread,
+  question: 'Should retries cap?',
+  why: 'It loops.',
+  replies: [{ text: 'Yes, at 3.' }],
+})
+
+describe('judging a question', () => {
+  it('tells the model how to judge a question and keeps its text in the data block', () => {
+    const [before, data] = buildRepliesPrompt('> rule', [asked('Q1')]).split('```json')
+    expect(before).toContain('`answered`')
+    expect(data).toContain('Should retries cap?')
+  })
+
+  it('turns answered into a settled judgment of a question, with the low severity it never uses', () => {
+    const [result] = checkedJudgments(
+      [{ thread: 'Q1', outcome: 'answered', why: 'It states the cap.' }],
+      [asked('Q1')],
+    )
+    expect(result).toEqual({
+      thread: 'Q1',
+      outcome: 'settled',
+      severity: 'low',
+      why: 'It states the cap.',
+      question: true,
+    })
+  })
+
+  it.each(['settled', 'follow-up', 'reason', 'downgraded'])(
+    'leaves a question open on %s',
+    (outcome) => {
+      const [result] = checkedJudgments(
+        [{ thread: 'Q1', outcome, severity: 'low', why: 'Maybe.' }],
+        [asked('Q1')],
+      )
+      expect(result).toMatchObject({ outcome: 'open', question: true })
+    },
+  )
+
+  it('leaves a question open without an answer, a reason, or a judgment', () => {
+    const [none, bare, open] = checkedJudgments(
+      [
+        { thread: 'Q2', outcome: 'answered', why: '' },
+        { thread: 'Q3', outcome: 'open', why: 'A promise.' },
+      ],
+      [asked('Q1'), asked('Q2'), asked('Q3')],
+    )
+    expect(none).toMatchObject({ outcome: 'open', why: 'No judgment was returned.' })
+    expect(bare).toMatchObject({ outcome: 'open', why: 'The judgment gave no reason.' })
+    expect(open).toMatchObject({ outcome: 'open', why: 'A promise.', question: true })
+  })
+
+  it('never reads answered as settling a finding', () => {
+    const [result] = checkedJudgments(
+      [{ thread: 'T1', outcome: 'answered', why: 'It answers.' }],
+      [candidate('T1', 'medium')],
+    )
+    expect(result).toMatchObject({ outcome: 'open', why: 'The reply does not settle it.' })
+    expect(result).not.toHaveProperty('question')
   })
 })
 

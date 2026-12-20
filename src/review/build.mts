@@ -8,6 +8,7 @@ import {
 import type { ReviewInput, Finding } from './finding.mts'
 import { idMarker } from './markers.mts'
 import { preExistingSection } from './pre-existing.mts'
+import { renderQuestionComment, type Question, type StandingQuestion } from './question.mts'
 import {
   actionable,
   renderBodyFinding,
@@ -62,6 +63,34 @@ export function placeFindings(
   return { comments, offDiff }
 }
 
+/**
+ * One thread for each author question that has none yet, so the author answers where `replies` reads.
+ * A question has no file, so its thread sits on the first commentable line of the first changed file
+ * that has one; with no such file the question stays in the body only.
+ */
+export function placeQuestions(
+  questions: readonly (Question & StandingQuestion)[],
+  paths: readonly string[],
+  index: CommentableIndex,
+): ReviewComment[] {
+  const open = questions.filter((item) => item.askOf === 'author' && item.standing !== true)
+  if (open.length === 0) return []
+  for (const path of paths) {
+    const resolved = index.resolvePath(path)
+    if (resolved === undefined) continue
+    const line = Math.min(...index.candidates(resolved, 'RIGHT').map((found) => found.line))
+    if (Number.isFinite(line)) {
+      return open.map((item) => ({
+        path: resolved,
+        line,
+        side: 'RIGHT',
+        body: renderQuestionComment(item),
+      }))
+    }
+  }
+  return []
+}
+
 function fit(block: string, max: number): string {
   if (block.length <= max) return block
   return `${block.slice(0, Math.max(0, max - TRUNCATED.length))}${TRUNCATED}`
@@ -104,7 +133,8 @@ export function buildReviews(
   limits: BuildLimits = DEFAULT_LIMITS,
   paths: readonly string[] = [],
 ): SanitizedReview[] {
-  const { comments, offDiff } = placeFindings(actionable(input.findings), index)
+  const { comments: placed, offDiff } = placeFindings(actionable(input.findings), index)
+  const comments = [...placed, ...placeQuestions(input.questions, paths, index)]
   const header = renderHeader(input, headSha, paths)
   const blocks = [
     ...(offDiff.length === 0 ? [] : [OFF_DIFF_HEADING, ...offDiff.map(renderBodyFinding)]),

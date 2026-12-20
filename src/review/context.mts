@@ -1,6 +1,8 @@
 import type { PrConversation, PrReview, ReviewThread } from './context-query.mts'
 import { parseBodyFindings } from './body-findings.mts'
 import { parseInlineHead } from './finding-head.mts'
+import { repliesOf, type ThreadReply } from './context/thread-replies.mts'
+import { answeredQuestions, type AnsweredQuestion } from './context/answered-questions.mts'
 import { answerableThreads, type Answerable } from './context/answerable.mts'
 import { restatableThreads, type Restatable } from './context/restatable.mts'
 import { othersFrom, type OtherNote } from './context/others.mts'
@@ -25,12 +27,6 @@ export type PriorFinding = {
   /** How many further replies were not carried; absent when all were. */
   moreReplies?: number
 }
-
-/** One reply on a finding's thread: who wrote it and the start of it, untrusted. */
-export type ThreadReply = { login: string; text: string }
-
-const REPLY_CHARS = 300
-const MAX_REPLIES = 5
 
 export type FollowUpContext = {
   title: string
@@ -60,7 +56,10 @@ export type FollowUpContext = {
   olderSkipped: boolean
   unresolved: PriorFinding[]
   /** Questions the last review asked, so a follow-up does not ask an answered one again. */
+  /** Every question the last review's body lists, answered ones included; see `answeredQuestions`. */
   priorQuestions: Question[]
+  /** Questions the author answered in their thread, judged by `replies`; a follow-up does not ask them again. */
+  answeredQuestions?: AnsweredQuestion[]
   others: OtherNote[]
   /** Older notes of other reviewers cut by the cap, so the verifier knows the list is partial. */
   othersDropped: number
@@ -79,31 +78,6 @@ function clip(text: string, max: number): string {
 
 export function issueExcerpt(body: string): string {
   return clip(body, ISSUE_BODY_CHARS)
-}
-
-/** The replies on a finding's thread from anyone but this reviewer, so a follow-up sees an acknowledgement. */
-function repliesOf(
-  thread: ReviewThread,
-  trusted: ReadonlySet<string>,
-): { replies: ThreadReply[]; more: number } {
-  const theirs = thread.comments.nodes
-    .slice(1)
-    .filter((comment) => !isTrustedAuthor(comment.author?.login, trusted))
-  const total = Math.max(thread.comments.totalCount ?? 0, thread.comments.nodes.length) - 1
-  const replies = theirs.slice(0, MAX_REPLIES).map((comment) => {
-    const flat = comment.body
-      .replaceAll(/<!--[\s\S]*?-->/gu, '')
-      .replaceAll(/\s+/gu, ' ')
-      .trim()
-    return {
-      login: comment.author?.login ?? 'unknown author',
-      text: flat.length > REPLY_CHARS ? `${flat.slice(0, REPLY_CHARS)} [cut]` : flat,
-    }
-  })
-  return {
-    replies,
-    more: Math.max(0, total - replies.length - (thread.comments.nodes.length - 1 - theirs.length)),
-  }
 }
 
 export function isMarkedReview(review: PrReview): boolean {
@@ -155,6 +129,7 @@ export function buildFollowUpContext(
   })
   const others = othersFrom(pull, markedIds, trusted)
   const lastReviews = latestInstance(own, latest?.[1])
+  const answered = answeredQuestions(pull, trusted)
   const bodyFindings = lastReviews.flatMap((review) => parseBodyFindings(review.body))
   return {
     title: pull.title,
@@ -191,6 +166,7 @@ export function buildFollowUpContext(
         pull.reviewThreads.pageInfo?.hasPreviousPage === true),
     unresolved: [...unresolved, ...bodyFindings],
     priorQuestions: lastReviews.flatMap((review) => parseQuestions(review.body)),
+    answeredQuestions: answered,
     others: others.notes,
     othersDropped: others.dropped,
     restatable: restatableThreads(pull, trusted),

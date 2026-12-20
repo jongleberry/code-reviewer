@@ -3,7 +3,6 @@ import {
   parseReviewInput,
   postFinalReview,
   postedStep,
-  type CheckRunResult,
   type PostOutcome,
   type PullTarget,
   type ReviewInput,
@@ -19,6 +18,8 @@ import { recordPosted } from '../tracker/record.mts'
 import { readHeld, recordRelease } from '../run/released.mts'
 import type { ReviewDeps } from './deps.mts'
 import { answersFor } from './post-answers.mts'
+import { checkProblemOf, withoutPlacements } from './post-print.mts'
+import { resolveStaleQuestions } from './post-questions.mts'
 import { requireValidConfig } from './config-check.mts'
 import { postOptions, type PostValues } from './post-options.mts'
 import { checkRunFor, labelsFor } from './review-settings.mts'
@@ -39,13 +40,6 @@ export type PostResult = {
   /** Set when the review is posted but its check run could not be completed, so `status` does not pass it yet; `post` again completes it. */
   checkProblem?: string
 }
-
-const checkProblemOf = (checkRun: CheckRunResult): string | undefined =>
-  checkRun.status === 'failed'
-    ? `the review is posted, but its check run was not completed: ${checkRun.error}`
-    : undefined
-
-const withoutPlacements = ({ placements: _placements, ...rest }: PostOutcome) => rest
 
 export type PreparedPost = {
   pull: PullTarget
@@ -130,6 +124,7 @@ export async function postPreparedReview(args: PreparedPost): Promise<PostResult
     reviews: outcome.reviews.length,
     lifecycle,
     ...answered,
+    ...(await resolveStaleQuestions(deps, pull, input, outcome, paths)),
     checkRun,
     ...(problems.length === 0 ? {} : { trackerProblem: problems.join('; ') }),
     ...(checkProblem === undefined ? {} : { checkProblem }),

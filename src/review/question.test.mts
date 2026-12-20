@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseQuestions, renderQuestions } from './question.mts'
+import {
+  parseQuestionComment,
+  parseQuestions,
+  QUESTION_MARKER,
+  questionReason,
+  renderQuestionComment,
+  renderQuestions,
+} from './question.mts'
 
 describe('questions in a review body', () => {
   it('renders nothing without questions', () => {
@@ -41,5 +48,37 @@ describe('questions in a review body', () => {
 
   it('ignores a body with no Questions block', () => {
     expect(parseQuestions('- **Author:** no why line')).toEqual([])
+  })
+})
+
+describe('a question as its own thread', () => {
+  const asked = { question: 'Should retries cap?', askOf: 'author' as const, why: 'It loops.' }
+
+  it('reads back what it rendered, behind the hidden marker', () => {
+    const body = renderQuestionComment({ ...asked, question: 'Should\nretries cap?' })
+    expect(body.startsWith(QUESTION_MARKER)).toBe(true)
+    expect(body).toContain('Reply in this thread')
+    expect(parseQuestionComment(body)).toEqual({
+      question: 'Should retries cap?',
+      why: 'It loops.',
+    })
+  })
+
+  it('does not read a finding or a look-alike without the marker as a question', () => {
+    expect(parseQuestionComment('**[high · rules]** Title\n\nbody')).toBeUndefined()
+    expect(
+      parseQuestionComment('**Question for the author:** Q?\n\nWhy it matters: W.'),
+    ).toBeUndefined()
+  })
+
+  it('names the open author questions as the reason for a Comment', () => {
+    expect(questionReason([])).toEqual([])
+    expect(questionReason([{ ...asked, askOf: 'product' }])).toEqual([])
+    expect(questionReason([asked])).toEqual([
+      'Comment because of 1 open question for the author. A reply in its thread gets a re-check.',
+    ])
+    expect(questionReason([asked, asked, { ...asked, askOf: 'product' }])).toEqual([
+      "Comment because of 2 open questions for the author. A reply in each question's thread gets a re-check.",
+    ])
   })
 })

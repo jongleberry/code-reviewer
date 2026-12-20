@@ -8,7 +8,7 @@ only step that writes the review.
 The run directory from `code-reviewer prepare`: `plan.json` (effort and `skipped`),
 `context.md` (the pull request title, description, and closing issues under "Intent"; the earlier
 review; unresolved findings, with thread ids or marked as review-body findings with no
-thread; the open questions the last review asked; and other reviewers' notes), `diff/INDEX.md` (and `since/INDEX.md` when `plan.sinceSha` is set; `push.json` and `merges/INDEX.md` when the run has a Merge resolutions block), `pillars/*.json`, and the worktree at
+thread; the open questions the last review asked and the ones the author answered; and other reviewers' notes), `diff/INDEX.md` (and `since/INDEX.md` when `plan.sinceSha` is set; `push.json` and `merges/INDEX.md` when the run has a Merge resolutions block), `pillars/*.json`, and the worktree at
 `tree/`. Read files by path with offsets; do not load the whole diff.
 
 For every rule skill these steps or congruence require, use the Skill tool when available.

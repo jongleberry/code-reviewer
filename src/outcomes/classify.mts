@@ -1,4 +1,5 @@
 import { parseBodyFindings } from '../review/body-findings.mts'
+import { parseQuestionComment } from '../review/question.mts'
 import { parseInlineHead } from '../review/finding-head.mts'
 import { withoutSnapNote } from '../review-payload/index.mts'
 import { changedSince } from './changed.mts'
@@ -175,6 +176,8 @@ export async function classifyReview(ctx: Context, review: ReviewData): Promise<
   const rows: OutcomeRow[] = []
   for (const thread of ctx.pull.threads) {
     const first = thread.comments[0]
+    // A question thread is not a finding: it has no severity and nothing to fix.
+    if (first !== undefined && parseQuestionComment(first.body) !== undefined) continue
     if (first?.reviewId === review.id) rows.push(await inline(ctx, review, thread, first))
   }
   return [...rows, ...bodyRows(ctx, review)]

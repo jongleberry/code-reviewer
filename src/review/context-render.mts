@@ -94,10 +94,23 @@ export function renderFollowUpContext(
     if ((finding.moreReplies ?? 0) > 0)
       lines.push(`  - [${finding.moreReplies} more replies not shown]`)
   }
-  if (context.priorQuestions.length > 0) {
-    lines.push('', `## Open questions from the last review (${context.priorQuestions.length})`, '')
-    for (const item of context.priorQuestions) {
+  // A question judged answered in its thread is no longer open, though the review body still lists it.
+  const answered = context.answeredQuestions ?? []
+  const open = context.priorQuestions.filter(
+    (item) => !answered.some((done) => done.question === item.question),
+  )
+  if (open.length > 0) {
+    lines.push('', `## Open questions from the last review (${open.length})`, '')
+    for (const item of open) {
       lines.push(`- (${item.askOf}) ${item.question} Why it matters: ${item.why}`)
+    }
+  }
+  if (answered.length > 0) {
+    lines.push('', `## Questions the author answered (${answered.length})`, '')
+    for (const item of answered) {
+      lines.push(
+        `- ${item.question} Why it matters: ${item.why} Answer by the author: ${item.answer}`,
+      )
     }
   }
   lines.push('', `## Other reviewers and comments (${context.others.length})`, '')

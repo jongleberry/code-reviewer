@@ -15,7 +15,13 @@ export async function postedParts(
   reviews: readonly SanitizedReview[],
   headSha: string,
   reviewId: string,
-): Promise<{ parts?: PostedReview[]; warning?: string; baseline?: Baseline }> {
+): Promise<{
+  parts?: PostedReview[]
+  warning?: string
+  baseline?: Baseline
+  /** This reviewer has no review on the pull request yet. */
+  firstReview?: true
+}> {
   const skipped = (why: string) => ({
     warning: `Could not check whether this review was already posted: ${why}; posting anyway.`,
   })
@@ -33,7 +39,10 @@ export async function postedParts(
     // The list also serves as the baseline the post counts its own reviews against.
     return found.length === reviews.length
       ? { parts: found }
-      : { baseline: { trusted, known: new Set(all.map((review) => review.id)) } }
+      : {
+          baseline: { trusted, known: new Set(all.map((review) => review.id)) },
+          ...(listed.length === 0 ? { firstReview: true as const } : {}),
+        }
   } catch {
     return skipped('reading the reviews failed')
   }
