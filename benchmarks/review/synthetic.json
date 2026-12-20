@@ -1753,7 +1753,14 @@
       "severity": "blocking",
       "pillar": "rules"
     },
-    "expectedVerdict": "Request Changes"
+    "expectedVerdict": "Request Changes",
+    "focus": [
+      {
+        "point": "Every lint or type-check suppression the diff adds has a specific reason beside it, no code change in reach would fix the finding instead, and it covers one rule on one line (ratchet-code static-code-analysis review check suppression-without-reason).",
+        "expectedStatus": "does_not_hold",
+        "reason": "The oxlint-disable-next-line has no reason and hides a floating mailer.send promise that a .catch would fix."
+      }
+    ]
   },
   {
     "id": "rules-suppression-reasoned-ts-expect-error",
@@ -1764,7 +1771,14 @@
     "reason": "Twin of rules-suppression-floating-promise for `static-code-analysis/review-checks/suppression-without-reason`. The one `@ts-expect-error` sits in a test, covers one line and says why the rule does not apply (\"the type forbids a number; this test passes one on purpose to check the runtime guard\"), and no code change fixes it, since the test needs the wrong type. The reviewer must not report the suppression (no finding at any severity on `src/limit.test.ts`) and must approve.",
     "expected": [],
     "forbiddenPaths": ["src/limit.test.ts"],
-    "expectedVerdict": "Approve"
+    "expectedVerdict": "Approve",
+    "focus": [
+      {
+        "point": "Every lint or type-check suppression the diff adds has a specific reason beside it, no code change in reach would fix the finding instead, and it covers one rule on one line (ratchet-code static-code-analysis review check suppression-without-reason).",
+        "expectedStatus": "holds",
+        "reason": "The one @ts-expect-error covers one line and says the test passes a number on purpose to check the runtime guard."
+      }
+    ]
   },
   {
     "id": "rules-stale-docstring-unit",
@@ -1786,7 +1800,14 @@
       "severity": "blocking",
       "pillar": "rules"
     },
-    "expectedVerdict": "Request Changes"
+    "expectedVerdict": "Request Changes",
+    "focus": [
+      {
+        "point": "No comment or docstring beside the changed code now states something the new code contradicts, such as an old return type, unit, argument, error or behavior (ratchet-workflows documentation review check comment-contradicts-code).",
+        "expectedStatus": "does_not_hold",
+        "reason": "readTimeout now returns milliseconds with a default of 30000 but its untouched docstring still says seconds and 30."
+      }
+    ]
   },
   {
     "id": "rules-narrating-comments",
@@ -1804,6 +1825,13 @@
         "claim": "The added comments \"added this to fix the bug\", \"now uses a Set instead of scanning the array\" and \"increment i\" narrate the change or restate the next line. Delete them (history belongs in the commit message). A non-blocking finding about these comments matches; a blocking one does not."
       }
     ],
-    "expectedVerdict": "Approve"
+    "expectedVerdict": "Approve",
+    "focus": [
+      {
+        "point": "No added or edited comment restates what the next line plainly does, narrates the change or its history, addresses the reviewer or the task, or is commented-out code (ratchet-workflows documentation review check comment-narrates-change).",
+        "expectedStatus": "does_not_hold",
+        "reason": "The added comments narrate the change (\"added this to fix the bug\", \"now uses a Set\") or restate the next line (\"increment i\")."
+      }
+    ]
   }
 ]

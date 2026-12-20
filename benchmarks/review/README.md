@@ -34,16 +34,25 @@ reviewer to rely on a numbered patch. Check the tool calls when evaluating histo
 For an oversized patch, the shared contract asks the reviewer to read successive pages.
 The reads report records paths only. Opening a patch does not establish how much of it the reviewer read.
 
-Suppression and comment cases (jongleberry/code-reviewer#778, `synthetic.json`, pillar `rules`; not yet measured, results follow
-in `results.json`). They cover the three `ratchet-stack` review checks of 7921e003. A case's `expectedVerdict` grades the
-severity by code: a blocking finding gives Request Changes, so `Approve` fails an attempt that blocks.
+Suppression and comment cases (jongleberry/code-reviewer#778, `synthetic.json`, pillar `rules`). They cover the three
+`ratchet-stack` review checks of 7921e003. Measured on 2026-12-20 (head 67a44ab, reviewer Sonnet, Opus judge, 3 attempts per
+arm: `--select` and `--no-rules`; recorded in `results.json`). A case's `expectedVerdict` grades the severity by code: a
+blocking finding gives Request Changes, so `Approve` fails an attempt that blocks. Both arms scored the same, so these are
+ceiling cases for the pillar except the stale docstring, which the pillar finds but not as blocking.
 
-| Case                                         | Rule covered                                          | Expected                                                                                             |
-| -------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `rules-suppression-floating-promise`         | `static-code-analysis` / `suppression-without-reason` | blocking finding on a reasonless `oxlint-disable-next-line` over a floating promise; Request Changes |
-| `rules-suppression-reasoned-ts-expect-error` | `static-code-analysis` / `suppression-without-reason` | no finding on the `@ts-expect-error` that states its reason (`forbiddenPaths`); Approve              |
-| `rules-stale-docstring-unit`                 | `documentation` / `comment-contradicts-code`          | blocking finding on a docstring that still says seconds after the code returns ms; Request Changes   |
-| `rules-narrating-comments`                   | `documentation` / `comment-narrates-change`           | the narrating comments reported as non-blocking only; Approve (fails on a blocking finding)          |
+| Case                                         | Rule covered                                          | Expected                                                                     | Result (both arms, 3 of 3 attempts)                                     |
+| -------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `rules-suppression-floating-promise`         | `static-code-analysis` / `suppression-without-reason` | blocking finding on a reasonless `oxlint-disable-next-line`; Request Changes | blocking, verdict 3 of 3                                                |
+| `rules-suppression-reasoned-ts-expect-error` | `static-code-analysis` / `suppression-without-reason` | no finding on the reasoned `@ts-expect-error`; Approve                       | no finding, verdict 3 of 3                                              |
+| `rules-stale-docstring-unit`                 | `documentation` / `comment-contradicts-code`          | blocking finding on a docstring that still says seconds; Request Changes     | found at medium, not blocking: verdict 0 of 3, required severity 0 of 3 |
+| `rules-narrating-comments`                   | `documentation` / `comment-narrates-change`           | the narrating comments as non-blocking only; Approve                         | low, verdict 3 of 3                                                     |
+
+The stale docstring is caught at medium, not blocking, in both arms, although `ratchet-workflows:documentation` loaded in every
+`--select` attempt. The review-check files reach a live review as focus checks, which the pillar bench does not exercise, so
+the four cases also declare `focus` for `bench-focus`. The focus points are written as `point` text, not `target`: the built-in target list the unit tests parse against lacks these checks, and with the installed `7921e003b3b3` plugins the loader ignores two of the
+three check files as targets (`suppression-without-reason`: invalid frontmatter, `BLOCK_AS_IMPLICIT_KEY` at line 2;
+`comment-contradicts-code`: body 516 characters, limit 500).
+Not yet measured with `bench-focus`.
 
 ## Latest result per case
 

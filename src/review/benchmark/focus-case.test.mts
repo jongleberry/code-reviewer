@@ -154,6 +154,10 @@ describe('parseFocusCase', () => {
       'focus-target-gate-scope-handled',
       'focus-target-restriction-trial-drops-deny',
       'focus-target-restriction-trial-allow-only',
+      'rules-suppression-floating-promise',
+      'rules-suppression-reasoned-ts-expect-error',
+      'rules-stale-docstring-unit',
+      'rules-narrating-comments',
     ])
     expect(focusCases[1]?.focus?.[0]?.expectNoFindings).toBe(true)
 
