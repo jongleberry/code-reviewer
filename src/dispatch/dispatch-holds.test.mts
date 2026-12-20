@@ -65,6 +65,32 @@ describe('a request that keeps --post hold', () => {
     expect([...holds]).toEqual([key(1)])
   })
 
+  it('moves an hour on when its run failed or hit a configuration problem, so wait reads new events next round', async () => {
+    const { io, deferred } = fakeIo({
+      wait: waitResult({ requests: [hold(1), hold(2), hold(3)] }),
+      answers: {
+        1: [runResult(13, { reason: 'boom' }), runResult(13, { reason: 'boom' })],
+        2: runResult(12, { pr: 2, reason: 'no plugin' }),
+        3: runResult(0, { pr: 3 }),
+      },
+    })
+    await dispatchRound(WAIT, io)
+    expect(Object.fromEntries(deferred)).toEqual({
+      [key(1)]: '2026-12-19T02:02:03.456Z',
+      [key(2)]: '2026-12-19T02:02:03.456Z',
+    })
+  })
+
+  it('is not moved when the run parked it again for a usage limit', async () => {
+    const parked = runResult(13, { pr: 1, reason: 'limit', parkedUntil: '2999-01-01T00:00:00Z' })
+    const { io, deferred } = fakeIo({
+      wait: waitResult({ requests: [hold(1)] }),
+      answers: { 1: parked },
+    })
+    await dispatchRound(WAIT, io)
+    expect(deferred.size).toBe(0)
+  })
+
   it('stays on disk when the run parked it again for a usage limit', async () => {
     const parked = runResult(11, { pr: 1, reason: 'parked', parkedUntil: '2999-01-01T00:00:00Z' })
     const { io, holds } = fakeIo({

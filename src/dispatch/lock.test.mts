@@ -104,6 +104,37 @@ describe('takeDispatchLock', () => {
     expect(readdirSync(dir)).toEqual(['dispatch.lock'])
   })
 
+  it('does not delete a claim another starter put in place of the dead one it read', () => {
+    const stale = JSON.stringify({ pid: 55, startedAt: 'old' })
+    const winner = JSON.stringify({ pid: 400, startedAt: 'winner' })
+    writeFileSync(lockFile(dir), stale)
+    writeFileSync(claimFile(stale), JSON.stringify({ pid: 300, startedAt: 'then' }))
+    const racing: LockEnv = {
+      ...env(200),
+      isAlive: (pid) => {
+        // The other starter replaces the dead claim right after this one saw it.
+        if (pid === 300) writeFileSync(claimFile(stale), winner)
+        return false
+      },
+    }
+    expect(() => takeDispatchLock(dir, racing)).toThrow('is replacing the stale')
+    expect(readFileSync(claimFile(stale), 'utf8')).toBe(winner)
+    expect(readFileSync(lockFile(dir), 'utf8')).toBe(stale)
+  })
+
+  it('stops while another starter holds the claim on the dead claim', () => {
+    const stale = JSON.stringify({ pid: 55, startedAt: 'old' })
+    const dead = JSON.stringify({ pid: 300, startedAt: 'then' })
+    writeFileSync(lockFile(dir), stale)
+    writeFileSync(claimFile(stale), dead)
+    writeFileSync(
+      `${claimFile(stale)}.takeover.${createHash('sha256').update(dead).digest('hex').slice(0, 16)}`,
+      JSON.stringify({ pid: 500, startedAt: 'x' }),
+    )
+    expect(() => takeDispatchLock(dir, env(200))).toThrow('is replacing the stale')
+    expect(readFileSync(lockFile(dir), 'utf8')).toBe(stale)
+  })
+
   it('leaves the lock with its content in place and no temp file behind', () => {
     takeDispatchLock(dir, env(100))
     expect(JSON.parse(readFileSync(lockFile(dir), 'utf8')).pid).toBe(100)

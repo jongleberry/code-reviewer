@@ -138,6 +138,17 @@ describe('wait with keepParked (dispatch)', () => {
     expect(parkedRequests(fake.deps.tracker())).toHaveLength(1)
   })
 
+  it('polls for new events again once dispatch has moved a failed request later', async () => {
+    const fake = keep({ labels: [REQUESTED], calls: [result([labelEvent(5)])] })
+    writeFileSync(join(dir, 'wait-test.cursor'), 'saved\n')
+    parkRequest(fake.deps.tracker(), PULL, at(-1000))
+    expect((await fake.go()).requests).toHaveLength(1)
+    expect(fake.harness).not.toHaveBeenCalled()
+    parkRequest(fake.deps.tracker(), PULL, at(HOUR))
+    expect((await fake.go()).requests).toMatchObject([{ repo, pr: 5 }])
+    expect(fake.harness).toHaveBeenCalledTimes(1)
+  })
+
   it('still drops the record of a request that is not handed over', async () => {
     const fake = keep({ labels: [REQUESTED], calls: [result([])], open: false })
     writeFileSync(join(dir, 'wait-test.cursor'), 'saved\n')

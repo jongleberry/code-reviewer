@@ -51,18 +51,26 @@ export async function runChains(
   const pending = [...chains]
   const started = new Set<string>()
   let stopped = false
+  const failures: unknown[] = []
   const worker = async () => {
-    for (let chain = pending.shift(); chain !== undefined; chain = pending.shift()) {
-      for (const request of chain) {
-        if (stopped) return
-        started.add(keyOf(request))
-        const result = await runWithRetry(request, io)
-        onFinished(result)
-        if (result.line.exitCode === RUN_EXIT.precondition) stopped = true
+    try {
+      for (let chain = pending.shift(); chain !== undefined; chain = pending.shift()) {
+        for (const request of chain) {
+          if (stopped) return
+          started.add(keyOf(request))
+          const result = await runWithRetry(request, io)
+          onFinished(result)
+          if (result.line.exitCode === RUN_EXIT.precondition) stopped = true
+        }
       }
+    } catch (error) {
+      // Stop scheduling, but let the runs already started finish before the failure surfaces.
+      stopped = true
+      failures.push(error)
     }
   }
   await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENT, chains.length) }, worker))
+  if (failures.length > 0) throw failures[0]
   return chains.flat().filter((request) => !started.has(keyOf(request)))
 }
 

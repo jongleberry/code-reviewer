@@ -1,3 +1,4 @@
+import { PARK_FALLBACK_MS } from '../review/park-record.mts'
 import type { QueueEntry } from '../review/index.mts'
 import { RUN_EXIT, runLine, type RunExit, type RunLine } from '../run/output.mts'
 import { classify, type Attention, type AttentionKind } from './classify.mts'
@@ -155,10 +156,14 @@ export async function dispatchRound(
       const { request, line, attempts } = done
       const outbox = io.outbox(fileOf(io, 'run', request), JSON.stringify({ attempts, line }))
       ran++
-      // `wait` leaves the parked record in place: it goes only when a run finished the request. One
-      // that stopped on a configuration problem or failed has not, and one parked again by a usage
-      // limit wrote its own record.
-      if (FINISHED.has(line.exitCode) && line.parkedUntil === null) io.releaseParked(request)
+      // `wait` leaves the parked record in place: it goes only when a run finished the request. A
+      // run that stopped on a configuration problem or failed has not; its record moves an hour on,
+      // or `wait` would return it first on every round and never read a new event. One parked
+      // again by a usage limit wrote its own record.
+      if (line.parkedUntil === null) {
+        if (FINISHED.has(line.exitCode)) io.releaseParked(request)
+        else io.deferParked(request, new Date(io.now().getTime() + PARK_FALLBACK_MS).toISOString())
+      }
       if (line.outcome === 'posted') posted++
       if (line.friction.length > 0) friction.push({ repo: request.repo, pr: request.pr, outbox })
       for (const found of classify(line, attempts > 1))

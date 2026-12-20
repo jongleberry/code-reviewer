@@ -78,6 +78,8 @@ export function fakeIo(
   const outbox = new Map<string, string>()
   /** Pull requests whose parked record is on disk, as `repo#pr`: `wait` leaves it there (`--keep-parked`). */
   const holds = new Set<string>()
+  /** Parked records moved later by `deferParked`, as `repo#pr` to the time. */
+  const deferred = new Map<string, string>()
   const state = { running: 0, peak: 0, failures: options.failures ?? 0 }
   const io = {
     wait: vi.fn(async () => {
@@ -96,6 +98,9 @@ export function fakeIo(
     }),
     releaseParked: vi.fn((req: RunRequest) => {
       holds.delete(`${req.repo}#${req.pr}`)
+    }),
+    deferParked: vi.fn((req: RunRequest, until: string) => {
+      if (holds.has(`${req.repo}#${req.pr}`)) deferred.set(`${req.repo}#${req.pr}`, until)
     }),
     parkedHolds: vi.fn(() => new Set(options.parked ?? [])),
     waitFailures: vi.fn(() => state.failures),
@@ -118,5 +123,5 @@ export function fakeIo(
     }),
     now: () => new Date('2026-12-19T01:02:03.456Z'),
   } satisfies DispatchIo
-  return { io, calls, outbox, state, holds }
+  return { io, calls, outbox, state, holds, deferred }
 }

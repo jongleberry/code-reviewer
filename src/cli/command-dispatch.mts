@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { dispatchRound, failedLine } from '../dispatch/dispatch.mts'
 import type { DispatchIo, RunRequest } from '../dispatch/types.mts'
 import { processLockEnv, takeDispatchLock, type LockEnv } from '../dispatch/lock.mts'
-import { parkedRequests } from '../review/park-record.mts'
+import { parkedRequests, parkRequest } from '../review/park-record.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import { RUN_EXIT, type RunExit, type RunLine } from '../run/output.mts'
 import { Precondition } from '../run/preflight.mts'
@@ -77,6 +77,11 @@ export function createDispatchIo(values: DispatchValues, deps: ReviewDeps): Disp
       for (const parked of parkedRequests(tracker))
         if (parked.repo.toLowerCase() === request.repo.toLowerCase() && parked.pr === request.pr)
           tracker.write(parked.path, '')
+    },
+    deferParked: (request, until) => {
+      for (const parked of parkedRequests(tracker))
+        if (parked.repo.toLowerCase() === request.repo.toLowerCase() && parked.pr === request.pr)
+          parkRequest(tracker, request, until)
     },
     waitFailures: () => Number(tracker.read(failuresPath) ?? 0) || 0,
     setWaitFailures: (count) => tracker.write(failuresPath, String(count)),

@@ -14,7 +14,7 @@ import {
 } from '../dispatch/dispatch-fake-io.mts'
 import { lockFile, type LockEnv } from '../dispatch/lock.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
-import { parkRequest } from '../review/park-record.mts'
+import { parkRequest, parkedRequests } from '../review/park-record.mts'
 import { createTrackerIo } from '../tracker/io.mts'
 import { createDispatchIo, runDispatchCommand } from './command-dispatch.mts'
 import type { ReviewDeps } from './deps.mts'
@@ -235,6 +235,18 @@ describe('createDispatchIo', () => {
     expect([...io.parkedHolds()].toSorted()).toEqual(['acme/other#4', 'acme/widgets#4'])
     io.releaseParked(held)
     expect([...io.parkedHolds()]).toEqual(['acme/other#4'])
+  })
+
+  it('moves a parked record later, keeping its hold, and creates none', () => {
+    const d = deps()
+    const io = createDispatchIo({ owner: 'acme' }, d)
+    const held = { repo: 'Acme/Widgets', pr: 4, headSha: null, post: 'hold' as const }
+    parkRequest(d.tracker(), held, '2000-01-01T00:00:00.000Z', 'hold')
+    io.deferParked({ repo: 'acme/widgets', pr: 4, headSha: null }, '2999-01-01T00:00:00.000Z')
+    io.deferParked({ repo: 'acme/none', pr: 9, headSha: null }, '2999-01-01T00:00:00.000Z')
+    expect(parkedRequests(d.tracker())).toMatchObject([
+      { pr: 4, until: '2999-01-01T00:00:00.000Z', post: 'hold' },
+    ])
   })
 
   it('reads the queue of the owners, writes outbox files in the state directory and tells the time', async () => {

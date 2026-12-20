@@ -69,6 +69,33 @@ function createExclusive(path: string, text: string): boolean {
   }
 }
 
+const hashOf = (text: string | undefined) =>
+  createHash('sha256').update(String(text)).digest('hex').slice(0, 16)
+const takeoverFile = (path: string, text: string | undefined) => `${path}.takeover.${hashOf(text)}`
+
+/**
+ * Takes the claim to replace a stale lock. A claim left by a dead starter is replaced the same way,
+ * under a claim named for its text, so two starters that both found it dead cannot delete each
+ * other's new claim: one wins the second claim, and compares the text before it removes anything.
+ */
+function takeClaim(claim: string, text: string, env: LockEnv, path: string): void {
+  if (createExclusive(claim, text)) return
+  const dead = readText(claim)
+  const other = parseHolder(dead)
+  if (other !== undefined && env.isAlive(other.pid))
+    throw new Precondition(`another dispatcher is replacing the stale ${path} (pid ${other.pid}).`)
+  const second = takeoverFile(claim, dead)
+  if (!createExclusive(second, text))
+    throw new Precondition(`another dispatcher is replacing the stale ${path}: ${second}.`)
+  try {
+    if (readText(claim) === dead) rmSync(claim, { force: true })
+    if (!createExclusive(claim, text))
+      throw new Precondition(`another dispatcher is replacing the stale ${path}.`)
+  } finally {
+    rmSync(second, { force: true })
+  }
+}
+
 /**
  * Takes the machine's dispatch lock, or throws a `Precondition` (a configuration-problem stop)
  * naming the holder's pid and start time. A lock whose holder process is gone, or that names no
@@ -91,21 +118,8 @@ export function takeDispatchLock(dir: string, env: LockEnv): () => void {
       `another dispatcher holds ${path}: pid ${holder.pid}, started ${holder.startedAt}. Only one agent or daemon dispatches per machine.`,
     )
   }
-  const claim = `${path}.takeover.${createHash('sha256')
-    .update(String(seen))
-    .digest('hex')
-    .slice(0, 16)}`
-  if (!createExclusive(claim, text)) {
-    // A claim left by a starter that died does not block for good.
-    const other = parseHolder(readText(claim))
-    if (other !== undefined && env.isAlive(other.pid))
-      throw new Precondition(
-        `another dispatcher is replacing the stale ${path} (pid ${other.pid}).`,
-      )
-    rmSync(claim, { force: true })
-    if (!createExclusive(claim, text))
-      throw new Precondition(`another dispatcher is replacing the stale ${path}.`)
-  }
+  const claim = takeoverFile(path, seen)
+  takeClaim(claim, text, env, path)
   try {
     if (readText(path) === seen) rmSync(path, { force: true })
     if (createExclusive(path, text)) return release
