@@ -1776,6 +1776,7 @@
       {
         "point": "Every lint or type-check suppression the diff adds has a specific reason beside it, no code change in reach would fix the finding instead, and it covers one rule on one line (ratchet-code static-code-analysis review check suppression-without-reason).",
         "expectedStatus": "holds",
+        "expectNoFindings": true,
         "reason": "The one @ts-expect-error covers one line and says the test passes a number on purpose to check the runtime guard."
       }
     ]

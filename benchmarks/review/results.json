@@ -1785,6 +1785,23 @@
             "total": 3
           }
         }
+      },
+      "selection": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "fcae33c",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/sel-rules-narrating-comments": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
       }
     },
     "rules-stale-docstring-unit": {
@@ -1976,6 +1993,23 @@
             "total": 6
           }
         }
+      },
+      "selection": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "fcae33c",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r778/sel-rules-stale-docstring-unit": {
+              "attempts": 3,
+              "passed": 1,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
       }
     },
     "rules-suppression-floating-promise": {
@@ -2128,13 +2162,30 @@
             "total": 3
           }
         }
+      },
+      "selection": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "fcae33c",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/sel-rules-suppression-floating-promise": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
       }
     },
     "rules-suppression-reasoned-ts-expect-error": {
       "focus": {
         "no-rules": {
           "attempts": 1,
-          "commit": "66ccf36",
+          "commit": "fcae33c",
           "date": "2026-12-20",
           "model": "sonnet",
           "passed": 1,
@@ -2149,7 +2200,7 @@
         },
         "with-skills": {
           "attempts": 1,
-          "commit": "66ccf36",
+          "commit": "fcae33c",
           "date": "2026-12-20",
           "model": "sonnet",
           "passed": 1,
@@ -2279,6 +2330,23 @@
             "passed": 3,
             "total": 3
           }
+        }
+      },
+      "selection": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "fcae33c",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/sel-rules-suppression-reasoned-ts-expect-error": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
         }
       }
     },

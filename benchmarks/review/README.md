@@ -51,6 +51,14 @@ Owner decision (2026-12-19): a docstring that contradicts the code stays medium,
 expects a medium finding and Approve (`requiredFinding` severity medium). Sonnet caught it at medium in every attempt, in both
 arms and at `226255a2`, so it passes. (Before the decision the case expected blocking and failed 0 of 3.)
 
+These four cases are kept as regression guards for the comment and suppression rules (the owner asked for them in #778),
+even though the no-rules control catches them, so they are ceiling cases, not evidence of rule lift.
+
+Skill selection (`bench-selection`, 3 attempts per case, the Sonnet default, 2026-12-20): the expected skill was named in
+3 of 3 attempts for `rules-suppression-floating-promise`, `rules-suppression-reasoned-ts-expect-error` and
+`rules-narrating-comments`, and in 1 of 3 for `rules-stale-docstring-unit`, where `ratchet-workflows:documentation` was
+missed twice (mean 2.3 skills selected). Selection cost $0.95 in all.
+
 The review-check files reach a live review as focus checks, which the pillar bench does not exercise, so the four cases also
 declare `focus` for `bench-focus`. The focus checks score 4 of 4 with and without rules (one attempt each, Sonnet; plugins
 `226255a2fad1`), a ceiling for Sonnet. The focus points are written as `point` text, not `target`: the built-in target list the
