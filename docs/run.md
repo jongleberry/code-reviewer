@@ -1,5 +1,7 @@
 # Unattended runs: `run`
 
+- [`dispatch`](dispatch.md) starts `run` for each request, at most 3 at once, and retries a failed run once.
+
 - [Exit codes](#exit-codes) · [Rebase needed](#rebase-needed) · [The check run](#the-check-run) · [A head that moves during the run](#a-head-that-moves-during-the-run)
 - [The JSON line](#the-json-line) · [Hold rules](#hold-rules) · [When the cost ceiling stops a review](#when-the-cost-ceiling-stops-a-review) · [When a pull request is too large for GitHub's diff](#when-a-pull-request-is-too-large-for-githubs-diff)
 - [When a usage limit stops the review](#when-a-usage-limit-stops-the-review) · [When the post is not certain](#when-the-post-is-not-certain) · [Config](#config) · [Using it from another agent session](#using-it-from-another-agent-session)

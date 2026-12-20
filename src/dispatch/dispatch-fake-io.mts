@@ -1,0 +1,98 @@
+import { vi } from 'vitest'
+
+import type { QueueEntry } from '../review/index.mts'
+import { runLine, type RunExit, type RunLine } from '../run/output.mts'
+import type { WaitAttention } from '../wait/handle.mts'
+import type { WaitLine } from '../wait/wait.mts'
+import type { DispatchIo, RunRequest } from './types.mts'
+
+export const request = (pr: number, extra: Partial<RunRequest> = {}): RunRequest => ({
+  repo: 'acme/widgets',
+  pr,
+  headSha: 'a'.repeat(40),
+  ...extra,
+})
+
+/** A `run` line for `exitCode`, with the fields a test names. */
+export function runResult(exitCode: RunExit, fields: Partial<RunLine> = {}): RunLine {
+  const outcome = { 0: 'posted', 10: 'held', 11: 'noop', 12: 'error', 13: 'error' } as const
+  return runLine(outcome[exitCode], exitCode, { repo: 'acme/widgets', pr: 1, ...fields })
+}
+
+export const waitResult = (
+  patch: Partial<WaitLine> = {},
+): Awaited<ReturnType<DispatchIo['wait']>> => ({
+  outcome: 'work',
+  exitCode: 0,
+  error: null,
+  requests: [],
+  attention: [],
+  problems: [],
+  gap: false,
+  timedOut: false,
+  ...patch,
+})
+
+export const entry = (pr: number, extra: Partial<QueueEntry> = {}): QueueEntry => ({
+  repo: 'acme/widgets',
+  pr,
+  headSha: 'a'.repeat(40),
+  state: 'requested',
+  isDraft: false,
+  updatedAt: '2026-12-19T00:00:00Z',
+  url: `https://github.com/acme/widgets/pull/${pr}`,
+  ...extra,
+})
+
+/** A replies run that wait handed on: held unless a field says otherwise. */
+export const replyAttention = (pr: number, fields: Partial<WaitAttention> = {}): WaitAttention => ({
+  repo: 'acme/widgets',
+  pr,
+  outcome: 'held',
+  exitCode: 10,
+  reason: 'a reply hold',
+  attention: [],
+  reviewUrl: null,
+  applyCommand: null,
+  ...fields,
+})
+
+/**
+ * A fake round: `run` answers from `answers` by pull request (an array is consumed one per call),
+ * and records the order, the number running at once and the outbox files.
+ */
+export function fakeIo(
+  options: {
+    wait?: Awaited<ReturnType<DispatchIo['wait']>>
+    queue?: QueueEntry[] | Error
+    answers?: Record<number, RunLine | RunLine[]>
+    /** Resolves after this gate opens, so a test can hold runs in flight. */
+    gate?: Promise<void>
+  } = {},
+) {
+  const calls: RunRequest[] = []
+  const outbox = new Map<string, string>()
+  const state = { running: 0, peak: 0 }
+  const io = {
+    wait: vi.fn(async () => options.wait ?? waitResult()),
+    queue: vi.fn(async () => {
+      if (options.queue instanceof Error) throw options.queue
+      return options.queue ?? []
+    }),
+    run: vi.fn(async (req: RunRequest) => {
+      calls.push(req)
+      state.running++
+      state.peak = Math.max(state.peak, state.running)
+      await options.gate
+      state.running--
+      const answer = options.answers?.[req.pr] ?? runResult(0, { pr: req.pr })
+      return Array.isArray(answer) ? (answer.shift() as RunLine) : answer
+    }),
+    outbox: vi.fn((name: string, text: string) => {
+      outbox.set(name, text)
+      return `/state/outbox/${name}`
+    }),
+    now: () => new Date('2026-12-19T01:02:03.456Z'),
+  } satisfies DispatchIo
+  return { io, calls, outbox, state }
+}

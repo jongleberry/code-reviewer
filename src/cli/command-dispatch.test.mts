@@ -1,0 +1,196 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('./queue.mts', () => ({ listQueueFor: vi.fn(async () => [{ repo: 'acme/a', pr: 1 }]) }))
+
+import { fakeIo, request, runResult, waitResult } from '../dispatch/dispatch-fake-io.mts'
+import { lockFile, type LockEnv } from '../dispatch/lock.mts'
+import { ExecError } from '../review/benchmark/exec.mts'
+import { createTrackerIo } from '../tracker/io.mts'
+import { createDispatchIo, runDispatchCommand } from './command-dispatch.mts'
+import type { ReviewDeps } from './deps.mts'
+import { listQueueFor } from './queue.mts'
+
+const entry = expect.stringMatching(/bin[/\\]code-reviewer\.mts$/u)
+
+let dir: string
+let out: string[]
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'dispatch-cmd-'))
+  out = []
+  vi.spyOn(process.stdout, 'write').mockImplementation((text) => {
+    out.push(String(text))
+    return true
+  })
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  rmSync(dir, { recursive: true, force: true })
+})
+
+const printed = () => JSON.parse(out.join('')) as Record<string, unknown>
+const deps = () =>
+  ({
+    exec: vi.fn(),
+    tracker: () => createTrackerIo({ CODE_REVIEWER_STATE_DIR: dir }),
+  }) as unknown as ReviewDeps & { exec: ReturnType<typeof vi.fn> }
+const lockEnv = (pid: number, alive: number[] = []): LockEnv => ({
+  pid,
+  now: () => new Date('2026-12-19T01:00:00.000Z'),
+  isAlive: (other) => alive.includes(other),
+})
+
+describe('runDispatchCommand', () => {
+  it('prints the round status, returns its exit code and frees the lock', async () => {
+    const { io } = fakeIo({ wait: waitResult({ requests: [request(1)] }) })
+    await expect(runDispatchCommand({ owner: 'acme' }, deps(), io, lockEnv(100))).resolves.toBe(0)
+    expect(printed()).toMatchObject({ outcome: 'done', ran: 1, posted: 1, exitCode: 0 })
+    expect(() => readFileSync(lockFile(dir))).toThrow(/ENOENT/u)
+  })
+
+  it('passes --sweep to the round', async () => {
+    const { io } = fakeIo({ queue: [] })
+    await runDispatchCommand({ owner: 'acme', sweep: true }, deps(), io, lockEnv(100))
+    expect(io.wait).not.toHaveBeenCalled()
+  })
+
+  it('refuses before any work when another dispatcher holds the machine, naming it', async () => {
+    writeFileSync(lockFile(dir), JSON.stringify({ pid: 55, startedAt: '2026-12-19T00:00:00.000Z' }))
+    const { io } = fakeIo()
+    await expect(
+      runDispatchCommand({ owner: 'acme' }, deps(), io, lockEnv(100, [55])),
+    ).resolves.toBe(12)
+    expect(printed()).toMatchObject({
+      outcome: 'error',
+      exitCode: 12,
+      error: expect.stringContaining('pid 55, started 2026-12-19T00:00:00.000Z'),
+    })
+    expect(io.wait).not.toHaveBeenCalled()
+    expect(JSON.parse(readFileSync(lockFile(dir), 'utf8')).pid).toBe(55)
+  })
+
+  it('takes over the lock of a dispatcher that died', async () => {
+    writeFileSync(lockFile(dir), JSON.stringify({ pid: 55, startedAt: '2026-12-19T00:00:00.000Z' }))
+    const { io } = fakeIo({
+      wait: waitResult({ timedOut: true, exitCode: 11, outcome: 'timeout' }),
+    })
+    await expect(runDispatchCommand({ owner: 'acme' }, deps(), io, lockEnv(100))).resolves.toBe(11)
+    expect(printed()).toMatchObject({ outcome: 'idle' })
+  })
+
+  it('stops a missing owner before it takes the lock', async () => {
+    const { io } = fakeIo()
+    await expect(runDispatchCommand({}, deps(), io, lockEnv(100))).resolves.toBe(12)
+    expect(printed()).toMatchObject({ error: 'dispatch needs --owner (a login, or a comma list).' })
+    expect(() => readFileSync(lockFile(dir))).toThrow(/ENOENT/u)
+  })
+
+  it('reports an unexpected failure with exit 13 and still frees the lock', async () => {
+    const { io } = fakeIo()
+    io.wait.mockRejectedValueOnce(new Error('spawn failed'))
+    await expect(runDispatchCommand({ owner: 'acme' }, deps(), io, lockEnv(100))).resolves.toBe(13)
+    expect(printed()).toMatchObject({ outcome: 'error', exitCode: 13, error: 'spawn failed' })
+    expect(() => readFileSync(lockFile(dir))).toThrow(/ENOENT/u)
+  })
+})
+
+describe('createDispatchIo', () => {
+  it('runs wait with every flag it was given and reads its line, even from a failed exit', async () => {
+    const d = deps()
+    const io = createDispatchIo(
+      {
+        owner: 'acme,other',
+        timeout: '30m',
+        'cursor-name': 'c',
+        'ignore-sender': ['a[bot]'],
+        label: ['x'],
+      },
+      d,
+    )
+    d.exec.mockRejectedValueOnce(
+      new ExecError(
+        'exit',
+        12,
+        JSON.stringify({ outcome: 'error', exitCode: 12, error: 'login' }),
+        undefined,
+      ),
+    )
+    await expect(io.wait()).resolves.toEqual({ outcome: 'error', exitCode: 12, error: 'login' })
+    expect(d.exec).toHaveBeenCalledWith(process.execPath, [
+      entry,
+      'wait',
+      '--owner',
+      'acme,other',
+      '--timeout',
+      '30m',
+      '--cursor-name',
+      'c',
+      '--ignore-sender',
+      'a[bot]',
+      '--label',
+      'x',
+    ])
+  })
+
+  it('runs wait with only its owner by default, and fails when the child prints nothing', async () => {
+    const d = deps()
+    const io = createDispatchIo({ owner: 'acme' }, d)
+    d.exec.mockResolvedValueOnce('{"outcome":"timeout","exitCode":11}')
+    await io.wait()
+    expect(d.exec).toHaveBeenCalledWith(process.execPath, [entry, 'wait', '--owner', 'acme'])
+    d.exec.mockRejectedValueOnce(new ExecError('spawn failed', 'ENOENT', '', undefined))
+    await expect(io.wait()).rejects.toThrow('spawn failed')
+  })
+
+  it('runs a request as `run` with its hold mode and force, and reads the line of a held exit', async () => {
+    const d = deps()
+    const io = createDispatchIo({ owner: 'acme' }, d)
+    const held = runResult(10, { reason: 'held' })
+    d.exec.mockRejectedValueOnce(new ExecError('exit', 10, JSON.stringify(held), undefined))
+    await expect(io.run(request(4, { post: 'hold', force: true }))).resolves.toEqual(held)
+    expect(d.exec).toHaveBeenCalledWith(process.execPath, [
+      entry,
+      'run',
+      '--repo',
+      'acme/widgets',
+      '--pr',
+      '4',
+      '--post',
+      'hold',
+      '--force',
+    ])
+    d.exec.mockResolvedValueOnce(JSON.stringify(runResult(0)))
+    await io.run(request(5))
+    expect(d.exec).toHaveBeenLastCalledWith(process.execPath, [
+      entry,
+      'run',
+      '--repo',
+      'acme/widgets',
+      '--pr',
+      '5',
+    ])
+  })
+
+  it('turns a run that printed no line into a failed one', async () => {
+    const d = deps()
+    d.exec.mockRejectedValueOnce(new ExecError('killed', 'SIGKILL', '', undefined))
+    await expect(createDispatchIo({ owner: 'acme' }, d).run(request(4))).resolves.toMatchObject({
+      exitCode: 13,
+      pr: 4,
+      reason: 'run printed no result: killed',
+    })
+  })
+
+  it('reads the queue of the owners, writes outbox files in the state directory and tells the time', async () => {
+    const d = deps()
+    const io = createDispatchIo({ owner: 'acme,other' }, d)
+    await expect(io.queue()).resolves.toEqual([{ repo: 'acme/a', pr: 1 }])
+    expect(listQueueFor).toHaveBeenCalledWith(d, ['acme', 'other'], [])
+    const path = io.outbox('x.json', '{"a":1}')
+    expect(path).toBe(join(dir, 'outbox', 'x.json'))
+    expect(readFileSync(path, 'utf8')).toBe('{"a":1}')
+    expect(io.now()).toBeInstanceOf(Date)
+  })
+})

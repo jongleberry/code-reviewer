@@ -42,6 +42,7 @@ export function parse(args: string[]) {
       'cursor-name': { type: 'string' },
       'ignore-sender': { type: 'string', multiple: true },
       label: { type: 'string', multiple: true },
+      sweep: { type: 'boolean' },
     },
   }).values
 }

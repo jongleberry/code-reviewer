@@ -82,7 +82,7 @@ It prints one JSON line and exits:
 - It also drops requests when the request label is no longer on it (events replay for a day, so the label is the truth), or when `run`'s own first check would decline the head: already reviewed, held, or stopped at the cost ceiling (`preflight`, see [Unattended runs](run.md)).
 - Like `run`, that check clears the request label of a head that was already reviewed (one whose title or description changed since the review is not: it passes).
 - What is left is `requests: [{repo, pr, headSha}]`, one per pull request at its current head.
-- Start `run` for each.
+- Start `run` for each. [`dispatch`](dispatch.md) does this, with the concurrency cap, the retry and the outbox.
 
 ## Replies in this reviewer's threads
 

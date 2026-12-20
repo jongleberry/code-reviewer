@@ -1,0 +1,319 @@
+import { describe, expect, it } from 'vitest'
+
+import { RUN_EXIT } from '../run/output.mts'
+import { sweepRequests } from './chains.mts'
+import { dispatchRound, failedLine } from './dispatch.mts'
+import { MAX_CONCURRENT } from './types.mts'
+import {
+  entry,
+  fakeIo,
+  replyAttention,
+  request,
+  runResult,
+  waitResult,
+} from './dispatch-fake-io.mts'
+
+const WAIT = { sweep: false }
+
+describe('concurrency', () => {
+  it('runs at most three reviews at once and finishes them all', async () => {
+    let open!: () => void
+    const gate = new Promise<void>((resolve) => (open = resolve))
+    const { io, calls, state } = fakeIo({
+      wait: waitResult({ requests: [1, 2, 3, 4, 5].map((pr) => request(pr)) }),
+      gate,
+    })
+    const round = dispatchRound(WAIT, io)
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(state.running).toBe(MAX_CONCURRENT)
+    open()
+    const status = await round
+    expect(state.peak).toBe(MAX_CONCURRENT)
+    expect(calls.map((call) => call.pr).toSorted((a, b) => a - b)).toEqual([1, 2, 3, 4, 5])
+    expect(status).toMatchObject({ ran: 5, posted: 5, exitCode: 0, outcome: 'done', attention: [] })
+  })
+
+  it('reviews a pull request that two events named once', async () => {
+    const { io, calls } = fakeIo({ wait: waitResult({ requests: [request(1), request(1)] }) })
+    await dispatchRound(WAIT, io)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('passes a parked request on with its hold mode', async () => {
+    const { io, calls } = fakeIo({ wait: waitResult({ requests: [request(1, { post: 'hold' })] }) })
+    await dispatchRound(WAIT, io)
+    expect(calls).toEqual([request(1, { post: 'hold' })])
+  })
+
+  it('stops starting runs after a configuration problem', async () => {
+    const { io, calls } = fakeIo({
+      wait: waitResult({ requests: [1, 2, 3, 4].map((pr) => request(pr)) }),
+      answers: { 1: runResult(12, { pr: 1, reason: 'no plugin' }) },
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(calls.map((call) => call.pr)).toEqual([1, 2, 3])
+    expect(status).toMatchObject({
+      exitCode: RUN_EXIT.precondition,
+      outcome: 'error',
+      attention: [{ kind: 'configuration', pr: 1, reason: 'no plugin' }],
+    })
+  })
+})
+
+describe('stacks', () => {
+  it('runs the requested members of a stack bottom-up, one at a time, and never the others', async () => {
+    const order: string[] = []
+    const { io } = fakeIo({
+      wait: waitResult({ requests: [request(12), request(10), request(30)] }),
+      queue: [
+        entry(10, { stack: { root: 10, position: 0, size: 3 } }),
+        entry(11, { stack: { root: 10, position: 1, size: 3 } }),
+        entry(12, { stack: { root: 10, position: 2, size: 3 } }),
+        entry(30),
+      ],
+    })
+    io.run.mockImplementation(async (req) => {
+      order.push(`start ${req.pr}`)
+      await new Promise((resolve) => setImmediate(resolve))
+      order.push(`end ${req.pr}`)
+      return runResult(0, { pr: req.pr })
+    })
+    await dispatchRound(WAIT, io)
+    const stack = order.filter((item) => !item.endsWith(' 30'))
+    expect(stack).toEqual(['start 10', 'end 10', 'start 12', 'end 12'])
+    expect(order).toContain('start 30')
+    expect(order.indexOf('start 30')).toBeLessThan(order.indexOf('end 10'))
+  })
+
+  it('runs unordered, and says so, when the queue cannot be read for the stack order', async () => {
+    const { io, calls } = fakeIo({
+      wait: waitResult({ requests: [request(2), request(1)] }),
+      queue: new Error('gh down'),
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(calls).toHaveLength(2)
+    expect(status.problems).toEqual(['could not read the queue: gh down'])
+    expect(status.attention).toEqual([])
+  })
+})
+
+describe('retry', () => {
+  it('runs a failed review once more and counts a posted retry as routine', async () => {
+    const { io, calls, outbox } = fakeIo({
+      wait: waitResult({ requests: [request(1)] }),
+      answers: { 1: [runResult(13, { reason: 'boom' }), runResult(0)] },
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(calls).toHaveLength(2)
+    expect(status).toMatchObject({ posted: 1, exitCode: 0, attention: [] })
+    expect(JSON.parse([...outbox.values()][0] as string)).toMatchObject({ attempts: 2 })
+  })
+
+  it('reports a review that failed again after its one retry', async () => {
+    const { io, calls } = fakeIo({
+      wait: waitResult({ requests: [request(1)] }),
+      answers: { 1: [runResult(13, { reason: 'boom' }), runResult(13, { reason: 'boom again' })] },
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(calls).toHaveLength(2)
+    expect(status.attention).toMatchObject([{ kind: 'failed', pr: 1, reason: 'boom again' }])
+    expect(status.exitCode).toBe(RUN_EXIT.held)
+  })
+
+  it('reports a retry that finds the finished review still unposted', async () => {
+    const { io } = fakeIo({
+      wait: waitResult({ requests: [request(1)] }),
+      answers: {
+        1: [runResult(13, { reason: 'x' }), runResult(11, { reason: 'unposted review' })],
+      },
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(status.attention).toMatchObject([{ kind: 'failed', reason: 'unposted review' }])
+  })
+
+  it.each([
+    [
+      'may have posted',
+      { reason: 'the review may or may not have posted; look at the pull request' },
+    ],
+    [
+      'a usage limit',
+      { reason: 'limit', usageLimit: { harness: 'claude', resetText: null, resetsAt: null } },
+    ],
+  ])('does not retry when %s', async (_name, fields) => {
+    const { io, calls } = fakeIo({
+      wait: waitResult({ requests: [request(1)] }),
+      answers: { 1: runResult(13, fields) },
+    })
+    await dispatchRound(WAIT, io)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('does not retry a noop', async () => {
+    const { io, calls } = fakeIo({
+      wait: waitResult({ requests: [request(1)] }),
+      answers: { 1: runResult(11, { reason: 'already reviewed' }) },
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(calls).toHaveLength(1)
+    expect(status.attention).toEqual([])
+  })
+})
+
+describe('sweeps', () => {
+  const entries = [
+    entry(1),
+    entry(2, { state: 'in-progress' }),
+    entry(3, { state: 'held', runDir: '/runs/3' }),
+    entry(4, { state: 'held' }),
+  ]
+
+  it('takes requested entries and held ones this machine has no review for, after a gap', async () => {
+    const { io, calls } = fakeIo({ wait: waitResult({ gap: true }), queue: entries })
+    const status = await dispatchRound(WAIT, io)
+    expect(calls.map((call) => call.pr).toSorted((a, b) => a - b)).toEqual([1, 4])
+    expect(calls.every((call) => call.force === undefined)).toBe(true)
+    expect(status).toMatchObject({ gap: true, source: 'wait', ran: 2 })
+  })
+
+  it('sweeps instead of waiting at start-up, and forces entries an earlier session abandoned', async () => {
+    const { io, calls } = fakeIo({ queue: entries })
+    const status = await dispatchRound({ sweep: true }, io)
+    expect(io.wait).not.toHaveBeenCalled()
+    expect(calls.find((call) => call.pr === 2)).toMatchObject({ force: true })
+    expect(calls).toHaveLength(3)
+    expect(status.source).toBe('sweep')
+  })
+
+  it('sweeps when hook-harness is down, and does not call that a problem for a person', async () => {
+    const { io, calls } = fakeIo({
+      wait: { outcome: 'error', exitCode: 13, error: 'outage' },
+      queue: [entry(1)],
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(calls).toHaveLength(1)
+    expect(status).toMatchObject({ outage: true, attention: [] })
+  })
+
+  it('keeps a request the wait line carries over the same one from the queue', async () => {
+    const { io, calls } = fakeIo({
+      wait: waitResult({ gap: true, requests: [request(1, { post: 'hold' })] }),
+      queue: [entry(1)],
+    })
+    await dispatchRound(WAIT, io)
+    expect(calls).toEqual([request(1, { post: 'hold' })])
+  })
+
+  it('tells a person when a sweep cannot read the queue', async () => {
+    const { io, calls } = fakeIo({ wait: waitResult({ gap: true }), queue: new Error('gh down') })
+    const status = await dispatchRound(WAIT, io)
+    expect(calls).toEqual([])
+    expect(status.attention).toMatchObject([
+      { kind: 'failed', reason: 'could not read the queue: gh down' },
+    ])
+  })
+
+  it('lists no request from an empty queue', () => {
+    expect(sweepRequests([], true)).toEqual([])
+  })
+})
+
+describe('wait results', () => {
+  it('stops on a configuration problem before any run', async () => {
+    const { io, calls } = fakeIo({
+      wait: waitResult({ outcome: 'error', exitCode: 12, error: 'no hook-harness login' }),
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(calls).toEqual([])
+    expect(status).toMatchObject({
+      exitCode: 12,
+      outcome: 'error',
+      attention: [{ kind: 'configuration', reason: 'no hook-harness login' }],
+    })
+  })
+
+  it('names a wait that failed without saying why', async () => {
+    const { io } = fakeIo({ wait: { outcome: 'error', exitCode: 12, error: null } })
+    expect((await dispatchRound(WAIT, io)).attention[0]?.reason).toBe('wait failed')
+  })
+
+  it('is idle at the timeout with nothing to do', async () => {
+    const { io } = fakeIo({
+      wait: waitResult({ outcome: 'timeout', exitCode: 11, timedOut: true }),
+    })
+    expect(await dispatchRound(WAIT, io)).toMatchObject({ outcome: 'idle', exitCode: 11, ran: 0 })
+  })
+
+  it('lists a replies run that needs a person, with an outbox file for each', async () => {
+    const heldReply = replyAttention(7)
+    const failed = replyAttention(8, { outcome: 'error', exitCode: 13, reason: 'x' })
+    const flagged = replyAttention(9, {
+      outcome: 'applied',
+      exitCode: 0,
+      reason: null,
+      attention: ['wrote as gh'],
+    })
+    const { io, outbox } = fakeIo({
+      wait: waitResult({ attention: [heldReply, failed, flagged] }),
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect(status.attention.map((item) => [item.kind, item.pr, item.reason])).toEqual([
+      ['reply-held', 7, 'a reply hold'],
+      ['reply-failed', 8, 'x'],
+      ['flagged', 9, 'wrote as gh'],
+    ])
+    expect(outbox.size).toBe(3)
+    expect(status.attention.every((item) => item.outbox !== null)).toBe(true)
+    expect(status.exitCode).toBe(RUN_EXIT.held)
+  })
+
+  it('carries the problems wait listed', async () => {
+    const { io } = fakeIo({ wait: waitResult({ problems: ['a read failed'] }) })
+    expect((await dispatchRound(WAIT, io)).problems).toEqual(['a read failed'])
+  })
+})
+
+describe('outbox', () => {
+  it('writes one file per finished run with the whole JSON line, and lists the held one', async () => {
+    const held = runResult(10, { pr: 2, reason: 'held', postCommand: 'code-reviewer post ...' })
+    const { io, outbox } = fakeIo({
+      wait: waitResult({ requests: [request(1), request(2)] }),
+      answers: { 2: held },
+    })
+    const status = await dispatchRound(WAIT, io)
+    expect([...outbox.keys()].toSorted((a, b) => a.localeCompare(b))).toEqual([
+      '2026-12-19T01-02-03-456Z-run-acme_widgets-1.json',
+      '2026-12-19T01-02-03-456Z-run-acme_widgets-2.json',
+    ])
+    const saved = JSON.parse(
+      outbox.get('2026-12-19T01-02-03-456Z-run-acme_widgets-2.json') as string,
+    )
+    expect(saved).toEqual({ attempts: 1, line: held })
+    expect(status.attention).toEqual([
+      {
+        kind: 'held',
+        repo: 'acme/widgets',
+        pr: 2,
+        reason: 'held',
+        outbox: '/state/outbox/2026-12-19T01-02-03-456Z-run-acme_widgets-2.json',
+      },
+    ])
+    expect(status).toMatchObject({ ran: 2, posted: 1, exitCode: 10, outcome: 'attention' })
+  })
+
+  it('leaves a routine post out of the status', async () => {
+    const { io, outbox } = fakeIo({ wait: waitResult({ requests: [request(1)] }) })
+    const status = await dispatchRound(WAIT, io)
+    expect(status.attention).toEqual([])
+    expect(outbox.size).toBe(1)
+  })
+})
+
+it('turns a child with no result into a failed line', () => {
+  expect(failedLine(request(3), 'no json')).toMatchObject({
+    outcome: 'error',
+    exitCode: 13,
+    pr: 3,
+    reason: 'no json',
+  })
+})

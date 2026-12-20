@@ -90,6 +90,7 @@ code-reviewer help
   reviewer's open threads, settles or lowers findings, and re-derives the verdict in one small call.
 - [Waiting for work](docs/wait.md): `wait`, the review loop's event wait, which drops the events that
   need nothing and exits with requests to review or a replies run that needs a person.
+- [One round of the loop](docs/dispatch.md): `dispatch`, which runs `wait`, then `run` for each request (3 at once, one retry), writes each result to an outbox and lists only what needs a person; one dispatcher per machine.
 - [Final review requests](docs/final-review.md): `final-review`, which requests, withdraws or reads the bot's final review of many pull requests in one call.
 - [Health check](docs/doctor.md): `doctor`, what it checks and how to read its output.
 - [Posting a review](docs/posting.md): the verdict and review event, dismissals, retries,
