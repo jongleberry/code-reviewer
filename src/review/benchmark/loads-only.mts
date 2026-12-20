@@ -2,7 +2,7 @@ import { join } from 'node:path'
 
 import type { Pillar } from '../pillar-name.mts'
 import { casesForPillar, type EvalCase } from './cases.mts'
-import { rulesDirNote } from './rules-dir.mts'
+import { assertOneRulesSource, rulesDirNote } from './rules-dir.mts'
 import type { BenchDeps } from './cli.mts'
 import type { RawResult } from './judge-all.mts'
 import { renderModelReports, summarizeByModel } from './model-usage.mts'
@@ -33,7 +33,7 @@ function pillarLoads(
   const usages: Array<Usage | null> = []
   let runs = 0
   let distinct = 0
-  let rulesDir: string | undefined
+  const sources: Array<string | undefined> = []
   for (const item of cases) {
     const path = join(out, 'raw', pillar, `${item.id}.json`)
     if (!deps.exists(path)) {
@@ -43,7 +43,7 @@ function pillarLoads(
     }
     const raw = JSON.parse(deps.readFile(path)) as RawResult
     usages.push(raw.usage ?? null)
-    rulesDir ??= raw.rulesDir
+    sources.push(raw.rulesDir)
     if ('error' in raw) {
       errors.push(`${item.id}: ${raw.error}`)
       continue
@@ -60,6 +60,8 @@ function pillarLoads(
         missing: expected.filter((want) => !skillLoaded(want, loaded)),
       })
   }
+  assertOneRulesSource(`The ${pillar} results in ${out}`, sources)
+  const rulesDir = sources[0]
   const loads = Object.fromEntries([...counts].sort(([a], [b]) => a.localeCompare(b)))
   return {
     pillar,

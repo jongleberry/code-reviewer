@@ -104,4 +104,31 @@ describe('runReviewFocusBenchCli --rules-dir', () => {
     await runReviewFocusBenchCli([...BASE, '--score-only', '--record', 'r.json'], h.deps)
     expect(h.logs.some((line) => line.includes('an experiment (rules-dir)'))).toBe(true)
   })
+
+  it('refuses to score saved results from different rule sources', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness()
+    h.store.set('cases.json', JSON.stringify([CASE, { ...CASE, id: 'f2' }]))
+    await runReviewFocusBenchCli([...BASE, '--case', 'f1', '--rules-dir', rulesDir], h.deps)
+    await runReviewFocusBenchCli([...BASE, '--case', 'f2'], h.deps)
+    await expect(runReviewFocusBenchCli([...BASE, '--score-only'], h.deps)).rejects.toThrow(
+      'different rule sources',
+    )
+  })
+
+  it('runs one case that needs no missing check, whatever another case names', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness()
+    const other = {
+      ...CASE,
+      id: 'f2',
+      focus: [{ target: 'ratchet-backend:x:missing', expectedStatus: 'holds', reason: 'r' }],
+    }
+    h.store.set('cases.json', JSON.stringify([CASE, other]))
+    await runReviewFocusBenchCli([...BASE, '--case', 'f1', '--rules-dir', rulesDir], h.deps)
+    expect(h.ran).toHaveLength(1)
+    await expect(
+      runReviewFocusBenchCli([...BASE, '--case', 'f2', '--rules-dir', rulesDir], h.deps),
+    ).rejects.toThrow('unknown target')
+  })
 })

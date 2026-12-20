@@ -175,7 +175,7 @@ export async function runReviewFocusBenchCli(
   const ids = new Set(values.case ?? [])
   const cases = files
     .flatMap((file) =>
-      parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file), targets),
+      parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file), targets, ids),
     )
     .filter((item): item is FocusCase => item.focus !== undefined)
     .filter((item) => ids.size === 0 || ids.has(item.id))

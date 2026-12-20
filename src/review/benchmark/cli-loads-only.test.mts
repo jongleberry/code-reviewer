@@ -157,4 +157,16 @@ describe('runReviewBenchCli --rules-dir', () => {
     )
     expect(logs.some((line) => line.includes('an experiment (rules-dir)'))).toBe(true)
   })
+
+  it('refuses to score saved results from different rule sources', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const h = harness()
+    const second = { ...CASES[0], id: 'p2' }
+    h.files.set('cases.json', JSON.stringify([CASES[0], second]))
+    h.files.set('out/raw/history/p1.json', JSON.stringify({ skills: [], rulesDir }))
+    h.files.set('out/raw/history/p2.json', JSON.stringify({ skills: [] }))
+    await expect(
+      runReviewBenchCli([...BASE, '--pillar', 'history', '--loads-only', '--score-only'], h.deps),
+    ).rejects.toThrow('different rule sources')
+  })
 })

@@ -83,3 +83,16 @@ export function overrideLabels(override: RulesOverride): string[] {
 export function rulesDirNote(dir: string): string {
   return `Rules override: the rule skills came from ${dir}, not the installed plugins. This is an experiment, so these rows are never recorded and are not comparable with normal rows.`
 }
+
+/**
+ * Stops scoring results that came from different rule sources (the installed plugins, or another
+ * `--rules-dir`), which one override summary would pool into a single arm. `dirs` holds one entry
+ * per scored result: its `rulesDir`, or undefined for the installed plugins.
+ */
+export function assertOneRulesSource(where: string, dirs: ReadonlyArray<string | undefined>): void {
+  const sources = new Set(dirs)
+  if (sources.size > 1)
+    throw new Error(
+      `${where} hold results from different rule sources (${[...sources].map((dir) => dir ?? 'installed plugins').join(', ')}). Score one source per --out, or rerun every case.`,
+    )
+}

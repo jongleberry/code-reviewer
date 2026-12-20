@@ -234,6 +234,36 @@ describe('parseEvalCases', () => {
   })
 })
 
+describe('parseEvalCases with a case filter', () => {
+  const known = [{ name: 'alpha', when: 'w', point: 'p' }]
+  const needsBeta = negative({
+    id: 'n2',
+    expectedTargets: ['ratchet-backend:x:beta'],
+    focus: [{ target: 'ratchet-backend:x:gamma', expectedStatus: 'holds', reason: 'r' }],
+  })
+
+  it('resolves the checks only of the cases that run', () => {
+    const raw = [positive(), needsBeta]
+    expect(() => parseEvalCases(raw, '.', known)).toThrow('unknown target')
+    const parsed = parseEvalCases(raw, '.', known, new Set(['p1']))
+    expect(parsed.map((item) => item.id)).toEqual(['p1', 'n2'])
+    expect(() => parseEvalCases(raw, '.', known, new Set(['n2']))).toThrow('unknown target')
+  })
+
+  it('parses a case that does not run without any targets given', () => {
+    expect(parseEvalCases([positive(), needsBeta], '.', undefined, new Set(['p1']))).toHaveLength(2)
+  })
+
+  it('still validates the structure and ids of a case that does not run', () => {
+    const only = new Set(['p1'])
+    expect(() =>
+      parseEvalCases([positive(), { ...needsBeta, kind: 'maybe' }], '.', known, only),
+    ).toThrow('kind must be positive or negative')
+    expect(() => parseEvalCases([positive(), 7], '.', known, only)).toThrow('must be an object')
+    expect(() => parseEvalCases([positive(), positive()], '.', known, only)).toThrow('Duplicate')
+  })
+})
+
 describe('expectedSkills', () => {
   it('accepts full names and any-of groups, and leaves it off otherwise', () => {
     const [with_, without] = parseEvalCases([

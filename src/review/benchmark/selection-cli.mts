@@ -145,7 +145,7 @@ export async function runReviewSelectionBenchCli(
   const known = await deps.targets(deps, undefined, rules)
   const cases = files
     .flatMap((file) =>
-      parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file), known),
+      parseEvalCases(JSON.parse(deps.readFile(file)) as unknown, dirname(file), known, ids),
     )
     .filter((item) => isSelectable(item) && (ids.size === 0 || ids.has(item.id)))
   if (new Set(cases.map((item) => item.id)).size !== cases.length)

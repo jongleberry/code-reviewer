@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { benchPlugins } from './plugin-settings.mts'
-import { loadRulesDir, overrideLabels, rulesOverride } from './rules-dir.mts'
+import { assertOneRulesSource, loadRulesDir, overrideLabels, rulesOverride } from './rules-dir.mts'
 
 const FIXTURE = join(import.meta.dirname, 'fixtures', 'rules-dir')
 const LISTED = JSON.stringify([
@@ -107,5 +107,20 @@ describe('benchPlugins with an override', () => {
     await expect(
       benchPlugins(failing, '/cwd', true, () => {}, loadRulesDir(FIXTURE)),
     ).rejects.toThrow('no claude')
+  })
+})
+
+describe('assertOneRulesSource', () => {
+  it('accepts results from one source, or none', () => {
+    expect(() => assertOneRulesSource('x', [])).not.toThrow()
+    expect(() => assertOneRulesSource('x', [undefined, undefined])).not.toThrow()
+    expect(() => assertOneRulesSource('x', ['/a', '/a'])).not.toThrow()
+  })
+
+  it('names the sources when installed plugins and an override, or two overrides, are mixed', () => {
+    expect(() => assertOneRulesSource('The results in o', ['/a', undefined])).toThrow(
+      'The results in o hold results from different rule sources (/a, installed plugins)',
+    )
+    expect(() => assertOneRulesSource('x', ['/a', '/b'])).toThrow('(/a, /b)')
   })
 })

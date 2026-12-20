@@ -5,7 +5,7 @@ import type { BenchDeps } from './cli.mts'
 import { summarizeByModel } from './model-usage.mts'
 import { selectionMeasured, type SavedChoice } from './results-selection.mts'
 import type { StepRow } from './results-write.mts'
-import { rulesDirNote } from './rules-dir.mts'
+import { assertOneRulesSource, rulesDirNote } from './rules-dir.mts'
 import {
   renderSelection,
   scoreSelectionCase,
@@ -40,13 +40,13 @@ export function scoreAll(
   const usages: Usage[] = []
   const runs: Array<Usage | null> = []
   const rows: StepRow[] = []
-  let rulesDir: string | undefined
+  const sources: Array<string | undefined> = []
   for (const item of cases) {
     const choices = Array.from({ length: options.attempts }, (_, index) =>
       readChoice(rawPath(options.out, item.id, index + 1), deps),
     )
     for (const choice of choices) {
-      rulesDir ??= choice?.rulesDir
+      if (choice !== undefined) sources.push(choice.rulesDir)
       runs.push(choice?.usage ?? null)
       if (choice?.usage) usages.push(choice.usage)
     }
@@ -67,6 +67,8 @@ export function scoreAll(
     if (targeted !== undefined) targetScores.push(targeted)
     rows.push(...selectionMeasured(choices, skills, targeted))
   }
+  assertOneRulesSource(`The selection results in ${options.out}`, sources)
+  const rulesDir = sources[0]
   const summary = summarizeSelection(scores)
   const targets = summarizeSelectionTargets(targetScores)
   const usage = summarizeUsage(usages)

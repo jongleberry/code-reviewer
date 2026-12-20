@@ -25,6 +25,7 @@ import {
   prepareVerifierSnapshot,
   type VerifierBenchDeps,
 } from './verifier-snapshot.mts'
+import { assertNoOverrideFindings } from './verifier-override.mts'
 import { readVerifierPrompt } from './verifier-prompt.mts'
 import { loadCheckedCases } from './follow-up-rounds-findings.mts'
 import { runVerifierCase } from './follow-up-rounds-run.mts'
@@ -166,6 +167,7 @@ export async function runReviewVerifierBenchCli(
   if (values.record !== undefined) readRecord(values.record, deps)
   const ids = new Set(values.case ?? [])
   const cases = await loadCheckedCases(casesPath, ids, scoreOnly ? undefined : findingsFrom, deps)
+  if (values.record !== undefined) assertNoOverrideFindings(cases, findingsFrom, deps)
   const options: Options = {
     findingsFrom,
     out,

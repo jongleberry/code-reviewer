@@ -24,7 +24,7 @@ import {
   rulesGroupsNote,
   type RulesGroupsRecord,
 } from './rules-groups-option.mts'
-import { rulesDirNote } from './rules-dir.mts'
+import { assertOneRulesSource, rulesDirNote } from './rules-dir.mts'
 import type { Options } from './score-options.mts'
 import { grantedShell, shellNote } from './shell-option.mts'
 import { renderCostTable } from './usage-summary.mts'
@@ -99,6 +99,10 @@ export function scoreAll(
     if (shown !== undefined) summary.onlyPath = shown
     if (pillar === 'rules') Object.assign(summary, rulesGroupsLabel(options.rulesGroups, splits))
     // The flag, else what the saved results record, so a `--score-only` still labels an override run.
+    assertOneRulesSource(`${pillar} results in ${out}`, [
+      ...overrides,
+      ...(options.rules === undefined ? [] : [options.rules.dir]),
+    ])
     const overridden = options.rules?.dir ?? overrides.find((dir) => dir !== undefined)
     if (overridden !== undefined) Object.assign(summary, { rulesDir: overridden, override: true })
     const level = savedEffort(options.effort, efforts)
