@@ -30,6 +30,10 @@ export function readRaw(path: string, deps: BenchDeps): VerifierRaw | undefined 
   return deps.exists(path) ? (JSON.parse(deps.readFile(path)) as VerifierRaw) : undefined
 }
 
+export function writeRaw(out: string, id: string, raw: VerifierRaw, deps: BenchDeps): void {
+  deps.writeFile(join(out, 'raw', `${id}.json`), `${JSON.stringify(raw, null, 2)}\n`)
+}
+
 type SummaryOptions = {
   out: string
   judge: string

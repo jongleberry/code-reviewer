@@ -5,13 +5,12 @@ import { parseArgs } from 'node:util'
 
 import { BENCH_PILLARS } from '../guard.mts'
 import type { EvalCase } from './cases.mts'
-import type { BenchDeps } from './cli.mts'
 import { pool } from '../run/pool.mts'
 import { judgeAll } from './judge-all.mts'
 import { assertVerifierHarness, otherHarness } from './harness-option.mts'
 import { benchPlugins } from './plugin-settings.mts'
 import { gradeAll, type VerifierRaw } from './verifier-grade.mts'
-import { readRaw, scoreAll } from './verifier-summary.mts'
+import { readRaw, scoreAll, writeRaw } from './verifier-summary.mts'
 import { readRecord } from './results-write.mts'
 import { recordVerifierRun, stampResumed, type VerifierRow } from './results-verifier.mts'
 import {
@@ -25,7 +24,11 @@ import {
   prepareVerifierSnapshot,
   type VerifierBenchDeps,
 } from './verifier-snapshot.mts'
-import { assertNoOverrideFindings } from './verifier-override.mts'
+import {
+  assertNoOverrideFindings,
+  assertSavedRulesSource,
+  rulesDirOf,
+} from './verifier-override.mts'
 import { readVerifierPrompt } from './verifier-prompt.mts'
 import { loadCheckedCases } from './follow-up-rounds-findings.mts'
 import { runVerifierCase } from './follow-up-rounds-run.mts'
@@ -48,10 +51,6 @@ type Options = {
   readsOutsideCheckout?: boolean
   followUpRounds: number
   followUpPrompt: string | undefined
-}
-
-function writeRaw(item: EvalCase, raw: VerifierRaw, options: Options, deps: BenchDeps): void {
-  deps.writeFile(join(options.out, 'raw', `${item.id}.json`), `${JSON.stringify(raw, null, 2)}\n`)
 }
 
 /** Verifies each case with pillar findings; returns the ids it verified or resumed. */
@@ -80,7 +79,7 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
       input = collectVerifierInput(item, options.findingsFrom, options.judge, deps)
     } catch (error) {
       // Without current labels the case can't be scored, so record it instead of verifying it.
-      writeRaw(item, { error: describeStepFailure(error).message }, options, deps)
+      writeRaw(options.out, item.id, { error: describeStepFailure(error).message }, deps)
       return []
     }
     if (input === null) {
@@ -116,13 +115,14 @@ async function runAll(cases: EvalCase[], options: Options, deps: VerifierBenchDe
         usage,
         model: options.model,
         noRules: options.noRules,
+        ...rulesDirOf(item, options.findingsFrom, deps),
         ...(options.harness === undefined ? {} : { harness: options.harness }),
         ...graded,
       }
     } catch (error) {
       raw = { input, error: describeStepFailure(error).message }
     }
-    writeRaw(item, raw, options, deps)
+    writeRaw(options.out, item.id, raw, deps)
   })
   return tasks.map(({ item }) => item.id)
 }
@@ -191,6 +191,8 @@ export async function runReviewVerifierBenchCli(
     ran = await runAll(cases, options, deps)
     await gradeAll(cases, options, deps)
   }
+  // A saved output stores its findings' rules source, so --score-only refuses after they changed.
+  if (values.record !== undefined) assertSavedRulesSource(cases, out, deps)
   const rows: VerifierRow[] = []
   process.stdout.write(`${scoreAll(cases, options, deps, (row) => rows.push(row))}\n`)
   if (values.record !== undefined) await recordVerifierRun(values.record, rows, options, deps, ran)

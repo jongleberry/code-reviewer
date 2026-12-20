@@ -43,6 +43,7 @@ export function scoreAll(
   if (options.loadsOnly === true) return scoreLoads(cases, pillars, out, deps)
   if (control !== undefined) assertBaseline(cases, pillars, control, deps)
   const savedModels: Array<string | null> = []
+  const sources: Array<string | undefined> = []
   const report = pillars.map((pillar) => {
     const scores: CaseScore[] = []
     const skillCases: SkillCase[] = []
@@ -99,10 +100,7 @@ export function scoreAll(
     if (shown !== undefined) summary.onlyPath = shown
     if (pillar === 'rules') Object.assign(summary, rulesGroupsLabel(options.rulesGroups, splits))
     // The flag, else what the saved results record, so a `--score-only` still labels an override run.
-    assertOneRulesSource(`${pillar} results in ${out}`, [
-      ...overrides,
-      ...(options.rules === undefined ? [] : [options.rules.dir]),
-    ])
+    sources.push(...overrides, ...(options.rules === undefined ? [] : [options.rules.dir]))
     const overridden = options.rules?.dir ?? overrides.find((dir) => dir !== undefined)
     if (overridden !== undefined) Object.assign(summary, { rulesDir: overridden, override: true })
     const level = savedEffort(options.effort, efforts)
@@ -123,6 +121,8 @@ export function scoreAll(
     const arm: ArmSummary = { excerpts: armOf(arms), skillLoads: summarizeLoads(loads) }
     return { summary, scores, skillCases, readCases, frictionCases, errors, models, arm }
   })
+  // One check across pillars: a summary pools them, so results from two sources are not one experiment.
+  assertOneRulesSource(`The results in ${out}`, sources)
   // Only an `--excerpts` run records its arm, so a plain run's summary.json and table are unchanged.
   const armed = report.some((entry) => entry.arm.excerpts !== null)
   const saved = report.map(({ arm, ...entry }) => (armed ? { ...entry, ...arm } : entry))
