@@ -34,6 +34,38 @@ reviewer to rely on a numbered patch. Check the tool calls when evaluating histo
 For an oversized patch, the shared contract asks the reviewer to read successive pages.
 The reads report records paths only. Opening a patch does not establish how much of it the reviewer read.
 
+Suppression and comment cases (jongleberry/code-reviewer#778, `synthetic.json`, pillar `rules`). They cover the three
+`ratchet-stack` review checks. Measured on 2026-12-20 (head 66ccf36, reviewer Sonnet, Opus judge, 3 attempts per arm:
+`--select` and `--no-rules`; plugins `7921e003b3b3`, and for 3 extra stale-docstring `--select` attempts `226255a2fad1`;
+recorded in `results.json`). A case's `expectedVerdict` grades the severity by code: a blocking finding gives Request
+Changes, so `Approve` fails an attempt that blocks. Both arms scored the same, so all four are ceiling cases for Sonnet.
+
+| Case                                         | Rule covered                                          | Expected                                                                     | Pillar result (3 of 3 attempts per arm; 6 of 6 with skills for the docstring) |
+| -------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `rules-suppression-floating-promise`         | `static-code-analysis` / `suppression-without-reason` | blocking finding on a reasonless `oxlint-disable-next-line`; Request Changes | blocking, verdict 3 of 3                                                      |
+| `rules-suppression-reasoned-ts-expect-error` | `static-code-analysis` / `suppression-without-reason` | no finding on the reasoned `@ts-expect-error`; Approve                       | no finding, verdict 3 of 3                                                    |
+| `rules-stale-docstring-unit`                 | `documentation` / `comment-contradicts-code`          | medium finding on a docstring that still says seconds; Approve               | medium, verdict 3 of 3 in both arms, and 3 of 3 at `226255a2`                 |
+| `rules-narrating-comments`                   | `documentation` / `comment-narrates-change`           | the narrating comments as non-blocking only; Approve                         | low, verdict 3 of 3                                                           |
+
+Owner decision (2026-12-19): a docstring that contradicts the code stays medium, not blocking, so the stale-docstring case
+expects a medium finding and Approve (`requiredFinding` severity medium). Sonnet caught it at medium in every attempt, in both
+arms and at `226255a2`, so it passes. (Before the decision the case expected blocking and failed 0 of 3.)
+
+These four cases are kept as regression guards for the comment and suppression rules (the owner asked for them in #778),
+even though the no-rules control catches them, so they are ceiling cases, not evidence of rule lift.
+
+Skill selection (`bench-selection`, 3 attempts per case, the Sonnet default, 2026-12-20): the expected skill was named in
+3 of 3 attempts for `rules-suppression-floating-promise`, `rules-suppression-reasoned-ts-expect-error` and
+`rules-narrating-comments`, and in 1 of 3 for `rules-stale-docstring-unit`, where `ratchet-workflows:documentation` was
+missed twice (mean 2.3 skills selected). Selection cost $0.95 in all.
+
+The review-check files reach a live review as focus checks, which the pillar bench does not exercise, so the four cases also
+declare `focus` for `bench-focus`. The focus checks score 4 of 4 with and without rules (one attempt each, Sonnet; plugins
+`226255a2fad1`), a ceiling for Sonnet. The focus points are written as `point` text, not `target`: the built-in target list the
+unit tests parse against lacks these checks, and with the installed `7921e003b3b3` plugins the loader ignored two of the three
+check files as targets (`suppression-without-reason`: invalid frontmatter, `BLOCK_AS_IMPLICIT_KEY` at line 2;
+`comment-contradicts-code`: body 516 characters, limit 500).
+
 ## Latest result per case
 
 `results.json` records each case's latest result (date, commit, model, attempts, both arms), written by `bench`,

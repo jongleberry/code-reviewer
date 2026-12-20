@@ -1705,6 +1705,689 @@
         }
       }
     },
+    "rules-narrating-comments": {
+      "focus": {
+        "no-rules": {
+          "attempts": 1,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r778/focus-control-rules-narrating-comments": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        },
+        "with-skills": {
+          "attempts": 1,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r778/focus-rules-rules-narrating-comments": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
+      "rules": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/control-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/control-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/control-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/rules-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "selection": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "fcae33c",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/sel-rules-narrating-comments": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "rules-stale-docstring-unit": {
+      "focus": {
+        "no-rules": {
+          "attempts": 1,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r778/focus-control-rules-stale-docstring-unit": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        },
+        "with-skills": {
+          "attempts": 1,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r778/focus-rules-rules-stale-docstring-unit": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
+      "rules": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/control-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/control-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/control-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        },
+        "with-skills-select": {
+          "attempts": 6,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "findingChecks": {
+            "passed": 6,
+            "total": 6
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 6,
+          "runs": {
+            "/var/tmp/r778/rules-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules226-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules226-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules226-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 6,
+          "verdict": {
+            "passed": 6,
+            "total": 6
+          }
+        }
+      },
+      "selection": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "fcae33c",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r778/sel-rules-stale-docstring-unit": {
+              "attempts": 3,
+              "passed": 1,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "rules-suppression-floating-promise": {
+      "focus": {
+        "no-rules": {
+          "attempts": 1,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r778/focus-control-rules-suppression-floating-promise": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        },
+        "with-skills": {
+          "attempts": 1,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r778/focus-rules-rules-suppression-floating-promise": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
+      "rules": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/control-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/control-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/control-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/rules-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "selection": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "fcae33c",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/sel-rules-suppression-floating-promise": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "rules-suppression-reasoned-ts-expect-error": {
+      "focus": {
+        "no-rules": {
+          "attempts": 1,
+          "commit": "fcae33c",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r778/focus-control-rules-suppression-reasoned-ts-expect-error": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        },
+        "with-skills": {
+          "attempts": 1,
+          "commit": "fcae33c",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 1,
+          "runs": {
+            "/var/tmp/r778/focus-rules-rules-suppression-reasoned-ts-expect-error": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 1
+        }
+      },
+      "rules": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/control-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/control-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/control-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "66ccf36",
+          "date": "2026-12-20",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/rules-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/r778/rules-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "selection": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "fcae33c",
+          "date": "2026-12-20",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/r778/sel-rules-suppression-reasoned-ts-expect-error": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "select-target-concurrency-guard": {
       "selection-targets": {
         "with-skills": {
