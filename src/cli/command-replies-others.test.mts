@@ -86,6 +86,20 @@ describe('otherDiffs', () => {
     expect(found.map((item) => item.path)).toEqual(['src/late.ts'])
   })
 
+  it('matches names a long reply holds past the cut', async () => {
+    const found = await otherDiffs(
+      git,
+      '/tree',
+      range,
+      {
+        ...finding('cut text'),
+        replies: [{ text: `${'x '.repeat(750)} [cut]`, mentions: ['src/late.ts'] }],
+      },
+      ['src/late.ts'],
+    )
+    expect(found.map((item) => item.path)).toEqual(['src/late.ts'])
+  })
+
   it('skips an unchanged file and one whose diff git cannot read', async () => {
     const some = vi.fn(async (args: string[]) => {
       if (args.at(-1) === 'bad.ts') throw new Error('bad')
@@ -176,6 +190,11 @@ describe('fitSince and the prompt budget', () => {
   it('does not carry the mentions into the prompt', () => {
     const [kept] = fitSince(worst().slice(0, 1), []).candidates
     expect(kept).not.toHaveProperty('mentions')
+    const [replied] = fitSince(
+      [{ ...worst()[0]!, replies: [{ text: 'r', mentions: ['a.ts'] }] }],
+      [],
+    ).candidates
+    expect(replied?.replies[0]).toEqual({ text: 'r' })
   })
 
   it('passes a question as it is', () => {

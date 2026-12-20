@@ -53,6 +53,7 @@ export async function otherDiffs(
 ): Promise<Diffs> {
   const named = new Set([
     ...(candidate.mentions ?? []),
+    ...candidate.replies.flatMap((reply) => reply.mentions ?? []),
     ...pathMentions(
       [candidate.finding, ...candidate.replies.map((reply) => reply.text)].join('\n'),
     ),
@@ -98,7 +99,7 @@ export function fitSince(
   const kept = candidates.map(
     ({ mentions: _mentions, ...candidate }: JudgedCandidate & { mentions?: string[] }) => ({
       ...candidate,
-      replies: candidate.replies.map((reply) => ({ ...reply })),
+      replies: candidate.replies.map(({ mentions: _named, ...reply }) => reply),
     }),
   ) as JudgedCandidate[]
   let list = [...files]
@@ -140,7 +141,7 @@ export function fitSince(
       .filter((entry) => entry.length > 400)
       .sort((a, b) => b.length - a.length)[0]
   for (let entry = longest(); over() && entry !== undefined; entry = longest()) {
-    const holder = entry.item as Record<string, string | undefined>
+    const holder = entry.item as unknown as Record<string, string | undefined>
     const text = holder[entry.key] as string
     holder[entry.key] = `${text.slice(0, Math.floor(text.length / 2))}\n[cut]`
     cut.push(`${entry.what} of thread ${entry.thread}`)
