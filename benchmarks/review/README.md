@@ -195,7 +195,7 @@ naming `plugin:skill` pairs, so a skill renamed in ratchet-stack needs no prompt
 provides. Sonnet, Opus judge, `--select`, one attempt per arm, `synthetic.json`, old prompts (the previous commit's) against new:
 correctness (75 runs) recall 96% and 96%, skills loaded 100% and 100%, grounded recall 50% and 50%, severity agreement 79% and 75%,
 false alarms 30% and 32% of 50 negatives (one run), $10.97 and $10.76; congruence (the 6 positives) recall 100% and 100%, skills
-loaded 100% and 100%, $0.76 and $0.82. No recall or skill-loading change; the severity and false-alarm movement is one run's noise.
+loaded 100% and 100%, $0.76 and $0.82. No recall or skill-loading change; the run shows no regression in recall or skill loading, and the small severity and false-alarm movement is within single-run noise.
 
 Mined cases (8 real pull requests from `cases.json`):
 

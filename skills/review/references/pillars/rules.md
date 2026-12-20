@@ -53,7 +53,7 @@ installed rule skill or this repository's instructions state is in scope like an
 This repository's `AGENTS.md` overrides its skills, which override shared skills. A dependency's
 rules govern how the change uses that dependency. When this repository's instructions explicitly
 allow what a shared rule forbids, the repository wins: do not report it. For a lock, the
-locking skill the correctness pillar names is stricter than the parent-row mutex allowance in
+installed skill that covers locks is stricter than the parent-row mutex allowance in
 no-mistakes `postgresql-rules`; never cite that allowance to approve a lock that skill does not
 allow.
 

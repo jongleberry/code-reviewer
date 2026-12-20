@@ -46,7 +46,8 @@ const read = (deps: ContextBenchDeps, file: string): unknown =>
 /**
  * `code-reviewer bench-context`: no model. Builds the rule-excerpts section for exactly each
  * case's `expectedSkills` and checks the expected rules are quoted; builds the git-history cases
- * in temp repositories and checks the history sections find the commits. Always exits 0.
+ * in temp repositories and checks the history sections find the commits. Scores never change
+ * the exit code (0), but an error such as a skill no installed plugin provides throws.
  */
 export async function runReviewContextBenchCli(
   args: string[],
