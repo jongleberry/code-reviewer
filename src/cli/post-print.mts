@@ -10,3 +10,11 @@ export const withoutPlacements = ({
   firstReview: _first,
   ...rest
 }: PostOutcome) => rest
+
+/** The `PostResult` field for an earlier question thread that could not be resolved; empty when none. */
+export const staleProblemOf = (stale: {
+  staleQuestions?: { problem?: string }
+}): { staleQuestionsProblem?: string } =>
+  stale.staleQuestions?.problem === undefined
+    ? {}
+    : { staleQuestionsProblem: stale.staleQuestions.problem }

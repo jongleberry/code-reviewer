@@ -78,9 +78,11 @@ type Write = {
 }
 
 /**
- * Posts the new review when the verdict changed, then replies in each judged thread and resolves
- * the settled ones. The review goes first, so a failed post writes nothing in the threads and the
- * command can be run again; a failed reply or resolve is a problem, never an error.
+ * Replies in the threads of judged author questions first, then posts the new review when the
+ * verdict changed, then replies in the other judged threads and resolves the settled ones. The
+ * review resolves the answered questions' threads, so their "Answered" reply, which marks them
+ * settled for the next review, is written before it; a failed reply or resolve is a problem, never
+ * an error. A failed post leaves the other threads unwritten, so the command can be run again.
  */
 export async function applyWrites(
   deps: ReviewDeps,
@@ -92,7 +94,23 @@ export async function applyWrites(
 ): Promise<Write> {
   const out: Write = { review: undefined, replied: [], resolved: [], problems: [] }
   const io = deps.createIo(pull)
+  const answers = deps.createAnswerIo(pull, paths)
+  const { owner, name } = splitRepo(pull.repo)
+  const replyIn = async (judgment: Judgment): Promise<boolean> => {
+    try {
+      await answers.reply(judgment.thread, replyText(judgment))
+      out.replied.push(judgment.thread)
+      return true
+    } catch (error) {
+      out.problems.push(`no reply in thread ${judgment.thread}: ${message(error)}`)
+      return false
+    }
+  }
+  const wrote = new Map<string, boolean>()
   if (result.changes) {
+    for (const judgment of judgments) {
+      if (judgment.question === true) wrote.set(judgment.thread, await replyIn(judgment))
+    }
     const posted = await postPreparedReview({
       pull,
       deps,
@@ -110,17 +128,10 @@ export async function applyWrites(
     out.review = { url: posted.outcome.urls.join(' '), event: posted.outcome.event }
     out.problems.push(...posted.outcome.warnings)
     if (posted.checkProblem !== undefined) out.problems.push(posted.checkProblem)
+    if (posted.staleQuestionsProblem !== undefined) out.problems.push(posted.staleQuestionsProblem)
   }
-  const answers = deps.createAnswerIo(pull, paths)
-  const { owner, name } = splitRepo(pull.repo)
   for (const judgment of judgments) {
-    try {
-      await answers.reply(judgment.thread, replyText(judgment))
-      out.replied.push(judgment.thread)
-    } catch (error) {
-      out.problems.push(`no reply in thread ${judgment.thread}: ${message(error)}`)
-      continue
-    }
+    if (!(wrote.get(judgment.thread) ?? (await replyIn(judgment)))) continue
     if (judgment.outcome !== 'settled' || plan.resolvedThreads.has(judgment.thread)) continue
     try {
       await resolveThreads(deps.runner(owner, name), [judgment.thread])

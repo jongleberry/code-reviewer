@@ -107,7 +107,7 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
    file in a public reply.
 3. It resolves the threads of settled findings.
 
-- The review goes first: a failed post writes nothing in the threads and the command can be run again.
+- The "Answered" replies in question threads go first, because the new review resolves those threads and the reply is what marks the question settled for the next review. The review then goes before the other replies: a failed post writes nothing in their threads and the command can be run again.
 - A failed reply or resolve is listed in `attention`, not an error.
 - The markers are how the next run knows what was judged and at what severity a finding stands: a thread whose last comment is the reviewer's has no new reply.
 - A possible secret holds the entire batch before any thread or verdict changes.

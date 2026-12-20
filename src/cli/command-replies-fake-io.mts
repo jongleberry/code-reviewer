@@ -105,6 +105,8 @@ export type Setup = {
   /** The post succeeds but the read-back never finds it. */
   unconfirmed?: boolean
   checkWritesFail?: string
+  /** Bodies of earlier reviews by this reviewer, so the post is not its first. */
+  reviews?: string[]
 }
 
 export function setup(options: Setup = {}) {
@@ -113,6 +115,7 @@ export function setup(options: Setup = {}) {
     labels: options.labels ?? [],
     ...(options.authMode === undefined ? {} : { authMode: options.authMode }),
     ...(options.postFails === true ? { postFails: true } : {}),
+    ...(options.reviews === undefined ? {} : { reviews: options.reviews }),
     ...(options.unconfirmed === true ? { unconfirmed: true } : {}),
     ...(options.checkWritesFail === undefined ? {} : { checkWritesFail: options.checkWritesFail }),
   })

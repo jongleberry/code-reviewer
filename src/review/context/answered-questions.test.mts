@@ -78,16 +78,20 @@ describe('answeredQuestions', () => {
     expect(answeredQuestions(pull(open, silent, foreign, finding, empty), TRUSTED)).toEqual([])
   })
 
-  it('reads at most ten', () => {
+  it('reads the newest ten', () => {
     const done = (at: number) =>
       askedOf(
         { ...ask, question: `Q${at}?` },
         note('dev', 'Yes.'),
         note('bot[bot]', replyMarker('settled')),
       )
-    expect(
-      answeredQuestions(pull(...Array.from({ length: 12 }, (_, at) => done(at))), TRUSTED),
-    ).toHaveLength(10)
+    const kept = answeredQuestions(
+      pull(...Array.from({ length: 12 }, (_, at) => done(at))),
+      TRUSTED,
+    )
+    expect(kept.map((item) => item.question)).toEqual(
+      Array.from({ length: 10 }, (_, at) => `Q${at + 2}?`),
+    )
   })
 
   it('keeps only the pull request author, and only what came before the reviewer reply', () => {

@@ -75,6 +75,44 @@ describe('replies on an author question', () => {
     expect(fake.reply).toHaveBeenCalledWith('Q1', expect.stringContaining('Answered: It says'))
   })
 
+  it('writes the Answered reply before the review that resolves the thread', async () => {
+    const fake = setup({
+      pull: asking({ reply: 'Yes, it loads nested configs.' }),
+      answer: answered,
+    })
+    await run(fake)
+    expect(fake.reply.mock.invocationCallOrder[0]).toBeLessThan(
+      fake.io.postReview.mock.invocationCallOrder[0] as number,
+    )
+  })
+
+  it('still posts the review, and says so, when the Answered reply fails', async () => {
+    const fake = setup({
+      pull: asking({ reply: 'Yes, it loads nested configs.' }),
+      answer: answered,
+      replyFails: true,
+    })
+    const line = await run(fake)
+    expect(line).toMatchObject({ outcome: 'applied', replied: [], resolved: [] })
+    expect(line.attention).toContain('no reply in thread Q1: reply denied')
+    expect(fake.io.postReview).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports an earlier question thread the new review could not resolve', async () => {
+    const fake = setup({
+      pull: asking({ reply: 'Yes, it loads nested configs.' }),
+      answer: answered,
+      reviews: ['earlier'],
+      resolveFails: true,
+    })
+    const line = await run(fake)
+    expect(line.attention).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('earlier question threads were not resolved'),
+      ]),
+    )
+  })
+
   it('keeps Comment, and posts no review, while the question stays open', async () => {
     const open = model([{ thread: 'Q1', outcome: 'open', why: 'It promises an answer later.' }])
     const fake = setup({ pull: asking({ reply: 'Will check.' }), answer: open })

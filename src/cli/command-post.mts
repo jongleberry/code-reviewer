@@ -18,7 +18,7 @@ import { recordPosted } from '../tracker/record.mts'
 import { readHeld, recordRelease } from '../run/released.mts'
 import type { ReviewDeps } from './deps.mts'
 import { answersFor } from './post-answers.mts'
-import { checkProblemOf, withoutPlacements } from './post-print.mts'
+import { checkProblemOf, staleProblemOf, withoutPlacements } from './post-print.mts'
 import { resolveStaleQuestions } from './post-questions.mts'
 import { requireValidConfig } from './config-check.mts'
 import { postOptions, type PostValues } from './post-options.mts'
@@ -39,6 +39,8 @@ export type PostResult = {
   printed: Record<string, unknown>
   /** Set when the review is posted but its check run could not be completed, so `status` does not pass it yet; `post` again completes it. */
   checkProblem?: string
+  /** An earlier question thread that could not be resolved, which may block a merge. */
+  staleQuestionsProblem?: string
 }
 
 export type PreparedPost = {
@@ -81,9 +83,8 @@ export async function postPreparedReview(args: PreparedPost): Promise<PostResult
   )
   const checkProblem = checkProblemOf(checkRun)
   if (outcome.alreadyPosted === true) {
-    // This head was posted before (here or on another machine): nothing was submitted, so there
-    // is no new tracker row or thread reply; the labels are closed out and the check run is
-    // completed, which finishes a post whose check write failed.
+    // Posted before (here or elsewhere): nothing was submitted, so no tracker row or thread reply;
+    // the labels are closed out and the check run is completed, finishing a failed check write.
     return {
       outcome,
       printed: {
@@ -119,17 +120,23 @@ export async function postPreparedReview(args: PreparedPost): Promise<PostResult
   const trusted = () => io.trustedAuthors()
   const answered = await answersFor(deps, pull, input, trusted, outcome.confirmed, enabled, paths)
   const problems = [saved.trackerProblem, tracked.trackerProblem].filter((p) => p !== undefined)
+  const stale = await resolveStaleQuestions(deps, pull, input, outcome, paths)
   const printed = {
     ...withoutPlacements(outcome),
     reviews: outcome.reviews.length,
     lifecycle,
     ...answered,
-    ...(await resolveStaleQuestions(deps, pull, input, outcome, paths)),
+    ...stale,
     checkRun,
     ...(problems.length === 0 ? {} : { trackerProblem: problems.join('; ') }),
     ...(checkProblem === undefined ? {} : { checkProblem }),
   }
-  return { outcome, printed, ...(checkProblem === undefined ? {} : { checkProblem }) }
+  return {
+    outcome,
+    printed,
+    ...(checkProblem === undefined ? {} : { checkProblem }),
+    ...staleProblemOf(stale),
+  }
 }
 
 /** `code-reviewer post`: renders and posts `--input` on `--head-sha`, then closes the labels and the tracker row. */
