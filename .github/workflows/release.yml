@@ -1,11 +1,11 @@
 name: Release
 
 # Run from the Actions tab on main. `prepare` checks the code, bumps package.json, commits
-# "Release x.y.z", tags it, packs it, and only then pushes the commit and tag to main through the
-# release GitHub App, which bypasses main's ruleset. `publish` publishes that packed commit with
-# provenance, and `github-release` creates the GitHub release. Follows no-mistakes' release
-# workflow and ratchet-code:npm-publishing (release-bump-and-push): npm provenance names the
-# commit this run started on, and the tag names the released source.
+# "Release x.y.z", tags it, packs it, and only then pushes the commit and tag to main with the
+# organization's RELEASE_TOKEN secret, whose owner bypasses main's ruleset. `publish` publishes
+# that packed commit with provenance, and `github-release` creates the GitHub release. Follows
+# no-mistakes' release workflow and ratchet-code:npm-publishing (release-bump-and-push): npm
+# provenance names the commit this run started on, and the tag names the released source.
 #
 # A failed publish or GitHub release is finished with "Re-run failed jobs": starting the workflow
 # again would bump a second time.
@@ -35,8 +35,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Holds the App's key. Only main may deploy to this environment.
-    environment: release
     permissions:
       contents: read
     outputs:
@@ -84,20 +82,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           overwrite: true
-      # The write token is minted after the checks and packing; only release-push.sh runs with it.
-      - name: Create release app token
-        id: release-app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ secrets.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
+      # Only this step reads the write token, after the checks and packing; only release-push.sh
+      # runs with it.
       - name: Push the release commit and tag
         env:
-          RELEASE_APP_TOKEN: ${{ steps.release-app-token.outputs.token }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          git remote set-url origin "https://x-access-token:${RELEASE_APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git remote set-url origin "https://x-access-token:${RELEASE_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           bash .github/scripts/release-push.sh "$VERSION"
 
   publish:
