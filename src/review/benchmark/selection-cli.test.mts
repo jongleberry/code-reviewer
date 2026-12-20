@@ -403,6 +403,7 @@ describe('runReviewSelectionBenchCli --rules-dir', () => {
   it('selects from the override skills, turns the installed plugins off and labels the run', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness(() => choice(['ratchet-code:one']))
+    h.store.set('cases.json', JSON.stringify([caseJson('s1', ['ratchet-code:one'])]))
     await runReviewSelectionBenchCli(
       [...BASE, '--case', 's1', '--attempts', '1', '--rules-dir', rulesDir],
       h.deps,
@@ -422,6 +423,7 @@ describe('runReviewSelectionBenchCli --rules-dir', () => {
   it('refuses --record, and never records the saved results of an override run', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = harness(() => choice(['ratchet-code:one']))
+    h.store.set('cases.json', JSON.stringify([caseJson('s1', ['ratchet-code:one'])]))
     await expect(
       runReviewSelectionBenchCli([...BASE, '--rules-dir', rulesDir, '--record', 'r.json'], h.deps),
     ).rejects.toThrow('cannot be combined with --record')

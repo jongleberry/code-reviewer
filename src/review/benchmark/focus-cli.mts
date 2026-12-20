@@ -52,9 +52,9 @@ function positive(value: string, name: string): number {
 }
 
 function parseMode(value: string | undefined): 'light' | 'full' {
-  if (value === undefined || value === 'full') return 'full'
-  if (value === 'light') return 'light'
-  throw new Error('--mode must be light or full.')
+  if (value !== undefined && value !== 'full' && value !== 'light')
+    throw new Error('--mode must be light or full.')
+  return value ?? 'full'
 }
 
 const modelsFor = (model: string | undefined): StepModels | undefined =>
@@ -76,10 +76,9 @@ async function runAll(
   )
   assertInstalledCaseSkills(cases, options.noRules ? undefined : installs)
   const contract = deps.readFile(join(options.prompts, 'pillars', '_contract.md'))
-  const runTextPath = join(options.prompts, 'pillars', RUN_TEXT_FILE)
-  const runText = parseRunText(deps.readFile(runTextPath), runTextPath)
+  const textPath = join(options.prompts, 'pillars', RUN_TEXT_FILE)
+  const runText = parseRunText(deps.readFile(textPath), textPath)
   const models = modelsFor(options.model)
-  // The step runs on Sonnet unless `--model` names another; the saved result records which.
   const identity = {
     model: options.model ?? RECORDED_MODEL,
     noRules: options.noRules,
@@ -168,7 +167,6 @@ export async function runReviewFocusBenchCli(
   if (files.length === 0 || values.out === undefined)
     throw new Error('bench-focus needs --cases and --out.')
   const rules = rulesOverride('bench-focus', values)
-  // A malformed record stops the command before any model call.
   if (values.record !== undefined) readRecord(values.record, deps)
   const prompts = values.prompts ?? defaultReferencesDir()
   const targets = await benchTargets(deps, prompts, rules)

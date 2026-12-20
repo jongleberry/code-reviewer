@@ -17,7 +17,7 @@ export type BenchPlugins = {
   settings: object | undefined
   /** Every plugin off, for the judge, which needs none. */
   noPlugins: object | undefined
-  /** Where to read rule skills: the enabled user-scope plugins, or the `--rules-dir` ones (never undefined); undefined when the installed plugins could not be listed (an empty array is a successful listing with none). */
+  /** Where to read rule skills: the enabled user-scope plugins, or the `--rules-dir` ones, which an override always supplies. Undefined only when the installed plugins could not be listed (an empty array is a successful listing with none). */
   installs: PluginInstall[] | undefined
   /** The `--plugin-dir` directories of a `--rules-dir` run; absent otherwise. */
   pluginDirs?: string[]

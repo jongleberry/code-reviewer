@@ -111,11 +111,12 @@ describe('runReviewBenchCli --loads-only', () => {
 
 describe('runReviewBenchCli --rules-dir', () => {
   const rulesDir = join(import.meta.dirname, 'fixtures', 'rules-dir')
+  const OVERRIDE_CASES = [{ ...CASES[0], expectedSkills: ['ratchet-code:demo'] }]
   const pluginDir = join(rulesDir, 'plugins', 'ratchet-code')
 
   it('loads the override plugins in the pillar run and labels the result and summary', async () => {
     const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
-    const h = harness()
+    const h = harness('[]', OVERRIDE_CASES)
     await runReviewBenchCli(
       [...BASE, '--pillar', 'history', '--loads-only', '--rules-dir', rulesDir],
       h.deps,
@@ -147,7 +148,7 @@ describe('runReviewBenchCli --rules-dir', () => {
 
   it('never records the saved results of an override run', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
-    const h = harness()
+    const h = harness('[]', OVERRIDE_CASES)
     const logs: string[] = []
     h.deps.log = (line) => void logs.push(line)
     await runReviewBenchCli([...BASE, '--pillar', 'rules', '--rules-dir', rulesDir], h.deps)
