@@ -9,7 +9,7 @@ import {
   type CheckedMap,
 } from './checked.mts'
 import { classifyReview } from './classify.mts'
-import { originOf, readOrigins } from './origin.mts'
+import { checkOf, originOf, readChecks, readOrigins } from './origin.mts'
 import { readPull } from './read-pull.mts'
 import type { OutcomeRow, OutcomesIo } from './types.mts'
 
@@ -126,11 +126,13 @@ export async function collectOutcomes(
         }
         const found = await classifyReview(ctx, review)
         const origins = readOrigins((path) => tracker.read(path), entry.runDir)
+        const checks = readChecks((path) => tracker.read(path), entry.runDir)
         rows.push(
           ...found.map((found) => ({
             ...found,
             head: entry.head,
             origin: originOf(origins, found),
+            check: checkOf(checks, found),
           })),
         )
       }

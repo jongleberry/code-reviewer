@@ -51,3 +51,34 @@ export function readOrigins(read: TrackerIo['read'], runDir: string | null): Ori
 /** The row's origin, or `null` when no single verifier finding has its title. */
 export const originOf = (origins: Origins, row: Pick<OutcomeRow, 'title'>) =>
   origins.get(normal(row.title)) ?? null
+
+/**
+ * The targeted check behind each finding of a run's `verifier.json` (its `checks`, aligned with
+ * `findings`), keyed by title as `readOrigins` is; `null` where two findings share a title and
+ * disagree. A run with no run directory, no file or no `checks` has none.
+ */
+export function readChecks(
+  read: TrackerIo['read'],
+  runDir: string | null,
+): ReadonlyMap<string, string | null> {
+  const checks = new Map<string, string | null>()
+  if (runDir === null) return checks
+  const { findings, checks: list } = readJson(read, join(runDir, 'verifier.json'))
+  if (!Array.isArray(findings) || !Array.isArray(list)) return checks
+  findings.forEach((finding: unknown, index) => {
+    const entry = (finding ?? {}) as { title?: unknown }
+    const check: unknown = list[index]
+    if (typeof entry.title !== 'string' || typeof check !== 'string') return
+    for (const title of titlesOf(entry as { title: string })) {
+      const key = normal(title)
+      checks.set(key, checks.has(key) && checks.get(key) !== check ? null : check)
+    }
+  })
+  return checks
+}
+
+/** The row's targeted check, or `null` when its finding came from none or no single one matches. */
+export const checkOf = (
+  checks: ReadonlyMap<string, string | null>,
+  row: Pick<OutcomeRow, 'title'>,
+) => checks.get(normal(row.title)) ?? null

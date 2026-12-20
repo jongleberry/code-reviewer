@@ -15,6 +15,7 @@ import { writeLearnings } from './learnings-write.mts'
 import { learningsReport, type LearningsRead } from './learnings-read.mts'
 import type { WebReferences } from './references-prompt.mts'
 import { withCarriedCoverage } from './review-coverage.mts'
+import { findingChecks } from './focus-checks.mts'
 import { flattenFindings } from './report.mts'
 import { verifierContextFields, type buildReviewContext } from './review-context.mts'
 import { read, writeJson, type ReviewSteps } from './review-support.mts'
@@ -102,7 +103,12 @@ export async function judgeReview(steps: ReviewSteps, input: JudgeInput) {
     },
   )
   const skipped = [...input.skipped, ...followUpSkips]
-  writeJson(join(out, 'verifier.json'), { ...output, dropped: [...output.dropped] })
+  const checks = findingChecks(output.sources, findings, input.focus)
+  writeJson(join(out, 'verifier.json'), {
+    ...output,
+    dropped: [...output.dropped],
+    ...(checks.some((check) => check !== null) ? { checks } : {}),
+  })
   throwIfStopped(models.watch)
   const { evidence, findings: verified } = await applyEvidence({
     setup: () => steps.evidence(),

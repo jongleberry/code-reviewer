@@ -70,12 +70,16 @@ Track what happened to posted findings. GitHub access is read-only.
 - One JSON line per finding in `outcomes.jsonl`, in the state directory beside `reviews.jsonl`.
 - Re-running replaces rows by their `key` (`repo#pr/reviewId/commentId`, or `.../body/N` for a body finding), writes the file atomically, and never duplicates.
 - A collecting `outcomes` run (not `outcomes digest`) holds the state directory's `outcomes-sweep.running` marker, so two runs, or a run and the daily [sweep](wait.md#daily-outcomes-sweep), never rewrite the store at the same time: one that finds the marker held stops before any work and says when the holder started.
-- Fields: `repo`, `pr`, `reviewId`, `head`, `key`, `pillar`, `severity`, `rule`, `title`, `path`, `url`, `origin`, `outcome`, `reactions`, `checkedAt`.
+- Fields: `repo`, `pr`, `reviewId`, `head`, `key`, `pillar`, `severity`, `rule`, `title`, `path`, `url`, `origin`, `check`, `outcome`, `reactions`, `checkedAt`.
 - `severity`, `pillar` and `title` are read from the posted comment, after the note a comment snapped to another line starts with; `rule` is the first `plugin:skill` the comment writes in backticks, else null.
 - `origin` is the step that produced the finding, `pillar` or `verifier` (one the verifier added that confirms no pillar's finding, `sources: []`).
 - It is joined from the review's run directory, which the tracker row names: the finding in `verifier.json` with the same title, compared without backticks as the review body posts it.
 - The path is not compared, because placement can move a comment to a renamed file.
 - It is null when the row has no run directory, the file is missing (another machine, or a cleaned run directory), or no single finding matches; rows saved before it was recorded lack it.
+- `check` is the targeted check that raised the finding, as the check's focus entry in `report.json` names it in its `origin` (anything but `requester`), or null.
+- The review writes it to `checks` in `verifier.json`, aligned with `findings`: the check whose focus call raised an input finding the posted finding confirms (`sources`).
+- It is joined by title like `origin`, and is null for a finding no targeted check raised, one two different checks raised, or a row with no run directory or run file; rows and runs saved before it was recorded lack it.
+- Count a check's findings per outcome with the digest's "By check" table, or `jq -s 'map(select(.check != null)) | group_by(.check)[] | {check: .[0].check, byOutcome: (group_by(.outcome) | map({(.[0].outcome): length}) | add)}' outcomes.jsonl`.
 - `reactions` has `finding` (the comment) and `review` (the review body), each with `up`, `down`, and `other`, a count by GitHub's reaction name kept raw.
 - Like the tracker, the file is machine-local and holds finding titles and paths: do not publish it.
 - The command prints one JSON line on stdout (`pulls`, `findings`, `stored`, `notChecked`, `behind` (those of them with no successful read this UTC day that covered all their reviews), `settled`, `unread` (the pull requests whose read failed, as `repo#pr: reason`), `warnings` (the problems that did not stop the run), `byOutcome`); the problems and the "N more pull requests not checked" line also go to stderr.
@@ -83,7 +87,7 @@ Track what happened to posted findings. GitHub access is read-only.
 ## Digest
 
 - `outcomes digest` writes `outcomes-DAY.md` using the output options above.
-- It is built from every stored row, with no network call and no model: totals by outcome, pillar, origin (an unknown origin counted as `unknown`), severity and rule skill; the `rejected` and `disputed` findings as title, path and link; and Proposals from fixed rules.
+- It is built from every stored row, with no network call and no model: totals by outcome, pillar, origin (an unknown origin counted as `unknown`), check (findings from no targeted check left out), severity and rule skill; the `rejected` and `disputed` findings as title, path and link; and Proposals from fixed rules.
 - A pillar or rule with at least 3 findings, at least half of them rejected or disputed, is listed as "review this".
 - A rule with at least 3 fixed findings and none rejected is listed as "working".
 - The thresholds are `PROPOSAL_MIN_FINDINGS`, `PROPOSAL_BAD_SHARE` and `WORKING_MIN_FIXED` in `src/outcomes/propose.mts`.

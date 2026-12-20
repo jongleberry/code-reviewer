@@ -34,6 +34,12 @@ export type OutcomeRow = {
    * run directory on this machine or no single match. Absent in rows saved before it was recorded.
    */
   origin?: 'pillar' | 'verifier' | null
+  /**
+   * The targeted check, as its focus entry's `origin` names it, whose call raised the finding, joined like `origin`:
+   * `null` when none did or no run directory is on this machine. Absent in rows saved before it
+   * was recorded.
+   */
+  check?: string | null
   outcome: Outcome
   /** `finding` is the inline comment (zero for a body finding), `review` the review body. */
   reactions: { finding: Reactions; review: Reactions }
