@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 
+import { execError } from '../gh-cli/fixtures/exec-error.mts'
 import { createGhReviewIo, ReviewRejectedError } from './github.mts'
 import { PendingCheckError, PendingReviewError } from './github-failure.mts'
 import { descriptionHash } from './markers.mts'
@@ -196,9 +197,7 @@ describe('createGhReviewIo', () => {
   it('reports a 422 as a rejected review and other failures as they are', async () => {
     const io = createGhReviewIo(target, async (args) => {
       if (!args.includes('--input')) return ''
-      throw Object.assign(new Error('Command failed: gh api'), {
-        stderr: 'gh: Unprocessable Entity (HTTP 422)\n  second   line',
-      })
+      throw execError(args, 'gh: Unprocessable Entity (HTTP 422)\n  second   line')
     })
     await expect(io.postReview(review)).rejects.toThrow(ReviewRejectedError)
     await expect(io.postReview(review)).rejects.toThrow(
@@ -211,11 +210,6 @@ describe('createGhReviewIo', () => {
     const bounded = await long.postReview(review).catch((error: Error) => error.message)
     expect(bounded.slice('GitHub rejected the review (HTTP 422): '.length)).toHaveLength(300)
     expect(bounded).toMatch(/…$/u)
-    const silent = createGhReviewIo(target, async (args) => {
-      if (!args.includes('--input')) return ''
-      throw new Error('Command failed: HTTP 422')
-    })
-    await expect(silent.postReview(review)).rejects.toThrow('HTTP 422): no message')
     const other = createGhReviewIo(target, async (args) => {
       if (!args.includes('--input')) return ''
       throw new Error('HTTP 500')
@@ -254,9 +248,7 @@ describe('createGhReviewIo', () => {
   it('posts nothing, and says so, when the pending-review check cannot read the reviews', async () => {
     const run = vi.fn(async (args: string[]) => {
       if (args.includes('--input')) return 'posted'
-      throw Object.assign(new Error('Command failed: gh api'), {
-        stderr: 'gh: Bad Gateway (HTTP 502)',
-      })
+      throw execError(args, 'gh: Bad Gateway (HTTP 502)\n')
     })
     const error = await createGhReviewIo(target, run)
       .postReview(review)

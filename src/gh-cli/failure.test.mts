@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { execError } from './fixtures/exec-error.mts'
 import { classifyFailure, RETRY_AFTER_CAP_MS } from './failure.mts'
 
 function ghError(message: string, stderr?: string): Error {
@@ -26,7 +27,7 @@ describe('classifyFailure', () => {
     'unexpected EOF',
     'unexpected end of JSON input',
   ])('treats a network failure as transient: %s', (stderr) => {
-    expect(classifyFailure(ghError('Command failed: gh api x', stderr))).toEqual({
+    expect(classifyFailure(execError(['api', 'x'], stderr))).toEqual({
       kind: 'transient',
       reason: 'network failure',
     })
@@ -34,7 +35,7 @@ describe('classifyFailure', () => {
 
   it('reads a secondary rate limit as transient and carries a named wait', () => {
     const stderr = 'HTTP 403: You have exceeded a secondary rate limit. retry-after: 12'
-    expect(classifyFailure(ghError('Command failed', stderr))).toEqual({
+    expect(classifyFailure(execError(['api', 'x'], stderr))).toEqual({
       kind: 'transient',
       reason: 'rate limited (HTTP 403)',
       retryAfterMs: 12_000,

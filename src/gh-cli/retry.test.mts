@@ -73,7 +73,7 @@ describe('withRetry', () => {
   })
 
   it('retries an idempotent write after a truncated response, but not a plain write', async () => {
-    const message = 'Command failed: gh api\nunexpected end of JSON input'
+    const message = 'unexpected end of JSON input'
     const labels = ['api', '--method', 'POST', 'repos/o/r/issues/1/labels', '-f', 'labels[]=x']
     const idempotent = flaky([message])
     await expect(withRetry(idempotent, retrier().value)(labels)).resolves.toBe('ok')

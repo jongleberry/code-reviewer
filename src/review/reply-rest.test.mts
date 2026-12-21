@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { execError } from '../gh-cli/fixtures/exec-error.mts'
 import { PendingReviewError } from './github-failure.mts'
 import { replyInThread } from './reply-rest.mts'
 
@@ -15,7 +16,6 @@ const before = (pending?: number) =>
   })
 const latest = (...bodies: string[]) =>
   JSON.stringify({ data: { node: { comments: { nodes: bodies.map((body) => ({ body })) } } } })
-const ghError = (stderr: string) => Object.assign(new Error('Command failed: gh api'), { stderr })
 const isPost = (args: readonly string[]) => args.includes('POST')
 
 describe('replyInThread', () => {
@@ -40,7 +40,7 @@ describe('replyInThread', () => {
 
   it('rethrows a permanent failure without reading the thread again', async () => {
     const run = vi.fn(async (args: readonly string[]) => {
-      if (isPost(args)) throw ghError('gh: Validation Failed (HTTP 422)')
+      if (isPost(args)) throw execError(args, 'gh: Validation Failed (HTTP 422)')
       return before()
     })
     await expect(replyInThread(TARGET, run, 'T1', 'body')).rejects.toThrow('Command failed')
@@ -49,7 +49,7 @@ describe('replyInThread', () => {
 
   it('counts a reply as sent when a failed POST landed anyway', async () => {
     const run = vi.fn(async (args: readonly string[]) => {
-      if (isPost(args)) throw ghError('gh: Bad Gateway (HTTP 502)')
+      if (isPost(args)) throw execError(args, 'gh: Bad Gateway (HTTP 502)')
       return run.mock.calls.length === 1 ? before() : latest('other', ' body \n')
     })
     await expect(replyInThread(TARGET, run, 'T1', 'body')).resolves.toBeUndefined()
@@ -59,7 +59,7 @@ describe('replyInThread', () => {
 
   it('reports, and never resends, a failed POST that did not land', async () => {
     const run = vi.fn(async (args: readonly string[]) => {
-      if (isPost(args)) throw ghError('gh: Bad Gateway (HTTP 502)')
+      if (isPost(args)) throw execError(args, 'gh: Bad Gateway (HTTP 502)')
       return run.mock.calls.length === 1 ? before() : latest('other')
     })
     await expect(replyInThread(TARGET, run, 'T1', 'body')).rejects.toThrow(
@@ -68,9 +68,20 @@ describe('replyInThread', () => {
     expect(run.mock.calls.filter(([args]) => isPost(args))).toHaveLength(1)
   })
 
+  it("names GitHub's error for a multi-line reply that ends in a marker", async () => {
+    const body = 'Done.\n<!-- final-review-reply state=settled -->'
+    const run = vi.fn(async (args: readonly string[]) => {
+      if (isPost(args)) throw execError(args, 'gh: Bad Gateway (HTTP 502)\n')
+      return run.mock.calls.length === 1 ? before() : latest('other')
+    })
+    await expect(replyInThread(TARGET, run, 'T1', body)).rejects.toThrow(
+      'the reply failed (gh: Bad Gateway (HTTP 502)) and is not in the thread',
+    )
+  })
+
   it('says the outcome is unknown when the thread cannot be read after a failed POST', async () => {
     const run = vi.fn(async (args: readonly string[]) => {
-      if (isPost(args)) throw ghError('gh: Bad Gateway (HTTP 502)')
+      if (isPost(args)) throw execError(args, 'gh: Bad Gateway (HTTP 502)')
       if (run.mock.calls.length > 1) throw new Error('read failed')
       return before()
     })
@@ -82,7 +93,7 @@ describe('replyInThread', () => {
 
   it('treats a thread with no comment nodes as not landed', async () => {
     const run = vi.fn(async (args: readonly string[]) => {
-      if (isPost(args)) throw ghError('gh: Bad Gateway (HTTP 502)')
+      if (isPost(args)) throw execError(args, 'gh: Bad Gateway (HTTP 502)')
       return run.mock.calls.length === 1
         ? before()
         : JSON.stringify({ data: { node: { comments: { nodes: [{}] } } } })
@@ -92,7 +103,7 @@ describe('replyInThread', () => {
 
   it('reads a thread that comes back without its comments as unknown, not as not landed', async () => {
     const run = vi.fn(async (args: readonly string[]) => {
-      if (isPost(args)) throw ghError('gh: Bad Gateway (HTTP 502)')
+      if (isPost(args)) throw execError(args, 'gh: Bad Gateway (HTTP 502)')
       return run.mock.calls.length === 1 ? before() : JSON.stringify({ data: { node: null } })
     })
     await expect(replyInThread(TARGET, run, 'T1', 'body')).rejects.toThrow(
