@@ -95,8 +95,7 @@ export function codexTools(
     if (!search || PRINTS_FILE.test(inner)) {
       const read = exitCode === 0 ? readPaths(inner, output, where) : undefined
       for (const path of read?.paths ?? []) reads.add(path)
-      if (read && !read.truncated && suppliedInPrompt(where, read.paths, output))
-        continue
+      if (read && !read.truncated && suppliedInPrompt(where, read.paths, output)) continue
       if (reviewInputCut(inner, bytes, read?.truncated, where)) {
         truncatedReviewInput = true
       }

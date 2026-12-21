@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -207,9 +207,9 @@ describe('codex reads from command output', () => {
     } else {
       expect(instructions).toContain(JSON.stringify([first]))
       expect(instructions.join(' ')).toContain(second.path)
-      expect(instructions.join(' ')).toContain('past 40,000 bytes')
+      expect(instructions.join(' ')).toContain('Codex cuts output past a token limit')
       expect(instructions.join(' ')).not.toContain(second.text)
-      // Past the size the prompt asks for, and still within the limit of one command.
+      // Too large to supply inline, and still within the limit of one command.
       expect(reread(second).truncatedReviewInput).toBeUndefined()
     }
   })

@@ -130,7 +130,7 @@ export function readPaths(
 
 const REVIEW_INPUT =
   /(?:^|[\s/'"])(?:review-context\.md\b|rule-skills\b|stack\/\d+\/|merges\/|incoming\/|range-diff\.txt\b|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
-/** The size the prompts ask Codex to keep each part of a large staged file under. */
+/** The prompt names a larger staged file for Codex to read, or supplies it, instead of relying on a shorter read. */
 export const MODEL_OUTPUT_BYTES = 40_000
 // Events log what a command printed, not what the model got, and omit the limit each call used.
 // Only output past the limit we ask for was probably cut, at Codex's four bytes per token.
