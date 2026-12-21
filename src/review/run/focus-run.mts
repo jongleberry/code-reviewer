@@ -6,6 +6,7 @@ import { FOCUS_PILLAR, type FocusAnswer, type FocusPoint } from '../focus.mts'
 import type { FocusCall } from './focus-kept.mts'
 import type { StepModels } from '../models.mts'
 import { attemptPillar } from './pillar-attempts.mts'
+import { timeouts } from './coverage-merge.mts'
 import { ruleSkillPrompt } from './stage-skills.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput, type PillarOutput } from './pillar-output.mts'
@@ -102,8 +103,6 @@ async function runFocusCall(input: FocusInput, points: readonly FocusPoint[]): P
     exec: input.exec,
     parse: (run): PillarOutput & { answers: FocusAnswer[] } => ({
       ...parsePillarOutput(run, FOCUS_PILLAR),
-      // The contract invites it and the schema accepts it, but the focus step does not keep it.
-      friction: [],
       answers: checkedFocus((run.structured as { points?: unknown }).points, points),
     }),
   })
@@ -156,7 +155,10 @@ export async function runFocus(input: FocusInput): Promise<FocusRun> {
     skills: [...new Set(results.flatMap((entry) => entry.skills))],
     findings: results.flatMap((entry) => entry.findings),
     usage: results.reduce<Usage | null>((sum, entry) => addUsage(sum, entry.usage), null),
+    friction: results.flatMap((entry) => entry.friction ?? []),
     failedAttempts: results.flatMap((entry) => entry.failedAttempts),
+    ...timeouts(results),
   }
+  if (result.friction?.length === 0) delete result.friction
   return { result, answers, calls }
 }

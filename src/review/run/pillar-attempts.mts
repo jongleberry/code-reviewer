@@ -17,6 +17,7 @@ import {
 import type { Model } from '../plan.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { keepFallback } from './failed-steps.mts'
+import { firstLine } from './incomplete.mts'
 import { joinedCommands, type PillarOutput } from './pillar-output.mts'
 import type { FailedAttempt, PillarResult } from './types.mts'
 
@@ -90,6 +91,7 @@ export async function attemptPillar<T extends PillarOutput>(
     usage: null,
     error,
     failedAttempts,
+    ...(ran?.failure === 'timeout' ? { timedOut: [firstLine(error)] } : {}),
     ...(ran === undefined ? {} : { ran }),
   }
   return { result }

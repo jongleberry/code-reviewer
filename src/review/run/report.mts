@@ -20,6 +20,7 @@ import { reportRegression, type ReportRegression } from './regression-report.mts
 import { byStep, evidenceUsages, failedReplyCosts, type StepUsage } from './report-usage.mts'
 import { reportAdvice, type ReportAdvice } from './report-advice.mts'
 import { reportFocus, type ReportFocus } from './focus-report.mts'
+import { reportIncomplete, type ReportIncomplete } from './incomplete.mts'
 import { ranRows, type RanRow } from './report-models.mts'
 import { markDropped, type ReportPillar } from './report-pillars.mts'
 import { reportStack, type ReportStack } from './stack-report.mts'
@@ -72,7 +73,8 @@ export type ReportData = {
   ran?: RanRow[]
 } & ReportAdvice &
   ReportFocus &
-  ReportFriction
+  ReportFriction &
+  ReportIncomplete
 
 export type ReportInput = {
   unreadableInstructions?: string[] | undefined
@@ -170,6 +172,7 @@ export function buildReport(input: ReportInput): ReportData {
     usageByModel: byStep(input),
     ...(rows.length === 0 ? {} : { ran: rows }),
     ...reportFriction(input.pillars, output, input.linkedWarnings),
+    ...reportIncomplete(input.pillars),
   }
 }
 

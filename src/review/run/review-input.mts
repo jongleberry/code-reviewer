@@ -1,4 +1,3 @@
-import type { Unreviewed } from '../unreviewed.mts'
 import { randomUUID } from 'node:crypto'
 
 import type { Dependency } from '../dependency.mts'
@@ -24,12 +23,11 @@ export function buildReviewInput(parts: {
   extras?: {
     focus?: FocusAnswer[] | undefined
     checks?: readonly string[] | undefined
-    unreviewed?: Unreviewed | undefined
   }
 }): ReviewInput {
   const { effort, output, skipped, findings, questions, run, dependencies, extras } = parts
   const { descriptionHash } = parts
-  const { focus, checks, unreviewed } = extras ?? {}
+  const { focus, checks } = extras ?? {}
   return {
     reviewId: randomUUID(),
     descriptionHash,
@@ -50,7 +48,6 @@ export function buildReviewInput(parts: {
       ? {}
       : { answers: output.answers }),
     ...(focus === undefined || focus.length === 0 ? {} : { focus }),
-    ...(unreviewed === undefined ? {} : { unreviewed }),
     ...(checks === undefined || checks.length === 0 ? {} : { checks: [...checks] }),
   }
 }

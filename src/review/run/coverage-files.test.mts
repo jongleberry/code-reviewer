@@ -7,7 +7,7 @@ import {
   pillarReads,
   reviewedFiles,
   splitForCoverage,
-  unopenedSource,
+  unreadSource,
   type ReviewedFile,
 } from './coverage-files.mts'
 import type { PillarResult } from './types.mts'
@@ -58,17 +58,22 @@ describe('reviewedFiles with a name Git quotes', () => {
     ])
   })
 
-  it('matches a read of the real file to it', () => {
+  it('matches a read of the real file`s patch to it', () => {
     const files = reviewedFiles(quoted, null)
-    const [entry] = pillarReads([pillar('rules', [join(tree, 'src/café.py')])], files, tree, out)
-    expect(entry?.opened).toEqual(['src/café.py'])
+    const [entry] = pillarReads(
+      [pillar('rules', [join(quoted, 'diff', '0001.patch')])],
+      files,
+      tree,
+      quoted,
+    )
+    expect(entry?.patchesRead).toEqual(['src/café.py'])
   })
 })
 
 describe('pillarReads', () => {
   const files = reviewedFiles(out, null)
 
-  it('counts a file read by absolute or relative path, and a patch read, as opened', () => {
+  it('counts only a read of a patch; a read of the file itself gives no credit', () => {
     const [entry] = pillarReads(
       [
         pillar('rules', [
@@ -87,15 +92,15 @@ describe('pillarReads', () => {
       pillar: 'rules',
       harness: 'claude',
       recorded: true,
-      opened: ['src/s1.py', 'src/s2.py', 'src/s3.py', join(out, 'diff', 'INDEX.md')],
+      patchesRead: ['src/s3.py', join(out, 'diff', 'INDEX.md')],
     })
   })
 
-  it('has nothing opened for an answered pillar with no recorded reads or harness', () => {
+  it('has no patch read for an answered pillar with no recorded reads or harness', () => {
     const bare: PillarResult = { ...pillar('rules', undefined) }
     delete bare.ran
     expect(pillarReads([bare], files, tree, out)).toEqual([
-      { pillar: 'rules', harness: null, recorded: false, opened: [] },
+      { pillar: 'rules', harness: null, recorded: false, patchesRead: [] },
     ])
   })
 
@@ -103,44 +108,46 @@ describe('pillarReads', () => {
     const run = join(tree, '.review')
     const context = join(run, 'review-context.md')
     const entries = pillarReads([pillar('rules', [context], 'codex')], files, tree, run)
-    expect(entries[0]?.opened).toEqual([context])
-    expect(unopenedSource(files, entries, options)).toEqual(unopenedSource(files, [], options))
+    expect(entries[0]?.patchesRead).toEqual([context])
+    expect(unreadSource(files, entries, options)).toEqual(unreadSource(files, [], options))
   })
 
-  it('credits direct source reads when the checkout is also the run directory', () => {
+  it('credits a patch read, not a source read, when the checkout is also the run directory', () => {
     const context = join(tree, 'review-context.md')
     const entries = pillarReads(
-      [pillar('rules', [context, 'src/s1.py'], 'codex')],
+      [pillar('rules', [context, 'src/s1.py', join(out, 'diff', '0002.patch')], 'codex')],
       files,
       tree,
       tree,
     )
-    expect(entries[0]?.opened).toEqual(['src/s1.py', context])
-    expect(unopenedSource(files, entries, options).map((file) => file.path)).not.toContain(
-      'src/s1.py',
-    )
+    expect(entries[0]?.patchesRead).toEqual(['src/s2.py', context])
+    const unread = unreadSource(files, entries, options).map((file) => file.path)
+    expect(unread).not.toContain('src/s2.py')
+    expect(unread).toContain('src/s1.py')
   })
 
   it('marks Codex as recording reads, like Claude', () => {
     const entries = pillarReads([pillar('rules', ['src/s1.py'], 'codex')], files, tree, out)
     expect(entries).toEqual([
-      { pillar: 'rules', harness: 'codex', recorded: true, opened: ['src/s1.py'] },
+      { pillar: 'rules', harness: 'codex', recorded: true, patchesRead: [] },
     ])
   })
 
   it('marks a harness that records no reads, and leaves out a pillar that never answered', () => {
     const failed = { ...pillar('design', undefined), error: 'boom' }
     const entries = pillarReads([pillar('rules', [], 'grok'), failed], files, tree, out)
-    expect(entries).toEqual([{ pillar: 'rules', harness: 'grok', recorded: false, opened: [] }])
+    expect(entries).toEqual([
+      { pillar: 'rules', harness: 'grok', recorded: false, patchesRead: [] },
+    ])
   })
 })
 
-describe('unopenedSource', () => {
+describe('unreadSource', () => {
   const files = reviewedFiles(out, null)
-  const reads = [{ pillar: 'rules', harness: 'claude', recorded: true, opened: ['src/s2.py'] }]
+  const reads = [{ pillar: 'rules', harness: 'claude', recorded: true, patchesRead: ['src/s2.py'] }]
 
-  it('lists changed source files nothing opened, largest change first, without tests or docs', () => {
-    const paths = unopenedSource(files, reads, options).map((file) => file.path)
+  it('lists changed source files whose patch nothing read, largest change first, without tests or docs', () => {
+    const paths = unreadSource(files, reads, options).map((file) => file.path)
     expect(paths).toEqual([
       'src/s8.py',
       'src/s7.py',
@@ -154,14 +161,14 @@ describe('unopenedSource', () => {
 
   it('orders files of equal size by path', () => {
     const same = ['src/b.py', 'src/a.py'].map((path) => ({ path, lines: 2, patch: `/p/${path}` }))
-    expect(unopenedSource(same, [], options).map((file) => file.path)).toEqual([
+    expect(unreadSource(same, [], options).map((file) => file.path)).toEqual([
       'src/a.py',
       'src/b.py',
     ])
   })
 
   it('leaves out carried files, deleted files and generated files', () => {
-    const paths = unopenedSource(files, reads, {
+    const paths = unreadSource(files, reads, {
       carried: ['src/s8.py'],
       generatedPaths: ['src/s7.py'],
       exists: (path) => path !== 'src/s6.py',
@@ -173,17 +180,17 @@ describe('unopenedSource', () => {
     const quoted = fileURLToPath(new URL('./fixtures/coverage-quoted', import.meta.url))
     const both = reviewedFiles(quoted, null)
     const carried = ['src/café.py']
-    expect(unopenedSource(both, [], options).map((file) => file.path)).toContain('src/café.py')
-    expect(unopenedSource(both, [], { ...options, carried }).map((file) => file.path)).toEqual([
+    expect(unreadSource(both, [], options).map((file) => file.path)).toContain('src/café.py')
+    expect(unreadSource(both, [], { ...options, carried }).map((file) => file.path)).toEqual([
       'src/plain.py',
     ])
   })
 
-  it('lists nothing when the pillars opened every source file', () => {
-    const opened = files.map((file) => file.path)
-    expect(unopenedSource(files, [{ ...(reads[0] as object), opened } as never], options)).toEqual(
-      [],
-    )
+  it('lists nothing when the pillars read every source patch', () => {
+    const patchesRead = files.map((file) => file.path)
+    expect(
+      unreadSource(files, [{ ...(reads[0] as object), patchesRead } as never], options),
+    ).toEqual([])
   })
 })
 

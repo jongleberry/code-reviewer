@@ -49,6 +49,10 @@ const answer = (title: string) =>
 
 type Seen = { prompt: string }
 
+/** The patch the fixture wrote for the Nth changed file, as a pillar would read it. */
+const patchOf = (out: string, at: number) =>
+  join(out, 'diff', `${String(at).padStart(4, '0')}.patch`)
+
 function setup(over: Partial<CoverageInput> = {}, exec?: Exec) {
   const out = mkdtempSync(join(tmpdir(), 'coverage-step-'))
   dirs.push(out)
@@ -64,7 +68,7 @@ function setup(over: Partial<CoverageInput> = {}, exec?: Exec) {
     mode: 'full',
     run: { out, sinceSha: null, hasRules: false },
     tree: join(out, 'tree'),
-    results: [pillar(['src/s2.py'])],
+    results: [pillar([patchOf(out, 2)])],
     contract: 'CONTRACT',
     runText: SHIPPED_RUN_TEXT,
     readPrompt: () => 'COVERAGE prompt text',
@@ -77,7 +81,7 @@ function setup(over: Partial<CoverageInput> = {}, exec?: Exec) {
 }
 
 describe('runCoverage', () => {
-  it('sends the files no pillar opened to fresh subagents and records what each pillar read', async () => {
+  it('sends the files whose patch no pillar read to fresh subagents and records what each pillar read', async () => {
     const { out, input, seen } = setup()
     const covered = await runCoverage(input)
     expect(seen).toHaveLength(2)
@@ -101,11 +105,12 @@ describe('runCoverage', () => {
     expect(covered.report.costUsd).toBeCloseTo(0.4)
     expect(covered.skipped).toEqual([])
     const reads = JSON.parse(readFileSync(join(out, 'reads.json'), 'utf8')) as {
-      pillars: { opened: string[] }[]
-      unopened: string[]
+      pillars: { patchesRead: string[] }[]
+      unread: { path: string; patch: string }[]
     }
-    expect(reads.pillars[0]?.opened).toEqual(['src/s2.py'])
-    expect(reads.unopened).toHaveLength(7)
+    expect(reads.pillars[0]?.patchesRead).toEqual(['src/s2.py'])
+    expect(reads.unread).toHaveLength(7)
+    expect(reads.unread[0]).toEqual({ path: 'src/s8.py', patch: patchOf(out, 8) })
   })
 
   it.each([
@@ -193,16 +198,17 @@ describe('runCoverage', () => {
     expect(covered.report.reason).toContain('an unknown harness')
   })
 
-  it('does not run when every changed source file was opened', async () => {
-    const everything = Array.from({ length: 8 }, (_, at) => `src/s${at + 1}.py`)
-    const { input, seen } = setup({
+  it('does not run when every changed source patch was read', async () => {
+    const { out, input, seen } = setup()
+    const everything = Array.from({ length: 8 }, (_, at) => patchOf(out, at + 1))
+    const covered = await runCoverage({
+      ...input,
       results: [pillar(everything.slice(0, 5)), pillar(everything.slice(5))],
     })
-    const covered = await runCoverage(input)
     expect(seen).toEqual([])
     expect(covered.report).toMatchObject({
       ran: false,
-      reason: 'no changed source file was left unopened',
+      reason: 'no changed source file had an unread patch',
     })
     expect(covered.result).toBeUndefined()
   })
@@ -224,11 +230,12 @@ describe('runCoverage', () => {
     expect(existsSync(join(out, 'reads.json'))).toBe(true)
   })
 
-  it('runs for Codex pillars, whose reads are recorded, and sends only the unopened files', async () => {
-    const { input, seen } = setup({
-      results: [pillar(['src/s2.py'], 'codex'), pillar(['src/s3.py'], 'claude')],
+  it('runs for Codex pillars, whose reads are recorded, and sends only the unread patches', async () => {
+    const { out, input, seen } = setup()
+    const covered = await runCoverage({
+      ...input,
+      results: [pillar([patchOf(out, 2)], 'codex'), pillar([patchOf(out, 3)], 'claude')],
     })
-    const covered = await runCoverage(input)
     expect(covered.report).toMatchObject({ ran: true, failed: [] })
     expect(covered.report.covered).not.toContain('src/s2.py')
     expect(covered.report.covered).not.toContain('src/s3.py')
@@ -297,57 +304,43 @@ describe('coveragePillarText', () => {
   })
 })
 
-describe('runCoverage unreviewed files', () => {
-  const all = Array.from({ length: 8 }, (_, at) => `src/s${at + 1}.py`)
-
-  it('counts none when every unopened file was covered', async () => {
-    const covered = await runCoverage(setup().input)
-    expect(covered).toMatchObject({ unreviewed: [], changed: 10 })
+describe('runCoverage selection by unread patch', () => {
+  it('does not count a read of the file itself, only of its patch', async () => {
+    const { out, input, seen } = setup()
+    await runCoverage({
+      ...input,
+      results: [pillar(['src/s2.py', 'src/s3.py', patchOf(out, 4)])],
+    })
+    const prompts = seen.map((entry) => entry.prompt).join('\n')
+    expect(prompts).toContain('"src/s2.py"')
+    expect(prompts).toContain('"src/s3.py"')
+    expect(prompts).not.toContain('"src/s4.py"')
   })
 
-  it('counts the files the subagent cap left out', async () => {
+  it('leaves out the files a coverage subagent could not hold, and names them', async () => {
     const covered = await runCoverage(
       setup({ settings: { enabled: true, maxSubagents: 1, generatedPaths: [] } }).input,
     )
-    expect(covered).toMatchObject({ unreviewed: ['src/s1.py'], changed: 10 })
+    expect(covered.report.leftOut).toEqual(['src/s1.py'])
   })
 
-  it('counts the files of a subagent that failed', async () => {
-    const { input } = setup({}, async () => 'not json')
-    const covered = await runCoverage(input)
-    expect(covered.unreviewed.toSorted()).toEqual(all.filter((path) => path !== 'src/s2.py'))
-    expect(covered.changed).toBe(10)
-  })
-
-  it('counts every unopened file when the pass is off, and a file one pillar opened counts as reviewed', async () => {
-    const { input } = setup({
-      settings: undefined,
-      results: [pillar(['src/s2.py']), pillar(['src/s3.py'], 'codex')],
+  it('runs no subagent when every source patch was read, and records no unread file', async () => {
+    const { out, input, seen } = setup()
+    const results = Array.from({ length: 8 }, (_, at) => patchOf(out, at + 1))
+    const covered = await runCoverage({ ...input, results: [pillar(results)] })
+    expect(seen).toHaveLength(0)
+    expect(covered.report).toMatchObject({
+      ran: false,
+      reason: 'no changed source file had an unread patch',
     })
-    const covered = await runCoverage(input)
-    expect(covered.unreviewed.toSorted()).toEqual(
-      all.filter((path) => path !== 'src/s2.py' && path !== 'src/s3.py'),
-    )
+    const reads = JSON.parse(readFileSync(join(out, 'reads.json'), 'utf8')) as { unread: unknown[] }
+    expect(reads.unread).toEqual([])
   })
 
-  it('counts nothing when a pillar left no record of its reads, or in a light review', async () => {
+  it('runs nothing when a pillar left no record of its reads, or in a light review', async () => {
     const bare: PillarResult = { ...pillar([]) }
     delete bare.ran
-    expect(await runCoverage(setup({ results: [bare] }).input)).toMatchObject({
-      unreviewed: [],
-      changed: 0,
-    })
-    expect(
-      await runCoverage(setup({ settings: undefined, results: [pillar([], 'agy')] }).input),
-    ).toMatchObject({ unreviewed: [], changed: 0 })
-    expect(await runCoverage(setup({ mode: 'light' }).input)).toMatchObject({
-      unreviewed: [],
-      changed: 0,
-    })
-  })
-
-  it('counts nothing when every changed source file was opened', async () => {
-    const covered = await runCoverage(setup({ results: [pillar(all)] }).input)
-    expect(covered).toMatchObject({ unreviewed: [], changed: 10 })
+    expect((await runCoverage(setup({ results: [bare] }).input)).report.ran).toBe(false)
+    expect((await runCoverage(setup({ mode: 'light' }).input)).report.ran).toBe(false)
   })
 })

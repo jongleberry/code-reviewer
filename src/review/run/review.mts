@@ -99,7 +99,7 @@ async function review(
     run,
     contextFile: context.file,
   })
-  const [{ focus, droppedTargets }, { judged, extraPillars, unreviewed }] = [ranPillars, covered]
+  const [{ focus, droppedTargets }, { judged, extraPillars }] = [ranPillars, covered]
   const judgedReview = await judgeReview(steps, {
     repo: options.repo,
     pr: options.pr,
@@ -133,7 +133,7 @@ async function review(
     run,
     dependencies,
     descriptionHash: prepared.descriptionHash,
-    extras: { focus: reviewFocus, checks: prepared.rules?.checks, unreviewed },
+    extras: { focus: reviewFocus, checks: prepared.rules?.checks },
   })
   writeJson(join(out, 'review.json'), input)
   markComplete(out, headSha)

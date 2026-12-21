@@ -323,15 +323,6 @@ describe('author questions', () => {
     )
   })
 
-  it('approves when the answered question leaves files unreviewed, and states them again', () => {
-    const unread = asking({ unreviewed: { count: 2, total: 5 } })
-    const judgments = [answer('Q1', 'settled')]
-    const result = reassess(unread, judgments)
-    expect(result).toMatchObject({ before: 'Comment', after: 'Approve', changes: true })
-    expect(replyReviewInput(unread, result, judgments).unreviewed).toEqual({ count: 2, total: 5 })
-    expect(replyReviewInput(asking(), result, judgments)).not.toHaveProperty('unreviewed')
-  })
-
   it('keeps Comment while the question stays open', () => {
     const result = reassess(asking(), [answer('Q1', 'open')])
     expect(result).toMatchObject({ before: 'Comment', after: 'Comment', changes: false })

@@ -14,15 +14,7 @@ const parts = {
 }
 
 describe('buildReviewInput', () => {
-  it('carries the count of files nobody reviewed into review.json', () => {
-    const unreviewed = { count: 2, total: 9 }
-    expect(buildReviewInput({ ...parts, extras: { unreviewed } }).unreviewed).toEqual(unreviewed)
-  })
-
-  it('leaves it out when every file was reviewed or the count is unknown', () => {
+  it('carries no count of files reviewed into review.json', () => {
     expect(buildReviewInput(parts)).not.toHaveProperty('unreviewed')
-    expect(buildReviewInput({ ...parts, extras: { unreviewed: undefined } })).not.toHaveProperty(
-      'unreviewed',
-    )
   })
 })

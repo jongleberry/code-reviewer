@@ -273,9 +273,9 @@ describe('runReview models', () => {
       commandOutputBytes: [3, 0, 59],
       commandOutputCutMarker: [false, false, true],
     }
-    expect(JSON.parse(readFileSync(join(out, 'reads.json'), 'utf8')).pillars[0].opened).toEqual([
-      context,
-    ])
+    expect(
+      JSON.parse(readFileSync(join(out, 'reads.json'), 'utf8')).pillars[0].patchesRead,
+    ).toEqual([context])
     expect(JSON.parse(readFileSync(join(out, 'pillars', 'rules.json'), 'utf8'))).toMatchObject(log)
     expect(JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).pillars[0]).toMatchObject(log)
   })

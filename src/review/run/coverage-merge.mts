@@ -2,6 +2,12 @@ import { addUsage, type Usage } from '../benchmark/usage.mts'
 import { joinedCommands } from './pillar-output.mts'
 import type { PillarResult } from './types.mts'
 
+/** Every call's timeout, so one subagent timing out is not lost behind an answered one. */
+export const timeouts = (runs: readonly PillarResult[]): Pick<PillarResult, 'timedOut'> => {
+  const timedOut = runs.flatMap((run) => run.timedOut ?? [])
+  return timedOut.length === 0 ? {} : { timedOut }
+}
+
 /**
  * The coverage subagents' results as one pillar result: the answered runs' findings, reads and
  * commands, their usage summed, and every run's failed attempts.
@@ -23,5 +29,6 @@ export function mergeCoverageRuns(runs: readonly PillarResult[]): PillarResult {
     friction: answered.flatMap((run) => run.friction ?? []),
     usage: answered.reduce<Usage | null>((total, run) => addUsage(total, run.usage), null),
     failedAttempts: runs.flatMap((run) => run.failedAttempts),
+    ...timeouts(runs),
   }
 }
