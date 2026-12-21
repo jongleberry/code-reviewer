@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { grepOption } from './git-grep.mts'
 
 // This file also runs as a standalone executable in a private step directory.
 // Git can abort on EPERM or EACCES when reading host config. Keep repository
@@ -16,10 +17,12 @@ const flags = new Map([
   ['rev-parse', ['--verify', '--short']],
   ['merge-base', ['--is-ancestor', '--all']],
   ['blame', ['-w', '--porcelain', '--line-porcelain']],
-  ['grep', ['-n', '-i', '-F', '-l']],
+  ['grep', []],
   ['cat-file', ['-t', '-p', '-s', '-e']],
 ])
 export const gitReads = [...flags.keys()]
+
+const excludePrefix = /^:[!^]/u
 
 function pathAllowed(path: string): boolean {
   return (
@@ -42,23 +45,35 @@ export function readArguments([command = '', ...args]: string[]): string[] {
   const options: string[] = []
   while (args[0]?.startsWith('-') && args[0] !== '--') {
     const option = args.shift()!
+    if (command === 'grep') {
+      options.push(...grepOption(option, args))
+      continue
+    }
     if (!allowed.includes(option) && !(command === 'log' && /^-[1-9]\d{0,4}$/u.test(option)))
-      throw new Error('Unsupported Git option')
+      throw new Error('Unsupported Git option ' + option + '. Allowed: ' + allowed.join(' '))
     options.push(option)
   }
   const separator = args.indexOf('--')
   const paths = separator < 0 ? [] : args.splice(separator).slice(1)
-  if (!paths.every(pathAllowed)) throw new Error('Invalid checkout path')
+  const pathspecs = ['log', 'show', 'diff', 'ls-files', 'grep'].includes(command)
+  const excluded = (path: string) => pathspecs && excludePrefix.test(path)
+  if (!paths.every((path) => pathAllowed(excluded(path) ? path.slice(2) : path)))
+    throw new Error(
+      'Invalid checkout path. Use plain relative paths, or ":!path" to exclude one, after --',
+    )
   const result = [command]
   if (['show', 'log', 'diff'].includes(command))
     result.push('--no-ext-diff', '--no-textconv', '--ignore-submodules=all')
   if (command === 'blame') result.push('--no-textconv')
-  result.push(...options)
+  if (command !== 'grep') result.push(...options)
   if (command === 'grep') {
-    const pattern = args.shift()
-    if (!pattern || pattern.startsWith('-') || /[\r\n]/u.test(pattern))
-      throw new Error('Expected grep pattern')
-    result.push('-e', pattern)
+    if (!options.includes('-e')) {
+      const pattern = args.shift()
+      if (!pattern || pattern.startsWith('-') || /[\r\n]/u.test(pattern))
+        throw new Error('Expected grep pattern')
+      options.push('-e', pattern)
+    }
+    result.push(...options)
     if (!args.length) args.push('HEAD')
   }
   if (command === 'blame') {
@@ -96,7 +111,10 @@ export function readArguments([command = '', ...args]: string[]): string[] {
     !['log', 'show', 'diff', 'ls-tree', 'ls-files', 'blame', 'grep'].includes(command)
   )
     throw new Error('Unexpected paths')
-  return [...result, ...args, ...(paths.length ? ['--', ...paths] : [])]
+  const specs = paths.map((path) =>
+    !pathspecs ? path : excluded(path) ? ':(exclude,literal)' + path.slice(2) : ':(literal)' + path,
+  )
+  return [...result, ...args, ...(specs.length ? ['--', ...specs] : [])]
 }
 
 export function runGitRead(checkout: URL, argv: string[]) {
@@ -110,7 +128,6 @@ export function runGitRead(checkout: URL, argv: string[]) {
     'git',
     [
       '--no-pager',
-      '--literal-pathspecs',
       '--no-optional-locks',
       '-c',
       'core.fsmonitor=false',

@@ -47,7 +47,54 @@ it.each([
   'ls-files -- .git/config',
   'log HEAD -- -c',
   'log HEAD --output=file',
+  'grep -O pattern',
+  'grep --open-files-in-pager=sh pattern',
+  'grep --no-index pattern',
+  'grep -nf pattern',
+  'grep -C x pattern',
+  'grep -C 1234 pattern',
+  'grep -C',
+  'grep -e',
+  'grep -n pattern HEAD -- :!../x',
+  'grep -n pattern HEAD -- :(top)x',
+  'ls-files -- :!.git/config',
+  'blame HEAD -- :!x',
 ])('refuses %s', (command) => expect(() => readArguments(command.split(' '))).toThrow())
+
+it.each([
+  ['grep -n -i pattern', ['grep', '-n', '-i', '-e', 'pattern', 'HEAD']],
+  ['grep -nE a|b HEAD -- src', ['grep', '-nE', '-e', 'a|b', 'HEAD', '--', ':(literal)src']],
+  ['grep -e one -e two', ['grep', '-e', 'one', '-e', 'two', 'HEAD']],
+  [
+    'grep -A 3 -B2 -C3 -5 -w -P x',
+    ['grep', '-A', '3', '-B2', '-C3', '-5', '-w', '-P', '-e', 'x', 'HEAD'],
+  ],
+  ['grep --line-number --no-color x', ['grep', '--line-number', '--no-color', '-e', 'x', 'HEAD']],
+  [
+    'grep -n x HEAD -- :!lock.yaml',
+    ['grep', '-n', '-e', 'x', 'HEAD', '--', ':(exclude,literal)lock.yaml'],
+  ],
+  [
+    'grep -n x HEAD -- :^a b',
+    ['grep', '-n', '-e', 'x', 'HEAD', '--', ':(exclude,literal)a', ':(literal)b'],
+  ],
+  ['blame HEAD -- tracked', ['blame', '--no-textconv', 'HEAD', '--', 'tracked']],
+])('maps %s', (command, argv) => expect(readArguments(command.split(' '))).toEqual(argv))
+
+it('names the rejected grep option and what is allowed', () => {
+  expect(() => readArguments(['grep', '-O', 'x'])).toThrow(/-O.*Allowed grep options.*-E.*-e/u)
+  expect(() => readArguments(['log', '--ext-diff'])).toThrow(/--ext-diff.*Allowed: /u)
+  expect(() => readArguments(['rev-parse', '--bad'])).toThrow(/Allowed: --verify/u)
+  expect(() => readArguments(['cat-file', '-p', 'HEAD', '--', 'a'])).toThrow('Unexpected paths')
+})
+
+it('tells agents to run the wrapper alone and read files with Read', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'review-note-'))
+  execFileSync('git', ['init', '-q', dir.path])
+  using step = gitStep(request({ cwd: dir.path }))!
+  expect(step.note).toContain('no `node` prefix')
+  expect(step.note).toContain('Read tool')
+})
 
 it('reads a pinned linked SHA-256 checkout with an origin through each adapter', async () => {
   using root = mkdtempDisposableSync(join(tmpdir(), 'review-checkout-'))
