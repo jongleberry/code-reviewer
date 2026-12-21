@@ -149,6 +149,7 @@ flowchart LR
 - Notes below the table identify those limitations on skipped attempts.
 - The Limitations column also shows “Review input possibly truncated” when Codex may have seen only part of a staged file or diff (`ran.truncatedReviewInput`).
 - For full-file reads with `cat` or `nl`, the reviewer also checks whether the files named by a glob or list in the run directory exceed 40,000 bytes in total.
+- Codex asks for up to 25,000 tokens of each command's output and 100,000 tokens of each `functions.exec` result, which holds every command the call ran.
 - Codex can ignore the request for larger outputs.
 - Its events omit the limit each call used, so the warning uses a 40,000-byte threshold.
 - A shorter read can still be incomplete.
