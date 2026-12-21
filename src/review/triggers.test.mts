@@ -92,10 +92,29 @@ describe('isTestPath', () => {
     'FooTests.swift',
     'FooTest.cs',
     'FooTests.kt',
+    'test-cases/csharp-npgsql/Lambda.cs',
+    'testcases/a/b.swift',
+    'test_cases/a.py',
+    'rules/x/fixture/csharp/src/Queries.cs',
+    'a/fixture/.no-mistakes.yml',
+    'testdata/a.json',
+    'src/testdata/a.go',
+    'crates/x/src/tree_sitter_lang_tests.rs',
+    'foo_tests.go',
+    'foo_tests.py',
+    'tests.rs',
+    'crates/x/csharp_sql/tests.rs',
   ])('treats %s as a test', (path) => expect(isTestPath(path)).toBe(true))
-  it.each(['src/a.ts', 'latest/a.ts'])('treats %s as non-test', (path) =>
-    expect(isTestPath(path)).toBe(false),
-  )
+  it.each([
+    'src/a.ts',
+    'latest/a.ts',
+    'src/testing_utils.rs',
+    'contest/x.ts',
+    'src/mytests.rs',
+    'src/attestdata/a.ts',
+    'src/test-cases-runner.ts',
+    'src/fixture.ts',
+  ])('treats %s as non-test', (path) => expect(isTestPath(path)).toBe(false))
 })
 
 describe('isDocsOnly and isTestOrDocsOnly', () => {
@@ -252,6 +271,8 @@ describe('configured globs', () => {
 describe('isSourcePath', () => {
   it('counts an instruction file under a test directory as source, but not a test or a generated file', () => {
     expect(isSourcePath('tests/REVIEW.md')).toBe(true)
+    expect(isSourcePath('test-cases/x/AGENTS.md')).toBe(true)
+    expect(isSourcePath('test-cases/x/Lambda.cs')).toBe(false)
     expect(isSourcePath('src/a.test.ts')).toBe(false)
     expect(isSourcePath('tests/notes.md')).toBe(false)
     expect(isSourcePath('gen/REVIEW.md', ['gen/**'])).toBe(false)
