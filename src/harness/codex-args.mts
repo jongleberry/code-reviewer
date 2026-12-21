@@ -27,6 +27,11 @@ const OUTPUT_INSTRUCTIONS = [
   `When using functions.exec, start each call with // @exec: {"max_output_tokens":${TOOL_OUTPUT_TOKENS}} on its own line.`,
 ].join(' ')
 
+// The prefix rule in `codex.mts` lifts the sandbox only when every command of a call matches it,
+// and a script with shell expansion or control flow is one unmatched command.
+const GIT_ACCESS =
+  'Codex runs that path outside the sandbox only when every command in the call is that path with literal arguments (a quoted string is literal). A loop, redirect, variable, substitution, an unquoted `*`, `?`, `[`, `{`, `~`, `^`, `#` or backslash, or any other program such as `cd`, `node` or `head` keeps the whole call inside the sandbox, where the path does not exist: it prints `No such file or directory`.'
+
 /** Where `codex exec` reads the schema from and writes the final message to. */
 export type CodexFiles = { schema: string; lastMessage: string }
 
@@ -70,7 +75,7 @@ export function codexArgs(
     '-c',
     'shell_environment_policy.exclude=["BASH_ENV"]',
     '-c',
-    `developer_instructions=${JSON.stringify(git ? OUTPUT_INSTRUCTIONS + ' ' + git.note : OUTPUT_INSTRUCTIONS)}`,
+    `developer_instructions=${JSON.stringify(git ? [OUTPUT_INSTRUCTIONS, git.note, GIT_ACCESS].join(' ') : OUTPUT_INSTRUCTIONS)}`,
     '-c',
     `tool_output_token_limit=${TOOL_OUTPUT_TOKENS}`,
     ...(request.effort === undefined ? [] : ['-c', `model_reasoning_effort="${request.effort}"`]),

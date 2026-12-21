@@ -26,13 +26,16 @@ const PLACEHOLDER_RULE = 'read_url(invalid)'
 export const AGY_TOOL_NOTE =
   'Use only your file reading and search tools; do not run shell commands.'
 
+const GIT_ACCESS =
+  'The permission rule allows that path as the command itself, not `node` or another program around it.'
+
 /** The note for a step granted web hosts: curl on those hosts is the one shell use allowed. */
 export function agyToolNote(web: readonly string[], git?: GitStep): string {
   return web.length === 0
     ? git
-      ? 'Use file reading and search tools. ' + git.note
+      ? ['Use file reading and search tools.', git.note, GIT_ACCESS].join(' ')
       : AGY_TOOL_NOTE
-    : `Use your file reading and search tools. To read documentation you may run \`curl -sL <https URL>\` for these hosts only: ${web.join(', ')}. ${git?.note ?? 'Run no other shell command.'}`
+    : `Use your file reading and search tools. To read documentation you may run \`curl -sL <https URL>\` for these hosts only: ${web.join(', ')}. ${git ? git.note + ' ' + GIT_ACCESS : 'Run no other shell command.'}`
 }
 
 /** The session-only `--settings` JSON: one `read_url` allow rule per allowed host. */

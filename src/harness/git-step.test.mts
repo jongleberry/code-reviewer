@@ -88,11 +88,12 @@ it('names the rejected grep option and what is allowed', () => {
   expect(() => readArguments(['cat-file', '-p', 'HEAD', '--', 'a'])).toThrow('Unexpected paths')
 })
 
-it('tells agents to run the wrapper alone, without naming a harness tool', () => {
+it('names the wrapper without a harness tool or a grant that differs by harness', () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), 'review-note-'))
   execFileSync('git', ['init', '-q', dir.path])
   using step = gitStep(request({ cwd: dir.path }))!
-  expect(step.note).toContain('with `node` in front of it there is none')
+  expect(step.note).toContain('For Git reads use only')
+  expect(step.note).not.toContain('outside the sandbox')
   expect(step.note).not.toContain('Read tool')
 })
 
@@ -155,6 +156,11 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
   expect(after(claude, '--allowedTools')).toContain('Bash(' + file + ':*)')
   expect(after(claude, '--disallowedTools')).toContain('Bash(git:*)')
   expect(after(claude, '-p')).toContain('read files with the Read tool')
+  expect(after(claude, '-p')).toContain(
+    'every other program in the same Bash call needs permission',
+  )
+  expect(after(claude, '-p')).not.toContain('outside the sandbox')
+  expect(after(agyArgs(step, wrapper), '-p')).toContain('allows that path as the command itself')
   expect(after(agyArgs(step, wrapper), '-p')).not.toContain('Read tool')
   expect(JSON.parse(after(agyArgs(step, wrapper), '--settings')).permissions).toEqual({
     allow: ['read_url(invalid)', 'command(' + file + ')'],
@@ -196,6 +202,8 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
       expect(args).not.toContain('--ignore-rules')
       const instructions = args.find((arg) => arg.startsWith('developer_instructions='))
       expect(instructions).toContain('For Git reads use only')
+      expect(instructions).toContain('only when every command in the call is that path')
+      expect(instructions).toContain('No such file or directory')
       expect(instructions).not.toContain('Read tool')
       const policy = readFileSync(join(home, 'rules/review.rules'), 'utf8')
       const executable = policy.match(/pattern=\["([^"]+)"/u)?.[1] ?? ''

@@ -23,7 +23,8 @@ precedent is `medium` at most.
 ## Method
 
 The shell starts in the checkout. Replace `git` in the examples with the Git wrapper path
-provided by the harness. The wrapper reads a subcommand, then its options, revisions and `--`
+provided by the harness, whose note on the wrapper states when a call has access to it. The wrapper
+reads a subcommand, then its options, revisions and `--`
 paths, and refuses anything else. The numbered patches hold the current change.
 
 1. Use the base SHA from the header of `context.md` for `BASE`. In a benchmark checkout
