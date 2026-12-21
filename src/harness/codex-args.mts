@@ -24,7 +24,6 @@ const TOOL_OUTPUT_TOKENS = 32_768
 const OUTPUT_INSTRUCTIONS = [
   `For each command, set max_output_tokens to ${COMMAND_OUTPUT_TOKENS} on exec_command and write_stdin.`,
   `When using functions.exec, start each call with // @exec: {"max_output_tokens":${TOOL_OUTPUT_TOKENS}} on its own line.`,
-  'Read files separately.',
 ].join(' ')
 
 /** Where `codex exec` reads the schema from and writes the final message to. */
