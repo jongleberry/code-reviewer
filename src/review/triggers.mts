@@ -4,7 +4,7 @@ import { matchesGlob } from 'node:path'
 
 const DOC_RE = /\.(?:md|mdx|markdown|txt|rst|adoc)$/iu
 const TEST_RE =
-  /(?:\.(?:test|spec)\.[cm]?[jt]sx?$)|(?:(?:^|\/)(?:__tests__|tests?|fixtures|__snapshots__)\/)|(?:_test\.(?:go|rs|py)$)|(?:Tests?\.(?:swift|cs|kt)$)/u
+  /(?:\.(?:test|spec)\.[cm]?[jt]sx?$)|(?:(?:^|\/)(?:__tests__|tests?|fixtures?|test[-_]?cases|testdata|__snapshots__)\/)|(?:_tests?\.(?:go|rs|py)$)|(?:(?:^|\/)tests\.rs$)|(?:Tests?\.(?:swift|cs|kt)$)/u
 
 /**
  * Files that direct agents are code: a skill, an agent definition, and `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`
