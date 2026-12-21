@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import { expect, it } from 'vitest'
 import { runGit } from '../../gh-cli/index.mts'
 import { fixture } from './__tests__/linked-code-fixture.mts'
@@ -34,7 +34,13 @@ it('pins a selected dependency and consumer to the fetched default ref without t
   ).toBe(old)
   const index = read('INDEX.md')
   expect(index).toContain('origin/trunk at ' + latest)
-  expect(index).toContain(JSON.stringify(tree + '/'))
+  // Both the dependency and the consumer entry name a path that opens from any folder.
+  const locations = [...index.matchAll(/^Code: (.+)$/gmu)].map(([, hint]) => JSON.parse(hint!))
+  expect(locations).toEqual(Array(2).fill(join(out, 'rules', tree) + '/'))
+  for (const location of locations) {
+    expect(isAbsolute(location)).toBe(true)
+    expect(readFileSync(join(location, 'caller.ts'), 'utf8')).toBe('new')
+  }
   expect(index).not.toContain(dir)
   expect(index).not.toContain('git -C')
   expect(existsSync(join(out, 'rules', tree, 'external'))).toBe(false)

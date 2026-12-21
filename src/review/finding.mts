@@ -1,4 +1,5 @@
 import type { ReviewSide } from '../review-payload/index.mts'
+import { shortenLinkedPaths } from './linked-paths.mts'
 import type { Flag } from './flag.mts'
 import type { Question } from './question.mts'
 import { deriveVerdict, VERDICTS } from './render.mts'
@@ -159,7 +160,8 @@ export function list(record: Json, field: string): unknown[] {
  * Validates the verifier's collected findings and questions; malformed input fails closed. An
  * optional `verdict` must equal the one the findings and questions give.
  */
-export function parseReviewInput(raw: unknown): ReviewInput {
+export function parseReviewInput(input: unknown): ReviewInput {
+  const raw = shortenLinkedPaths(input)
   if (!isRecord(raw)) throw new ReviewError('Input must be a JSON object.')
   const notes = parseNotes(raw.notes)
   const dependencies = list(raw, 'dependencies').slice(0, 15).map(parseDependency)

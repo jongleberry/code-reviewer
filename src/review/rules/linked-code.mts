@@ -134,7 +134,8 @@ export async function stageClone(
   const source = { reader: gitReader(dir, sha, git), refLabel: `${label} at ${sha}` }
   try {
     await exportCode(dir, sha, dest)
-    return { ...source, codeHint: JSON.stringify(code + '/') }
+    // Absolute: a reader joins a relative path to the run directory or the checkout instead.
+    return { ...source, codeHint: JSON.stringify(dest + '/') }
   } catch (error) {
     rmSync(dest, { recursive: true, force: true })
     warnings.push(
