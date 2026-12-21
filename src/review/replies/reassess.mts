@@ -93,7 +93,7 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       refused: `${plan.unreadThreads} review threads were not fully read, so the verdict is kept`,
     }
   }
-  const original = deriveVerdict(plan.standing.map(asFinding), plan.questions, plan.unreviewed)
+  const original = deriveVerdict(plan.standing.map(asFinding), plan.questions)
   // Product questions also gave Comment under the old policy. A high alone must explain it.
   const legacyHigh =
     plan.posted === 'Comment' &&
@@ -101,7 +101,7 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
     plan.questions.length === 0 &&
     plan.standing.some((item) => item.severity === 'high')
   const before = legacyHigh ? plan.posted : original
-  const after = deriveVerdict(remaining.map(asFinding), openQuestions, plan.unreviewed)
+  const after = deriveVerdict(remaining.map(asFinding), openQuestions)
   const lower = (verdict: Verdict) => STRICTNESS.indexOf(verdict) < STRICTNESS.indexOf(plan.posted)
   const base = { before, after, remaining, openQuestions }
   if (!lower(after)) return { ...base, changes: false }

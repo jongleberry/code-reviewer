@@ -85,7 +85,7 @@ export type ReviewInput = {
   focus?: FocusAnswer[]
   /** The static checks (ast-grep, oxlint, ...) the repository runs, by tool name. The reviewer did not read their rules and does not report what they catch. Never part of the verdict. */
   checks?: string[]
-  /** Changed files no pillar or coverage subagent opened; the posted review says so and an approval becomes a Comment. Absent when none. */
+  /** Changed files no pillar or coverage subagent opened; the posted review says so; the verdict is unchanged. Absent when none. */
   unreviewed?: Unreviewed
 }
 
@@ -160,8 +160,8 @@ export function list(record: Json, field: string): unknown[] {
 
 /**
  * Validates the verifier's collected findings and questions; malformed input fails closed. An
- * optional `verdict` must equal the one the findings, the questions and the `unreviewed` count
- * give: unreviewed files lower an Approve to a Comment.
+ * optional `verdict` must equal the one the findings and questions give; the `unreviewed`
+ * count never changes it.
  */
 export function parseReviewInput(raw: unknown): ReviewInput {
   if (!isRecord(raw)) throw new ReviewError('Input must be a JSON object.')
@@ -186,7 +186,7 @@ export function parseReviewInput(raw: unknown): ReviewInput {
   }
   if (raw.verdict !== undefined) {
     const given = oneOf(VERDICTS, raw.verdict, 'verdict')
-    const derived = deriveVerdict(review.findings, review.questions, review.unreviewed)
+    const derived = deriveVerdict(review.findings, review.questions)
     const mismatch = `verdict ${given} does not match the findings and questions (${derived})`
     if (given !== derived) throw new ReviewError(`${mismatch}; remove it to recompute.`)
   }

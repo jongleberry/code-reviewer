@@ -2,7 +2,6 @@ import { join } from 'node:path'
 
 import { SEVERITIES, type Finding, type Severity } from '../review/finding.mts'
 import { deriveVerdict } from '../review/render.mts'
-import { parseUnreviewed } from '../review/unreviewed.mts'
 import { findingId } from '../review/run/evidence-run.mts'
 import { reportStack, type ReportStack } from '../review/run/stack-report.mts'
 import type { StackFile } from '../review/stack-file.mts'
@@ -150,9 +149,7 @@ export function loadRun(
     summary: asString(review.summary) ?? asString(report.summary) ?? '',
     verdict:
       asString(report.verdict) ??
-      (Object.keys(review).length === 0
-        ? null
-        : deriveVerdict(findings, verdictQuestions, parseUnreviewed(review.unreviewed).unreviewed)),
+      (Object.keys(review).length === 0 ? null : deriveVerdict(findings, verdictQuestions)),
     skipReason: asString(report.skipReason) ?? asString(plan.skipReason),
     findings: findings.map((finding, index) => {
       const note = notes.get(findingId(index))

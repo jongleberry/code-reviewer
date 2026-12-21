@@ -18,21 +18,18 @@ const review = (extra: object = {}) =>
 describe('unreviewed files and the verdict', () => {
   it('keeps an Approve when every file was reviewed', () => {
     expect(deriveVerdict([], [])).toBe('Approve')
-    expect(deriveVerdict([], [], undefined)).toBe('Approve')
-    expect(deriveVerdict([], [], { count: 0, total: 5 })).toBe('Approve')
     expect(renderHeader(review(), SHA)).toContain('## [Approve] Code review')
     expect(renderHeader(review(), SHA)).not.toContain('not reviewed')
   })
 
-  it('lowers an Approve to a Comment and says how many files were not reviewed', () => {
-    expect(deriveVerdict([], [], { count: 2, total: 5 })).toBe('Comment')
+  it('keeps an Approve with no findings and says how many files were not reviewed', () => {
     const header = renderHeader(review({ unreviewed: { count: 2, total: 5 } }), SHA)
-    expect(header).toContain('## [Comment] Code review')
+    expect(header).toContain('## [Approve] Code review')
     expect(header).toContain('2 of 5 files not reviewed.')
   })
 
   it('leaves Request Changes alone, and still says what was not reviewed', () => {
-    expect(deriveVerdict([blocking], [], { count: 2, total: 5 })).toBe('Request Changes')
+    expect(deriveVerdict([blocking], [])).toBe('Request Changes')
     const header = renderHeader(
       review({ findings: [blocking], unreviewed: { count: 1, total: 3 } }),
       SHA,
@@ -41,10 +38,10 @@ describe('unreviewed files and the verdict', () => {
     expect(header).toContain('1 of 3 files not reviewed.')
   })
 
-  it('accepts a given verdict that matches the unreviewed count and rejects one that does not', () => {
+  it('accepts a given Approve with unreviewed files and rejects a Comment', () => {
     const unreviewed = { count: 1, total: 3 }
-    expect(review({ verdict: 'Comment', unreviewed }).unreviewed).toEqual(unreviewed)
-    expect(() => review({ verdict: 'Approve', unreviewed })).toThrow(ReviewError)
+    expect(review({ verdict: 'Approve', unreviewed }).unreviewed).toEqual(unreviewed)
+    expect(() => review({ verdict: 'Comment', unreviewed })).toThrow(ReviewError)
   })
 })
 
