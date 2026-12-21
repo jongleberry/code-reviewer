@@ -29,10 +29,14 @@ type BeforeReply = {
 }
 type Latest = { data?: { node?: { comments?: { nodes?: { body?: string }[] } } | null } }
 
-/** Whether a reply with exactly `body` is among the thread's newest comments. */
+/**
+ * Whether a reply whose body matches `body` after trimming whitespace is among the thread's newest
+ * comments. A response without the thread's comments is a failed read, not an empty thread.
+ */
 async function landed(run: RunTextCommand, thread: string, body: string): Promise<boolean> {
   const out = await run(['api', 'graphql', '-f', `query=${LATEST}`, '-f', `id=${thread}`])
-  const nodes = (JSON.parse(out) as Latest).data?.node?.comments?.nodes ?? []
+  const nodes = (JSON.parse(out) as Latest).data?.node?.comments?.nodes
+  if (nodes === undefined) throw new Error(`thread ${thread} came back without its comments`)
   return nodes.some((node) => node.body?.trim() === body.trim())
 }
 
@@ -51,7 +55,12 @@ export async function replyInThread(
 ): Promise<void> {
   const out = await run(['api', 'graphql', '-f', `query=${BEFORE_REPLY}`, '-f', `id=${thread}`])
   const node = (JSON.parse(out) as BeforeReply).data?.node
-  const pending = node?.pullRequest?.reviews?.nodes?.[0]?.databaseId
+  const reviews = node?.pullRequest?.reviews?.nodes
+  // A response without the review list is a failed read: it cannot say no pending review is open.
+  if (reviews === undefined) {
+    throw new Error(`thread ${thread} could not be read to check for a pending review`)
+  }
+  const pending = reviews[0]?.databaseId
   if (pending !== undefined) throw new PendingReviewError(pending, 'reply')
   const commentId = node?.comments?.nodes?.[0]?.databaseId
   if (commentId === undefined) throw new Error(`thread ${thread} has no root comment to reply to`)

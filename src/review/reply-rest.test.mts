@@ -60,7 +60,7 @@ describe('replyInThread', () => {
   it('reports, and never resends, a failed POST that did not land', async () => {
     const run = vi.fn(async (args: readonly string[]) => {
       if (isPost(args)) throw ghError('gh: Bad Gateway (HTTP 502)')
-      return run.mock.calls.length === 1 ? before() : JSON.stringify({ data: { node: null } })
+      return run.mock.calls.length === 1 ? before() : latest('other')
     })
     await expect(replyInThread(TARGET, run, 'T1', 'body')).rejects.toThrow(
       'the reply failed (gh: Bad Gateway (HTTP 502)) and is not in the thread',
@@ -88,5 +88,25 @@ describe('replyInThread', () => {
         : JSON.stringify({ data: { node: { comments: { nodes: [{}] } } } })
     })
     await expect(replyInThread(TARGET, run, 'T1', 'body')).rejects.toThrow('is not in the thread')
+  })
+
+  it('reads a thread that comes back without its comments as unknown, not as not landed', async () => {
+    const run = vi.fn(async (args: readonly string[]) => {
+      if (isPost(args)) throw ghError('gh: Bad Gateway (HTTP 502)')
+      return run.mock.calls.length === 1 ? before() : JSON.stringify({ data: { node: null } })
+    })
+    await expect(replyInThread(TARGET, run, 'T1', 'body')).rejects.toThrow(
+      'could not be read to check whether it landed',
+    )
+  })
+
+  it('sends nothing when the pending-review list is missing from the response', async () => {
+    for (const node of [null, { comments: { nodes: [{ databaseId: 555 }] } }]) {
+      const run = vi.fn(async (_args: readonly string[]) => JSON.stringify({ data: { node } }))
+      await expect(replyInThread(TARGET, run, 'T1', 'body')).rejects.toThrow(
+        'thread T1 could not be read to check for a pending review',
+      )
+      expect(run).toHaveBeenCalledOnce()
+    }
   })
 })

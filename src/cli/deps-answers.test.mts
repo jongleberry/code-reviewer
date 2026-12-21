@@ -7,7 +7,14 @@ describe('createDefaultDeps createAnswerIo', () => {
   it('replies through the runner of the target repository', async () => {
     const run = vi.fn(async (args: string[]) =>
       args.includes('graphql')
-        ? JSON.stringify({ data: { node: { comments: { nodes: [{ databaseId: 7 }] } } } })
+        ? JSON.stringify({
+            data: {
+              node: {
+                comments: { nodes: [{ databaseId: 7 }] },
+                pullRequest: { reviews: { nodes: [] } },
+              },
+            },
+          })
         : '',
     )
     const runner = vi.fn(() => run)
