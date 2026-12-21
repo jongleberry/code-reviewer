@@ -271,7 +271,7 @@ flowchart LR
 - A source directory such as `src/edge_index/build/` stays in the copy.
 - Binary, archive and media filename patterns apply at every depth.
 - See the [full exclusion list](../src/review/rules/archive-exclusions.mts).
-- `rules/INDEX.md` names each copy by absolute path, so it opens from any folder. A posted review shows such a path as `linked/<name>/tree/…`.
+- `rules/INDEX.md` names each copy by absolute path, so it opens from any folder.
 - If the export fails, the index and friction report the failed step and cause.
 - Pillars, the explorer, the verifier and follow-up questions use their existing file access to the run directory.
 - The reviewer never adds the original linked clone to a model's workspace.
