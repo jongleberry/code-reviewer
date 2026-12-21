@@ -88,12 +88,12 @@ it('names the rejected grep option and what is allowed', () => {
   expect(() => readArguments(['cat-file', '-p', 'HEAD', '--', 'a'])).toThrow('Unexpected paths')
 })
 
-it('tells agents to run the wrapper alone and read files with Read', () => {
+it('tells agents to run the wrapper alone, without naming a harness tool', () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), 'review-note-'))
   execFileSync('git', ['init', '-q', dir.path])
   using step = gitStep(request({ cwd: dir.path }))!
   expect(step.note).toContain('no `node` prefix')
-  expect(step.note).toContain('Read tool')
+  expect(step.note).not.toContain('Read tool')
 })
 
 it('reads a pinned linked SHA-256 checkout with an origin through each adapter', async () => {
@@ -154,6 +154,8 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
   const claude = claudeArgs(step, wrapper)
   expect(after(claude, '--allowedTools')).toContain('Bash(' + file + ':*)')
   expect(after(claude, '--disallowedTools')).toContain('Bash(git:*)')
+  expect(after(claude, '-p')).toContain('read files with the Read tool')
+  expect(after(agyArgs(step, wrapper), '-p')).not.toContain('Read tool')
   expect(JSON.parse(after(agyArgs(step, wrapper), '--settings')).permissions).toEqual({
     allow: ['read_url(invalid)', 'command(' + file + ')'],
     deny: ['command(git)'],
@@ -192,6 +194,9 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
       home = options?.env?.CODEX_HOME ?? ''
       expect(readFileSync(join(home, 'auth.json'), 'utf8')).toBe('{}')
       expect(args).not.toContain('--ignore-rules')
+      const instructions = args.find((arg) => arg.startsWith('developer_instructions='))
+      expect(instructions).toContain('For Git reads use only')
+      expect(instructions).not.toContain('Read tool')
       const policy = readFileSync(join(home, 'rules/review.rules'), 'utf8')
       const executable = policy.match(/pattern=\["([^"]+)"/u)?.[1] ?? ''
       expect(args.join(' ')).toContain(executable)

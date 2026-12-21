@@ -77,6 +77,10 @@ export function isolationArgs(settings?: object, isolated = false): string[] {
   ]
 }
 
+/** True of `claude` only: other harnesses read files through their shell or their own tool. */
+const GIT_READ_NOTE =
+  'Shell commands such as cat, sed and head are not available: read files with the Read tool.'
+
 /** The `claude -p` argument list for one step. */
 export function claudeArgs(request: HarnessRun, git?: GitStep): string[] {
   const { tools, allowedTools } = claudeTools({
@@ -86,7 +90,7 @@ export function claudeArgs(request: HarnessRun, git?: GitStep): string[] {
   const addDirs = request.addDirs ?? []
   return [
     '-p',
-    git ? request.prompt + '\n\n' + git.note : request.prompt,
+    git ? request.prompt + '\n\n' + git.note + ' ' + GIT_READ_NOTE : request.prompt,
     ...(request.system === undefined ? [] : ['--append-system-prompt', request.system]),
     '--model',
     request.model,
