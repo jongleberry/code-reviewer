@@ -3,10 +3,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { Exec } from '../benchmark/exec.mts'
+import { ExecError, type Exec } from '../benchmark/exec.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { resolveModelPlan } from '../models.mts'
 import { runFocus } from './focus-run.mts'
+import { reportIncomplete } from './incomplete.mts'
 import { runPillarsAndFocus } from './review-focus.mts'
 import type { PillarsInput } from './pillars.mts'
 import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
@@ -69,12 +70,57 @@ describe('runFocus', () => {
     expect(exec.mock.calls[0]?.[1][1]).toContain(index)
   })
 
-  it('drops the friction its answer carries, which only the pillars and the verifier keep', async () => {
+  it('keeps the friction its answer carries, so a too-large report reaches the step result', async () => {
     const exec = vi.fn(async () =>
-      answer({ ...HOLDS, friction: [{ kind: 'tool-denied', what: 'Read was denied.' }] }),
+      answer({ ...HOLDS, friction: [{ kind: 'too-large', what: 'The diff output was cut.' }] }),
     )
     const { result } = await runFocus({ ...setup({ exec }), points: POINTS })
-    expect(result).not.toHaveProperty('friction')
+    expect(result.friction).toEqual([{ kind: 'too-large', what: 'The diff output was cut.' }])
+    expect(reportIncomplete([result]).incomplete?.reasons).toEqual([
+      { pillar: 'focus', kind: 'too-large', detail: 'The diff output was cut.' },
+    ])
+  })
+
+  it('collects the friction of every split call, and none when no call reported any', async () => {
+    const exec = vi.fn<Exec>(async (...call) =>
+      answer(
+        JSON.stringify(call).includes('TARGET ONE')
+          ? { ...HOLDS, friction: [{ kind: 'too-large', what: 'cut one' }] }
+          : { ...HOLDS, friction: [{ kind: 'too-large', what: 'cut two' }] },
+      ),
+    )
+    const points = [
+      { point: 'TARGET ONE', origin: 'target:one' as const },
+      { point: 'TARGET TWO', origin: 'target:two' as const },
+    ]
+    const { result } = await runFocus({ ...setup({ exec }), points })
+    expect(result.friction?.map((entry) => entry.what)).toEqual(['cut one', 'cut two'])
+    const clean = await runFocus({
+      ...setup({ exec: vi.fn(async () => answer(HOLDS)) }),
+      points,
+    })
+    expect(clean.result).not.toHaveProperty('friction')
+  })
+
+  it('keeps a timeout of one split call behind a call that answered', async () => {
+    const exec = vi.fn<Exec>(async (...call) => {
+      if (JSON.stringify(call).includes('TARGET ONE')) {
+        throw new ExecError('claude timed out', null, '', { killed: true })
+      }
+      return answer(HOLDS)
+    })
+    const { result } = await runFocus({
+      ...setup({ exec }),
+      points: [
+        { point: 'TARGET ONE', origin: 'target:one' },
+        { point: 'TARGET TWO', origin: 'target:two' },
+      ],
+    })
+    expect(result.error).toBeUndefined()
+    expect(result.timedOut).toHaveLength(1)
+    expect(reportIncomplete([result]).incomplete?.reasons).toMatchObject([
+      { pillar: 'focus', kind: 'timeout' },
+    ])
   })
 
   it('runs one step for all points with the read-only tools of a pillar and the settings', async () => {

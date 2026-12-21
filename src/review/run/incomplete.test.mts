@@ -34,24 +34,22 @@ describe('reportIncomplete', () => {
     })
   })
 
-  it('records a pillar that failed on a harness timeout, by the first line of its error', () => {
-    const timedOut = pillar('design', {
-      error: 'claude failed (timeout)\nmore',
-      ran: { harness: 'claude', model: 'sonnet', waitedMs: 0, failure: 'timeout' },
+  it('records each call that ended on a timeout, one reason apiece', () => {
+    const merged = pillar('coverage', {
+      timedOut: ['claude failed (timeout)', 'claude failed (timeout)'],
     })
-    expect(reportIncomplete([timedOut])).toEqual({
-      incomplete: {
-        reasons: [{ pillar: 'design', kind: 'timeout', detail: 'claude failed (timeout)' }],
-      },
-    })
+    expect(reportIncomplete([merged]).incomplete?.reasons).toEqual([
+      { pillar: 'coverage', kind: 'timeout', detail: 'claude failed (timeout)' },
+      { pillar: 'coverage', kind: 'timeout', detail: 'claude failed (timeout)' },
+    ])
   })
 
-  it('does not count a pillar that failed for another reason', () => {
+  it('does not count a pillar that failed for another reason, or whose retry recovered', () => {
     const crashed = pillar('rules', {
       error: 'boom',
       ran: { harness: 'claude', model: 'sonnet', waitedMs: 0, failure: 'crash' },
     })
-    expect(reportIncomplete([crashed])).toEqual({})
+    expect(reportIncomplete([crashed, pillar('design')])).toEqual({})
   })
 })
 

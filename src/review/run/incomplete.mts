@@ -30,7 +30,7 @@ export function reasonLines(
 
 /**
  * The reasons the review may be incomplete, from facts a pillar's run shows: it reported
- * truncated input as `too-large` friction, or it failed on a harness timeout. Not a count of files
+ * truncated input as `too-large` friction, or a call of it ended on a harness timeout (`timedOut`, kept through the coverage and focus merges; a retry that recovered leaves none). Not a count of files
  * read: an agent sees a file in many ways, so reads say nothing about completeness.
  *
  * An incomplete review changes no verdict. `run` holds it with the built-in `incomplete` rule
@@ -41,11 +41,14 @@ export function reportIncomplete(pillars: readonly PillarResult[]): ReportIncomp
     ...(result.friction ?? [])
       .filter((entry) => entry.kind === 'too-large')
       .map((entry) => ({ pillar: result.pillar, kind: 'too-large' as const, detail: entry.what })),
-    ...(result.error !== undefined && result.ran?.failure === 'timeout'
-      ? [{ pillar: result.pillar, kind: 'timeout' as const, detail: firstLine(result.error) }]
-      : []),
+    ...(result.timedOut ?? []).map((detail) => ({
+      pillar: result.pillar,
+      kind: 'timeout' as const,
+      detail,
+    })),
   ])
   return reasons.length === 0 ? {} : { incomplete: { reasons } }
 }
 
-const firstLine = (text: string): string => (text.split('\n')[0] as string).slice(0, 160)
+/** The first line of an error, bounded, as a timeout reason's detail. */
+export const firstLine = (text: string): string => (text.split('\n')[0] as string).slice(0, 160)
