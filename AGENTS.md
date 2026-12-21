@@ -39,4 +39,6 @@
 - The reviewer does not report what a check this repository runs in CI already verifies (a formatter, linter, type check, AST rule). A comparison with the base branch that a script could make, such as a lowered coverage threshold, belongs in CI too. The reviewer reports what needs analysis: a missing or wrong test, why a test failed, a test that does not match the acceptance criteria. It never infers a CI result from code. It recommends the missing check or test.
 - The reviewer does not inspect how CI or the test database is set up. It reads environment data only when the change makes it relevant.
 - The reviewer never merges a pull request it reviews. When the loop is unsure, it holds the review and flags it to a person.
+- Do not tell an agent how to work. Tell it the outcome, and have it report what it did.
+- Each pillar is best effort. The orchestrator takes over when one has an issue.
 - Behaviour that only a prompt decides is covered by a benchmark case, as code is covered by tests (`benchmarks/review/AGENTS.md`).
