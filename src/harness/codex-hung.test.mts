@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import { ExecError, type Exec } from '../review/benchmark/exec.mts'
 import { HungCommandsError, hungCommands } from './codex-hung.mts'
 import { harness } from './codex.mts'
 import { fakeExec, fixture, request } from './codex-fake-io.mts'
@@ -59,6 +60,67 @@ describe('the Codex adapter', () => {
       message: 'Step failed: 6 of 6 shell commands never completed.',
       usage: { turns: 1 },
     })
+  })
+
+  const rejected = async (answer: string | undefined, stdout: string) =>
+    harness.run(request(), fakeExec(answer, stdout)).catch((thrown: unknown) => thrown)
+  const errorEvent = (message: string) => JSON.stringify({ type: 'error', message })
+
+  it.each([
+    ['an empty last message', ''],
+    ['no last message', undefined],
+    ['a last message that is not JSON', 'Sorry'],
+  ])('reports hung commands, not %s', async (_name, answer) => {
+    const error = await rejected(answer, stream(6, 6))
+
+    expect(error).toBeInstanceOf(HungCommandsError)
+    expect(harness.describeFailure(error).usage).toMatchObject({ turns: 1 })
+  })
+
+  it('reports no usage for a hung run with no completed turn', async () => {
+    const hung = [1, 2, 3].map((id) => command('started', id)).join('\n')
+    const error = await rejected('', hung)
+
+    expect(error).toBeInstanceOf(HungCommandsError)
+    expect(harness.describeFailure(error).usage).toBeNull()
+  })
+
+  it.each([
+    ['usage limit reached', 'rate_limited'],
+    ['429 too many requests', 'rate_limited'],
+    ['401 unauthorized', 'auth'],
+  ])('keeps the classification of "%s" after hung commands', async (message, kind) => {
+    const error = await rejected('', `${stream(6, 6)}\n${errorEvent(message)}`)
+
+    expect(error).not.toBeInstanceOf(HungCommandsError)
+    expect(harness.classifyFailure(error).kind).toBe(kind)
+  })
+
+  it('reports hung commands for a process that then exited non-zero', async () => {
+    const exit = new ExecError('codex exited with 1', 1, stream(6, 6), {})
+    const exec = vi.fn<Exec>(async (_command, args) => {
+      if (args.includes('-o')) throw exit
+      return ''
+    })
+    const error = await harness.run(request(), exec).catch((thrown: unknown) => thrown)
+
+    expect(error).toBeInstanceOf(HungCommandsError)
+    expect(harnessFailureKind(error, harness.classifyFailure(error))).toBe('timeout')
+  })
+
+  it.each([
+    ['no command hung', stream(6, 0), {}],
+    ['the run deadline killed it, already a timeout', stream(6, 6), { killed: true }],
+    ['a usage limit ended it', `${stream(6, 6)}\nx`, {}],
+  ])('keeps the process error when %s', async (name, stdout, cause) => {
+    const limited = name.startsWith('a usage limit')
+    const exit = new ExecError(limited ? 'usage limit' : 'codex exited with 1', 1, stdout, cause)
+    const exec = vi.fn<Exec>(async (_command, args) => {
+      if (args.includes('-o')) throw exit
+      return ''
+    })
+
+    await expect(harness.run(request(), exec)).rejects.toBe(exit)
   })
 
   it('classifies the failure as a timeout, whatever its counts read as', () => {

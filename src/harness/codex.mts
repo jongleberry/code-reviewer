@@ -19,9 +19,9 @@ import { isolationProbe, reviewProfile } from './codex-profile.mts'
 import { inlineContext } from './codex-context.mts'
 import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
-import { codexTools, describeCodexFailure, readCodexAnswer } from './codex-output.mts'
+import { codexTools, describeCodexFailure } from './codex-output.mts'
 import { commandIdleDetector } from './codex-stall.mts'
-import { HungCommandsError, hungCommands } from './codex-hung.mts'
+import { HungCommandsError, exitFailure, readUnhungAnswer } from './codex-hung.mts'
 import type { FailureClass, Harness, HarnessResult, HarnessRun } from './types.mts'
 
 const BINARY = 'codex'
@@ -129,9 +129,7 @@ export const harness: Harness = {
         (stdout) => {
           const last = readLast(files.lastMessage)
           const usage = codexUsage(stdout, request.model)
-          const answer = readCodexAnswer(stdout, last, request.label, usage)
-          const hang = hungCommands(stdout)
-          if (hang) throw new HungCommandsError(request.label, hang.hung, hang.started, usage)
+          const answer = readUnhungAnswer(stdout, last, request.label, usage, classifyFailure)
           const structured = dropOptionalNulls(answer, request.schema)
           const cwd = view.cwd ?? process.cwd()
           const tools =
@@ -156,6 +154,8 @@ export const harness: Harness = {
           }
         },
       )
+    } catch (error) {
+      throw exitFailure(error, request.label, request.model, classifyFailure)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

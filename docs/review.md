@@ -460,7 +460,8 @@ flowchart LR
 
 ### Hung shell commands
 
-- A Codex run whose shell commands started and did not complete is a failed call, even when it answered. It is read from the event stream, never from the model's friction.
+- A Codex run whose shell commands started and did not complete is a failed call, whether it answered, gave no valid answer or exited non-zero. It is read from the event stream, never from the model's friction.
+- A usage limit, rate limit or credential error keeps its own kind.
 - The line is 3 or more `command_execution` items with no `item.completed`, and at least a fifth of the run's commands. One or two left behind are ordinary.
 - The call counts as a `timeout`: the next candidate runs, then the usual one retry. It applies to every Codex step.
 - A pillar that still has no answer is cut off with a `timeout` reason, even when a later attempt failed another way, so the completion pass covers it.
