@@ -28,7 +28,7 @@ export function actionable(findings: readonly Finding[]): Finding[] {
  * review where every pillar failed never reaches a verdict. A finding marked pre-existing is an
  * FYI and is ignored here.
  *
- * An incomplete review (a pillar's input was truncated or a pillar timed out, see
+ * An incomplete review (a pillar left a gap, see
  * `run/incomplete.mts`) changes no verdict: `run` holds it instead, for the review-loop
  * orchestrator.
  */

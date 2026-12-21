@@ -102,9 +102,7 @@ describe('run reading the post outcome', () => {
         ...(rule === 'cut-short' && { context: { unread: { threads: 2, ownReview: false } } }),
         report: {
           friction: [{ step: 'verifier', kind: 'other', what: 'Note ' + token }],
-          ...(rule === 'partial-failure' && {
-            pillars: [{ pillar: 'design', error: 'failed', failedAttempts: [], findings: [] }],
-          }),
+          ...(rule === 'partial-failure' && { evidence: { error: 'failed', sources: [] } }),
         },
       }
       const fake = setup(

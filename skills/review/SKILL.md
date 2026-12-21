@@ -63,7 +63,8 @@ writes every file; the session reads the one JSON line it prints and, to present
   10 (held), 11 (nothing to do), 12 (precondition failed) or 13 (failed); `docs/run.md` has the line
   and the rules. Use it for a review nobody is waiting to read first, from the standing loop or
   from any session that has the plugin. A held review is never posted by `run`: show the human
-  `attention` and `explainPath` and, when they agree, post with the printed `postCommand`.
+  `attention` and `explainPath` and, when they agree, post with the printed `postCommand`. An
+  `incomplete` hold is yours to cover, as the [review-loop](../review-loop/SKILL.md) skill says.
 - **Manual: Steps 1 to 5 below.** Use it when a human wants to read the review before it is
   posted, edit `review.json`, or check out the tree themselves.
 

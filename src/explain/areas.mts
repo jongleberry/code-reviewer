@@ -8,7 +8,7 @@ export function areasOf(
   const reasons = asRecord(incomplete).reasons
   const cutOff = new Set(
     (Array.isArray(reasons) ? reasons.map(asRecord) : []).flatMap(({ pillar, kind }) =>
-      kind === 'timeout' ? [pillar] : [],
+      kind === 'timeout' || kind === 'no-answer' ? [pillar] : [],
     ),
   )
   const reviewedAreas: string[] = []

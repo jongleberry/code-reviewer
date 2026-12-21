@@ -2,10 +2,16 @@ import { addUsage, type Usage } from '../benchmark/usage.mts'
 import { joinedCommands } from './pillar-output.mts'
 import type { PillarResult } from './types.mts'
 
-/** Every call's timeout, so one subagent timing out is not lost behind an answered one. */
-export const timeouts = (runs: readonly PillarResult[]): Pick<PillarResult, 'timedOut'> => {
+/** Every call's timeout or missing answer, so one subagent failing is not lost behind an answered one. */
+export const gaps = (
+  runs: readonly PillarResult[],
+): Pick<PillarResult, 'timedOut' | 'noAnswer'> => {
   const timedOut = runs.flatMap((run) => run.timedOut ?? [])
-  return timedOut.length === 0 ? {} : { timedOut }
+  const noAnswer = runs.flatMap((run) => run.noAnswer ?? [])
+  return {
+    ...(timedOut.length === 0 ? {} : { timedOut }),
+    ...(noAnswer.length === 0 ? {} : { noAnswer }),
+  }
 }
 
 /**
@@ -29,6 +35,6 @@ export function mergeCoverageRuns(runs: readonly PillarResult[]): PillarResult {
     friction: answered.flatMap((run) => run.friction ?? []),
     usage: answered.reduce<Usage | null>((total, run) => addUsage(total, run.usage), null),
     failedAttempts: runs.flatMap((run) => run.failedAttempts),
-    ...timeouts(runs),
+    ...gaps(runs),
   }
 }

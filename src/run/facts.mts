@@ -1,11 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { firstFallback } from '../tracker/failures.mts'
 import type { ReviewInput } from '../review/finding.mts'
 import { actionOf, type FlagAction } from '../review/flag.mts'
 import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
-import { reasonLines } from '../review/run/incomplete.mts'
 import { readStackFile } from '../review/stack-file.mts'
 import type { ReportData } from '../review/run/report.mts'
 
@@ -21,7 +20,7 @@ export type RunFacts = {
   fallbacks: string[]
   partial: string[]
   truncated: string[]
-  /** Why the review is incomplete and which patches were left unread; empty when it is complete. */
+  /** Which pillars left a gap and what went wrong; empty for a complete review. */
   incomplete: string[]
   tokens: { input: number; output: number }
 }
@@ -30,32 +29,17 @@ function json<T>(out: string, name: string): T {
   return JSON.parse(readFileSync(join(out, name), 'utf8')) as T
 }
 
-/** Failures that did not stop the review but mean part of it never ran. */
+/** Failures outside the pillars that did not stop the review; a failed pillar is `incomplete`. */
 function partialFailures(report: ReportData): string[] {
-  const pillars = report.pillars
-    .filter((pillar) => pillar.error !== undefined)
-    .map((pillar) => `pillar ${pillar.pillar} failed`)
   const evidence = report.evidence
   const sources = (evidence?.sources ?? [])
     .filter((source) => source.status === 'blocked')
     .map((source) => `evidence source ${source.name} blocked`)
   return [
-    ...pillars,
     ...(evidence?.error === undefined ? [] : ['evidence run failed']),
     ...sources,
     ...(report.verifier === null && report.mode !== 'approve' ? ['verifier did not run'] : []),
   ]
-}
-
-/** The patches no pillar read and no coverage subagent covered, from `reads.json`; empty when it was not written. */
-function unreadPatches(out: string, report: ReportData): string[] {
-  const path = join(out, 'reads.json')
-  if (!existsSync(path)) return []
-  const { unread } = JSON.parse(readFileSync(path, 'utf8')) as {
-    unread: Array<{ path: string; patch: string }>
-  }
-  const covered = new Set(report.coverage?.covered ?? [])
-  return unread.filter((file) => !covered.has(file.path)).map((file) => file.patch)
 }
 
 export function fallbackLines(ran: readonly unknown[]): string[] {
@@ -99,7 +83,9 @@ export function runFacts(out: string): RunFacts {
         : []),
       ...skipped.map((member) => `diff of stack member #${member.number} was skipped`),
     ],
-    incomplete: reasonLines(report.incomplete, unreadPatches(out, report)),
+    incomplete: (report.incomplete?.reasons ?? []).map(
+      ({ pillar, kind, detail }) => `${pillar} ${kind}: ${detail}`,
+    ),
     tokens: {
       input: totals.reduce((sum, model) => sum + model.inputTokens, 0),
       output: totals.reduce((sum, model) => sum + model.outputTokens, 0),

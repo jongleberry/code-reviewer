@@ -12,14 +12,14 @@ export type HoldFacts = {
   truncated: string[]
   /** Pillars, the evidence run or the verifier that failed or were blocked. */
   partial: string[]
-  /** Why a pillar's input was cut or a pillar timed out, and the patches left unread; empty for a complete review. */
+  /** Which pillars left a gap and what went wrong; empty for a complete review. */
   incomplete: string[]
 }
 
 /**
  * `post-hold` is `--post hold`, which is a request and not a configurable rule. `incomplete` is
  * built in and not configurable: an incomplete review always waits for the review-loop
- * orchestrator, which reads what was cut off and then posts it.
+ * orchestrator, which covers the gap and then posts it.
  */
 export type Held = { rule: HoldRule | 'post-hold' | 'incomplete'; why: string }
 

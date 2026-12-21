@@ -95,7 +95,7 @@ export async function attemptPillar<T extends PillarOutput>(
     usage: null,
     error,
     failedAttempts,
-    ...(timedOut === undefined ? {} : { timedOut: [timedOut] }),
+    ...(timedOut === undefined ? { noAnswer: [firstLine(error)] } : { timedOut: [timedOut] }),
     ...(ran === undefined ? {} : { ran }),
   }
   return { result }

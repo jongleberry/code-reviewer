@@ -442,18 +442,20 @@ flowchart LR
 
 ## Incomplete reviews
 
-- The completeness signal is a pillar's own report, not a count of files.
-- `report.json` has `incomplete: { reasons: [{ pillar, kind, detail }] }` when any pillar (the coverage pass included) did one of these, and nothing otherwise:
+- Each pillar is best effort. The run does not ask a pillar whether it finished, and does not count files.
+- `report.json` has `incomplete: { reasons: [{ pillar, kind, detail }] }` when any pillar (the coverage pass included) had one of these, and nothing otherwise:
 
 | `kind`      | Set when                                                                                                                                |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `too-large` | The pillar reported [friction](#friction) of kind `too-large`: input or tool output was cut.                                            |
 | `timeout`   | The pillar never answered: its harness timed out (`ran.failure` is `timeout`), or a call's [shell commands hung](#hung-shell-commands). |
+| `no-answer` | The pillar never answered for any other reason. The guard step is not counted.                                                          |
 
-- An incomplete review changes no verdict and posts no "files not reviewed" line.
-- **`run` holds it** with the built-in `incomplete` rule (not configurable; see [hold rules](run.md#hold-rules)). `attention` names each reason and the patches nobody read (`reads.json` `unread`, minus files a coverage subagent covered; at most 20).
-- **The review-loop orchestrator finishes it**, bounded to what was cut off: it reads the unread patches itself, adds any findings it confirms, journals why the input was cut off (the command whose output was too large, or the timeout setting that fired), then posts with the printed `postCommand`.
-- `explain.md` lists a pillar with a `timeout` reason as `Cut off and not re-read`, not under `Reviewed for`.
+- An incomplete review changes no verdict.
+- **`run` holds it** with the built-in `incomplete` rule (not configurable; see [hold rules](run.md#hold-rules)), so nothing posts yet. `attention` names each pillar and what went wrong, and the line gives `runDir`.
+- **The review-loop orchestrator takes over**: it reviews that pillar's part itself, journals why, and posts with the printed `postCommand`. It does not wait for a person.
+- When every pillar fails there is no review to hold: the run fails.
+- `explain.md` lists a pillar with a `timeout` or `no-answer` reason as `Cut off and not re-read`, not under `Reviewed for`.
 
 ### Hung shell commands
 
@@ -461,7 +463,7 @@ flowchart LR
 - A usage limit, rate limit or credential error keeps its own kind.
 - The line is 3 or more `command_execution` items with no `item.completed`, and at least a fifth of the run's commands. One or two left behind are ordinary.
 - The call counts as a `timeout`: the next candidate runs, then the usual one retry. It applies to every Codex step.
-- A pillar that still has no answer is cut off with a `timeout` reason, even when a later attempt failed another way.
+- A pillar that still has no answer has a `timeout` reason, even when a later attempt failed another way, so the orchestrator takes over.
 
 ## Follow-up rounds from the verifier
 

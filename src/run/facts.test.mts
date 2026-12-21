@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -34,42 +34,20 @@ describe('runFacts', () => {
     })
   })
 
-  it('names an incomplete review by its reasons and the patches no pillar or subagent read', () => {
-    const incomplete = { reasons: [{ pillar: 'rules', kind: 'timeout', detail: 'timed out' }] }
-    const out = join(mkdtempSync(join(tmpdir(), 'run-facts-')), 'run')
-    dirs.push(out)
-    stageRun(out, { report: { incomplete, coverage: { covered: ['src/b.ts'] } } })
-    writeFileSync(
-      join(out, 'reads.json'),
-      JSON.stringify({
-        unread: [
-          { path: 'src/a.ts', patch: '/run/diff/0001.patch' },
-          { path: 'src/b.ts', patch: '/run/diff/0002.patch' },
-        ],
-      }),
-    )
-    expect(runFacts(out).incomplete).toEqual([
+  it('names an incomplete review by the pillars and what went wrong', () => {
+    const incomplete = {
+      reasons: [
+        { pillar: 'rules', kind: 'timeout', detail: 'timed out' },
+        { pillar: 'design', kind: 'no-answer', detail: 'boom' },
+      ],
+    }
+    expect(facts({ report: { incomplete } }).incomplete).toEqual([
       'rules timeout: timed out',
-      'unread patches (1 of 1): /run/diff/0001.patch',
+      'design no-answer: boom',
     ])
   })
 
-  it('lists every unread patch when no coverage pass ran', () => {
-    const incomplete = { reasons: [{ pillar: 'design', kind: 'too-large', detail: 'cut' }] }
-    const out = join(mkdtempSync(join(tmpdir(), 'run-facts-')), 'run')
-    dirs.push(out)
-    stageRun(out, { report: { incomplete } })
-    writeFileSync(
-      join(out, 'reads.json'),
-      JSON.stringify({ unread: [{ path: 'src/a.ts', patch: '/run/diff/0001.patch' }] }),
-    )
-    expect(runFacts(out).incomplete).toEqual([
-      'design too-large: cut',
-      'unread patches (1 of 1): /run/diff/0001.patch',
-    ])
-  })
-
-  it('reports a review with no incomplete reason as complete, whatever went unread', () => {
+  it('reports a review with no incomplete reason as complete', () => {
     expect(facts().incomplete).toEqual([])
   })
 
@@ -103,7 +81,7 @@ describe('runFacts', () => {
     ])
   })
 
-  it('names a failed pillar, a failed or blocked evidence source and a verifier that did not run', () => {
+  it('names a failed or blocked evidence source and a verifier that did not run, not a failed pillar', () => {
     const report = {
       pillars: [{ pillar: 'design', error: 'timed out', failedAttempts: [], findings: [] }],
       evidence: {
@@ -116,7 +94,6 @@ describe('runFacts', () => {
       verifier: null,
     }
     expect(facts({ report }).partial).toEqual([
-      'pillar design failed',
       'evidence run failed',
       'evidence source aws blocked',
       'verifier did not run',

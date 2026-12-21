@@ -217,7 +217,7 @@ describe('explainRun', () => {
       incomplete: {
         reasons: [
           { pillar: 'design', kind: 'timeout', detail: 'd' },
-          { pillar: 'focus', kind: 'timeout', detail: 'd' },
+          { pillar: 'focus', kind: 'no-answer', detail: 'd' },
           { pillar: 'guard', kind: 'too-large', detail: 'd' },
         ],
       },

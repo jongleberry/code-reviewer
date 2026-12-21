@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { UNREAD_PATCHES_MAX, reasonLines, reportIncomplete } from './incomplete.mts'
+import { reportIncomplete } from './incomplete.mts'
 import type { PillarResult } from './types.mts'
 
 const pillar = (name: string, over: Partial<PillarResult> = {}): PillarResult => ({
@@ -15,7 +15,7 @@ const pillar = (name: string, over: Partial<PillarResult> = {}): PillarResult =>
 })
 
 describe('reportIncomplete', () => {
-  it('is empty when no pillar reported truncated input or timed out', () => {
+  it('is empty when no pillar had a gap', () => {
     const friction = [{ kind: 'tool-denied' as const, what: 'a denied command' }]
     expect(reportIncomplete([pillar('rules'), pillar('design', { friction })])).toEqual({})
   })
@@ -44,36 +44,10 @@ describe('reportIncomplete', () => {
     ])
   })
 
-  it('does not count a pillar that failed for another reason, or whose retry recovered', () => {
-    const crashed = pillar('rules', {
-      error: 'boom',
-      ran: { harness: 'claude', model: 'sonnet', waitedMs: 0, failure: 'crash' },
+  it('records a pillar that never answered, but not the guard', () => {
+    const failed = (name: string) => pillar(name, { error: 'boom', noAnswer: ['boom'] })
+    expect(reportIncomplete([failed('rules'), failed('guard'), pillar('design')])).toEqual({
+      incomplete: { reasons: [{ pillar: 'rules', kind: 'no-answer', detail: 'boom' }] },
     })
-    expect(reportIncomplete([crashed, pillar('design')])).toEqual({})
-  })
-})
-
-describe('reasonLines', () => {
-  it('is empty for a complete review, even when patches went unread', () => {
-    expect(reasonLines(undefined, ['/run/diff/0001.patch'])).toEqual([])
-  })
-
-  it('names only the reasons when no patch went unread', () => {
-    const reasons = [{ pillar: 'rules' as const, kind: 'too-large' as const, detail: 'cut' }]
-    expect(reasonLines({ reasons }, [])).toEqual(['rules too-large: cut'])
-  })
-
-  it('names each reason, then a bounded list of the unread patches', () => {
-    const patches = Array.from(
-      { length: UNREAD_PATCHES_MAX + 5 },
-      (_, at) => `/run/diff/${at}.patch`,
-    )
-    const lines = reasonLines(
-      { reasons: [{ pillar: 'rules', kind: 'timeout', detail: 'timed out' }] },
-      patches,
-    )
-    expect(lines[0]).toBe('rules timeout: timed out')
-    expect(lines[1]).toContain(`(${UNREAD_PATCHES_MAX} of ${patches.length})`)
-    expect(lines[1]).not.toContain(`/run/diff/${UNREAD_PATCHES_MAX}.patch`)
   })
 })
