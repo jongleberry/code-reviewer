@@ -57,7 +57,7 @@ describe('codex harness run', () => {
       '-c',
       'shell_environment_policy.exclude=["BASH_ENV"]',
       '-c',
-      `developer_instructions=${JSON.stringify('For each command, set max_output_tokens to 25000 on exec_command and write_stdin. When using functions.exec, start each call with // @exec: {"max_output_tokens":32768} on its own line. Make one functions.exec call per file you read: one command reads one file, and never read several files in one call. Small commands that are not file reads, such as grep or git log, may share a call.')}`,
+      `developer_instructions=${JSON.stringify('For each command, set max_output_tokens to 25000 on exec_command and write_stdin. When using functions.exec, start each call with // @exec: {"max_output_tokens":32768} on its own line. Make one functions.exec call per file or file-part you read: one command reads one file or one part of a file, and never read several files or parts in one call. Small commands that are not file reads, such as grep or git log, may share a call.')}`,
       '-c',
       'tool_output_token_limit=32768',
       '--',
