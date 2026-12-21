@@ -18,8 +18,9 @@ export type PluginTargets = {
 /**
  * The targeted checks that the skills of the installed `rulePlugins` declare in
  * `<skill>/review-checks/<name>.md`, read from the plugin install like rule text and never from a
- * clone or the pull request. Each is named `<plugin>:<skill>:<name>`. A declaration that cannot be
- * read or parsed is skipped and listed in `ignored`; it never stops a review.
+ * clone or the pull request. Each is named `<plugin>:<skill>:<name>`, and its `source` is shown to
+ * the model, so it holds no install path: a run may be unable to read one. A declaration that
+ * cannot be read or parsed is skipped and listed in `ignored`; it never stops a review.
  */
 export function loadPluginTargets(
   installs: readonly PluginInstall[],
@@ -50,7 +51,11 @@ export function loadPluginTargets(
           throw new Error(`${file}: "${name}" is not a valid check name`)
         if (seen.has(name)) throw new Error(`${file}: duplicate check name "${parsed.name}"`)
         seen.add(name)
-        targets.push({ ...parsed, name, source: `${skill.name} (${file})` })
+        targets.push({
+          ...parsed,
+          name,
+          source: `${skill.name} (${REVIEW_CHECKS_DIR}/${fileName})`,
+        })
       } catch (error) {
         ignored.push(`${(error as Error).message}; ignored`)
       }

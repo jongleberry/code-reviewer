@@ -405,8 +405,10 @@ describe('targeted checks raised by the reviewer', () => {
       const focusCalls = run.calls.filter(isFocusCall)
       expect(focusCalls).toHaveLength(2)
       const declared = focusCalls.find((call) => call.prompt.includes(BODY))!
-      expect(declared.prompt).toContain('"source": "ratchet-workflows:lint (')
-      expect(declared.prompt).toContain('review-checks/alpha.md)"')
+      expect(declared.prompt).toContain(
+        '"source": "ratchet-workflows:lint (review-checks/alpha.md)"',
+      )
+      for (const call of focusCalls) expect(call.prompt).not.toContain('/review-checks/')
       expect(declared.prompt).not.toContain(TARGET_POINT)
       const builtIn = focusCalls.find((call) => call.prompt.includes(TARGET_POINT))!
       expect(builtIn.prompt).not.toContain('"source"')
