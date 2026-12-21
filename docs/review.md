@@ -148,11 +148,11 @@ flowchart LR
 - The Models table in `report.md` shows omitted web references and unenforced shell prefixes.
 - Notes below the table identify those limitations on skipped attempts.
 - The Limitations column also shows “Review input possibly truncated” when Codex may have seen only part of a staged file or diff (`ran.truncatedReviewInput`).
-- For full-file reads with `cat` or `nl`, the reviewer also checks whether the files named by a glob or list in the run directory exceed 40,000 bytes in total.
 - Codex asks for up to 25,000 tokens of each command's output and 100,000 tokens of each `functions.exec` result, which holds every command the call ran.
 - Codex can ignore the request for larger outputs.
-- Its events omit the limit each call used, so the warning uses a 40,000-byte threshold.
-- A shorter read can still be incomplete.
+- Its events log what each command printed, not what Codex gave the model, and omit the limit each call used.
+- So the warning means one command that read a staged file or diff printed more than 100,000 bytes, or a read printed only the start of its file.
+- It can miss a cut: several commands in one `functions.exec` result can exceed its limit together, and Codex can ask for less than the prompt requests.
 - Codex reads the rule indexes and `review-context.md` from disk because they can contain rule text.
 - The rules pillar gets paths to staged repository instructions, policies and selected skills. Their size no longer causes a fallback. Missing required files still trigger a fallback.
 - If the transcript confirms no read of any required rule file, the Models table shows “Partial rules delivery” (`ran.partialRules`). Reading an index alone does not count.
