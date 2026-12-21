@@ -243,6 +243,22 @@ describe('runCompletion', () => {
     expect(done.judged[0]?.findings).toHaveLength(2)
   })
 
+  it('re-runs a pillar that said it did not review every patch, and keeps it unrecovered when the run says so again', async () => {
+    const unfinished = result('rules', { unfinished: ['skipped the last three patches'] })
+    const finished = await runCompletion(setup([unfinished]).input)
+    expect(finished.report.recovered).toEqual(['rules'])
+    const again = await runCompletion(
+      setup([unfinished], {}, async () =>
+        answer({ complete: false, incompleteReason: 'ran out of turns' }),
+      ).input,
+    )
+    expect(again.report.recovered).toEqual([])
+    expect(again.report.added).toEqual([
+      expect.objectContaining({ pillar: 'rules', kind: 'unfinished' }),
+      expect.objectContaining({ pillar: 'rules', kind: 'unfinished' }),
+    ])
+  })
+
   it('does not run and names the files when the pass is off or its cap is 0', async () => {
     const off = setup([timedOut('design')], { settings: undefined })
     const zero = setup([timedOut('design')], { settings: { maxSubagents: 0, generatedPaths: [] } })
