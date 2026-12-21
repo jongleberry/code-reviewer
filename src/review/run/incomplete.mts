@@ -79,5 +79,14 @@ export function reportIncomplete(
   }
 }
 
+/** The steps still cut off after the completion pass, by name: what the posted body says was not re-read. */
+export function cutOffSteps(
+  pillars: readonly PillarResult[],
+  completion: CompletionOutcome,
+): string[] {
+  const reasons = reportIncomplete(pillars, completion).incomplete?.reasons ?? []
+  return [...new Set(reasons.map((reason) => reason.pillar))]
+}
+
 /** The first line of an error, bounded, as a timeout reason's detail. */
 export const firstLine = (text: string): string => (text.split('\n')[0] as string).slice(0, 160)

@@ -25,4 +25,13 @@ describe('buildReviewInput', () => {
     expect(buildReviewInput({ ...parts, extras: { unread: [] } })).not.toHaveProperty('unread')
     expect(buildReviewInput(parts)).not.toHaveProperty('unread')
   })
+
+  it('bounds the unread list and keeps the full count and the cut-off steps', () => {
+    const many = Array.from({ length: 250 }, (_, at) => `src/f${at}.ts`)
+    const input = buildReviewInput({ ...parts, extras: { unread: many, cutOff: ['rules'] } })
+    expect(input.unread).toHaveLength(200)
+    expect(input.unreadTotal).toBe(250)
+    expect(input.cutOff).toEqual(['rules'])
+    expect(buildReviewInput({ ...parts, extras: { cutOff: [] } })).not.toHaveProperty('cutOff')
+  })
 })

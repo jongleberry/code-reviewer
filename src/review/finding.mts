@@ -87,6 +87,10 @@ export type ReviewInput = {
   checks?: string[]
   /** Changed files the review could not read after the completion pass: the body names them. Never part of the verdict. */
   unread?: string[]
+  /** The count of unread files when `unread` was cut to its bound. */
+  unreadTotal?: number
+  /** Steps that were cut off and not re-read, when no file is named as unread. */
+  cutOff?: string[]
 }
 
 export class ReviewError extends Error {
@@ -177,7 +181,7 @@ export function parseReviewInput(raw: unknown): ReviewInput {
     ...(notes.length === 0 ? {} : { notes }),
     ...(dependencies.length === 0 ? {} : { dependencies }),
     ...parseChecks(raw.checks),
-    ...parseUnread(raw.unread),
+    ...parseUnread(raw),
     ...parseIds(raw),
     ...parseAdvice(raw),
     ...parseAnswers(raw.answers),

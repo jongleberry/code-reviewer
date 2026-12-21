@@ -188,7 +188,7 @@ export function renderHeader(
     ...dependsOnSection(input.dependencies),
     ...regressionSection(input.regressionPrevent),
     ...skippedSection(input.skipped),
-    ...unreadSection(input.unread),
+    ...unreadSection(input),
     ...checksSection(input.checks),
   ].join('\n\n')
 }

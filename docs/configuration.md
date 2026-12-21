@@ -374,7 +374,7 @@ pillars:
 
 - `disabled` names built-in pillars to skip in every mode: `rules`, `correctness`, `design`, `blast-radius` and `history`.
 - `extra` adds pillars that run like the built-in ones.
-- An extra has a `name` (`[a-z][a-z0-9-]*`, not a built-in name or the reserved `focus` and `guard`, each used once) and exactly one of:
+- An extra has a `name` (`[a-z][a-z0-9-]*`, not a built-in name or the reserved `focus`, `guard`, `coverage`, `follow-up` and `completion`, each used once) and exactly one of:
 
 | Pillar key | Details                                                                                                                                                                                                                                                                                                     |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

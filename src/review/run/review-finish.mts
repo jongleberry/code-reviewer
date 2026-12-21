@@ -7,6 +7,7 @@ import { deriveVerdict } from '../render.mts'
 import { keptFocus } from './focus-kept.mts'
 import type { PillarsAndFocus } from './review-focus.mts'
 import type { CompletionReport } from './completion-step.mts'
+import { cutOffSteps } from './incomplete.mts'
 import { renderPreview } from './preview.mts'
 import { buildReport, type ReportData } from './report.mts'
 import { writeReportFiles } from './report-file.mts'
@@ -66,6 +67,7 @@ export async function finishReview(
       focus: reviewFocus,
       checks: prepared.rules?.checks,
       unread: completion.unread,
+      cutOff: cutOffSteps(judged, completion),
     },
   })
   writeJson(join(out, 'review.json'), input)

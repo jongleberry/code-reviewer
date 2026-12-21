@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { reportIncomplete } from './incomplete.mts'
+import { cutOffSteps, reportIncomplete } from './incomplete.mts'
 import type { PillarResult } from './types.mts'
 
 const pillar = (name: string, over: Partial<PillarResult> = {}): PillarResult => ({
@@ -104,5 +104,14 @@ describe('reportIncomplete with a completion pass', () => {
 
   it('is empty when nothing was cut off, whatever the outcome says', () => {
     expect(reportIncomplete([pillar('rules')], outcome)).toEqual({})
+  })
+})
+
+describe('cutOffSteps', () => {
+  it('names each step that is still cut off once, and none that was recovered', () => {
+    const outcome = { recovered: ['design'], added: [], unread: [] }
+    const cut = [pillar('rules', { timedOut: ['a', 'b'] }), pillar('design', { timedOut: ['c'] })]
+    expect(cutOffSteps(cut, outcome)).toEqual(['rules'])
+    expect(cutOffSteps([pillar('rules')], outcome)).toEqual([])
   })
 })

@@ -90,13 +90,16 @@ export async function runCompletion(input: CompletionInput): Promise<CompletionR
     generatedPaths: input.settings?.generatedPaths ?? [],
     exists: (path: string) => existsSync(join(input.pillars.tree, path)),
   }
-  // What a pillar did not read; when it read everything its cut-off was a long file, so the largest changes.
+  // What a pillar did not read, first. A pillar cut off by a long read or that said it did not finish
+  // may also have opened a patch only in part, so every changed source file follows, largest first.
+  const reasons = incompleteReasons(input.judged)
   const scopeOf = (pillar: string): ReviewedFile[] => {
     const found = reads.find((entry) => entry.pillar === pillar)
     const missed = unreadSource(files, found?.recorded === true ? [found] : [], options)
-    return missed.length > 0
-      ? missed
-      : unreadSource(files, [], options).slice(0, FILES_PER_SUBAGENT)
+    if (reasons.every((reason) => reason.pillar !== pillar || reason.kind === 'timeout'))
+      return missed
+    const seen = new Set(pathsOf(missed))
+    return [...missed, ...unreadSource(files, [], options).filter((file) => !seen.has(file.path))]
   }
   const entryOf = (pillar: string) => input.pillars.pillars.find((entry) => entry.pillar === pillar)
   const scoped = new Map(

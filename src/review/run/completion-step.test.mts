@@ -157,25 +157,44 @@ describe('runCompletion', () => {
     })
   })
 
-  it('scopes a too-large pillar to the patches it did not read', async () => {
+  it('scopes a pillar that only timed out to the patches it did not read', async () => {
     const { input, prompts, out } = setup([])
-    const rules = tooLarge('rules', patchesExcept(out, 'src/s8.py'))
+    const rules = result('rules', {
+      reads: patchesExcept(out, 'src/s8.py'),
+      timedOut: ['claude failed (timeout)'],
+    })
     const done = await runCompletion({ ...input, results: [rules], judged: [rules] })
     expect(prompts).toHaveLength(1)
-    expect(prompts[0]).toContain('"src/s8.py"')
-    expect(prompts[0]).not.toContain('"src/s1.py"')
     expect(done.report).toMatchObject({ covered: ['src/s8.py'], recovered: ['rules'] })
   })
 
-  it('falls back to the largest source files when the pillar read every patch, and to all of them when its harness records no reads', async () => {
+  it('adds the files a too-large or unfinished pillar did open, after the ones it did not, since a cut read counts as opened', async () => {
     const { input, prompts, out } = setup([])
-    const read = patchesExcept(out)
+    const read = patchesExcept(out, 'src/s8.py')
     const rules = tooLarge('rules', read)
-    await runCompletion({ ...input, results: [rules], judged: [rules] })
-    expect(prompts).toHaveLength(1)
-    expect((prompts[0] as string).match(/"path"/gu)).toHaveLength(6)
-    prompts.length = 0
-    const unrecorded = tooLarge('rules', read)
+    const done = await runCompletion({ ...input, results: [rules], judged: [rules] })
+    expect(prompts).toHaveLength(2)
+    expect(done.report.covered).toHaveLength(SOURCE_FILES)
+    expect(done.report.recovered).toEqual(['rules'])
+    const one = await runCompletion({
+      ...input,
+      settings: { maxSubagents: 1, generatedPaths: [] },
+      results: [rules],
+      judged: [rules],
+    })
+    // The file it never opened is first in line, so the cap leaves out only files it did open.
+    expect(one.report.covered).toContain('src/s8.py')
+    expect(one.report.leftOut).toHaveLength(SOURCE_FILES - 6)
+    expect(one.report.recovered).toEqual([])
+    expect(one.report.unread).toEqual(one.report.leftOut)
+    const unfinished = result('rules', { reads: read, unfinished: ['skipped one'] })
+    const again = await runCompletion({ ...input, results: [unfinished], judged: [unfinished] })
+    expect(again.report.covered).toHaveLength(SOURCE_FILES)
+  })
+
+  it('gives a pillar whose harness records no reads every changed source file', async () => {
+    const { input, prompts, out } = setup([])
+    const unrecorded = tooLarge('rules', patchesExcept(out))
     unrecorded.ran = { harness: 'unrecorded', model: 'x', waitedMs: 0 }
     await runCompletion({ ...input, results: [unrecorded], judged: [unrecorded] })
     expect(prompts).toHaveLength(2)
