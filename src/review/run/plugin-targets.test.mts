@@ -26,9 +26,7 @@ describe('loadPluginTargets', () => {
         point: 'Claim to test: it holds.',
       },
     ])
-    expect(targets[0]?.source).toBe(
-      `rules:lint (${join(install.installPath, 'skills/lint/review-checks/a.md')})`,
-    )
+    expect(targets[0]?.source).toBe('rules:lint (review-checks/a.md)')
   })
 
   it('names a check by the skill name in SKILL.md, not its directory', () => {

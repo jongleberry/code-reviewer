@@ -196,12 +196,12 @@ describe('the focus prompt', () => {
   it('shows where a plugin check is declared, and leaves a built-in check without a source', () => {
     const declared = {
       ...pt('Quoted body.', 'target:rules:lint:a'),
-      source: 'rules:lint (/p/skills/lint/review-checks/a.md)',
+      source: 'rules:lint (review-checks/a.md)',
     }
     const text = focusLines([declared, pt('Built in.', 'target:guard')]).join('\n\n')
     expect(text).toContain('quoted verbatim from that file')
     expect(text).toContain(
-      '"point": "Quoted body.",\n    "source": "rules:lint (/p/skills/lint/review-checks/a.md)"',
+      '"point": "Quoted body.",\n    "source": "rules:lint (review-checks/a.md)"',
     )
     expect(text).toContain('{\n    "index": 1,\n    "point": "Built in."\n  }')
     expect(focusLines([pt('Built in.', 'target:guard')]).join('\n\n')).not.toContain('verbatim')
