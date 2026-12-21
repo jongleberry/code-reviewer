@@ -3,12 +3,14 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { failureText } from '../gh-cli/failure.mts'
 import type { RunTextCommand } from '../gh-cli/index.mts'
 import {
   parseReviewFilesJson,
   type ReviewFile,
   type SanitizedReview,
 } from '../review-payload/index.mts'
+import { githubMessage, PendingReviewError } from './github-failure.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 import { descriptionHash } from './markers.mts'
 import { createPullView } from './pull-view.mts'
@@ -137,6 +139,19 @@ export function createGhReviewIo(
     },
     async postReview(review, paths) {
       checkReview([review], paths)
+      const pending = (
+        await run([
+          'api',
+          '--paginate',
+          `${pull}/reviews?per_page=100`,
+          '-q',
+          '.[] | select(.state == "PENDING") | .id',
+        ])
+      )
+        .split('\n')
+        .map((line) => line.trim())
+        .find((line) => line !== '')
+      if (pending !== undefined) throw new PendingReviewError(Number(pending))
       const dir = mkdtempSync(join(tmpdir(), 'review-'))
       try {
         const file = join(dir, 'review.json')
@@ -153,8 +168,13 @@ export function createGhReviewIo(
         ])
         return out.trim()
       } catch (error) {
-        if (error instanceof Error && /HTTP 422/u.test(error.message)) {
-          throw new ReviewRejectedError('GitHub rejected the review (HTTP 422).', { cause: error })
+        if (error instanceof Error && /HTTP 422/u.test(failureText(error))) {
+          throw new ReviewRejectedError(
+            `GitHub rejected the review (HTTP 422): ${githubMessage(error)}`,
+            {
+              cause: error,
+            },
+          )
         }
         throw error
       } finally {

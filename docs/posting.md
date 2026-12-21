@@ -49,6 +49,8 @@
 - `post` submits the verdict as its own review event: Approve as `APPROVE`, Request Changes as `REQUEST_CHANGES`, Comment as `COMMENT` (on the first part of a split review; later parts are comments).
 - GitHub refuses approve and request-changes on your own pull request, so when the author is the reviewer's identity (the `gh` login, or the App bot; the same identity that decides whose markers count) the review goes out as `COMMENT`.
 - So it does when that identity cannot be determined, or when GitHub rejects the event with 422: it falls back to `COMMENT` once, and the `post` output says `event` and `downgraded` (`self-review`, `identity-unknown`, or `rejected`; the tracker's `posted` row and `explain` carry both), so a review is never lost.
+- The 422 reason carries GitHub's own message: `GitHub rejected the review (HTTP 422): <message>`, one line, at most 300 characters.
+- GitHub allows one pending review per identity per pull request, and a second `POST` then gets 422. Before it posts, `post` lists the reviews, and a `PENDING` one stops the run with exit 13 and the reason naming its id. It is never submitted or deleted: a person submits or deletes it, then the run is repeated. Thread replies go through REST, which never opens a pending review.
 - The author comes from the run's `context.json` when it is for the same head, and from the host otherwise.
 - The first-line tag, hidden marker, labels and check run are unchanged and still decide `status`; GitHub's own review state is not trusted.
 - An `APPROVE` clears the reviewer's earlier request for changes by itself, but a later `COMMENT` does not on GitHub, so the pull request would stay blocked after the blocking findings were fixed.
