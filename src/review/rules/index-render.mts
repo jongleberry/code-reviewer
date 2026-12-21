@@ -47,6 +47,29 @@ function bullets(paths: string[]): string[] {
   return paths.map((path) => `- ${path}`)
 }
 
+/** The `references/` directory a path sits under, else its own directory. */
+function referenceDirectory(path: string): string {
+  const marker = path.lastIndexOf('/references/')
+  if (marker !== -1) return path.slice(0, marker + '/references/'.length)
+  if (path.startsWith('references/')) return 'references/'
+  return path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : './'
+}
+
+/** One bullet per directory, so a skill with hundreds of references stays one line. */
+function referenceBullets(paths: string[]): string[] {
+  const counts = new Map<string, number>()
+  for (const path of paths) {
+    const directory = referenceDirectory(path)
+    counts.set(directory, (counts.get(directory) ?? 0) + 1)
+  }
+  return [...counts]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([directory, count]) => {
+      const files = count === 1 ? '1 file' : `${count} files`
+      return `- ${directory} (${files}; open the ones the skill links)`
+    })
+}
+
 function body(staged: Staged): string[] {
   return [
     ...list('Instructions', bullets(staged.instructions)),
@@ -55,7 +78,7 @@ function body(staged: Staged): string[] {
       staged.skills.map((skill) => skillLine(skill)),
     ),
     ...list('Policies (enforced in CI)', bullets(staged.policies)),
-    ...list('References', bullets(staged.references)),
+    ...list('References', referenceBullets(staged.references)),
   ]
 }
 

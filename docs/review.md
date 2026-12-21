@@ -192,6 +192,7 @@ flowchart LR
   `oxlint`), which `prepare` detects by file name alone and lists in its output. The posted review shows them as
   "Repository checks the reviewer did not read: ast-grep, oxlint.", and `rules/INDEX.md` lists the files under
   "Static checks this repository runs". The pillars may recommend a lint rule for a mechanical pattern.
+- `rules/INDEX.md` lists reference files as one bullet per directory with a file count, not one bullet per file: a skill with hundreds of references would otherwise push the index past a harness's tool-output cap. The files stay staged on disk.
 - `preview.md`: the reviews `post --dry-run` would send.
 - `report.md` and `report.json`: the pull request, mode and effort, what it does, the verdict, the
   verified findings, and the total cost. For each pillar, the report shows the model, cost,
