@@ -114,7 +114,7 @@ export function renderIndex(input: IndexInput): string {
     '# Rule sources',
     '',
     'Paths are relative to this file. Read the instructions that apply; open skills only when their description matches the change.',
-    'Read each applicable skill file and the diff separately. Never combine files in one command. Page through long files (for example, with `sed -n` ranges).',
+    'A long result can come back cut short: a rule source is read only when you have seen it to its last line.',
     '',
     ...repo,
     ...checks,

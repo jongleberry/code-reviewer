@@ -239,7 +239,7 @@ describe('codex reads from command output', () => {
     } else {
       expect(instructions).toContain(JSON.stringify([first]))
       expect(instructions.join(' ')).toContain(second.path)
-      expect(instructions.join(' ')).toContain('under 40,000 bytes')
+      expect(instructions.join(' ')).toContain('past 40,000 bytes')
       expect(instructions.join(' ')).not.toContain(second.text)
       expect(reread(second).truncatedReviewInput).toBe(true)
     }

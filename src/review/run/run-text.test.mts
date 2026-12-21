@@ -36,10 +36,7 @@ describe('parseRunText', () => {
   })
 
   it('names a placeholder an entry has lost', () => {
-    const lost = SHIPPED_RUN_MD.replace(
-      'all in your first turn: {{skills}}.',
-      'all in your first turn.',
-    )
+    const lost = SHIPPED_RUN_MD.replace('to this change: {{skills}}.', 'to this change.')
     expect(() => parseRunText(lost, 'f')).toThrow('f: entry "skill-instruction" has no {{skills}}')
   })
 })
@@ -57,7 +54,7 @@ describe('fillRunText', () => {
   it('fills the placeholders the caller gives', () => {
     const text = parseRunText(SHIPPED_RUN_MD, 'f')
     expect(fillRunText(text, 'skill-instruction', { skills: 'a:b, c:d' })).toContain(
-      'all in your first turn: a:b, c:d.',
+      'to this change: a:b, c:d.',
     )
   })
 

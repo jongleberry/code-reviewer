@@ -9,6 +9,10 @@ import type { HarnessRun } from './types.mts'
 // At ~4 bytes per token, 75k of Terra’s 500k tokens leaves room for the diff, tools and answer.
 const INLINE_CONTENT_BYTES = 300_000
 
+// Codex can cut a result this large whatever limit the model asks for, which the model cannot know.
+const CUT_NOTE =
+  'Codex can cut one command result past 40,000 bytes, whatever limit you ask for, and you have not read the cut text.'
+
 type InlineContext = { path: string; text: string }
 
 export type CommandLocation = {
@@ -84,12 +88,12 @@ export function inlineContext({
   const instructions: string[] = []
   if (required.size > 0) {
     instructions.push(
-      `Read these staged rule files with the shell, one file per command, in parts under 40,000 bytes. Quote applicable sections verbatim under the contract: ${JSON.stringify([...required])}`,
+      `Read each of these staged rule files to its last line. ${CUT_NOTE} Quote applicable sections verbatim under the contract: ${JSON.stringify([...required])}`,
     )
   }
   if (parts.length > 0) {
     instructions.push(
-      `Read these files separately in parts under 40,000 bytes per command: ${JSON.stringify(parts)}`,
+      `Read each of these files to its last line. ${CUT_NOTE} Files: ${JSON.stringify(parts)}`,
     )
   }
   if (context.length > 0) {

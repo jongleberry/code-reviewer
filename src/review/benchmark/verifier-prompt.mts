@@ -38,10 +38,9 @@ export function buildVerifierPrompt(
     'confirms or merges (empty for a new congruence finding). Omit rejected findings entirely.',
     describeCase(item),
     `Read \`${CONTEXT_DIR}/pr.md\` (title and description) and \`${CONTEXT_DIR}/files.md\`, an`,
-    `index of per-file patches in \`${CONTEXT_DIR}/diff/\`. Read only the patches of files the`,
-    `findings cite or that congruence needs; never read the combined \`${CONTEXT_DIR}/diff.patch\``,
-    'whole. Read cited line ranges with offset and limit, and Grep large files instead of reading',
-    'them whole.',
+    `index of per-file patches in \`${CONTEXT_DIR}/diff/\`. Only the patches of files the findings`,
+    `cite or that congruence needs bear on this run. The combined \`${CONTEXT_DIR}/diff.patch\` or a`,
+    'large file can overflow your context and end the run before the review is written.',
     ...(hasRules
       ? [
           `\`${CONTEXT_DIR}/rules/INDEX.md\` lists the rule sources for this change: this repository's instructions and skills at the base, the rules and code of the repositories the change depends on, and the repositories configured as consuming what it touches. Read it before verifying.`,

@@ -9,7 +9,8 @@ The run directory from `code-reviewer prepare`: `plan.json` (effort and `skipped
 `context.md` (the pull request title, description, and closing issues under "Intent"; the earlier
 review; unresolved findings, with thread ids or marked as review-body findings with no
 thread; the open questions the last review asked and the ones the author answered; and other reviewers' notes), `diff/INDEX.md` (and `since/INDEX.md` when `plan.sinceSha` is set; `push.json` and `merges/INDEX.md` when the run has a Merge resolutions block), `pillars/*.json`, and the worktree at
-`tree/`. Read files by path with offsets; do not load the whole diff.
+`tree/`. `diff/` holds one patch per file. The whole diff or a large file can overflow your context
+and end the run before the review is written.
 
 For every rule skill these steps or congruence require, use the Skill tool when available.
 Without it, look up `plugin:skill` in the run directory's `rule-skills/INDEX.md` and read the
@@ -33,8 +34,7 @@ were not selected for `context.md`.
    `LEFT` locations against the base side of the numbered diff (deleted code is not in the head).
    If the cited line does not hold the code the finding describes, correct `line` and `startLine`
    to the lines on the same side that do (pillars sometimes cite diff offsets), or drop the
-   location. Read the cited ranges with an offset and limit, and grep the diff and large files
-   instead of reading them whole, so a large pull request fits in context. Keep a finding's
+   location. Keep a finding's
    `prevent` only when the finding is confirmed and the named check would stop the class of
    mistake, not just this instance; drop it otherwise, or add one by the contract's rule.
    Check a dated record a finding calls future or stale against the run section's review date

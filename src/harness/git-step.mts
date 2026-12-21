@@ -86,7 +86,7 @@ export function gitStep(request: HarnessRun) {
       executable +
       ' <command> [options] [HEAD, origin/HEAD or hex revisions] [-- paths]. Commands: ' +
       gitReads.join(', ') +
-      '. Compare two revisions for diff. Run each wrapper command separately, with the path above as its first word: no `node` prefix, `cd`, variable, pipe or `;` around it. For grep, options such as -n -i -E -w -F -e and -A/-B/-C <n> are allowed; exclude paths with ":!path" after --.'
+      '. Compare two revisions for diff. A wrapper command is permitted only with the path above as its first word and nothing around it: no `node` prefix, `cd`, variable, pipe or `;`. For grep, options such as -n -i -E -w -F -e and -A/-B/-C <n> are allowed; exclude paths with ":!path" after --.'
     return { executable, note, [Symbol.dispose]: () => dir.remove() }
   } catch (error) {
     dir.remove()

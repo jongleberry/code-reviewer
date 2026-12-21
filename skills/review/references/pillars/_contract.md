@@ -45,9 +45,8 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
 
 ## Method
 
-- If a per-file patch is too large for Read, page through it with `offset` and `limit`.
-  Start at the first patch line. Retry a rejected page with a smaller limit at the same offset.
-  Continue from the next unread patch line until the end. Grep can locate hunks, but read every page.
+- A patch too large for one Read is still reviewed to its last line; the hunks a search finds are
+  not the whole patch.
 - Read the surrounding code, not only changed lines. Confirm a claim in the code before you
   report it; cite the exact path and line.
 - Line numbers are file line numbers, never line numbers of the diff file itself. A `RIGHT`
@@ -93,8 +92,8 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
   drop it.
 - Stay inside your pillar's scope. Leave out anything listed under "Not in scope", even when no other pillar covers it.
 - Prefer few, real findings. An empty list is a good result when nothing meets the bar.
-- Use the `explorer` subagent for broad searches (finding callers, consumers, or where something is
-  defined) and read only the files that matter yourself.
+- Where there is an `explorer` subagent, it runs broad searches (finding callers, consumers, or
+  where something is defined) on a cheaper model than yours.
 
 ## Premise
 
