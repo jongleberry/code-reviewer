@@ -64,15 +64,6 @@ describe('addCoverage', () => {
     expect(covered.judged.map((result) => result.pillar)).toEqual(['rules', COVERAGE_PILLAR])
     expect(covered.extraPillars).toEqual(['guard', COVERAGE_PILLAR])
     expect(covered.coverage.ran).toBe(true)
-    expect(covered.unreviewed).toBeUndefined()
-  })
-
-  it('reports how many changed files nobody reviewed', async () => {
-    const covered = await addCoverage(
-      { coverage: { enabled: true, maxSubagents: 1, generatedPaths: [] } },
-      input(),
-    )
-    expect(covered.unreviewed).toEqual({ count: 2, total: 10 })
   })
 
   it('leaves the pillars alone when the review has no coverage setting', async () => {
@@ -80,7 +71,6 @@ describe('addCoverage', () => {
     expect(covered.judged.map((result) => result.pillar)).toEqual(['rules'])
     expect(covered.extraPillars).toEqual(['guard'])
     expect(covered.coverage).toMatchObject({ ran: false, reason: 'switched off' })
-    expect(covered.unreviewed).toEqual({ count: 8, total: 10 })
   })
 })
 

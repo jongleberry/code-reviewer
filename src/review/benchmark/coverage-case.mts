@@ -14,7 +14,7 @@ import { COMPARISON_PILLAR } from './pillar-applies.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
 import { runInGroups } from './group-merge.mts'
 
-/** The unopened changed paths a case hands the coverage step; `bench --pillar coverage` runs the cases that declare it. */
+/** The changed paths with an unread patch that a case hands the coverage step; `bench --pillar coverage` runs the cases that declare it. */
 export type CoverageFields = { coverageFiles?: string[] }
 
 /** The most files a case may hand the step: what the live step splits among its largest subagent count. */

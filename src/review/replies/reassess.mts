@@ -165,6 +165,5 @@ export function replyReviewInput(
     findings: result.remaining.map(asFinding),
     // Already threaded (or asked before threads existed), so none is posted as a thread again.
     questions: result.openQuestions.map((item) => ({ ...item, standing: true as const })),
-    ...(plan.unreviewed === undefined ? {} : { unreviewed: plan.unreviewed }),
   }
 }

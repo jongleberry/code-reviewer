@@ -396,7 +396,8 @@ flowchart LR
 
 ## Coverage pass
 
-- A full review whose pillars left a changed source file unopened sends fresh subagents to read it.
+- A full review whose pillars left the diff patch of a changed source file unread sends fresh subagents to read that file.
+- The posted review does not count files reviewed: an agent sees a file in many ways, so a count says nothing about completeness. See [Incomplete reviews](#incomplete-reviews).
 - Code decides everything but what the subagents find: no model chooses where to look.
 - **Reads are recorded from the harness output, never reported by the model.** A pillar runs with its transcript read:
   for Claude Code, each `Read` tool call that came back without an error names a file, and a subagent's calls count like
@@ -412,17 +413,18 @@ flowchart LR
   Codex read in another way is only counted as unread and the pass runs more. A harness records reads
   when its adapter says so (`recordsReads`): Claude and Codex do; agy and Grok record nothing, so their lists
   say nothing about what was opened and a full review with a pillar on one of them skips the pass, with that reason.
-- **Opened.** A changed file counts as opened when a planned pillar read it in the checkout, or read the patch `prepare`
-  wrote for it (`diff/NNNN.patch`, or `since/NNNN.patch` in a follow-up, which is what the pillars review). Paths are
-  resolved against the checkout and the run directory before they are compared. Every full review writes the result to
-  `reads.json` in the run directory: the changed files, what each answered pillar opened and whether its harness records
-  reads, and the files left unopened. The `opened` list also includes absolute paths of other run inputs,
+- **Patch read.** A changed file counts as read when a planned pillar read the patch `prepare` wrote for it
+  (`diff/NNNN.patch`, or `since/NNNN.patch` in a follow-up, which is what the pillars review). A read of the file itself
+  in the checkout gives no credit. Paths are resolved against the checkout and the run directory before they are
+  compared. Every full review writes the result to `reads.json` in the run directory: the changed files, the patches each
+  answered pillar read (`patchesRead`) and whether its harness records reads, and the files whose patch went unread
+  (`unread`, each with its `patch` path). `patchesRead` also includes absolute paths of other run inputs,
   such as staged skills and review context. These paths give no credit toward changed-file coverage.
 - **Which files.** Hand-written source only (the plan's own classification, `isSourcePath`: not tests, docs or generated
   files), minus files only carried commits change and files the head no longer has. The pass does not run when none is
-  left, or when an answered pillar ran on a harness that records no reads (its reads would make every file look unopened).
+  left, or when an answered pillar ran on a harness that records no reads (its reads would make every patch look unread).
 - **Split.** At most `coverage.maxSubagents` (default 3) fresh runs, each given at most 6 files, the largest changes first,
-  balanced by changed lines. Files past what the cap holds are left out and named in the report. Each run is one attempt,
+  balanced by changed lines. Files past what the cap holds are left out and named in the report (`leftOut`). Each run is one attempt,
   on the `coverage` step (default `medium`), with the read tools and rule skills of a pillar. The prompt is
   `skills/review/references/pillars/coverage.md`.
 - **Findings** carry the pillar name `coverage` (reserved) and go to the verifier like any pillar's.
@@ -431,6 +433,20 @@ flowchart LR
 - **Report.** `report.json` has `coverage` (`ran`, `reason` when it did not, `covered`, `leftOut`, `failed`, `subagents`,
   `costUsd`) and `report.md` a "Coverage pass" section. The cost is also in the pillars' total. Light and
   reply-only reviews never run it. It stays inside `limits.maxCostUsd`: a ceiling stop during it stops the review whole.
+
+## Incomplete reviews
+
+- The completeness signal is a pillar's own report, not a count of files.
+- `report.json` has `incomplete: { reasons: [{ pillar, kind, detail }] }` when any pillar (the coverage pass included) did one of these, and nothing otherwise:
+
+| `kind`      | Set when                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| `too-large` | The pillar reported [friction](#friction) of kind `too-large`: input or tool output was cut. |
+| `timeout`   | The pillar never answered because its harness timed out (`ran.failure` is `timeout`).        |
+
+- An incomplete review changes no verdict and posts no "files not reviewed" line.
+- **`run` holds it** with the built-in `incomplete` rule (not configurable; see [hold rules](run.md#hold-rules)). `attention` names each reason and the patches nobody read (`reads.json` `unread`, minus files a coverage subagent covered; at most 20).
+- **The review-loop orchestrator finishes it**, bounded to what was cut off: it reads the unread patches itself, adds any findings it confirms, journals why the input was cut off (the command whose output was too large, or the timeout setting that fired), then posts with the printed `postCommand`.
 
 ## Follow-up rounds from the verifier
 

@@ -1,4 +1,4 @@
-import { checksSection, splitSection, unreviewedSection } from './header-lines.mts'
+import { checksSection, splitSection } from './header-lines.mts'
 import { classLine } from './class-line.mts'
 import { focusSection } from './focus.mts'
 import { dependsOnSection } from './dependency-render.mts'
@@ -24,9 +24,13 @@ export function actionable(findings: readonly Finding[]): Finding[] {
 
 /**
  * Top-down: a blocking finding requests changes; else an open author question
- * comments; else approve. Files no pillar reviewed are stated in the header and never lower the verdict. A failed pillar changes none of this: it is listed as skipped, and a
+ * comments; else approve. A failed pillar changes none of this: it is listed as skipped, and a
  * review where every pillar failed never reaches a verdict. A finding marked pre-existing is an
  * FYI and is ignored here.
+ *
+ * An incomplete review (a pillar's input was truncated or a pillar timed out, see
+ * `run/incomplete.mts`) changes no verdict: `run` holds it instead, for the review-loop
+ * orchestrator.
  */
 export function deriveVerdict(all: readonly Finding[], questions: readonly Question[]): Verdict {
   const findings = actionable(all)
@@ -174,7 +178,6 @@ export function renderHeader(
     `Reviewed \`${headSha.slice(0, 12)}\` at ${input.effort} effort · ${counts(found)}`,
     ...classLine(paths, input.impact),
     ...(input.summary ? [input.summary] : []),
-    ...unreviewedSection(input.unreviewed),
     ...splitSection(input.splitProposal),
     ...(index.length > 0 ? [index.join('\n')] : []),
     ...(verdict === 'Approve' && found.length > 0 ? [RESOLVE_NOTE] : []),

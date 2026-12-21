@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -29,8 +29,33 @@ describe('runFacts', () => {
       fallbacks: [],
       partial: [],
       truncated: [],
+      incomplete: [],
       tokens: { input: 150, output: 30 },
     })
+  })
+
+  it('names an incomplete review by its reasons and the patches no pillar or subagent read', () => {
+    const incomplete = { reasons: [{ pillar: 'rules', kind: 'timeout', detail: 'timed out' }] }
+    const out = join(mkdtempSync(join(tmpdir(), 'run-facts-')), 'run')
+    dirs.push(out)
+    stageRun(out, { report: { incomplete, coverage: { covered: ['src/b.ts'] } } })
+    writeFileSync(
+      join(out, 'reads.json'),
+      JSON.stringify({
+        unread: [
+          { path: 'src/a.ts', patch: '/run/diff/0001.patch' },
+          { path: 'src/b.ts', patch: '/run/diff/0002.patch' },
+        ],
+      }),
+    )
+    expect(runFacts(out).incomplete).toEqual([
+      'rules timeout: timed out',
+      'unread patches (1 of 1): /run/diff/0001.patch',
+    ])
+  })
+
+  it('reports a review with no incomplete reason as complete, whatever went unread', () => {
+    expect(facts().incomplete).toEqual([])
   })
 
   it('reads the friction the report kept and drops a bad row', () => {

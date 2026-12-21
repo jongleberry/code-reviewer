@@ -32,11 +32,11 @@ export type PillarReads = {
   harness: string | null
   /** False when the harness does not record the files a step read, so its list says nothing. */
   recorded: boolean
-  /** Changed paths (including reads of their patches), followed by absolute paths of other run inputs. */
-  opened: string[]
+  /** Changed paths whose diff patch the pillar read, followed by absolute paths of other run inputs. */
+  patchesRead: string[]
 }
 
-/** What each answered pillar opened among `files`; a read is matched after resolving it against the checkout. */
+/** What each answered pillar read among the diff patches of `files`; a read is matched after resolving it against the checkout. */
 export function pillarReads(
   results: readonly PillarResult[],
   files: readonly ReviewedFile[],
@@ -55,16 +55,16 @@ export function pillarReads(
       for (const read of result.reads ?? []) {
         const absolute = resolve(tree, read)
         const patched = byPatch.get(absolute)
-        const inTree = relative(tree, absolute)
+        // A read of the changed file itself gives no credit and is not a run input.
         if (patched !== undefined) opened.add(patched)
-        else if (changed.has(inTree)) opened.add(inTree)
-        else if (absolute.startsWith(run)) inputs.add(absolute)
+        else if (absolute.startsWith(run) && !changed.has(relative(tree, absolute)))
+          inputs.add(absolute)
       }
       return {
         pillar: result.pillar,
         harness,
         recorded: harness !== null && harnessNamed(harness)?.recordsReads === true,
-        opened: [
+        patchesRead: [
           ...files.filter((file) => opened.has(file.path)).map((file) => file.path),
           ...inputs,
         ],
@@ -73,10 +73,11 @@ export function pillarReads(
 }
 
 /**
- * The changed hand-written source files no pillar opened, largest change first. A file only carried
+ * The changed hand-written source files whose diff patch no pillar read, largest change first. A
+ * read of the file itself does not count: the patch is what the pillars review. A file only carried
  * commits change (the pillars are told to skip it) and a file the head no longer has are left out.
  */
-export function unopenedSource(
+export function unreadSource(
   files: readonly ReviewedFile[],
   reads: readonly PillarReads[],
   options: {
@@ -85,12 +86,12 @@ export function unopenedSource(
     exists: (path: string) => boolean
   },
 ): ReviewedFile[] {
-  const opened = new Set(reads.flatMap((entry) => entry.opened))
+  const read = new Set(reads.flatMap((entry) => entry.patchesRead))
   return files
     .filter(
       (file) =>
         isSourcePath(file.path, options.generatedPaths) &&
-        !opened.has(file.path) &&
+        !read.has(file.path) &&
         !options.carried.includes(file.path) &&
         options.exists(file.path),
     )
@@ -98,7 +99,7 @@ export function unopenedSource(
 }
 
 /**
- * Splits the unopened files among at most `max` subagents of at most `FILES_PER_SUBAGENT` files
+ * Splits the files whose patch went unread among at most `max` subagents of at most `FILES_PER_SUBAGENT` files
  * each: as many subagents as the files need, the largest changes first, each file to the subagent
  * with the fewest changed lines so far. Files past what `max` subagents hold are left out.
  */

@@ -1,4 +1,3 @@
-import type { Unreviewed } from '../unreviewed.mts'
 import type { Finding, SkippedPillar } from '../finding.mts'
 import { COVERAGE_PILLAR } from '../coverage.mts'
 import type { StepModels } from '../models.mts'
@@ -39,9 +38,8 @@ export async function addCoverage(
   extraPillars: string[]
   skipped: SkippedPillar[]
   coverage: CoverageReport
-  unreviewed: Unreviewed | undefined
 }> {
-  const { report, result, skipped, unreviewed, changed } = await runCoverage({
+  const { report, result, skipped } = await runCoverage({
     settings: steps.coverage,
     mode: input.mode,
     run: input.run,
@@ -63,7 +61,6 @@ export async function addCoverage(
       result === undefined ? [...input.extraPillars] : [...input.extraPillars, COVERAGE_PILLAR],
     skipped,
     coverage: report,
-    unreviewed: unreviewed.length === 0 ? undefined : { count: unreviewed.length, total: changed },
   }
 }
 

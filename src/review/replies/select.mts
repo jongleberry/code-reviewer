@@ -1,11 +1,9 @@
 import { buildFollowUpContext, type PriorFinding } from '../context.mts'
 import type { PrConversation } from '../context-query.mts'
 import type { Severity } from '../finding.mts'
-import { unreviewedFromBody } from '../header-lines.mts'
 import { fullReviewClearedHead, latestInstance } from '../last-review.mts'
 import { DESCRIPTION_MARKER_RE, MARKER_RE } from '../markers.mts'
 import type { Question } from '../question.mts'
-import type { Unreviewed } from '../unreviewed.mts'
 import { VERDICTS, type Verdict } from '../render.mts'
 import { isTrustedAuthor } from '../trust.mts'
 import type { JudgedCandidate, StandingFinding } from './candidates.mts'
@@ -36,8 +34,6 @@ export type ReplyPlan = {
   /** The verdict of the newest review of this head by this reviewer. */
   posted: Verdict
   questions: Question[]
-  /** The unreviewed count the reviewed review stated; the re-assessed review states it again. */
-  unreviewed?: Unreviewed
   /** The question threads this reviewer posted for those questions, and whether each was already judged answered. */
   questionThreads: { thread: string; question: Question; answered: boolean }[]
   /** The description hash the reviewed review recorded; a reply never reads the description, so its verdict keeps this one. */
@@ -167,7 +163,6 @@ export function planReplies(
     effort: String(context.effort),
     posted,
     questions: context.priorQuestions,
-    ...unreviewedFromBody(instance.map((review) => review.body).join('\n')),
     questionThreads: asked.map(({ thread, question, answered }) => ({
       thread: thread.id,
       question,

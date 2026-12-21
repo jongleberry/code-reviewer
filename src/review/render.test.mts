@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ReviewInput, Finding } from './finding.mts'
+import { parseReviewInput, type ReviewInput, type Finding } from './finding.mts'
 import {
   deriveVerdict,
   findingTag,
@@ -103,6 +103,12 @@ describe('renderHeader', () => {
     findings: [],
     questions: [],
     ...overrides,
+  })
+
+  it('states no count of files reviewed, even from an older review.json that carries one', () => {
+    const older = { ...input(), unreviewed: { count: 2, total: 5 } }
+    expect(renderHeader(older, SHA)).not.toMatch(/files not reviewed/u)
+    expect(parseReviewInput({ ...older })).not.toHaveProperty('unreviewed')
   })
 
   it('renders a minimal approving header', () => {
