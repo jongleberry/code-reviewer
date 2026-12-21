@@ -15,7 +15,7 @@ import { readClaimOptions } from '../review/requeue-record.mts'
 import { swap } from '../review/label-claim-steps.mts'
 import { holdStatus } from '../review/held-head.mts'
 import { stoppedAtCeiling } from './preflight-ceiling.mts'
-import { isAppConfigFailure, splitRepo } from '../gh-cli/index.mts'
+import { isAppConfigFailure, isTransientAppFailure, splitRepo } from '../gh-cli/index.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
 import { checkStateFor, labelsFor } from '../cli/review-settings.mts'
 import { postingFinished } from '../review/check-read.mts'
@@ -87,8 +87,7 @@ export async function checkPreconditions(
   repo: string,
   model?: string[],
 ): Promise<void> {
-  // First, before any read: with the App configured, it must work for this repository. The gh
-  // login is never a fallback, and a transient GitHub failure stays a plain failure.
+  // First: the App must work for this repository (no gh fallback); a transient failure stays plain.
   const { owner, name } = splitRepo(repo)
   try {
     await deps.checkInstallation(owner, name)
@@ -112,6 +111,7 @@ export async function checkPreconditions(
   try {
     reason = await failure()
   } catch (error) {
+    if (isTransientAppFailure(error)) throw error // a runtime failure, not config
     reason = error instanceof Error ? error.message : String(error)
   }
   if (reason !== undefined) throw new Precondition(reason)

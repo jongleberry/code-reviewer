@@ -1,7 +1,9 @@
-import { createSign } from 'node:crypto'
-
 import { AppAuthError, AppNotInstalledError, RepositoryMovedError } from './app-errors.mts'
+import { callApp, type FetchJson } from './app-call.mts'
 import { renamedTo } from './app-move.mts'
+import { processRetrier, type Retrier } from './retry.mts'
+
+export { createAppJwt, type FetchJson } from './app-call.mts'
 
 /** GitHub App credentials; without them every call uses the local `gh` login. */
 export type AppConfig = {
@@ -16,83 +18,27 @@ export type AppConfig = {
 
 export type AppAuthEnv = Record<string, string | undefined>
 
-/** Minimal `fetch` shape, injectable for tests. */
-export type FetchJson = (
-  url: string,
-  init: { method: string; headers: Record<string, string>; signal?: AbortSignal },
-) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
-
-function base64url(value: string | Buffer): string {
-  return Buffer.from(value).toString('base64url')
-}
-
-/** Signs a ten-minute App JWT, backdated a minute for clock drift. */
-export function createAppJwt(appId: string, privateKey: string, nowSeconds: number): string {
-  const header = base64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
-  const payload = base64url(
-    JSON.stringify({ iat: nowSeconds - 60, exp: nowSeconds + 540, iss: appId }),
-  )
-  const signer = createSign('RSA-SHA256')
-  signer.update(`${header}.${payload}`)
-  return `${header}.${payload}.${base64url(signer.sign(privateKey))}`
-}
-
 type CachedToken = { token: string; expiresAt: number }
 
 /** Token for an owner; `repo` locates the installation, otherwise the organization does. */
 export type TokenProvider = (owner: string, repo?: string, signal?: AbortSignal) => Promise<string>
 
 const REFRESH_MARGIN_MS = 5 * 60 * 1000
-/** One App-JWT-authenticated GitHub request, shared by installation lookup, tokens, and identity. */
-async function callApp(
-  config: AppConfig,
-  fetchJson: FetchJson,
-  now: () => number,
-  method: string,
-  path: string,
-  signal?: AbortSignal,
-): Promise<Record<string, unknown>> {
-  let jwt: string
-  try {
-    jwt = createAppJwt(config.appId, config.privateKey, Math.floor(now() / 1000))
-  } catch (error) {
-    throw new AppAuthError(
-      `GitHub App private key (${config.source}) could not sign a request: ${(error as Error).message}`,
-      undefined,
-      { cause: error },
-    )
-  }
-  const response = await fetchJson(`${config.apiUrl}${path}`, {
-    method,
-    ...(signal && { signal }),
-    headers: {
-      accept: 'application/vnd.github+json',
-      authorization: `Bearer ${jwt}`,
-      'x-github-api-version': '2022-11-28',
-    },
-  })
-  if (!response.ok) {
-    throw new AppAuthError(
-      `GitHub App request ${method} ${path} failed with ${response.status}.`,
-      response.status,
-    )
-  }
-  return (await response.json()) as Record<string, unknown>
-}
-
 /**
  * The App's own review login, `<slug>[bot]`, from `GET /app`. A successful lookup is cached for
- * the process; a failure is not, so a transient error does not stick.
+ * the process; a failure is not, so a transient error does not stick. A 429, 500, 502, 503, 504 or
+ * network error is retried first, like any GitHub call; a `Retry-After` over the cap is not.
  */
 export function createAppIdentityProvider(
   config: AppConfig,
   fetchJson: FetchJson = fetch as unknown as FetchJson,
   now: () => number = Date.now,
+  retrier: Retrier = processRetrier,
 ): () => Promise<string> {
   let login: string | undefined
   return async () => {
     if (login !== undefined) return login
-    const app = await callApp(config, fetchJson, now, 'GET', '/app')
+    const app = await callApp(config, fetchJson, now, 'GET', '/app', undefined, retrier)
     if (typeof app.slug !== 'string' || app.slug === '') {
       throw new AppAuthError('GitHub App response had no slug.')
     }
@@ -109,11 +55,12 @@ export function createInstallationTokenProvider(
   config: AppConfig,
   fetchJson: FetchJson = fetch as unknown as FetchJson,
   now: () => number = Date.now,
+  retrier: Retrier = processRetrier,
 ): TokenProvider {
   const cache = new Map<string, CachedToken>()
   const installations = new Map<string, string>()
   const call = (method: string, path: string, signal?: AbortSignal) =>
-    callApp(config, fetchJson, now, method, path, signal)
+    callApp(config, fetchJson, now, method, path, signal, retrier)
   const installationFor = async (
     owner: string,
     repo?: string,
