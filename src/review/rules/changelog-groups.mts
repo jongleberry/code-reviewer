@@ -55,14 +55,17 @@ export async function groupBumps(
   const groups = new Map<string, Group>()
   const repos = new Map<string, string | undefined>()
   let exceeded = false
+  let lookups = 0
   for (const bump of all) {
     const label = bump.name + ' ' + bump.old + ' → ' + bump.next
     try {
       if (!repos.has(bump.name)) {
-        if (repos.size >= MAX_LOOKUPS) {
+        // Action bumps name their repository and make no npm request.
+        if (!bump.action && lookups >= MAX_LOOKUPS) {
           exceeded = true
           continue
         }
+        if (!bump.action) lookups++
         const { protocol, username, password, search, hash, hostname } = new URL(base)
         if (protocol !== 'https:' || username || password || search || hash)
           throw new Error('Invalid GitHub API URL')

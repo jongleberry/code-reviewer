@@ -41,6 +41,7 @@ export function cutChangelog(text: string, ranges: Bump[]): string {
 async function changes(root: string, ranges: Bump[], notes: string[], token?: string) {
   const bump = { name: [...new Set(ranges.map((item) => item.name))].join(', ') }
   const entries: string[] = []
+  const covered = new Set<string>()
   for (let page = 1; page <= MAX_PAGES; page++) {
     try {
       const data = await read(root + '/releases?per_page=100&page=' + page, false, token)
@@ -51,8 +52,17 @@ async function changes(root: string, ranges: Bump[], notes: string[], token?: st
       }[]
       if (!Array.isArray(releases)) throw new Error('Missing releases')
       for (const release of releases) {
-        if (!release.draft && release.body?.trim() && inRange(release.tag_name, ranges))
-          entries.push(release.tag_name + '\n' + release.body)
+        if (release.draft || !release.body?.trim() || !inRange(release.tag_name, ranges)) continue
+        entries.push(release.tag_name + '\n' + release.body)
+        for (const name of new Set(ranges.map((item) => item.name))) {
+          if (
+            inRange(
+              release.tag_name,
+              ranges.filter((item) => item.name === name),
+            )
+          )
+            covered.add(name)
+        }
       }
       if (releases.length < 100) break
       if (page === MAX_PAGES) notes.push(bump.name + ': release page limit reached')
@@ -65,22 +75,25 @@ async function changes(root: string, ranges: Bump[], notes: string[], token?: st
       break
     }
   }
-  if (entries.length) return entries.join('\n\n')
+  // A release for one package must not hide the file fallback for the others in the group.
+  const rest = ranges.filter((item) => !covered.has(item.name))
+  if (!rest.length) return entries.join('\n\n')
+  const label = [...new Set(rest.map((item) => item.name))].join(', ')
   for (const file of ['CHANGELOG.md', 'HISTORY.md']) {
     try {
       const data = await read(root + '/contents/' + file, true, token)
-      const cut = data && cutChangelog(data, ranges)
-      if (cut) return cut
-      notes.push(bump.name + ': ' + file + (data ? ' has no matching entries' : ' missing'))
+      const cut = data && cutChangelog(data, rest)
+      if (cut) return [...entries, cut].join('\n\n')
+      notes.push(label + ': ' + file + (data ? ' has no matching entries' : ' missing'))
     } catch (error) {
       if (error instanceof QuotaExhausted) {
-        notes.push(bump.name + ': GitHub API quota exhausted')
+        notes.push(label + ': GitHub API quota exhausted')
         return entries.join('\n\n')
       }
-      notes.push(bump.name + ': could not read ' + file)
+      notes.push(label + ': could not read ' + file)
     }
   }
-  return undefined
+  return entries.length ? entries.join('\n\n') : undefined
 }
 
 function quote(text: string) {

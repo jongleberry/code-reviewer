@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 import { source, setup, bump } from './__tests__/changelog-fixture.mts'
 import { inRange } from './changelogs.mts'
+import { groupBumps } from './changelog-groups.mts'
+import { input } from './stage-fixture.mts'
 import { stageRuleSources } from './stage.mts'
 
 const monorepo = (names: string[]) =>
@@ -84,4 +86,41 @@ it('reports a registry quota failure for one package and keeps the rest', async 
   await stageRuleSources(out, source('package.json', monorepo(['a', 'b'])))
   expect(read()).toContain('a 1.2.0 → 1.10.0: npm quota exhausted')
   expect(read('changelogs/1.md')).toContain('ok')
+})
+
+it('reads the file fallback for packages without a matching release', async () => {
+  const { out, read } = setup(
+    monorepoMetadata,
+    monorepoMetadata,
+    '[{"tag_name":"a@1.10.0","body":"a release"}]',
+    '## b@1.10.0\nb file notes',
+  )
+  await stageRuleSources(out, source('package.json', monorepo(['a', 'b'])))
+  expect(read('changelogs/1.md')).toContain('a release')
+  expect(read('changelogs/1.md')).toContain('b file notes')
+})
+
+it('says which packages have no notes when a release covers only some', async () => {
+  const { out, read } = setup(
+    monorepoMetadata,
+    monorepoMetadata,
+    '[{"tag_name":"a@1.10.0","body":"a release"}]',
+    404,
+    404,
+  )
+  await stageRuleSources(out, source('package.json', monorepo(['a', 'b'])))
+  expect(read('changelogs/1.md')).toContain('a release')
+  expect(read()).toContain('b: CHANGELOG.md missing')
+})
+
+it('does not count action bumps against the npm lookup bound', async () => {
+  const bumps = Array.from({ length: 35 }, (_, i) => ({
+    ...bump,
+    name: 'fruit/pear' + i,
+    action: true,
+  }))
+  const missing: string[] = []
+  const result = await groupBumps(bumps, input(), 'https://api.github.com', missing)
+  expect(result.exceeded).toBe(false)
+  expect(result.groups).toHaveLength(35)
 })
