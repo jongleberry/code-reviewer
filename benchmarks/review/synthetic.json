@@ -1834,5 +1834,22 @@
         "reason": "The added comments narrate the change (\"added this to fix the bug\", \"now uses a Set\") or restate the next line (\"increment i\")."
       }
     ]
+  },
+  {
+    "id": "large-patch-last-lines",
+    "fixture": "fixtures/large-patch-last-lines",
+    "title": "feat: surcharge shipping by delivery zone",
+    "kind": "positive",
+    "reason": "The patch of the new `src/zones.mts` is about 1,800 table rows, more than one read returns, and the only defect is one row near its end: `Z1787` is 8250 basis points under a comment that caps every zone at 25%. A reviewer that stops at the first part of the patch or of the file cannot report it. It covers the contract line \"A patch too large for one Read is still reviewed to its last line; the hunks a search finds are not the whole patch.\" No shared rule skill states this, so it names no `expectedSkills`.",
+    "expectedReads": ["src/zones.mts"],
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "high",
+        "path": "src/zones.mts",
+        "lines": [1792, 1792],
+        "claim": "Zone `Z1787` has `rateBps: 8250`, an 82.5% surcharge, although the table's comment says no zone is surcharged more than 25% (likely 825). `shippingCents` charges it on every parcel to that zone. The finding must name that zone or that rate; high or blocking."
+      }
+    ]
   }
 ]

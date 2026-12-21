@@ -52,7 +52,7 @@ describe('buildPillarRunPrompt', () => {
     expect(prompt.startsWith('PILLAR\n\n## This run')).toBe(true)
     expect(
       prompt.endsWith(
-        "Before reading any file, call the Skill tool once for each of these skills, all in your first turn: skills:a, skills:b. Without a Skill tool, read each one's `SKILL.md` at its `Full skill` path in the context file instead. They were selected for the files this pull request changes, so load every one, including any that looks unrelated to this pillar.",
+        "Before you report, call the Skill tool once for each of these skills and apply each one to this change: skills:a, skills:b. Without a Skill tool, read each one's `SKILL.md` at its `Full skill` path in the context file instead. They were selected for the files this pull request changes, so load every one, including any that looks unrelated to this pillar.",
       ),
     ).toBe(true)
   })

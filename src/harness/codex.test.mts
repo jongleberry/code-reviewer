@@ -284,7 +284,7 @@ describe('codex classifyFailure', () => {
       },
     )
 
-    it('inlines the incoming index and pages through shared rule excerpts', async () => {
+    it('inlines the incoming index and names the oversized shared rule excerpts', async () => {
       const dir = mkdtempSync(join(tmpdir(), 'context-'))
       try {
         const contextFile = join(dir, 'review-context.md')
@@ -300,7 +300,7 @@ describe('codex classifyFailure', () => {
         const result = await harness.run(input, exec)
         const options = exec.mock.calls[0]?.[2]
         expect(options).toMatchObject({ stdin: expect.not.stringContaining(text) })
-        const split = `in parts under 40,000 bytes per command: ${JSON.stringify([contextFile])}`
+        const split = `Files: ${JSON.stringify([contextFile])}`
         expect(options).toMatchObject({ stdin: expect.stringContaining(split) })
         expect(options).toMatchObject({ stdin: expect.stringContaining(incoming) })
         expect(result.truncatedReviewInput).toBeUndefined()

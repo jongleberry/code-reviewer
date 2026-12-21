@@ -31,8 +31,11 @@ replaces the case's whole row, which holds the 2026-12-13 runs, and a before-#55
 History cases score findings. They cannot tell whether a denied shell command forced the
 reviewer to rely on a numbered patch. Check the tool calls when evaluating history searches.
 
-For an oversized patch, the shared contract asks the reviewer to read successive pages.
+For an oversized patch, the shared contract asks for a review to its last line.
 The reads report records paths only. Opening a patch does not establish how much of it the reviewer read.
+`large-patch-last-lines` (positive, `synthetic.json`, pillar `correctness`) checks that by its finding: the only defect
+is one row near the end of a patch too large for one read. It is **not run** (evals are parked), so it has no pilot and
+no no-rules control yet.
 
 Suppression and comment cases (jongleberry/code-reviewer#778, `synthetic.json`, pillar `rules`). They cover the three
 `ratchet-stack` review checks. Measured on 2026-12-20 (head 66ccf36, reviewer Sonnet, Opus judge, 3 attempts per arm:
@@ -857,6 +860,8 @@ pnpm exec code-reviewer bench-focus \
 - A whole review. Each pillar is scored alone; evidence, references and dependencies never run here.
   Stacks, carried changes and merge resolutions run only as the six run-block cases above, on synthetic fixtures.
 - How a review reads to its author: length, tone, and whether a comment was worth posting.
+- The prompt wording that replaced instructions on how to read and batch files (2026-12-21): not run,
+  because evals are parked. The scores above come from the earlier wording.
 - Whether a finding that no case expects is real. Negatives count only high or blocking findings.
 - Any harness or model other than the ones named above the table.
 - Tokens per model. The runner reports them per model and arm (see

@@ -7,7 +7,7 @@ supplies paths and skill names for each `{{name}}` placeholder. Each entry start
 
 <!-- text: skill-instruction -->
 
-Before reading any file, call the Skill tool once for each of these skills, all in your first turn: {{skills}}. Without a Skill tool, read each one's `SKILL.md` at its `Full skill` path in the context file instead. They were selected for the files this pull request changes, so load every one, including any that looks unrelated to this pillar.
+Before you report, call the Skill tool once for each of these skills and apply each one to this change: {{skills}}. Without a Skill tool, read each one's `SKILL.md` at its `Full skill` path in the context file instead. They were selected for the files this pull request changes, so load every one, including any that looks unrelated to this pillar.
 
 <!-- text: context -->
 

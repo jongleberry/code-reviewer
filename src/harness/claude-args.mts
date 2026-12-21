@@ -81,6 +81,9 @@ export function isolationArgs(settings?: object, isolated = false): string[] {
 const GIT_READ_NOTE =
   'Shell commands such as cat, sed and head are not available: read files with the Read tool.'
 
+const GIT_ACCESS =
+  'The permission grant covers that path alone: every other program in the same Bash call needs permission of its own, and `node` running the path has none.'
+
 /** The `claude -p` argument list for one step. */
 export function claudeArgs(request: HarnessRun, git?: GitStep): string[] {
   const { tools, allowedTools } = claudeTools({
@@ -90,7 +93,9 @@ export function claudeArgs(request: HarnessRun, git?: GitStep): string[] {
   const addDirs = request.addDirs ?? []
   return [
     '-p',
-    git ? request.prompt + '\n\n' + git.note + ' ' + GIT_READ_NOTE : request.prompt,
+    git
+      ? request.prompt + '\n\n' + [git.note, GIT_ACCESS, GIT_READ_NOTE].join(' ')
+      : request.prompt,
     ...(request.system === undefined ? [] : ['--append-system-prompt', request.system]),
     '--model',
     request.model,
