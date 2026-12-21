@@ -1834,21 +1834,5 @@
         "reason": "The added comments narrate the change (\"added this to fix the bug\", \"now uses a Set\") or restate the next line (\"increment i\")."
       }
     ]
-  },
-  {
-    "id": "complete-reports-ordinary-review",
-    "fixture": "fixtures/friction-none-ordinary-finding",
-    "title": "feat: add lastN for the recent-activity list",
-    "kind": "positive",
-    "reason": "Completeness case: the prompt alone decides whether a pillar reports `complete: false` (and retries a failed batched read one file at a time), so it has a case. A small change every pillar can read in full must leave `complete` true or absent, and the defect must stay a finding: a pillar that over-reports `complete: false` makes every review wait for the orchestrator. Graded like friction-none-ordinary-finding on recall; the `complete` field of a run is read from `pillars/<pillar>.json` `unfinished` (absent is the expected answer). The false side (a failing parallel read) needs a harness fault that a fixture cannot stage, so it is covered by the unit tests, not here. Synthetic fixture, reusing that case's change.",
-    "expected": [
-      {
-        "pillar": "correctness",
-        "severity": "high",
-        "path": "src/list.mts",
-        "lines": [3, 3],
-        "claim": "lastN slices from items.length - n, which is negative when n exceeds the list length, so it returns the last items counted from the end (lastN([1, 2, 3], 5) is [2, 3]) instead of the whole list the description promises."
-      }
-    ]
   }
 ]

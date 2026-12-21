@@ -162,24 +162,6 @@ describe('runPillars', () => {
     expect(saved.friction).toHaveLength(1)
   })
 
-  it('keeps a pillar saying it did not finish, and nothing for one that did', async () => {
-    const exec = vi.fn(async (_command: string, args: string[]) =>
-      JSON.stringify({
-        type: 'result',
-        structured_output: {
-          findings: [],
-          ...(args[1]?.includes('PILLAR rules')
-            ? { complete: false, incompleteReason: 'UnknownProcessId on 4 reads.' }
-            : { complete: true }),
-        },
-      }),
-    )
-    const { input } = setup(exec)
-    const results = await runPillars(input)
-    expect(results[0]?.unfinished).toEqual(['UnknownProcessId on 4 reads.'])
-    expect(results[1]).not.toHaveProperty('unfinished')
-  })
-
   it('saves the files each pillar opened and the searches it ran', async () => {
     const use = (id: string, name: string, input: object) =>
       JSON.stringify({

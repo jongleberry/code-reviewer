@@ -60,7 +60,7 @@ export async function attemptPillar<T extends PillarOutput>(
       ran = keepFallback(ran, run.ran)
       reported = addUsage(run.failedUsage, run.reportedUsage)
       const parsed = input.parse(run)
-      const { findings, friction, unfinished, skills, reads, searches, usage } = parsed
+      const { findings, friction, skills, reads, searches, usage } = parsed
       const result = {
         pillar,
         model: run.ran.model,
@@ -70,7 +70,6 @@ export async function attemptPillar<T extends PillarOutput>(
         ...joinedCommands([parsed]),
         findings,
         ...(friction.length === 0 ? {} : { friction }),
-        ...(unfinished === undefined ? {} : { unfinished: [unfinished] }),
         usage,
         failedAttempts,
         ran,
@@ -86,7 +85,7 @@ export async function attemptPillar<T extends PillarOutput>(
     }
   }
   const error = (failedAttempts.at(-1) as FailedAttempt).error
-  // A hang on any attempt leaves the pillar unfinished, even when a later one failed otherwise.
+  // A hang on any attempt leaves the pillar cut off, even when a later one failed otherwise.
   const timedOut = hung ?? (ran?.failure === 'timeout' ? firstLine(error) : undefined)
   const result = {
     pillar,

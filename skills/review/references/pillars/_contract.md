@@ -168,14 +168,6 @@ defect in the change as friction: that is a finding. List each in `friction` as 
 one sentence naming the file or tool, at most three. An empty or absent `friction` is the normal
 case and the right answer for most reviews. It is never posted and changes no finding or verdict.
 
-## Completeness
-
-Set `complete` to `false` and say why in `incompleteReason` (one sentence) when you did not review
-every changed patch assigned to you, for any reason: a tool failed, output was cut, you ran out of
-turns. Omit both when you did. When a batched or parallel read fails, retry the reads one file at a
-time before giving up. `incompleteReason` is for the person who finishes the review; it is never
-posted.
-
 ## Output
 
 Return only JSON:

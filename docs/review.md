@@ -445,20 +445,15 @@ flowchart LR
 - The completeness signal is a pillar's own report, not a count of files.
 - `report.json` has `incomplete: { reasons: [{ pillar, kind, detail }] }` when any pillar (the coverage pass included) did one of these, and nothing otherwise:
 
-| `kind`       | Set when                                                                                                                                 |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `too-large`  | The pillar reported [friction](#friction) of kind `too-large`: input or tool output was cut.                                             |
-| `timeout`    | The pillar never answered: its harness timed out (`ran.failure` is `timeout`), or a call's [shell commands hung](#hung-shell-commands).  |
-| `unfinished` | The pillar answered `complete: false`: it says it did not review every changed patch assigned to it; `detail` is its `incompleteReason`. |
-
-- `complete` (boolean) and `incompleteReason` (string) are optional fields of every pillar-shaped answer (the pillars, the coverage pass, the guard, the focus step). Absent or `true` means complete, so a harness that omits them changes nothing. A step with `false` and no reason gets a fixed reason; the reason is bounded to 240 characters, control characters removed, and is diagnostic only.
-- The merges keep every call's report like friction: any coverage subagent or focus call answering `false` makes the review incomplete.
-- The pillar prompt (`_contract.md`, "Completeness") also tells the step to retry a failed batched or parallel read one file at a time before giving up.
+| `kind`      | Set when                                                                                                                                |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `too-large` | The pillar reported [friction](#friction) of kind `too-large`: input or tool output was cut.                                            |
+| `timeout`   | The pillar never answered: its harness timed out (`ran.failure` is `timeout`), or a call's [shell commands hung](#hung-shell-commands). |
 
 - An incomplete review changes no verdict and posts no "files not reviewed" line.
 - **`run` holds it** with the built-in `incomplete` rule (not configurable; see [hold rules](run.md#hold-rules)). `attention` names each reason and the patches nobody read (`reads.json` `unread`, minus files a coverage subagent covered; at most 20).
 - **The review-loop orchestrator finishes it**, bounded to what was cut off: it reads the unread patches itself, adds any findings it confirms, journals why the input was cut off (the command whose output was too large, or the timeout setting that fired), then posts with the printed `postCommand`.
-- `explain.md` lists a pillar with an unrecovered `timeout` or `unfinished` reason as `Cut off and not re-read`, not under `Reviewed for`.
+- `explain.md` lists a pillar with a `timeout` reason as `Cut off and not re-read`, not under `Reviewed for`.
 
 ### Hung shell commands
 

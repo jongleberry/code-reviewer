@@ -6,16 +6,16 @@ export function areasOf(
   incomplete: unknown,
 ): { reviewedAreas: string[]; cutOffAreas: string[] } {
   const reasons = asRecord(incomplete).reasons
-  const unfinished = new Set(
+  const cutOff = new Set(
     (Array.isArray(reasons) ? reasons.map(asRecord) : []).flatMap(({ pillar, kind }) =>
-      kind === 'timeout' || kind === 'unfinished' ? [pillar] : [],
+      kind === 'timeout' ? [pillar] : [],
     ),
   )
   const reviewedAreas: string[] = []
   const cutOffAreas: string[] = []
   // A step that failed is listed with the skipped ones, not here.
   for (const { pillar } of pillars.filter((area) => area.error === undefined)) {
-    const areas = unfinished.has(pillar) ? cutOffAreas : reviewedAreas
+    const areas = cutOff.has(pillar) ? cutOffAreas : reviewedAreas
     areas.push(asString(pillar) ?? 'unknown')
   }
   return { reviewedAreas, cutOffAreas }

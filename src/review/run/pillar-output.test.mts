@@ -37,16 +37,6 @@ describe('parsePillarOutput', () => {
     ])
   })
 
-  it('reads complete: false as an unfinished reason, and absent or true as none', () => {
-    const say = (extra: object) => JSON.stringify({ structured_output: { findings: [], ...extra } })
-    expect(
-      parse(say({ complete: false, incompleteReason: 'Parallel reads failed.' }), 'design')
-        .unfinished,
-    ).toBe('Parallel reads failed.')
-    expect(parse(say({ complete: true }), 'design')).not.toHaveProperty('unfinished')
-    expect(parse(say({}), 'design')).not.toHaveProperty('unfinished')
-  })
-
   it('tags findings with the pillar', () => {
     expect(
       parse(output([{ severity: 'high', title: 'T', body: 'B', path: 'a.ts', line: 2 }]), 'design'),

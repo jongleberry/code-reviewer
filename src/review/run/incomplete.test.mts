@@ -34,16 +34,6 @@ describe('reportIncomplete', () => {
     })
   })
 
-  it('records a pillar that said it did not review every patch, with its reason', () => {
-    expect(
-      reportIncomplete([pillar('correctness', { unfinished: ['parallel reads failed'] })]),
-    ).toEqual({
-      incomplete: {
-        reasons: [{ pillar: 'correctness', kind: 'unfinished', detail: 'parallel reads failed' }],
-      },
-    })
-  })
-
   it('records each call that ended on a timeout, one reason apiece', () => {
     const merged = pillar('coverage', {
       timedOut: ['claude failed (timeout)', 'claude failed (timeout)'],
