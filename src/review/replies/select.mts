@@ -36,7 +36,7 @@ export type ReplyPlan = {
   /** The verdict of the newest review of this head by this reviewer. */
   posted: Verdict
   questions: Question[]
-  /** The unreviewed count the reviewed review stated; it keeps that review from turning Approve. */
+  /** The unreviewed count the reviewed review stated; the re-assessed review states it again. */
   unreviewed?: Unreviewed
   /** The question threads this reviewer posted for those questions, and whether each was already judged answered. */
   questionThreads: { thread: string; question: Question; answered: boolean }[]

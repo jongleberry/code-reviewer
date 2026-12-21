@@ -144,7 +144,7 @@ async function review(
     effort: plan.effort,
     mode,
     reasons: plan.reasons,
-    verdict: deriveVerdict(verified, output.questions, unreviewed),
+    verdict: deriveVerdict(verified, output.questions),
     postWarnings: outcome.warnings,
     skipped,
     skillSelection: skillChoice,

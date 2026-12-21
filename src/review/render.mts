@@ -1,5 +1,4 @@
 import { checksSection, splitSection, unreviewedSection } from './header-lines.mts'
-import type { Unreviewed } from './unreviewed.mts'
 import { classLine } from './class-line.mts'
 import { focusSection } from './focus.mts'
 import { dependsOnSection } from './dependency-render.mts'
@@ -25,21 +24,14 @@ export function actionable(findings: readonly Finding[]): Finding[] {
 
 /**
  * Top-down: a blocking finding requests changes; else an open author question
- * comments, as does a change with files no pillar reviewed; else approve. A failed pillar changes none of this: it is listed as skipped, and a
+ * comments; else approve. Files no pillar reviewed are stated in the header and never lower the verdict. A failed pillar changes none of this: it is listed as skipped, and a
  * review where every pillar failed never reaches a verdict. A finding marked pre-existing is an
  * FYI and is ignored here.
  */
-export function deriveVerdict(
-  all: readonly Finding[],
-  questions: readonly Question[],
-  unreviewed?: Unreviewed,
-): Verdict {
+export function deriveVerdict(all: readonly Finding[], questions: readonly Question[]): Verdict {
   const findings = actionable(all)
   if (findings.some((finding) => finding.severity === 'blocking')) return 'Request Changes'
-  // An approval never stands on files nobody opened; it becomes a Comment.
-  if (questions.some((question) => question.askOf === 'author') || (unreviewed?.count ?? 0) > 0) {
-    return 'Comment'
-  }
+  if (questions.some((question) => question.askOf === 'author')) return 'Comment'
   return 'Approve'
 }
 
@@ -167,7 +159,7 @@ export function renderHeader(
   headSha: string,
   paths: readonly string[] = [],
 ): string {
-  const verdict = deriveVerdict(input.findings, input.questions, input.unreviewed)
+  const verdict = deriveVerdict(input.findings, input.questions)
   const found = actionable(input.findings)
   // A finding posted in this review is not listed again: an inline comment or a "Not on a diff line"
   // block carries its full text. Only a standing finding, posted by an earlier review, is listed.
