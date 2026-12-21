@@ -21,6 +21,7 @@ import {
   parsePreExisting,
   parseAnswers,
 } from './finding-extras.mts'
+import { parseUnread } from './finding-unread.mts'
 import { PILLARS, pillarOf, type Pillar } from './pillar-name.mts'
 import { parseLocation } from './finding-location.mts'
 import type { RaisedBy } from './raised-by.mts'
@@ -84,6 +85,8 @@ export type ReviewInput = {
   focus?: FocusAnswer[]
   /** The static checks (ast-grep, oxlint, ...) the repository runs, by tool name. The reviewer did not read their rules and does not report what they catch. Never part of the verdict. */
   checks?: string[]
+  /** Changed files the review could not read after the completion pass: the body names them. Never part of the verdict. */
+  unread?: string[]
 }
 
 export class ReviewError extends Error {
@@ -174,6 +177,7 @@ export function parseReviewInput(raw: unknown): ReviewInput {
     ...(notes.length === 0 ? {} : { notes }),
     ...(dependencies.length === 0 ? {} : { dependencies }),
     ...parseChecks(raw.checks),
+    ...parseUnread(raw.unread),
     ...parseIds(raw),
     ...parseAdvice(raw),
     ...parseAnswers(raw.answers),

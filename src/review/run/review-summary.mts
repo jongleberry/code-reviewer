@@ -2,7 +2,8 @@ import { join } from 'node:path'
 
 import type { Finding } from '../finding.mts'
 import type { Question } from '../question.mts'
-import { costBreakdown, type ReportData } from './report.mts'
+import { costBreakdown } from './report-cost.mts'
+import type { ReportData } from './report.mts'
 import { countFindings } from './review-support.mts'
 
 /** The summary line a finished review prints. */

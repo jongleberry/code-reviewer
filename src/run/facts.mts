@@ -1,11 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { firstFallback } from '../tracker/failures.mts'
 import type { ReviewInput } from '../review/finding.mts'
 import { actionOf, type FlagAction } from '../review/flag.mts'
 import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
-import { reasonLines } from '../review/run/incomplete.mts'
 import { readStackFile } from '../review/stack-file.mts'
 import type { ReportData } from '../review/run/report.mts'
 
@@ -21,8 +20,6 @@ export type RunFacts = {
   fallbacks: string[]
   partial: string[]
   truncated: string[]
-  /** Why the review is incomplete and which patches were left unread; empty when it is complete. */
-  incomplete: string[]
   tokens: { input: number; output: number }
 }
 
@@ -45,17 +42,6 @@ function partialFailures(report: ReportData): string[] {
     ...sources,
     ...(report.verifier === null && report.mode !== 'approve' ? ['verifier did not run'] : []),
   ]
-}
-
-/** The patches no pillar read and no coverage subagent covered, from `reads.json`; empty when it was not written. */
-function unreadPatches(out: string, report: ReportData): string[] {
-  const path = join(out, 'reads.json')
-  if (!existsSync(path)) return []
-  const { unread } = JSON.parse(readFileSync(path, 'utf8')) as {
-    unread: Array<{ path: string; patch: string }>
-  }
-  const covered = new Set(report.coverage?.covered ?? [])
-  return unread.filter((file) => !covered.has(file.path)).map((file) => file.patch)
 }
 
 export function fallbackLines(ran: readonly unknown[]): string[] {
@@ -99,7 +85,6 @@ export function runFacts(out: string): RunFacts {
         : []),
       ...skipped.map((member) => `diff of stack member #${member.number} was skipped`),
     ],
-    incomplete: reasonLines(report.incomplete, unreadPatches(out, report)),
     tokens: {
       input: totals.reduce((sum, model) => sum + model.inputTokens, 0),
       output: totals.reduce((sum, model) => sum + model.outputTokens, 0),

@@ -9,7 +9,6 @@ const CLEAN: HoldFacts = {
   flags: [],
   truncated: [],
   partial: [],
-  incomplete: [],
 }
 
 const ALL = { ...DEFAULT_RUN, hold: [...HOLD_RULES] }
@@ -22,24 +21,6 @@ const notify = (kind: string) => ({ kind, action: 'notify' as const })
 describe('holdDecision', () => {
   it('holds nothing for a clean review under the App', () => {
     expect(holdDecision(CLEAN, ALL).held).toEqual([])
-  })
-
-  it('holds an incomplete review with the built-in rule, even when no rule is configured', () => {
-    const incomplete = [
-      'correctness too-large: cut',
-      'unread patches (1 of 1): /run/diff/0003.patch',
-    ]
-    expect(holdDecision({ ...CLEAN, incomplete }, DEFAULT_RUN).held).toEqual([
-      { rule: 'incomplete', why: incomplete.join('; ') },
-    ])
-    expect(names({ incomplete: [] })).toEqual([])
-  })
-
-  it('never carries an incomplete hold to a later head, even after a person posted it', () => {
-    const decision = holdDecision({ ...CLEAN, incomplete: ['x'] }, DEFAULT_RUN, {
-      'cut-short': { head: 'a'.repeat(40) },
-    })
-    expect(decision.held.map((held) => held.rule)).toEqual(['incomplete'])
   })
 
   it('holds on an open question', () => {

@@ -23,11 +23,13 @@ export function buildReviewInput(parts: {
   extras?: {
     focus?: FocusAnswer[] | undefined
     checks?: readonly string[] | undefined
+    /** Changed files the review could not read, after the completion pass. */
+    unread?: readonly string[] | undefined
   }
 }): ReviewInput {
   const { effort, output, skipped, findings, questions, run, dependencies, extras } = parts
   const { descriptionHash } = parts
-  const { focus, checks } = extras ?? {}
+  const { focus, checks, unread } = extras ?? {}
   return {
     reviewId: randomUUID(),
     descriptionHash,
@@ -49,5 +51,6 @@ export function buildReviewInput(parts: {
       : { answers: output.answers }),
     ...(focus === undefined || focus.length === 0 ? {} : { focus }),
     ...(checks === undefined || checks.length === 0 ? {} : { checks: [...checks] }),
+    ...(unread === undefined || unread.length === 0 ? {} : { unread: [...unread] }),
   }
 }

@@ -88,9 +88,20 @@ function prefixKey(input: PillarsInput, entry: { pillar: Pillar; model: Model })
   return `${first?.harness}:${first?.model}:${JSON.stringify(pillarCapabilities(pillar, true, referenceDomains(webOf(input, pillar))))}`
 }
 
-async function runOne(
+/** A completion run's addition to a pillar's own prompt: the instruction and the files to read. */
+export type PillarScope = { text: string }
+
+/** Whether a completion run can scope the pillar: a configured pillar whose `run` command is its whole prompt cannot take a file list. */
+export function canScope(input: PillarsInput, pillar: Pillar): boolean {
+  const configured = input.extra?.find((entry) => entry.name === pillar)
+  return configured === undefined || !('run' in configured.source)
+}
+
+/** Runs one pillar. With a `scope` it is a completion run: the pillar's own prompt plus the scope, one attempt. */
+export async function runOne(
   input: PillarsInput,
   { pillar, model }: { pillar: Pillar; model: Model },
+  scope?: PillarScope,
 ): Promise<PillarResult> {
   const web = webOf(input, pillar)
   const common = {
@@ -105,9 +116,15 @@ async function runOne(
           ...common,
           text: input.runText,
           skills: forcedSkills(pillar, input.skills),
-          pillarText: [text, ...referencesBlock(references)].join('\n\n'),
+          pillarText: [text, ...referencesBlock(references), ...(scope ? [scope.text] : [])].join(
+            '\n\n',
+          ),
         })
-      : buildExtraPillarPrompt(configured, { ...common, text: input.runText, skills: [] })
+      : buildExtraPillarPrompt(
+          configured,
+          { ...common, text: input.runText, skills: [] },
+          scope?.text,
+        )
   const request: StepRequest = {
     ...ruleSkillPrompt(input.run.out),
     ...(pillar === 'rules' && {
@@ -121,7 +138,7 @@ async function runOne(
     prompt: prompt(web),
     offlinePrompt: prompt,
     system: pillarSystem(input.contract),
-    label: 'Pillar run',
+    label: scope === undefined ? 'Pillar run' : 'Completion run',
     maxTurns: REVIEW_MAX_TURNS,
     schema: PILLAR_OUTPUT_SCHEMA,
     can: pillarCapabilities(pillar, true, referenceDomains(web)),
@@ -142,6 +159,7 @@ async function runOne(
     request,
     models: input.models,
     exec: input.exec,
+    ...(scope === undefined ? {} : { attempts: 1 }),
     parse: (run) => parsePillarOutput(run, pillar),
   })
   return result

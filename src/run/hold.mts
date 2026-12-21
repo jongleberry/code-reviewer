@@ -12,16 +12,13 @@ export type HoldFacts = {
   truncated: string[]
   /** Pillars, the evidence run or the verifier that failed or were blocked. */
   partial: string[]
-  /** Why a pillar's input was cut or a pillar timed out, and the patches left unread; empty for a complete review. */
-  incomplete: string[]
 }
 
 /**
- * `post-hold` is `--post hold`, which is a request and not a configurable rule. `incomplete` is
- * built in and not configurable: an incomplete review always waits for the review-loop
- * orchestrator, which reads what was cut off and then posts it.
+ * `post-hold` is `--post hold`, which is a request and not a configurable rule. An incomplete
+ * review is never held: the completion pass reads what was cut off (`review/run/completion-step.mts`).
  */
-export type Held = { rule: HoldRule | 'post-hold' | 'incomplete'; why: string }
+export type Held = { rule: HoldRule | 'post-hold'; why: string }
 
 /** The held rules, and a note for each rule a person's earlier release skipped. */
 export type HoldDecision = { held: Held[]; attention: string[]; released: string[] }
@@ -47,8 +44,7 @@ export function holdDecision(
     ['cut-short', facts.truncated.length > 0 ? facts.truncated.join('; ') : undefined],
     ['partial-failure', facts.partial.length > 0 ? facts.partial.join('; ') : undefined],
   ]
-  const held: Held[] =
-    facts.incomplete.length > 0 ? [{ rule: 'incomplete', why: facts.incomplete.join('; ') }] : []
+  const held: Held[] = []
   const skipped: string[] = []
   for (const [rule, why] of checks) {
     if (why === undefined) continue

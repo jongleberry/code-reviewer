@@ -3,6 +3,23 @@ export function splitSection(proposal: string | undefined): string[] {
   return proposal === undefined ? [] : [`**Consider splitting this up:** ${proposal}`]
 }
 
+/** The most files the unread line names inline; a longer list is collapsed. */
+export const UNREAD_INLINE_MAX = 3
+
+/**
+ * One line saying part of the change could not be read, from the files left after the completion
+ * pass; a long list goes in a collapsed block. Never changes the verdict.
+ */
+export function unreadSection(unread: readonly string[] | undefined): string[] {
+  if (unread === undefined || unread.length === 0) return []
+  const names = unread.map((path) => `\`${path}\``)
+  if (unread.length <= UNREAD_INLINE_MAX) return [`Could not read: ${names.join(', ')}.`]
+  const rows = names.map((name) => `- ${name}`).join('\n')
+  return [
+    `Could not read ${unread.length} files.\n\n<details><summary>Files not read</summary>\n\n${rows}\n\n</details>`,
+  ]
+}
+
 /** One line naming the repository's static checks, so a reader knows what this review did not look at. */
 export function checksSection(checks: readonly string[] | undefined): string[] {
   return checks === undefined || checks.length === 0
