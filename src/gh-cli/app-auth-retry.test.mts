@@ -136,6 +136,22 @@ describe('App requests retry transient failures', () => {
     ).resolves.toBe('a[bot]')
   })
 
+  it('retries when the connection drops while the body is read', async () => {
+    const dropped = vi.fn<FetchJson>().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new TypeError('terminated')
+      },
+    })
+    dropped.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ slug: 'a' }) })
+    const { retrier } = instantRetrier()
+    await expect(createAppIdentityProvider(CONFIG, dropped, () => T0, retrier)()).resolves.toBe(
+      'a[bot]',
+    )
+    expect(dropped).toHaveBeenCalledTimes(2)
+  })
+
   it('stops retrying when the call is aborted', async () => {
     const controller = new AbortController()
     const dropped = vi.fn<FetchJson>(async () => {

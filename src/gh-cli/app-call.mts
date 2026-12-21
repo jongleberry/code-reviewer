@@ -64,6 +64,8 @@ export async function callApp(
           'x-github-api-version': '2022-11-28',
         },
       })
+      // The body is read inside the retried block: a connection dropped mid-body is a network error.
+      if (response.ok) return (await response.json()) as Record<string, unknown>
     } catch (error) {
       // A dropped or timed-out connection: retry, then surface the network error itself.
       signal?.throwIfAborted()
@@ -76,7 +78,6 @@ export async function callApp(
       )
       continue
     }
-    if (response.ok) return (await response.json()) as Record<string, unknown>
     const failure = transientStatus(response.status, response.headers?.get('retry-after'))
     if (failure === undefined || attempt >= RETRY_POLICY.maxAttempts) {
       throw new AppAuthError(

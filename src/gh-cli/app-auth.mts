@@ -26,8 +26,8 @@ export type TokenProvider = (owner: string, repo?: string, signal?: AbortSignal)
 const REFRESH_MARGIN_MS = 5 * 60 * 1000
 /**
  * The App's own review login, `<slug>[bot]`, from `GET /app`. A successful lookup is cached for
- * the process; a failure is not, so a transient error does not stick. A 5xx, 429 or network error
- * is retried first, like any GitHub call.
+ * the process; a failure is not, so a transient error does not stick. A 429, 500, 502, 503, 504 or
+ * network error is retried first, like any GitHub call; a `Retry-After` over the cap is not.
  */
 export function createAppIdentityProvider(
   config: AppConfig,
