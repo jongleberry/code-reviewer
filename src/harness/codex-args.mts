@@ -50,6 +50,12 @@ export function codexArgs(
     '--ignore-user-config',
     ...(git ? [] : ['--ignore-rules']),
     '--skip-git-repo-check',
+    // `--ignore-user-config` still lists every installed plugin's skills (and their cache paths)
+    // to the model, which then reads them instead of the staged rule skills.
+    '--disable',
+    'plugins',
+    '-c',
+    'skills.bundled.enabled=false',
     '--output-schema',
     files.schema,
     '-o',
