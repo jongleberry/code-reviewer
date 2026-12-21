@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { execError } from '../gh-cli/fixtures/exec-error.mts'
 import { APP } from '../run/fake-deps.mts'
 import { REQUESTED, result, setup } from '../wait/wait-fake-io.mts'
 import { Precondition } from '../run/preflight.mts'
@@ -177,18 +178,18 @@ describe('the real GitHub reads', () => {
 })
 
 describe('a comment that gh cannot read', () => {
-  const failing = (message: string) => {
+  const failing = (stderr: string) => {
     const fake = setup({ calls: [], stateDir: dir })
     fake.deps.runner.mockReturnValue(
-      vi.fn(async () => {
-        throw new Error(message)
+      vi.fn(async (args: string[]) => {
+        throw execError(args, stderr)
       }),
     )
     return createWaitRun(fake.deps)
   }
 
   it('reads as gone when GitHub answers 404', async () => {
-    const run = failing('Command failed: gh api ...\ngh: Not Found (HTTP 404)')
+    const run = failing('gh: Not Found (HTTP 404)\n')
     expect(await run.commentAuthor('acme/widgets', 9)).toBeUndefined()
   })
 

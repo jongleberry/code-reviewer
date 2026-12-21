@@ -22,11 +22,16 @@ const NETWORK_PATTERNS = [
   /unexpected end of JSON input/iu,
 ]
 
-/** The text a failed `gh` run left behind: the thrown message plus the child's stderr. */
+/**
+ * The text a failed `gh` run left behind: the child's stderr, plus the thrown message when it is not
+ * Node's exec message. That one is `Command failed: <argv>` then stderr again, and an argument can
+ * hold any text over any number of lines, so none of it is read.
+ */
 export function failureText(error: unknown): string {
   if (!(error instanceof Error)) return String(error)
   const { stderr } = error as { stderr?: unknown }
-  return typeof stderr === 'string' ? `${error.message}\n${stderr}` : error.message
+  const message = error.message.startsWith('Command failed') ? '' : error.message
+  return typeof stderr === 'string' ? `${message}\n${stderr}` : message
 }
 
 /** `gh` does not print response headers, so a wait shows only when GitHub put it in the message. */

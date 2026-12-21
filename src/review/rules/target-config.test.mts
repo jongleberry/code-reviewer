@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { execError } from '../../gh-cli/fixtures/exec-error.mts'
 import { NO_CONFIGS, parseRepoConfig } from './config.mts'
 import {
   apiFileReader,
@@ -64,7 +65,7 @@ describe('apiFileReader', () => {
 
   it('preserves a listing failure when the repository name contains 404', async () => {
     const run = async (args: string[]): Promise<string> => {
-      throw new Error(`Command failed: gh ${args.join(' ')}\ngh: Forbidden (HTTP 403)`)
+      throw execError(args, 'gh: Forbidden (HTTP 403)\n')
     }
     await expect(apiFileReader(run, 'acme/web-404')()).rejects.toThrow('HTTP 403')
   })

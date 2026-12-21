@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { execError } from '../gh-cli/fixtures/exec-error.mts'
 import { abortReview, claimReview, completeReview, createGhLabelIo } from './labels.mts'
 import { fakeIo } from './labels-fake-io.mts'
 import { DEFAULT_LABELS } from './settings.mts'
@@ -42,10 +43,8 @@ describe('createGhLabelIo', () => {
   })
 
   it('treats a 404 on removal as success, since the label is already gone', async () => {
-    const run = vi.fn(async (_args: readonly string[]) => {
-      throw new Error(
-        'Command failed: gh api --method DELETE repos/o/r/issues/7/labels/final-review%3Aheld --silent\ngh: Label does not exist (HTTP 404)',
-      )
+    const run = vi.fn(async (args: readonly string[]) => {
+      throw execError(args, 'gh: Label does not exist (HTTP 404)\n')
     })
     await expect(createGhLabelIo(target, run).remove(HELD_LABEL)).resolves.toBeUndefined()
   })
