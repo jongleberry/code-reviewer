@@ -10,7 +10,7 @@ import {
   type ReviewFile,
   type SanitizedReview,
 } from '../review-payload/index.mts'
-import { githubMessage, PendingReviewError } from './github-failure.mts'
+import { githubMessage, PendingCheckError, PendingReviewError } from './github-failure.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 import { descriptionHash } from './markers.mts'
 import { createPullView } from './pull-view.mts'
@@ -139,15 +139,19 @@ export function createGhReviewIo(
     },
     async postReview(review, paths) {
       checkReview([review], paths)
-      const pending = (
-        await run([
+      let listed: string
+      try {
+        listed = await run([
           'api',
           '--paginate',
           `${pull}/reviews?per_page=100`,
           '-q',
           '.[] | select(.state == "PENDING") | .id',
         ])
-      )
+      } catch (error) {
+        throw new PendingCheckError(error)
+      }
+      const pending = listed
         .split('\n')
         .map((line) => line.trim())
         .find((line) => line !== '')

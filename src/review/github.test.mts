@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createGhReviewIo, ReviewRejectedError } from './github.mts'
-import { PendingReviewError } from './github-failure.mts'
+import { PendingCheckError, PendingReviewError } from './github-failure.mts'
 import { descriptionHash } from './markers.mts'
 import { assertPullTarget } from './target.mts'
 
@@ -209,7 +209,7 @@ describe('createGhReviewIo', () => {
       throw new Error(`HTTP 422 ${'x'.repeat(500)}`)
     })
     const bounded = await long.postReview(review).catch((error: Error) => error.message)
-    expect(bounded.length).toBeLessThan(400)
+    expect(bounded.slice('GitHub rejected the review (HTTP 422): '.length)).toHaveLength(300)
     expect(bounded).toMatch(/…$/u)
     const silent = createGhReviewIo(target, async (args) => {
       if (!args.includes('--input')) return ''
@@ -249,6 +249,23 @@ describe('createGhReviewIo', () => {
     expect((error as PendingReviewError).message).toContain('A person must submit or delete it')
     expect(run).toHaveBeenCalledOnce()
     expect(run.mock.calls[0]?.[0].join(' ')).toContain('PENDING')
+  })
+
+  it('posts nothing, and says so, when the pending-review check cannot read the reviews', async () => {
+    const run = vi.fn(async (args: string[]) => {
+      if (args.includes('--input')) return 'posted'
+      throw Object.assign(new Error('Command failed: gh api'), {
+        stderr: 'gh: Bad Gateway (HTTP 502)',
+      })
+    })
+    const error = await createGhReviewIo(target, run)
+      .postReview(review)
+      .catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(PendingCheckError)
+    expect((error as Error).message).toBe(
+      'Could not check for a pending review before posting (gh: Bad Gateway (HTTP 502)), so no review was posted.',
+    )
+    expect(run).toHaveBeenCalledOnce()
   })
 
   it('defaults to the gh runner', () => {

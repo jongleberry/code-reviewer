@@ -2,6 +2,7 @@ import { checkSecrets } from './secrets.mts'
 import { renderAnswer, hasMention, type Answer } from './answers.mts'
 import type { RunTextCommand } from '../gh-cli/index.mts'
 import { fetchConversation, type PrConversation } from './context-query.mts'
+import { replyInThread } from './reply-rest.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 import { isTrustedAuthor, type TrustedAuthors } from './trust.mts'
 
@@ -15,21 +16,10 @@ export type AnswerIo = {
   reply(thread: string, body: string): Promise<void>
 }
 
-/** Read only: the numeric id of the thread's root comment, which the REST reply endpoint takes. */
-const ROOT_COMMENT = `query($id: ID!) {
-  node(id: $id) {
-    ... on PullRequestReviewThread { comments(first: 1) { nodes { databaseId } } }
-  }
-}`
-
-type RootComment = {
-  data?: { node?: { comments?: { nodes?: { databaseId?: number }[] } } | null }
-}
-
 /**
  * Builds `AnswerIo` on `run`; the body goes in as a raw field, so it is never read as a file. A
- * reply goes through REST, which publishes at once: the GraphQL reply mutation opens a pending
- * review when it fails, and every later reply then lands unseen in that review.
+ * reply goes through REST (`replyInThread`), which publishes at once: the GraphQL reply mutation
+ * opens a pending review when it fails, and every later reply then lands unseen in that review.
  */
 export function createGhAnswerIo(
   target: PullTarget,
@@ -41,21 +31,7 @@ export function createGhAnswerIo(
     conversation: (trusted, options) => fetchConversation(target, run, { trusted, ...options }),
     async reply(thread, body) {
       checkSecrets(body, paths)
-      const found = JSON.parse(
-        await run(['api', 'graphql', '-f', `query=${ROOT_COMMENT}`, '-f', `id=${thread}`]),
-      ) as RootComment
-      const commentId = found.data?.node?.comments?.nodes?.[0]?.databaseId
-      if (commentId === undefined)
-        throw new Error(`thread ${thread} has no root comment to reply to`)
-      await run([
-        'api',
-        '--method',
-        'POST',
-        `repos/${target.repo}/pulls/${target.pr}/comments/${commentId}/replies`,
-        '-f',
-        `body=${body}`,
-        '--silent',
-      ])
+      await replyInThread(target, run, thread, body)
     },
   }
 }

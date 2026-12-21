@@ -119,7 +119,14 @@ describe('createGhAnswerIo', () => {
   it('replies through REST on the thread root comment, never GraphQL, with the body as a raw field', async () => {
     const run = vi.fn(async (args: readonly string[]) =>
       args.includes('graphql')
-        ? JSON.stringify({ data: { node: { comments: { nodes: [{ databaseId: 555 }] } } } })
+        ? JSON.stringify({
+            data: {
+              node: {
+                comments: { nodes: [{ databaseId: 555 }] },
+                pullRequest: { reviews: { nodes: [] } },
+              },
+            },
+          })
         : '',
     )
     await createGhAnswerIo({ repo: 'acme/widgets', pr: 4 }, run).reply('T1', '@file body')
@@ -140,7 +147,11 @@ describe('createGhAnswerIo', () => {
   })
 
   it('does not reply when the thread has no root comment', async () => {
-    const run = vi.fn(async () => JSON.stringify({ data: { node: null } }))
+    const run = vi.fn(async () =>
+      JSON.stringify({
+        data: { node: { comments: { nodes: [] }, pullRequest: { reviews: { nodes: [] } } } },
+      }),
+    )
     await expect(
       createGhAnswerIo({ repo: 'acme/widgets', pr: 4 }, run).reply('T1', 'body'),
     ).rejects.toThrow('thread T1 has no root comment')

@@ -3,6 +3,7 @@ import type { Retrier } from '../gh-cli/index.mts'
 import type { ReviewEvent, SanitizedReview } from '../review-payload/index.mts'
 import type { Downgrade } from './event.mts'
 import { ReviewError } from './finding.mts'
+import { PendingCheckError, PendingReviewError } from './github-failure.mts'
 import { ReviewRejectedError, type ListedReview, type ReviewIo } from './github.mts'
 import { ID_MARKER_RE, marksPart } from './markers.mts'
 import { isTrustedAuthor, type TrustedAuthors } from './trust.mts'
@@ -94,7 +95,9 @@ async function postPart(
     try {
       return await io.postReview(review, paths)
     } catch (error) {
-      if (error instanceof ReviewRejectedError) throw error
+      // Nothing was sent for these, so neither may be read as a post that might have landed.
+      if (error instanceof ReviewRejectedError || error instanceof PendingReviewError) throw error
+      if (error instanceof PendingCheckError) throw error
       const failure = classifyFailure(error)
       if (failure.kind === 'permanent') throw error
       if (base === undefined) throw unsure(part, error)
