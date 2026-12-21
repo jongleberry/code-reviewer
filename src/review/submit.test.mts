@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createRetrier } from '../gh-cli/index.mts'
 import type { SanitizedReview } from '../review-payload/index.mts'
 import { ReviewError } from './finding.mts'
+import { PendingCheckError, PendingReviewError } from './github-failure.mts'
 import { ReviewRejectedError, type ListedReview, type ReviewIo } from './github.mts'
 import { reviewMarker } from './render.mts'
 import { postReviews } from './submit.mts'
@@ -285,5 +286,14 @@ describe('postReviews retry', () => {
       'COMMENT',
     ])
     expect(result).toMatchObject({ event: 'COMMENT', downgraded: 'rejected' })
+  })
+
+  it('stops at once, never as a post that may have landed, when the pending-review check stops it', async () => {
+    for (const stop of [new PendingReviewError(7), new PendingCheckError(new Error('HTTP 502'))]) {
+      const { io, mocks } = pull()
+      mocks.postReview.mockRejectedValueOnce(stop)
+      await expect(postReviews(io, [first()], retrier().value)).rejects.toBe(stop)
+      expect(mocks.postReview).toHaveBeenCalledOnce()
+    }
   })
 })
