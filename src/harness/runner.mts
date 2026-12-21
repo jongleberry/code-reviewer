@@ -2,6 +2,7 @@ import { ExecError, StallError, type Exec } from '../review/benchmark/exec.mts'
 import { addUsage, type Usage } from '../review/benchmark/usage.mts'
 import { harness as claude } from './claude.mts'
 import { harnessFailureKind, type HarnessFailureKind } from './failure-kind.mts'
+import { HungCommandsError } from './codex-hung.mts'
 import { pricedResult, priceUsage, type Prices } from './pricing.mts'
 import { forAdapter, recordSkillReads } from './for-adapter.mts'
 import { HarnessRefusal } from './refusal.mts'
@@ -27,6 +28,8 @@ export type StepRan = Pick<
   /** Set only on a failed step whose failure is the harness's; `usageLimit` then says when it resets. */
   failure?: HarnessFailureKind
   usageLimit?: UsageLimitReset
+  /** Set on a failed step when any candidate's shell commands hung, whatever failed last. */
+  hungCommands?: string
 }
 
 /** What a step does around its model calls; tests inject `sleep` and `now`. */
@@ -102,6 +105,7 @@ export async function runStep(
   let waitedMs = 0
   let failedUsage: Usage | null = null
   const skipped: SkippedCandidate[] = []
+  let hung: string | undefined
   const budgetMs = runtime.maxWaitSeconds * 1000
   for (const { candidate, last, optOut, before, after } of stepCandidates(
     candidates,
@@ -131,6 +135,7 @@ export async function runStep(
         if (usage) {
           failedUsage = addUsage(failedUsage, priceUsage(usage, candidate.model, runtime.prices))
         }
+        if (error instanceof HungCommandsError) hung = error.message
         const stalled = error instanceof StallError
         if (stalled) runtime.stalls?.add(candidate)
         // Partial output from a killed process can mention an unrelated API error.
@@ -166,6 +171,7 @@ export async function runStep(
         if (!moveOn || last) {
           if (after.length) ran.skipped = [...skipped, ...after]
           const Failure = exhausted ? ExhaustedStepFailure : StepFailure
+          if (hung !== undefined) ran.hungCommands = hung
           throw new Failure(
             message,
             failedUsage,

@@ -448,7 +448,7 @@ flowchart LR
 | `kind`       | Set when                                                                                                                                 |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `too-large`  | The pillar reported [friction](#friction) of kind `too-large`: input or tool output was cut.                                             |
-| `timeout`    | The pillar never answered because its harness timed out (`ran.failure` is `timeout`).                                                    |
+| `timeout`    | The pillar never answered: its harness timed out (`ran.failure` is `timeout`), or a call's [shell commands hung](#hung-shell-commands).  |
 | `unfinished` | The pillar answered `complete: false`: it says it did not review every changed patch assigned to it; `detail` is its `incompleteReason`. |
 
 - `complete` (boolean) and `incompleteReason` (string) are optional fields of every pillar-shaped answer (the pillars, the coverage pass, the guard, the focus step). Absent or `true` means complete, so a harness that omits them changes nothing. A step with `false` and no reason gets a fixed reason; the reason is bounded to 240 characters, control characters removed, and is diagnostic only.
@@ -456,6 +456,15 @@ flowchart LR
 - The pillar prompt (`_contract.md`, "Completeness") also tells the step to retry a failed batched or parallel read one file at a time before giving up.
 
 - An incomplete review changes no verdict and is never held: `run` posts it.
+- `explain.md` lists a pillar with an unrecovered `timeout` or `unfinished` reason as `Cut off and not re-read`, not under `Reviewed for`.
+
+### Hung shell commands
+
+- A Codex run whose shell commands started and did not complete is a failed call, whether it answered, gave no valid answer or exited non-zero. It is read from the event stream, never from the model's friction.
+- A usage limit, rate limit or credential error keeps its own kind.
+- The line is 3 or more `command_execution` items with no `item.completed`, and at least a fifth of the run's commands. One or two left behind are ordinary.
+- The call counts as a `timeout`: the next candidate runs, then the usual one retry. It applies to every Codex step.
+- A pillar that still has no answer is cut off with a `timeout` reason, even when a later attempt failed another way, so the completion pass covers it.
 
 ### Completion pass
 

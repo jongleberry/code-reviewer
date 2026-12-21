@@ -6,6 +6,7 @@ import { findingId } from '../review/run/evidence-run.mts'
 import { reportStack, type ReportStack } from '../review/run/stack-report.mts'
 import type { StackFile } from '../review/stack-file.mts'
 import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
+import { areasOf } from './areas.mts'
 import { cost } from './cost.mts'
 import { dependenciesOf, flagOf, notesOf, stackView, type ExplainFlag } from './notes.mts'
 import { asNumber, asRecord, asString, readJson, type Json } from '../tracker/json.mts'
@@ -59,6 +60,7 @@ export type Explained = {
   /** What the pull request needs first, as the review recorded it. */
   dependencies: { on: string; state: string; why: string }[]
   reviewedAreas: string[]
+  cutOffAreas: string[]
   notReviewed: { area: string; reason: string }[]
   /** Sources of real data the review could not use, with why. */
   blockedSources: { name: string; reason: string }[]
@@ -176,9 +178,7 @@ export function loadRun(
     downgraded: null,
     dependencies: dependenciesOf(review.dependencies),
     notes: notesOf(review.notes),
-    reviewedAreas: areas.flatMap((area) =>
-      area.error === undefined ? [asString(area.pillar) ?? 'unknown'] : [],
-    ),
+    ...areasOf(areas, report.incomplete),
     notReviewed: skipped.map((entry) => ({
       area: asString(entry.pillar) ?? 'unknown',
       reason: asString(entry.reason) ?? 'no reason recorded',

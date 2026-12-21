@@ -210,6 +210,25 @@ describe('explainRun', () => {
     )
   })
 
+  it('lists a step the completion pass did not finish for as cut off, not as reviewed', () => {
+    const report = {
+      verdict: 'Approve',
+      pillars: ['rules', 'design', 'focus', 'guard', 'history'].map((pillar) => ({ pillar })),
+      incomplete: {
+        reasons: [
+          { pillar: 'design', kind: 'timeout', detail: 'd' },
+          { pillar: 'focus', kind: 'unfinished', detail: 'd' },
+          { pillar: 'guard', kind: 'too-large', detail: 'd' },
+        ],
+        recovered: [{ pillar: 'history', kind: 'timeout', detail: 'd' }],
+      },
+    }
+    const files: Record<string, string> = { '/run/report.json': JSON.stringify(report) }
+    const text = explainRun({ ...io, read: (path) => files[path] }, '/run')
+    expect(text).toContain('- Reviewed for: rules, guard, history.')
+    expect(text).toContain('- Cut off and not re-read: design, focus.')
+  })
+
   it('says when a verdict was posted as a different review event, and why', () => {
     const head = '1'.repeat(40)
     const posted = (event: string, downgraded: string | null) =>
