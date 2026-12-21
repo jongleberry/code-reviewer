@@ -7,37 +7,34 @@ export type IncompleteReason = {
   detail: string
 }
 
-/** What `report.json` says when the review is incomplete; absent when no pillar reported either. */
-export type ReportIncomplete = { incomplete?: { reasons: IncompleteReason[] } }
+/** What the completion pass settled: the pillars it finished, the reasons its own runs added, and the files still unread. */
+export type CompletionOutcome = {
+  /** Pillars whose cut-off the pass resolved; every reason of such a pillar moves to `recovered`. */
+  recovered: string[]
+  /** Reasons the pass's own runs reported (a read too large, a timeout); they stay in `reasons`. */
+  added: IncompleteReason[]
+  /** Changed files still unread after the pass; the posted review names them. */
+  unread: string[]
+}
 
-/** The most unread patches a hold names; the orchestrator reads only what was cut off, not the whole change. */
-export const UNREAD_PATCHES_MAX = 20
-
-/** The lines a hold carries: each reason, then the patches left unread (bounded). Empty when the review is complete. */
-export function reasonLines(
-  incomplete: ReportIncomplete['incomplete'],
-  unreadPatches: readonly string[],
-): string[] {
-  if (incomplete === undefined) return []
-  const patches = unreadPatches.slice(0, UNREAD_PATCHES_MAX)
-  return [
-    ...incomplete.reasons.map(({ pillar, kind, detail }) => `${pillar} ${kind}: ${detail}`),
-    ...(patches.length === 0
-      ? []
-      : [`unread patches (${patches.length} of ${unreadPatches.length}): ${patches.join(', ')}`]),
-  ]
+/** What `report.json` says when a pillar was cut off; absent when none was. `recovered` keeps the original reasons the completion pass resolved. */
+export type ReportIncomplete = {
+  incomplete?: {
+    reasons: IncompleteReason[]
+    recovered?: IncompleteReason[]
+    unread?: string[]
+  }
 }
 
 /**
- * The reasons the review may be incomplete, from facts a pillar's run shows: it reported
- * truncated input as `too-large` friction, said itself it did not finish (`unfinished`, from its `complete: false`), or a call of it ended on a harness timeout (`timedOut`, kept through the coverage and focus merges; a retry that recovered leaves none). Not a count of files
- * read: an agent sees a file in many ways, so reads say nothing about completeness.
- *
- * An incomplete review changes no verdict. `run` holds it with the built-in `incomplete` rule
- * (`run/hold.mts`) for the review-loop orchestrator, which reads what was cut off and posts it.
+ * The reasons a pillar's run may not have seen all of its input, from facts its run shows: it
+ * reported truncated input as `too-large` friction, said itself it did not finish (`unfinished`,
+ * from its `complete: false`), or a call of it ended on a harness timeout (`timedOut`, kept
+ * through the coverage and focus merges; a retry that recovered leaves none). Not a count of
+ * files read: an agent sees a file in many ways, so reads say nothing about completeness.
  */
-export function reportIncomplete(pillars: readonly PillarResult[]): ReportIncomplete {
-  const reasons = pillars.flatMap((result): IncompleteReason[] => [
+export function incompleteReasons(pillars: readonly PillarResult[]): IncompleteReason[] {
+  return pillars.flatMap((result): IncompleteReason[] => [
     ...(result.friction ?? [])
       .filter((entry) => entry.kind === 'too-large')
       .map((entry) => ({ pillar: result.pillar, kind: 'too-large' as const, detail: entry.what })),
@@ -52,7 +49,43 @@ export function reportIncomplete(pillars: readonly PillarResult[]): ReportIncomp
       detail,
     })),
   ])
-  return reasons.length === 0 ? {} : { incomplete: { reasons } }
+}
+
+/**
+ * What `report.json` says of the cut-off: the reasons of `incompleteReasons`, split by what the
+ * completion pass settled (`run/completion-step.mts`). A reason of a recovered pillar moves to
+ * `recovered` with its text kept, so the loop can journal why the pillar was cut off. The review
+ * is never held for it and its verdict never changes.
+ */
+export function reportIncomplete(
+  pillars: readonly PillarResult[],
+  completion?: CompletionOutcome,
+): ReportIncomplete {
+  const all = incompleteReasons(pillars)
+  const settled = new Set(completion?.recovered ?? [])
+  const recovered = all.filter((reason) => settled.has(reason.pillar))
+  const reasons = [
+    ...all.filter((reason) => !settled.has(reason.pillar)),
+    ...(completion?.added ?? []),
+  ]
+  const unread = completion?.unread ?? []
+  if (reasons.length === 0 && recovered.length === 0) return {}
+  return {
+    incomplete: {
+      reasons,
+      ...(recovered.length === 0 ? {} : { recovered }),
+      ...(unread.length === 0 ? {} : { unread }),
+    },
+  }
+}
+
+/** The steps still cut off after the completion pass, by name: what the posted body says was not re-read. */
+export function cutOffSteps(
+  pillars: readonly PillarResult[],
+  completion: CompletionOutcome,
+): string[] {
+  const reasons = reportIncomplete(pillars, completion).incomplete?.reasons ?? []
+  return [...new Set(reasons.map((reason) => reason.pillar))]
 }
 
 /** The first line of an error, bounded, as a timeout reason's detail. */

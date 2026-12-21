@@ -190,6 +190,22 @@ coverage:
 - `code-reviewer settings` prints the resolved values and their layer.
 - The pass runs on the `coverage` step of [`models`](#models) (default `medium`), and its cost counts toward `limits.maxCostUsd`.
 
+## `completion`
+
+- The [completion pass](review.md#completion-pass): when a pillar was cut off (an input too large, a timeout, or its own report that it did not review everything), fresh runs of that pillar read the files it missed.
+- It is on by default.
+
+```yaml
+completion:
+  maxSubagents: 3 # default; an integer from 0 to 6, 0 switches the pass off
+```
+
+- `maxSubagents` is the most runs one review starts, across all pillars, enforced in code. The pass runs only on a review that was cut off.
+- It resolves from the highest machine layer that sets it, and the key is machine-only: a repository's own file cannot raise it (it is ignored with a problem).
+- A value that is not an object, a `maxSubagents` outside 0 to 6, or an unknown key is a configuration problem and stops the command, naming the file and key.
+- `code-reviewer settings` prints the resolved value and its layer.
+- Each run uses its pillar's step in [`models`](#models), and its cost counts toward `limits.maxCostUsd`.
+
 ## `followUps`
 
 - The [follow-up rounds](review.md#follow-up-rounds-from-the-verifier) of a full review: the verifier may send up to 3 questions per round to fresh subagents and is then called again with their answers.
@@ -358,7 +374,7 @@ pillars:
 
 - `disabled` names built-in pillars to skip in every mode: `rules`, `correctness`, `design`, `blast-radius` and `history`.
 - `extra` adds pillars that run like the built-in ones.
-- An extra has a `name` (`[a-z][a-z0-9-]*`, not a built-in name or the reserved `focus` and `guard`, each used once) and exactly one of:
+- An extra has a `name` (`[a-z][a-z0-9-]*`, not a built-in name or the reserved `focus`, `guard`, `coverage`, `follow-up` and `completion`, each used once) and exactly one of:
 
 | Pillar key | Details                                                                                                                                                                                                                                                                                                     |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

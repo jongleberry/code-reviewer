@@ -1,4 +1,5 @@
 import { parseAnswers } from './answers-parse.mts'
+import { parseCompletion } from './completion-parse.mts'
 import { parseCoverage } from './coverage-parse.mts'
 import { parseFollowUps } from './follow-ups-parse.mts'
 import { parseRequestFocus } from './request-focus-parse.mts'
@@ -28,6 +29,7 @@ type MachineKeys = Pick<
   | 'limits'
   | 'answers'
   | 'coverage'
+  | 'completion'
   | 'followUps'
   | 'requestFocus'
   | 'learnings'
@@ -94,6 +96,10 @@ export function parseMachineKeys(
     what: 'coverage is',
     parse: parseCoverage,
   })
+  const completion = machineOnly(scope, raw.completion, file, 'completion', problems, {
+    what: 'completion is',
+    parse: parseCompletion,
+  })
   const followUps = machineOnly(scope, raw.followUps, file, 'followUps', problems, {
     what: 'followUps is',
     parse: parseFollowUps,
@@ -117,6 +123,7 @@ export function parseMachineKeys(
     ...(limits === undefined ? {} : { limits }),
     ...(answers === undefined ? {} : { answers }),
     ...(coverage === undefined ? {} : { coverage }),
+    ...(completion === undefined ? {} : { completion }),
     ...(followUps === undefined ? {} : { followUps }),
     ...(requestFocus === undefined ? {} : { requestFocus }),
     ...(learnings === undefined ? {} : { learnings }),

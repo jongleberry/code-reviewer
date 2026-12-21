@@ -359,6 +359,7 @@ Mined cases (8 real pull requests from `cases.json`):
   correctness finding, graded by `expectedSummary`. Sonnet verifier, Opus judge, 4 attempts with the policy (a pilot and 3 recorded in `results.json`): 4 of 4 each.
   Control (the same fixtures without `REVIEW.md`, not committed): stated 3 of 3, unstated 0 of 3 (no question asked), so the
   stated case is at the ceiling.
+- Not in the table: `completion-late-file-off-by-one` (completion pass, added 2026-12-21, never run: evals are parked). It reuses the `coverage-unopened-off-by-one` fixture and defines what a completion run (a cut-off pillar's own prompt, `completion.md`, then the files it missed) must find. No bench pillar builds the completion prompt (the pillar's own prompt, `completion.md`, then the files to read), so nothing yet checks that `completion.md` keeps a run to its file list and pages long files; `bench --pillar correctness` on the case is the nearest measurement and does not exercise that prompt.
 - Not in the table: `coverage-unopened-off-by-one`, `coverage-unopened-leaked-handle`, `coverage-unopened-clean` and
   `coverage-unopened-large-diff` (coverage pass, added 2026-12-05). Each declares `coverageFiles`, the changed files handed
   to the step (these four are one call each; a longer list is split as the live step does), and `expectedReads` for them; a read of the file's patch counts. The

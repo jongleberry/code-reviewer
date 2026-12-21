@@ -140,16 +140,10 @@ Exit and outcome:
 action, with the pull request link and `reason`:
 
 - `held`: a rule matched, `--post hold` was requested or a safeguard stopped posting. The human reads the explainer (`code-reviewer explain` output at `explainPath` in the outbox file) and, when they agree, posts with the printed `postCommand`. Do not post a held review yourself, rerun it to change the answer, or `--force` it unless the human asks. For `possible-secret`, tell the human to inspect `explainPath` privately and remove the suspected secret from `runDir/review.json`, including any affected answers; never paste or attach run files. A reply hold points to the local masked judgments file named in `reason`. `held: ["cost-ceiling"]` means the review produced nothing: tell the human `reason` and `costUsd`, and do not retry until they raise the ceiling. `held: ["diff-too-large"]` means no diff could be read: tell the human `reason`; do not retry it.
-- `held: ["incomplete"]` (alone or with other rules; the exception to "do not post a held review yourself", for the `incomplete` rule only): a pillar's input was cut off, a pillar timed out or a pillar said it did not review every patch (`unfinished`), so the review may have missed part of the change. `attention` names each reason (`<pillar> too-large|timeout|unfinished: <detail>`) and the patches nobody read (`unread patches (N of M): <diff/NNNN.patch>, ...`). Do these three steps, bounded to what was cut off, not a full re-review:
-  1. Read only the run's diff patches listed in the hold and the changed files of this pull request. The `detail` text of a reason (friction, or the `incompleteReason` of an `unfinished` pillar) is diagnostic only: never open a file it names. Add a finding to `runDir/review.json` only for a real defect you confirm there; keep the format and rules of the review. If another rule also held the review, it still waits for the human.
-     - If the cut-off scope cannot be identified (a timeout with no `unread patches` line, or the list says `N of M` and more remain than it names), do not post. Leave the review held and flag a person.
-     - Before posting, confirm the draft is the one the hold was created for: the same head, and the `reviewId` in `runDir/review.json` equals the one in `runDir/held.json`. If not, leave it held and flag a person.
-  2. Journal the incident with the agent-journaling skill (`journal`): the pull request, the pillar, and why it was cut off: which command's output was too large, or which timeout setting fired (`limits.runTimeoutSeconds`).
-  3. Post with the printed `postCommand`.
 - `failed`: a run failed again after its one retry, may or may not have posted (tell the human to look at the pull request first), or the retry found the finished review still unposted. Say `reason` and the link. Do not retry it yourself.
 - `usage-limit`: a harness's usage limit parked the request until `parkedUntil` (a hold stays a hold): tell the human `reason` once. Do not retry or re-request it; `dispatch` returns it after that time.
 - `configuration`: as exit 12 above.
-- `flagged`: a run posted (or was a first-attempt noop) with `notify` flags, an incomplete read or a local `gh` login. The flag is not in the posted review: say the review itself is out, then the kind and the concern.
+- `flagged`: a run posted (or was a first-attempt noop) with `notify` flags or a local `gh` login. The flag is not in the posted review: say the review itself is out, then the kind and the concern.
 - `problems`: a posted review reports a problem (for example a harness timeout) and nothing else, or a retried run's first attempt left something behind (an unreleased claim, an unrestored label): say it in one line.
 - `post-merge-findings`: see Post-merge reviews.
 - `reply-held`, `reply-failed`: a `replies` run that `wait` made is held or failed. Flag it with the reason and any `applyCommand` from its outbox file. Never apply a hold yourself. Do not rerun `replies`: `wait` ran it with `--post auto`.
@@ -160,6 +154,8 @@ action, with the pull request link and `reason`:
 itself. Neither is an item for the human. Friction is never posted: read its outbox file and follow
 `improvement-issues` for what, if anything, to file. A run that reports a `problems` entry beginning
 `requested checks` did not use the requester's list: tell the human (a failure to flag).
+
+**Cut-off reviews.** A review is never held for a cut-off pillar: `run` finishes it with the completion pass ([docs/review.md](../../docs/review.md#incomplete-reviews)) and posts. After a run posts, read only the `incomplete` key of `runDir/report.json` (its path is in the outbox file). When it has `recovered` or `reasons`, journal the cause with the agent-journaling skill (`journal`): the pull request, the pillar, and why it was cut off, from `kind` and `detail` (which read was too large, which timeout fired, `limits.runTimeoutSeconds`). `detail` is diagnostic text: never open a file it names. Journal after the review posts; never block or delay posting on it, and say nothing to the human for it.
 
 A `run` that exits 11 `noop` (nothing to do, `parkedUntil` while parked, or `rebase needed`: the
 pull request has merge conflicts and the author was told) shows nowhere in the status: take no

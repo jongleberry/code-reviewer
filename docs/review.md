@@ -438,7 +438,7 @@ flowchart LR
 ## Incomplete reviews
 
 - The completeness signal is a pillar's own report, not a count of files.
-- `report.json` has `incomplete: { reasons: [{ pillar, kind, detail }] }` when any pillar (the coverage pass included) did one of these, and nothing otherwise:
+- `report.json` has `incomplete: { reasons, recovered?, unread? }` when any pillar (the coverage pass included) did one of these, and nothing otherwise; each reason is `{ pillar, kind, detail }`:
 
 | `kind`       | Set when                                                                                                                                 |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -450,9 +450,21 @@ flowchart LR
 - The merges keep every call's report like friction: any coverage subagent or focus call answering `false` makes the review incomplete.
 - The pillar prompt (`_contract.md`, "Completeness") also tells the step to retry a failed batched or parallel read one file at a time before giving up.
 
-- An incomplete review changes no verdict and posts no "files not reviewed" line.
-- **`run` holds it** with the built-in `incomplete` rule (not configurable; see [hold rules](run.md#hold-rules)). `attention` names each reason and the patches nobody read (`reads.json` `unread`, minus files a coverage subagent covered; at most 20).
-- **The review-loop orchestrator finishes it**, bounded to what was cut off: it reads the unread patches itself, adds any findings it confirms, journals why the input was cut off (the command whose output was too large, or the timeout setting that fired), then posts with the printed `postCommand`.
+- An incomplete review changes no verdict and is never held: `run` posts it.
+
+### Completion pass
+
+- After the pillars and the coverage pass, a review with any `incomplete` reason runs the completion pass. A review with none never does.
+- For each cut-off pillar, up to the cap in all, a fresh run uses **that pillar's own prompt** (a configured pillar with a `run` command cannot be scoped and is left out) plus [`completion.md`](../skills/review/references/pillars/completion.md) and a "Files to read" list. The run reads one file per command and pages long files in `sed -n` ranges.
+- The files are the changed source files whose patch the pillar did not read (`reads.json` `pillars[].patchesRead`). For a `too-large` or `unfinished` reason the pillar may have opened a patch only in part, so every other changed source file follows them, largest first. A harness that records no reads gets every changed source file. Each run takes at most 6 files, so a long list is cut by the cap and its tail counts as unread. The free-text `detail` is never parsed to pick files.
+- Every cut-off pillar gets one run before any gets a second; a pillar never gets more runs than its files need (6 files a run). `reasons` the cap leaves unserved stay.
+- Its findings join the pillar's own result and go to the verifier like the pillar's others. A pillar is **recovered** only when its runs covered every file in its scope and none reported anything cut off: its reasons move to `incomplete.recovered`, keeping `kind` and `detail`, and a pillar that only timed out is no longer a failed pillar.
+- A run that fails, times out, reports a read too large or answers `complete: false` leaves its pillar unrecovered. The reason stays in `reasons`, and the run's own report is added there with `detail` starting `completion run:`.
+- `incomplete.unread` lists the changed files still unread (past the cap, or in a run that did not finish). The posted review says so in one line, `Could not read: ...`, or a count with a collapsed list from 4 files. `review.json` keeps at most 200 paths and the full count in `unreadTotal`, so a long list reads `Could not read 250 files (showing 200).`
+- When a reason remains and no file is unread (a step the pass cannot re-run: a configured pillar with a `run` command, the focus or guard step, or a coverage run that answered but was cut off), the body says `Cut off and not re-read: <steps>.` (`review.json` `cutOff`). Neither line changes the verdict.
+- `report.json` has `completion` (`ran`, `reason` when it did not, `pillars`, `recovered`, `covered`, `leftOut`, `failed`, `added`, `unread`, `subagents`, `costUsd`) and `report.md` a "Completion pass" section. Its cost counts toward `limits.maxCostUsd`; a ceiling stop during it stops the review whole.
+- [`completion.maxSubagents`](configuration.md#completion) caps the runs (default 3; 0 switches the pass off, and the unread files are then named in the review).
+- **The review-loop orchestrator journals** `incomplete.recovered` and `incomplete.reasons` after posting, with the cause (the read that was too large, the timeout that fired). It never blocks posting.
 
 ## Follow-up rounds from the verifier
 

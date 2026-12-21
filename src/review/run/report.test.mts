@@ -6,7 +6,8 @@ import { parseUsage } from '../../harness/claude-usage.mts'
 import { addUsage } from '../benchmark/usage.mts'
 import { withReplies } from '../replies/report.mts'
 import type { Finding } from '../finding.mts'
-import { buildReport, costBreakdown, flattenFindings, type ReportInput } from './report.mts'
+import { costBreakdown } from './report-cost.mts'
+import { buildReport, flattenFindings, type ReportInput } from './report.mts'
 import { rerenderReport, writeReportFiles } from './report-file.mts'
 import { renderReport } from './report-render.mts'
 import type { EvidenceReport } from './evidence-types.mts'
@@ -17,7 +18,6 @@ const dirs: string[] = []
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
-
 const usage = (costUsd: number, turns: number) =>
   parseUsage({ total_cost_usd: costUsd, num_turns: turns })
 

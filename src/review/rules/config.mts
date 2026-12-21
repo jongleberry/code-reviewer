@@ -14,10 +14,12 @@ import {
 } from './config-files.mts'
 import type { AnswersConfig } from './answers-parse.mts'
 import type { LearningsConfig } from './learnings-parse.mts'
+import type { CompletionConfig } from './completion-parse.mts'
 import type { CoverageConfig } from './coverage-parse.mts'
 import type { FollowUpsConfig } from './follow-ups-parse.mts'
 import type { RequestFocusConfig } from './request-focus-parse.mts'
 import { learningsProblems } from '../models-check.mts'
+import { crossLearningsProblems } from './config-learnings.mts'
 import type { ModelConfig } from '../models.mts'
 import { defaultReferencesDir, targetNamesIn } from '../targets.mts'
 import { consumesList } from './consumes-parse.mts'
@@ -88,6 +90,8 @@ export type RepoConfig = {
   answers?: AnswersConfig
   /** Machine config only: the coverage pass spends the operator's money, so a reviewed repository cannot switch it or raise its cap. */
   coverage?: CoverageConfig
+  /** Machine config only: the completion pass spends the operator's money, so a reviewed repository cannot raise its cap. */
+  completion?: CompletionConfig
   /** Machine config only: follow-up rounds spend the operator's money, so a reviewed repository cannot raise them. */
   followUps?: FollowUpsConfig
   requestFocus?: RequestFocusConfig
@@ -187,14 +191,6 @@ export function loadRepoConfigs(dir: string, referencesDir = defaultReferencesDi
     problems.push(...config.problems)
     ;(scope === 'repo' ? byRepo : byOwner).set(key, config)
   }
-  for (const [key, repo] of byRepo) {
-    const owner = byOwner.get(key.split('/')[0] as string)
-    const file = groups.get(key)?.[0] as string
-    if (repo.models && !repo.learnings && owner?.learnings) {
-      problems.push(...learningsProblems(repo.models, file))
-    } else if (repo.learnings && !repo.models && owner?.models && !owner.learnings) {
-      problems.push(...learningsProblems(owner.models, file))
-    }
-  }
+  problems.push(...crossLearningsProblems(byRepo, byOwner, groups))
   return { byRepo, byOwner, problems }
 }
