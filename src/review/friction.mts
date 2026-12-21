@@ -73,6 +73,26 @@ export function checkedFriction(raw: unknown): Friction[] {
   return kept
 }
 
+/** The most characters of the reason a step gives for not finishing; the text is diagnostic only. */
+export const UNFINISHED_REASON_MAX = 240
+
+/**
+ * What a step said about finishing its assigned patches: `complete: false` is its own report that
+ * it did not review all of them, and the result is its reason (bound, model text neutralised).
+ * Absent, `true` or any other value means complete, so a harness that omits the field changes nothing.
+ */
+export function checkedUnfinished(structured: {
+  complete?: unknown
+  incompleteReason?: unknown
+}): string | undefined {
+  if (structured.complete !== false) return undefined
+  const reason =
+    typeof structured.incompleteReason === 'string'
+      ? neutralised(structured.incompleteReason, UNFINISHED_REASON_MAX)
+      : ''
+  return reason === '' ? 'the pillar reported it did not review every changed patch' : reason
+}
+
 /** The rows of a review, each step's entries in order, bound to the review's limit. */
 export function frictionRows(
   steps: ReadonlyArray<{ step: string; friction: readonly Friction[] | undefined }>,

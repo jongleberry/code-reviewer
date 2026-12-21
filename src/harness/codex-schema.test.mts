@@ -75,6 +75,16 @@ describe('strictSchema', () => {
     }
   })
 
+  it('makes the completeness fields of the real pillar schema nullable, so Codex may omit them', () => {
+    const strict = strictSchema(PILLAR_OUTPUT_SCHEMA) as { properties: Json }
+    expect(strict.properties.complete).toStrictEqual({
+      anyOf: [{ type: 'boolean' }, { type: 'null' }],
+    })
+    expect(strict.properties.incompleteReason).toStrictEqual({
+      anyOf: [{ type: 'string' }, { type: 'null' }],
+    })
+  })
+
   it('makes the real pillar schema optional properties nullable', () => {
     const strict = strictSchema(PILLAR_OUTPUT_SCHEMA) as {
       properties: { findings: { items: { properties: Json } } }

@@ -102,6 +102,27 @@ describe('runFocus', () => {
     expect(clean.result).not.toHaveProperty('friction')
   })
 
+  it('is incomplete when any split call says it did not finish', async () => {
+    const exec = vi.fn<Exec>(async (...call) =>
+      answer(
+        JSON.stringify(call).includes('TARGET ONE')
+          ? { ...HOLDS, complete: false, incompleteReason: 'reads failed' }
+          : HOLDS,
+      ),
+    )
+    const { result } = await runFocus({
+      ...setup({ exec }),
+      points: [
+        { point: 'TARGET ONE', origin: 'target:one' },
+        { point: 'TARGET TWO', origin: 'target:two' },
+      ],
+    })
+    expect(result.unfinished).toEqual(['reads failed'])
+    expect(reportIncomplete([result]).incomplete?.reasons).toMatchObject([
+      { pillar: 'focus', kind: 'unfinished', detail: 'reads failed' },
+    ])
+  })
+
   it('keeps a timeout of one split call behind a call that answered', async () => {
     const exec = vi.fn<Exec>(async (...call) => {
       if (JSON.stringify(call).includes('TARGET ONE')) {

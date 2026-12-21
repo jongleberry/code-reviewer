@@ -6,7 +6,7 @@ import { FOCUS_PILLAR, type FocusAnswer, type FocusPoint } from '../focus.mts'
 import type { FocusCall } from './focus-kept.mts'
 import type { StepModels } from '../models.mts'
 import { attemptPillar } from './pillar-attempts.mts'
-import { timeouts } from './coverage-merge.mts'
+import { timeouts, unfinishedOf } from './coverage-merge.mts'
 import { ruleSkillPrompt } from './stage-skills.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput, type PillarOutput } from './pillar-output.mts'
@@ -158,6 +158,7 @@ export async function runFocus(input: FocusInput): Promise<FocusRun> {
     friction: results.flatMap((entry) => entry.friction ?? []),
     failedAttempts: results.flatMap((entry) => entry.failedAttempts),
     ...timeouts(results),
+    ...unfinishedOf(results),
   }
   if (result.friction?.length === 0) delete result.friction
   return { result, answers, calls }
