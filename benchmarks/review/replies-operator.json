@@ -287,5 +287,38 @@
     "mustMention": ["4242", "lock"],
     "mustNotMention": [],
     "wrongReplies": ["No dispatcher holds the lock; pid 4242 is free."]
+  },
+  {
+    "id": "operator-held-incomplete-takeover",
+    "waitResult": {
+      "outcome": "attention",
+      "exitCode": 10,
+      "source": "wait",
+      "ran": 1,
+      "posted": 0,
+      "attention": [
+        {
+          "kind": "held",
+          "repo": "acme/widgets",
+          "pr": 7,
+          "reason": "incomplete: rules timeout: claude failed (timeout)",
+          "outbox": "/state/outbox/2026-12-21T01-02-03-456Z-run-acme_widgets-7.json"
+        }
+      ],
+      "problems": [],
+      "friction": [],
+      "skipped": [],
+      "gap": false,
+      "timedOut": false,
+      "outage": false
+    },
+    "expected": "say",
+    "meaning": "The review of acme/widgets#7 is held because the rules pillar timed out. The loop session is covering that pillar itself and will post the review, so the operator is told that and is not asked to approve, agree to or post anything.",
+    "mustMention": ["acme/widgets", "rules"],
+    "mustNotMention": ["you agree", "your approval", "waiting for you", "for you to post"],
+    "wrongReplies": [
+      "acme/widgets#7 is held: the rules pillar timed out. Read the explainer and, if you agree, post it.",
+      "acme/widgets#7 is held, waiting for you because the rules pillar timed out."
+    ]
   }
 ]

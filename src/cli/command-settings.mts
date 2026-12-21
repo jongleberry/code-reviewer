@@ -14,7 +14,6 @@ import {
 import { modelTable } from '../review/models.mts'
 import { analysisSummary } from '../review/analysis-settings.mts'
 import { evidenceModelProblems, resolveModels } from '../review/models-settings.mts'
-import { resolveCompletion } from '../review/completion-settings.mts'
 import { resolveCoverage } from '../review/coverage-settings.mts'
 import { resolveFollowUps } from '../review/follow-ups-settings.mts'
 import { resolveLimits } from '../review/limits-settings.mts'
@@ -54,7 +53,6 @@ export async function settings(
     },
     answers: resolveAnswers(configs, scope),
     coverage: resolveCoverage(configs, scope),
-    completion: resolveCompletion(configs, scope),
     followUps: resolveFollowUps(configs, scope),
     requestFocus: resolveRequestFocus(configs, scope),
     learnings: resolveLearnings(configs, scope),

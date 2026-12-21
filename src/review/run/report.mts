@@ -11,14 +11,13 @@ import type { Dependency } from '../dependency.mts'
 import type { LinkedCommit } from '../context/types.mts'
 import type { PushFile } from '../push-file.mts'
 import type { StackFile } from '../stack-file.mts'
-import type { CompletionReport } from './completion-step.mts'
 import type { CoverageReport } from './coverage-step.mts'
 import type { FollowUpReport } from './follow-up-step.mts'
 import type { HeldEvidence } from './evidence-reuse.mts'
 import type { EvidenceReport } from './evidence-types.mts'
 import { reportPush, type ReportPush } from './push-report.mts'
 import { reportRegression, type ReportRegression } from './regression-report.mts'
-import { byStep, type StepUsage } from './report-usage.mts'
+import { byStep, evidenceUsages, failedReplyCosts, type StepUsage } from './report-usage.mts'
 import { reportAdvice, type ReportAdvice } from './report-advice.mts'
 import { reportFocus, type ReportFocus } from './focus-report.mts'
 import { reportIncomplete, type ReportIncomplete } from './incomplete.mts'
@@ -57,7 +56,6 @@ export type ReportData = {
   verifier: { model: string; usage: Usage | null } | null
   evidence?: EvidenceReport // absent when no evidence source is configured
   coverage?: CoverageReport // absent in a report written before the coverage pass, and for a skipped review
-  completion?: CompletionReport // absent in a report written before the completion pass, and for a skipped review
   followUps?: FollowUpReport // absent in a report written before follow-up rounds, and for a light or skipped review
   learnings?: LearningsReport // absent unless the machine configures a learnings service
   stack?: ReportStack // absent for a pull request that is not in a stack
@@ -97,7 +95,6 @@ export type ReportInput = {
   verifier?: { model: string; output: ReviewVerifierOutput } | undefined
   evidence?: EvidenceReport | undefined
   coverage?: CoverageReport | undefined
-  completion?: CompletionReport | undefined
   followUps?: FollowUpReport | undefined
   learnings?: LearningsReport | undefined
   stack?: StackFile | undefined
@@ -144,7 +141,6 @@ export function buildReport(input: ReportInput): ReportData {
     skillSelection: input.skillSelection,
     ...(input.evidence === undefined ? {} : { evidence: input.evidence }),
     ...(input.coverage === undefined ? {} : { coverage: input.coverage }),
-    ...(input.completion === undefined ? {} : { completion: input.completion }),
     ...(input.followUps === undefined ? {} : { followUps: input.followUps }),
     ...(input.learnings === undefined ? {} : { learnings: input.learnings }),
     ...(stack === undefined ? {} : { stack }),
@@ -176,6 +172,28 @@ export function buildReport(input: ReportInput): ReportData {
     usageByModel: byStep(input),
     ...(rows.length === 0 ? {} : { ran: rows }),
     ...reportFriction(input.pillars, output, input.linkedWarnings),
-    ...reportIncomplete(input.pillars, input.completion),
+    ...reportIncomplete(input.pillars),
   }
+}
+
+const spent = (usage: Usage | null): number => usage?.costUsd ?? 0
+
+/** Review spending, including failed attempts. Completed reply assessments report their costs separately. */
+export function costBreakdown(data: ReportData) {
+  const pillars = data.pillars.reduce(
+    (sum, pillar) =>
+      sum +
+      spent(pillar.usage) +
+      pillar.failedAttempts.reduce((inner, attempt) => inner + spent(attempt.usage), 0),
+    0,
+  )
+  const selection = spent(data.skillSelection.usage)
+  const verifier = spent(data.verifier?.usage ?? null)
+  const evidence = evidenceUsages(data.evidence).reduce((sum, usage) => sum + spent(usage), 0)
+  const followUps = spent(data.followUps?.usage ?? null)
+  const learnings = spent(data.learnings?.usage ?? null)
+  const replies = failedReplyCosts(data.usageByModel)
+  const total =
+    selection + pillars + verifier + evidence + followUps + learnings + replies.failedReplies
+  return { selection, pillars, verifier, evidence, followUps, learnings, ...replies, total }
 }

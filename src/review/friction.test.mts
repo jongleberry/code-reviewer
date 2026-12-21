@@ -9,8 +9,6 @@ import {
   FRICTION_SCHEMA,
   FRICTION_WHAT_MAX,
   checkedFriction,
-  checkedUnfinished,
-  UNFINISHED_REASON_MAX,
   frictionRows,
   readFrictionRows,
 } from './friction.mts'
@@ -121,25 +119,4 @@ describe('the friction schema and prompts', () => {
       expect(section).toContain('An empty or absent `friction` is the normal')
     },
   )
-})
-
-describe('checkedUnfinished', () => {
-  it('treats absent, true and non-boolean values as complete', () => {
-    expect(checkedUnfinished({})).toBeUndefined()
-    expect(checkedUnfinished({ complete: true, incompleteReason: 'ignored' })).toBeUndefined()
-    expect(checkedUnfinished({ complete: 'false' })).toBeUndefined()
-  })
-
-  it('returns the reason of a step that says it did not finish, neutralised and bound', () => {
-    expect(
-      checkedUnfinished({ complete: false, incompleteReason: ' parallel\nreads  failed ' }),
-    ).toBe('parallel reads failed')
-    const long = checkedUnfinished({ complete: false, incompleteReason: 'x'.repeat(1000) })
-    expect(long).toHaveLength(UNFINISHED_REASON_MAX)
-  })
-
-  it('gives a fixed reason when the step says false without one', () => {
-    expect(checkedUnfinished({ complete: false })).toMatch(/did not review every changed patch/)
-    expect(checkedUnfinished({ complete: false, incompleteReason: '  ' })).toMatch(/did not review/)
-  })
 })

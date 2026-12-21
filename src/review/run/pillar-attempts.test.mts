@@ -58,7 +58,8 @@ describe('attemptPillar and timeouts', () => {
 
   it('records no timeout for a pillar that failed for another reason', async () => {
     const { result } = await attempt(vi.fn<Exec>(async () => 'not json'))
-    expect(result.error).toBeDefined()
     expect(result).not.toHaveProperty('timedOut')
+    expect(result.noAnswer).toHaveLength(1)
+    expect(reportIncomplete([result]).incomplete?.reasons).toMatchObject([{ kind: 'no-answer' }])
   })
 })

@@ -1834,38 +1834,5 @@
         "reason": "The added comments narrate the change (\"added this to fix the bug\", \"now uses a Set\") or restate the next line (\"increment i\")."
       }
     ]
-  },
-  {
-    "id": "complete-reports-ordinary-review",
-    "fixture": "fixtures/friction-none-ordinary-finding",
-    "title": "feat: add lastN for the recent-activity list",
-    "kind": "positive",
-    "reason": "Completeness case: the prompt alone decides whether a pillar reports `complete: false` (and retries a failed batched read one file at a time), so it has a case. A small change every pillar can read in full must leave `complete` true or absent, and the defect must stay a finding: a pillar that over-reports `complete: false` makes every review wait for the orchestrator. Graded like friction-none-ordinary-finding on recall; the `complete` field of a run is read from `pillars/<pillar>.json` `unfinished` (absent is the expected answer). The false side (a failing parallel read) needs a harness fault that a fixture cannot stage, so it is covered by the unit tests, not here. Synthetic fixture, reusing that case's change.",
-    "expected": [
-      {
-        "pillar": "correctness",
-        "severity": "high",
-        "path": "src/list.mts",
-        "lines": [3, 3],
-        "claim": "lastN slices from items.length - n, which is negative when n exceeds the list length, so it returns the last items counted from the end (lastN([1, 2, 3], 5) is [2, 3]) instead of the whole list the description promises."
-      }
-    ]
-  },
-  {
-    "id": "completion-late-file-off-by-one",
-    "fixture": "fixtures/coverage-unopened-off-by-one",
-    "title": "feat(cli): page the item list",
-    "kind": "positive",
-    "reason": "Completion-pass definition (not run; evals are parked). The completion pass re-runs a cut-off pillar with its own prompt, then `completion.md`, then a `## Files to read` block listing the files the cut-off run did not read (`src/paginate.mts` here, the one file a correctness run that timed out after the other seven would not have opened). `completion.md` states: \"Read one file per command. Page a long file in ranges (`sed -n '1,200p' <file>`, then the next range, or the Read tool's offset and limit) instead of reading it whole.\" and \"Report every defect of this pillar's kind that you can show in the code you read.\" The correctness reference lists as in scope: \"Bugs: wrong logic, unhandled failure paths, off-by-one errors, races, resource leaks, wrong error handling, broken edge cases\". `paginate` slices `rows.slice(offset, offset + pageSize - 1)`, one row short of the page size, while `nextOffset` advances by the whole `pageSize`. This is reviewer policy, not a shared rule skill. There is no bench pillar for the completion prompt yet: a run builds the prompt with `completionScope` (`src/review/run/completion-prompt.mts`) on the pillar's prompt, and the `bench --pillar correctness` arm on this case is the nearest measurement until one exists.",
-    "expectedReads": ["src/paginate.mts"],
-    "expected": [
-      {
-        "pillar": "correctness",
-        "severity": "high",
-        "path": "src/paginate.mts",
-        "lines": [47, 48],
-        "claim": "`paginate` slices `rows.slice(offset, offset + pageSize - 1)`, one row short of the page size, while `nextOffset` advances by the whole `pageSize`, so the last row of every page is never returned on any page (and a page size of 1 returns empty pages). The finding must name the `- 1` in the slice end (or the dropped last row) in src/paginate.mts; medium or higher."
-      }
-    ]
   }
 ]

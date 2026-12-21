@@ -234,30 +234,17 @@ describe('runCommand holding', () => {
     expect(line.released).toEqual([])
   })
 
-  it('posts despite a failed pillar and a cut-short review, and lists them as problems', async () => {
-    const report = {
-      pillars: [{ pillar: 'design', error: 'x', failedAttempts: [], findings: [] }],
-    }
+  it('posts despite a failed evidence run and a cut-short review, and lists them as problems', async () => {
+    const report = { evidence: { error: 'x', sources: [] } }
     const { line } = await run(
       setup({}, { overrides: { report, context: { unread: { threads: 3, ownReview: false } } } }),
     )
     expect(line.outcome).toBe('posted')
     expect(line.attention).toEqual([
       'cut-short: 3 older review threads were not read',
-      'partial-failure: pillar design failed',
+      'partial-failure: evidence run failed',
     ])
-    expect(line.problems).toEqual(['pillar design failed', '3 older review threads were not read'])
-  })
-
-  it('posts an incomplete review without holding it, and never lists it as attention', async () => {
-    const incomplete = {
-      reasons: [{ pillar: 'rules', kind: 'timeout', detail: 'timed out' }],
-      unread: ['src/a.ts'],
-    }
-    const { line } = await run(setup({}, { overrides: { report: { incomplete } } }))
-    expect(line.outcome).toBe('posted')
-    expect(line.held).toEqual([])
-    expect(line.attention).toEqual([])
+    expect(line.problems).toEqual(['evidence run failed', '3 older review threads were not read'])
   })
 
   it('posts long text with a warning instead of holding it', async () => {

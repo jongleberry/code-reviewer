@@ -29,8 +29,26 @@ describe('runFacts', () => {
       fallbacks: [],
       partial: [],
       truncated: [],
+      incomplete: [],
       tokens: { input: 150, output: 30 },
     })
+  })
+
+  it('names an incomplete review by the pillars and what went wrong', () => {
+    const incomplete = {
+      reasons: [
+        { pillar: 'rules', kind: 'timeout', detail: 'timed out' },
+        { pillar: 'design', kind: 'no-answer', detail: 'boom' },
+      ],
+    }
+    expect(facts({ report: { incomplete } }).incomplete).toEqual([
+      'rules timeout: timed out',
+      'design no-answer: boom',
+    ])
+  })
+
+  it('reports a review with no incomplete reason as complete', () => {
+    expect(facts().incomplete).toEqual([])
   })
 
   it('reads the friction the report kept and drops a bad row', () => {
@@ -63,7 +81,7 @@ describe('runFacts', () => {
     ])
   })
 
-  it('names a failed pillar, a failed or blocked evidence source and a verifier that did not run', () => {
+  it('names a failed or blocked evidence source and a verifier that did not run, not a failed pillar', () => {
     const report = {
       pillars: [{ pillar: 'design', error: 'timed out', failedAttempts: [], findings: [] }],
       evidence: {
@@ -76,7 +94,6 @@ describe('runFacts', () => {
       verifier: null,
     }
     expect(facts({ report }).partial).toEqual([
-      'pillar design failed',
       'evidence run failed',
       'evidence source aws blocked',
       'verifier did not run',

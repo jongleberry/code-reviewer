@@ -19,18 +19,6 @@ const run = (over: Partial<PillarResult> = {}): PillarResult => ({
 const timedOut = (): PillarResult =>
   run({ error: 'claude failed (timeout)', timedOut: ['claude failed (timeout)'] })
 
-describe('mergeCoverageRuns and unfinished', () => {
-  it('keeps one subagent giving up behind a complete one', () => {
-    const merged = mergeCoverageRuns([run(), run({ unfinished: ['reads failed'] })])
-    expect(merged.unfinished).toEqual(['reads failed'])
-    expect(reportIncomplete([merged]).incomplete?.reasons).toMatchObject([{ kind: 'unfinished' }])
-  })
-
-  it('records none when every subagent finished', () => {
-    expect(mergeCoverageRuns([run(), run()])).not.toHaveProperty('unfinished')
-  })
-})
-
 describe('mergeCoverageRuns and timeouts', () => {
   it('keeps a timeout behind a subagent that answered', () => {
     const merged = mergeCoverageRuns([run(), timedOut()])
@@ -43,6 +31,11 @@ describe('mergeCoverageRuns and timeouts', () => {
     const merged = mergeCoverageRuns([timedOut(), timedOut()])
     expect(merged.error).toBeDefined()
     expect(merged.timedOut).toHaveLength(2)
+  })
+
+  it('keeps a missing answer behind a subagent that answered', () => {
+    const merged = mergeCoverageRuns([run(), run({ error: 'boom', noAnswer: ['boom'] })])
+    expect(reportIncomplete([merged]).incomplete?.reasons).toMatchObject([{ kind: 'no-answer' }])
   })
 
   it('records no timeout when every subagent answered', () => {

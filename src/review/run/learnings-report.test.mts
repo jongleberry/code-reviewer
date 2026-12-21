@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Usage } from '../benchmark/usage.mts'
-import { costBreakdown } from './report-cost.mts'
-import { buildReport, type ReportInput } from './report.mts'
+import { buildReport, costBreakdown, type ReportInput } from './report.mts'
 import { renderReport } from './report-render.mts'
 
 const INPUT: ReportInput = {

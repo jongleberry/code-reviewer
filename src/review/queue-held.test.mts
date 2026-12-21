@@ -80,6 +80,31 @@ describe('markHeld', () => {
     expect(markHeld([elsewhere], io)).toEqual([elsewhere])
   })
 
+  it('gives an incomplete hold its masked pillar gaps, and other holds none', () => {
+    const saved = (rules: string[]) =>
+      memoryTracker([row({ state: 'reviewed' })], {
+        [RUN_DIR]: savedRun({
+          'held.json': JSON.stringify({ rules }),
+          'report.json': JSON.stringify({
+            incomplete: {
+              reasons: [{ pillar: 'rules', kind: 'no-answer', detail: 'ghp_' + 'a'.repeat(36) }],
+            },
+          }),
+        }),
+      })
+    expect(markHeld([entry()], saved(['incomplete']))[0]?.incomplete).toEqual([
+      'rules no-answer: [REDACTED]',
+    ])
+    expect(markHeld([entry()], saved(['flagged']))[0]).not.toHaveProperty('incomplete')
+  })
+
+  it('lists an incomplete hold whose report is gone, with no gaps to name', () => {
+    const io = memoryTracker([row({ state: 'reviewed' })], {
+      [RUN_DIR]: savedRun({ 'held.json': JSON.stringify({ rules: ['incomplete'] }) }),
+    })
+    expect(markHeld([entry()], io)[0]?.incomplete).toEqual([])
+  })
+
   it('keeps the order of the entries', () => {
     const io = memoryTracker([row({ state: 'reviewed' })])
     expect(markHeld([entry({ pr: 9 }), entry()], io).map((each) => each.pr)).toEqual([9, 7])

@@ -25,13 +25,13 @@ export type PillarResult = {
   findings: Finding[]
   /** What the run reported about the reviewer itself; absent when nothing, the normal case. */
   friction?: Friction[]
-  /** One reason for each call of this result that said it did not review every changed patch assigned to it; a merged result keeps every call's. Absent when none did. */
-  unfinished?: string[]
   usage: Usage | null
   error?: string
   failedAttempts: FailedAttempt[]
   /** One line for each call of this result that ended on a harness timeout; a merged result keeps every call's. Absent when none did, and when a retry recovered. */
   timedOut?: string[]
+  /** One line for each call of this result that never answered for another reason; merged like `timedOut`. */
+  noAnswer?: string[]
   /** The harness and model that ran the step and what it waited on rate limits; absent in an older run. */
   ran?: StepRan
 }

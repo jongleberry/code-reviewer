@@ -1,32 +1,38 @@
 import { inRun } from '../benchmark/exec.mts'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { clearLinkedCode } from '../rules/linked-code.mts'
 import { DEFAULT_STEP_MODELS } from '../models.mts'
 import { throwIfStopped } from '../step-watch.mts'
+import { deriveVerdict } from '../render.mts'
+import { buildReport, type ReportData } from './report.mts'
+import { writeReportFiles } from './report-file.mts'
 import { failedSkips } from './failed-skips.mts'
 import { failureSummary } from './failure-summary.mts'
 import { approveReview } from './review-approve.mts'
 import { skipReview } from './review-skip.mts'
 import { buildAnalysis } from './analysis-prompt.mts'
+import { renderPreview } from './preview.mts'
 import { requireAnswer } from './require-answer.mts'
-import { addCompletion } from './review-completion.mts'
+import { keptFocus } from './focus-kept.mts'
 import { addCoverage } from './review-coverage.mts'
-import type { PillarsInput } from './pillars.mts'
 import { runPillarsAndFocus, selectedReviewTargets } from './review-focus.mts'
-import { finishReview } from './review-finish.mts'
 import { judgeReview } from './review-judge.mts'
 import { startLearnings } from './review-learnings.mts'
-import { buildReviewContext } from './review-context.mts'
+import { buildReviewContext, reportFields } from './review-context.mts'
+import { buildReviewInput } from './review-input.mts'
+import { reviewSummary } from './review-summary.mts'
 import { webReferences, withReferenceDomains } from './references-prompt.mts'
 import { chooseSkills } from './review-select.mts'
 import { readRunText, type RunText } from './run-text.mts'
 import { runDir } from './run-dir.mts'
-import { clearComplete } from '../complete-file.mts'
+import { clearComplete, markComplete } from '../complete-file.mts'
 import {
   loadRulePlugins,
   pillarTexts,
+  reviewDependencies,
   titleOf,
+  writeJson,
   type ReviewOptions,
   type ReviewResult,
   type ReviewSteps,
@@ -62,23 +68,22 @@ async function review(
   const analysis = steps.analysis && (await buildAnalysis(await steps.analysis()))
   const harness = { tree, settings, models, exec: steps.exec, headSha }
   const texts = { ...pillarTexts(steps), runText }
-  const pillarsInput: PillarsInput = {
-    pillars: plan.pillars,
-    extra: steps.pillars?.extra ?? [],
-    run,
-    mode,
-    jobs: options.jobs,
-    ...texts,
-    skills: skillChoice.selected,
-    skillFiles: context.skillFiles,
-    repositoryRulesIncomplete: prepared.rules?.repositoryRulesIncomplete,
-    analysis,
-    contextFile: context.file,
-    ...(web === undefined ? {} : { web }),
-    ...harness,
-  }
   const ranPillars = await runPillarsAndFocus(
-    pillarsInput,
+    {
+      pillars: plan.pillars,
+      extra: steps.pillars?.extra ?? [],
+      run,
+      mode,
+      jobs: options.jobs,
+      ...texts,
+      skills: skillChoice.selected,
+      skillFiles: context.skillFiles,
+      repositoryRulesIncomplete: prepared.rules?.repositoryRulesIncomplete,
+      analysis,
+      contextFile: context.file,
+      ...(web === undefined ? {} : { web }),
+      ...harness,
+    },
     options.focus,
     { ...prepared, pr: options.pr },
     selectedReviewTargets(steps, mode, skillChoice.targets, declared?.targets),
@@ -94,17 +99,7 @@ async function review(
     run,
     contextFile: context.file,
   })
-  const completed = await addCompletion(steps, {
-    pillars: pillarsInput,
-    results: ranPillars.results,
-    judged: covered.judged,
-    coverage: covered.coverage,
-  })
-  const [{ focus, droppedTargets }, { extraPillars }, { judged, completion }] = [
-    ranPillars,
-    covered,
-    completed,
-  ]
+  const [{ focus, droppedTargets }, { judged, extraPillars }] = [ranPillars, covered]
   const judgedReview = await judgeReview(steps, {
     repo: options.repo,
     pr: options.pr,
@@ -126,23 +121,60 @@ async function review(
     installs,
     learnings: learningsRead,
   })
-  return finishReview(steps, {
-    out,
-    headSha,
-    base,
-    plan,
-    mode,
+  const { findings, output, skipped, evidence, verified, followUps, learnings } = judgedReview
+  const dependencies = reviewDependencies(run, output.dependencies)
+  const reviewFocus = keptFocus(focus?.answers, verified, findings, output.dropped, focus?.calls)
+  const input = buildReviewInput({
+    effort: plan.effort,
+    output,
+    skipped,
+    findings: verified,
+    questions: output.questions,
     run,
-    prepared,
-    judgedReview,
-    judged,
-    skillChoice,
-    covered,
-    completion,
-    context,
-    focus,
-    droppedTargets,
+    dependencies,
+    descriptionHash: prepared.descriptionHash,
+    extras: { focus: reviewFocus, checks: prepared.rules?.checks },
   })
+  writeJson(join(out, 'review.json'), input)
+  markComplete(out, headSha)
+  const outcome = await steps.preview(input, headSha)
+  writeFileSync(join(out, 'preview.md'), renderPreview(outcome))
+  const data: ReportData = buildReport({
+    ...base,
+    effort: plan.effort,
+    mode,
+    reasons: plan.reasons,
+    verdict: deriveVerdict(verified, output.questions),
+    postWarnings: outcome.warnings,
+    skipped,
+    skillSelection: skillChoice,
+    pillars: judged,
+    verifier: { model: output.ran.model, output: { ...output, findings: verified } },
+    unreadableInstructions: prepared.rules?.unreadableInstructions,
+    linkedWarnings: prepared.rules?.warnings,
+    evidence,
+    coverage: covered.coverage,
+    followUps,
+    learnings,
+    stack: run.stack,
+    push: run.push,
+    carried: run.carried,
+    dependencies,
+    focus: reviewFocus,
+    droppedTargets,
+    ...reportFields(context),
+  })
+  return {
+    ok: true,
+    summary: reviewSummary({
+      data,
+      verified,
+      questions: output.questions,
+      report: writeReportFiles(out, data),
+      out,
+      headSha,
+    }),
+  }
 }
 
 /** Runs a whole review headlessly, up to the review, preview and report files; nothing is posted and the labels stay at processing. A failure drops the claim without a requeue unless `skip` closed it. */

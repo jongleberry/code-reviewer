@@ -14,6 +14,8 @@ export type QueueEntry = {
   merged?: true
   /** Set on a `held` entry that this machine's tracker also knows: the run directory of its unposted review of this head. */
   runDir?: string
+  /** Set on a `held` entry with a `runDir` whose hold includes `incomplete`: what each pillar's gap was. */
+  incomplete?: string[]
   /** Set when the pull request is in a stack: the bottom pull request, its place, the stack size. */
   stack?: { root: number; position: number; size: number }
   /** Set when the open pull requests could not be read, so whether this one sits in a stack is unknown. */

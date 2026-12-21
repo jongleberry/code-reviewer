@@ -5,6 +5,7 @@ import { firstFallback } from '../tracker/failures.mts'
 import type { ReviewInput } from '../review/finding.mts'
 import { actionOf, type FlagAction } from '../review/flag.mts'
 import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
+import { reasonLine } from '../review/run/incomplete.mts'
 import { readStackFile } from '../review/stack-file.mts'
 import type { ReportData } from '../review/run/report.mts'
 
@@ -20,6 +21,8 @@ export type RunFacts = {
   fallbacks: string[]
   partial: string[]
   truncated: string[]
+  /** Which pillars left a gap and what went wrong; empty for a complete review. */
+  incomplete: string[]
   tokens: { input: number; output: number }
 }
 
@@ -27,17 +30,13 @@ function json<T>(out: string, name: string): T {
   return JSON.parse(readFileSync(join(out, name), 'utf8')) as T
 }
 
-/** Failures that did not stop the review but mean part of it never ran. */
+/** Failures outside the pillars that did not stop the review; a failed pillar is `incomplete`. */
 function partialFailures(report: ReportData): string[] {
-  const pillars = report.pillars
-    .filter((pillar) => pillar.error !== undefined)
-    .map((pillar) => `pillar ${pillar.pillar} failed`)
   const evidence = report.evidence
   const sources = (evidence?.sources ?? [])
     .filter((source) => source.status === 'blocked')
     .map((source) => `evidence source ${source.name} blocked`)
   return [
-    ...pillars,
     ...(evidence?.error === undefined ? [] : ['evidence run failed']),
     ...sources,
     ...(report.verifier === null && report.mode !== 'approve' ? ['verifier did not run'] : []),
@@ -85,6 +84,7 @@ export function runFacts(out: string): RunFacts {
         : []),
       ...skipped.map((member) => `diff of stack member #${member.number} was skipped`),
     ],
+    incomplete: (report.incomplete?.reasons ?? []).map(reasonLine),
     tokens: {
       input: totals.reduce((sum, model) => sum + model.inputTokens, 0),
       output: totals.reduce((sum, model) => sum + model.outputTokens, 0),

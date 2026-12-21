@@ -1,7 +1,7 @@
 import { isObject } from '../../harness/json.mts'
 import type { HarnessResult } from '../../harness/types.mts'
 import { ReviewError, parseReviewInput, type Finding } from '../finding.mts'
-import { checkedFriction, checkedUnfinished, type Friction } from '../friction.mts'
+import { checkedFriction, type Friction } from '../friction.mts'
 import { type Pillar } from '../pillar-name.mts'
 import type { Usage } from '../benchmark/usage.mts'
 
@@ -9,8 +9,6 @@ export type PillarOutput = {
   findings: Finding[]
   /** What the run reported about the reviewer itself; empty is the normal case. */
   friction: Friction[]
-  /** Why the run says it did not review every changed patch assigned to it; absent when it says it did, and when it says nothing. */
-  unfinished?: string
   skills: string[]
   reads: string[]
   searches: string[]
@@ -32,16 +30,9 @@ export function parsePillarOutput(run: HarnessResult, pillar: Pillar): PillarOut
   const findings = found.map((finding: unknown) =>
     isObject(finding) ? { ...finding, pillar } : finding,
   )
-  const structured = run.structured as {
-    friction?: unknown
-    complete?: unknown
-    incompleteReason?: unknown
-  }
-  const unfinished = checkedUnfinished(structured)
   return {
     findings: parseReviewInput({ findings }).findings,
-    friction: checkedFriction(structured.friction),
-    ...(unfinished === undefined ? {} : { unfinished }),
+    friction: checkedFriction((run.structured as { friction?: unknown }).friction),
     skills: run.skills,
     reads: run.reads,
     searches: run.searches,

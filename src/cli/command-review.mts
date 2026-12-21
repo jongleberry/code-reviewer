@@ -7,7 +7,6 @@ import { runReview, type ReviewResult } from '../review/run/review.mts'
 import { parseModelOverrides } from '../review/model-overrides.mts'
 import { resolveAnalysis } from '../review/analysis-settings.mts'
 import { resolveLimits } from '../review/limits-settings.mts'
-import { resolveCompletion } from '../review/completion-settings.mts'
 import { resolveCoverage } from '../review/coverage-settings.mts'
 import { resolveFollowUps } from '../review/follow-ups-settings.mts'
 import { resolvePlanValues } from '../review/plan-settings.mts'
@@ -81,8 +80,6 @@ export async function reviewCommand(
   const targets = resolveTargets(deps.configs(), target.repo, own, references)
   const limits = resolveLimits(deps.configs(), target.repo)
   const coverage = resolveCoverage(deps.configs(), target.repo)
-  const completion = resolveCompletion(deps.configs(), target.repo)
-  const { generatedPaths } = resolvePlanValues(deps.configs(), target.repo, own)
   const followUps = resolveFollowUps(deps.configs(), target.repo)
   const learnings = deps.learnings(target.repo)
   const tracker = deps.tracker()
@@ -139,10 +136,8 @@ export async function reviewCommand(
       coverage: {
         enabled: coverage.enabled,
         maxSubagents: coverage.maxSubagents,
-        generatedPaths,
+        generatedPaths: resolvePlanValues(deps.configs(), target.repo, own).generatedPaths,
       },
-      // Machine config only, and on until set to 0: it spends money finishing what a cut-off pillar missed.
-      completion: { maxSubagents: completion.maxSubagents, generatedPaths },
       // Machine config only, and one round by default: it spends money on the verifier's open questions.
       followUps: { rounds: followUps.rounds },
       // Trusted-only: an enabled plugin loads its hooks too; it must already be installed.

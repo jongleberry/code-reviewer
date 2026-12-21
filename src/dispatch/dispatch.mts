@@ -8,6 +8,7 @@ import {
   keyOf,
   runChains,
   sweepRequests,
+  takeovers,
   withSavedHolds,
 } from './chains.mts'
 import { statusOf } from './status.mts'
@@ -114,6 +115,13 @@ export async function dispatchRound(
   }
   if (sweep && entries !== undefined) {
     add(sweepRequests(entries, options.mode === 'start', io.parkedHolds(), io.now()))
+    for (const { entry, line } of takeovers(entries))
+      note(
+        'held',
+        entry,
+        line.reason,
+        io.outbox(fileOf(io, 'held', entry), JSON.stringify({ line })),
+      )
     if (options.mode === 'start')
       for (const fresh of freshClaims(entries, io.now()))
         problems.push(

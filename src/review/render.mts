@@ -1,4 +1,4 @@
-import { checksSection, splitSection, unreadSection } from './header-lines.mts'
+import { checksSection, splitSection } from './header-lines.mts'
 import { classLine } from './class-line.mts'
 import { focusSection } from './focus.mts'
 import { dependsOnSection } from './dependency-render.mts'
@@ -28,9 +28,9 @@ export function actionable(findings: readonly Finding[]): Finding[] {
  * review where every pillar failed never reaches a verdict. A finding marked pre-existing is an
  * FYI and is ignored here.
  *
- * An incomplete review (a pillar's input was truncated or a pillar timed out, see
- * `run/incomplete.mts`) changes no verdict: the completion pass reads what was cut off, and the
- * body names what stayed unread.
+ * An incomplete review (a pillar left a gap, see
+ * `run/incomplete.mts`) changes no verdict: `run` holds it instead, for the review-loop
+ * orchestrator.
  */
 export function deriveVerdict(all: readonly Finding[], questions: readonly Question[]): Verdict {
   const findings = actionable(all)
@@ -188,7 +188,6 @@ export function renderHeader(
     ...dependsOnSection(input.dependencies),
     ...regressionSection(input.regressionPrevent),
     ...skippedSection(input.skipped),
-    ...unreadSection(input),
     ...checksSection(input.checks),
   ].join('\n\n')
 }

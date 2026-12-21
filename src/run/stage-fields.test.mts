@@ -11,6 +11,7 @@ const facts = (friction: RunFacts['friction']): RunFacts => ({
   reviewId: null,
   fallbacks: [],
   partial: [],
+  incomplete: [],
   truncated: [],
   tokens: { input: 1, output: 1 },
 })
