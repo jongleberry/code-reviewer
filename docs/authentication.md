@@ -87,7 +87,7 @@ installationId: '456'
 - That identity is the reviewer's own: the authenticated GraphQL `viewer`, or under App auth the App's `<slug>[bot]`, looked up once per process with `GET /app` signed by the App JWT.
 - An installation token cannot query `viewer`, which is why the App is asked for its own slug.
 - No variable is needed.
-- If the lookup fails nothing is trusted: every head is re-reviewed (status never reports approval), and `code-reviewer auth` prints `loginError` instead of `login`. That is for non-transient failures; a transient one (429, 500, 502, 503, 504, a network error) is retried and, if it still fails, fails the command.
+- If the lookup fails nothing is trusted: every head is re-reviewed (status never reports approval), and `code-reviewer auth` prints `loginError` instead of `login`. That is for non-transient failures; a transient one (429, 500, 502, 503, 504, a network error) is retried and, if it still fails, fails `code-reviewer auth` and the `run` preflight; `status` still trusts no one.
 - Reviews from any other author, including one carrying a `final-review` marker, are not prior reviews.
 - They reach the run as other reviewers' notes with the marker stripped, and the reviewer weighs them like any other comment.
 - Under local `gh` auth the reviewer posts as you, so the pull request author shares the trusted identity when they are the same person.
