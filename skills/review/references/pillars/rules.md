@@ -76,8 +76,7 @@ Other severities:
 Read `rules/INDEX.md`, then the applicable instructions and the rules of any dependency the
 change uses. Load the installed plugin skills whose descriptions match the change.
 Read every applicable rule file and skill to its last line: a long result can come back cut short,
-and a rule in the cut part is not checked. List the rule sources you read (path and ref), name any
-you could not read whole in `friction`, then check each changed
+and a rule in the cut part is not checked. List the rule sources you read (path and ref), then check each changed
 file against them. For the hygiene scope, open the patch of every changed file whose path or size
 the title and description do not account for, generated files (a lockfile, a snapshot, a schema
 dump) included, and check that it holds only what the stated change needs: a dependency bump whose
