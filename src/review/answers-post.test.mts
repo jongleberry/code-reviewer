@@ -116,15 +116,35 @@ describe('postAnswers', () => {
 })
 
 describe('createGhAnswerIo', () => {
-  it('sends the body as a raw field, so it is never read as a file', async () => {
-    const run = vi.fn(async (_args: readonly string[]) => '')
+  it('replies through REST on the thread root comment, never GraphQL, with the body as a raw field', async () => {
+    const run = vi.fn(async (args: readonly string[]) =>
+      args.includes('graphql')
+        ? JSON.stringify({ data: { node: { comments: { nodes: [{ databaseId: 555 }] } } } })
+        : '',
+    )
     await createGhAnswerIo({ repo: 'acme/widgets', pr: 4 }, run).reply('T1', '@file body')
-    const args = run.mock.calls[0]?.[0] as string[]
-    expect(args).toContain('body=@file body')
+    const lookup = run.mock.calls[0]?.[0] as string[]
+    expect(lookup).toContain('id=T1')
+    expect(lookup.join(' ')).not.toContain('mutation')
+    const args = run.mock.calls[1]?.[0] as string[]
+    expect(args.slice(0, 4)).toEqual([
+      'api',
+      '--method',
+      'POST',
+      'repos/acme/widgets/pulls/4/comments/555/replies',
+    ])
     expect(args[args.indexOf('body=@file body') - 1]).toBe('-f')
     expect(args).not.toContain('-F')
-    expect(args.join(' ')).toContain('addPullRequestReviewThreadReply')
-    expect(args.join(' ')).not.toContain('resolveReviewThread')
+    expect(args.join(' ')).not.toContain('addPullRequestReviewThreadReply')
+    expect(run).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not reply when the thread has no root comment', async () => {
+    const run = vi.fn(async () => JSON.stringify({ data: { node: null } }))
+    await expect(
+      createGhAnswerIo({ repo: 'acme/widgets', pr: 4 }, run).reply('T1', 'body'),
+    ).rejects.toThrow('thread T1 has no root comment')
+    expect(run).toHaveBeenCalledOnce()
   })
 
   it('reads the conversation of its pull request', async () => {

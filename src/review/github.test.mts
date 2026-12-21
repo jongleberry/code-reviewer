@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createGhReviewIo, ReviewRejectedError } from './github.mts'
+import { PendingReviewError } from './github-failure.mts'
 import { descriptionHash } from './markers.mts'
 import { assertPullTarget } from './target.mts'
 
@@ -168,6 +169,7 @@ describe('createGhReviewIo', () => {
     let file = ''
     let content = ''
     const run = vi.fn(async (args: string[]) => {
+      if (!args.includes('--input')) return ''
       file = args[args.indexOf('--input') + 1] as string
       content = readFileSync(file, 'utf8')
       return ' https://example.test/r \n'
@@ -176,7 +178,7 @@ describe('createGhReviewIo', () => {
     await expect(io.postReview(review)).resolves.toBe('https://example.test/r')
     expect(JSON.parse(content)).toEqual(review)
     expect(existsSync(file)).toBe(false)
-    expect(run.mock.calls[0]?.[0].slice(0, 4)).toEqual([
+    expect(run.mock.calls[1]?.[0].slice(0, 4)).toEqual([
       'api',
       '--method',
       'POST',
@@ -192,26 +194,61 @@ describe('createGhReviewIo', () => {
   })
 
   it('reports a 422 as a rejected review and other failures as they are', async () => {
-    const io = createGhReviewIo(target, async () => {
-      throw new Error('Command failed: gh api\ngh: Unprocessable Entity (HTTP 422)')
+    const io = createGhReviewIo(target, async (args) => {
+      if (!args.includes('--input')) return ''
+      throw Object.assign(new Error('Command failed: gh api'), {
+        stderr: 'gh: Unprocessable Entity (HTTP 422)\n  second   line',
+      })
     })
     await expect(io.postReview(review)).rejects.toThrow(ReviewRejectedError)
-    const other = createGhReviewIo(target, async () => {
+    await expect(io.postReview(review)).rejects.toThrow(
+      'GitHub rejected the review (HTTP 422): gh: Unprocessable Entity (HTTP 422)',
+    )
+    const long = createGhReviewIo(target, async (args) => {
+      if (!args.includes('--input')) return ''
+      throw new Error(`HTTP 422 ${'x'.repeat(500)}`)
+    })
+    const bounded = await long.postReview(review).catch((error: Error) => error.message)
+    expect(bounded.length).toBeLessThan(400)
+    expect(bounded).toMatch(/…$/u)
+    const silent = createGhReviewIo(target, async (args) => {
+      if (!args.includes('--input')) return ''
+      throw new Error('Command failed: HTTP 422')
+    })
+    await expect(silent.postReview(review)).rejects.toThrow('HTTP 422): no message')
+    const other = createGhReviewIo(target, async (args) => {
+      if (!args.includes('--input')) return ''
       throw new Error('HTTP 500')
     })
     await expect(other.postReview(review)).rejects.not.toBeInstanceOf(ReviewRejectedError)
-    const notAnError = createGhReviewIo(target, async () => Promise.reject('plain'))
+    const notAnError = createGhReviewIo(target, async (args) =>
+      args.includes('--input') ? Promise.reject('plain') : '',
+    )
     await expect(notAnError.postReview(review)).rejects.toBe('plain')
   })
 
   it('cleans up the temp file when gh fails', async () => {
     let file = ''
     const io = createGhReviewIo(target, async (args) => {
+      if (!args.includes('--input')) return ''
       file = args[args.indexOf('--input') + 1] as string
       throw new Error('gh failed')
     })
     await expect(io.postReview(review)).rejects.toThrow('gh failed')
     expect(existsSync(file)).toBe(false)
+  })
+
+  it('posts nothing when a review of this identity is pending, and names it', async () => {
+    const run = vi.fn(async (args: string[]) => (args.includes('--input') ? 'posted' : '\n9001\n'))
+    const error = await createGhReviewIo(target, run)
+      .postReview(review)
+      .catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(PendingReviewError)
+    expect(error).not.toBeInstanceOf(ReviewRejectedError)
+    expect((error as PendingReviewError).message).toContain('id 9001')
+    expect((error as PendingReviewError).message).toContain('A person must submit or delete it')
+    expect(run).toHaveBeenCalledOnce()
+    expect(run.mock.calls[0]?.[0].join(' ')).toContain('PENDING')
   })
 
   it('defaults to the gh runner', () => {

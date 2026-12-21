@@ -137,10 +137,11 @@ describe('GitHub calls in one run of a new pull request (the model steps left ou
     expect(count(replayed, 'GET pulls/N')).toBe(3)
     // The file list is read once for the head, and the post reuses the review list it checked.
     expect(count(replayed, 'GET pulls/N/files')).toBe(1)
-    expect(count(replayed, 'GET pulls/N/reviews')).toBe(5)
+    // One of these is the read for a pending review, made just before the post.
+    expect(count(replayed, 'GET pulls/N/reviews')).toBe(6)
     const pools = (pool: string) => replayed.calls.filter((call) => call.pool === pool).length
     expect({ rest: pools('REST'), graphql: pools('GraphQL'), jwt: pools('App JWT') }).toEqual({
-      rest: 24,
+      rest: 25,
       graphql: 8,
       jwt: 3,
     })
