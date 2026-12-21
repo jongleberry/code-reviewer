@@ -24,7 +24,9 @@ const TOOL_OUTPUT_TOKENS = 32_768
 const OUTPUT_INSTRUCTIONS = [
   `For each command, set max_output_tokens to ${COMMAND_OUTPUT_TOKENS} on exec_command and write_stdin.`,
   `When using functions.exec, start each call with // @exec: {"max_output_tokens":${TOOL_OUTPUT_TOKENS}} on its own line.`,
-  'Read files separately.',
+  // functions.exec returns every command in one call as one result, cut at the call's token limit.
+  // A batch of reads (Promise.all or a loop) is cut as a whole and the model sees a truncated read.
+  'Make one functions.exec call per file: run one command that reads one file, and never batch several reads or commands into one call.',
 ].join(' ')
 
 /** Where `codex exec` reads the schema from and writes the final message to. */
