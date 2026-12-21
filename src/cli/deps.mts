@@ -31,6 +31,7 @@ import {
 } from '../review/rules/target-config.mts'
 import {
   createGhAuth,
+  isTransientAppFailure,
   runGh,
   runGit,
   splitRepo,
@@ -141,6 +142,7 @@ export function createDefaultDeps(
           ...(login === undefined ? {} : { login }),
         }
       } catch (error) {
+        if (isTransientAppFailure(error)) throw error // runtime failure, not config
         const reason = error instanceof Error ? error.message : String(error)
         return {
           loginError: `own identity lookup failed, so no review marker is trusted: ${reason}`,

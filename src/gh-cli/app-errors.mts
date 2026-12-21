@@ -46,8 +46,20 @@ export class RepositoryMovedError extends AppNotInstalledError {
 
 /**
  * Whether an App failure is a configuration problem (bad key, token refused, not installed): any
- * `AppAuthError` except a GitHub 5xx. A 5xx or a network error is transient, not configuration.
+ * `AppAuthError` except a GitHub 5xx or 429. Those and a network error are transient (retried
+ * before they surface), not configuration.
  */
 export function isAppConfigFailure(error: unknown): error is AppAuthError {
-  return error instanceof AppAuthError && (error.status === undefined || error.status < 500)
+  return error instanceof AppAuthError && !isTransientAppStatus(error.status)
+}
+
+function isTransientAppStatus(status: number | undefined): boolean {
+  return status !== undefined && (status === 429 || status >= 500)
+}
+
+/** A failure that outlasted its retries but is GitHub's or the network's, not the config's. */
+export function isTransientAppFailure(error: unknown): boolean {
+  return error instanceof AppAuthError
+    ? isTransientAppStatus(error.status)
+    : error instanceof TypeError
 }

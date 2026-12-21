@@ -13,8 +13,10 @@ import {
   AppNotInstalledError,
   RepositoryMovedError,
   isAppConfigFailure,
+  isTransientAppFailure,
 } from './app-errors.mts'
 import { MOVED_PROBE_MS } from './app-move.mts'
+import { createRetrier } from './retry.mts'
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -50,6 +52,18 @@ function fakeFetch(reply: (url: string, method: string) => Reply) {
     const { ok = true, status = 200, body = {} } = reply(url, init.method)
     return { ok, status, json: async () => body }
   })
+}
+
+/** A retrier that records its waits instead of sleeping, with no jitter (random 0 = half a step). */
+function instantRetrier() {
+  const waits: number[] = []
+  const retrier = createRetrier({
+    sleep: async (ms) => {
+      waits.push(ms)
+    },
+    random: () => 0,
+  })
+  return { retrier, waits }
 }
 
 const expiry = (ms: number) => new Date(ms).toISOString()
@@ -318,7 +332,14 @@ describe('createInstallationTokenProvider', () => {
 
   it('treats a 5xx or a network error as transient, not configuration', () => {
     expect(isAppConfigFailure(new AppAuthError('x', 503))).toBe(false)
+    expect(isAppConfigFailure(new AppAuthError('x', 429))).toBe(false)
     expect(isAppConfigFailure(new TypeError('fetch failed'))).toBe(false)
+    expect(isTransientAppFailure(new AppAuthError('x', 504))).toBe(true)
+    expect(isTransientAppFailure(new AppAuthError('x', 429))).toBe(true)
+    expect(isTransientAppFailure(new TypeError('fetch failed'))).toBe(true)
+    expect(isTransientAppFailure(new AppAuthError('x', 401))).toBe(false)
+    expect(isTransientAppFailure(new AppAuthError('no slug'))).toBe(false)
+    expect(isTransientAppFailure(new Error('boom'))).toBe(false)
     expect(isAppConfigFailure(new AppAuthError('x', 403))).toBe(true)
     expect(isAppConfigFailure(new AppAuthError('no slug'))).toBe(true)
   })
@@ -330,6 +351,7 @@ describe('createInstallationTokenProvider', () => {
         CONFIG,
         failing,
         () => T0,
+        instantRetrier().retrier,
       )('acme', 'r').catch((caught: unknown) => caught)
       expect(error).not.toBeInstanceOf(AppNotInstalledError)
       expect(error).toMatchObject({ name: 'AppAuthError', status })
@@ -439,7 +461,7 @@ describe('createAppIdentityProvider', () => {
     )
     const flaky = vi
       .fn<FetchJson>()
-      .mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({}) })
+      .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({}) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ slug: 'a' }) })
     const identity = createAppIdentityProvider(CONFIG, flaky)
     await expect(identity()).rejects.toBeInstanceOf(AppAuthError)

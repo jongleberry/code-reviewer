@@ -8,6 +8,7 @@ export {
   AppNotInstalledError,
   RepositoryMovedError,
   isAppConfigFailure,
+  isTransientAppFailure,
 } from './app-errors.mts'
 export {
   createAppIdentityProvider,

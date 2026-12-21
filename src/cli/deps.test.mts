@@ -178,6 +178,14 @@ describe('createDefaultDeps', () => {
     }
     const lost = await createDefaultDeps(fakeAuth('app', failed).getAuth, {}).authIdentity()
     expect(lost).toEqual({ loginError: expect.stringContaining('no review marker is trusted') })
+    for (const down of [new AppAuthError('GET /app failed with 504.', 504), new TypeError('x')]) {
+      const unreachable = async () => {
+        throw down
+      }
+      await expect(
+        createDefaultDeps(fakeAuth('app', unreachable).getAuth, {}).authIdentity(),
+      ).rejects.toBe(down)
+    }
     const odd = async () => {
       throw 'boom'
     }

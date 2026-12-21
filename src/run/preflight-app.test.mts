@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { ReviewDeps } from '../cli/deps.mts'
 import { AppAuthError, AppNotInstalledError } from '../gh-cli/index.mts'
+import { DEFAULT_RULE_PLUGINS } from '../review/plugins.mts'
 import { Precondition, checkPreconditions } from './preflight.mts'
 
 function depsWith(
@@ -47,6 +48,19 @@ describe('checkPreconditions with the GitHub App', () => {
     const error = await checkPreconditions(deps, 'acme/widgets').catch((caught: unknown) => caught)
     expect(error).toBeInstanceOf(AppAuthError)
     expect(error).not.toBeInstanceOf(Precondition)
+  })
+
+  it('keeps an exhausted identity lookup a plain failure, not a precondition', async () => {
+    const down = new AppAuthError('GET /app failed with 504.', 504)
+    const { deps } = depsWith(async () => undefined)
+    deps.pluginInfo = async () => ({
+      enabled: [],
+      installs: DEFAULT_RULE_PLUGINS.map((name) => ({ name, installPath: `/p/${name}` })),
+    })
+    deps.authIdentity = async () => {
+      throw down
+    }
+    await expect(checkPreconditions(deps, 'acme/widgets')).rejects.toBe(down)
   })
 
   it('fails as a precondition, before any claim, when a configured learnings service has no token', async () => {
