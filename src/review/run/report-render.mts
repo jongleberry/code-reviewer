@@ -14,12 +14,11 @@ import { renderPush } from './push-report.mts'
 import { renderReplies } from '../replies/report.mts'
 import { renderRan } from './report-models.mts'
 import { renderStack } from './stack-report.mts'
-import { renderPasses } from './completion-render.mts'
+import { renderCoverage } from './coverage-render.mts'
 import { renderFollowUps } from './follow-up-render.mts'
 import { renderEvidence } from './evidence-render.mts'
 import { renderFocusReport } from './focus-report.mts'
-import { costBreakdown } from './report-cost.mts'
-import type { ReportData } from './report.mts'
+import { costBreakdown, type ReportData } from './report.mts'
 import { renderPillarSkills, type ReportFinding, type ReportPillar } from './report-pillars.mts'
 
 function money(value: number | null): string {
@@ -153,7 +152,7 @@ export function renderReport(data: ReportData): string {
     ...renderAnswers(data.answers ?? [], data.answerWarnings ?? []),
     ...renderQuestions(data.questions ?? []),
     ...renderFocusReport(data.focus, data.droppedTargets),
-    ...renderPasses(data),
+    ...renderCoverage(data.coverage),
     ...renderFollowUps(data.followUps),
     ...renderPostWarnings(data.postWarnings ?? []),
     ...(data.fixedThreadIds.length === 0

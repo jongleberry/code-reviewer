@@ -249,17 +249,6 @@ describe('runCommand holding', () => {
     expect(line.problems).toEqual(['pillar design failed', '3 older review threads were not read'])
   })
 
-  it('posts an incomplete review without holding it, and never lists it as attention', async () => {
-    const incomplete = {
-      reasons: [{ pillar: 'rules', kind: 'timeout', detail: 'timed out' }],
-      unread: ['src/a.ts'],
-    }
-    const { line } = await run(setup({}, { overrides: { report: { incomplete } } }))
-    expect(line.outcome).toBe('posted')
-    expect(line.held).toEqual([])
-    expect(line.attention).toEqual([])
-  })
-
   it('posts long text with a warning instead of holding it', async () => {
     const review = { summary: 'word '.repeat(2000) }
     const { line } = await run(setup({}, { overrides: { review } }))

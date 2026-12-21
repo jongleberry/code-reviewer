@@ -144,16 +144,17 @@ flowchart LR
 - Finished reviews post by default. The loop shows matching reasons in `attention`.
 - Add a rule to `run.hold` to wait for a person when it matches. The list defaults to `[]`.
 - `--post hold` holds every run (`held` lists `post-hold`).
-- An incomplete review is never held: the [completion pass](review.md#incomplete-reviews) reads what was cut off, and the posted review names what stayed unread.
+- One rule is built in and not configurable: `incomplete` always holds (see the table).
 - No rule matches file names or holds for size. The verifier chooses the action for each [flag](review.md#flags).
 - Without a configured GitHub App, the reviewer posts with the local `gh` login and reports it in `attention`. A broken App configuration stops the run before it claims the pull request. The reviewer never falls back to the login.
 
-| Rule              | Matches when                                                                                                                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unclear-intent`  | The review has open questions, including the question that asks an author to state an unstated trade-off (see [Flags](review.md#flags)). The review waits only if `run.hold` includes `unclear-intent`.       |
-| `flagged`         | The review raised a flag with action `hold` (or none): a concern only a person can settle (see [Flags](review.md#flags)). A `notify` flag does not hold. Posted text does not change.                         |
-| `cut-short`       | The diff was cut short, or the conversation was (see [what the conversation read covers](review.md#what-the-conversation-read-covers)), so the review did not see the whole change. Size alone holds nothing. |
-| `partial-failure` | A pillar, the evidence run or the verifier failed or was blocked.                                                                                                                                             |
+| Rule              | Matches when                                                                                                                                                                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unclear-intent`  | The review has open questions, including the question that asks an author to state an unstated trade-off (see [Flags](review.md#flags)). The review waits only if `run.hold` includes `unclear-intent`.                     |
+| `flagged`         | The review raised a flag with action `hold` (or none): a concern only a person can settle (see [Flags](review.md#flags)). A `notify` flag does not hold. Posted text does not change.                                       |
+| `cut-short`       | The diff was cut short, or the conversation was (see [what the conversation read covers](review.md#what-the-conversation-read-covers)), so the review did not see the whole change. Size alone holds nothing.               |
+| `partial-failure` | A pillar, the evidence run or the verifier failed or was blocked.                                                                                                                                                           |
+| `incomplete`      | Built in, always on, never carried. A pillar reported truncated input or timed out (see [Incomplete reviews](review.md#incomplete-reviews)). The review-loop orchestrator reads what was cut off, journals why, then posts. |
 
 - A held run releases the claim and sets the `held` label (default `final-review:held`) instead of the request label, so the pull request stays visible in `queue` but another machine's loop, which would read a request label as a fresh request, does not claim it.
 - A person who adds the request label again does not undo the hold: `claim` declines it, and only `run --force`, `claim --force`, `post`, `skip` or `abort` clears it.
@@ -185,7 +186,7 @@ flowchart LR
 ### Released holds
 
 - A person who posts a held review releases the rules it was held for.
-- Later runs of the same pull request on the same machine skip a released `cut-short` hold and still report the cut-short read in `attention`.
+- Later runs of the same pull request on the same machine skip a released `cut-short` hold and still report the incomplete read in `attention`.
 - `unclear-intent`, `flagged` and `partial-failure` are never carried over, because they describe one run's content: a new match holds again if the rule is in `run.hold`.
 - `--post hold` is not a rule and is never released.
 - **Where it is stored.** A held run writes `held.json` (the rules) into its run directory. When a
@@ -265,7 +266,7 @@ flowchart LR
 }
 ```
 
-- This example holds cut-short and partially failed reviews. Open questions and verifier flags still reach a person through `attention`.
+- This example holds incomplete reviews. Open questions and verifier flags still reach a person through `attention`.
 - For one release, `run.rules` and `not-app-identity` are ignored and listed in `problems`.
 - Delete the old settings and list any rules that should block posting in `run.hold`.
 

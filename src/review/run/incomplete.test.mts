@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { cutOffSteps, reportIncomplete } from './incomplete.mts'
+import { UNREAD_PATCHES_MAX, reasonLines, reportIncomplete } from './incomplete.mts'
 import type { PillarResult } from './types.mts'
 
 const pillar = (name: string, over: Partial<PillarResult> = {}): PillarResult => ({
@@ -63,55 +63,27 @@ describe('reportIncomplete', () => {
   })
 })
 
-describe('reportIncomplete with a completion pass', () => {
-  const timedOut = pillar('rules', { timedOut: ['claude failed (timeout)'] })
-  const outcome = { recovered: [], added: [], unread: [] }
-
-  it('keeps every reason when the pass recovered nothing', () => {
-    expect(reportIncomplete([timedOut], outcome).incomplete).toEqual({
-      reasons: [{ pillar: 'rules', kind: 'timeout', detail: 'claude failed (timeout)' }],
-    })
+describe('reasonLines', () => {
+  it('is empty for a complete review, even when patches went unread', () => {
+    expect(reasonLines(undefined, ['/run/diff/0001.patch'])).toEqual([])
   })
 
-  it('moves the reasons of a recovered pillar to recovered, with their text', () => {
-    const design = pillar('design', { friction: [{ kind: 'too-large', what: 'a.ts cut' }] })
-    expect(
-      reportIncomplete([timedOut, design], { ...outcome, recovered: ['rules'] }).incomplete,
-    ).toEqual({
-      reasons: [{ pillar: 'design', kind: 'too-large', detail: 'a.ts cut' }],
-      recovered: [{ pillar: 'rules', kind: 'timeout', detail: 'claude failed (timeout)' }],
-    })
+  it('names only the reasons when no patch went unread', () => {
+    const reasons = [{ pillar: 'rules' as const, kind: 'too-large' as const, detail: 'cut' }]
+    expect(reasonLines({ reasons }, [])).toEqual(['rules too-large: cut'])
   })
 
-  it('reports a recovered cut-off with no reason left, so the loop can journal it', () => {
-    expect(reportIncomplete([timedOut], { ...outcome, recovered: ['rules'] })).toEqual({
-      incomplete: {
-        reasons: [],
-        recovered: [{ pillar: 'rules', kind: 'timeout', detail: 'claude failed (timeout)' }],
-      },
-    })
-  })
-
-  it('adds what the pass itself ran into, and the files still unread', () => {
-    const added = [{ pillar: 'rules', kind: 'timeout' as const, detail: 'completion run: x' }]
-    expect(
-      reportIncomplete([timedOut], { ...outcome, added, unread: ['src/a.ts'] }).incomplete,
-    ).toEqual({
-      reasons: [{ pillar: 'rules', kind: 'timeout', detail: 'claude failed (timeout)' }, ...added],
-      unread: ['src/a.ts'],
-    })
-  })
-
-  it('is empty when nothing was cut off, whatever the outcome says', () => {
-    expect(reportIncomplete([pillar('rules')], outcome)).toEqual({})
-  })
-})
-
-describe('cutOffSteps', () => {
-  it('names each step that is still cut off once, and none that was recovered', () => {
-    const outcome = { recovered: ['design'], added: [], unread: [] }
-    const cut = [pillar('rules', { timedOut: ['a', 'b'] }), pillar('design', { timedOut: ['c'] })]
-    expect(cutOffSteps(cut, outcome)).toEqual(['rules'])
-    expect(cutOffSteps([pillar('rules')], outcome)).toEqual([])
+  it('names each reason, then a bounded list of the unread patches', () => {
+    const patches = Array.from(
+      { length: UNREAD_PATCHES_MAX + 5 },
+      (_, at) => `/run/diff/${at}.patch`,
+    )
+    const lines = reasonLines(
+      { reasons: [{ pillar: 'rules', kind: 'timeout', detail: 'timed out' }] },
+      patches,
+    )
+    expect(lines[0]).toBe('rules timeout: timed out')
+    expect(lines[1]).toContain(`(${UNREAD_PATCHES_MAX} of ${patches.length})`)
+    expect(lines[1]).not.toContain(`/run/diff/${UNREAD_PATCHES_MAX}.patch`)
   })
 })
