@@ -29,5 +29,8 @@ export const PILLAR_OUTPUT_SCHEMA = {
       },
     },
     friction: FRICTION_SCHEMA,
+    // Whether the run reviewed every changed patch assigned to it; absent means complete.
+    complete: { type: 'boolean' },
+    incompleteReason: { type: 'string' },
   },
 } as const

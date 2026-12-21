@@ -1,9 +1,9 @@
 import type { PillarResult } from './types.mts'
 
-/** Why a review may not have seen all of its input: a pillar's input was cut, or a pillar never answered in time. */
+/** Why a review may not have seen all of its input: a pillar's input was cut, a pillar never answered in time, or a pillar said it did not review every patch. */
 export type IncompleteReason = {
   pillar: string
-  kind: 'too-large' | 'timeout'
+  kind: 'too-large' | 'timeout' | 'unfinished'
   detail: string
 }
 
@@ -30,7 +30,7 @@ export function reasonLines(
 
 /**
  * The reasons the review may be incomplete, from facts a pillar's run shows: it reported
- * truncated input as `too-large` friction, or a call of it ended on a harness timeout (`timedOut`, kept through the coverage and focus merges; a retry that recovered leaves none). Not a count of files
+ * truncated input as `too-large` friction, said itself it did not finish (`unfinished`, from its `complete: false`), or a call of it ended on a harness timeout (`timedOut`, kept through the coverage and focus merges; a retry that recovered leaves none). Not a count of files
  * read: an agent sees a file in many ways, so reads say nothing about completeness.
  *
  * An incomplete review changes no verdict. `run` holds it with the built-in `incomplete` rule
@@ -41,6 +41,11 @@ export function reportIncomplete(pillars: readonly PillarResult[]): ReportIncomp
     ...(result.friction ?? [])
       .filter((entry) => entry.kind === 'too-large')
       .map((entry) => ({ pillar: result.pillar, kind: 'too-large' as const, detail: entry.what })),
+    ...(result.unfinished ?? []).map((detail) => ({
+      pillar: result.pillar,
+      kind: 'unfinished' as const,
+      detail,
+    })),
     ...(result.timedOut ?? []).map((detail) => ({
       pillar: result.pillar,
       kind: 'timeout' as const,

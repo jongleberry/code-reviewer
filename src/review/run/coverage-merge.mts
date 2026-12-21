@@ -8,6 +8,12 @@ export const timeouts = (runs: readonly PillarResult[]): Pick<PillarResult, 'tim
   return timedOut.length === 0 ? {} : { timedOut }
 }
 
+/** Every call's own report that it did not finish, so one subagent giving up is not lost behind a complete one. */
+export const unfinishedOf = (runs: readonly PillarResult[]): Pick<PillarResult, 'unfinished'> => {
+  const unfinished = runs.flatMap((run) => run.unfinished ?? [])
+  return unfinished.length === 0 ? {} : { unfinished }
+}
+
 /**
  * The coverage subagents' results as one pillar result: the answered runs' findings, reads and
  * commands, their usage summed, and every run's failed attempts.
@@ -30,5 +36,6 @@ export function mergeCoverageRuns(runs: readonly PillarResult[]): PillarResult {
     usage: answered.reduce<Usage | null>((total, run) => addUsage(total, run.usage), null),
     failedAttempts: runs.flatMap((run) => run.failedAttempts),
     ...timeouts(runs),
+    ...unfinishedOf(runs),
   }
 }

@@ -25,6 +25,8 @@ export type PillarResult = {
   findings: Finding[]
   /** What the run reported about the reviewer itself; absent when nothing, the normal case. */
   friction?: Friction[]
+  /** One reason for each call of this result that said it did not review every changed patch assigned to it; a merged result keeps every call's. Absent when none did. */
+  unfinished?: string[]
   usage: Usage | null
   error?: string
   failedAttempts: FailedAttempt[]
