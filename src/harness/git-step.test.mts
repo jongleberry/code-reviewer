@@ -92,7 +92,7 @@ it('tells agents to run the wrapper alone, without naming a harness tool', () =>
   using dir = mkdtempDisposableSync(join(tmpdir(), 'review-note-'))
   execFileSync('git', ['init', '-q', dir.path])
   using step = gitStep(request({ cwd: dir.path }))!
-  expect(step.note).toContain('no `node` prefix')
+  expect(step.note).toContain('with `node` in front of it there is none')
   expect(step.note).not.toContain('Read tool')
 })
 

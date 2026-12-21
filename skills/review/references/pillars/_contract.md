@@ -92,8 +92,8 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
   drop it.
 - Stay inside your pillar's scope. Leave out anything listed under "Not in scope", even when no other pillar covers it.
 - Prefer few, real findings. An empty list is a good result when nothing meets the bar.
-- Where there is an `explorer` subagent, it runs broad searches (finding callers, consumers, or
-  where something is defined) on a cheaper model than yours.
+- Where there is an `explorer` subagent, it can run broad searches (finding callers, consumers, or
+  where something is defined) for you.
 
 ## Premise
 

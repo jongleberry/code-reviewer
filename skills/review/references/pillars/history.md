@@ -23,10 +23,8 @@ precedent is `medium` at most.
 ## Method
 
 The shell starts in the checkout. Replace `git` in the examples with the Git wrapper path
-provided by the harness. The permission check allows one plain `log` or `show` command per call,
-with flags after the subcommand: `cd`, `git -C`, a chain, a pipe, a redirect or a command
-substitution gets the call denied, as do `git merge-base` and `git diff`. The numbered patches hold
-the current change.
+provided by the harness. The wrapper reads a subcommand, then its options, revisions and `--`
+paths, and refuses anything else. The numbered patches hold the current change.
 
 1. Use the base SHA from the header of `context.md` for `BASE`. In a benchmark checkout
    without that header, use `origin/HEAD`. For each relevant file, supply one shell-quoted
