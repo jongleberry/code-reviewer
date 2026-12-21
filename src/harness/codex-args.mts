@@ -26,7 +26,7 @@ const OUTPUT_INSTRUCTIONS = [
   `When using functions.exec, start each call with // @exec: {"max_output_tokens":${TOOL_OUTPUT_TOKENS}} on its own line.`,
   // functions.exec returns every command in one call as one result, cut at the call's token limit.
   // A batch of reads (Promise.all or a loop) is cut as a whole and the model sees a truncated read.
-  'Make one functions.exec call per file: run one command that reads one file, and never batch several reads or commands into one call.',
+  'Make one functions.exec call per file you read: one command reads one file, and never read several files in one call. Small commands that are not file reads, such as grep or git log, may share a call.',
 ].join(' ')
 
 /** Where `codex exec` reads the schema from and writes the final message to. */
