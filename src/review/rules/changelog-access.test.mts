@@ -116,68 +116,160 @@ it.each([
   expect(read()).toContain('could not read dependency changelog')
 })
 
+const bearer = (requests: RequestInit[]) =>
+  requests.map((request) => new Headers(request.headers).get('authorization'))
+const publicRepo = '{"private":false,"visibility":"public"}'
+const viaToken = 'Bearer fixture-token'
+function consumer(repos: readonly string[]) {
+  return {
+    byRepo: new Map([
+      [
+        'other/app',
+        parseRepoConfig(
+          JSON.stringify({ consumes: repos.map((repo) => ({ repo })) }),
+          'other/app.json',
+        ),
+      ],
+    ]),
+    byOwner: new Map(),
+    problems: [],
+  }
+}
+function related(base: ReturnType<typeof source>, repo = 'fruit/pear') {
+  return base.related.map((item) => ({ ...item, repo }))
+}
+
 it.each([
-  ['fruit/app', [], true],
-  ['other/app', [], false],
-  ['other/app', ['Fruit/Pear'], true],
-  ['other/app', ['fruit/other'], false],
-  [undefined, [], false],
+  ['fruit/app', []],
+  ['other/app', ['Fruit/Pear']],
 ] as const)(
-  'scopes workflow changelog access for %s consuming %j',
-  async (repoId, repos, authenticated) => {
+  'reads allowlisted repositories for %s with the credential, without a visibility check',
+  async (repoId, repos) => {
     const { out, requests, read } = setup('[]', '## 1.10.0\nfixed')
     const token = vi.fn(async () => 'fixture-token')
-    const config = parseRepoConfig(
-      JSON.stringify({ consumes: repos.map((repo) => ({ repo })) }),
-      'other/app.json',
-    )
     const base = source(workflow, uses)
     await stageRuleSources(out, {
       ...base,
-      ...(repoId && { repoId }),
-      configs: { byRepo: new Map([['other/app', config]]), byOwner: new Map(), problems: [] },
-      related: base.related.map((item) => ({ ...item, repo: 'fruit/pear' })),
+      repoId,
+      configs: consumer(repos),
+      related: related(base),
       github: { url: 'https://api.github.com', token },
     })
-    expect(token).toHaveBeenCalledTimes(authenticated ? 1 : 0)
-    const header = authenticated ? 'Bearer fixture-token' : null
-    expect(requests.map((request) => new Headers(request.headers).get('authorization'))).toEqual([
-      header,
-      header,
-    ])
+    expect(token).toHaveBeenCalledTimes(1)
+    expect(bearer(requests)).toEqual([viaToken, viaToken])
     expect(read('changelogs/1.md')).toContain('fixed')
   },
 )
 
-it('does not reuse a cached credential for another owner in the same review', async () => {
-  const { out, requests, read } = setup('[]', '## 1.10.0\nfirst', '[]', '## 1.10.0\nsecond')
+it.each([
+  ['other/app', ['fruit/other']],
+  [undefined, []],
+] as const)(
+  'reads a public third-party repository for %s with the credential after a visibility check',
+  async (repoId, repos) => {
+    const { out, requests, urls, read } = setup(publicRepo, '[]', '## 1.10.0\nfixed')
+    const base = source(workflow, uses)
+    await stageRuleSources(out, {
+      ...base,
+      ...(repoId && { repoId }),
+      configs: consumer(repos),
+      related: related(base),
+      github: { url: 'https://api.github.com', token: async () => 'fixture-token' },
+    })
+    expect(urls[0]).toBe('https://api.github.com/repos/fruit/pear')
+    expect(bearer(requests)).toEqual([viaToken, viaToken, viaToken])
+    expect(requests.map((request) => request.redirect)).toEqual(['error', 'error', 'error'])
+    expect(read('changelogs/1.md')).toContain('fixed')
+  },
+)
+
+it.each([
+  ['private', '{"private":true,"visibility":"private"}'],
+  ['internal', '{"private":false,"visibility":"internal"}'],
+  ['unspecified', '{}'],
+  ['missing', 404],
+] as const)('skips a %s third-party repository without reading it', async (_name, response) => {
+  const { out, requests, urls, read } = setup(response, '[]', '## 1.10.0\nsecret')
+  const base = source(workflow, uses)
+  await stageRuleSources(out, {
+    ...base,
+    repoId: 'other/app',
+    configs: consumer([]),
+    related: related(base),
+    github: { url: 'https://api.github.com', token: async () => 'fixture-token' },
+  })
+  expect(urls).toEqual(['https://api.github.com/repos/fruit/pear'])
+  expect(bearer(requests)).toEqual([viaToken])
+  expect(read()).toContain('fruit/pear 1.2.0 → 1.10.0: repository is not public')
+})
+
+it.each([
+  ['a failed read', new Response('boom', { status: 500 })],
+  ['exhausted quota', new Response('', { status: 429 })],
+  ['malformed data', 'not json'],
+])('falls back to anonymous reads when the visibility check has %s', async (_name, response) => {
+  const { out, requests, read } = setup(response, '[]', '## 1.10.0\npublic')
+  const base = source(workflow, uses)
+  await stageRuleSources(out, {
+    ...base,
+    repoId: 'other/app',
+    configs: consumer([]),
+    related: related(base),
+    github: { url: 'https://api.github.com', token: async () => 'fixture-token' },
+  })
+  expect(bearer(requests)).toEqual([viaToken, null, null])
+  expect(read('changelogs/1.md')).toContain('public')
+})
+
+it('falls back to anonymous reads when the credential is unavailable for a third-party repository', async () => {
+  const { out, requests, read } = setup('[]', '## 1.10.0\npublic')
+  const base = source(workflow, uses)
+  await stageRuleSources(out, {
+    ...base,
+    repoId: 'other/app',
+    configs: consumer([]),
+    related: related(base),
+    github: {
+      url: 'https://api.github.com',
+      token: async () => {
+        throw new Error('private detail')
+      },
+    },
+  })
+  expect(bearer(requests)).toEqual([null, null])
+  expect(read('changelogs/1.md')).toContain('public')
+  expect(read()).not.toContain('private detail')
+})
+
+it('reads a third-party repository anonymously when the reviewer has no credential', async () => {
+  const { out, requests, read } = setup('[]', '## 1.10.0\npublic')
+  await stageRuleSources(out, source(workflow, uses))
+  expect(bearer(requests)).toEqual([null, null])
+  expect(read('changelogs/1.md')).toContain('public')
+})
+
+it('shares one credential across repositories and checks each third-party repository once', async () => {
+  const { out, requests, read } = setup(
+    '[]',
+    '## 1.10.0\nfirst',
+    publicRepo,
+    '[]',
+    '## 1.10.0\nsecond',
+  )
+  const token = vi.fn(async () => 'fixture-token')
   await stageRuleSources(out, {
     ...source(workflow, uses + '\n' + uses.replace('fruit/pear', 'other/tool')),
     repoId: 'fruit/app',
-    github: { url: 'https://api.github.com', token: async () => 'fixture-token' },
+    github: { url: 'https://api.github.com', token },
   })
-  expect(requests.map((request) => new Headers(request.headers).get('authorization'))).toEqual([
-    'Bearer fixture-token',
-    'Bearer fixture-token',
-    null,
-    null,
-  ])
+  expect(token).toHaveBeenCalledTimes(1)
+  expect(bearer(requests)).toEqual([viaToken, viaToken, viaToken, viaToken, viaToken])
   expect(read('changelogs/2.md')).toContain('second')
 })
 
-it('reads external npm changelogs anonymously without a configured link', async () => {
+it('reads external npm changelogs anonymously when no credential is configured', async () => {
   const { out, requests, read } = setup(metadata, '[]', '## 1.10.0\npublic')
-  const token = vi.fn(async () => 'unused')
-  await stageRuleSources(out, {
-    ...source('package.json', manifest),
-    repoId: 'other/app',
-    github: { url: 'https://api.github.com', token },
-  })
-  expect(token).not.toHaveBeenCalled()
-  expect(requests.map((request) => new Headers(request.headers).get('authorization'))).toEqual([
-    null,
-    null,
-    null,
-  ])
+  await stageRuleSources(out, { ...source('package.json', manifest), repoId: 'other/app' })
+  expect(bearer(requests)).toEqual([null, null, null])
   expect(read('changelogs/1.md')).toContain('public')
 })
