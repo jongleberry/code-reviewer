@@ -157,6 +157,15 @@ describe('runCompletion', () => {
     })
   })
 
+  it('gives a pillar that never answered every source file, though another pillar read them all', async () => {
+    const { input, out } = setup([])
+    const rules = result('rules', { reads: patchesExcept(out) })
+    const judged = [rules, timedOut('design')]
+    const done = await runCompletion({ ...input, results: judged, judged })
+    expect(done.report).toMatchObject({ pillars: ['design'], recovered: ['design'] })
+    expect(done.report.covered).toHaveLength(SOURCE_FILES)
+  })
+
   it('scopes a pillar that only timed out to the patches it did not read', async () => {
     const { input, prompts, out } = setup([])
     const rules = result('rules', {

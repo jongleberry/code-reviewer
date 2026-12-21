@@ -93,6 +93,8 @@ function reason(run: Explained): string {
 function checked(run: Explained): string[] {
   const lines: string[] = []
   if (run.reviewedAreas.length > 0) lines.push(`Reviewed for: ${run.reviewedAreas.join(', ')}.`)
+  if (run.cutOffAreas.length > 0)
+    lines.push(`Cut off and not re-read: ${run.cutOffAreas.join(', ')}.`)
   for (const area of run.notReviewed) lines.push(`Not reviewed, ${area.area}: ${area.reason}`)
   for (const source of run.blockedSources) {
     lines.push(

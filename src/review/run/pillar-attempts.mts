@@ -46,6 +46,7 @@ export async function attemptPillar<T extends PillarOutput>(
   const failedAttempts: FailedAttempt[] = []
   const stalls = new Set<Candidate>()
   let ran: StepRan | undefined
+  let hung: string | undefined
   for (let attempt = 0; attempt < (input.attempts ?? 2); attempt += 1) {
     let reported: Usage | null = null
     try {
@@ -78,12 +79,15 @@ export async function attemptPillar<T extends PillarOutput>(
     } catch (error) {
       const { message, usage, ran: failedRun } = describeStepFailure(error)
       if (failedRun) ran = keepFallback(ran, failedRun)
+      hung = failedRun?.hungCommands ?? hung
       // A run that answered but failed validation still cost what its result event says.
       failedAttempts.push({ error: message, usage: usage ?? reported })
       if (error instanceof ExhaustedStepFailure) break
     }
   }
   const error = (failedAttempts.at(-1) as FailedAttempt).error
+  // A hang on any attempt leaves the pillar unfinished, even when a later one failed otherwise.
+  const timedOut = hung ?? (ran?.failure === 'timeout' ? firstLine(error) : undefined)
   const result = {
     pillar,
     model: ran?.model ?? model,
@@ -92,7 +96,7 @@ export async function attemptPillar<T extends PillarOutput>(
     usage: null,
     error,
     failedAttempts,
-    ...(ran?.failure === 'timeout' ? { timedOut: [firstLine(error)] } : {}),
+    ...(timedOut === undefined ? {} : { timedOut: [timedOut] }),
     ...(ran === undefined ? {} : { ran }),
   }
   return { result }

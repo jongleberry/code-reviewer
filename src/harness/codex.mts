@@ -21,6 +21,7 @@ import { assertCodexCan, codexArgs } from './codex-args.mts'
 import { dropOptionalNulls, strictSchema } from './codex-schema.mts'
 import { codexTools, describeCodexFailure, readCodexAnswer } from './codex-output.mts'
 import { commandIdleDetector } from './codex-stall.mts'
+import { HungCommandsError, hungCommands } from './codex-hung.mts'
 import type { FailureClass, Harness, HarnessResult, HarnessRun } from './types.mts'
 
 const BINARY = 'codex'
@@ -129,6 +130,8 @@ export const harness: Harness = {
           const last = readLast(files.lastMessage)
           const usage = codexUsage(stdout, request.model)
           const answer = readCodexAnswer(stdout, last, request.label, usage)
+          const hang = hungCommands(stdout)
+          if (hang) throw new HungCommandsError(request.label, hang.hung, hang.started, usage)
           const structured = dropOptionalNulls(answer, request.schema)
           const cwd = view.cwd ?? process.cwd()
           const tools =
@@ -163,6 +166,8 @@ export const harness: Harness = {
 
 /** Classified from the failure's message alone: no real Codex error has been captured yet. */
 function classifyFailure(error: unknown): FailureClass {
+  // Its message holds counts, which could read as a status such as 429.
+  if (error instanceof HungCommandsError) return { kind: 'other' }
   const message = error instanceof Error ? error.message : ''
   if (RATE_LIMITED.test(message)) {
     return { kind: 'rate_limited', retryAfterSeconds: LIMIT_RETRY_SECONDS }
