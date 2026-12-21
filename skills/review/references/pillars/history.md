@@ -23,16 +23,17 @@ precedent is `medium` at most.
 ## Method
 
 The shell starts in the checkout. Replace `git` in the examples with the Git wrapper path
-provided by the harness, whose note on the wrapper states when a call has access to it. The wrapper
-reads a subcommand, then its options, revisions and `--`
-paths, and refuses anything else. The numbered patches hold the current change.
+provided by the harness. Run one `log` or `show` command per call. Put flags after the subcommand. Skip `cd`, `git -C`, chains, pipes, redirects
+and command substitutions. Use the numbered patches for the current change instead of
+running `git merge-base` or `git diff`.
 
 1. Use the base SHA from the header of `context.md` for `BASE`. In a benchmark checkout
    without that header, use `origin/HEAD`. For each relevant file, supply one shell-quoted
    repository-relative path to `git log --follow --oneline --name-status BASE -- 'path/to/file'`.
    If the pull request renames a file, search the base-side path from the numbered patch
    because the new path does not exist at the base.
-2. `git show -M COMMIT_SHA -- 'path/to/file'` shows a likely revert or follow-up. Use the path at that commit. For a rename,
+2. Inspect a likely revert or follow-up in a separate call with
+   `git show -M COMMIT_SHA -- 'path/to/file'`. Use the path at that commit. For a rename,
    pass both paths from the log after `--`, each quoted separately.
 
 Cite the precedent (commit SHA or pull request number) in every finding. Never report history
