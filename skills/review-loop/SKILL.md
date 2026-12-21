@@ -98,7 +98,7 @@ change to how you queue, review or post; `report.md` says which kind of push it 
    it finds: `requested` entries, `in-progress` entries an earlier session abandoned (forced, except
    one whose claim is under 30 minutes old: its `problems` entry names it; tell the human, and the
    next session start's sweep takes it once the claim is older), and `held` entries this machine has no review for (`run` declines a current hold, and
-   clears one whose head moved). A `held` entry whose `runDir/held.json` lists `incomplete` is yours to take over (`held`, below); one that a person must read is left alone. Never run
+   clears one whose head moved). A sweep lists each `incomplete` hold in `attention` again, yours to take over (`held`, below); a `held` entry that a person must read is left alone. Never run
    `--sweep` again in the session: it would force a live review. Never run `dispatch` beside a
    hand-started `wait` or `run` loop.
 4. Read its status line as in Step 2, then start the loop.
@@ -144,7 +144,7 @@ action, with the pull request link and `reason`:
 - `failed`: a run failed again after its one retry, may or may not have posted (tell the human to look at the pull request first), or the retry found the finished review still unposted. Say `reason` and the link. Do not retry it yourself.
 - `usage-limit`: a harness's usage limit parked the request until `parkedUntil` (a hold stays a hold): tell the human `reason` once. Do not retry or re-request it; `dispatch` returns it after that time.
 - `configuration`: as exit 12 above.
-- `flagged`: a run posted (or was a first-attempt noop) with `notify` flags, an incomplete read or a local `gh` login. The flag is not in the posted review: say the review itself is out, then the kind and the concern.
+- `flagged`: a run posted (or was a first-attempt noop) with `notify` flags, a cut-short read or a local `gh` login. The flag is not in the posted review: say the review itself is out, then the kind and the concern.
 - `problems`: a posted review reports a problem (for example a harness timeout) and nothing else, or a retried run's first attempt left something behind (an unreleased claim, an unrestored label): say it in one line.
 - `post-merge-findings`: see Post-merge reviews.
 - `reply-held`, `reply-failed`: a `replies` run that `wait` made is held or failed. Flag it with the reason and any `applyCommand` from its outbox file. Never apply a hold yourself. Do not rerun `replies`: `wait` ran it with `--post auto`.

@@ -153,6 +153,7 @@ describe('scoreOperator', () => {
       'dispatch-held',
       'dispatch-failed-after-retry',
       'dispatch-lock-held',
+      'operator-held-incomplete-takeover',
     ])
     for (const item of withWrong)
       for (const wrong of item.wrongReplies)

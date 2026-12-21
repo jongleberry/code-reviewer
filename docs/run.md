@@ -160,6 +160,7 @@ flowchart LR
 - A person who adds the request label again does not undo the hold: `claim` declines it, and only `run --force`, `claim --force`, `post`, `skip` or `abort` clears it.
 - It leaves the review in `runDir` and the tracker row at `reviewed`, which makes a later `run` of the same head a no-op rather than a loop.
 - `queue` reports such a pull request as `held`, with its `runDir`, instead of `requested`, so a loop can tell it from a fresh request.
+- When the hold includes `incomplete`, the `queue` entry also has `incomplete`, one line per pillar gap.
 - Two facts make an entry `held`: the `held` label (set by any machine, so it covers a hold made by another machine, and has no `runDir` there) and this machine's own tracker, which finds an unposted review of the same head with `review.json` still there (it also covers a hold made before the label existed).
 - The label holds only the head it was placed on: a head pushed after the hold is reviewed by an unforced `run` or `claim`, which clears the stale label (the timeline decides; if it cannot be read, the hold stands).
 - With `--post auto`, a held review is posted by a human, after reading the document at `explainPath`, with the printed `postCommand` (`code-reviewer post ... --input RUNDIR/review.json`), which clears the held and request labels along with the in-progress one.
@@ -186,7 +187,7 @@ flowchart LR
 ### Released holds
 
 - A person who posts a held review releases the rules it was held for.
-- Later runs of the same pull request on the same machine skip a released `cut-short` hold and still report the incomplete read in `attention`.
+- Later runs of the same pull request on the same machine skip a released `cut-short` hold and still report the cut-short read in `attention`.
 - `unclear-intent`, `flagged` and `partial-failure` are never carried over, because they describe one run's content: a new match holds again if the rule is in `run.hold`.
 - `--post hold` is not a rule and is never released.
 - **Where it is stored.** A held run writes `held.json` (the rules) into its run directory. When a

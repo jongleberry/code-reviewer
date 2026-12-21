@@ -10,7 +10,7 @@ export type HoldFacts = {
   flags: Array<{ kind: string; action: FlagAction }>
   /** Places the diff or the conversation was cut short. */
   truncated: string[]
-  /** Pillars, the evidence run or the verifier that failed or were blocked. */
+  /** The evidence run or the verifier that failed or were blocked. */
   partial: string[]
   /** Which pillars left a gap and what went wrong; empty for a complete review. */
   incomplete: string[]

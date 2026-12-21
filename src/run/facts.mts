@@ -5,6 +5,7 @@ import { firstFallback } from '../tracker/failures.mts'
 import type { ReviewInput } from '../review/finding.mts'
 import { actionOf, type FlagAction } from '../review/flag.mts'
 import { readFrictionRows, type FrictionRow } from '../review/friction.mts'
+import { reasonLine } from '../review/run/incomplete.mts'
 import { readStackFile } from '../review/stack-file.mts'
 import type { ReportData } from '../review/run/report.mts'
 
@@ -83,9 +84,7 @@ export function runFacts(out: string): RunFacts {
         : []),
       ...skipped.map((member) => `diff of stack member #${member.number} was skipped`),
     ],
-    incomplete: (report.incomplete?.reasons ?? []).map(
-      ({ pillar, kind, detail }) => `${pillar} ${kind}: ${detail}`,
-    ),
+    incomplete: (report.incomplete?.reasons ?? []).map(reasonLine),
     tokens: {
       input: totals.reduce((sum, model) => sum + model.inputTokens, 0),
       output: totals.reduce((sum, model) => sum + model.outputTokens, 0),

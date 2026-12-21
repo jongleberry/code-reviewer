@@ -1,4 +1,5 @@
 import type { QueueEntry } from '../review/index.mts'
+import { postText } from '../run/finish.mts'
 import { RUN_EXIT, type RunLine } from '../run/output.mts'
 import { isRetryable } from './classify.mts'
 import { MAX_CONCURRENT, type DispatchIo, type RunRequest } from './types.mts'
@@ -28,6 +29,20 @@ export function sweepRequests(
     if (entry.state === 'requested') return [base]
     if (entry.state === 'held') return entry.runDir === undefined ? [base] : []
     return takeInProgress && !isFresh(entry, now) ? [{ ...base, force: true }] : []
+  })
+}
+
+/**
+ * The `incomplete` holds this machine has: the loop's to cover, so every sweep lists them again, or
+ * a restart or an outage would lose them. `line` is what a held run's outbox file gives the loop.
+ */
+export function takeovers(entries: readonly QueueEntry[]) {
+  return entries.flatMap((entry) => {
+    const { incomplete, runDir } = entry
+    if (incomplete === undefined || runDir === undefined) return []
+    const reason = `incomplete: ${incomplete.join('; ')}`
+    const postCommand = postText(entry, entry.headSha, runDir)
+    return [{ entry, line: { runDir, reason, postCommand } }]
   })
 }
 

@@ -41,5 +41,9 @@ export function reportIncomplete(pillars: readonly PillarResult[]): ReportIncomp
   return reasons.length === 0 ? {} : { incomplete: { reasons } }
 }
 
+/** A reason as a hold and a sweep name it. */
+export const reasonLine = ({ pillar, kind, detail }: IncompleteReason): string =>
+  `${pillar} ${kind}: ${detail}`
+
 /** The first line of an error, bounded, as a reason's detail. */
 export const firstLine = (text: string): string => (text.split('\n')[0] as string).slice(0, 160)

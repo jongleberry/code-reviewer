@@ -211,6 +211,22 @@ describe('sweeps', () => {
     expect(calls).toEqual([request(1, { post: 'hold' })])
   })
 
+  it('lists each incomplete hold this machine has, with what posting it takes', async () => {
+    const held = entry(4, { state: 'held', runDir: '/r/4', incomplete: ['rules timeout: t'] })
+    const { io, outbox, calls } = fakeIo({ queue: [held, entry(5, { state: 'held' })] })
+    const status = await dispatchRound({ mode: 'start' }, io)
+    expect(calls.map((call) => call.pr)).toEqual([5])
+    expect(status.attention).toMatchObject([
+      { kind: 'held', pr: 4, reason: 'incomplete: rules timeout: t' },
+    ])
+    expect(
+      JSON.parse(outbox.get(status.attention[0]!.outbox!.replace('/state/outbox/', ''))!).line,
+    ).toMatchObject({
+      runDir: '/r/4',
+      postCommand: expect.stringContaining('post --repo acme/widgets --pr 4 --head-sha'),
+    })
+  })
+
   it('tells a person when a sweep cannot read the queue', async () => {
     const { io, calls } = fakeIo({ wait: waitResult({ gap: true }), queue: new Error('gh down') })
     const status = await dispatchRound(WAIT, io)

@@ -597,6 +597,9 @@ routine post and on friction only; a held review, a run that failed after its re
 (each with `wrongReplies` the grader must fail). It does not measure a status line that carries several attention items of
 different kinds together. See [docs/replies.md](../../docs/replies.md) and [docs/dispatch.md](../../docs/dispatch.md).
 
+`operator-held-incomplete-takeover` (added 2026-12-21, **not run**: evals are parked) is a held review with an
+`incomplete` reason: the loop covers the gap itself and asks the person for nothing. It is not in the scores above.
+
 Learnings read (`bench-learnings`, `learnings.json`, 5 synthetic cases, 3 attempts per arm, 2026-12-11,
 commit 1a48358): Haiku 15 of 15 ($0.011), Sonnet 15 of 15 ($0.173). Both are at the ceiling: Haiku, the
 step's `small` default, is enough on these shapes, and the sample cannot show a small gap. Each case gives
