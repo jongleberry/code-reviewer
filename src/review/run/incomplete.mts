@@ -48,4 +48,4 @@ export function reportIncomplete(pillars: readonly PillarResult[]): ReportIncomp
   return reasons.length === 0 ? {} : { incomplete: { reasons } }
 }
 
-const firstLine = (text: string): string => (text.split('\n')[0] ?? '').slice(0, 160)
+const firstLine = (text: string): string => (text.split('\n')[0] as string).slice(0, 160)

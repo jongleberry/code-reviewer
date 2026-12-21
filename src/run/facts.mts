@@ -51,8 +51,8 @@ function partialFailures(report: ReportData): string[] {
 function unreadPatches(out: string, report: ReportData): string[] {
   const path = join(out, 'reads.json')
   if (!existsSync(path)) return []
-  const { unread = [] } = JSON.parse(readFileSync(path, 'utf8')) as {
-    unread?: Array<{ path: string; patch: string }>
+  const { unread } = JSON.parse(readFileSync(path, 'utf8')) as {
+    unread: Array<{ path: string; patch: string }>
   }
   const covered = new Set(report.coverage?.covered ?? [])
   return unread.filter((file) => !covered.has(file.path)).map((file) => file.patch)

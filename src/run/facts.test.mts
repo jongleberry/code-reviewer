@@ -54,6 +54,21 @@ describe('runFacts', () => {
     ])
   })
 
+  it('lists every unread patch when no coverage pass ran', () => {
+    const incomplete = { reasons: [{ pillar: 'design', kind: 'too-large', detail: 'cut' }] }
+    const out = join(mkdtempSync(join(tmpdir(), 'run-facts-')), 'run')
+    dirs.push(out)
+    stageRun(out, { report: { incomplete } })
+    writeFileSync(
+      join(out, 'reads.json'),
+      JSON.stringify({ unread: [{ path: 'src/a.ts', patch: '/run/diff/0001.patch' }] }),
+    )
+    expect(runFacts(out).incomplete).toEqual([
+      'design too-large: cut',
+      'unread patches (1 of 1): /run/diff/0001.patch',
+    ])
+  })
+
   it('reports a review with no incomplete reason as complete, whatever went unread', () => {
     expect(facts().incomplete).toEqual([])
   })

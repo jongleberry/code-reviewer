@@ -60,6 +60,11 @@ describe('reasonLines', () => {
     expect(reasonLines(undefined, ['/run/diff/0001.patch'])).toEqual([])
   })
 
+  it('names only the reasons when no patch went unread', () => {
+    const reasons = [{ pillar: 'rules' as const, kind: 'too-large' as const, detail: 'cut' }]
+    expect(reasonLines({ reasons }, [])).toEqual(['rules too-large: cut'])
+  })
+
   it('names each reason, then a bounded list of the unread patches', () => {
     const patches = Array.from(
       { length: UNREAD_PATCHES_MAX + 5 },
