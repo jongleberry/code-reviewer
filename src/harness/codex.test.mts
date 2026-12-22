@@ -61,7 +61,7 @@ describe('codex harness run', () => {
       '-c',
       'shell_environment_policy.exclude=["BASH_ENV"]',
       '-c',
-      `developer_instructions=${JSON.stringify('For each command, set max_output_tokens to 25000 on exec_command and write_stdin. When using functions.exec, start each call with // @exec: {"max_output_tokens":100000} on its own line.')}`,
+      `developer_instructions=${JSON.stringify('For each command, set max_output_tokens to 100000 on exec_command and write_stdin. When using functions.exec, start each call with // @exec: {"max_output_tokens":100000} on its own line.')}`,
       '-c',
       'tool_output_token_limit=100000',
       '--',
@@ -254,7 +254,7 @@ describe('codex classifyFailure', () => {
       fixture('codex-ok.jsonl'),
     ].join('\n')
 
-    it.each([40_000, 43_856, 100_000, 100_001])(
+    it.each([40_000, 43_856, 400_000, 400_001])(
       'keeps a %i-byte review context with rule excerpts on disk',
       async (size) => {
         const dir = mkdtempSync(join(tmpdir(), 'context-'))
@@ -276,7 +276,7 @@ describe('codex classifyFailure', () => {
             expect(options).not.toHaveProperty('stdin')
           }
           expect(result.commandOutputBytes).toEqual([size])
-          expect(result.truncatedReviewInput === true).toBe(size > 100_000)
+          expect(result.truncatedReviewInput === true).toBe(size > 400_000)
         } finally {
           rmSync(dir, { recursive: true, force: true })
         }
@@ -309,7 +309,7 @@ describe('codex classifyFailure', () => {
     })
 
     it('accepts output that fills the requested limit, even with many lines', () => {
-      const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(50_000))
+      const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(200_000))
       expect(
         codexTools(log, { cwd: '/checkout', addDirs: [] }).truncatedReviewInput,
       ).toBeUndefined()
@@ -317,7 +317,7 @@ describe('codex classifyFailure', () => {
 
     it('flags oversized review input without crediting reads when a command fails', () => {
       const log = [
-        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(100_001)),
+        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(400_001)),
         command('cat src/harness/fixtures/codex-ok.jsonl', 1, fixture('codex-ok.jsonl')),
       ].join('\n')
       const tools = codexTools(log, { cwd: process.cwd(), addDirs: [] })
@@ -350,7 +350,7 @@ describe('codex classifyFailure', () => {
       ['head -100 incoming/0001.patch', true],
       ['rg "output truncated" /run/rule-skills/', undefined],
     ])('checks content reads for truncation in %s', (cmd, expected) => {
-      const log = command(cmd, 0, 'x'.repeat(100_001))
+      const log = command(cmd, 0, 'x'.repeat(400_001))
       const tools = codexTools(log, { cwd: '/checkout', addDirs: ['/run'] })
       expect(tools.truncatedReviewInput).toBe(expected)
     })
@@ -364,7 +364,7 @@ describe('codex classifyFailure', () => {
 
     it.each([
       [fixture('codex-elision.txt'), undefined],
-      ['x'.repeat(100_001), true],
+      ['x'.repeat(400_001), true],
     ])('records on the step only a cut its output shows is probable (%#)', async (output, cut) => {
       const read = command('cat /run/rule-skills/*/*/SKILL.md', 0, output)
       const result = await runStep(

@@ -148,11 +148,13 @@ flowchart LR
 - The Models table in `report.md` shows omitted web references and unenforced shell prefixes.
 - Notes below the table identify those limitations on skipped attempts.
 - The Limitations column also shows “Review input possibly truncated” when Codex may have seen only part of a staged file or diff (`ran.truncatedReviewInput`).
-- Codex asks for up to 25,000 tokens of each command's output and 100,000 tokens of each `functions.exec` result, which holds every command the call ran.
+- Codex asks for up to 100,000 tokens of each command's output and of each `functions.exec` result, which holds every command the call ran.
 - Codex can ignore the request for larger outputs.
 - Its events log what each command printed, not what Codex gave the model, and omit the limit each call used.
-- So the warning means one command that read a staged file or diff printed more than 100,000 bytes, or a read printed only the start of its file.
-- It can miss a cut: several commands in one `functions.exec` result can exceed its limit together, and Codex can ask for less than the prompt requests.
+- They do show which commands each `functions.exec` call ran.
+- So the warning means a staged file or diff was read by a command or `functions.exec` call that printed more than 400,000 bytes, or a read printed only the start of its file.
+- It can warn without a cut: a script need not return everything its commands printed.
+- It can miss a cut: Codex can ask for less than the prompt requests, and a command can finish after its `functions.exec` call has returned.
 - Codex reads the rule indexes and `review-context.md` from disk because they can contain rule text.
 - The rules pillar gets paths to staged repository instructions, policies and selected skills. Their size no longer causes a fallback. Missing required files still trigger a fallback.
 - If the transcript confirms no read of any required rule file, the Models table shows “Partial rules delivery” (`ran.partialRules`). Reading an index alone does not count.

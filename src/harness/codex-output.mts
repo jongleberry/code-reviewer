@@ -3,6 +3,14 @@ import { ExecError, StallError } from '../review/benchmark/exec.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
 import { suppliedInPrompt, type CommandLocation } from './codex-context.mts'
+import {
+  codexCommands,
+  codexExecCalls,
+  execResultCut,
+  printsFiles,
+  SEARCHERS,
+  unwrapped,
+} from './codex-commands.mts'
 import { CUT_MARKER, readPaths, reviewInputCut } from './codex-reads.mts'
 import { isObject, jsonEvents } from './json.mts'
 
@@ -27,35 +35,7 @@ export function codexErrorMessage(events: Events): string | undefined {
   return failure
 }
 
-const SEARCHERS = new Set(['rg', 'grep', 'egrep', 'fgrep', 'find', 'fd', 'ag', 'ls', 'tree'])
-const SHELL_WRAPPER = /^(?:(?:\/bin\/)?(?:bash|sh)|\/bin\/zsh) -l?c /u
-const PRINTS_FILE =
-  /(?:^|[;&|\n]\s*|-exec(?:dir)?\s+)(?:(?:do|then)\s+|xargs\s+(?:-\S+\s+(?:\d+\s+)?)*)?(?:cat|sed|head|tail|nl)\b/u
 const OUTPUT_LIMIT = 300
-
-type Command = { command: string; exitCode: number | null; output: string }
-
-/** The `command_execution` items Codex finished, in order. */
-function* codexCommands(events: Events): Generator<Command> {
-  for (const event of events) {
-    const item = event.item
-    if (event.type !== 'item.completed' || !isObject(item)) continue
-    if (item.type !== 'command_execution' || typeof item.command !== 'string') continue
-    const exitCode = typeof item.exit_code === 'number' ? item.exit_code : null
-    const output = typeof item.aggregated_output === 'string' ? item.aggregated_output : ''
-    yield { command: item.command, exitCode, output }
-  }
-}
-
-/** The command a shell wrapper runs: Codex reports `/bin/bash -lc "sed -n 1,9p a.ts"`. */
-function unwrapped(command: string): string {
-  const wrapper = SHELL_WRAPPER.exec(command)?.[0]
-  if (wrapper === undefined) return command
-  const inner = command.slice(wrapper.length).trim()
-  const quote = inner[0]
-  const quoted = (quote === '"' || quote === "'") && inner.endsWith(quote) && inner.length > 1
-  return quoted ? inner.slice(1, -1) : inner
-}
 
 /**
  * What a Codex run searched and read, distinct and in first-use order. Codex reads files only
@@ -90,9 +70,8 @@ export function codexTools(
     commandOutputBytes.push(bytes)
     commands.push(`exit ${exitCode ?? '?'}: ${inner}`)
     const [first = ''] = inner.split(/\s+/u)
-    const search = SEARCHERS.has(first)
-    if (search) searches.add(inner)
-    if (!search || PRINTS_FILE.test(inner)) {
+    if (SEARCHERS.has(first)) searches.add(inner)
+    if (printsFiles(inner)) {
       const read = exitCode === 0 ? readPaths(inner, output, where) : undefined
       for (const path of read?.paths ?? []) reads.add(path)
       if (read && !read.truncated && suppliedInPrompt(where, read.paths, output)) continue
@@ -100,6 +79,9 @@ export function codexTools(
         truncatedReviewInput = true
       }
     }
+  }
+  for (const call of codexExecCalls(jsonEvents(stdout))) {
+    if (execResultCut(call, where)) truncatedReviewInput = true
   }
   return {
     reads: [...reads],
