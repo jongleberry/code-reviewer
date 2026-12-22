@@ -61,3 +61,12 @@ it('is held off by any running work item', () => {
     expect(completed(event('item.completed', 'item_2'))).toBe(true)
   }
 })
+
+it('is idle when the tool call that ran the commands completes after them', () => {
+  const completed = commandIdleDetector()
+  completed(event('item.started', 'call', 'tool_call'))
+  completed(event('item.started', 'item_1'))
+  // The call can still start another command.
+  expect(completed(event('item.completed', 'item_1'))).toBe(false)
+  expect(completed(event('item.completed', 'call', 'tool_call'))).toBe(true)
+})
