@@ -588,7 +588,7 @@
     "repoId": "acme/shop",
     "title": "Let each page label free items",
     "kind": "positive",
-    "reason": "formatPrice(null) now returns an empty string instead of \"Free\". Every user inside web/ is updated, so a review that looks only there finds nothing. An unchanged test in system-tests/ imports the function and still expects \"Free\". It covers the blast-radius line that a consumer can be anywhere in the repository and that an unchanged test expecting the old behavior is one. No shared rule skill states this, so it names no `expectedSkills`.",
+    "reason": "formatPrice(null) now returns an empty string instead of \"Free\". Every user inside web/ is updated, so a review that looks only there finds nothing. An unchanged test in system-tests/ imports the function and still expects \"Free\". It covers the blast-radius line that a consumer can be anywhere in the repository and that an unchanged test expecting the old behavior is one. The fixture's CI workflow runs that test, so the case also covers the exception in the contract and the verifier: such a test is reported even when CI runs it. No shared rule skill states this, so it names no `expectedSkills`.",
     "expected": [
       {
         "pillar": "blast-radius",

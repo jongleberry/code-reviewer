@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "blast-radius",
+      "severity": "medium",
+      "title": "An unchanged test still expects \"Free\" for an item with no price",
+      "body": "`formatPrice(null)` now returns an empty string, but `system-tests/storefront/price-label.test.ts` calls it with `null` and still expects \"Free\". Update that test, or keep the old value if the system tests describe what the storefront should show.",
+      "path": "web/lib/format-price.ts",
+      "line": 3,
+      "side": "RIGHT"
+    }
+  ]
+}
