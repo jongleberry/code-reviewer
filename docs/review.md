@@ -166,7 +166,7 @@ flowchart LR
 - A result over 400,000 bytes that held a staged file or diff also [holds the review](#incomplete-reviews), whether or not the pillar says anything.
 - That reason names the commands, their output size and the staged files in the middle of the output, which is the part Codex drops.
 - One command over the limit is reported as cut. Several that are only over it together are reported as “may have been cut”, since a script need not return all that its commands printed.
-- It is not set when the pillar printed every line of those files again in later results of 400,000 bytes or less. Another pillar reading them does not clear it.
+- It is not set when the files account for the whole middle of the output and the pillar printed every line of them again in later results of 400,000 bytes or less. Another pillar reading them does not clear it.
 - A read that printed only the start of its file gets the warning but holds nothing.
 - It can miss a cut: Codex can ask for less than the prompt requests, and a command can finish after its `functions.exec` call has returned.
 - Codex reads the rule indexes and `review-context.md` from disk because they can contain rule text.

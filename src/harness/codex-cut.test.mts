@@ -32,7 +32,7 @@ describe('cutInput', () => {
     writeFileSync(join(run, 'diff', '1.patch'), first)
     writeFileSync(join(run, 'diff', '2.patch'), middle)
     writeFileSync(join(run, 'diff', '3.patch'), last)
-    writeFileSync(join(run, 'diff.patch'), all)
+    writeFileSync(join(run, 'diff.patch'), all.trimEnd())
     writeFileSync(join(run, 'empty.md'), '')
     writeFileSync(join(run, 'transcripts', 'copy.jsonl'), middle)
   })
@@ -68,6 +68,21 @@ describe('cutInput', () => {
   it('finds files printed with line numbers', () => {
     const numbered = all.replaceAll(/^/gmu, '     1\t')
     expect(cut([command(`cat -n ${run}/diff/*.patch`, numbered)])[0]).toContain('diff/2.patch')
+  })
+
+  it('keeps a lost patch that holds the text of a short staged file', () => {
+    writeFileSync(join(run, 'count.txt'), '+b.ts\n')
+    const short = command(`cat ${run}/count.txt`, '+b.ts\n')
+    const [line, ...rest] = cut([everyPatch(), short])
+    expect(line).toMatch(/lost: diff\/2\.patch$/u)
+    expect(rest).toStrictEqual([])
+  })
+
+  it('keeps the hold when part of the middle is no staged file, even after its files are read', () => {
+    writeFileSync(join(run, 'count.txt'), '24\n')
+    const output = `${'x\n'.repeat(120_000)}24\n${'y\n'.repeat(120_000)}`
+    const events = [command(`cat ${run}/*`, output), command(`cat ${run}/count.txt`, '24\n')]
+    expect(cut(events)[0]).toMatch(/lost: count\.txt$/u)
   })
 
   it('leaves out a result whose lost files were printed again, in pieces too', () => {

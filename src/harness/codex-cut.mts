@@ -29,37 +29,51 @@ function staged(root: string, dir = ''): Staged[] {
     const name = join(dir, entry.name)
     if (entry.isDirectory()) return WRITTEN.has(name) ? [] : staged(root, name)
     if (!entry.isFile()) return []
-    return readable(() => [{ name, text: readFileSync(join(root, name)) }]).filter(
-      ({ text }) => text.length > 0,
-    )
+    // The last file of a concatenation may end without the newline it has on its own, or with it.
+    const read = () => Buffer.from(readFileSync(join(root, name), 'utf8').trimEnd())
+    return readable(() => [{ name, text: read() }]).filter(({ text }) => text.length > 0)
   })
 }
 
+type Span = { file: Staged; from: number; to: number }
+
+/** Whether `spans` hold everything in `text` from `from` to `to`, whitespace aside. */
+function covers(text: Buffer, spans: readonly Span[], from: number, to: number): boolean {
+  let at = from
+  for (const span of spans.toSorted((left, right) => left.from - right.from)) {
+    if (text.toString('utf8', at, Math.min(span.from, to)).trim() !== '') return false
+    at = Math.max(at, span.to)
+  }
+  return text.toString('utf8', at, to).trim() === ''
+}
+
+/** Whether `inner` is a shorter match within `outer`. */
+const within = (inner: Span, outer: Span): boolean =>
+  inner.from >= outer.from && inner.to <= outer.to && inner.to - inner.from < outer.to - outer.from
+
 /**
  * The staged files printed whole that reach into the middle of `output`, which is the part Codex
- * drops: it keeps the first and last half of what one result holds. A file that holds other matches,
- * such as the whole diff over its per-file patches, is left out for them.
+ * drops: it keeps the first and last half of what one result holds. A file made of other matches,
+ * such as the whole diff over per-file patches, is left out for them. Any other match inside a
+ * file's is left out, as a short file's text turns up in longer ones. `all` says whether the files
+ * account for the whole middle, so that printing them again brings back what was lost.
  */
-function lostFiles(output: string, files: readonly Staged[]): Staged[] {
+function lostFiles(output: string, files: readonly Staged[]): { lost: Staged[]; all: boolean } {
   const text = Buffer.from(output.replace(LINE_NUMBER, ''))
   const half = Math.floor((OUTPUT_BYTES / 2) * (text.length / Buffer.byteLength(output)))
-  const found = files.flatMap((file) => {
+  const end = text.length - half
+  const found: Span[] = files.flatMap((file) => {
     const from = text.indexOf(file.text)
     return from === -1 ? [] : [{ file, from, to: from + file.text.length }]
   })
-  return found
-    .filter((span) => span.to > half && span.from < text.length - half)
-    .filter(
-      (span) =>
-        !found.some(
-          (other) =>
-            other !== span &&
-            other.from >= span.from &&
-            other.to <= span.to &&
-            other.to - other.from < span.to - span.from,
-        ),
-    )
-    .map((span) => span.file)
+  const whole = found.filter((span) => {
+    const parts = found.filter((other) => within(other, span))
+    return !covers(text, parts, span.from, span.to)
+  })
+  const spans = whole.filter(
+    (span) => span.to > half && span.from < end && !whole.some((other) => within(span, other)),
+  )
+  return { lost: spans.map((span) => span.file), all: covers(text, spans, half, end) }
 }
 
 const linesOf = (text: string): string[] => text.replace(/\n$/u, '').split('\n')
@@ -76,7 +90,7 @@ function readLater(file: Staged, later: readonly (readonly Command[])[]): boolea
         printed.set(line, (printed.get(line) ?? 0) + 1)
     }
   }
-  // A line the file repeats must be printed as often, so a short read does not stand for the whole.
+  // Lines are matched by their text, not their place, and a repeated line must be printed as often.
   return linesOf(file.text.toString('utf8')).every((line) => {
     const left = printed.get(line) ?? 0
     printed.set(line, left - 1)
@@ -111,7 +125,7 @@ function describe(result: readonly Command[], files: readonly Staged[], run: str
 /**
  * One line for each result of a run that was, or may have been, cut and held review input: more output than
  * one result holds, from one command or from the commands of one `functions.exec` call. A result
- * whose lost files the run printed again afterwards is left out. Events log what commands printed,
+ * whose lost part is all staged files that the run printed again afterwards is left out. Events log what commands printed,
  * not what the model got, so the files are those in the middle of the output, not a certainty.
  */
 export function cutInput(
@@ -127,9 +141,9 @@ export function cutInput(
     if (!execResultCut(result, where)) return []
     files ??= staged(root)
     const output = result.map((command) => command.output).join('\n')
-    const lost = lostFiles(output, files)
+    const { lost, all } = lostFiles(output, files)
     const later = results.slice(index + 1)
-    if (lost.length > 0 && lost.every((file) => readLater(file, later))) return []
+    if (all && lost.every((file) => readLater(file, later))) return []
     return [describe(result, lost, root)]
   })
 }
