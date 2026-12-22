@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,6 +37,22 @@ it('copies the skill and its references into the run directory and points at the
   ).toContain('Never lock an ancestor.')
 })
 
+it('keeps an unselected skill out of reach of a wildcard over the selected ones', () => {
+  const out = runDir()
+  const skills = [
+    { name: 'team:locks', file: skill },
+    { name: 'other:locks', file: skill },
+  ]
+  const [chosen, other] = stageRuleSkills(skills, out, ['team:locks'])
+  expect(globSync('rule-skills/*/*/SKILL.md', { cwd: out })).toEqual([
+    join('rule-skills', 'team', 'locks', 'SKILL.md'),
+  ])
+  expect(other?.file).toBe(join(out, 'rule-skills', 'unselected', 'other', 'locks', 'SKILL.md'))
+  expect(readFileSync(join(out, 'rule-skills', 'INDEX.md'), 'utf8')).toBe(
+    `- team:locks (selected): ${chosen?.file}\n- other:locks: ${other?.file}\n`,
+  )
+})
+
 it('keeps the installed path of a skill it cannot copy', () => {
   const missing = { name: 'team:gone', file: '/nonexistent/skills/gone/SKILL.md' }
   expect(stageRuleSkills([missing], runDir(), [])).toEqual([missing])
@@ -44,7 +60,7 @@ it('keeps the installed path of a skill it cannot copy', () => {
 
 it('removes the index and copies when a rerun disables rule plugins', () => {
   const out = runDir()
-  stageRuleSkills([{ name: 'team:locks', file: skill }], out, [])
+  stageRuleSkills([{ name: 'team:locks', file: skill }], out, ['team:locks'])
   const index = join(out, 'rule-skills', 'INDEX.md')
   expect(readFileSync(index, 'utf8')).toContain('team:locks')
   stageRuleSkills([], out, [])

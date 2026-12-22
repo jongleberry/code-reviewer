@@ -28,9 +28,11 @@ export function ruleSkillPrompt(out: string): {
 
 /**
  * Copies each skill's directory (its `SKILL.md` and the reference files beside it) into
- * `out/rule-skills/<plugin>/<dir>` and returns the skills with `file` pointing at the copy. Every
- * harness may read the run directory, but Grok may not read the installed plugin, so
- * a step without a Skill tool reads the copy. A skill whose copy fails keeps its installed path.
+ * `out/rule-skills/<plugin>/<dir>` when selected, else `out/rule-skills/unselected/<plugin>/<dir>`,
+ * and returns the skills with `file` pointing at the copy. The extra folder keeps a wildcard over
+ * the selected skills from printing every installed one. Every harness may read the run directory,
+ * but Grok may not read the installed plugin, so a step without a Skill tool reads the copy. A skill
+ * whose copy fails keeps its installed path.
  */
 export function stageRuleSkills<T extends { name: string; file: string }>(
   skills: readonly T[],
@@ -42,14 +44,21 @@ export function stageRuleSkills<T extends { name: string; file: string }>(
   const staged = skills.map((skill) => {
     const plugin = skill.name.split(':')[0] as string
     const source = dirname(skill.file)
-    const target = join(out, STAGED_SKILLS_DIR, plugin, basename(source))
+    const chosen = selected.includes(skill.name)
+    const target = join(
+      out,
+      STAGED_SKILLS_DIR,
+      ...(chosen ? [] : ['unselected']),
+      plugin,
+      basename(source),
+    )
     try {
       cpSync(source, target, { recursive: true, dereference: true })
     } catch {
       return skill
     }
     const file = join(target, basename(skill.file))
-    const marker = selected.includes(skill.name) ? ' (selected)' : ''
+    const marker = chosen ? ' (selected)' : ''
     entries.push(`- ${skill.name}${marker}: ${file}`)
     return { ...skill, file }
   })

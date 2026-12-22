@@ -218,7 +218,9 @@ flowchart LR
   how many were offered, the ids kept and why, its cost, and any failure.
 - `review-context.md`: the context the pillars read; absent when it was not built.
 - `rule-skills/INDEX.md` lists the local copies of all skills from the configured rule plugins
-  and marks the selected ones. Only selected skills appear in Rule excerpts. Codex, Grok and agy
+  and marks the selected ones. Selected skills are in `rule-skills/<plugin>/<skill>/`, the others in
+  `rule-skills/unselected/<plugin>/<skill>/`, so `rule-skills/*/*/SKILL.md` matches only the selected
+  ones. A relative link between the two groups does not resolve; the index gives the target's path. Only selected skills appear in Rule excerpts. Codex, Grok and agy
   can also use the index to find a skill required by `AGENTS.md` and read its references beside it.
 
 - The run prints one JSON line with the mode, verdict, finding counts, total cost, and file paths.
