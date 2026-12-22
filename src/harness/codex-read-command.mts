@@ -11,7 +11,7 @@ export type Read = {
 
 const all = (lines: string[]) => lines
 
-/** Accept only simple file reads. Chains, pipes, redirects, globs and searches give no proof. */
+/** Accept only simple file reads. Chains, pipes, redirects and searches give no proof. */
 export function parseRead(list: string[]): Read | undefined {
   const word = (at: number) => list[at] ?? ''
   const files = (from: number) => {

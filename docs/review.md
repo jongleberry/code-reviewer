@@ -423,7 +423,12 @@ flowchart LR
   any other. A `Grep`, `Glob` or shell read (`git show`) is not a file read. The distinct files go in the pillar's
   `reads` in `pillars/<pillar>.json`, as the model named them. Codex has no read tool, only a shell, so its reads come
   from the commands it ran: a command that exited 0 and is exactly `cat FILE...`, `sed -n 'A,Bp' FILE`, `nl -ba FILE`,
-  `head -N FILE` or `tail -N FILE` (also `-n N`), as plain or quoted words with no glob or expansion character. Codex's
+  `head -N FILE` or `tail -N FILE` (also `-n N`), as plain or quoted words with no expansion character. A bash command may
+  also name files with comma or range braces (`{a,b}`) and a `*` in the last path segment, unquoted. They expand as
+  bash does: braces first, in the order written, then `*` to the matching names, hidden files left out. Names are sorted
+  by code unit, so a shell locale that sorts them otherwise earns no credit. No credit: a pattern that matches nothing,
+  any other glob (`?`, `[`, `**`, a `*` in a directory), more than 500 words or a directory of more than 5,000 entries.
+  Codex's
   events carry no working directory, so a path is resolved from the checkout root and the read counts only when the
   command's output matches the file there (the whole file, the selected lines, `nl`'s numbering stripped, or, for a
   long output that was cut, its start); a file that is missing or differs counts nothing. A file in the checkout is

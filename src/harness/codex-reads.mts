@@ -2,10 +2,11 @@ import fs, { closeSync, lstatSync, openSync, readFileSync, realpathSync } from '
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import { OUTPUT_TOKENS } from './codex-args.mts'
+import { expanded, type Word } from './codex-expand.mts'
 import { parseRead, type Read } from './codex-read-command.mts'
 
-const SHELL_SYNTAX = /[|&;<>$`(){}\\!~#\n\r]/u
-const GLOB = /[[\]*?]/u
+const SHELL_SYNTAX = /[|&;<>$`()\\!~#\n\r]/u
+const PATTERN = /[*?[\]{},]/u
 const WORD = /\s*(?:'([^']*)'|"([^"]*)"|([^\s'"]+))/uy
 const NUMBERED = /^\s*\d+\t/u
 /** Output at least this long may be a truncated start of the expected text; a shorter one must equal it. */
@@ -14,17 +15,27 @@ const PREFIX_MIN = 256
 const MAX_BYTES = 1024 * 1024
 
 /** The words of a command made only of plain and quoted words; undefined when it uses any other shell syntax. */
-function words(command: string): string[] | undefined {
+function words(command: string): Word[] | undefined {
   const text = command.trim()
-  if (SHELL_SYNTAX.test(text) || GLOB.test(text)) return undefined
-  const found: string[] = []
+  if (SHELL_SYNTAX.test(text)) return undefined
+  const found: Word[] = []
   for (let at = 0; at < text.length; at = WORD.lastIndex) {
     WORD.lastIndex = at
     const match = WORD.exec(text)
     if (match === null) return undefined
     const part = match[1] ?? match[2] ?? (match[3] as string)
-    if (at !== 0 && !/^\s/u.test(match[0])) return undefined
-    found.push(part)
+    const quoted = match[3] === undefined
+    const last = found.at(-1)
+    if (last === undefined || /^\s/u.test(match[0])) {
+      found.push({ text: part, quoted })
+      continue
+    }
+    // Adjacent parts make one word, such as `'/run'/*.patch`. Its pattern characters must all be
+    // unquoted, or which of them are active would be lost in the join.
+    if ([{ text: part, quoted }, last].some((side) => side.quoted && PATTERN.test(side.text)))
+      return undefined
+    last.text += part
+    last.quoted &&= quoted
   }
   return found
 }
@@ -97,8 +108,9 @@ export function readPaths(
   command: string,
   output: string,
   where: { cwd: string; addDirs: readonly string[] },
+  bash = false,
 ): { paths: string[]; truncated: boolean } | undefined {
-  const read = parseRead(words(command) ?? [])
+  const read = parseRead(expanded(words(command) ?? [], where.cwd, bash) ?? [])
   if (read === undefined) return undefined
   const paths = read.files.map((file) => placed(file, where.cwd, where.addDirs))
   const texts = paths.map((path) =>
