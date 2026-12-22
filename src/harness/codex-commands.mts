@@ -1,5 +1,7 @@
+import { resolve } from 'node:path'
+
+import { OUTPUT_TOKENS } from './codex-args.mts'
 import type { CommandLocation } from './codex-context.mts'
-import { OUTPUT_BYTES, readsReviewInput } from './codex-reads.mts'
 import { isObject } from './json.mts'
 
 type Events = Iterable<Record<string, unknown>>
@@ -8,6 +10,12 @@ export const SEARCHERS = new Set(['rg', 'grep', 'egrep', 'fgrep', 'find', 'fd', 
 const SHELL_WRAPPER = /^(?:(?:\/bin\/)?(?:bash|sh)|\/bin\/zsh) -l?c /u
 const PRINTS_FILE =
   /(?:^|[;&|\n]\s*|-exec(?:dir)?\s+)(?:(?:do|then)\s+|xargs\s+(?:-\S+\s+(?:\d+\s+)?)*)?(?:cat|sed|head|tail|nl)\b/u
+
+const REVIEW_INPUT =
+  /(?:^|[\s/'"])(?:review-context\.md\b|rule-skills\b|stack\/\d+\/|merges\/|incoming\/|range-diff\.txt\b|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
+// Events log what a command printed, not what the model got, and omit the limit each call used.
+// Only output past the limit we ask for was probably cut, at Codex's four bytes per token.
+export const OUTPUT_BYTES = OUTPUT_TOKENS * 4
 
 export type Command = { command: string; exitCode: number | null; output: string }
 
@@ -29,23 +37,23 @@ export function* codexCommands(events: Events): Generator<Command> {
 }
 
 /**
- * The commands whose output one result holds, in order: those of one `functions.exec` call
- * (`inCall`), or a command run outside any call.
+ * The commands whose output one result holds, in order: those of one `functions.exec` call, or a
+ * command run outside any call.
  */
-export function* codexResults(events: Events): Generator<{ commands: Command[]; inCall: boolean }> {
+export function* codexResults(events: Events): Generator<Command[]> {
   let call: Command[] | undefined
   for (const event of events) {
     const item = event.item
     if (isObject(item) && item.type === 'tool_call' && item.tool === 'exec') {
       if (event.type === 'item.started') call = []
-      if (event.type === 'item.completed' && call) yield { commands: call, inCall: true }
+      if (event.type === 'item.completed' && call) yield call
       if (event.type === 'item.completed') call = undefined
       continue
     }
     const command = finishedCommand(event)
     if (!command) continue
     if (call) call.push(command)
-    else yield { commands: [command], inCall: false }
+    else yield [command]
   }
 }
 
@@ -59,8 +67,22 @@ export function unwrapped(command: string): string {
   return quoted ? inner.slice(1, -1) : inner
 }
 
+/** Whether a command names a staged file or diff. */
+function readsReviewInput(command: string, where: CommandLocation): boolean {
+  return (
+    REVIEW_INPUT.test(command) ||
+    // The first added directory is the run directory, which holds what the step was given.
+    where.addDirs.slice(0, 1).some((run) => {
+      const staged = resolve(run) + '/'
+      return command
+        .split(/[\s'";&|]+/u)
+        .some((word) => resolve(where.cwd, word).startsWith(staged))
+    })
+  )
+}
+
 /** A search prints matches, not files, unless it also prints what it finds. */
-export function printsFiles(command: string): boolean {
+function printsFiles(command: string): boolean {
   const [first = ''] = command.split(/\s+/u)
   return !SEARCHERS.has(first) || PRINTS_FILE.test(command)
 }

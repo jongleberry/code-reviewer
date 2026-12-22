@@ -1,9 +1,9 @@
-import { readPaths } from './codex-reads.mts'
 import { isObject, jsonEvents } from './json.mts'
 import { document, modelOutput } from './transcript.mts'
 import { gitStep } from './git-step.mts'
 import { agyArgs, assertAgyCan } from './agy-args.mts'
 import { describeAgyFailure, missingAgyResult, readAgyResult } from './agy-output.mts'
+import { skillAt, skillsPrinted } from './skill-reads.mts'
 import type { FailureClass, Harness, HarnessResult, HarnessRun } from './types.mts'
 
 const BINARY = 'agy'
@@ -29,7 +29,8 @@ export const harness: Harness = {
       (source) => {
         if (!request.transcript || !request.stagedSkills)
           return readAgyResult(document(source), request.label, request.model)
-        const reads = new Set<string>()
+        const skills = new Set<string>()
+        const outputs: string[] = []
         let answer
         let events = 0
         for (const event of jsonEvents(source)) {
@@ -47,23 +48,21 @@ export const harness: Harness = {
           const tool = step.tool_info
           if (!isObject(tool) || !isObject(tool.parameters)) continue
           const { CommandLine, Path } = tool.parameters
-          if (tool.name === 'view_file' && typeof Path === 'string') reads.add(Path)
+          if (tool.name === 'view_file' && typeof Path === 'string') {
+            const skill = skillAt(Path, request)
+            if (skill !== undefined) skills.add(skill)
+          }
           if (
-            tool.name !== 'run_command' ||
-            typeof CommandLine !== 'string' ||
-            typeof tool.output !== 'string'
+            tool.name === 'run_command' &&
+            typeof CommandLine === 'string' &&
+            typeof tool.output === 'string'
           )
-            continue
-          const read = readPaths(CommandLine, tool.output, {
-            cwd: request.cwd ?? process.cwd(),
-            addDirs: request.addDirs ?? [],
-          })
-          for (const path of read?.paths ?? []) reads.add(path)
+            outputs.push(tool.output)
         }
         if (answer === undefined && events > 0) throw missingAgyResult(request.label, events)
         return {
           ...readAgyResult(JSON.stringify(answer) ?? '', request.label, request.model),
-          reads: [...reads],
+          skills: [...new Set([...skills, ...skillsPrinted(outputs, request.stagedSkills)])],
         }
       },
     )

@@ -34,21 +34,12 @@ export function ranRows(input: {
 }
 
 function limitations(
-  row: Pick<
-    RanRow,
-    | 'toolsUnenforced'
-    | 'webOmitted'
-    | 'shellPrefixesUnenforced'
-    | 'truncatedReviewInput'
-    | 'partialRules'
-  >,
+  row: Pick<RanRow, 'toolsUnenforced' | 'webOmitted' | 'shellPrefixesUnenforced'>,
 ): string {
   return [
     ...(row.toolsUnenforced ? ['No-tools restriction unenforced'] : []),
     ...(row.webOmitted ? ['Web references omitted'] : []),
     ...(row.shellPrefixesUnenforced ? ['Shell prefixes unenforced'] : []),
-    ...(row.partialRules ? ['Partial rules delivery'] : []),
-    ...(row.truncatedReviewInput ? ['Review input possibly truncated'] : []),
   ].join(', ')
 }
 

@@ -7,10 +7,7 @@ import type { PillarResult } from './types.mts'
 /** A finding a pillar returned and whether the verifier kept it. */
 export type ReportFinding = Finding & { dropped: boolean; droppedReason?: string }
 
-export type ReportPillar = Pick<
-  PillarResult,
-  'commands' | 'commandOutputBytes' | 'commandOutputCutMarker'
-> & {
+export type ReportPillar = Pick<PillarResult, 'commands' | 'commandOutputBytes'> & {
   pillar: PillarResult['pillar']
   model: string
   skills: string[]

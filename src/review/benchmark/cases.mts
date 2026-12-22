@@ -7,7 +7,6 @@ import type { ReviewTarget } from '../targets.mts'
 import { parseExpectedRules, type ExpectedRule } from './expected-rules.mts'
 import { parseLines } from './expected-lines.mts'
 import { parseCoverageCase, type CoverageFields } from './coverage-case.mts'
-import { parseExpectedReads } from './reads-score.mts'
 import { parseExpectedFriction, type ExpectedFrictionField } from './expected-friction.mts'
 import { parseFixTextFields, type FixTextFields } from './fix-text-fields.mts'
 import { parseUnwantedSkills } from './unwanted-skills.mts'
@@ -39,7 +38,6 @@ type CaseBase = FocusFields &
     reason: string
     expected: ExpectedFinding[]
     expectedSkills?: ExpectedSkill[]
-    expectedReads?: string[]
     expectedRules?: ExpectedRule[]
     unwantedSkills?: string[]
     expectedTargets?: string[]
@@ -144,7 +142,6 @@ function evalCase(
   if (raw.kind === 'negative' && parsed.length > 0)
     fail(where, 'a negative case has no expected findings')
   const expectedSkills = parseExpectedSkills(raw.expectedSkills, where)
-  const expectedReads = parseExpectedReads(raw.expectedReads, where)
   const expectedRules = parseExpectedRules(raw.expectedRules, expectedSkills, where)
   const unwantedSkills = parseUnwantedSkills(raw.unwantedSkills, expectedSkills, where)
   const followUp = parseFollowUp(raw.followUp, where)
@@ -155,7 +152,6 @@ function evalCase(
     id: str(raw, 'id', where),
     ...origin,
     ...(expectedSkills === undefined ? {} : { expectedSkills }),
-    ...(expectedReads === undefined ? {} : { expectedReads }),
     ...parseCoverageCase(raw, parsed, where),
     ...(expectedRules === undefined ? {} : { expectedRules }),
     ...(unwantedSkills === undefined ? {} : { unwantedSkills }),

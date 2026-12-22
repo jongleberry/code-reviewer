@@ -183,7 +183,6 @@ describe('runPillars', () => {
     const { out, input } = setup(vi.fn(async () => stream))
     await runPillars(input)
     const saved = JSON.parse(readFileSync(join(out, 'pillars', 'correctness.json'), 'utf8'))
-    expect(saved.reads).toEqual(['/run/diff/0001.patch'])
     expect(saved.searches).toEqual(['enqueue'])
   })
 

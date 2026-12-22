@@ -9,7 +9,6 @@ import { READ_ONLY } from './types.mts'
 const RESULT = {
   structured: 1,
   skills: [],
-  reads: [],
   searches: [],
   usage: {} as never,
   reportedUsage: null,

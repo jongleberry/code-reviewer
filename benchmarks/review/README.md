@@ -32,7 +32,6 @@ History cases score findings. They cannot tell whether a denied shell command fo
 reviewer to rely on a numbered patch. Check the tool calls when evaluating history searches.
 
 For an oversized patch, the shared contract asks for a review to its last line.
-The reads report records paths only. Opening a patch does not establish how much of it the reviewer read.
 `large-patch-last-lines` (positive, `synthetic.json`, pillar `correctness`) checks that by its finding: the only defect
 is one row near the end of a patch too large for one read. It is **not run** (evals are parked), so it has no pilot and
 no no-rules control yet.
@@ -160,7 +159,7 @@ rounds.
 
 **Coverage pass** (`skills/review/references/pillars/coverage.md`, added 2026-12-05): no rows in `results.json`, because
 `--record` skips the step. Four
-fixture cases hand the step its files directly (`coverageFiles`; `bench --pillar coverage`), so what code lists as unopened
+fixture cases hand the step its files directly (`coverageFiles`; `bench --pillar coverage`), so which files a live review hands it
 is not measured, only what the step finds in the files it is given: `coverage-unopened-off-by-one` (positive, `high`, a
 `slice` that drops each page's last row), `coverage-unopened-leaked-handle` (positive, `medium`, a write stream never
 closed when a row throws), `coverage-unopened-clean` (negative) and `coverage-unopened-large-diff` (positive, `high`, a
@@ -168,8 +167,7 @@ dropped early return in one of 41 changed files of a rename). All four had one p
 judge, $0.97 in all): the step found each defect and raised nothing on the clean case, and the correctness arm found each
 defect too, including the one in the 41-file diff. They are ceiling cases and a pilot, not a measurement: they show the
 step works when handed a file and is quiet on a clean one, not that it adds a finding a pillar misses (that evidence comes
-only from live reviews). The control is `bench --pillar correctness` on the same case; its `expectedReads` line shows whether it opened the
-file.
+only from live reviews). The control is `bench --pillar correctness` on the same case.
 
 **Mined coverage cases, added 2026-12-06:** three coverage cases in `cases.json`, from live reviews where the step's
 file was opened by no pillar: `ratchet-stack-210-eb232dc` (positive, `medium`, UUIDv7 partition bounds in an eval fixture
@@ -329,7 +327,7 @@ Mined cases (8 real pull requests from `cases.json`):
   Sonnet, 3 attempts per arm, not merged): 0 of 12 before and 0 of 12 after on `vouchington-7008-ba5f871` (design),
   `vouchington-2891-7d4e9a5` (design and correctness) and `vouchington-7026-39ed9fe` (correctness), no skill loaded in 36 runs,
   about +$0.03 a pillar run. The pillars miss these cases because they do not open the files outside the diff, not for lack of
-  rule text; the next lever is `expectedReads`.
+  rule text.
 - Not in the table: a general "open the code the diff depends on" instruction in the correctness and design pillars (2026-12-01,
   Sonnet, 3 attempts per arm, not merged): recall 0 of 11 before (one baseline attempt on `vouchington-7008-ba5f871` design was
   lost) and 0 of 12 after on the same three rows; expected files opened
@@ -383,7 +381,7 @@ Mined cases (8 real pull requests from `cases.json`):
   stated case is at the ceiling.
 - Not in the table: `coverage-unopened-off-by-one`, `coverage-unopened-leaked-handle`, `coverage-unopened-clean` and
   `coverage-unopened-large-diff` (coverage pass, added 2026-12-05). Each declares `coverageFiles`, the changed files handed
-  to the step (these four are one call each; a longer list is split as the live step does), and `expectedReads` for them; a read of the file's patch counts. The
+  to the step (these four are one call each; a longer list is split as the live step does). The
   first two expect one `coverage` finding in that file (an off-by-one `slice`, `high`, in a 110-line `src/paginate.mts`
   among eight small changed files; a `createWriteStream` never closed when `toCsvLine` throws in `src/export.mts`,
   `medium`); the third is a negative with two plain, correct changed files, where any finding is a false positive; the

@@ -15,7 +15,6 @@ import type { RulesGroupsRecord } from './rules-groups-option.mts'
 import { creditedFindings } from './credited.mts'
 import { scoreCase, type CaseScore } from './score.mts'
 import type { Usage } from './usage.mts'
-import { expectedReadsFor, scoreReads, type ReadCase } from './reads-score.mts'
 import { expectedFrictionFor, gradeFriction, type FrictionCase } from './expected-friction.mts'
 import { expectedSkillsFor, scoreSkills, type SkillCase } from './skills-score.mts'
 
@@ -33,8 +32,6 @@ export type CaseResult =
   | {
       score: CaseScore
       skillCase: SkillCase | null
-      /** Expected reads opened; separate from the finding score. Null when the case expects none. */
-      readCase: ReadCase | null
       /** Whether the friction the run reported was as the case expects; null when it states nothing for this pillar. */
       frictionCase: FrictionCase | null
       skillTool: boolean
@@ -116,7 +113,6 @@ export function readCaseResult(
     wanted.length > 0 && otherHarness(harness ?? undefined) === undefined
       ? scoreSkills(item, wanted, raw.skills ?? [], caught)
       : null
-  const readList = expectedReadsFor(item, pillar)
   const wantedFriction = expectedFrictionFor(item, pillar)
   return {
     score: {
@@ -125,7 +121,6 @@ export function readCaseResult(
       ...checksField(item, pillar, raw.findings, assignment),
     },
     skillCase,
-    readCase: readList.length > 0 ? scoreReads(item, readList, raw) : null,
     frictionCase:
       wantedFriction === undefined ? null : gradeFriction(item, wantedFriction, raw.friction),
     skillTool: raw.skillTool !== false,

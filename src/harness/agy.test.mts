@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ExecError } from '../review/benchmark/exec.mts'
@@ -305,7 +307,7 @@ describe('agy describeFailure and classifyFailure', () => {
   })
 })
 
-it('takes only completed file reads from tool events and ignores claimed skills', async () => {
+it('takes skill loads from completed tool events and ignores claimed skills', async () => {
   const tool = (tool_info: unknown, error = false) => ({
     event: 'step_update',
     step_update: { step_type: 'tool', state: 'DONE', tool_info, error },
@@ -315,21 +317,32 @@ it('takes only completed file reads from tool events and ignores claimed skills'
     tool(null),
     tool(view, true),
     tool(view),
+    tool({ name: 'view_file', parameters: { Path: '/run/src/a.ts' } }),
     tool({
       name: 'run_command',
-      parameters: { CommandLine: 'echo /run/b/SKILL.md' },
-      output: '/run/b/SKILL.md',
+      parameters: { CommandLine: 'cat b' },
+      output: '---\nname: b\n---\n',
+    }),
+    tool({
+      name: 'run_command',
+      parameters: { CommandLine: 'echo c' },
+      output: '/run/c/SKILL.md',
     }),
     { event: 'result', result: { structured_output: { skills: ['b'] } } },
   ]
+  const dir = mkdtempSync(join(tmpdir(), 'agy-skills-'))
+  writeFileSync(join(dir, 'b.md'), '---\nname: b\n---\n')
   const options = {
     transcript: true,
-    stagedSkills: new Map([['/run/b/SKILL.md', 'b']]),
+    stagedSkills: new Map([
+      ['/run/a/SKILL.md', 'a'],
+      [join(dir, 'b.md'), 'b'],
+    ]),
     cwd: '/run',
   }
   const result = await run(events.map((event) => JSON.stringify(event)).join('\n'), options)
-  expect(result.reads).toEqual(['/run/a/SKILL.md'])
-  expect(result.skills).toEqual([])
+  rmSync(dir, { recursive: true, force: true })
+  expect(result.skills).toEqual(['a', 'b'])
   await expect(run(JSON.stringify(tool(view)), options)).rejects.toThrow(
     'Step ended without a result: agy streamed 1 event but no result event',
   )
@@ -357,10 +370,10 @@ describe('agy stream-json shapes observed from agy 1.6.1', () => {
     expect(Object.keys(result.usage.byModel)).toStrictEqual(['m1'])
   })
 
-  it('has no answer for a run that ended in prose after a tool call, and no read from echo', async () => {
+  it('has no answer for a run that ended in prose after a tool call, and no load from echo', async () => {
     const result = await stream('agy-stream-tool-run.jsonl')
     expect(result.structured).toBeUndefined()
-    expect(result.reads).toStrictEqual([])
+    expect(result.skills).toStrictEqual([])
     expect(result.usage.turns).toBe(1)
   })
 

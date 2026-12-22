@@ -21,8 +21,7 @@ export async function addCoverage(
     mode: 'light' | 'full'
     run: RunDir
     tree: string
-    /** What the planned pillars returned, and everything judged so far. */
-    results: readonly PillarResult[]
+    /** Everything judged so far. */
     judged: readonly PillarResult[]
     extraPillars: readonly string[]
     contract: string
@@ -44,7 +43,6 @@ export async function addCoverage(
     mode: input.mode,
     run: input.run,
     tree: input.tree,
-    results: input.results,
     contract: input.contract,
     runText: input.runText,
     readPrompt: () => input.readPillar(COVERAGE_PILLAR),

@@ -19,7 +19,6 @@ const output = (name: string, costUsd: number): PillarOutput => ({
   findings: [],
   friction: [],
   skills: [name],
-  reads: [],
   searches: [],
   usage: usage(costUsd),
 })

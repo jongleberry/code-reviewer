@@ -43,17 +43,17 @@ flowchart LR
 
 ## Pillars
 
-| Prompt                                                              | Checks                                            | Default dispatch                                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------- |
-| [rules](../skills/review/references/pillars/rules.md)               | Repository instructions and selected rule skills  | First light and full reviews, including docs alone                          |
-| [correctness](../skills/review/references/pillars/correctness.md)   | Bugs and whether tests exercise the change        | First reviews except docs alone, plus follow-ups and mechanical rechecks    |
-| [design](../skills/review/references/pillars/design.md)             | Intent, simpler approaches and the right layer    | Full reviews beyond docs alone                                              |
-| [blast-radius](../skills/review/references/pillars/blast-radius.md) | Callers, dependencies and rollout                 | Full reviews beyond tests and docs                                          |
-| [history](../skills/review/references/pillars/history.md)           | Repeated regressions                              | Full reviews with revert or hotfix history on changed files                 |
-| [guard](../skills/review/references/pillars/guard.md)               | Mechanical prevention of recurring regressions    | Full reviews with design                                                    |
-| [coverage](../skills/review/references/pillars/coverage.md)         | Unread source files; the largest on large changes | Full reviews with unread files, or 25 or more changed files                 |
-| focus                                                               | Requester points and targeted checks              | Requester points on light or full reviews, selected targets on full reviews |
-| [congruence](../skills/review/references/pillars/congruence.md)     | Agreement between title, description and diff     | Inside the verifier                                                         |
+| Prompt                                                              | Checks                                           | Default dispatch                                                            |
+| ------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------- |
+| [rules](../skills/review/references/pillars/rules.md)               | Repository instructions and selected rule skills | First light and full reviews, including docs alone                          |
+| [correctness](../skills/review/references/pillars/correctness.md)   | Bugs and whether tests exercise the change       | First reviews except docs alone, plus follow-ups and mechanical rechecks    |
+| [design](../skills/review/references/pillars/design.md)             | Intent, simpler approaches and the right layer   | Full reviews beyond docs alone                                              |
+| [blast-radius](../skills/review/references/pillars/blast-radius.md) | Callers, dependencies and rollout                | Full reviews beyond tests and docs                                          |
+| [history](../skills/review/references/pillars/history.md)           | Repeated regressions                             | Full reviews with revert or hotfix history on changed files                 |
+| [guard](../skills/review/references/pillars/guard.md)               | Mechanical prevention of recurring regressions   | Full reviews with design                                                    |
+| [coverage](../skills/review/references/pillars/coverage.md)         | The largest source files                         | Full reviews with 25 or more changed files                                  |
+| focus                                                               | Requester points and targeted checks             | Requester points on light or full reviews, selected targets on full reviews |
+| [congruence](../skills/review/references/pillars/congruence.md)     | Agreement between title, description and diff    | Inside the verifier                                                         |
 
 - Ordinary incremental follow-ups also revisit pillars with unresolved findings. See [selection](../src/review/plan-select.mts) and [configured pillars](#configured-pillars).
 - [Requester focus](#requester-focus) shares the focus step with [targeted checks](#targeted-checks).
@@ -156,29 +156,21 @@ flowchart LR
 - A fallback candidate gets its own grants and prompt.
 - The Models table in `report.md` shows omitted web references and unenforced shell prefixes.
 - Notes below the table identify those limitations on skipped attempts.
-- The Limitations column also shows “Review input possibly truncated” when Codex may have seen only part of a staged file or diff (`ran.truncatedReviewInput`).
 - Codex asks for up to 100,000 tokens of each command's output and of each `functions.exec` result, which holds every command the call ran.
 - Codex can ignore the request for larger outputs.
 - Its events log what each command printed, not what Codex gave the model, and omit the limit each call used.
 - They do show which commands each `functions.exec` call ran.
-- So the warning means a staged file or diff was read by a command or `functions.exec` call that printed more than 400,000 bytes, or a read printed only the start of its file.
-- It can warn without a cut: a script need not return everything its commands printed.
-- A result over 400,000 bytes that held a staged file or diff also [holds the review](#incomplete-reviews), whether or not the pillar says anything.
-- That reason names the commands, their output size and the staged files in the middle of the output, which is the part Codex drops.
+- A result over 400,000 bytes that held a staged file or diff [holds the review](#incomplete-reviews), whether or not the pillar says anything.
+- That reason names the command or commands and their output size.
 - One command over the limit is reported as cut. Several that are only over it together are reported as “may have been cut”, since a script need not return all that its commands printed.
-- It is not set when the files account for the whole middle of the output and the pillar printed every line of them again in later results of 400,000 bytes or less. Another pillar reading them does not clear it.
-- A read that printed only the start of its file gets the warning but holds nothing.
+- Reading the files again does not clear it.
 - It can miss a cut: Codex can ask for less than the prompt requests, and a command can finish after its `functions.exec` call has returned.
 - Codex reads the rule indexes and `review-context.md` from disk because they can contain rule text.
 - The rules pillar gets paths to staged repository instructions and selected skills. Policy files are staged too, and `rules/INDEX.md` names their folders: CI enforces them, so they are only searched. Their size no longer causes a fallback. Missing required files still trigger a fallback.
-- If the transcript confirms no read of any required rule file, the Models table shows “Partial rules delivery” (`ran.partialRules`). Reading an index alone does not count.
 - Codex reserves 300,000 bytes for other staged indexes over 40,000 bytes named in the prompt, in path order.
 - For each file that exceeds the remaining budget, the prompt asks Codex to read it to the end and says that Codex cuts output past its token limits.
-- Only a verified single-file re-read matching both the path and full text supplied in the prompt skips the size warning.
-- Each Codex pillar records three parallel arrays in `pillars/<step>.json` and under `pillars[]` in `report.json`.
-- For each entry in `commands`, `commandOutputBytes` counts UTF-8 bytes and `commandOutputCutMarker` records whether the logged output contains an elision such as `…5392 tokens truncated…`.
-- Codex can show the model an elision while logging the whole file.
-- For truncation, `ran[]` carries only `truncatedReviewInput`.
+- Each Codex pillar records two parallel arrays in `pillars/<step>.json` and under `pillars[]` in `report.json`.
+- For each entry in `commands`, `commandOutputBytes` counts UTF-8 bytes.
 - Codex uses the offline Git wrapper for history.
 - Codex can run sandboxed command evidence only when no source in the evidence run sets an environment variable.
 - It cannot restrict the shell to the requested prefixes, so the step records `shellPrefixesUnenforced: true` in `ran`. agy and Grok do not grant arbitrary evidence commands and record the same limitation.
@@ -214,7 +206,8 @@ flowchart LR
 - `report.md` and `report.json`: the pull request, mode and effort, what it does, the verdict, the
   verified findings, and the total cost. For each pillar, the report shows the model, cost,
   turns, every raw finding, and whether the verifier kept or dropped it and why.
-  "Skills loaded" lists skill loads recorded in a pillar's transcript.
+  "Skills loaded" lists skill loads recorded in a pillar's transcript: a `Skill` call, or a read of a staged rule
+  skill. Codex and agy open a skill through a shell, so a command that printed its first 256 characters counts.
   The "Tokens by model" table covers selection, pillars (including failed attempts), and the verifier.
   The "Models" table shows the harness and model each step ran on and how long it waited on rate limits.
   `code-reviewer report --out DIR` regenerates `report.md` from `report.json`.
@@ -422,45 +415,14 @@ flowchart LR
 
 ## Coverage pass
 
-- A full review whose pillars left the diff patch of a changed source file unread sends fresh subagents to read that file.
-- A full review of a whole pull request with 25 or more changed files (`SECOND_LOOK_MIN_FILES`) runs the pass whether or
-  not the pillars read its source files. Every changed file counts, as the plan counts them: generated files, lockfiles,
-  fixtures, tests and docs too. Follow-ups and light reviews do not do this.
+- A full review whose diff has 25 or more changed files (`SECOND_LOOK_MIN_FILES`) gives its changed source files a second look by fresh subagents.
+  In a follow-up, the diff is what changed since the last review. Every changed file counts, as the plan counts them: generated files, lockfiles,
+  fixtures, tests and docs too. Light reviews do not run it.
 - The posted review does not count files reviewed: an agent sees a file in many ways, so a count says nothing about completeness. See [Incomplete reviews](#incomplete-reviews).
 - Code decides everything but what the subagents find: no model chooses where to look.
-- **Reads are recorded from the harness output, never reported by the model.** A pillar runs with its transcript read:
-  for Claude Code, each `Read` tool call that came back without an error names a file, and a subagent's calls count like
-  any other. A `Grep`, `Glob` or shell read (`git show`) is not a file read. The distinct files go in the pillar's
-  `reads` in `pillars/<pillar>.json`, as the model named them. Codex has no read tool, only a shell, so its reads come
-  from the commands it ran: a command that exited 0 and is exactly `cat FILE...`, `sed -n 'A,Bp' FILE`, `nl -ba FILE`,
-  `head -N FILE` or `tail -N FILE` (also `-n N`), as plain or quoted words with no expansion character. A bash command may
-  also name files with comma or range braces (`{a,b}`) and a `*` in the last path segment, unquoted. They expand as
-  bash does: braces first, in the order written, then `*` to the matching names, hidden files left out. Names are sorted
-  by code unit, so a shell locale that sorts them otherwise earns no credit. No credit: a pattern that matches nothing,
-  any other glob (`?`, `[`, `**`, a `*` in a directory), more than 500 words or a directory of more than 5,000 entries.
-  Codex's
-  events carry no working directory, so a path is resolved from the checkout root and the read counts only when the
-  command's output matches the file there (the whole file, the selected lines, `nl`'s numbering stripped, or, for a
-  long output that was cut, its start); a file that is missing or differs counts nothing. A file in the checkout is
-  recorded relative to it and a file in the run directory by its absolute path (the patches are there); a file anywhere
-  else is not. A pipe, chain, redirect, search (`rg`, `grep`), `git show` or any other command counts nothing, so a file
-  Codex read in another way is only counted as unread and the pass runs more. A harness records reads
-  when its adapter says so (`recordsReads`): Claude and Codex do; agy and Grok record nothing, so their lists
-  say nothing about what was opened and a full review with a pillar on one of them skips the pass, with that reason,
-  except on a pull request with 25 or more changed files (see **Which files** below).
-- **Patch read.** A changed file counts as read when a planned pillar read the patch `prepare` wrote for it
-  (`diff/NNNN.patch`, or `since/NNNN.patch` in a follow-up, which is what the pillars review). A read of the file itself
-  in the checkout gives no credit. Paths are resolved against the checkout and the run directory before they are
-  compared. Every full review writes the result to `reads.json` in the run directory: the changed files, the patches each
-  answered pillar read (`patchesRead`) and whether its harness records reads, and the files whose patch went unread
-  (`unread`, each with its `patch` path). `patchesRead` also includes absolute paths of other run inputs,
-  such as staged skills and review context. These paths give no credit toward changed-file coverage.
 - **Which files.** Hand-written source only (the plan's own classification, `isSourcePath`: not tests, docs or generated
-  files), minus files only carried commits change and files the head no longer has. The pass does not run when none is
-  left, or when an answered pillar ran on a harness that records no reads (its reads would make every patch look unread).
-  A large pull request is the exception: the pass then picks the largest source files and names none as left out.
-- **Order, large pull request.** The unread files first, then the files the pillars read, each group largest change first,
-  until the cap is full. Only unread files are named in `leftOut`.
+  files), minus files only carried commits change and files the head no longer has, largest change first. The pass does
+  not run when none is left. What the pillars read is not tracked.
 - **Split.** At most `coverage.maxSubagents` (default 3) fresh runs, each given at most 6 files, filled in that order (largest change first),
   balanced by changed lines. Files past what the cap holds are left out and named in the report (`leftOut`). Each run is one attempt,
   on the `coverage` step (default `medium`), with the read tools and rule skills of a pillar. The prompt is
@@ -479,7 +441,7 @@ flowchart LR
 
 | `kind`      | Set when                                                                                                                                |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `too-large` | The pillar reported [friction](#friction) of kind `too-large`, or its transcript shows review input was probably lost (see below).      |
+| `too-large` | The pillar reported [friction](#friction) of kind `too-large`, or a result that held review input was over Codex's output limit.        |
 | `timeout`   | The pillar never answered: its harness timed out (`ran.failure` is `timeout`), or a call's [shell commands hung](#hung-shell-commands). |
 | `no-answer` | The pillar never answered for any other reason. The guard step is not counted.                                                          |
 

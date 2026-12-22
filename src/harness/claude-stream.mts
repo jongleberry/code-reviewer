@@ -1,5 +1,6 @@
 import { type Transcript } from './transcript.mts'
 import { ReviewError } from '../review/finding.mts'
+import { toolUseOf, type Part, type Staged, type Use } from './claude-tool-use.mts'
 import type { HarnessResult } from './types.mts'
 import { IncompleteRun, parseUsage, resultEvent } from './claude-usage.mts'
 import { isObject, jsonEvents, jsonLines, toolParts } from './json.mts'
@@ -18,22 +19,6 @@ export function finalResultDetector() {
       isObject(event.structured_output)
     )
   }
-}
-
-type Part = {
-  type?: unknown
-  name?: unknown
-  id?: unknown
-  input?: {
-    run_in_background?: unknown
-    skill?: unknown
-    file_path?: unknown
-    pattern?: unknown
-    path?: unknown
-    glob?: unknown
-  }
-  tool_use_id?: unknown
-  is_error?: unknown
 }
 
 // A background tool_result acknowledges launch. Only the matching terminal
@@ -86,46 +71,20 @@ function trackAgents() {
   }
 }
 
-type Use = { kind: 'skills' | 'reads' | 'searches'; value: string }
-
-function searchLabel(input: NonNullable<Part['input']>): string | undefined {
-  const { pattern, path, glob } = input
-  if (typeof pattern !== 'string') return undefined
-  const where = [
-    typeof path === 'string' ? `in ${path}` : '',
-    typeof glob === 'string' ? `glob ${glob}` : '',
-  ]
-  return [pattern, ...where.filter(Boolean)].join(' ')
-}
-
-function toolUseOf(part: Part): Use | undefined {
-  const input = part.input ?? {}
-  const value =
-    part.name === 'Skill'
-      ? input.skill
-      : part.name === 'Read'
-        ? input.file_path
-        : searchLabel(input)
-  if (typeof value !== 'string') return undefined
-  if (part.name === 'Skill') return { kind: 'skills', value }
-  if (part.name === 'Read') return { kind: 'reads', value }
-  return part.name === 'Grep' || part.name === 'Glob' ? { kind: 'searches', value } : undefined
-}
-
-type Tools = { skills: string[]; reads: string[]; searches: string[] }
+type Tools = { skills: string[]; searches: string[] }
 
 /**
- * Distinct skills loaded, files read and searches made by a stream-json run, in first-use order:
- * each `Skill`, `Read`, `Grep` or `Glob` tool_use whose tool_result came back without an error. A
+ * Distinct skills loaded and searches made by a stream-json run, in first-use order:
+ * each `Skill`, `Read` of a staged skill, `Grep` or `Glob` tool_use whose tool_result came back without an error. A
  * request that failed or got no result does not count; a subagent's calls count like any other.
  */
-function toolUses(events: Iterable<Record<string, unknown>>): Tools {
+function toolUses(events: Iterable<Record<string, unknown>>, staged: Staged): Tools {
   const requested = new Map<unknown, Use>()
   const succeeded = new Set<unknown>()
   for (const event of events) {
     for (const { id, call, result } of toolParts(event)) {
       if (call) {
-        const use = toolUseOf(call)
+        const use = toolUseOf(call, staged)
         if (use) requested.set(id, use)
       } else if (result.is_error !== true) succeeded.add(id)
     }
@@ -134,16 +93,17 @@ function toolUses(events: Iterable<Record<string, unknown>>): Tools {
   const pick = (kind: Use['kind']) => [
     ...new Set(done.filter((use) => use.kind === kind).map((use) => use.value)),
   ]
-  return { skills: pick('skills'), reads: pick('reads'), searches: pick('searches') }
+  return { skills: pick('skills'), searches: pick('searches') }
 }
 
-type RunStream = Pick<
-  HarnessResult,
-  'structured' | 'reads' | 'searches' | 'skills' | 'commands' | 'usage'
->
+type RunStream = Pick<HarnessResult, 'structured' | 'searches' | 'skills' | 'commands' | 'usage'>
 
 /** Use the last top-level answer after agent completion; differing `StructuredOutput` calls throw. */
-export function readStream(stdout: string | Transcript, what: string): RunStream {
+export function readStream(
+  stdout: string | Transcript,
+  what: string,
+  staged: Staged = {},
+): RunStream {
   let printed = false
   const events = jsonLines(stdout)
   const observe = trackAgents()
@@ -172,15 +132,19 @@ export function readStream(stdout: string | Transcript, what: string): RunStream
   if (calls.disagree()) throw new IncompleteRun(what, parseUsage(final), commands, DISAGREEMENT)
   return {
     structured: answer?.structured_output,
-    ...toolUses(jsonEvents(stdout)),
+    ...toolUses(jsonEvents(stdout), staged),
     commands,
     usage: parseUsage(final),
   }
 }
 
-/** A `stream-json` run: the stream's answer, skills, reads and searches, and what its last result event reported. */
-export function readTranscript(stdout: string | Transcript, what: string): HarnessResult {
-  const stream = readStream(stdout, what)
+/** A `stream-json` run: the stream's answer, skills and searches, and what its last result event reported. */
+export function readTranscript(
+  stdout: string | Transcript,
+  what: string,
+  staged?: Staged,
+): HarnessResult {
+  const stream = readStream(stdout, what, staged)
   const event = resultEvent(stdout)
   return { ...stream, reportedUsage: event === undefined ? null : parseUsage(event) }
 }
@@ -192,7 +156,6 @@ export function readResult(stdout: string): HarnessResult {
   return {
     structured: parsed?.structured_output,
     skills: [],
-    reads: [],
     searches: [],
     usage,
     reportedUsage: usage,

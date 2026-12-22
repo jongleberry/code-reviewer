@@ -94,17 +94,12 @@ export type HarnessRun = {
 export type HarnessResult = {
   readsConfined?: boolean
   killedAfterResult?: true
-  truncatedReviewInput?: true
-  /** One line for each result that was probably cut and held review input the run did not read again (Codex). */
+  /** One line for each result that was probably cut and held review input (Codex). */
   cutInput?: string[]
-  /** No required rule file read was observed. */
-  partialRules?: true
   /** The JSON the step returned; undefined when it returned none. */
   structured: unknown
   /** Distinct skills the step loaded; always empty without `transcript`. */
   skills: string[]
-  /** Distinct files the step read, as the model named them (Codex: checkout-relative, from its shell commands); always empty without `transcript`. */
-  reads: string[]
   /** Distinct Grep and Glob patterns the step ran; always empty without `transcript`. */
   searches: string[]
   /**
@@ -114,8 +109,6 @@ export type HarnessResult = {
   commands?: string[]
   /** UTF-8 byte lengths of Codex aggregated_output, in commands order. */
   commandOutputBytes?: number[]
-  /** Whether each logged command output contained the Codex elision marker. */
-  commandOutputCutMarker?: boolean[]
   usage: Usage
   /** The usage the step itself reported at its end; null when it reported none. A step that rejects the answer records this. */
   reportedUsage: Usage | null
@@ -152,8 +145,6 @@ export type Harness = {
   /** Runs restricted steps with no shell grant and reports tool limits as best effort. */
   readToolsOnly?: true
   name: string
-  /** A transcript step's `HarnessResult.reads` lists the files it read; absent when the adapter records none. */
-  recordsReads?: true
   /** The adapter passes `HarnessRun.system` as a system prompt; absent when it takes it ahead of the prompt. */
   takesSystem?: true
   /** Rejects with whatever `exec` rejects with, and when the output holds no JSON. */

@@ -102,7 +102,6 @@ describe('runPillar', () => {
       findings: [{ pillar: 'design', severity: 'low', title: 'T', body: 'B' }],
       friction: [],
       skills: [],
-      reads: [],
       searches: [],
       commands: [],
       usage: NO_USAGE,

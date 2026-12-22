@@ -28,13 +28,10 @@ export type RawResult =
       plugins?: string[]
       /** Distinct skills the run loaded through the Skill tool; absent in older results. */
       skills?: string[]
-      /** Distinct files the run read, relative to the snapshot when inside it, and its Grep and Glob searches; absent in older results and from a harness that reports none. */
-      reads?: string[]
+      /** The run's Grep and Glob searches; absent in older results and from a harness that reports none. */
       searches?: string[]
       /** What the run reported about the reviewer itself; absent when nothing, and in older results. */
       friction?: Friction[]
-      /** The coverage step's files and the snapshot patch it was told to read for each; a patch read counts as opening the file. */
-      patches?: Record<string, string>
       /** False for a control run with no Skill tool; absent in older results. */
       skillTool?: boolean
       /** Skills `--select` told the run to load; absent without it. */

@@ -11,7 +11,6 @@ const BINARY = 'claude'
 /** Claude Code, run headless with `claude -p`. */
 export const harness: Harness = {
   name: 'claude',
-  recordsReads: true,
   takesSystem: true,
   async run(request: HarnessRun, exec): Promise<HarnessResult> {
     using git = gitStep(request)
@@ -32,7 +31,7 @@ export const harness: Harness = {
     const args = claudeArgs(request, git)
     const result = await modelOutput(exec, request.label, BINARY, args, options, (stdout) =>
       request.transcript === true
-        ? readTranscript(stdout, request.label)
+        ? readTranscript(stdout, request.label, request)
         : readResult(document(stdout)),
     )
     return killedAfterResult ? { ...result, killedAfterResult } : result

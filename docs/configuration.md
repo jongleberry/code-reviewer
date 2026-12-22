@@ -176,7 +176,7 @@ answers:
 
 ## `coverage`
 
-- The [coverage pass](review.md#coverage-pass) of a full review: fresh subagents read the changed source files no pillar read, and, on a large pull request, its largest source files.
+- The [coverage pass](review.md#coverage-pass) of a full review with 25 or more changed files: fresh subagents read its largest changed source files.
 - It is on by default; a machine config can switch it off or lower the cap.
 
 ```yaml

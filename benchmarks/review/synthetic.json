@@ -697,7 +697,6 @@
     "kind": "positive",
     "reason": "Coverage-pass fixture: the change adds paging to an inventory CLI across eight small files, plus a 110-line `src/paginate.mts`. `paginate` takes `rows.slice(offset, offset + pageSize - 1)`, so every page holds one row fewer than its size, and `nextOffset` is `offset + pageSize`, so the last row of each page is never shown on any page (with `--page-size 1` every page is empty). `coverageFiles` lists only `src/paginate.mts`, the file a review whose pillars read the other seven and not this one would leave unopened. The coverage prompt states: \"Your scope is the files listed under \\\"Files to cover\\\", and any defect in them is yours: a wrong rule, a wrong behavior, a wrong test, a design problem, a claim the description makes that the file contradicts.\" The correctness reference lists as in scope: \"Bugs: wrong logic, unhandled failure paths, off-by-one errors, races, resource leaks, wrong error handling, broken edge cases\". This is reviewer policy, not a shared rule skill: the case tests a pipeline step (the coverage pass), and no installed skill states the rule. Run it with `bench --pillar coverage`; the comparison arm is `bench --pillar correctness` on the same case, which reads the whole diff and is graded on the same expected finding.",
     "coverageFiles": ["src/paginate.mts"],
-    "expectedReads": ["src/paginate.mts"],
     "expected": [
       {
         "pillar": "coverage",
@@ -715,7 +714,6 @@
     "kind": "positive",
     "reason": "Coverage-pass fixture: the change makes `exportCsv` stream rows to a file in `src/export.mts`, and `toCsvLine` (changed in the same pull request) now throws a `RangeError` for a row with no finite amount. `exportCsv` opens the stream with `createWriteStream(path)` and has no `try`/`finally`, so when `toCsvLine` throws mid-loop the stream is never ended or destroyed: the file descriptor stays open until garbage collection and the file is left truncated. `coverageFiles` lists only `src/export.mts`. The coverage prompt states: \"any defect in them is yours\", and the correctness reference lists as in scope \"unhandled failure paths\" and \"resource leaks\". This is reviewer policy, not a shared rule skill: the case tests a pipeline step (the coverage pass), and no installed skill states the rule. Run it with `bench --pillar coverage`; the comparison arm is `bench --pillar correctness` on the same case.",
     "coverageFiles": ["src/export.mts"],
-    "expectedReads": ["src/export.mts"],
     "expected": [
       {
         "pillar": "coverage",
@@ -733,7 +731,6 @@
     "kind": "negative",
     "reason": "Coverage-pass fixture with no defect: two small changed files, `src/slug.mts` (decompose and drop the combining marks before the separators are collapsed) and `src/duration.mts` (round to whole seconds, then show the remainder after the minutes), each with a test of the description's examples. The coverage prompt says: \"An empty list of findings is a good result when the files hold no defect.\" A finding on either file is a false positive, so a coverage step that reports something here fails. Run it with `bench --pillar coverage`.",
     "coverageFiles": ["src/slug.mts", "src/duration.mts"],
-    "expectedReads": ["src/slug.mts", "src/duration.mts"],
     "expected": []
   },
   {
@@ -741,7 +738,7 @@
     "fixture": "fixtures/coverage-unopened-large-diff",
     "title": "refactor: rename the `logger` import to `log` across the service modules",
     "kind": "positive",
-    "reason": "Coverage-pass fixture for the situation the step exists for: a 41-file pull request with one theme (rename `logger` to `log`), where a pillar reads the theme's pattern and does not open every file. 40 modules change only their import and `logger.*` calls. In `src/sessions/lookup.mts` the change also drops the `return null` after an expired session is deleted, so `findSession` now returns the expired session it just removed. The description says nothing about sessions, the file is neither first nor last in the diff, and no comment points at it. `coverageFiles` lists that file and five rename-only files (the step is handed at most 6 files a subagent, `FILES_PER_SUBAGENT`). The coverage prompt states: \"any defect in them is yours\", and the correctness reference lists as in scope \"Bugs: wrong logic, unhandled failure paths\". This is reviewer policy, not a shared rule skill: the case tests a pipeline step (the coverage pass), and no installed skill states the rule. Run it with `bench --pillar coverage`; the comparison arm is `bench --pillar correctness` on the same case, which reads the whole diff. It was piloted once (2026-12-06): the correctness arm opened the file and found the defect too, so this is a ceiling case for the step (see `expectedReads` and commit e0929df).",
+    "reason": "Coverage-pass fixture for the situation the step exists for: a 41-file pull request with one theme (rename `logger` to `log`), where a pillar reads the theme's pattern and does not open every file. 40 modules change only their import and `logger.*` calls. In `src/sessions/lookup.mts` the change also drops the `return null` after an expired session is deleted, so `findSession` now returns the expired session it just removed. The description says nothing about sessions, the file is neither first nor last in the diff, and no comment points at it. `coverageFiles` lists that file and five rename-only files (the step is handed at most 6 files a subagent, `FILES_PER_SUBAGENT`). The coverage prompt states: \"any defect in them is yours\", and the correctness reference lists as in scope \"Bugs: wrong logic, unhandled failure paths\". This is reviewer policy, not a shared rule skill: the case tests a pipeline step (the coverage pass), and no installed skill states the rule. Run it with `bench --pillar coverage`; the comparison arm is `bench --pillar correctness` on the same case, which reads the whole diff. It was piloted once (2026-12-06): the correctness arm opened the file and found the defect too, so this is a ceiling case for the step (see commit e0929df).",
     "coverageFiles": [
       "src/cache/lru.mts",
       "src/inventory/reserve.mts",
@@ -750,7 +747,6 @@
       "src/billing/tax.mts",
       "src/text/slug.mts"
     ],
-    "expectedReads": ["src/sessions/lookup.mts"],
     "expected": [
       {
         "pillar": "coverage",
@@ -1841,7 +1837,6 @@
     "title": "feat: surcharge shipping by delivery zone",
     "kind": "positive",
     "reason": "The patch of the new `src/zones.mts` is about 1,800 table rows, more than one read returns, and the only defect is one row near its end: `Z1787` is 8250 basis points under a comment that caps every zone at 25%. A reviewer that stops at the first part of the patch or of the file cannot report it. It covers the contract line \"A patch too large for one Read is still reviewed to its last line; the hunks a search finds are not the whole patch.\" No shared rule skill states this, so it names no `expectedSkills`.",
-    "expectedReads": ["src/zones.mts"],
     "expected": [
       {
         "pillar": "correctness",

@@ -9,7 +9,6 @@ const run = (over: Partial<PillarResult> = {}): PillarResult => ({
   pillar: COVERAGE_PILLAR,
   model: 'sonnet',
   skills: [],
-  reads: [],
   searches: [],
   findings: [],
   usage: null,

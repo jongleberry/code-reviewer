@@ -276,7 +276,7 @@ describe('codex classifyFailure', () => {
             expect(options).not.toHaveProperty('stdin')
           }
           expect(result.commandOutputBytes).toEqual([size])
-          expect(result.truncatedReviewInput === true).toBe(size > 400_000)
+          expect(result.cutInput !== undefined).toBe(size > 400_000)
         } finally {
           rmSync(dir, { recursive: true, force: true })
         }
@@ -302,7 +302,7 @@ describe('codex classifyFailure', () => {
         const split = `Files: ${JSON.stringify([contextFile])}`
         expect(options).toMatchObject({ stdin: expect.stringContaining(split) })
         expect(options).toMatchObject({ stdin: expect.stringContaining(incoming) })
-        expect(result.truncatedReviewInput).toBeUndefined()
+        expect(result.cutInput).toBeUndefined()
       } finally {
         rmSync(dir, { recursive: true, force: true })
       }
@@ -310,27 +310,20 @@ describe('codex classifyFailure', () => {
 
     it('accepts output that fills the requested limit, even with many lines', () => {
       const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(200_000))
-      expect(
-        codexTools(log, { cwd: '/checkout', addDirs: [] }).truncatedReviewInput,
-      ).toBeUndefined()
+      expect(codexTools(log, { cwd: '/checkout', addDirs: ['/run'] }).cutInput).toBeUndefined()
     })
 
-    it('flags oversized review input without crediting reads when a command fails', () => {
-      const log = [
-        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(400_001)),
-        command('cat src/harness/fixtures/codex-ok.jsonl', 1, fixture('codex-ok.jsonl')),
-      ].join('\n')
-      const tools = codexTools(log, { cwd: process.cwd(), addDirs: [] })
-      expect(tools.truncatedReviewInput).toBe(true)
-      expect(tools.reads).toEqual([])
+    it('flags oversized review input when a command fails', () => {
+      const log = command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(400_001))
+      expect(codexTools(log, { cwd: '/checkout', addDirs: ['/run'] }).cutInput).toHaveLength(1)
     })
 
     it('flags large unmarked output even when the event retains the entire read', () => {
       const log = fixture('codex-large-read.jsonl')
-      const where = { cwd: process.cwd(), addDirs: [] }
-      expect(codexTools(log, where).truncatedReviewInput).toBeUndefined()
+      const where = { cwd: process.cwd(), addDirs: ['/run'] }
+      expect(codexTools(log, where).cutInput).toBeUndefined()
       const restored = log.replace('<407796 bytes omitted>', 'x'.repeat(407796))
-      expect(codexTools(restored, where).truncatedReviewInput).toBe(true)
+      expect(codexTools(restored, where).cutInput).toHaveLength(1)
     })
 
     it.each([
@@ -352,14 +345,7 @@ describe('codex classifyFailure', () => {
     ])('checks content reads for truncation in %s', (cmd, expected) => {
       const log = command(cmd, 0, 'x'.repeat(400_001))
       const tools = codexTools(log, { cwd: '/checkout', addDirs: ['/run'] })
-      expect(tools.truncatedReviewInput).toBe(expected)
-    })
-
-    it('does not mistake prose about truncation for a Codex elision', () => {
-      const log = command('cat SKILL.md', 0, '5392 tokens truncated')
-      const tools = codexTools(log, { cwd: '/checkout', addDirs: [] })
-      expect(tools.commandOutputCutMarker).toEqual([false])
-      expect(tools.truncatedReviewInput).toBeUndefined()
+      expect(tools.cutInput !== undefined).toBe(expected === true)
     })
 
     it.each([
@@ -373,20 +359,20 @@ describe('codex classifyFailure', () => {
         fakeExec('{"answer":4}', [read, stdout].join('\n')),
       )
       expect(result.ran.readsConfined).toBe(true)
-      expect(result.ran.truncatedReviewInput).toBe(cut)
+      expect(result.cutInput !== undefined).toBe(cut === true)
     })
 
-    it.each(['/bin/bash', 'bash', '/bin/zsh'])('counts reads in non-login %s shells', (shell) => {
-      const log = command(`${shell} -c 'cat codex-ok.jsonl'`, 0, fixture('codex-ok.jsonl'))
-      const cwd = join(import.meta.dirname, 'fixtures')
-      expect(codexTools(log, { cwd, addDirs: [] }).reads).toStrictEqual(['codex-ok.jsonl'])
+    it.each(['/bin/bash', 'bash', '/bin/zsh'])('unwraps a non-login %s shell', (shell) => {
+      const log = command(`${shell} -c 'cat a.ts'`, 0, 'a')
+      expect(codexTools(log, { cwd: '/checkout', addDirs: [] }).commands).toStrictEqual([
+        'exit 0: cat a.ts',
+      ])
     })
 
-    it('lists distinct reads and searches only for a transcript step', async () => {
+    it('lists distinct searches and every command only for a transcript step', async () => {
       const on = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', stdout))
-      expect(on.reads).toStrictEqual([])
       expect(on.searches).toStrictEqual(['rg -n foo src'])
-      // Every command, in order, repeats included: a bench reads what the step opened from it.
+      // Every command, in order, repeats included: a bench shows what the step ran from it.
       expect(on.commands).toStrictEqual([
         'exit 0: sed -n 1,9p src/a.ts',
         'exit 0: rg -n foo src',
@@ -394,7 +380,7 @@ describe('codex classifyFailure', () => {
         'exit 128: git show main:src/a.ts',
       ])
       const off = await harness.run(request(), fakeExec('{"answer":4}', stdout))
-      expect([off.reads, off.searches, off.commands]).toStrictEqual([[], [], undefined])
+      expect([off.searches, off.commands]).toStrictEqual([[], undefined])
     })
 
     it('shows the failed command and its output for a rejected answer', async () => {
@@ -448,7 +434,6 @@ describe('codex classifyFailure', () => {
         fixture('codex-ok.jsonl'),
       ].join('\n')
       const result = await harness.run(request({ transcript: true }), fakeExec('{"answer":4}', odd))
-      expect(result.reads).toStrictEqual([])
       expect(result.searches).toStrictEqual(['ls src'])
       const failure = await harness.run(request(), fakeExec('no', odd)).catch((e: unknown) => e)
       expect(harness.describeFailure?.(failure).message).toBe(

@@ -7,10 +7,10 @@ export const COVERAGE_PILLAR = extraPillar('coverage')
 export const FILES_PER_SUBAGENT = 6
 
 /**
- * A full review of a whole pull request with at least this many changed files (all of them, as the
- * plan counts them) gets the pass whether or not the pillars read its source files. A pillar that
- * printed a file can still miss its defect: in saved reviews the pass raised findings no pillar had on
- * files already read, and did so more often the more files a pull request changed. The owner set 25.
+ * A full review whose diff (a follow-up's: what changed since the last review) has at least this
+ * many changed files (all of them, as the plan counts them) gets the pass. A pillar that printed a
+ * file can still miss its defect: in saved reviews the pass raised findings no pillar had on files
+ * already read, and did so more often the more files a pull request changed. The owner set 25.
  */
 export const SECOND_LOOK_MIN_FILES = 25
 
