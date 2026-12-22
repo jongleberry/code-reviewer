@@ -244,7 +244,7 @@ An incompatible change to a public API, CLI, config shape or published package's
 ([congruence](pillars/congruence.md), "Breaking changes") is `blocking` while it is neither declared
 in the description nor acknowledged by the pull request author, and `medium` once it is. Decide
 which on every review, from `context.md`: the description under "Intent", and the replies listed under
-the finding in "Unresolved review findings" and the author's comments. Count a reply only when its
+the finding in "Unresolved review findings" or "Blocking findings someone else resolved", and the author's comments. Count a reply only when its
 login is the pull request author and it is about this change. A breaking change from the earlier review that
 the author has since acknowledged is lowered to `medium`, not dropped and not kept `blocking`.
 

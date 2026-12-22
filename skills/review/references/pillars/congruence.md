@@ -99,7 +99,8 @@ Severity is `blocking` when the break is neither declared nor acknowledged, and 
   that also says what changes for callers needs no finding; one that only says "breaking" is a
   `medium` finding asking for what changes.
 - Acknowledged: the pull request author answered it, in a reply under the finding's thread in the
-  "Unresolved review findings" list of `context.md`, in a comment of theirs, or in the description.
+  "Unresolved review findings" or "Blocking findings someone else resolved" list of `context.md`, in a
+  comment of theirs, or in the description.
   "Pre-1.0, we will bump a minor" or "yes, intended, and noted in the changelog" counts. The reply must
   come from the pull request author (named at the top of `context.md`) and be about this change; a
   reply from anyone else, or one about another change, does not count.
