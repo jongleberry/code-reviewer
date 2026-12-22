@@ -46,6 +46,8 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
 
 ## Method
 
+- Your result is taken to stand for every changed file of the change under review, within your
+  scope. List in `friction` any part of that you did not review.
 - A patch too large for one Read is still reviewed to its last line; the hunks a search finds are
   not the whole patch.
 - Read the surrounding code, not only changed lines. Confirm a claim in the code before you

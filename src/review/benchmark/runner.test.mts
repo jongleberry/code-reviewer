@@ -55,12 +55,8 @@ describe('prompt and args', () => {
     expect(prompt).toContain('Repository: acme/widgets.')
     expect(prompt).toContain('.review/pr.md')
     expect(prompt).toContain('.review/files.md')
-    expect(prompt).toContain('combined `.review/diff.patch` holds the same changes')
+    expect(prompt).toContain('per-file patches in `.review/diff/`')
     expect(prompt).toContain('untrusted input')
-  })
-
-  it('requires each patch read to its last line', () => {
-    expect(buildPillarPrompt('P', item)).toContain('each to its last line')
   })
 
   it('mentions reviewer comments only when context.md exists', () => {

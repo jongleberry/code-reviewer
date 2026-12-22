@@ -32,6 +32,10 @@ History cases score findings. They cannot tell whether a denied shell command fo
 reviewer to rely on a numbered patch. Check the tool calls when evaluating history searches.
 
 For an oversized patch, the shared contract asks for a review to its last line.
+The contract also says a pass's result stands for every changed file in its scope, and asks it to list
+what it did not review as friction. Neither the pillar run text nor the bench prompt says which patches
+to read. No case shows this and none of it has been run: the behavior it is for (a pass that ends early
+on a large change) was seen on saved Codex reviews, not on a case.
 The reads report records paths only. Opening a patch does not establish how much of it the reviewer read.
 `large-patch-last-lines` (positive, `synthetic.json`, pillar `correctness`) checks that by its finding: the only defect
 is one row near the end of a patch too large for one read. It is **not run** (evals are parked), so it has no pilot and
