@@ -76,6 +76,8 @@ export type PreviousReview = {
 export type ContextSection = {
   title: string
   body: string
+  /** Where the run directory holds the full text of what `body` quotes; set only when it does. */
+  fullText?: string
   linked?: LinkedCommit[]
   split?: SplitSummary
   previous?: PreviousReview

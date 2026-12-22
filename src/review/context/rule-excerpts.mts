@@ -1,3 +1,6 @@
+import { join, sep } from 'node:path'
+
+import { STAGED_SKILLS_DIR } from '../run/stage-skills.mts'
 import { listShare, splitSections, stripFrontmatter } from './skill-text.mts'
 import type { ContextSection, ContextSkill, SectionBuilder } from './types.mts'
 
@@ -65,6 +68,15 @@ export const ruleExcerpts: SectionBuilder = {
         excerpt(skill, await deps.readFile(skill.file), input.excerpts === 'replace'),
       ),
     )
-    return { title: 'Rule excerpts', body: parts.join('\n\n') }
+    const staged = join(input.out, STAGED_SKILLS_DIR)
+    // Not when a copy failed or nothing was staged: the index would not list every quoted skill.
+    const indexed = input.skills.every((skill) => skill.file.startsWith(staged + sep))
+    return {
+      title: 'Rule excerpts',
+      body: parts.join('\n\n'),
+      ...(indexed && {
+        fullText: `The full skills are the SKILL.md files listed in ${join(staged, 'INDEX.md')}.`,
+      }),
+    }
   },
 }

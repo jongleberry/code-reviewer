@@ -59,6 +59,17 @@ describe('ruleExcerpts', () => {
     expect(section!.body).not.toContain('Sections not quoted')
   })
 
+  it('points at the staged index only when every quoted skill has a staged copy', async () => {
+    const staged = { ...rules, file: '/out/rule-skills/team/sample-rules/SKILL.md' }
+    const files = { [staged.file]: '- one\n' }
+    const all = await ruleExcerpts.build(input([staged]), deps(files))
+    expect(all!.fullText).toBe(
+      'The full skills are the SKILL.md files listed in /out/rule-skills/INDEX.md.',
+    )
+    const some = await ruleExcerpts.build(input([staged, prose]), deps(files))
+    expect(some!.fullText).toBeUndefined()
+  })
+
   it('does not quote a prose skill but still links it', async () => {
     const section = await ruleExcerpts.build(input([prose]), deps())
     expect(quoted(section!.body)).toEqual([])
