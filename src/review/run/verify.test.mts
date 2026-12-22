@@ -264,11 +264,11 @@ describe('runReviewVerifier', () => {
     expect(described.ran?.model).toBeDefined()
   })
 
-  it('filters a rewritten follow-up to the lines the own diff changed, read from the run directory', async () => {
+  it('filters a follow-up to the files its since-diff changed, read from the run directory', async () => {
     const out = mkdtempSync(join(tmpdir(), 'verifier-'))
     dirs.push(out)
     const header = ['diff --git a/src/y.ts b/src/y.ts', '--- a/src/y.ts', '+++ b/src/y.ts']
-    writeFileSync(join(out, 'since-lines.patch'), [...header, '@@ -3 +3 @@'].join('\n'))
+    writeFileSync(join(out, 'since.patch'), [...header, '@@ -3 +3 @@', '-a', '+b'].join('\n'))
     const low: Finding = {
       pillar: 'rules',
       severity: 'low',
@@ -283,14 +283,14 @@ describe('runReviewVerifier', () => {
     const input = {
       ...INPUT,
       findings: [low],
-      run: { out, sinceSha: 'a'.repeat(40), sinceRewritten: true, hasRules: true },
+      run: { out, sinceSha: 'a'.repeat(40), hasRules: true },
     }
-    const at = { model: 'opus' as const, mode: 'full' as const, tree: '/t', headSha: 'h', exec }
+    const at = { model: 'opus' as const, mode: 'full' as const, tree: '/t', exec }
     const filtered = await runReviewVerifier(input, at)
     expect(filtered.findings).toEqual([])
     expect(filtered).toHaveProperty('unchangedSinceLastReview')
     // The file is gone: nothing can be told to be unchanged, so the review goes on unfiltered.
-    rmSync(join(out, 'since-lines.patch'))
+    rmSync(join(out, 'since.patch'))
     expect((await runReviewVerifier(input, at)).findings).toHaveLength(1)
   })
 

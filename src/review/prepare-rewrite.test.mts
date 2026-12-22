@@ -22,7 +22,6 @@ describe('after history was rewritten', () => {
     tree: 'e'.repeat(40),
     patch:
       'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -3 +3 @@\n-x\n+y\n',
-    zeroContext: '@@ -3 +3 @@\n',
     files: [{ path: 'src/a.ts', lines: 2 }],
   }
 
@@ -39,10 +38,8 @@ describe('after history was rewritten', () => {
       headSha: HEAD,
     })
     expect(io.compareDiff).not.toHaveBeenCalled()
-    expect(summary.written).toEqual(
-      expect.arrayContaining(['since.patch', 'since/INDEX.md', 'since-lines.patch']),
-    )
-    expect(read('since-lines.patch')).toBe(change.zeroContext)
+    expect(summary.written).toEqual(expect.arrayContaining(['since.patch', 'since/INDEX.md']))
+    expect(read('since.patch')).toContain('src/a.ts')
     expect(summary.plan).toMatchObject({ mode: 'light', sinceSha: OLD, sinceRewritten: true })
     expect(summary.sqlReview?.highEffort('high')).toMatchObject({
       mode: 'full',
@@ -58,7 +55,7 @@ describe('after history was rewritten', () => {
     const summary = await prepareReview(io, { out, ...recorded })
     expect(summary.plan).toMatchObject({ mode: 'full', sinceSha: null })
     expect(summary.plan.reasons[0]).toContain('renames files (tests/a.ts)')
-    expect(summary.written).not.toContain('since-lines.patch')
+    expect(summary.written).not.toContain('since.patch')
     expect(existsSync(join(out, 'since.patch'))).toBe(false)
   })
 
@@ -68,7 +65,7 @@ describe('after history was rewritten', () => {
     expect(summary.plan).toMatchObject({ mode: 'full', sinceSha: null })
     expect(summary.plan.reasons[0]).toContain('could not be computed (conflicts)')
     expect(summary.problems).toEqual(['conflicts'])
-    expect(existsSync(join(out, 'since-lines.patch'))).toBe(false)
+    expect(existsSync(join(out, 'since.patch'))).toBe(false)
   })
 
   it('reviews in full when the own diff changed in many lines', async () => {

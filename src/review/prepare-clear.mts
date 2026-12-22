@@ -5,7 +5,6 @@ import { clearCarried } from './carried-file.mts'
 import { clearEarlier } from './earlier-file.mts'
 import { clearDependencies } from './dependency.mts'
 import { clearIssues } from './issues.mts'
-import { OWN_CHANGE_LINES_FILE } from './own-change-prepare.mts'
 import { clearDocs } from './related-docs-file.mts'
 import { clearPush } from './push-file.mts'
 
@@ -13,7 +12,6 @@ import { clearPush } from './push-file.mts'
 export function clearPrepared(out: string): void {
   rmSync(join(out, 'stack.json'), { force: true })
   rmSync(join(out, 'stack'), { recursive: true, force: true })
-  rmSync(join(out, OWN_CHANGE_LINES_FILE), { force: true })
   clearPush(out)
   clearEarlier(out)
   clearCarried(out)

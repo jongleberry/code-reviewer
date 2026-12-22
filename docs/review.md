@@ -714,10 +714,10 @@ shadow) and the rule treats it as the real thing. Claim to test: the rule report
 - The re-review is additional: it reports only what is new since that commit or what the diff since it made wrong, does not repeat a finding that is still open in an unresolved thread of ours (the re-review step of the verifier already covers it), and reports a fixed one through `fixedThreadIds`, as before.
 - No output field or schema changes.
 - **Resolved blockers.** Any later review, full or follow-up, also gives the verifier each blocking finding of ours whose thread someone else resolved, unless `replies` settled or lowered it. One that a later review posted again is left to its newer thread. Resolving a thread is a claim, not proof: the verifier keeps the finding or drops it with a reason, and one it says nothing about stays. Lower severities are not carried, and neither is a resolved thread older than the newest 100.
-- After the verifier, code enforces that rule on a follow-up: `review` reads the lines changed since `plan.sinceSha` with local `git diff -U0` (fetching the commit when the checkout lacks it) and drops each new `medium` or `low` finding whose path and line are not within 3 lines of a changed line of the head.
+- After the verifier, code enforces that rule on a follow-up: it drops each new `medium` or `low` finding in a file that did not change since the last review, as listed in `since.patch`. One anywhere in a changed file stays, since a push can make an unchanged line wrong.
 - `blocking` and `high` findings stay wherever they are, and so do findings that confirm one the earlier review carried or that credit another reviewer's thread.
 - The dropped findings are saved as `unchangedSinceLastReview` in `verifier.json`.
-- If git cannot give the diff (or it is empty), nothing is dropped.
+- If `since.patch` is missing or empty, nothing is dropped.
 - A first review and a full review are unchanged.
 - **After a rewrite** the reviewed head is no longer an ancestor. If the PR's own change differs, `sinceSha..head` includes unrelated base changes. To isolate the PR, `prepare` follows these steps.
 
@@ -725,7 +725,7 @@ shadow) and the rule treats it as the real thing. Claim to test: the rule report
 2. Take the reviewed change from its fork point with that tip. Three-way merge it onto the new fork point with `git merge-tree --write-tree` (git 2.40 or newer).
 3. Diff that tree against the head.
 
-- The result is written as `since.patch` and `since/` (read as "what changed since the reviewed commit"), with a zero-context copy in `since-lines.patch` that the filter above reads in place of `git diff -U0 sinceSha head`.
+- The result is written as `since.patch` and `since/` (read as "what changed since the reviewed commit"), which the filter above also reads.
 
 | Comparison                                                                        | Plan                                                                     |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |

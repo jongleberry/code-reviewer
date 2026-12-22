@@ -1,24 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import type { PlanValues } from './plan-settings.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import type { SinceDiff } from './since-diff.mts'
 import type { OwnChange } from './own-change.mts'
 import { reviewableLines, sourceLines } from './triggers.mts'
 import { writeDiff, type Write } from './write-diff.mts'
-
-/** The change's zero-context patch, which `keepChangedCode` reads to find the changed lines. */
-export const OWN_CHANGE_LINES_FILE = 'since-lines.patch'
-
-/** The zero-context diff written for a rewritten follow-up; empty when it is gone, and the review goes on unfiltered. */
-export function readOwnChangeLines(out: string): string {
-  try {
-    return readFileSync(join(out, OWN_CHANGE_LINES_FILE), 'utf8')
-  } catch {
-    return ''
-  }
-}
 
 /**
  * After a rewrite (the reviewed SHA is not an ancestor of the head), measures how the pull
@@ -53,7 +38,7 @@ export async function prepareOwnChange(
       : await io.ownChange(tree, { ...rest, reviewedBaseSha })
   const renames = 'change' in result ? result.change.files.filter((file) => file.renamed) : []
   if (renames.length > 0) {
-    // The thresholds and line filter must agree on renames.
+    // The thresholds and the changed-file filter must agree on renames.
     const names = renames.map((file) => file.path)
     return { since: { ...since, rewritten: true, renames: names }, written: [], problems: [] }
   }
@@ -76,7 +61,6 @@ function measured(
   },
 ): { since: SinceDiff; written: string[]; problems: string[] } {
   const { since, out, values, change } = args
-  write(join(out, OWN_CHANGE_LINES_FILE), change.zeroContext)
   return {
     since: {
       status: since.status,
@@ -85,7 +69,7 @@ function measured(
       lines: reviewableLines(change.files, values.generatedPaths),
       sourceLines: sourceLines(change.files, values.generatedPaths),
     },
-    written: [...writeDiff(out, 'since', change.patch, write), OWN_CHANGE_LINES_FILE],
+    written: writeDiff(out, 'since', change.patch, write),
     problems: [],
   }
 }

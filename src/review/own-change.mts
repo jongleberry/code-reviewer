@@ -13,8 +13,6 @@ export type OwnChange = {
   /** The tree of the reviewed change on the new fork point; the patch's removed lines are read there. */
   tree: string
   patch: string
-  /** The same diff with no context lines, which locates the changed lines for the unchanged-code filter. */
-  zeroContext: string
   files: ChangedFile[]
 }
 
@@ -63,12 +61,11 @@ async function compute(git: TreeGit, shas: OwnChangeShas): Promise<OwnChangeResu
   }
   const tree = (merged.split('\n')[0] as string).trim()
   if (!OBJECT_ID.test(tree)) return { problem: 'git merge-tree printed no tree.' }
-  const [patch, zeroContext, numstat] = await Promise.all([
+  const [patch, numstat] = await Promise.all([
     git(...diffArgs, tree, headSha),
-    git(...diffArgs, '--no-renames', '-U0', tree, headSha),
     git(...diffArgs, '--numstat', '-z', '-M', tree, headSha),
   ])
-  return { change: { tree, patch, zeroContext, files: parseNumstat(numstat) } }
+  return { change: { tree, patch, files: parseNumstat(numstat) } }
 }
 
 /**

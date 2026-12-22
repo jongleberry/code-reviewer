@@ -108,6 +108,8 @@ were not selected for `context.md`.
    the cited site to identify siblings, including sites unchanged since the last review.
    Report any remaining blocker at its own location even if the original thread can close.
    Raise new non-blocking findings only when they are cheap to list and need no extra round from the author.
+   With `plan.sinceSha`, a new `medium` or `low` finding in a file unchanged since the last review is not
+   posted, so leave it out of the summary too.
    A fix that needs agreement from people other than the author, such as owners of separately
    released code, needs that round: drop the finding.
    Decide each earlier thread on its own claim, even when you raise a new finding on the same
