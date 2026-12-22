@@ -1,3 +1,4 @@
+import type { QueueEntry } from '../review/index.mts'
 import { describe, expect, it } from 'vitest'
 
 import { RUN_EXIT } from '../run/output.mts'
@@ -225,6 +226,29 @@ describe('sweeps', () => {
       runDir: '/r/4',
       postCommand: expect.stringContaining('post --repo acme/widgets --pr 4 --head-sha'),
     })
+  })
+
+  it('names every rule of a swept hold, and whether it still waits for a person', async () => {
+    const incomplete = ['rules timeout: t']
+    const at = (pr: number, more: Partial<QueueEntry>) =>
+      entry(pr, { state: 'held', runDir: `/r/${pr}`, incomplete, ...more })
+    const queue = [
+      at(4, { held: ['incomplete'] }),
+      at(5, { held: ['incomplete', 'flagged'] }),
+      at(6, { held: ['incomplete'], covered: true }),
+      at(7, { held: ['incomplete', 'unknown-rules'], covered: true }),
+    ]
+    const { io, outbox } = fakeIo({ queue })
+    const status = await dispatchRound({ mode: 'start' }, io)
+    expect(status.attention.map((item) => [item.pr, item.reason])).toEqual([
+      [4, 'incomplete: rules timeout: t'],
+      [5, 'incomplete: rules timeout: t; also held by flagged: waits for a person'],
+      [6, 'incomplete: rules timeout: t; the gap is recorded as covered'],
+    ])
+    const line = JSON.parse(
+      outbox.get(status.attention[1]!.outbox!.replace('/state/outbox/', ''))!,
+    ).line
+    expect(line).toMatchObject({ held: ['incomplete', 'flagged'], explainPath: '/r/5/explain.md' })
   })
 
   it('tells a person when a sweep cannot read the queue', async () => {

@@ -125,12 +125,7 @@ describe('recordRelease and readReleased', () => {
     release(io, 'aaaa', RECORD)
     const later = join(io.dir, 'runs', 'acme', '4-bbbb')
     mkdirSync(later, { recursive: true })
-    recordHeld(
-      { tracker: () => io } as unknown as ReviewDeps,
-      later,
-      [{ rule: 'flagged', why: '' }],
-      null,
-    )
+    recordHeld({ tracker: () => io } as unknown as ReviewDeps, later, ['flagged'], null)
     expect(readReleased(io, 'acme/widgets', 4)['cut-short']?.head).toBe('aaaa')
   })
 })

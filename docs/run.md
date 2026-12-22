@@ -160,7 +160,9 @@ flowchart LR
 - A person who adds the request label again does not undo the hold: `claim` declines it, and only `run --force`, `claim --force`, `post`, `skip` or `abort` clears it.
 - It leaves the review in `runDir` and the tracker row at `reviewed`, which makes a later `run` of the same head a no-op rather than a loop.
 - `queue` reports such a pull request as `held`, with its `runDir`, instead of `requested`, so a loop can tell it from a fresh request.
-- When the hold includes `incomplete`, the `queue` entry also has `incomplete`, one line per pillar gap.
+- When the hold includes `incomplete`, the `queue` entry also has `incomplete`, one line per pillar gap, and `held`, every rule that held the review.
+  `held` adds `unknown-rules` when `held.json` was not written for the draft in `review.json`.
+  The entry has `covered: true` when `runDir/covered.md` records that the gap is covered.
 - Two facts make an entry `held`: the `held` label (set by any machine, so it covers a hold made by another machine, and has no `runDir` there) and this machine's own tracker, which finds an unposted review of the same head with `review.json` still there (it also covers a hold made before the label existed).
 - The label holds only the head it was placed on: a head pushed after the hold is reviewed by an unforced `run` or `claim`, which clears the stale label (the timeline decides; if it cannot be read, the hold stands).
 - With `--post auto`, a held review is posted by a human, after reading the document at `explainPath`, with the printed `postCommand` (`code-reviewer post ... --input RUNDIR/review.json`), which clears the held and request labels along with the in-progress one.
