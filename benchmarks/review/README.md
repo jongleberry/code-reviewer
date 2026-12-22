@@ -108,7 +108,8 @@ attempt is its own `bench` run, so a rate is over three runs of every case). Plu
 `960fb7a540e9` (reinstalled as `867832904876` during the run; the skill files are identical). Reviewer, verifier and
 selection cost $54.82 (judge calls not counted). Earlier runs are preserved in commit `e0929df`.
 
-**Still stale**: all rules rows on every harness
+**Still stale**: every pillar and coverage row, all of which predate the contract's line on what a
+pass's result stands for and the removal of the sentences on which patches to read; all rules rows on every harness
 and other pillar rows that read the staged rules index after the separate-file guidance change (#472); the mined-case table and the
 notes under it (the pillar contract (moved from the user prompt to the system prompt, 2026-12-01; only the `rules` row on `vouchington-6900-3e820be` and the two `correctness` rows `history-dated-future` and `history-dated-utc-day` were re-run, every other row is carried over unverified), the correctness, design, security and congruence prompt lines of #225 classes 1 to 3, the output schemas, the verifier prompt (which also carries the review date in UTC, as every pillar prompt does), the congruence pillar, the verifier's
 step 2 (and its `fix` text, which now must obey the repository's policies, 2026-11-30, and whose `prevent` line recommends a lint rule for a mechanical pattern, 2026-11-30), the skip of CI-detectable defects and the mined snapshots changed since 2026-11-16); the review-round cases;
