@@ -327,7 +327,7 @@ Mined cases (8 real pull requests from `cases.json`):
   Sonnet, 3 attempts per arm, not merged): 0 of 12 before and 0 of 12 after on `vouchington-7008-ba5f871` (design),
   `vouchington-2891-7d4e9a5` (design and correctness) and `vouchington-7026-39ed9fe` (correctness), no skill loaded in 36 runs,
   about +$0.03 a pillar run. The pillars miss these cases because they do not open the files outside the diff, not for lack of
-  rule text; the next lever is `expectedReads`.
+  rule text.
 - Not in the table: a general "open the code the diff depends on" instruction in the correctness and design pillars (2026-12-01,
   Sonnet, 3 attempts per arm, not merged): recall 0 of 11 before (one baseline attempt on `vouchington-7008-ba5f871` design was
   lost) and 0 of 12 after on the same three rows; expected files opened
