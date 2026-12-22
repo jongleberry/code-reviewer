@@ -7,7 +7,7 @@ import type { FailureClass } from './types.mts'
 
 /**
  * Why a step failed when the cause is the harness and not the review: the call timed out or its
- * shell commands never completed, a rate
+ * shell commands hung, a rate
  * limit or overload outlived the retry budget, a usage limit was reached, the CLI rejected a flag, it exited without a
  * result, or it printed no JSON. Failures that carry an answer from the model (a turn limit, a
  * refusal of capabilities) and credential problems have none.

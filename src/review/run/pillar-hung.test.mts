@@ -58,7 +58,7 @@ const attempt = (exec: Exec, candidates: Candidate[]) =>
     parse: (run) => parsePillarOutput(run, COVERAGE_PILLAR),
   })
 
-const DETAIL = 'Run failed: 6 of 6 shell commands never completed.'
+const DETAIL = 'Run failed: 6 of 6 shell commands never completed or were interrupted.'
 
 describe('a pillar whose commands hung', () => {
   it('falls back to the next candidate', async () => {

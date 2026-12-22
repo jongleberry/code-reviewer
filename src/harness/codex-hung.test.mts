@@ -9,6 +9,28 @@ import { harnessFailureKind } from './failure-kind.mts'
 const command = (type: 'started' | 'completed', id: number) =>
   JSON.stringify({ type: `item.${type}`, item: { id: `item_${id}`, type: 'command_execution' } })
 
+/** A finished command with its exit code, as Codex records it. */
+const exited = (id: number, exit_code: number) =>
+  JSON.stringify({
+    type: 'item.completed',
+    item: {
+      id: `item_${id}`,
+      type: 'command_execution',
+      status: exit_code === 0 ? 'completed' : 'failed',
+      exit_code,
+    },
+  })
+
+/** `total` commands: `left` never complete, `stopped` end with `code`, the rest succeed. */
+const interrupted = (total: number, stopped: number, left = 0, code = 130) => {
+  const ids = [...Array(total).keys()]
+  return [
+    ...ids.map((id) => command('started', id)),
+    ...ids.slice(0, total - left).map((id) => exited(id, id < stopped ? code : 0)),
+    fixture('codex-ok.jsonl'),
+  ].join('\n')
+}
+
 /** A turn that started `total` commands and completed all but the last `hung`. */
 const stream = (total: number, hung: number) => {
   const ids = [...Array(total).keys()]
@@ -38,6 +60,25 @@ describe('hungCommands', () => {
     expect(hungCommands(stream(total, hung))).toBeUndefined()
   })
 
+  it.each([
+    ['most were interrupted', 35, 30, 1, 31],
+    ['all of a few were interrupted', 3, 3, 0, 3],
+    ['just over half were interrupted', 9, 5, 0, 5],
+    ['enough were left running, beside interrupted ones', 10, 1, 3, 4],
+  ])('flags a run where %s', (_name, total, stopped, left, hung) => {
+    expect(hungCommands(interrupted(total, stopped, left))).toEqual({ hung, started: total })
+  })
+
+  it.each([
+    ['the model stopped one long command', 4, 1, 130],
+    ['every command of a short run of two was stopped', 2, 2, 130],
+    ['the model stopped a batch and read on', 52, 24, 130],
+    ['exactly half were interrupted', 8, 4, 130],
+    ['commands failed for their own reasons', 6, 6, 1],
+  ])('passes a run where %s', (_name, total, stopped, code) => {
+    expect(hungCommands(interrupted(total, stopped, 0, code))).toBeUndefined()
+  })
+
   it('counts only commands, and a completion with no start is not hung', () => {
     const other = ['tool_call', 'todo_list', 'web_search'].map((type, id) =>
       JSON.stringify({ type: 'item.started', item: { id, type } }),
@@ -57,7 +98,7 @@ describe('the Codex adapter', () => {
 
     expect(error).toBeInstanceOf(HungCommandsError)
     expect(harness.describeFailure(error)).toMatchObject({
-      message: 'Step failed: 6 of 6 shell commands never completed.',
+      message: 'Step failed: 6 of 6 shell commands never completed or were interrupted.',
       usage: { turns: 1 },
     })
   })
@@ -75,6 +116,13 @@ describe('the Codex adapter', () => {
 
     expect(error).toBeInstanceOf(HungCommandsError)
     expect(harness.describeFailure(error).usage).toMatchObject({ turns: 1 })
+  })
+
+  it('rejects the answer of a run whose commands were mostly interrupted', async () => {
+    const error = await rejected('{"answer":4}', interrupted(35, 30, 1))
+
+    expect(error).toBeInstanceOf(HungCommandsError)
+    expect(harnessFailureKind(error, harness.classifyFailure(error))).toBe('timeout')
   })
 
   it('reports no usage for a hung run with no completed turn', async () => {
