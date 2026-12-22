@@ -172,6 +172,7 @@ describe('bodyLines', () => {
     const only = bodyLines({ sha: null, first: 3, count: 2, resolved: 2 }).join('\n')
     expect(only).toContain('The 2 input findings from index 3 on are blocking findings')
     expect(only).toContain('no review has confirmed it')
+    expect(only).toContain('is dropped with that thread id as the reason')
     expect(only).not.toContain('posted in a review body')
     const both = bodyLines({ sha: null, first: 3, count: 3, resolved: 1 }).join('\n')
     expect(both).toContain('The 1 input findings from index 5 on')

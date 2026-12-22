@@ -6,7 +6,7 @@ import { answeredQuestions, type AnsweredQuestion } from './context/answered-que
 import { answerableThreads, type Answerable } from './context/answerable.mts'
 import { restatableThreads, type Restatable } from './context/restatable.mts'
 import { othersFrom, type OtherNote } from './context/others.mts'
-import { isUncheckedBlocker, postedText } from './context/unchecked-blocker.mts'
+import { isUncheckedBlocker, postedText, withoutReposted } from './context/unchecked-blocker.mts'
 import { latestInstance } from './last-review.mts'
 import { descriptionChangedSince, descriptionHash, MARKER_RE, PART_MARKER_RE } from './markers.mts'
 import { parseQuestions, type Question } from './question.mts'
@@ -135,6 +135,7 @@ export function buildFollowUpContext(
     else if (isUncheckedBlocker(thread, finding.severity, trusted))
       resolvedBlockers.push({ ...finding, body: postedText(first.body) })
   }
+  const unchecked = withoutReposted(resolvedBlockers, unresolved)
   const others = othersFrom(pull, markedIds, trusted)
   const lastReviews = latestInstance(own, latest?.[1])
   const answered = answeredQuestions(pull, trusted)
@@ -173,7 +174,7 @@ export function buildFollowUpContext(
       (pull.reviews.pageInfo?.hasPreviousPage === true ||
         pull.reviewThreads.pageInfo?.hasPreviousPage === true),
     unresolved: [...unresolved, ...bodyFindings],
-    ...(resolvedBlockers.length === 0 ? {} : { resolvedBlockers }),
+    ...(unchecked.length === 0 ? {} : { resolvedBlockers: unchecked }),
     priorQuestions: lastReviews.flatMap((review) => parseQuestions(review.body)),
     answeredQuestions: answered,
     others: others.notes,

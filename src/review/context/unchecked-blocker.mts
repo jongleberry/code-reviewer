@@ -1,5 +1,6 @@
 import { withoutSnapNote } from '../../review-payload/remap.mts'
 import type { ReviewThread } from '../context-query.mts'
+import type { PriorFinding } from '../context.mts'
 import { parseReplyMarker } from '../replies/marker.mts'
 import { isTrustedAuthor } from '../trust.mts'
 
@@ -14,11 +15,26 @@ export function isUncheckedBlocker(
 ): boolean {
   if (!thread.isResolved || severity !== 'blocking') return false
   if (isTrustedAuthor(thread.resolvedBy?.login, trusted)) return false
-  const judged = thread.comments.nodes
+  // The tail holds the newest comments of a thread longer than what `nodes` reads.
+  const judged = [...thread.comments.nodes, ...(thread.tail?.nodes ?? [])]
     .filter((comment) => isTrustedAuthor(comment.author?.login, trusted))
     .flatMap((comment) => parseReplyMarker(comment.body) ?? [])
-    .at(-1)
-  return judged === undefined || judged.state === 'open'
+  // A later "still open" keeps the lowered severity, so any downgrade ends the blocker.
+  return (
+    judged.at(-1)?.state !== 'settled' && !judged.some((marker) => marker.state === 'downgraded')
+  )
+}
+
+/** The resolved blockers without the older copies of one that was posted again, whose newer thread carries it. */
+export function withoutReposted(
+  resolved: readonly PriorFinding[],
+  open: readonly PriorFinding[],
+): PriorFinding[] {
+  const same = (a: PriorFinding, b: PriorFinding) =>
+    a.pillar === b.pillar && a.path === b.path && a.title === b.title
+  return resolved.filter(
+    (finding, at) => ![...open, ...resolved.slice(at + 1)].some((newer) => same(finding, newer)),
+  )
 }
 
 /** The text of a posted inline finding under its heading line. */

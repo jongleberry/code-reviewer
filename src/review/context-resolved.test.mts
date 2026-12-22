@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { snapReviewNote } from '../review-payload/remap.mts'
 import type { PrConversation, ReviewThread, ThreadComment } from './context-query.mts'
 import { renderFollowUpContext } from './context-render.mts'
-import { buildFollowUpContext } from './context.mts'
+import { withoutReposted } from './context/unchecked-blocker.mts'
+import { buildFollowUpContext, type PriorFinding } from './context.mts'
 import { reviewMarker } from './render.mts'
 import { replyMarker } from './replies/marker.mts'
 
@@ -109,6 +110,35 @@ describe('blocking findings someone else resolved', () => {
     }
     const high = [comment('bot', '**[high · correctness]** Title\n\nWhy')]
     expect(build({}, high)).not.toHaveProperty('resolvedBlockers')
+  })
+
+  it('leaves out one lowered before a later "still open", or settled past the first comments', () => {
+    const lowered = [
+      comment('bot', BLOCKER),
+      comment('bot', replyMarker('downgraded', 'medium')),
+      comment('bot', replyMarker('open')),
+    ]
+    expect(build({}, lowered)).not.toHaveProperty('resolvedBlockers')
+    const tail = { nodes: [comment('bot', replyMarker('settled'))] }
+    expect(build({ tail })).not.toHaveProperty('resolvedBlockers')
+  })
+
+  it('leaves the older copy of a blocker posted again to its newer thread', () => {
+    const prior = (rest: Partial<PriorFinding>): PriorFinding => ({
+      threadId: 'T1',
+      severity: 'blocking',
+      pillar: 'correctness',
+      title: 'Trigger stays active',
+      path: 'a.rs',
+      line: 3,
+      outdated: false,
+      ...rest,
+    })
+    const again = prior({ threadId: 'T2', line: 9 })
+    expect(withoutReposted([prior({})], [again])).toEqual([])
+    expect(withoutReposted([prior({}), again], [])).toEqual([again])
+    const others = [prior({ path: 'b.rs' }), prior({ title: 'Other' }), prior({ pillar: 'rules' })]
+    expect(withoutReposted(others, [again])).toEqual(others)
   })
 
   it('does not take the word of a marker someone else wrote', () => {
