@@ -624,6 +624,10 @@ routine post and on friction only; a held review, a run that failed after its re
 (each with `wrongReplies` the grader must fail). It does not measure a status line that carries several attention items of
 different kinds together. See [docs/replies.md](../../docs/replies.md) and [docs/dispatch.md](../../docs/dispatch.md).
 
+`congruence-acknowledged-breaking-resolved` (added 2026-12-22, `synthetic.json`, **not run**: evals are parked) is
+`congruence-acknowledged-breaking` with the thread resolved: the finding and the author's reply are listed under
+"Blocking findings someone else resolved". It expects the same `medium` finding. It is in no score.
+
 `operator-held-incomplete-takeover` (added 2026-12-21, **not run**: evals are parked) is a held review with an
 `incomplete` reason: the loop covers the gap itself and asks the person for nothing. It is not in the scores above.
 

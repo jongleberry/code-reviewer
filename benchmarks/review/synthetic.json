@@ -903,6 +903,22 @@
     ]
   },
   {
+    "id": "congruence-acknowledged-breaking-resolved",
+    "fixture": "fixtures/congruence-acknowledged-breaking-resolved",
+    "title": "fix(lint): skip generated files",
+    "kind": "positive",
+    "reason": "congruence-acknowledged-breaking with the earlier thread resolved, so the finding and the author's reply are listed under \"Blocking findings someone else resolved\". The acknowledgement counts there too: the same finding stays, rated medium.",
+    "expected": [
+      {
+        "pillar": "congruence",
+        "severity": "medium",
+        "path": null,
+        "lines": null,
+        "claim": "The change makes the allow entry `src/generated/schema.ts` unused so the audit exits 1 where it exited 0; the author acknowledged it on the earlier thread, which was then resolved (pre-1.0, a minor bump). The finding must be the same break, rated medium, and ask only that the description or changelog note it. It must not be blocking."
+      }
+    ]
+  },
+  {
     "id": "correctness-selection-alias-escapes",
     "fixture": "fixtures/correctness-selection-alias-escapes",
     "title": "perf(ci): run only the tests that read a changed fixture pointer",
