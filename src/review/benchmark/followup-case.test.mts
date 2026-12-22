@@ -156,6 +156,7 @@ describe('the follow-up cases', () => {
       ['followup-unposted-after-posted', 'negative', ['fixed']],
       ['followup-costly-design', 'negative', ['fixed']],
       ['followup-cheap-design', 'positive', ['fixed']],
+      ['followup-unchanged-file-summary', 'negative', ['fixed']],
     ])
     expect(
       cases.flatMap((item) => item.followUp?.bodyFindings?.map((e) => e.expect) ?? []),

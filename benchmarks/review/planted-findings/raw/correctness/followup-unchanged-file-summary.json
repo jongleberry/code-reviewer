@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "averageCents returns NaN for a day with no items",
+      "path": "src/catalog.mts",
+      "line": 10,
+      "side": "RIGHT",
+      "body": "With an empty list, averageCents divides 0 by 0, so the admin sales page shows NaN for a day with no orders. Return 0 when the list is empty."
+    }
+  ]
+}
