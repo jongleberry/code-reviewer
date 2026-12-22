@@ -6,7 +6,12 @@ import { answeredQuestions, type AnsweredQuestion } from './context/answered-que
 import { answerableThreads, type Answerable } from './context/answerable.mts'
 import { restatableThreads, type Restatable } from './context/restatable.mts'
 import { othersFrom, type OtherNote } from './context/others.mts'
-import { isUncheckedBlocker, postedText } from './context/unchecked-blocker.mts'
+import {
+  isUncheckedBlocker,
+  postedText,
+  withoutReposted,
+  type PostedFinding,
+} from './context/unchecked-blocker.mts'
 import { latestInstance } from './last-review.mts'
 import { descriptionChangedSince, descriptionHash, MARKER_RE, PART_MARKER_RE } from './markers.mts'
 import { parseQuestions, type Question } from './question.mts'
@@ -125,16 +130,20 @@ export function buildFollowUpContext(
   const index = reviewedSha === null ? -1 : oids.indexOf(reviewedSha)
   const markedIds = new Set(own.filter(isMarkedReview).map((review) => review.id))
   const unresolved: PriorFinding[] = []
-  const resolvedBlockers: PriorFinding[] = []
+  const resolvedBlockers: PostedFinding[] = []
+  const posted: PostedFinding[] = []
   for (const thread of pull.reviewThreads.nodes) {
     const first = thread.comments.nodes[0]
-    if (first === undefined || !markedIds.has(first.pullRequestReview?.id ?? '')) continue
+    const reviewId = first?.pullRequestReview?.id ?? ''
+    if (first === undefined || !markedIds.has(reviewId)) continue
     const finding = priorFinding(thread, first.body, trusted)
     if (finding === undefined) continue
+    posted.push({ finding, reviewId })
     if (!thread.isResolved) unresolved.push(finding)
     else if (isUncheckedBlocker(thread, finding.severity, trusted))
-      resolvedBlockers.push({ ...finding, body: postedText(first.body) })
+      resolvedBlockers.push({ finding: { ...finding, body: postedText(first.body) }, reviewId })
   }
+  const unchecked = withoutReposted(resolvedBlockers, posted)
   const others = othersFrom(pull, markedIds, trusted)
   const lastReviews = latestInstance(own, latest?.[1])
   const answered = answeredQuestions(pull, trusted)
@@ -173,7 +182,7 @@ export function buildFollowUpContext(
       (pull.reviews.pageInfo?.hasPreviousPage === true ||
         pull.reviewThreads.pageInfo?.hasPreviousPage === true),
     unresolved: [...unresolved, ...bodyFindings],
-    ...(resolvedBlockers.length === 0 ? {} : { resolvedBlockers }),
+    ...(unchecked.length === 0 ? {} : { resolvedBlockers: unchecked }),
     priorQuestions: lastReviews.flatMap((review) => parseQuestions(review.body)),
     answeredQuestions: answered,
     others: others.notes,

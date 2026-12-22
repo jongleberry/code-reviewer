@@ -136,26 +136,32 @@ describe('blocking findings someone else resolved', () => {
     expect(count(4, { nodes: [settled] })).toBe(0)
   })
 
-  it('keeps an older blocker when a later review posts one under the same heading', () => {
-    const newer: ReviewThread = {
+  it('leaves the older copy of a blocker posted again to its newest thread, whatever its state', () => {
+    const again = (rest: Partial<ReviewThread>, body = BLOCKER): ReviewThread => ({
       id: 'T2',
       isResolved: true,
       resolvedBy: { login: 'dev' },
       isOutdated: false,
       path: 'a.rs',
       line: 9,
-      comments: { nodes: [comment('bot', `${BLOCKER} A different defect.`, 'R2')] },
+      comments: { nodes: [comment('bot', body, 'R2')] },
+      ...rest,
+    })
+    const settled = {
+      nodes: [comment('bot', BLOCKER, 'R2'), comment('bot', replyMarker('settled'), 'R2')],
     }
-    const ids = (thread: Partial<ReviewThread>) =>
-      (build({}, undefined, [{ ...newer, ...thread }]).resolvedBlockers ?? []).map(
-        (finding) => finding.threadId,
-      )
-    // Whatever happens to the newer thread says nothing about the older defect.
-    const settled = [...newer.comments.nodes, comment('bot', replyMarker('settled'), 'R2')]
-    expect(ids({ isResolved: false })).toEqual(['T1'])
-    expect(ids({ comments: { nodes: settled } })).toEqual(['T1'])
-    expect(ids({ resolvedBy: { login: 'bot' } })).toEqual(['T1'])
-    expect(ids({})).toEqual(['T1', 'T2'])
+    const ids = (newer: ReviewThread) =>
+      (build({}, undefined, [newer]).resolvedBlockers ?? []).map((finding) => finding.threadId)
+    expect(ids(again({ isResolved: false }))).toEqual([])
+    expect(ids(again({ comments: settled }))).toEqual([])
+    expect(ids(again({ resolvedBy: { login: 'bot' } }))).toEqual([])
+    expect(ids(again({}))).toEqual(['T2'])
+    // A different finding hides nothing, and neither does one of the same review with the same title.
+    const sameReview = { nodes: [comment('bot', BLOCKER)] }
+    expect(ids(again({ comments: sameReview, resolvedBy: { login: 'bot' } }))).toEqual(['T1'])
+    expect(ids(again({ path: 'b.rs' }))).toEqual(['T1', 'T2'])
+    expect(ids(again({}, BLOCKER.replace('Trigger', 'Index')))).toEqual(['T1', 'T2'])
+    expect(ids(again({}, BLOCKER.replace('correctness', 'rules')))).toEqual(['T1', 'T2'])
   })
 
   it('does not take the word of a marker someone else wrote', () => {
