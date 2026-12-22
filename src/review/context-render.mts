@@ -62,7 +62,7 @@ export function renderFollowUpContext(
   }
   if (context.unread.threads > 0) {
     lines.push(
-      `- ${context.unread.threads} older review threads were not read; an open one may be missing.`,
+      `- ${context.unread.threads} older review threads were not read; an open one, or a blocker to recheck, may be missing.`,
     )
   }
   if (context.olderSkipped) {

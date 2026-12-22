@@ -111,7 +111,7 @@ describe('renderFollowUpContext', () => {
       'Older resolved or hidden threads and older reviews were not read.',
     )
     expect(renderFollowUpContext(context({ unread: { threads: 7, ownReview: false } }))).toContain(
-      '7 older review threads were not read; an open one may be missing.',
+      '7 older review threads were not read; an open one, or a blocker to recheck, may be missing.',
     )
     expect(renderFollowUpContext(context({ unread: { threads: 0, ownReview: true } }))).toContain(
       'This reviewer may have reviewed earlier',

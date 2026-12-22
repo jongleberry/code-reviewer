@@ -1,5 +1,5 @@
 import { withoutSnapNote } from '../../review-payload/remap.mts'
-import type { ReviewThread } from '../context-query.mts'
+import type { ReviewThread, ThreadComment } from '../context-query.mts'
 import type { PriorFinding } from '../context.mts'
 import { parseReplyMarker } from '../replies/marker.mts'
 import { isTrustedAuthor } from '../trust.mts'
@@ -15,14 +15,17 @@ export function isUncheckedBlocker(
 ): boolean {
   if (!thread.isResolved || severity !== 'blocking') return false
   if (isTrustedAuthor(thread.resolvedBy?.login, trusted)) return false
+  const { nodes, totalCount = nodes.length } = thread.comments
   // The tail holds the newest comments of a thread longer than what `nodes` reads.
-  const judged = [...thread.comments.nodes, ...(thread.tail?.nodes ?? [])]
-    .filter((comment) => isTrustedAuthor(comment.author?.login, trusted))
-    .flatMap((comment) => parseReplyMarker(comment.body) ?? [])
+  const tail = thread.tail?.nodes ?? []
+  const states = (comments: readonly ThreadComment[]) =>
+    comments
+      .filter((comment) => isTrustedAuthor(comment.author?.login, trusted))
+      .flatMap((comment) => parseReplyMarker(comment.body)?.state ?? [])
+  // Comments between the two were not read, and one may have reopened what an earlier one settled.
+  const latest = states(totalCount > nodes.length + tail.length ? tail : [...nodes, ...tail])
   // A later "still open" keeps the lowered severity, so any downgrade ends the blocker.
-  return (
-    judged.at(-1)?.state !== 'settled' && !judged.some((marker) => marker.state === 'downgraded')
-  )
+  return latest.at(-1) !== 'settled' && !states([...nodes, ...tail]).includes('downgraded')
 }
 
 /** A finding with a thread, and the review that posted it. */

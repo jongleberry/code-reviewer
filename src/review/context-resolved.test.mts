@@ -125,6 +125,17 @@ describe('blocking findings someone else resolved', () => {
     expect(build({ tail })).not.toHaveProperty('resolvedBlockers')
   })
 
+  it('carries one settled before comments that were not read, unless the newest ones settle it', () => {
+    const settled = comment('bot', replyMarker('settled'))
+    const nodes = [comment('bot', BLOCKER), settled]
+    const tail = { nodes: [comment('dev', 'Done.')] }
+    const count = (totalCount: number, newest = tail) =>
+      build({ comments: { totalCount, nodes }, tail: newest }).resolvedBlockers?.length ?? 0
+    expect(count(3)).toBe(0)
+    expect(count(4)).toBe(1)
+    expect(count(4, { nodes: [settled] })).toBe(0)
+  })
+
   it('leaves the older copy of a blocker posted again to its newest thread, whatever its state', () => {
     const again = (rest: Partial<ReviewThread>, body = BLOCKER): ReviewThread => ({
       id: 'T2',

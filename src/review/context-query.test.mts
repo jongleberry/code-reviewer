@@ -158,6 +158,27 @@ describe('fetchConversation', () => {
       expect(pull.reviewThreads.unread).toBe(1)
     })
 
+    it('counts a blocker to recheck whose review was not read as unread', async () => {
+      const resolved = (id: string, login: string, body: string) =>
+        thread(id, {
+          isResolved: true,
+          resolvedBy: { login: 'dev' },
+          comments: {
+            nodes: [{ author: { login }, body, createdAt: 't', pullRequestReview: { id: 'R1' } }],
+          },
+        })
+      const blocker = '**[blocking · correctness]** Title\n\nWhy'
+      const threads = [
+        resolved('T1', 'bot', blocker),
+        resolved('T2', 'dev', blocker),
+        resolved('T3', 'bot', blocker.replace('blocking', 'high')),
+        resolved('T4', 'bot', 'x'),
+      ]
+      const { run } = fake('reviewThreads', { nodes: threads, hasPrevious: false }, {})
+      const pull = await fetchConversation(target, run, { trusted: own })
+      expect(pull.reviewThreads.unread).toBe(1)
+    })
+
     it('throws when an older page reports no pull request', async () => {
       const first = fake('reviewThreads', { nodes: [thread('T1')], hasPrevious: true }, {})
       const run = vi.fn(async (args: readonly string[]) =>

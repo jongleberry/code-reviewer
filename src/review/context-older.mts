@@ -1,4 +1,6 @@
 import type { PageInfo, PrConversation, PrReview, ReviewThread } from './context-query.mts'
+import { isUncheckedBlocker } from './context/unchecked-blocker.mts'
+import { parseInlineHead } from './finding-head.mts'
 import { MARKER_RE } from './markers.mts'
 import { isTrustedAuthor } from './trust.mts'
 
@@ -99,11 +101,18 @@ export async function walkOlder(
   reviews.pageInfo = { hasPreviousPage: reviewsPage?.hasPreviousPage === true }
 
   // An open thread whose review was not read cannot be told from this reviewer's own finding, and
-  // the follow-up drops it; count it as unread so the loss is signalled, not silent.
+  // the follow-up drops it, as it does a blocker to recheck; count it as unread so the loss is
+  // signalled, not silent.
   const loaded = new Set(reviews.nodes.map((review) => review.id))
   const orphaned = reviewThreads.nodes.filter((thread) => {
-    const parent = thread.comments.nodes[0]?.pullRequestReview?.id
-    return isOpen(thread) && parent !== undefined && !loaded.has(parent)
+    const first = thread.comments.nodes[0]
+    const parent = first?.pullRequestReview?.id
+    if (first === undefined || parent === undefined || loaded.has(parent)) return false
+    if (isOpen(thread)) return true
+    const severity = parseInlineHead(first.body)?.severity ?? ''
+    return (
+      isTrustedAuthor(first.author?.login, trusted) && isUncheckedBlocker(thread, severity, trusted)
+    )
   }).length
   reviewThreads.unread = notReached + orphaned
 }
