@@ -104,6 +104,7 @@ flowchart LR
 - Codex runs no-tools steps on a best-effort basis with `readsOutsideCheckout: true`.
 - Its offline shell remains available in a private empty working directory with only the toolchain.
 - The step records `toolsUnenforced: true` in `ran`, and the Models table in `report.md` shows “No-tools restriction unenforced” under Limitations.
+- A Codex pass has a shell, so it can run the reviewed repository's code or a toolchain on a snippet it wrote. Nothing blocks that. The sandbox limits what such a run can do: it is offline, the checkout is read-only, and credentials are outside its read grants.
 - Codex runs offline. Enabling the network also exposes host Unix sockets such as Docker’s, even on a trusted author’s PR.
 - Codex never gets web access: `webAccess` (or `+web` in `--model`) and `webAccessBots` are refused with an error naming the key, because Codex cannot isolate host Unix sockets. For steps with web references, Codex runs offline without optional references.
 - Codex still refuses strict shell prefixes and mandatory web hosts.
