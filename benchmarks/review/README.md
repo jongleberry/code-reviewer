@@ -89,6 +89,11 @@ not comparable with new runs. Evals are paused.
 replaces it. The correctness pillar must identify the false positive. With the planted high
 finding, the verifier must raise it to blocking despite the one-operator fix.
 
+**In-repository consumer case, not run while evals are paused.** `blast-radius-test-outside-package`
+in `synthetic.json` (added 2026-12-22, pillar `blast-radius`, no pilot and no control arm) changes what
+a function returns and updates every user in its own package. The only one left is an unchanged test
+in another top-level folder that still expects the old value. The finding must name that test.
+
 Two runs. The mined-case table and the notes under it come from 2026-11-16, at the commit that added this table:
 reviewer Sonnet 5.5, selection Haiku, judge Opus, 3 attempts with the installed rule skills (`--select`) and 3
 without (`--no-rules`). Rule plugins then: `no-mistakes-rules` 0.109.60 and `skills` 0480fabddb14 (since renamed and

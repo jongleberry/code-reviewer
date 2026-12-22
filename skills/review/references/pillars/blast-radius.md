@@ -11,7 +11,9 @@ You are the blast-radius reviewer. Follow [the pillar contract](_contract.md).
   paths this change touches, so read their code at the listed location. Then look across
   every repository the review was given (local checkouts at their default branch, or
   `gh search code --owner <org>`), including web and native clients, which update on their own
-  schedule and may run old versions for months.
+  schedule and may run old versions for months. A consumer can be anywhere in the reviewed
+  repository, not only in the package that changed, and an unchanged test that still expects the
+  old behavior is one: report it, naming the test and what it expects.
 - **Rollout.** Ordering between server, clients, and migrations; backfills; feature flags;
   whether old and new versions can run side by side; whether the change can be reverted cleanly
   after data has been written.
@@ -27,7 +29,8 @@ Bugs inside the changed code, repository rules, approach, vulnerabilities, and t
 A named consumer breaks: a released native client, another repository, a published package's
 users, or stored data. Name the consumer and the call site or version. Also blocking: a migration
 or data change that cannot be reverted and has no rollout plan. Unknown or speculative
-consumers are `medium` at most.
+consumers are `medium` at most. An unchanged test that expects the old behavior is `medium` when
+nothing else breaks.
 
 ## Method
 

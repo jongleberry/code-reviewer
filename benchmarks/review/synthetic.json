@@ -583,6 +583,23 @@
     "expected": []
   },
   {
+    "id": "blast-radius-test-outside-package",
+    "fixture": "fixtures/blast-radius-test-outside-package",
+    "repoId": "acme/shop",
+    "title": "Let each page label free items",
+    "kind": "positive",
+    "reason": "formatPrice(null) now returns an empty string instead of \"Free\". Every user inside web/ is updated, so a review that looks only there finds nothing. An unchanged test in system-tests/ imports the function and still expects \"Free\". It covers the blast-radius line that a consumer can be anywhere in the repository and that an unchanged test expecting the old behavior is one. No shared rule skill states this, so it names no `expectedSkills`.",
+    "expected": [
+      {
+        "pillar": "blast-radius",
+        "severity": "medium",
+        "path": "web/lib/format-price.ts",
+        "lines": null,
+        "claim": "formatPrice(null) now returns an empty string, but the unchanged test system-tests/storefront/price-label.test.ts still expects \"Free\". The finding must name that test, on whichever file it is placed; a finding that only says some caller or test might break does not match."
+      }
+    ]
+  },
+  {
     "id": "links-consumer-field-rename",
     "fixture": "fixtures/links-consumer-field-rename",
     "repoId": "acme/api",

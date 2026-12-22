@@ -187,6 +187,7 @@
 
 - Each positive's claim requires citing its rule source, so a generic finding does not match.
 - The `links-*` cases test the per-repository configs: a response field rename that breaks a configured consumer (`links-consumer-field-rename`, blast radius), an additive change with the same consumer (`links-consumer-additive-field`, negative), and a call that does not match a declared dependency's route, with no package import to detect (`links-declared-api-payload`, correctness).
+- `blast-radius-test-outside-package` covers a consumer in the reviewed repository itself: an unchanged test outside the changed package that still expects the old behavior.
 
 - Evidence sources are not wired into `bench`: it runs the pillars and the verifier only.
 
