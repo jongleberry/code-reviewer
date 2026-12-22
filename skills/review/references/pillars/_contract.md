@@ -70,6 +70,8 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
 - Do not report a defect that a check this repository runs in CI detects (a formatter, linter, type
   checker, AST or static rule such as a no-mistakes codebase rule, or another CI check), whether or
   not that check is failing now. A defect no configured check catches is still reviewed.
+  One exception: an unchanged test that still expects the behavior this change replaces is reported
+  even when CI runs it, because CI may not select it.
   Review's value is analysis CI cannot do: a missing test, a wrong test, why a test failed, a test that
   does not match the acceptance criteria, behavior, design, rollout. Recommending a missing check or
   test is still a finding (see `prevent`). Never claim a CI check fails or will fail unless you read
