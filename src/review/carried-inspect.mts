@@ -166,13 +166,22 @@ export async function inspectCarried(
     }
     const byCommit = await filesByCommit(git, fork, headSha)
     const filesOf = (sha: string) => byCommit.get(sha) as string[]
+    // Without the merge commits' edits no file is proved carried-only; the commits still are.
+    const merged = await mergeEditedFiles(git, fork, headSha).catch((error: unknown) => {
+      problems.push(
+        `Git could not check the merge commits, so no file is skipped: ${firstLine(error)}`,
+      )
+    })
     const own = new Set([
       ...range.filter(({ sha }) => !carried.has(sha)).flatMap(({ sha }) => filesOf(sha)),
-      ...(await mergeEditedFiles(git, fork, headSha)),
+      ...(merged ?? []),
     ])
-    const files = [...new Set([...carried.keys()].flatMap((sha) => filesOf(sha)))].filter(
-      (file) => !own.has(file),
-    )
+    const files =
+      merged === undefined
+        ? []
+        : [...new Set([...carried.keys()].flatMap((sha) => filesOf(sha)))].filter(
+            (file) => !own.has(file),
+          )
     return {
       commits: range.flatMap(({ sha }) => carried.get(sha) ?? []),
       commitsInRange: range.length,
