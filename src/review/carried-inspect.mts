@@ -4,13 +4,14 @@ import {
   defaultBranchName,
   filesByCommit,
   hasCommit,
+  mergeEditedFiles,
   notInUpstream,
   patchEquivalent,
   rangeCommits,
   remoteBranch,
 } from './carried-git.mts'
 import type { BaseState, CarriedCommit, CarriedHome, CarriedInspection } from './carried-file.mts'
-import { mergeBase, treeGit, type TreeGit } from './push-git.mts'
+import { mergeBase, supportsAttrSource, treeGit, type TreeGit } from './push-git.mts'
 
 export type PullRef = { number: number; headSha: string }
 
@@ -144,21 +145,31 @@ export async function inspectCarried(
     }
     const defaultSource = sources[0]
     if (name !== undefined && defaultSource !== undefined && carried.size < range.length) {
-      for (let count = Math.min(range.length, MAX_PREFIX); count >= 1; count -= 1) {
+      const supported = await supportsAttrSource(git)
+      if (!supported) {
+        problems.push(
+          'git is older than 2.41 (no --attr-source), so squash-merged commits are not detected.',
+        )
+      }
+      for (let count = supported ? Math.min(range.length, MAX_PREFIX) : 0; count >= 1; count -= 1) {
         const tip = (range[count - 1] as { sha: string }).sha
+        // A commit proved by content already brought in everything it contains.
+        if (carried.get(tip)?.how === 'content') continue
         if (!(await contentOnDefault(git, defaultSource.ref, fork, tip))) continue
-        for (const { sha, subject } of range.slice(0, count)) {
-          if (!carried.has(sha))
+        // The range is a list, not a chain: a commit on another side of a merge is not in `tip`.
+        const outside = await notInUpstream(git, tip, headSha, fork)
+        for (const { sha, subject } of range) {
+          if (!carried.has(sha) && !outside.has(sha))
             carried.set(sha, { sha, subject, home: defaultSource.home, how: 'content' })
         }
-        break
       }
     }
     const byCommit = await filesByCommit(git, fork, headSha)
     const filesOf = (sha: string) => byCommit.get(sha) as string[]
-    const own = new Set(
-      range.filter(({ sha }) => !carried.has(sha)).flatMap(({ sha }) => filesOf(sha)),
-    )
+    const own = new Set([
+      ...range.filter(({ sha }) => !carried.has(sha)).flatMap(({ sha }) => filesOf(sha)),
+      ...(await mergeEditedFiles(git, fork, headSha)),
+    ])
     const files = [...new Set([...carried.keys()].flatMap((sha) => filesOf(sha)))].filter(
       (file) => !own.has(file),
     )

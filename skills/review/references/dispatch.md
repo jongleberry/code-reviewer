@@ -70,8 +70,8 @@ Light is `low`; full is `high`, or the requested `medium`. The first rule that m
 - A `substantive` push is routed as before. Its merge resolutions are still written, and the
   correctness pillar and the verifier are told to read them.
 - `prepare` also asks local history (in the `--tree` checkout) which commits of the pull request
-  already exist in the default branch (same commit, same patch, or the same file contents as a
-  squash merge), in a parent of its stack, or in an older open pull request, and whether its base
+  already exist in the default branch (same commit, same patch, or, for a squash merge,
+  merging it there changes nothing), in a parent of its stack, or in an older open pull request, and whether its base
   branch still exists or was merged. It writes `carried.json` only when it found something. The
   pillars and the verifier get a Carried changes block and raise no finding on carried changes; the
   dead base and the carried commits are reported once as a note in the posted review and the

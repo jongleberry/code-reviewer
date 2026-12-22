@@ -47,7 +47,7 @@
 ## Dead bases and carried commits
 
 - A stacked pull request often outlives its base: the parent merges, its branch is deleted, and the child still targets it, so its diff holds the parent's changes.
-- `prepare` asks the `--tree` checkout which commits of the pull request already exist in the default branch (same commit, same patch as `git cherry` sees it, or the same file contents, which is what a squash merge leaves), in a parent of the stack, or in an older open pull request, and whether the base branch still exists (`git ls-remote`) or was merged (one pull request lookup).
+- `prepare` asks the `--tree` checkout which commits of the pull request already exist in the default branch (same commit, same patch as `git cherry` sees it, or, for a squash merge, merging the commits there changes nothing, which needs git 2.41 or newer), in a parent of the stack, or in an older open pull request, and whether the base branch still exists (`git ls-remote`) or was merged (one pull request lookup).
 - It writes `carried.json` only when it found something.
 - The pillars and the verifier are told which commits and files are carried and raise no finding on them; the review posts one note, for example that the base branch was merged and the pull request should be retargeted, and `report.md` and `explain` show it too.
 - The note is informational and never changes the verdict.

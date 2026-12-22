@@ -24,6 +24,9 @@ export const supportsRemerge = (git: TreeGit) => gitAtLeast(git, 2, 36)
 /** `git merge-tree --write-tree --merge-base` needs git 2.40. */
 export const supportsMergeTreeBase = (git: TreeGit) => gitAtLeast(git, 2, 40)
 
+/** `git --attr-source` needs git 2.41. */
+export const supportsAttrSource = (git: TreeGit) => gitAtLeast(git, 2, 41)
+
 /** The best common ancestor, or undefined when the commits share none. */
 export async function mergeBase(git: TreeGit, a: string, b: string): Promise<string | undefined> {
   try {

@@ -58,11 +58,13 @@ export async function notInUpstream(
   return new Set(lines(await git('rev-list', '--no-merges', head, `^${limit}`, `^${upstream}`)))
 }
 
-const MAX_CONTENT_FILES = 200
-
 /**
- * Every file `tip` changes against `from` has, at the default branch, exactly the contents it has
- * at `tip`: the change is already there, whatever commit landed it (a squash merge included).
+ * Merging what `tip` changes against `from` into the default branch changes nothing: the change is
+ * already there, whatever commit landed it (a squash merge included), even when other lines of the
+ * same files were edited since. A conflict proves nothing: the default branch edited the same lines
+ * since, or edited a file that `tip` adds. The merge ignores tracked and global gitattributes: a
+ * merge driver such as `union` can drop an edit and still report success. The clone's own
+ * `info/attributes` still applies; no pull request can write it. Needs `supportsAttrSource`.
  */
 export async function contentOnDefault(
   git: TreeGit,
@@ -70,14 +72,26 @@ export async function contentOnDefault(
   from: string,
   tip: string,
 ): Promise<boolean> {
-  const files = nul(await git('diff', '-z', '--name-only', '--no-renames', from, tip))
-  if (files.length === 0 || files.length > MAX_CONTENT_FILES) return false
-  // `-z` gives raw names (git quotes a name with a non-ASCII byte otherwise). The comparison takes
-  // no pathspec: every GIT_*_PATHSPECS variable and `:(literal)` magic changes how one is read, so
-  // the names the two diffs share are matched here as plain strings.
-  const changed = new Set(files)
-  const differing = nul(await git('diff', '-z', '--name-only', '--no-renames', defaultRef, tip))
-  return !differing.some((file) => changed.has(file))
+  if ((await git('diff', '--name-only', from, tip)) === '') return false
+  // Both reads use one commit: another process may move the ref in a shared clone.
+  const landed = (await git('rev-parse', defaultRef)).trim()
+  const current = (await git('rev-parse', `${landed}^{tree}`)).trim()
+  const noAttributes = (await git('hash-object', '-t', 'tree', '/dev/null')).trim()
+  try {
+    const merged = await git(
+      '-c',
+      'core.attributesFile=/dev/null',
+      `--attr-source=${noAttributes}`,
+      'merge-tree',
+      '--write-tree',
+      `--merge-base=${from}`,
+      landed,
+      tip,
+    )
+    return lines(merged)[0] === current
+  } catch {
+    return false
+  }
 }
 
 /** The files each commit of `from..to` changes, by commit, as raw paths (not git's quoted spelling). */
@@ -106,6 +120,17 @@ export async function filesByCommit(
     } else files.push(name)
   }
   return byCommit
+}
+
+/**
+ * The files that a merge commit of `from..to` leaves different from every parent, as raw paths:
+ * where a person may have edited while merging.
+ */
+export async function mergeEditedFiles(git: TreeGit, from: string, to: string): Promise<string[]> {
+  const range = `${from}..${to}`
+  return nul(
+    await git('log', '-z', '--merges', '-c', '--no-renames', '--name-only', '--format=', range),
+  )
 }
 
 /** The default branch's name from `origin/HEAD`, or undefined when the clone does not know it. */
