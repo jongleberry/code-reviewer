@@ -11,8 +11,8 @@ const HEAD = 'c'.repeat(40)
 const REVIEWED = 'a'.repeat(40)
 const BLOCKER = '**[blocking · correctness]** Trigger stays active\n\nWhy it matters.'
 
-function comment(login: string, body: string): ThreadComment {
-  return { author: { login }, body, createdAt: 't', pullRequestReview: { id: 'R1' } }
+function comment(login: string, body: string, id = 'R1'): ThreadComment {
+  return { author: { login }, body, createdAt: 't', pullRequestReview: { id } }
 }
 
 function build(
@@ -31,16 +31,14 @@ function build(
     additions: 1,
     deletions: 1,
     reviews: {
-      nodes: [
-        {
-          id: 'R1',
-          author: { login: 'bot' },
-          state: 'CHANGES_REQUESTED',
-          body: reviewMarker(REVIEWED, 'Request Changes', 'high'),
-          submittedAt: null,
-          commit: { oid: REVIEWED },
-        },
-      ],
+      nodes: ['R1', 'R2'].map((id) => ({
+        id,
+        author: { login: 'bot' },
+        state: 'CHANGES_REQUESTED',
+        body: reviewMarker(REVIEWED, 'Request Changes', 'high'),
+        submittedAt: null,
+        commit: { oid: REVIEWED },
+      })),
     },
     reviewThreads: {
       nodes: [
@@ -135,17 +133,21 @@ describe('blocking findings someone else resolved', () => {
       isOutdated: false,
       path: 'a.rs',
       line: 9,
-      comments: { nodes: [comment('bot', body)] },
+      comments: { nodes: [comment('bot', body, 'R2')] },
       ...rest,
     })
-    const settled = { nodes: [comment('bot', BLOCKER), comment('bot', replyMarker('settled'))] }
+    const settled = {
+      nodes: [comment('bot', BLOCKER, 'R2'), comment('bot', replyMarker('settled'), 'R2')],
+    }
     const ids = (newer: ReviewThread) =>
       (build({}, undefined, [newer]).resolvedBlockers ?? []).map((finding) => finding.threadId)
     expect(ids(again({ isResolved: false }))).toEqual([])
     expect(ids(again({ comments: settled }))).toEqual([])
     expect(ids(again({ resolvedBy: { login: 'bot' } }))).toEqual([])
     expect(ids(again({}))).toEqual(['T2'])
-    // A different finding hides nothing.
+    // A different finding hides nothing, and neither does one of the same review with the same title.
+    const sameReview = { nodes: [comment('bot', BLOCKER)] }
+    expect(ids(again({ comments: sameReview, resolvedBy: { login: 'bot' } }))).toEqual(['T1'])
     expect(ids(again({ path: 'b.rs' }))).toEqual(['T1', 'T2'])
     expect(ids(again({}, BLOCKER.replace('Trigger', 'Index')))).toEqual(['T1', 'T2'])
     expect(ids(again({}, BLOCKER.replace('correctness', 'rules')))).toEqual(['T1', 'T2'])

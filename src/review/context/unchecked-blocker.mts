@@ -25,20 +25,27 @@ export function isUncheckedBlocker(
   )
 }
 
+/** A finding with a thread, and the review that posted it. */
+export type PostedFinding = { finding: PriorFinding; reviewId: string }
+
 /**
- * The resolved blockers without the older copies of one that was posted again: the newest thread of
- * a finding speaks for it, whatever its state. `posted` is every finding with a thread, oldest first.
+ * The resolved blockers without the older copies of one that a later review posted again: the newest
+ * thread of a finding speaks for it, whatever its state. Two of one review are different findings,
+ * even under the same title. `posted` is every finding with a thread, oldest first.
  */
 export function withoutReposted(
-  resolved: readonly PriorFinding[],
-  posted: readonly PriorFinding[],
+  resolved: readonly PostedFinding[],
+  posted: readonly PostedFinding[],
 ): PriorFinding[] {
-  return resolved.filter(({ pillar, path, title, threadId }) => {
-    const newest = posted.findLast(
-      (other) => other.pillar === pillar && other.path === path && other.title === title,
-    )
-    return newest?.threadId === threadId
-  })
+  return resolved
+    .filter(({ finding: { pillar, path, title }, reviewId }) => {
+      const newest = posted.findLast(
+        ({ finding }) =>
+          finding.pillar === pillar && finding.path === path && finding.title === title,
+      )
+      return newest?.reviewId === reviewId
+    })
+    .map(({ finding }) => finding)
 }
 
 /** The text of a posted inline finding under its heading line. */

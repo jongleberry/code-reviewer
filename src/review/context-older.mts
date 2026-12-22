@@ -9,8 +9,9 @@ import { isTrustedAuthor } from './trust.mts'
  */
 export const MAX_OLDER_THREAD_PAGES = 5
 /**
- * Older pages of reviews walked back, and only until this reviewer's last real review turns up:
- * the follow-up needs its SHA, verdict and questions. With the newest page, at most 360 reviews.
+ * Older pages of reviews walked back, and only until this reviewer's last real review and the review
+ * of each of its threads turn up: the follow-up needs the first one's SHA, verdict and questions, and
+ * a thread is known as a finding of ours by its review. With the newest page, at most 360 reviews.
  */
 export const MAX_OLDER_REVIEW_PAGES = 5
 
@@ -39,8 +40,8 @@ function isOwnReview(review: PrReview, trusted: ReadonlySet<string>): boolean {
  * Adds to `pull` what lies beyond its newest pages, each walk bounded.
  *
  * Threads: older pages up to `MAX_OLDER_THREAD_PAGES` are walked and open threads kept. Reply assessment also needs resolved discussions.
- * Reviews: older pages are read until a real review of that identity is found, up to
- * `MAX_OLDER_REVIEW_PAGES`. A page needs the one before it
+ * Reviews: older pages are read until a real review of that identity and the review of each kept
+ * thread it started are found, up to `MAX_OLDER_REVIEW_PAGES`. A page needs the one before it
  * for its cursor, so the walks are sequential.
  */
 export async function walkOlder(
@@ -77,12 +78,22 @@ export async function walkOlder(
   reviewThreads.unread = notReached
 
   let reviewsPage = reviews.pageInfo
-  let found = reviews.nodes.some((review) => isOwnReview(review, trusted))
-  for (let pages = 0; pages < MAX_OLDER_REVIEW_PAGES && !found; pages += 1) {
+  const ownParents = reviewThreads.nodes.flatMap(({ comments: { nodes } }) =>
+    isTrustedAuthor(nodes[0]?.author?.login, trusted)
+      ? (nodes[0]?.pullRequestReview?.id ?? [])
+      : [],
+  )
+  const complete = () => {
+    const read = new Set(reviews.nodes.map((review) => review.id))
+    return (
+      reviews.nodes.some((review) => isOwnReview(review, trusted)) &&
+      ownParents.every((id) => read.has(id))
+    )
+  }
+  for (let pages = 0; pages < MAX_OLDER_REVIEW_PAGES && !complete(); pages += 1) {
     if (reviewsPage?.hasPreviousPage !== true || !reviewsPage.startCursor) break
     const page: Page<PrReview> = await older('reviews', reviewsPage.startCursor)
     reviews.nodes = [...page.nodes, ...reviews.nodes]
-    found = page.nodes.some((review) => isOwnReview(review, trusted))
     reviewsPage = page.pageInfo
   }
   reviews.pageInfo = { hasPreviousPage: reviewsPage?.hasPreviousPage === true }
