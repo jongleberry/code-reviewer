@@ -866,7 +866,8 @@ pnpm exec code-reviewer bench-focus \
   Stacks, carried changes and merge resolutions run only as the six run-block cases above, on synthetic fixtures.
 - How a review reads to its author: length, tone, and whether a comment was worth posting.
 - The prompt wording that replaced instructions on how to read and batch files (2026-12-21): not run,
-  because evals are parked. The scores above come from the earlier wording.
+  because evals are parked. The scores above come from the earlier wording, except the coverage
+  comparison of 2026-12-21, which used the later wording in both arms.
 - Whether a finding that no case expects is real. Negatives count only high or blocking findings.
 - Any harness or model other than the ones named above the table.
 - Tokens per model. The runner reports them per model and arm (see
