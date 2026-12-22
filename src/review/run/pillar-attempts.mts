@@ -18,6 +18,7 @@ import type { Model } from '../plan.mts'
 import type { Pillar } from '../pillar-name.mts'
 import { keepFallback } from './failed-steps.mts'
 import { firstLine } from './incomplete.mts'
+import { gaps } from './coverage-merge.mts'
 import { joinedCommands, type PillarOutput } from './pillar-output.mts'
 import type { FailedAttempt, PillarResult } from './types.mts'
 
@@ -68,6 +69,7 @@ export async function attemptPillar<T extends PillarOutput>(
         reads,
         searches,
         ...joinedCommands([parsed]),
+        ...gaps([parsed]),
         findings,
         ...(friction.length === 0 ? {} : { friction }),
         usage,

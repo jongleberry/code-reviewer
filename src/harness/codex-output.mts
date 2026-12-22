@@ -3,9 +3,10 @@ import { ExecError, StallError } from '../review/benchmark/exec.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
 import { suppliedInPrompt, type CommandLocation } from './codex-context.mts'
+import { cutInput } from './codex-cut.mts'
 import {
   codexCommands,
-  codexExecCalls,
+  codexResults,
   execResultCut,
   printsFiles,
   SEARCHERS,
@@ -58,6 +59,7 @@ export function codexTools(
   commandOutputBytes: number[]
   commandOutputCutMarker: boolean[]
   truncatedReviewInput?: true
+  cutInput?: string[]
 } {
   let truncatedReviewInput = false
   const reads = new Set<string>()
@@ -82,9 +84,10 @@ export function codexTools(
       }
     }
   }
-  for (const call of codexExecCalls(jsonEvents(stdout))) {
-    if (execResultCut(call, where)) truncatedReviewInput = true
+  for (const call of codexResults(jsonEvents(stdout))) {
+    if (call.inCall && execResultCut(call.commands, where)) truncatedReviewInput = true
   }
+  const cut = cutInput(jsonEvents(stdout), where)
   return {
     reads: [...reads],
     searches: [...searches],
@@ -92,6 +95,7 @@ export function codexTools(
     commandOutputBytes,
     commandOutputCutMarker,
     ...(truncatedReviewInput ? { truncatedReviewInput } : {}),
+    ...(cut.length > 0 ? { cutInput: cut } : {}),
   }
 }
 

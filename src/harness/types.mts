@@ -95,6 +95,8 @@ export type HarnessResult = {
   readsConfined?: boolean
   killedAfterResult?: true
   truncatedReviewInput?: true
+  /** One line for each result that was probably cut and held review input the run did not read again (Codex). */
+  cutInput?: string[]
   /** No required rule file read was observed. */
   partialRules?: true
   /** The JSON the step returned; undefined when it returned none. */

@@ -18,6 +18,7 @@ export type PillarOutput = {
   commandOutputBytes?: number[]
   /** Whether each logged command output contained the Codex elision marker. */
   commandOutputCutMarker?: boolean[]
+  cutInput?: string[]
   usage: Usage
 }
 
@@ -37,6 +38,7 @@ export function parsePillarOutput(run: HarnessResult, pillar: Pillar): PillarOut
     reads: run.reads,
     searches: run.searches,
     ...joinedCommands([run]),
+    ...(run.cutInput === undefined ? {} : { cutInput: run.cutInput }),
     usage: run.usage,
   }
 }

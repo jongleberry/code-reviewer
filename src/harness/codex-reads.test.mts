@@ -133,6 +133,15 @@ describe('codex reads from command output', () => {
     expect(big('src/a.ts', 400_001)).toBeUndefined()
   })
 
+  it('records what a result over the limit may have lost', () => {
+    const staged = join(root, 'run', 'over-limit.md')
+    writeFileSync(staged, 'x'.repeat(400_001))
+    const cut = codexTools(event(`cat ${staged}`, 'x'.repeat(400_001)), where).cutInput
+    expect(cut).toEqual([
+      '`cat over-limit.md` was cut: it printed 400001 bytes where one result holds 400000; lost: over-limit.md',
+    ])
+  })
+
   it('flags a cut-off combined read but not a complete page or a checkout read', () => {
     const patch = join(root, 'run', 'diff.patch')
     const big = text('diff', 200)

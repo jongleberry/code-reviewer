@@ -32,6 +32,8 @@ export type PillarResult = {
   timedOut?: string[]
   /** One line for each call of this result that never answered for another reason; merged like `timedOut`. */
   noAnswer?: string[]
+  /** One line for each probably cut result whose review input was not read again (`HarnessResult.cutInput`); merged like `timedOut`. */
+  cutInput?: string[]
   /** The harness and model that ran the step and what it waited on rate limits; absent in an older run. */
   ran?: StepRan
 }

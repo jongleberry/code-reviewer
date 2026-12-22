@@ -38,6 +38,11 @@ describe('mergeCoverageRuns and timeouts', () => {
     expect(reportIncomplete([merged]).incomplete?.reasons).toMatchObject([{ kind: 'no-answer' }])
   })
 
+  it('keeps the cut input of every subagent', () => {
+    const merged = mergeCoverageRuns([run({ cutInput: ['a'] }), run({ cutInput: ['b'] })])
+    expect(merged.cutInput).toEqual(['a', 'b'])
+  })
+
   it('records no timeout when every subagent answered', () => {
     expect(mergeCoverageRuns([run(), run()])).not.toHaveProperty('timedOut')
   })

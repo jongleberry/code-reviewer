@@ -9,7 +9,7 @@ const SHELL_WRAPPER = /^(?:(?:\/bin\/)?(?:bash|sh)|\/bin\/zsh) -l?c /u
 const PRINTS_FILE =
   /(?:^|[;&|\n]\s*|-exec(?:dir)?\s+)(?:(?:do|then)\s+|xargs\s+(?:-\S+\s+(?:\d+\s+)?)*)?(?:cat|sed|head|tail|nl)\b/u
 
-type Command = { command: string; exitCode: number | null; output: string }
+export type Command = { command: string; exitCode: number | null; output: string }
 
 function finishedCommand(event: Record<string, unknown>): Command | undefined {
   const item = event.item
@@ -28,19 +28,24 @@ export function* codexCommands(events: Events): Generator<Command> {
   }
 }
 
-/** The commands of each `functions.exec` call, whose output one result holds. */
-export function* codexExecCalls(events: Events): Generator<Command[]> {
+/**
+ * The commands whose output one result holds, in order: those of one `functions.exec` call
+ * (`inCall`), or a command run outside any call.
+ */
+export function* codexResults(events: Events): Generator<{ commands: Command[]; inCall: boolean }> {
   let call: Command[] | undefined
   for (const event of events) {
     const item = event.item
     if (isObject(item) && item.type === 'tool_call' && item.tool === 'exec') {
       if (event.type === 'item.started') call = []
-      if (event.type === 'item.completed' && call) yield call
+      if (event.type === 'item.completed' && call) yield { commands: call, inCall: true }
       if (event.type === 'item.completed') call = undefined
       continue
     }
     const command = finishedCommand(event)
-    if (command) call?.push(command)
+    if (!command) continue
+    if (call) call.push(command)
+    else yield { commands: [command], inCall: false }
   }
 }
 
