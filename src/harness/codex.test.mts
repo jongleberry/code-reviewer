@@ -254,7 +254,7 @@ describe('codex classifyFailure', () => {
       fixture('codex-ok.jsonl'),
     ].join('\n')
 
-    it.each([40_000, 43_856, 300_001])(
+    it.each([40_000, 43_856, 100_000, 100_001])(
       'keeps a %i-byte review context with rule excerpts on disk',
       async (size) => {
         const dir = mkdtempSync(join(tmpdir(), 'context-'))
@@ -268,8 +268,7 @@ describe('codex classifyFailure', () => {
             exec,
           )
           const [, args = [], options] = exec.mock.calls[0] ?? []
-          const warn = size > 40_000
-          if (warn) {
+          if (size > 40_000) {
             expect(options?.stdin).toContain(contextFile)
             expect(options?.stdin).not.toContain(text)
           } else {
@@ -277,7 +276,7 @@ describe('codex classifyFailure', () => {
             expect(options).not.toHaveProperty('stdin')
           }
           expect(result.commandOutputBytes).toEqual([size])
-          expect(result.truncatedReviewInput === true).toBe(warn)
+          expect(result.truncatedReviewInput === true).toBe(size > 100_000)
         } finally {
           rmSync(dir, { recursive: true, force: true })
         }
@@ -309,8 +308,8 @@ describe('codex classifyFailure', () => {
       }
     })
 
-    it('accepts a full 40,000-byte command even with many lines', () => {
-      const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(20_000))
+    it('accepts output that fills the requested limit, even with many lines', () => {
+      const log = command('cat rule-skills/a/SKILL.md', 0, 'x\n'.repeat(50_000))
       expect(
         codexTools(log, { cwd: '/checkout', addDirs: [] }).truncatedReviewInput,
       ).toBeUndefined()
@@ -318,7 +317,7 @@ describe('codex classifyFailure', () => {
 
     it('flags oversized review input without crediting reads when a command fails', () => {
       const log = [
-        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(40_001)),
+        command('cat diff/a.patch; rg -n foo diff/', 1, 'x'.repeat(100_001)),
         command('cat src/harness/fixtures/codex-ok.jsonl', 1, fixture('codex-ok.jsonl')),
       ].join('\n')
       const tools = codexTools(log, { cwd: process.cwd(), addDirs: [] })
@@ -351,7 +350,7 @@ describe('codex classifyFailure', () => {
       ['head -100 incoming/0001.patch', true],
       ['rg "output truncated" /run/rule-skills/', undefined],
     ])('checks content reads for truncation in %s', (cmd, expected) => {
-      const log = command(cmd, 0, fixture('codex-elision.txt'))
+      const log = command(cmd, 0, 'x'.repeat(100_001))
       const tools = codexTools(log, { cwd: '/checkout', addDirs: ['/run'] })
       expect(tools.truncatedReviewInput).toBe(expected)
     })
@@ -363,15 +362,18 @@ describe('codex classifyFailure', () => {
       expect(tools.truncatedReviewInput).toBeUndefined()
     })
 
-    it('records an explicit truncation marker even for a skill glob', async () => {
-      const cut = command('cat /run/rule-skills/*/*/SKILL.md', 0, fixture('codex-elision.txt'))
+    it.each([
+      [fixture('codex-elision.txt'), undefined],
+      ['x'.repeat(100_001), true],
+    ])('records on the step only a cut its output shows is probable (%#)', async (output, cut) => {
+      const read = command('cat /run/rule-skills/*/*/SKILL.md', 0, output)
       const result = await runStep(
-        request({ transcript: true }),
+        request({ transcript: true, addDirs: ['/run'] }),
         [{ harness: 'codex', model: 'gpt-x', readsOutsideCheckout: true }],
-        fakeExec('{"answer":4}', [cut, stdout].join('\n')),
+        fakeExec('{"answer":4}', [read, stdout].join('\n')),
       )
       expect(result.ran.readsConfined).toBe(true)
-      expect(result.ran.truncatedReviewInput).toBe(true)
+      expect(result.ran.truncatedReviewInput).toBe(cut)
     })
 
     it.each(['/bin/bash', 'bash', '/bin/zsh'])('counts reads in non-login %s shells', (shell) => {

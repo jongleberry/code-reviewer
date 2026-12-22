@@ -86,8 +86,7 @@ export function codexTools(
   for (const { command, exitCode, output } of codexCommands(jsonEvents(stdout))) {
     const inner = unwrapped(command)
     const bytes = Buffer.byteLength(output)
-    const marker = CUT_MARKER.test(output)
-    commandOutputCutMarker.push(marker)
+    commandOutputCutMarker.push(CUT_MARKER.test(output))
     commandOutputBytes.push(bytes)
     commands.push(`exit ${exitCode ?? '?'}: ${inner}`)
     const [first = ''] = inner.split(/\s+/u)
@@ -96,9 +95,8 @@ export function codexTools(
     if (!search || PRINTS_FILE.test(inner)) {
       const read = exitCode === 0 ? readPaths(inner, output, where) : undefined
       for (const path of read?.paths ?? []) reads.add(path)
-      if (!marker && read && !read.truncated && suppliedInPrompt(where, read.paths, output))
-        continue
-      if (reviewInputCut(inner, marker, bytes, read?.truncated, where)) {
+      if (read && !read.truncated && suppliedInPrompt(where, read.paths, output)) continue
+      if (reviewInputCut(inner, bytes, read?.truncated, where)) {
         truncatedReviewInput = true
       }
     }

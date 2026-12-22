@@ -9,9 +9,9 @@ import type { HarnessRun } from './types.mts'
 // At ~4 bytes per token, 75k of Terra’s 500k tokens leaves room for the diff, tools and answer.
 const INLINE_CONTENT_BYTES = 300_000
 
-// Codex can cut a result this large whatever limit the model asks for, which the model cannot know.
+// A missing pragma leaves a `functions.exec` result at Codex's default of 10,000 tokens.
 const CUT_NOTE =
-  'Codex can cut one command result past 40,000 bytes, whatever limit you ask for, and you have not read the cut text.'
+  'Codex cuts output past a token limit, and you have not read the cut text. The limits are max_output_tokens on each command and on each `functions.exec` result, which is 10,000 tokens when its first line sets none.'
 
 type InlineContext = { path: string; text: string }
 

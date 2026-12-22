@@ -19,7 +19,7 @@ export function assertCodexCan(request: HarnessRun): void {
   }
 }
 
-const COMMAND_OUTPUT_TOKENS = 25_000
+export const COMMAND_OUTPUT_TOKENS = 25_000
 /** One `functions.exec` result holds every command the call ran, so it is several files, not one. */
 const TOOL_OUTPUT_TOKENS = 100_000
 const OUTPUT_INSTRUCTIONS = [

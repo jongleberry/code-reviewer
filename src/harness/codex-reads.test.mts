@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -123,46 +123,14 @@ describe('codex reads from command output', () => {
     expect(reads('nl -ba src/blank.ts', 'one\nthree\n')).toStrictEqual([])
   })
 
-  it('flags 149,019 bytes across 25 skills even with a short, unmarked event', () => {
-    const run = join(root, 'review output')
-    const location = { cwd: where.cwd, addDirs: [run] }
-    for (let i = 0; i < 25; i++) {
-      const dir = join(run, 'rule-skills', 'group', String(i))
-      mkdirSync(dir, { recursive: true })
-      writeFileSync(join(dir, 'SKILL.md'), 'x'.repeat(i < 19 ? 5961 : 5960))
-    }
-    const log = readFileSync(new URL('./fixtures/codex-skill-glob.jsonl', import.meta.url), 'utf8')
-    const result = codexTools(log, { cwd: run, addDirs: [run] })
-    const prefix = event(`cat '${run}/rule-skills'/*/*/SKILL.md`, 'short')
-    expect(codexTools(prefix, location).truncatedReviewInput).toBe(true)
-    const literal = event(`cat '${run}/rule-skills/*/*/SKILL.md'`, 'short')
-    expect(codexTools(literal, location).truncatedReviewInput).toBeUndefined()
-    expect(result.truncatedReviewInput).toBe(true)
-    expect(result.reads).toEqual([])
-    expect(result.commandOutputBytes).toEqual([58])
-  })
-
-  it('skips missing files, directories and links outside the run', () => {
-    const run = join(root, 'run')
-    symlinkSync(join(where.cwd, 'src'), join(run, 'linked'))
-    const log = event(`cat -- ${run}/missing ${run}/linked/huge.ts ${run}/linked ${run}`, 'short')
-    expect(codexTools(log, where).truncatedReviewInput).toBeUndefined()
-  })
-
-  it('sums listed run files at the byte threshold and ignores partial views', () => {
-    const a = join(root, 'run', 'since.patch')
-    const b = join(root, 'run', 'second file')
-    writeFileSync(a, 'é'.repeat(10_000))
-    writeFileSync(b, 'y'.repeat(20_000))
-    const log = event(`cat ${a} '${b}'`, '…')
-    expect(codexTools(log, where).truncatedReviewInput).toBeUndefined()
-    writeFileSync(b, 'y'.repeat(20_001))
-    const result = codexTools(log, where)
-    expect(result.truncatedReviewInput).toBe(true)
-    expect(result.commandOutputBytes).toEqual([3])
-    expect(
-      codexTools(event(`head -1 ${a} '${b}'`, '…'), where).truncatedReviewInput,
-    ).toBeUndefined()
+  it('flags output past the requested limit for any file in the run directory', () => {
+    const big = (path: string, bytes: number) =>
+      codexTools(event(`cat ${path}`, 'x'.repeat(bytes)), where).truncatedReviewInput
+    const staged = join(root, 'run', 'context.md')
+    expect(big(staged, 100_000)).toBeUndefined()
+    expect(big(staged, 100_001)).toBe(true)
+    expect(big(`'${join(root, 'run', 'issue 1.md')}'`, 100_001)).toBe(true)
+    expect(big('src/a.ts', 100_001)).toBeUndefined()
   })
 
   it('flags a cut-off combined read but not a complete page or a checkout read', () => {
@@ -239,16 +207,17 @@ describe('codex reads from command output', () => {
     } else {
       expect(instructions).toContain(JSON.stringify([first]))
       expect(instructions.join(' ')).toContain(second.path)
-      expect(instructions.join(' ')).toContain('past 40,000 bytes')
+      expect(instructions.join(' ')).toContain('Codex cuts output past a token limit')
       expect(instructions.join(' ')).not.toContain(second.text)
-      expect(reread(second).truncatedReviewInput).toBe(true)
+      // Too large to supply inline, and still within the limit of one command.
+      expect(reread(second).truncatedReviewInput).toBeUndefined()
     }
   })
 
   it('still warns for different content or a second input when context was supplied', () => {
     const path = join(root, 'run', 'review-context.md')
     const patch = join(root, 'run', 'diff.patch')
-    const text = 'x'.repeat(43_856)
+    const text = 'x'.repeat(100_001)
     const location = { ...where, context: [{ path, text }] }
     writeFileSync(path, text)
     writeFileSync(patch, text)

@@ -1,1 +1,0 @@
-{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc 'cat rule-skills/*/*/SKILL.md'","aggregated_output":"Rule 0: check the synthetic example.<148983 bytes omitted>","exit_code":0,"status":"completed"}}
