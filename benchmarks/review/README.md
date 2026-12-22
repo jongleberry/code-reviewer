@@ -158,7 +158,8 @@ finding by stopping one hop short (it read `src/util/retry.mts`, whose comment s
 `src/config/retry.mts`, where the default is 0). This is evidence about the verifier stopping short on a comment, not for or against
 rounds.
 
-**Not measured:** the coverage pass prompt (`skills/review/references/pillars/coverage.md`, 2026-12-05) has no row. Four
+**Coverage pass** (`skills/review/references/pillars/coverage.md`, added 2026-12-05): no rows in `results.json`, because
+`--record` skips the step. Four
 fixture cases hand the step its files directly (`coverageFiles`; `bench --pillar coverage`), so what code lists as unopened
 is not measured, only what the step finds in the files it is given: `coverage-unopened-off-by-one` (positive, `high`, a
 `slice` that drops each page's last row), `coverage-unopened-leaked-handle` (positive, `medium`, a write stream never
@@ -170,11 +171,11 @@ step works when handed a file and is quiet on a clean one, not that it adds a fi
 only from live reviews). The control is `bench --pillar correctness` on the same case; its `expectedReads` line shows whether it opened the
 file.
 
-**Not measured, added 2026-12-06:** three mined coverage cases in `cases.json`, from live reviews where the step's
+**Mined coverage cases, added 2026-12-06:** three coverage cases in `cases.json`, from live reviews where the step's
 file was opened by no pillar: `ratchet-stack-210-eb232dc` (positive, `medium`, UUIDv7 partition bounds in an eval fixture
 that decode to 2024 and 2025 instead of the 2026 months named), `vouchington-infra-728-ab69600` (positive, two `low`:
 a Grafana apply delete step that loads its script from the expected-head checkout, and a workflow that checks the
-repository out twice) and `ratchet-stack-219-6872d2f` (negative). They have no row. One pilot attempt per arm on
+repository out twice) and `ratchet-stack-219-6872d2f` (negative). One pilot attempt per arm on
 2026-12-06 (Sonnet, Opus judge, $1.96, the 219 correctness arm not run): on 210 the coverage step found the defect (1 of 1) and the
 correctness pillar never opened the file and found nothing (0 of 1), the first case where the arms differ; on 728 the coverage
 step opened both files and found neither `low` expectation (0 of 2, and the bench's groups differ from the live run's), and the
@@ -182,6 +183,24 @@ correctness arm found neither; the 219 negative was quiet. Counts, not rates. Th
 can show whether the step adds a finding a pillar misses, since live no pillar opened these files; the four synthetic
 cases cannot (their correctness arm finds the defect too). A case may list more files than one subagent takes, run as one coverage call per
 group as the live step splits them (limits: [docs/benchmarks.md](../../docs/benchmarks.md), "The coverage pass").
+
+**Coverage prompt before and after #845, measured 2026-12-21** (`b762f08f` and `7a16f554`; of what the step reads, only
+`coverage.md` differs). Sonnet, Opus judge, one attempt per arm, all seven coverage cases.
+
+| Cases         | Expected found, before | Expected found, after | Negative case, before and after                     |
+| ------------- | ---------------------- | --------------------- | --------------------------------------------------- |
+| Synthetic (4) | 3 of 3                 | 3 of 3                | `coverage-unopened-clean`: no findings, no findings |
+| Mined (3)     | 2 of 3                 | 3 of 3                | `ratchet-stack-219-6872d2f`: 3 findings, 2 findings |
+
+- The mined difference is one `low` expectation on `vouchington-infra-728-ab69600`. These are counts from one attempt each,
+  not rates, and not evidence that the new wording is better.
+- The `ratchet-stack-219-6872d2f` case calls any finding there a false positive unless it is about one of two declined bot
+  notes. One finding in each arm is about one (the `prs/` files left writable while the grader accepts an edit; matching it
+  to that note is a judgment call), so by the case's definition 2 before and 1 after are false positives.
+- The scorer counts a false alarm only for a `blocking` or `high` finding on a negative case, so none of the findings on
+  219 (`medium` and `low`) is counted.
+- Cost before the judge: $3.70 before, $3.68 after. A mined case averaged about $1, a synthetic one about $0.15.
+- Not measured: the second look at files a pillar already read. No case has one.
 
 **A known miss, added 2026-12-10:** `pr-shepherd-927-81468df` (positive, correctness, `medium`). The pull request fixes a
 stuck merge request once the old one reads as finished, but an old request whose status read answers 403 or 404 still blocks
