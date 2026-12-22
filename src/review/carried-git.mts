@@ -62,8 +62,9 @@ export async function notInUpstream(
  * Merging what `tip` changes against `from` into the default branch changes nothing: the change is
  * already there, whatever commit landed it (a squash merge included), even when other lines of the
  * same files were edited since. A conflict proves nothing: the default branch edited the same lines
- * since, or edited a file that `tip` adds. The merge ignores gitattributes: a merge driver such as
- * `union` can drop an edit and still report success. Needs `supportsAttrSource`.
+ * since, or edited a file that `tip` adds. The merge ignores tracked and global gitattributes: a
+ * merge driver such as `union` can drop an edit and still report success. The clone's own
+ * `info/attributes` still applies; no pull request can write it. Needs `supportsAttrSource`.
  */
 export async function contentOnDefault(
   git: TreeGit,
