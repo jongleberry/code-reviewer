@@ -29,9 +29,9 @@ export function decide(
 }
 
 /**
- * Writes every rule a held run held for, `possible-secret` included, so a later `post` of it counts as a release of those rules. It
- * keeps the `reviewId` of the review the hold was decided on (from the facts read for the decision,
- * not read again), so `post` releases only when the posted review is that one.
+ * Writes every rule a held run held for, `possible-secret` included. A later `post` of it releases
+ * only the `CARRIED_RULES` among them. It keeps the `reviewId` of the review the hold was decided
+ * on (from the facts read for the decision, not read again), so `post` releases only that review.
  */
 export function recordHeld(
   deps: ReviewDeps,
