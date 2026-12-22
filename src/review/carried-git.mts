@@ -59,12 +59,20 @@ export async function notInUpstream(
 }
 
 /**
+ * Git options that make a merge ignore tracked and global gitattributes: a merge driver such as
+ * `union` can drop an edit and still report success. The clone's own `info/attributes` still
+ * applies; no pull request can write it. Needs `supportsAttrSource`; an older git rejects them.
+ */
+async function ignoringAttributes(git: TreeGit): Promise<string[]> {
+  const noAttributes = (await git('hash-object', '-t', 'tree', '/dev/null')).trim()
+  return ['-c', 'core.attributesFile=/dev/null', `--attr-source=${noAttributes}`]
+}
+
+/**
  * Merging what `tip` changes against `from` into the default branch changes nothing: the change is
  * already there, whatever commit landed it (a squash merge included), even when other lines of the
  * same files were edited since. A conflict proves nothing: the default branch edited the same lines
- * since, or edited a file that `tip` adds. The merge ignores tracked and global gitattributes: a
- * merge driver such as `union` can drop an edit and still report success. The clone's own
- * `info/attributes` still applies; no pull request can write it. Needs `supportsAttrSource`.
+ * since, or edited a file that `tip` adds. Needs `supportsAttrSource`.
  */
 export async function contentOnDefault(
   git: TreeGit,
@@ -76,12 +84,9 @@ export async function contentOnDefault(
   // Both reads use one commit: another process may move the ref in a shared clone.
   const landed = (await git('rev-parse', defaultRef)).trim()
   const current = (await git('rev-parse', `${landed}^{tree}`)).trim()
-  const noAttributes = (await git('hash-object', '-t', 'tree', '/dev/null')).trim()
   try {
     const merged = await git(
-      '-c',
-      'core.attributesFile=/dev/null',
-      `--attr-source=${noAttributes}`,
+      ...(await ignoringAttributes(git)),
       'merge-tree',
       '--write-tree',
       `--merge-base=${from}`,
@@ -122,15 +127,51 @@ export async function filesByCommit(
   return byCommit
 }
 
+/** `git merge-tree` exits 1 for a merge with conflicts and still prints its answer. */
+function conflictedMerge(error: unknown): string {
+  const { code, stdout } = error as { code?: unknown; stdout?: string }
+  if (code === 1 && stdout !== undefined) return stdout
+  throw error
+}
+
 /**
- * The files that a merge commit of `from..to` leaves different from every parent, as raw paths:
- * where a person may have edited while merging.
+ * What a merge commit of `parents` is compared with: git's automatic merge of them, and the files
+ * git could not merge. Git cannot replay an octopus merge, so that one is compared with each parent.
+ */
+async function automaticMerge(git: TreeGit, parents: string[]) {
+  if (parents.length > 2) return { trees: parents, conflicted: [] }
+  const [tree, ...conflicted] = nul(
+    await git(
+      ...(await ignoringAttributes(git)),
+      'merge-tree',
+      '--write-tree',
+      '--name-only',
+      '--no-messages',
+      '-z',
+      ...parents,
+    ).catch(conflictedMerge),
+  ) as [string, ...string[]]
+  return { trees: [tree], conflicted }
+}
+
+/**
+ * The files where a merge commit of `from..to` is not git's own clean merge, as raw paths: a person
+ * edited, resolved a conflict, or dropped one side's change. Keeping one side of a binary or a
+ * modify/delete conflict matches what git left in its tree, so conflicted files count by name.
  */
 export async function mergeEditedFiles(git: TreeGit, from: string, to: string): Promise<string[]> {
-  const range = `${from}..${to}`
-  return nul(
-    await git('log', '-z', '--merges', '-c', '--no-renames', '--name-only', '--format=', range),
-  )
+  const merges = lines(await git('rev-list', '--merges', '--parents', `${from}..${to}`))
+  const files = new Set<string>()
+  for (const line of merges) {
+    const [sha, ...parents] = line.split(' ') as [string, ...string[]]
+    const { trees, conflicted } = await automaticMerge(git, parents)
+    for (const file of conflicted) files.add(file)
+    for (const tree of trees) {
+      const changed = nul(await git('diff', '-z', '--no-renames', '--name-only', tree, sha))
+      for (const file of changed) files.add(file)
+    }
+  }
+  return [...files]
 }
 
 /** The default branch's name from `origin/HEAD`, or undefined when the clone does not know it. */

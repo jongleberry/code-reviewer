@@ -236,6 +236,53 @@ describe('inspectCarried', () => {
     expect(found.files).toContain('two.txt')
   })
 
+  it.each([
+    ['an ordinary merge', [], ['base.txt', 'two.txt']],
+    // `-s ours` keeps the branch's `base.txt` and drops what the default branch added to it.
+    ['a merge that keeps the branch copy', ['-s', 'ours'], ['two.txt']],
+  ])('keeps a file carried only when no side is dropped: %s', async (_name, strategy, files) => {
+    await squashedParent()
+    await commit('base.txt', `zero\n${BASE_TEXT}later\n`)
+    await push('main')
+    await git('checkout', '-q', 'child')
+    await git('merge', '-q', ...strategy, '-m', 'merge main', 'main')
+    const found = await inspect({ baseSha: await sha('main~2') })
+    expect(subjects(found)).toContain('parent one')
+    expect(found.files).toEqual(files)
+  })
+
+  it('claims nothing when git cannot redo a merge', async () => {
+    await squashedParent()
+    await push('main')
+    await git('checkout', '-q', 'child')
+    await git('merge', '-q', '-m', 'merge main', 'main')
+    const broken = async (argv: string[]) => {
+      if (argv.includes('merge-tree') && argv.includes('--name-only')) throw new Error('boom')
+      return runGit(argv)
+    }
+    const found = await inspectCarried(broken, dir, await args())
+    expect(found.files).toEqual([])
+    expect(found.problems).toContain('Git could not find carried commits: boom')
+  })
+
+  it('keeps a file carried when a clean merge combines edits of both sides', async () => {
+    await start()
+    await git('checkout', '-q', '-b', 'older')
+    await commit('base.txt', `zero\n${BASE_TEXT}`, 'older change')
+    const older = await sha('older')
+    await git('checkout', '-q', '-b', 'pr', 'main')
+    await commit('own.txt', 'own\n')
+    await git('cherry-pick', older)
+    await git('checkout', '-q', 'main')
+    await commit('base.txt', `${BASE_TEXT}later\n`)
+    await push('main')
+    await git('checkout', '-q', 'pr')
+    await git('merge', '-q', '-m', 'merge main', 'main')
+    const found = await inspect({ others: [{ number: 3, headSha: older }] })
+    expect(subjects(found)).toEqual(['older change'])
+    expect(found.files).toEqual(['base.txt'])
+  })
+
   it('does not call a commit that changes no file carried', async () => {
     await start()
     await git('checkout', '-q', '-b', 'pr')
