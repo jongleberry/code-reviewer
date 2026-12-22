@@ -1,4 +1,4 @@
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import { runFixedModel } from '../../harness/runner.mts'
 import { EFFORT, type BenchEffort } from '../../harness/types.mts'
@@ -18,14 +18,6 @@ import type { EvalCase } from './cases.mts'
 import { describeCase } from './fixture.mts'
 import { runBlockLines } from './run-blocks.mts'
 import { CONTEXT_DIR, hasContextNotes, hasRulesIndex, type Exec } from './snapshot.mts'
-
-/** A path inside the snapshot tree as a path relative to it; any other path unchanged. */
-function insideTree(dir: string, path: string): string {
-  const relation = relative(dir, path)
-  return isAbsolute(path) && relation !== '' && !relation.startsWith('..') && !isAbsolute(relation)
-    ? relation
-    : path
-}
 
 /** Wraps a pillar prompt with the case's untrusted pull request context. */
 export function buildPillarPrompt(
@@ -140,5 +132,5 @@ export async function runPillar(
         ]),
   )
   const output = parsePillarOutput(result, run.pillar)
-  return { ...output, reads: output.reads.map((path) => insideTree(dir, path)) }
+  return output
 }

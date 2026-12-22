@@ -82,21 +82,16 @@
 | **Skills loaded**   | the share of expected skills that were loaded, over cases that declare them (`n/a` when none do). Cases missing a skill are listed under the table.                                                                                                                                                                                                                                                                                          |
 | **Grounded recall** | positives with `expectedSkills` whose expected finding was matched AND whose expected skills were all loaded, over all such positives. A catch without the skill is ungrounded: the null-hypothesis outcome, where the model would have found it anyway, and it is listed as `caught without <skill>`. `summary.json` holds the four counts (`grounded`, `ungrounded`, `loadedMissed`, `missed`) and `skillsAvailable`. Recall is unchanged. |
 
-### Reads and searches
+### Searches and commands
 
-- The same pass over the stream records `reads`, the distinct files the pillar agent opened with `Read`, and `searches`, the distinct `Grep` and `Glob` patterns it ran (with `in <path>` or `glob <glob>` when given), each in first-use order and only when the tool result came back without an error.
+- The same pass over the stream records `searches`, the distinct `Grep` and `Glob` patterns it ran (with `in <path>` or `glob <glob>` when given), each in first-use order and only when the tool result came back without an error.
 - Calls made by a subagent count.
 - `commands` lists every `Bash` call of the pass in call order, one `<outcome>: <command>` string each, the shape of the Codex `exit <code>: <command>` entries. Claude has no exit codes, so the outcome is one of:
   - `allowed`: the tool result came back without an error.
   - `denied`: the permission check refused the call.
   - `failed`: the call ran and the result is an error.
   - `no result`: the stream ended before the result, as when a run is cut.
-- Example: `["allowed: git log -S retry -- src", "denied: git log --all", "failed: git show abc123", "no result: git grep retry"]`. A saved run shows whether the history search worked or fell back to the patches. The output size fields (`commandOutputBytes`, `commandOutputCutMarker`) are Codex only. A run that failed (a turn cap, or no answer after its agent finished) still saves the `commands` it made beside its `error`; a failed run with no shell calls saves none.
-- A read inside the snapshot tree is saved relative to it, so it compares with a case path; any other path is saved as the model gave it.
-- They tell a missed finding that was never looked at apart from one that was looked at and misjudged.
-- A case may declare `"expectedReads": ["src/queue.ts"]` (repo-relative files a good review opens; a non-empty array of non-empty strings).
-- It applies to the same pillars as `expectedSkills`, is counted separately and never part of the finding match: `summary.json` holds a `readCases` list (`opened`, `missing`) per pillar and `summary.md` a `Reads:` section with a line per case.
-- A result from another harness, or saved before reads were recorded, reports `n/a` rather than zero.
+- Example: `["allowed: git log -S retry -- src", "denied: git log --all", "failed: git show abc123", "no result: git grep retry"]`. A saved run shows whether the history search worked or fell back to the patches. The output size field (`commandOutputBytes`) is Codex only. A run that failed (a turn cap, or no answer after its agent finished) still saves the `commands` it made beside its `error`; a failed run with no shell calls saves none.
 
 ### Run flags
 
@@ -227,14 +222,13 @@ pnpm exec code-reviewer bench \
 - `--pillar coverage` runs the [coverage pass](review.md#coverage-pass) on the files a case hands it.
 - A fixture case or a mined case (a real pull request) declares `coverageFiles`, the changed paths the step is to cover (each must be in the case's diff; the snapshot's diff of a mined case is its base-to-head diff), and the step runs on those cases only: a case without the field is skipped with a log line, and a case set with none is a usage error.
 - The pillar text is built by the same `coveragePillarText` the live step uses (the `coverage.md` text, then the `## Files to cover` block), with the step's own capabilities, output schema and turn cap (`COVERAGE_MAX_TURNS`), so `--max-turns` does not change it.
-- A case expects `"pillar": "coverage"` and must declare `coverageFiles`, and a case that declares `coverageFiles` cannot expect a `correctness` finding (the comparison arm is graded on the coverage expectation); `expectedReads` names the file a good run opens, and `bench-verifier` reads a planted finding from `planted-findings/raw/coverage/<case id>.json`.
+- A case expects `"pillar": "coverage"` and must declare `coverageFiles`, and a case that declares `coverageFiles` cannot expect a `correctness` finding (the comparison arm is graded on the coverage expectation); `bench-verifier` reads a planted finding from `planted-findings/raw/coverage/<case id>.json`.
 - A case lists at most as many files as the live step can hand its subagents (`COVERAGE_SUBAGENTS.max` subagents of `FILES_PER_SUBAGENT` files each).
 - A list of at most `FILES_PER_SUBAGENT` is one call.
 - Above that size, live `splitForCoverage` balances changed lines across as many groups as needed. Exceeding the overall cap raises a usage error naming the case.
 - Live calls run concurrently. Benchmarks run groups sequentially, so elapsed time adds up and `--jobs` counts one run.
-- Merge findings, reads, searches and skills. Sum costs and turns. Scoring, the judge and `expectedReads` see one result.
+- Merge findings, searches and skills. Sum costs and turns. Scoring and the judge see one result.
 - A mined case's `coverageFiles` are the files a live step was handed, in the order it got them; the finding may be anchored on a sibling file, which the judge accepts because it matches the defect and not the file.
-- The step reads the patch its files block names, so a read of a file's patch counts as opening it for `expectedReads` (the run saves `patches`); other pillars are graded on the file itself.
 - The pass switched off finds nothing, so the control is `--pillar correctness` on the same case: it reads the whole diff and is graded on the same expected finding.
 - On a mined case that is the whole pull request, which can be large; the turn cap bounds its cost, not the diff size.
 - It is not recorded by `--record`, and `bench-verifier` leaves it out and reads only the coverage run.
@@ -267,7 +261,7 @@ pnpm exec code-reviewer bench --cases benchmarks/review/synthetic.json \
 ```
 
 - Codex reports no cost and no loaded skills.
-- Its raw result's `commands` lists each shell command and exit code, and `reads` lists the files it opened, so a skill was read when its `SKILL.md` appears in them. A control that read no skill needs no installed plugins in the Codex home: a run with Git access uses a scratch `CODEX_HOME`.
+- Its raw result's `commands` lists each shell command and exit code, so a skill was read when its `SKILL.md` appears in them. A control that read no skill needs no installed plugins in the Codex home: a run with Git access uses a scratch `CODEX_HOME`.
 - Such a run records `harness` in each raw result and in each pillar of `summary.json`, and `summary.md` opens with a `Harness:` line.
 - Its cost cells show `-`, never `$0`, and its Skills loaded and Grounded recall cells read "not reported".
 - Rows from another harness are not comparable with Claude rows: the model, tools and cost accounting differ.

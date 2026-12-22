@@ -131,7 +131,6 @@ describe('runCoverageGroups', () => {
     findings: [{ severity: 'low', title: name, body: 'b', pillar: COVERAGE_PILLAR }],
     friction: [],
     skills: ['s', name],
-    reads: [name],
     searches: ['q'],
     usage: { ...NO_USAGE, costUsd: cost, turns: 2 },
   })
@@ -146,7 +145,7 @@ describe('runCoverageGroups', () => {
     expect(result).toEqual(output('a', 1))
   })
 
-  it('runs one call per group in order and merges findings and reads, summing cost and turns', async () => {
+  it('runs one call per group in order and merges findings and skills, summing cost and turns', async () => {
     const groups = [reviewed(1), reviewed(2), reviewed(3)]
     const seen: string[] = []
     const result = await runCoverageGroups('PROMPT', groups, async (text) => {
@@ -155,7 +154,6 @@ describe('runCoverageGroups', () => {
     })
     expect(seen).toEqual(groups.map((group) => coveragePillarText('PROMPT', group)))
     expect(result.findings.map((finding) => finding.title)).toEqual(['g1', 'g2', 'g3'])
-    expect(result.reads).toEqual(['g1', 'g2', 'g3'])
     expect(result.skills).toEqual(['s', 'g1', 'g2', 'g3'])
     expect(result.searches).toEqual(['q'])
     expect(result.usage.costUsd).toBe(3)

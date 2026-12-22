@@ -7,7 +7,6 @@ import type { BenchDeps } from './cli.mts'
 import { assertBaseline, baselineNotes, compareBaseline, readBaseline } from './baseline.mts'
 import { readCaseResult } from './case-result.mts'
 import { renderSummaryTable, summarizePillar, type CaseScore } from './score.mts'
-import { readNotes, type ReadCase } from './reads-score.mts'
 import { frictionSection, type FrictionCase } from './expected-friction.mts'
 import { skillNotes, type SkillCase } from './skills-score.mts'
 import type { Usage } from './usage.mts'
@@ -47,7 +46,6 @@ export function scoreAll(
   const report = pillars.map((pillar) => {
     const scores: CaseScore[] = []
     const skillCases: SkillCase[] = []
-    const readCases: ReadCase[] = []
     const frictionCases: FrictionCase[] = []
     const errors: string[] = []
     const tools: boolean[] = []
@@ -84,7 +82,6 @@ export function scoreAll(
       overrides.push(result.provenance.rulesDir)
       tools.push(result.skillTool)
       if (result.skillCase !== null) skillCases.push(result.skillCase)
-      if (result.readCase !== null) readCases.push(result.readCase)
       if (result.frictionCase !== null) frictionCases.push(result.frictionCase)
     }
     const available = tools.length === 0 ? null : tools.some(Boolean)
@@ -119,7 +116,7 @@ export function scoreAll(
       models.push(summarizeByModel(pillar, armName(true), controlUsages))
     }
     const arm: ArmSummary = { excerpts: armOf(arms), skillLoads: summarizeLoads(loads) }
-    return { summary, scores, skillCases, readCases, frictionCases, errors, models, arm }
+    return { summary, scores, skillCases, frictionCases, errors, models, arm }
   })
   // One check across pillars: a summary pools them, so results from two sources are not one experiment.
   assertOneRulesSource(`The results in ${out}`, sources)
@@ -136,9 +133,6 @@ export function scoreAll(
       skills: entry.summary.skills,
       skillCases: entry.skillCases,
     })),
-  )
-  const readLines = readNotes(
-    report.map((entry) => ({ pillar: entry.summary.pillar, readCases: entry.readCases })),
   )
   const controlNotes = baselineNotes(
     report.map((entry) => ({ pillar: entry.summary.pillar, baseline: entry.summary.baseline })),
@@ -172,7 +166,6 @@ export function scoreAll(
     renderModelReports(report.flatMap((entry) => entry.models)),
     // A harness that reports no loaded skills would list every expected skill as missing.
     ...(notes.length > 0 && ranOn.length === 0 ? ['Skills:', notes.join('\n')] : []),
-    ...(readLines.length > 0 ? ['Reads:', readLines.join('\n')] : []),
     ...frictionSection(report),
     ...(controlNotes.length > 0 ? ['Control:', controlNotes.join('\n')] : []),
     ...(errorLines.length > 0 ? ['Errors and skipped runs:', errorLines.join('\n')] : []),

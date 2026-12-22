@@ -1,24 +1,26 @@
-import { existsSync, globSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { dirname, join, relative, sep } from 'node:path'
 
 import { isInstructionPath } from '../review/rules/collect.mts'
 import { HarnessRefusal } from './refusal.mts'
-import { directDirectory, MODEL_OUTPUT_BYTES, STARTUP_WARNING } from './codex-reads.mts'
 import type { HarnessRun } from './types.mts'
 
 // At ~4 bytes per token, 75k of Terra’s 500k tokens leaves room for the diff, tools and answer.
 const INLINE_CONTENT_BYTES = 300_000
+/** The prompt names a larger staged file for Codex to read, or supplies it, instead of relying on a shorter read. */
+const MODEL_OUTPUT_BYTES = 40_000
 
 // A missing pragma leaves a `functions.exec` result at Codex's default of 10,000 tokens.
 const CUT_NOTE =
   'Codex cuts output past a token limit, and you have not read the cut text. The limits are max_output_tokens on each command and on each `functions.exec` result, which is 10,000 tokens when its first line sets none.'
 
-type InlineContext = { path: string; text: string }
-
 export type CommandLocation = {
   cwd: string
   addDirs: readonly string[]
-  context?: readonly InlineContext[]
+}
+
+function directDirectory(dir: string, root: string): boolean {
+  return realpathSync(dir) === join(realpathSync(root), relative(root, dir))
 }
 
 /** The first added directory holds the staged indexes, including later stack members. */
@@ -71,7 +73,7 @@ export function inlineContext({
     if (!lstatSync(path, { throwIfNoEntry: false })?.isFile())
       throw new HarnessRefusal('a required rule file is missing')
   }
-  const context: InlineContext[] = []
+  const context: { path: string; text: string }[] = []
   const parts: string[] = []
   let remaining = INLINE_CONTENT_BYTES
   for (const path of [contextFile, ...indexes]) {
@@ -102,18 +104,5 @@ export function inlineContext({
       JSON.stringify(context),
     )
   }
-  return { context, instructions, required }
-}
-
-/** Only a verified, single-file reread of the same prompt data can skip the size warning. */
-export function suppliedInPrompt(
-  { cwd, context }: CommandLocation,
-  paths: readonly string[],
-  output: string,
-): boolean {
-  if (paths.length !== 1 || context === undefined) return false
-  const path = resolve(cwd, paths[0] as string)
-  return context.some(
-    (file) => resolve(file.path) === path && output.replace(STARTUP_WARNING, '') === file.text,
-  )
+  return { instructions }
 }

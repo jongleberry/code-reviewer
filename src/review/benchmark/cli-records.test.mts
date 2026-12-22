@@ -15,7 +15,6 @@ const CASES = [
     kind: 'positive',
     reason: '',
     expected: [{ pillar: 'correctness', severity: 'high', path: 'a.ts', lines: null, claim: 'c' }],
-    expectedReads: ['a.ts', 'lib/b.ts'],
   },
 ]
 const ARGS = ['--cases', 'cases.json', '--out', 'out', '--prompts', 'prompts']
@@ -68,39 +67,17 @@ function setup() {
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('bench reads', () => {
-  it('saves reads relative to the snapshot and counts the expected reads opened', async () => {
+describe('bench run records', () => {
+  it('saves the searches and shell commands of a run', async () => {
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
     const h = setup()
     await runReviewBenchCli(PILLAR, h.deps)
     const raw = JSON.parse(h.files.get('out/raw/correctness/p1.json') as string)
-    expect(raw.reads).toEqual(['a.ts'])
     expect(raw.searches).toEqual(['retry glob *.ts'])
     expect(raw.commands).toEqual(['allowed: git log -S retry'])
     expect(raw).not.toHaveProperty('commandOutputBytes')
     const summary = JSON.parse(h.files.get('out/summary.json') as string)[0]
-    expect(summary.readCases).toEqual([
-      { id: 'p1', expectedReads: ['a.ts', 'lib/b.ts'], opened: 1, missing: ['lib/b.ts'] },
-    ])
-    expect(h.files.get('out/summary.md')).toContain(
-      'Reads:\n\n- correctness p1: opened 1 of 2 expected reads; not opened: lib/b.ts',
-    )
     expect(summary.summary.recall).toBe(0)
-  })
-
-  it('reports not available for a result with no recorded reads or from another harness', async () => {
-    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
-    const h = setup()
-    const saved = { findings: [], skills: [], usage: {}, skillTool: true }
-    for (const extra of [{}, { harness: 'codex', reads: [] }]) {
-      h.files.set('out/raw/correctness/p1.json', JSON.stringify({ ...saved, ...extra }))
-      await runReviewBenchCli([...PILLAR, '--score-only'], h.deps)
-      const summary = JSON.parse(h.files.get('out/summary.json') as string)[0]
-      expect(summary.readCases[0]).toMatchObject({ opened: null, missing: [] })
-      expect(h.files.get('out/summary.md')).toContain(
-        '- correctness p1: opened n/a of 2 expected reads (no reads recorded)',
-      )
-    }
   })
 
   it('saves no commands for a harness that does not record them', async () => {
@@ -147,13 +124,5 @@ describe('bench reads', () => {
       expect(raw.error).toContain('incomplete')
       expect(raw.commands).toEqual(['allowed: git log -S retry', 'no result: git grep retry'])
     })
-  })
-
-  it('leaves a case without expectedReads out of the report', async () => {
-    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
-    const h = setup()
-    h.files.set('cases.json', JSON.stringify([{ ...CASES[0], expectedReads: undefined }]))
-    await runReviewBenchCli(PILLAR, h.deps)
-    expect(h.files.get('out/summary.md')).not.toContain('Reads:')
   })
 })

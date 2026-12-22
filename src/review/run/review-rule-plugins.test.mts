@@ -76,7 +76,8 @@ async function run(
         'utf8',
       )
       const excerpt = readSkill === 'excerpt'
-      return [excerpt ? 'name: skill-0\n' : readFileSync(context, 'utf8'), '', cut]
+      const printed = readFileSync(context, 'utf8')
+      return [excerpt ? printed.slice(0, 300) : printed, '', cut]
         .map((output, i) =>
           JSON.stringify({
             type: 'item.completed',
@@ -84,7 +85,7 @@ async function run(
               type: 'command_execution',
               command:
                 i === 0
-                  ? `/bin/bash -lc '${excerpt ? 'sed -n 2p' : 'cat'} ${context}'`
+                  ? `/bin/bash -lc '${excerpt ? 'head -c 300' : 'cat'} ${context}'`
                   : `cat file${i}`,
               aggregated_output: output,
               exit_code: 0,
@@ -186,11 +187,18 @@ describe('runReview models', () => {
     expect(markdown).not.toContain('Skills omitted:')
   })
 
-  it('preserves the partial rules warning when regenerating a saved report', async () => {
+  it('regenerates a saved report that carries fields an older reviewer recorded', async () => {
     const { out } = await run(['ratchet-workflows'], WITH_SKILLS)
     const saved = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'))
     const ran = [
-      { step: 'rules', harness: 'codex', model: 'gpt-x', waitedMs: 0, partialRules: true },
+      {
+        step: 'rules',
+        harness: 'codex',
+        model: 'gpt-x',
+        waitedMs: 0,
+        partialRules: true,
+        truncatedReviewInput: true,
+      },
     ]
     saved.pillars[0].inlinedSkills = []
     writeFileSync(join(out, 'report.json'), JSON.stringify({ ...saved, ran }))
@@ -198,7 +206,7 @@ describe('runReview models', () => {
     expect(markdown).toContain(
       'Skills inlined: none\n\nSkills omitted: ratchet-workflows:documentation',
     )
-    expect(markdown).toContain('| rules | codex | gpt-x | 0s | Partial rules delivery |')
+    expect(markdown).toContain('| rules | codex | gpt-x | 0s | — |')
   })
 
   // Staged skill sizes from no-mistakes #6773, plus 38,244 bytes of repository rules.
@@ -245,9 +253,7 @@ describe('runReview models', () => {
     expect(row.harness).toBe('codex')
     expect(codexCalls).toBe(1)
     expect(pillarCalls(seen)).toHaveLength(0)
-    expect(row.partialRules).toBe(readSkill ? undefined : true)
     const markdown = readFileSync(join(out, 'report.md'), 'utf8')
-    expect(markdown.includes('Partial rules delivery')).toBe(!readSkill)
     expect(markdown).toContain(`Skills loaded: ${readSkill ? 'ratchet-workflows:skill-0' : 'none'}`)
     expect(codexPrompt).toContain(join(out, 'rules', 'INDEX.md'))
     expect(codexPrompt).toContain(join(out, 'rule-skills', 'INDEX.md'))
@@ -279,11 +285,7 @@ describe('runReview models', () => {
     const log = {
       commands: [`exit 0: cat ${context}`, 'exit 0: cat file1', 'exit 0: cat file2'],
       commandOutputBytes: [3, 0, 59],
-      commandOutputCutMarker: [false, false, true],
     }
-    expect(
-      JSON.parse(readFileSync(join(out, 'reads.json'), 'utf8')).pillars[0].patchesRead,
-    ).toEqual([context])
     expect(JSON.parse(readFileSync(join(out, 'pillars', 'rules.json'), 'utf8'))).toMatchObject(log)
     expect(JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).pillars[0]).toMatchObject(log)
   })

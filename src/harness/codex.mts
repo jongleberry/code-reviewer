@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import os, { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 
 import { isolationProbe, reviewProfile } from './codex-profile.mts'
 import { inlineContext } from './codex-context.mts'
@@ -36,7 +36,6 @@ const AUTH = /\b(not logged in|unauthorized|401|invalid api key)\b/iu
  */
 export const harness: Harness = {
   name: 'codex',
-  recordsReads: true,
   offline: true,
   sandboxedShell: true,
   assertCan: assertCodexCan,
@@ -47,7 +46,7 @@ export const harness: Harness = {
     try {
       const files = { schema: join(dir, 'schema.json'), lastMessage: join(dir, 'last.txt') }
       writeFileSync(files.schema, JSON.stringify(strictSchema(request.schema)))
-      const { context, instructions, required } = inlineContext(request)
+      const { instructions } = inlineContext(request)
       const stdin =
         instructions.length > 0 ? [request.prompt, ...instructions].join('\n\n') : undefined
       // No-tools callers may use a shared temporary directory as cwd.
@@ -131,23 +130,17 @@ export const harness: Harness = {
           const usage = codexUsage(stdout, request.model)
           const answer = readUnhungAnswer(stdout, last, request.label, usage, classifyFailure)
           const structured = dropOptionalNulls(answer, request.schema)
-          const cwd = view.cwd ?? process.cwd()
           const tools =
             request.transcript === true
-              ? codexTools(stdout, {
-                  cwd,
-                  addDirs: view.addDirs ?? [],
-                  context,
-                })
-              : { reads: [], searches: [] }
+              ? codexTools(
+                  stdout,
+                  { cwd: view.cwd ?? process.cwd(), addDirs: view.addDirs ?? [] },
+                  request.stagedSkills,
+                )
+              : { skills: [], searches: [] }
           return {
             readsConfined: true,
             structured,
-            skills: [],
-            ...(required.size > 0 &&
-              !tools.reads.some((path) => required.has(resolve(cwd, path))) && {
-                partialRules: true,
-              }),
             ...tools,
             usage,
             reportedUsage: usage,

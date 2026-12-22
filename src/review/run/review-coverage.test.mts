@@ -1,7 +1,6 @@
-import { cpSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Exec } from '../benchmark/exec.mts'
@@ -14,7 +13,8 @@ import type { PillarResult } from './types.mts'
 import { REVIEW_VERIFIER_SCHEMA } from './verify.mts'
 import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
 
-const fixture = fileURLToPath(new URL('./fixtures/coverage-pass', import.meta.url))
+/** Enough changed files for the pass, all of them source. */
+const changed = Array.from({ length: 25 }, (_, at) => `f${at}.py`)
 const dirs: string[] = []
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
@@ -24,7 +24,6 @@ const rules: PillarResult = {
   pillar: 'rules',
   model: 'sonnet',
   skills: [],
-  reads: [],
   findings: [],
   usage: null,
   failedAttempts: [],
@@ -37,12 +36,16 @@ const exec: Exec = async () =>
 function input() {
   const out = mkdtempSync(join(tmpdir(), 'review-coverage-'))
   dirs.push(out)
-  cpSync(fixture, out, { recursive: true })
+  mkdirSync(join(out, 'tree'))
+  for (const path of changed) writeFileSync(join(out, 'tree', path), 'x\n')
+  const diff = changed.map(
+    (path) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -0,0 +1 @@\n+x\n`,
+  )
+  writeFileSync(join(out, 'diff.patch'), diff.join(''))
   return {
     mode: 'full' as const,
     run: { out, sinceSha: null, hasRules: false },
     tree: join(out, 'tree'),
-    results: [rules],
     judged: [rules],
     extraPillars: ['guard'],
     contract: 'C',

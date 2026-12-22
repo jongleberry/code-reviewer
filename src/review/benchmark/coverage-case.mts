@@ -14,7 +14,7 @@ import { COMPARISON_PILLAR } from './pillar-applies.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
 import { runInGroups } from './group-merge.mts'
 
-/** The changed paths with an unread patch that a case hands the coverage step; `bench --pillar coverage` runs the cases that declare it. */
+/** The changed paths a case hands the coverage step; `bench --pillar coverage` runs the cases that declare it. */
 export type CoverageFields = { coverageFiles?: string[] }
 
 /** The most files a case may hand the step: what the live step splits among its largest subagent count. */
@@ -95,10 +95,6 @@ export function parseCoverageCase(
     )
   return coverageFiles === undefined ? {} : { coverageFiles }
 }
-
-/** The patch the step was told to read for each file it was handed, so a patch read can count as opening the file. */
-export const patchesOf = (files: readonly ReviewedFile[]): Record<string, string> =>
-  Object.fromEntries(files.map((file) => [file.path, file.patch]))
 
 /** The coverage step runs on the cases that declare `coverageFiles`: none is a usage error, the rest are named. */
 export function noteCoverageCases(

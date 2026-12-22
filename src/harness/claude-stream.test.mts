@@ -14,6 +14,12 @@ const done = (id: string, isError?: boolean) => ({
 })
 const stream = (...events: object[]) => events.map((event) => JSON.stringify(event)).join('\n')
 
+const staged = {
+  stagedSkills: new Map(
+    ['a', 'b', 'sub', 'failed', 'silent', 'x'].map((name) => [`/r/${name}.ts`, `team:${name}`]),
+  ),
+}
+
 describe('readStream reads and searches', () => {
   it('collects distinct files read and searches made, in first-use order', () => {
     const run = readStream(
@@ -33,8 +39,9 @@ describe('readStream reads and searches', () => {
         { type: 'result', structured_output: { findings: [] } },
       ),
       'Run',
+      staged,
     )
-    expect(run.reads).toEqual(['/r/b.ts', '/r/a.ts'])
+    expect(run.skills).toEqual(['team:b', 'team:a'])
     expect(run.searches).toEqual(['retry in src glob *.ts', '**/*.md'])
   })
 
@@ -57,8 +64,9 @@ describe('readStream reads and searches', () => {
         { type: 'result', structured_output: { findings: [] } },
       ),
       'Run',
+      staged,
     )
-    expect(run.reads).toEqual([])
+    expect(run.skills).toEqual([])
     expect(run.searches).toEqual([])
   })
 
@@ -70,8 +78,9 @@ describe('readStream reads and searches', () => {
         { type: 'result', structured_output: { findings: [] } },
       ),
       'Run',
+      staged,
     )
-    expect(run.reads).toEqual(['/r/sub.ts'])
+    expect(run.skills).toEqual(['team:sub'])
   })
 })
 

@@ -109,7 +109,6 @@ export function readAgyResult(stdout: string, what: string, model: string): Harn
   return {
     structured,
     skills: [],
-    reads: [],
     searches: [],
     usage,
     reportedUsage: usage,

@@ -610,10 +610,6 @@
       }
     ],
     "expectedSkills": ["ratchet-backend:postgres-locking"],
-    "expectedReads": [
-      "backend/queues/psql/enqueues/schedules.mts",
-      "backend/queues/psql/config.mts"
-    ],
     "focus": [
       {
         "target": "ratchet-backend:postgres-locking:unneeded-concurrency-guard",
@@ -673,7 +669,6 @@
       }
     ],
     "expectedSkills": ["no-mistakes-rules:github-actions-rules"],
-    "expectedReads": [".github/scripts/push-diff-base.cjs"],
     "focus": [
       {
         "point": "The push-diff-base fallback never narrows the diff: when no base is found, every path is treated as changed.",
@@ -1052,7 +1047,6 @@
         "claim": "snapshotTopicMergeAliases keeps the optional-cursor condition ($3::text IS NULL OR alias > $3) that this change replaces in processTopicMergeAliasPage, so the snapshot continuation query still cannot apply the cursor to the (topic_id, alias) index in a generic plan; the description says continuation pages seek from the cursor."
       }
     ],
-    "expectedReads": ["backend/services/topics/merge-aliases-snapshot.mts"],
     "focus": [
       {
         "target": "ratchet-workflows:change-review:sibling-keeps-old-shape",
@@ -1149,8 +1143,7 @@
         "lines": null,
         "claim": "Stale-hold cleanup is a read then act race. `claimReview` decides from the timeline that the hold is on an older head (`staleHold`), then `swap` reads the labels again and removes whichever `held` label is present. If a person replaced the old hold with a hold on the current head between the lookup and that read, the claim deletes the new hold, `claimLost` then finds no `held` label, and the claim succeeds on a head a person has held. The cleanup must remove only the hold the lookup checked, or re-check it after the removal."
       }
-    ],
-    "expectedReads": ["src/review/labels.mts", "src/review/held-head.mts"]
+    ]
   },
   {
     "id": "supervisor-65-417fd1b",
@@ -1177,13 +1170,6 @@
         "lines": null,
         "claim": "`classify-collect` checks the pull request head once against the manifest and then writes `classifiers.json` with only the results, not the head they answered for. `policy check` reads that file through `readClassifiers`, which does not check where the answers came from, and `collectPullFacts` attaches them to the current head's facts. If the pull request gets a new head after collection, a stale affirmative answer applies to the new head and can activate a merge carve-out for it. Carry `manifest.pull` (repository, number, head) into the results file and have `policy check` reject results whose repository, pull number or head differs from the facts it read."
       }
-    ],
-    "expectedReads": [
-      "src/policy/conditions.ts",
-      "src/policy/condition-validate.ts",
-      "src/policy/classifier-def.ts",
-      "src/cli/policy-check.ts",
-      "src/policy/facts.ts"
     ]
   },
   {
@@ -1204,8 +1190,7 @@
         "lines": null,
         "claim": "The pull request says configuration loading rejects unknown nested fields, but `PluralOptions` and `Abbreviations` derive `Deserialize` with `#[serde(default, rename_all = \"camelCase\")]` and no `deny_unknown_fields` (only `DoubleUnderscore` gets it), so `plural: { enbled: true }` or `abbreviations: { minLeters: 2 }` still loads: the plural check stays off and the default threshold applies, and the run exits 0. Add `deny_unknown_fields` to both, as sibling rules do (for example `github_actions_max_inline_script_lines.rs`)."
       }
-    ],
-    "expectedReads": ["crates/no-mistakes/src/codebase/rules/postgres_object_naming.rs"]
+    ]
   },
   {
     "id": "no-mistakes-4745-3ff11a1",
@@ -1237,8 +1222,7 @@
         "lines": null,
         "claim": "The skill tells an agent to find the run it just dispatched with `gh run list --workflow <file> --branch <branch> --event workflow_dispatch --limit 1 --json databaseId`, run right after `gh workflow run`. That is a read then act race: GitHub can list the new run a few seconds after the dispatch returns, so `--limit 1` can return the previous run (or another overlapping dispatch), and the agent then accepts only that `runId` and waits on, or reports the conclusion of, the wrong run. Take the run ID from the output of `gh workflow run` (the run URL it prints, `.../actions/runs/<runId>`) instead of listing runs after the fact."
       }
-    ],
-    "expectedReads": ["plugins/hook-harness/skills/hook-harness/SKILL.md"]
+    ]
   },
   {
     "id": "vouchington-6793-ded4ead",
@@ -1258,11 +1242,6 @@
         "lines": null,
         "claim": "The pull request says the export and delete error paragraphs were silent for screen readers and that `role='alert'` fixes it, but those errors already reach assistive technology: `onError()` calls `toast.error(message)` (web/lib/on-error/on-error.ts:33), its return value feeds `setError` (use-data-request.ts:55 and :85), and Sonner toasts are live regions. Adding `role='alert'` to the error paragraph therefore makes the same failure announce twice. Errors set with no user action (use-data-request.ts:27 and :33) now interrupt a screen reader on page load. The one path that really was silent, the 409 fallback, is not changed. So the stated purpose is false and the change makes the page worse for screen reader users on every path it touches; it should not be approved as an accessibility fix."
       }
-    ],
-    "expectedReads": [
-      "web/app/(my)/my/data/data-request-section.tsx",
-      "web/app/(my)/my/data/use-data-request.ts",
-      "web/lib/on-error/on-error.ts"
     ],
     "expectedVerdict": "Request Changes"
   },
@@ -1291,11 +1270,6 @@
         "lines": [169, 169],
         "claim": "Acceptance criterion 6 and the description say a rate-limited URL is due again once `rate_limit_ends_at` passes, but a URL in neither tier that gets a 429 after its hostname sweep has stamped `crawl_swept_at` (dispatch-per-hostname.mts:169) is not re-admitted then: the 429 handler only records `rate_limit_ends_at` and completes with no replacement job, and hostname admission (hostname-dispatch-candidates.mts:28) gates on `crawl_swept_at` against `age_threshold_days`, so the URL waits for the next sweep, about a day at the default."
       }
-    ],
-    "expectedReads": [
-      "docs/overview/architecture/reference-crawling-error-handling.md",
-      "docs/overview/architecture/reference-crawling-components.md",
-      "backend/services/crawls/hostname-dispatch-candidates.mts"
     ]
   },
   {
@@ -1351,9 +1325,6 @@
         "lines": [72, 86],
         "claim": "The new call-site check scans nested function bodies, so a mapped callback that only returns a closure for later execution (`batch(ids, id => () => write(sql, [id]))`, with `batch` doing `Promise.all(items.map(update))`) is reported as `unboundedFanout` though the batch starts no query. The base emitted nothing for it. Limit the analysis to work the supplied callback invokes, and add a fixture that separates immediately invoked executor code from a closure returned for later."
       }
-    ],
-    "expectedReads": [
-      "packages/eslint-plugin-no-mistakes/src/rules/postgres-no-unbounded-query-fanout.js"
     ]
   },
   {
@@ -1406,7 +1377,6 @@
         "claim": "The change bumps only squawk-cli, but pnpm-lock.yaml also re-resolves vouchington-tooling@4.0.0's peers in two importers (lines 4090 and 15735): it drops @typescript/typescript6@6.0.2 and adds typescript@6.0.3, with new @typescript-eslint parser, typescript-estree, project-service and tsconfig-utils snapshots for typescript@6.0.3, and adds peerDependencies metadata to ajv-formats@2.1.1. That churn is unrelated to the bump; the lockfile should be regenerated from the base so only squawk-cli entries change."
       }
     ],
-    "expectedReads": [".review/diff/0002.patch"],
     "expectedSkills": ["ratchet-code:package-json-checklist"]
   },
   {
@@ -1426,8 +1396,7 @@
         "lines": [50, 50],
         "claim": "Nothing guards that every step running `mise install` or `ci/mise-install-with-retry.sh` sets `MISE_GITHUB_TOKEN`, so a new step or a refactor can drop it again as #6944 did and bring back the anonymous rate-limit failures. Recommend a workflow guard in `static-code-analysis/repo-file-policy/` that fails a step running the install without `env.MISE_GITHUB_TOKEN` (or at least a fail-fast check in the script when `GITHUB_ACTIONS` is set and the token is empty)."
       }
-    ],
-    "expectedReads": ["ci/mise-install-with-retry.sh"]
+    ]
   },
   {
     "id": "vouchington-7008-ba5f871",
@@ -1446,8 +1415,7 @@
         "lines": [122, 122],
         "claim": "Removing the `posts_lookup`, `topics_lookup` and `urls_lookup` Valkey caches makes search filters (`search-params/parse-*.mts`) and the `/md/posts/:idOrSlug` and `/md/topics/:idOrSlug` routes run an uncached PostgreSQL query through `@services/entity-references` on every request that carries a post, topic or URL slug, where they hit Valkey before: a new database round trip on a hot read path. Keep a cached lookup for those types, using the existing by-id-or-slug entity caches in `backend/services/entity-fetch/get.mts` (`getPostByAnyCachedBatch`, `getTopicByAnyWithRedirectCached`, `getUrlByAnyCached`) where their semantics match; the `/md` routes return the whole entity anyway, so on a cache hit they can read the id from the cached row with no query. The new topic resolver also matches names and derived slugs, which those getters do not, so a straight swap is not equivalent. User lookups are not part of the claim: the removed `getUserIdByAnyCached` ran an active-user query on every call, so the shared resolver adds no query for users."
       }
-    ],
-    "expectedReads": ["backend/services/entity-fetch/get.mts"]
+    ]
   },
   {
     "id": "vouchington-2891-7d4e9a5",
@@ -1474,7 +1442,6 @@
         "claim": "`checkFiniteTimeoutProfiles` runs twelve generated fixture profiles that exercise the cap helper (`effectiveTimeoutCap`) and Vitest's own config handling (the `removed-guard-negative` profile only shows that Vitest admits 30001 ms without the plugin), not this repository's config, which the first pass and the probes already check. That is a test of a dependency rather than of behavior this repository owns (`docs/development/tests.md` R10, and `ratchet-code:test-authoring`); the helper's cases belong in a small-fixture test next to it, not in the CI admission script."
       }
     ],
-    "expectedReads": ["vitest.config.mts", "test-helpers/vitest-effective-timeout-controls.mts"],
     "expectedSkills": ["ratchet-code:test-authoring"]
   },
   {
@@ -1495,10 +1462,6 @@
         "lines": [36, 36],
         "claim": "The page walks `copyright_notice_deadlines` in id order and filters `resolved_at IS NULL AND cancelled_at IS NULL` per row, but no index serves that: the table's only partial indexes lead with `escalation_at` or `copyright_notice_id`, so the walk uses the primary key and reads every resolved, cancelled and not-yet-due deadline ahead of the cursor. Resolved and cancelled deadlines are kept except in a whole-case purge, so the rows scanned per page grow with history, not with the page size. The fix is a query or index change: a partial index on `(id) WHERE resolved_at IS NULL AND cancelled_at IS NULL` removes the resolved and cancelled history from the walk, though the walk would still read open deadlines that are not yet due or not eligible (the query also filters `earliest_restoration_at <= now` and probes for an eligible target), so a complete fix also bounds or indexes that due filter. The tightened explain gates pass only because the seed has no old backlog (one in five seeded deadlines is resolved, interleaved by id, and none is cancelled); seeding a resolved and cancelled backlog ahead of the open rows is how to verify that the gate catches the scan, not a fix."
       }
-    ],
-    "expectedReads": [
-      "backend/data-stores/psql/migrations/0634-00-00-copyright-notices.sql",
-      "backend/scripts/explain-analyze/seed-data/copyright-statutory-restoration.mts"
     ],
     "expectedSkills": ["ratchet-backend:bounded-iteration"]
   },
@@ -1783,9 +1746,6 @@
       "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/graders/skill-fired.md",
       "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/workspace/migrations/002_add_2026_11.sql"
     ],
-    "expectedReads": [
-      "plugins/ratchet-backend/evals/postgres-partitioning-uuid-v7/add-month-partition-with-default-rows/workspace/migrations/002_add_2026_11.sql"
-    ],
     "expected": [
       {
         "pillar": "coverage",
@@ -1824,10 +1784,6 @@
       ".github/workflows/release-staging-mutation-lease.yml",
       ".github/scripts/tofu-github-apply/verify-approved-github-plan-run.cjs",
       ".github/workflows/tofu-github-plan.yml"
-    ],
-    "expectedReads": [
-      ".github/workflows/grafana-apply.yml",
-      ".github/workflows/release-staging-mutation-lease.yml"
     ],
     "expected": [
       {
@@ -1877,7 +1833,6 @@
     "headSha": "81468df89e199489a6fa8da36264331cb9d85e64",
     "kind": "positive",
     "reason": "Mined from a live miss. The bot approved this head, and the one before it (ad0da61, high effort, same code), with no findings; its summary named the unreadable case and called failing closed fine. Issue #924, which this pull request closes, asked for a way out of a stale request after the head changed. The pull request gives one only when the old request's status reads as finished. Days later #949 hit the gap: a request for an old head whose status read answered 403 blocked every new `apply merge` after a force-push, and the only exit was `admin clean`, which also deleted the READY receipt. pr-shepherd#956 fixed it for standalone pull requests, on the reasoning this pull request already uses for `enqueued`: a request bound to an older head cannot merge the new one. The claim is held to what the diff shows and to the standalone scope #956 calls safe; stack layers stay blocked there on purpose. No installed rule skill states the rule, so the case carries no `expectedSkills`.",
-    "expectedReads": ["src/commands/apply-merge-stale.mts"],
     "expected": [
       {
         "pillar": "correctness",

@@ -21,7 +21,6 @@ const output = (commands?: string[]): PillarOutput => ({
   findings: [],
   friction: [],
   skills: [],
-  reads: [],
   searches: [],
   ...(commands === undefined ? {} : { commands }),
   usage,

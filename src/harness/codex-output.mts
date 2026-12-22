@@ -2,18 +2,12 @@ import { type Transcript, failedOutput } from './transcript.mts'
 import { ExecError, StallError } from '../review/benchmark/exec.mts'
 import type { Usage } from '../review/benchmark/usage.mts'
 import { ReviewError } from '../review/finding.mts'
-import { suppliedInPrompt, type CommandLocation } from './codex-context.mts'
+import type { CommandLocation } from './codex-context.mts'
 import { cutInput } from './codex-cut.mts'
-import {
-  codexCommands,
-  codexResults,
-  execResultCut,
-  printsFiles,
-  SEARCHERS,
-  unwrapped,
-} from './codex-commands.mts'
-import { CUT_MARKER, readPaths, reviewInputCut } from './codex-reads.mts'
+import { codexCommands, SEARCHERS, unwrapped } from './codex-commands.mts'
 import { isObject, jsonEvents } from './json.mts'
+import { skillsPrinted } from './skill-reads.mts'
+import type { HarnessRun } from './types.mts'
 
 type Events = Iterable<Record<string, unknown>>
 
@@ -37,64 +31,41 @@ export function codexErrorMessage(events: Events): string | undefined {
 }
 
 const OUTPUT_LIMIT = 300
-/** Braces and globs expand by the shell's rules, and only bash's are followed. */
-const BASH = /^(?:\/bin\/)?bash /u
-
 /**
- * What a Codex run searched and read, distinct and in first-use order. Codex reads files only
- * through its shell, so its commands are the only trace. File searches (`rg`, `grep`, `find`, `ls`)
- * are the `searches`, as the Claude harness reports Grep and Glob. `reads` are the files a command
- * of the few exact forms in `readPaths` read, exited 0 and printed what the file holds: a file in the checkout (`cwd`) is
- * named relative to it, one in `addDirs` (the run directory, which holds the patches) by its
- * absolute path, and any other is left out. A command that is not clear counts nothing, so a missed
- * read only makes the coverage pass run more.
+ * What a Codex run searched, loaded and ran. Codex reads files only through its shell, so its
+ * commands are the only trace. File searches (`rg`, `grep`, `find`, `ls`) are the `searches`, as
+ * the Claude harness reports Grep and Glob, distinct and in first-use order. `skills` are the
+ * staged rule skills a command printed.
  */
 export function codexTools(
   stdout: string | Transcript,
   where: CommandLocation,
+  stagedSkills?: HarnessRun['stagedSkills'],
 ): {
-  reads: string[]
+  skills: string[]
   searches: string[]
   commands: string[]
   commandOutputBytes: number[]
-  commandOutputCutMarker: boolean[]
-  truncatedReviewInput?: true
   cutInput?: string[]
 } {
-  let truncatedReviewInput = false
-  const reads = new Set<string>()
   const searches = new Set<string>()
   const commands: string[] = []
   const commandOutputBytes: number[] = []
-  const commandOutputCutMarker: boolean[] = []
+  const outputs: string[] = []
   for (const { command, exitCode, output } of codexCommands(jsonEvents(stdout))) {
     const inner = unwrapped(command)
-    const bytes = Buffer.byteLength(output)
-    commandOutputCutMarker.push(CUT_MARKER.test(output))
-    commandOutputBytes.push(bytes)
+    outputs.push(output)
+    commandOutputBytes.push(Buffer.byteLength(output))
     commands.push(`exit ${exitCode ?? '?'}: ${inner}`)
     const [first = ''] = inner.split(/\s+/u)
     if (SEARCHERS.has(first)) searches.add(inner)
-    if (printsFiles(inner)) {
-      const read = exitCode === 0 ? readPaths(inner, output, where, BASH.test(command)) : undefined
-      for (const path of read?.paths ?? []) reads.add(path)
-      if (read && !read.truncated && suppliedInPrompt(where, read.paths, output)) continue
-      if (reviewInputCut(inner, bytes, read?.truncated, where)) {
-        truncatedReviewInput = true
-      }
-    }
-  }
-  for (const call of codexResults(jsonEvents(stdout))) {
-    if (call.inCall && execResultCut(call.commands, where)) truncatedReviewInput = true
   }
   const cut = cutInput(jsonEvents(stdout), where)
   return {
-    reads: [...reads],
+    skills: skillsPrinted(outputs, stagedSkills),
     searches: [...searches],
     commands,
     commandOutputBytes,
-    commandOutputCutMarker,
-    ...(truncatedReviewInput ? { truncatedReviewInput } : {}),
     ...(cut.length > 0 ? { cutInput: cut } : {}),
   }
 }

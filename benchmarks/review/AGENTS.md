@@ -11,12 +11,11 @@
 - `bench ... --select --rules-groups source|plugin|haiku|skill` runs the `rules` pillar once per group of the selected skills and merges the groups into one result, as an experiment; rows are labeled and not comparable with normal rows.
 - Test rule-skill wording without touching the installed plugins with `--rules-dir <dir>` on `bench`, `bench-selection` or `bench-focus` (`<dir>` is a ratchet-stack checkout; Claude only); it is an experiment, so `--record` is refused and its rows are not comparable. See `docs/benchmarks.md`, "Rule skills from a directory".
 - Test whether recall is an effort problem with `bench ... --effort high` (low, medium, high or xhigh; never `max`); its rows are not comparable with normal rows.
-- Run the coverage pass on a case's `coverageFiles` (the unopened changed paths handed to the step; a fixture or a mined case; more than `FILES_PER_SUBAGENT` files are split as the live step does, up to the limit in `docs/benchmarks.md`, "The coverage pass") with `pnpm exec code-reviewer bench --cases benchmarks/review/synthetic.json --prompts skills/review/references/pillars --pillar coverage --case <id> --out <dir> --model sonnet --judge opus`.
+- Run the coverage pass on a case's `coverageFiles` (the changed paths handed to the step; a fixture or a mined case; more than `FILES_PER_SUBAGENT` files are split as the live step does, up to the limit in `docs/benchmarks.md`, "The coverage pass") with `pnpm exec code-reviewer bench --cases benchmarks/review/synthetic.json --prompts skills/review/references/pillars --pillar coverage --case <id> --out <dir> --model sonnet --judge opus`.
   It builds the step's prompt, files block, capabilities, schema and turn cap from the live code (`coveragePillarText`,
   `COVERAGE_MAX_TURNS`), so `--max-turns` is ignored; a case without `coverageFiles` is skipped with a note, and none at
   all is a usage error. The pass switched off finds nothing by construction, so the control is `--pillar correctness` on the
-  same case: it reads the whole diff and is graded on the same expected finding, and `expectedReads` shows whether it opened
-  the file (for a coverage run a read of the file's patch counts). It is not recorded (`--record` skips it); a correctness run over the whole of `synthetic.json` also runs these cases.
+  same case: it reads the whole diff and is graded on the same expected finding. It is not recorded (`--record` skips it); a correctness run over the whole of `synthetic.json` also runs these cases.
 - Record which skills any pillar loads on a case with `bench ... --pillar <p> --case <id> --loads-only` (add `--select`
   for the forced arm); it skips the judge and reports no recall.
 - Run the skill-selection eval with `pnpm exec code-reviewer bench-selection --cases <file>... --out <dir>`; it costs one Sonnet call per attempt (about $0.01 to $0.07), the model live reviews select on; `--model <name>` runs another, as a labeled experiment, and a case tagged `expectedSkills` is in it.
@@ -53,7 +52,6 @@
 - Do not run the whole of `cases.json` or `revisions.json` unless the owner asks: large cases cost dollars per run.
 - A case's `expectedVerdict` (`Approve`, `Request Changes` or `Comment`, or an array of them) states the verdict a person would reach; `bench` and `bench-verifier` derive the verdict with `deriveVerdict` and report "Verdict as expected" apart from recall. Give it only where a person judged the verdict.
 - Give a mined case `body` (the description as it read at `headSha`) whenever the description was edited after that head; a later edit can state the fix.
-- Name in `expectedReads` (repo-relative paths) a file a good review must open; the raw result's `reads` and `searches` show what the run opened and searched for, and the count is reported apart from recall.
 - Give every positive case `expectedSkills` with full `plugin:skill` names when a shared rule
   skill states its rule. Do not write a case for a rule no skill states.
 - `unwantedSkills` (full `plugin:skill` names, scored only by `bench-selection`) lists skills the selection

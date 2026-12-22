@@ -70,7 +70,6 @@ export function readGrokResult(stdout: string, what: string): HarnessResult {
   return {
     structured: parsed.structuredOutput,
     skills: [],
-    reads: [],
     searches: [],
     usage,
     reportedUsage: usage,

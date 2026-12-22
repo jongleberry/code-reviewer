@@ -12,7 +12,7 @@ import { benchCases } from './loads-only.mts'
 import type { PillarBenchDeps } from './cli.mts'
 import type { ReviewedFile } from '../run/coverage-files.mts'
 import { pool } from '../run/pool.mts'
-import { coverageFilesFor, coverageGroups, patchesOf, runCoverageGroups } from './coverage-case.mts'
+import { coverageFilesFor, coverageGroups, runCoverageGroups } from './coverage-case.mts'
 import { excerptWriter } from './excerpts.mts'
 import type { RawResult } from './judge-all.mts'
 import { benchPlugins } from './plugin-settings.mts'
@@ -151,7 +151,7 @@ export async function runAll(
         ...(pluginDirs === undefined ? {} : { pluginDirs }),
       }
       const runOne = (call: typeof run) => runPillar(item, dir, call, deps.exec)
-      const { findings, friction, skills, reads, searches, commands, usage } =
+      const { findings, friction, skills, searches, commands, usage } =
         split !== undefined
           ? await runRulesGroups(split.groups, split.usage, (selected, repoOnly) =>
               // The repository-only group has no Skill tool or excerpts, so no plugin rule reaches it.
@@ -168,14 +168,10 @@ export async function runAll(
       result = {
         findings,
         skills,
-        reads,
         searches,
         ...(commands === undefined ? {} : { commands }),
         ...(friction === undefined || friction.length === 0 ? {} : { friction }),
         skillTool: !options.noRules,
-        ...(pillar === COVERAGE_PILLAR
-          ? { patches: patchesOf((covering.get(item.id) as ReviewedFile[][]).flat()) }
-          : {}),
         usage,
         ...labels,
         ...grouped,
