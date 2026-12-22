@@ -1,3 +1,5 @@
+import { withoutSnapNote } from '../review-payload/remap.mts'
+
 const SEVERITY = '(blocking|high|medium|low)'
 // Older reviews omit the non-blocking label and may put the pillar in a <sub> after the title.
 const TAG = `${SEVERITY}(?: · (?:non-blocking · )?([a-z-]+))?`
@@ -19,9 +21,11 @@ function head(
   return pillar === undefined ? undefined : ({ severity, pillar, title } satisfies FindingHead)
 }
 
-/** The head of a posted inline comment, in the current or the earlier form. */
+/** The head of a posted inline comment, in the current or the earlier form, past the note a comment moved to the nearest diff line starts with. */
 export function parseInlineHead(text: string): FindingHead | undefined {
-  const found = new RegExp(`^\\*\\*\\[${TAG}\\]\\*\\* ([^\\n]+)${OLD_PILLAR}`, 'u').exec(text)
+  const found = new RegExp(`^\\*\\*\\[${TAG}\\]\\*\\* ([^\\n]+)${OLD_PILLAR}`, 'u').exec(
+    withoutSnapNote(text),
+  )
   return found === null
     ? undefined
     : head(found[1] as string, found[2], found[3] as string, found[4])

@@ -29,6 +29,8 @@ export type ThreadComment = {
 export type ReviewThread = {
   id: string
   isResolved: boolean
+  /** Who resolved the thread; null when it is open or the account is gone. */
+  resolvedBy?: { login: string } | null
   isOutdated: boolean
   path: string
   line: number | null
@@ -98,6 +100,7 @@ const COMMENT_FIELDS = `
               pullRequestReview { id }`
 const THREAD_FIELDS = `
           id isResolved isOutdated path line
+          resolvedBy { login }
           comments(first: ${THREAD_COMMENTS}) {
             totalCount
             nodes {${COMMENT_FIELDS}

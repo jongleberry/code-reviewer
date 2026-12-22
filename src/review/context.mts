@@ -6,6 +6,7 @@ import { answeredQuestions, type AnsweredQuestion } from './context/answered-que
 import { answerableThreads, type Answerable } from './context/answerable.mts'
 import { restatableThreads, type Restatable } from './context/restatable.mts'
 import { othersFrom, type OtherNote } from './context/others.mts'
+import { isUncheckedBlocker, postedText } from './context/unchecked-blocker.mts'
 import { latestInstance } from './last-review.mts'
 import { descriptionChangedSince, descriptionHash, MARKER_RE, PART_MARKER_RE } from './markers.mts'
 import { parseQuestions, type Question } from './question.mts'
@@ -20,7 +21,7 @@ export type PriorFinding = {
   path: string | null
   line: number | null
   outdated: boolean
-  /** The text a review body carried for a finding with no thread; absent for a thread. */
+  /** The posted text of a finding with no thread, or of one in `resolvedBlockers`; absent for an open thread. */
   body?: string
   /** Later comments of the finding's thread by anyone but this reviewer, oldest first; absent when none. */
   replies?: ThreadReply[]
@@ -55,6 +56,8 @@ export type FollowUpContext = {
   /** Older resolved or hidden history was not read; nothing open was missed because of it. */
   olderSkipped: boolean
   unresolved: PriorFinding[]
+  /** This reviewer's blocking findings whose thread someone else resolved, for the next review to check at the head. Absent when none. */
+  resolvedBlockers?: PriorFinding[]
   /** Questions the last review asked, so a follow-up does not ask an answered one again. */
   /** Every question the last review's body lists, answered ones included; see `answeredQuestions`. */
   priorQuestions: Question[]
@@ -121,12 +124,17 @@ export function buildFollowUpContext(
   const oids = pull.commits.nodes.map((node) => node.commit.oid)
   const index = reviewedSha === null ? -1 : oids.indexOf(reviewedSha)
   const markedIds = new Set(own.filter(isMarkedReview).map((review) => review.id))
-  const unresolved = pull.reviewThreads.nodes.flatMap((thread) => {
+  const unresolved: PriorFinding[] = []
+  const resolvedBlockers: PriorFinding[] = []
+  for (const thread of pull.reviewThreads.nodes) {
     const first = thread.comments.nodes[0]
-    if (thread.isResolved || first === undefined) return []
-    if (!markedIds.has(first.pullRequestReview?.id ?? '')) return []
-    return priorFinding(thread, first.body, trusted) ?? []
-  })
+    if (first === undefined || !markedIds.has(first.pullRequestReview?.id ?? '')) continue
+    const finding = priorFinding(thread, first.body, trusted)
+    if (finding === undefined) continue
+    if (!thread.isResolved) unresolved.push(finding)
+    else if (isUncheckedBlocker(thread, finding.severity, trusted))
+      resolvedBlockers.push({ ...finding, body: postedText(first.body) })
+  }
   const others = othersFrom(pull, markedIds, trusted)
   const lastReviews = latestInstance(own, latest?.[1])
   const answered = answeredQuestions(pull, trusted)
@@ -165,6 +173,7 @@ export function buildFollowUpContext(
       (pull.reviews.pageInfo?.hasPreviousPage === true ||
         pull.reviewThreads.pageInfo?.hasPreviousPage === true),
     unresolved: [...unresolved, ...bodyFindings],
+    ...(resolvedBlockers.length === 0 ? {} : { resolvedBlockers }),
     priorQuestions: lastReviews.flatMap((review) => parseQuestions(review.body)),
     answeredQuestions: answered,
     others: others.notes,

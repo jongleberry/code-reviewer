@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { snapReviewNote } from '../review-payload/remap.mts'
 import { parseBodyBlocks, parseInlineHead } from './finding-head.mts'
 
 describe('parseInlineHead', () => {
@@ -28,6 +29,15 @@ describe('parseInlineHead', () => {
       severity: 'high',
       pillar: 'blast-radius',
       title: 'A title',
+    })
+  })
+
+  it('reads the head past the note of a comment moved to the nearest diff line', () => {
+    const body = `${snapReviewNote('src/a.rs', 86)}\n\n**[blocking · correctness]** Moved\n\nBody`
+    expect(parseInlineHead(body)).toEqual({
+      severity: 'blocking',
+      pillar: 'correctness',
+      title: 'Moved',
     })
   })
 
