@@ -251,18 +251,45 @@ describe('inspectCarried', () => {
     expect(found.files).toEqual(files)
   })
 
-  it('claims nothing when git cannot redo a merge', async () => {
+  it('skips no file but keeps the commits and the base when git cannot redo a merge', async () => {
     await squashedParent()
     await push('main')
     await git('checkout', '-q', 'child')
+    await git('merge', '-q', '-m', 'merge main', 'main')
+    // git 2.40 rejects `--attr-source`; the version also turns squash-merge detection off.
+    const old = async (argv: string[]) => {
+      if (argv.includes('--version')) return 'git version 2.40.0'
+      if (argv.some((arg) => arg.startsWith('--attr-source'))) throw new Error('unknown option')
+      return runGit(argv)
+    }
+    const found = await inspectCarried(old, dir, await args({ baseRef: 'deleted-parent' }))
+    expect(found.base).toBe('missing')
+    expect(found.defaultBranch).toBe('main')
+    expect(found.files).toEqual([])
+    expect(found.problems).toContain(
+      'Git could not check the merge commits, so no file is skipped: unknown option',
+    )
+  })
+
+  it('keeps the carried commits when git cannot redo a merge', async () => {
+    await start()
+    await git('checkout', '-q', '-b', 'pr')
+    await commit('landed.txt', 'landed\n', 'landed elsewhere')
+    const picked = await sha('pr')
+    await git('checkout', '-q', 'main')
+    await commit('other.txt', 'other\n')
+    await git('cherry-pick', picked)
+    await push('main')
+    await git('checkout', '-q', 'pr')
     await git('merge', '-q', '-m', 'merge main', 'main')
     const broken = async (argv: string[]) => {
       if (argv.includes('merge-tree') && argv.includes('--name-only')) throw new Error('boom')
       return runGit(argv)
     }
-    const found = await inspectCarried(broken, dir, await args())
+    const found = await inspectCarried(broken, dir, await args({ baseSha: await sha('main~2') }))
+    expect(subjects(found)).toContain('landed elsewhere')
     expect(found.files).toEqual([])
-    expect(found.problems).toContain('Git could not find carried commits: boom')
+    expect(found.filesTotal).toBe(0)
   })
 
   it('keeps a file carried when a clean merge combines edits of both sides', async () => {

@@ -49,6 +49,8 @@
 - A stacked pull request often outlives its base: the parent merges, its branch is deleted, and the child still targets it, so its diff holds the parent's changes.
 - `prepare` asks the `--tree` checkout which commits of the pull request already exist in the default branch (same commit, same patch as `git cherry` sees it, or, for a squash merge, merging the commits there changes nothing, which needs git 2.41 or newer), in a parent of the stack, or in an older open pull request, and whether the base branch still exists (`git ls-remote`) or was merged (one pull request lookup).
 - It writes `carried.json` only when it found something.
+- A file is listed as changed only by carried commits when, in addition, each merge commit matches git's automatic merge of its parents there. That comparison needs git 2.41 or newer.
+- When git cannot make it (an older git, or a merge git cannot redo), a range with such a merge lists no file, so the second look skips none; the carried commits and the base branch are still reported, with the reason in `problems`.
 - The pillars and the verifier are told which commits and files are carried and raise no finding on them; the review posts one note, for example that the base branch was merged and the pull request should be retargeted, and `report.md` and `explain` show it too.
 - The note is informational and never changes the verdict.
 - Anything that cannot be proved, including a missing checkout, is treated as the pull request's own and reviewed in full, with the reason in `problems`.
