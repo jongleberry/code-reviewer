@@ -59,7 +59,7 @@
     "code-reviewer": "link:.",
     "esbuild": "^0.28.2",
     "eslint-plugin-no-mistakes": "^0.109.130",
-    "oxfmt": "^0.82.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.0.2",
