@@ -86,7 +86,7 @@ export function gitStep(request: HarnessRun) {
       executable +
       ' <command> [options] [HEAD, origin/HEAD or hex revisions] [-- paths]. Commands: ' +
       gitReads.join(', ') +
-      '. Compare two revisions for diff. The wrapper reads a command, then its options, revisions and `--` paths, and refuses anything else. For grep, options such as -n -i -E -w -F -e and -A/-B/-C <n> are allowed; exclude paths with ":!path" after --.'
+      '. Compare two revisions for diff. The wrapper reads a command, then its options, revisions and `--` paths, and refuses anything else. For grep, options such as -n -i -E -w -F -e and -A/-B/-C <n> are allowed; exclude paths with ":!path" after --. show and cat-file also take revision:path. A path is the exact name of a file or directory, never a pattern, so brackets and other characters need no escaping beyond shell quoting; it is relative to the checkout, does not start with "-" or ":", and has no ".", ".." or ".git" part and no control characters.'
     return { executable, note, [Symbol.dispose]: () => dir.remove() }
   } catch (error) {
     dir.remove()
