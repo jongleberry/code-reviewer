@@ -6,12 +6,12 @@ import { isObject, jsonEvents } from './json.mts'
 import { failedOutput, type Transcript } from './transcript.mts'
 import type { FailureClass } from './types.mts'
 
-/** Fewer never-completed commands than this are ordinary: a command left behind at the end of a turn. */
+/** Fewer stalled commands than this are ordinary: one left behind, or one the model stopped. */
 const MIN_HUNG = 3
-/** And they must be at least this share of the run's commands, so a few in a long run do not count. */
+/** Never-completed commands must be at least this share, so a few in a long run do not count. */
 const MIN_HUNG_SHARE = 0.2
 
-/** A run whose shell commands started and did not complete: what it answered was not read from them. */
+/** A run whose shell commands stalled: what it answered was not read from them. */
 export class HungCommandsError extends CodexAnswerError {
   constructor(
     what: string,
@@ -21,7 +21,7 @@ export class HungCommandsError extends CodexAnswerError {
     options?: ErrorOptions,
   ) {
     super(
-      `${what} failed: ${hung} of ${started} shell commands never completed.`,
+      `${what} failed: ${hung} of ${started} shell commands never completed or were interrupted.`,
       usage,
       '',
       options,
@@ -30,24 +30,32 @@ export class HungCommandsError extends CodexAnswerError {
 }
 
 /**
- * The hung and started command counts of a run whose command runner hung, else undefined. Read
- * from the event stream alone: an `item.started` command with no `item.completed`, whatever the
- * model says about it. Codex logs both events, and commands overlap, so only the totals count.
+ * The stalled and started command counts of a run whose command runner hung, else undefined. Read
+ * from the event stream alone, whatever the model says about it. A stalled command is an
+ * `item.started` with no `item.completed`, or one the model interrupted: Codex records that as
+ * completed, `failed`, with exit code 130. Codex logs both events, and commands overlap, so only
+ * the totals count. A run hangs when enough never completed, or when stalled commands of either
+ * kind are over half of it: a model that interrupts a batch and then reads again has not hung.
  */
 export function hungCommands(
   stdout: string | Transcript,
 ): { hung: number; started: number } | undefined {
   const started = new Set<unknown>()
   const running = new Set<unknown>()
+  const interrupted = new Set<unknown>()
   for (const { type, item } of jsonEvents(stdout)) {
     if (!isObject(item) || item.type !== 'command_execution') continue
     if (type === 'item.started') {
       started.add(item.id)
       running.add(item.id)
-    } else if (type === 'item.completed') running.delete(item.id)
+    } else if (type === 'item.completed' && running.delete(item.id)) {
+      if (item.status === 'failed' && item.exit_code === 130) interrupted.add(item.id)
+    }
   }
-  const hung = running.size
-  if (hung < MIN_HUNG || hung < started.size * MIN_HUNG_SHARE) return undefined
+  const hung = running.size + interrupted.size
+  if (hung < MIN_HUNG) return undefined
+  const leftRunning = running.size >= MIN_HUNG && running.size >= started.size * MIN_HUNG_SHARE
+  if (!leftRunning && hung <= started.size / 2) return undefined
   return { hung, started: started.size }
 }
 

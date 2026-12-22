@@ -472,9 +472,16 @@ flowchart LR
 
 ### Hung shell commands
 
-- A Codex run whose shell commands started and did not complete is a failed call, whether it answered, gave no valid answer or exited non-zero. It is read from the event stream, never from the model's friction.
+- A Codex run whose shell commands stalled is a failed call, whether it answered, gave no valid answer or exited non-zero. It is read from the event stream, never from the model's friction.
 - A usage limit, rate limit or credential error keeps its own kind.
-- The line is 3 or more `command_execution` items with no `item.completed`, and at least a fifth of the run's commands. One or two left behind are ordinary.
+- A stalled command is a `command_execution` item with no `item.completed`, or one that completed `failed` with exit code 130 (the model interrupted it). A run hangs when either holds, with at least 3 such commands:
+
+| Stalled commands counted        | Share of the run's commands |
+| ------------------------------- | --------------------------- |
+| Never completed                 | At least a fifth            |
+| Never completed and interrupted | Over half                   |
+
+- One or two are ordinary, as is a batch the model interrupts and reads again.
 - The call counts as a `timeout`: the next candidate runs, then the usual one retry. It applies to every Codex step.
 - A pillar that still has no answer has a `timeout` reason, even when a later attempt failed another way, so the orchestrator takes over.
 
