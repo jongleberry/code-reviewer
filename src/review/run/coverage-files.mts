@@ -99,8 +99,24 @@ export function unreadSource(
 }
 
 /**
- * Splits the files whose patch went unread among at most `max` subagents of at most `FILES_PER_SUBAGENT` files
- * each: as many subagents as the files need, the largest changes first, each file to the subagent
+ * The files to give the pass, in the order the cap fills, and which of them count as unread. A small
+ * change gets only the unread ones. A large one (`secondLook`) then fills up with the source files a
+ * pillar did read, largest first. When `recorded` is false, no file is known to be unread.
+ */
+export function coverageCandidates(
+  files: readonly ReviewedFile[],
+  reads: readonly PillarReads[],
+  options: Parameters<typeof unreadSource>[2] & { secondLook: boolean; recorded: boolean },
+): { candidates: ReviewedFile[]; unread: ReviewedFile[] } {
+  const unread = options.recorded ? unreadSource(files, reads, options) : []
+  if (!options.secondLook) return { candidates: unread, unread }
+  const rest = unreadSource(files, [], options).filter((file) => !unread.includes(file))
+  return { candidates: [...unread, ...rest], unread }
+}
+
+/**
+ * Splits the files among at most `max` subagents of at most `FILES_PER_SUBAGENT` files
+ * each: as many subagents as the files need, filled in the order given, each file to the subagent
  * with the fewest changed lines so far. Files past what `max` subagents hold are left out.
  */
 export function splitForCoverage(

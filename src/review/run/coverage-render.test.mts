@@ -45,7 +45,7 @@ describe('renderCoverage', () => {
     })
     expect(section).toContain('Ran 2 subagents, cost unknown.')
     expect(section).toContain('Covered: none.')
-    expect(section).toContain('Not covered, the run failed: `src/b.py`.')
+    expect(section).toContain('Not read by the coverage pass, its run failed: `src/b.py`.')
     expect(section).toContain('Left out by the cap: `src/c.py`.')
   })
 })

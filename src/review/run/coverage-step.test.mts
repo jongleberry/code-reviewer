@@ -175,7 +175,7 @@ describe('runCoverage', () => {
       {
         pillar: COVERAGE_PILLAR,
         reason: expect.stringMatching(
-          /^Coverage run \d of 2 failed, so \d files were not covered: /u,
+          /^Coverage run \d of 2 failed, so the coverage pass did not read \d files: /u,
         ),
       },
     ])

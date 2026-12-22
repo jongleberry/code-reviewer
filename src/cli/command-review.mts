@@ -132,7 +132,7 @@ export async function reviewCommand(
       answers: resolveAnswers(deps.configs(), target.repo).enabled,
       // Machine config only, and off until set: it sends the changed paths to the learnings service.
       ...(learnings === undefined ? {} : { learnings }),
-      // Machine config only, and on until switched off: it spends money on files no pillar opened.
+      // Machine config only, and on until switched off: it spends money on extra reads of changed files.
       coverage: {
         enabled: coverage.enabled,
         maxSubagents: coverage.maxSubagents,

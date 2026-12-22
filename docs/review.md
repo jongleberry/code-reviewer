@@ -43,17 +43,17 @@ flowchart LR
 
 ## Pillars
 
-| Prompt                                                              | Checks                                           | Default dispatch                                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------- |
-| [rules](../skills/review/references/pillars/rules.md)               | Repository instructions and selected rule skills | First light and full reviews, including docs alone                          |
-| [correctness](../skills/review/references/pillars/correctness.md)   | Bugs and whether tests exercise the change       | First reviews except docs alone, plus follow-ups and mechanical rechecks    |
-| [design](../skills/review/references/pillars/design.md)             | Intent, simpler approaches and the right layer   | Full reviews beyond docs alone                                              |
-| [blast-radius](../skills/review/references/pillars/blast-radius.md) | Callers, dependencies and rollout                | Full reviews beyond tests and docs                                          |
-| [history](../skills/review/references/pillars/history.md)           | Repeated regressions                             | Full reviews with revert or hotfix history on changed files                 |
-| [guard](../skills/review/references/pillars/guard.md)               | Mechanical prevention of recurring regressions   | Full reviews with design                                                    |
-| [coverage](../skills/review/references/pillars/coverage.md)         | Changed source files the pillars missed          | Full reviews with eligible unread files                                     |
-| focus                                                               | Requester points and targeted checks             | Requester points on light or full reviews, selected targets on full reviews |
-| [congruence](../skills/review/references/pillars/congruence.md)     | Agreement between title, description and diff    | Inside the verifier                                                         |
+| Prompt                                                              | Checks                                            | Default dispatch                                                            |
+| ------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------- |
+| [rules](../skills/review/references/pillars/rules.md)               | Repository instructions and selected rule skills  | First light and full reviews, including docs alone                          |
+| [correctness](../skills/review/references/pillars/correctness.md)   | Bugs and whether tests exercise the change        | First reviews except docs alone, plus follow-ups and mechanical rechecks    |
+| [design](../skills/review/references/pillars/design.md)             | Intent, simpler approaches and the right layer    | Full reviews beyond docs alone                                              |
+| [blast-radius](../skills/review/references/pillars/blast-radius.md) | Callers, dependencies and rollout                 | Full reviews beyond tests and docs                                          |
+| [history](../skills/review/references/pillars/history.md)           | Repeated regressions                              | Full reviews with revert or hotfix history on changed files                 |
+| [guard](../skills/review/references/pillars/guard.md)               | Mechanical prevention of recurring regressions    | Full reviews with design                                                    |
+| [coverage](../skills/review/references/pillars/coverage.md)         | Unread source files; the largest on large changes | Full reviews with unread files, or 25 or more changed files                 |
+| focus                                                               | Requester points and targeted checks              | Requester points on light or full reviews, selected targets on full reviews |
+| [congruence](../skills/review/references/pillars/congruence.md)     | Agreement between title, description and diff     | Inside the verifier                                                         |
 
 - Ordinary incremental follow-ups also revisit pillars with unresolved findings. See [selection](../src/review/plan-select.mts) and [configured pillars](#configured-pillars).
 - [Requester focus](#requester-focus) shares the focus step with [targeted checks](#targeted-checks).
@@ -416,6 +416,9 @@ flowchart LR
 ## Coverage pass
 
 - A full review whose pillars left the diff patch of a changed source file unread sends fresh subagents to read that file.
+- A full review of a whole pull request with 25 or more changed files (`SECOND_LOOK_MIN_FILES`) runs the pass whether or
+  not the pillars read its source files. Every changed file counts, as the plan counts them: generated files, lockfiles,
+  fixtures, tests and docs too. Follow-ups and light reviews do not do this.
 - The posted review does not count files reviewed: an agent sees a file in many ways, so a count says nothing about completeness. See [Incomplete reviews](#incomplete-reviews).
 - Code decides everything but what the subagents find: no model chooses where to look.
 - **Reads are recorded from the harness output, never reported by the model.** A pillar runs with its transcript read:
@@ -447,7 +450,10 @@ flowchart LR
 - **Which files.** Hand-written source only (the plan's own classification, `isSourcePath`: not tests, docs or generated
   files), minus files only carried commits change and files the head no longer has. The pass does not run when none is
   left, or when an answered pillar ran on a harness that records no reads (its reads would make every patch look unread).
-- **Split.** At most `coverage.maxSubagents` (default 3) fresh runs, each given at most 6 files, the largest changes first,
+  A large pull request is the exception: the pass then picks the largest source files and names none as left out.
+- **Order, large pull request.** The unread files first, then the files the pillars read, each group largest change first,
+  until the cap is full. Only unread files are named in `leftOut`.
+- **Split.** At most `coverage.maxSubagents` (default 3) fresh runs, each given at most 6 files, filled in that order (largest change first),
   balanced by changed lines. Files past what the cap holds are left out and named in the report (`leftOut`). Each run is one attempt,
   on the `coverage` step (default `medium`), with the read tools and rule skills of a pillar. The prompt is
   `skills/review/references/pillars/coverage.md`.
