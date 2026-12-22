@@ -30,7 +30,6 @@ it.each([
   'rev-parse HEAD -- file',
   'show bad:path',
   'show HEAD:',
-  'show HEAD:file:other',
   'push',
   'commit',
   'alias',

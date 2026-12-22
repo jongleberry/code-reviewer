@@ -65,7 +65,16 @@ flowchart LR
 - Claude, Codex and agy approve a private wrapper outside the sandbox for file-reading steps in a Git checkout. Each step removes its wrapper when it finishes.
 - The wrapper pins the checkout and lets Git read its repository format so linked SHA-256 and reftable checkouts can resolve HEAD without exposing private metadata to the shell.
 - Allowed commands are `log`, `show`, `diff`, `ls-tree`, `ls-files`, `rev-parse`, `merge-base`, `blame`, `grep` and `cat-file`.
-- Use the executable path in the prompt, `HEAD`, `origin/HEAD` or hexadecimal revisions, and literal paths after `--`. Compare two revisions for `diff` or use `--cached`.
+- Use the executable path in the prompt, `HEAD`, `origin/HEAD` or hexadecimal revisions, and paths after `--` or, for `show` and `cat-file`, as `revision:path`. Compare two revisions for `diff` or use `--cached`.
+- A path is an exact name, whatever its characters, never a pattern. The wrapper refuses these:
+
+| Refused                                                                                               | Why                                     |
+| ----------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| A leading `/`, or an empty, `.` or `..` part                                                          | It could leave the checkout             |
+| A part some file system reads as `.git` (case, ignored Unicode characters, NFKC forms, NTFS suffixes) | It reaches Git metadata                 |
+| A leading `-` or `:`                                                                                  | It reads as an option or pathspec magic |
+| Control characters, line separators, lone surrogates                                                  | They do not pass through as written     |
+
 - The wrapper accepts selected flags and rejects aliases, config overrides, external diffs, text conversion and output files. Use a self-contained clone: an `objects/info/alternates` file that lists a path stops the review; an empty or comment-only one, such as a sandbox placeholder, is ignored as Git ignores it.
 - No-tools steps and snapshots without Git metadata receive no Git grant.
 

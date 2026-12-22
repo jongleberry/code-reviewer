@@ -24,17 +24,36 @@ export const gitReads = [...flags.keys()]
 
 const excludePrefix = /^:[!^]/u
 
+/** Characters some file systems skip when they compare names, so `.g<U+200C>it` opens `.git`. */
+const ignored = /[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu
+/** Control characters, line separators and lone surrogates, which argv cannot carry as written. */
+const unprintable = /[\p{Cc}\p{Cs}\u2028\u2029]/u
+
+/** Whether a file system could read this path part as nothing, `.`, `..` or `.git`. */
+function reserved(part: string): boolean {
+  const name = part.replace(ignored, '').normalize('NFKC').toLowerCase()
+  if (name === '' || name === '.' || name === '..') return true
+  // NTFS drops a `:stream` suffix and trailing dots and spaces, and may name `.git` `git~1`.
+  const base = name.split(':')[0]!.replace(/[. ]+$/u, '')
+  return base === '.git' || /^git~\d+$/u.test(base)
+}
+
+/**
+ * Any name of a file inside the checkout. Nothing in it is a pattern: every pathspec gets
+ * `:(literal)`, and `blame` and `revision:path` take a name as written. A leading `-` or `:` is
+ * refused so a path can never read as an option or as pathspec magic.
+ */
 function pathAllowed(path: string): boolean {
   return (
-    /^[a-zA-Z0-9_.@ +/-]+$/u.test(path) &&
+    !unprintable.test(path) &&
     !path.startsWith('-') &&
-    path
-      .split('/')
-      .every(
-        (part) => part !== '' && part !== '.' && part !== '..' && part.toLowerCase() !== '.git',
-      )
+    !path.startsWith(':') &&
+    !path.split(/[/\\]/u).some(reserved)
   )
 }
+
+const pathRule =
+  'Paths are exact names relative to the checkout (no patterns) that do not start with "-" or ":" and have no ".", "..", ".git" or empty part and no control characters'
 
 const revision = /^(?:HEAD|origin\/HEAD|[0-9a-f]{4,64})(?:[~^][0-9]*)*$/u
 
@@ -58,9 +77,7 @@ export function readArguments([command = '', ...args]: string[]): string[] {
   const pathspecs = ['log', 'show', 'diff', 'ls-files', 'grep'].includes(command)
   const excluded = (path: string) => pathspecs && excludePrefix.test(path)
   if (!paths.every((path) => pathAllowed(excluded(path) ? path.slice(2) : path)))
-    throw new Error(
-      'Invalid checkout path. Use plain relative paths, or ":!path" to exclude one, after --',
-    )
+    throw new Error('Invalid checkout path. ' + pathRule + '. Use ":!path" after -- to exclude one')
   const result = [command]
   if (['show', 'log', 'diff'].includes(command))
     result.push('--no-ext-diff', '--no-textconv', '--ignore-submodules=all')
@@ -78,20 +95,18 @@ export function readArguments([command = '', ...args]: string[]): string[] {
   }
   if (command === 'blame') {
     if (!paths.length && args.length) paths.push(args.pop()!)
-    if (paths.length !== 1 || !pathAllowed(paths[0]!)) throw new Error('Expected blame path')
+    if (paths.length !== 1 || !pathAllowed(paths[0]!))
+      throw new Error('Expected one blame path. ' + pathRule)
     if (!args.length) args.push('HEAD')
   }
   for (const arg of args) {
     if (revision.test(arg)) continue
-    const [ref = '', path, ...rest] = arg.split(':')
-    if (
-      ['show', 'cat-file'].includes(command) &&
-      revision.test(ref) &&
-      path &&
-      !rest.length &&
-      pathAllowed(path)
-    )
-      continue
+    // Git splits `revision:path` at the first colon, so the path may hold more.
+    const [ref = '', ...rest] = arg.split(':')
+    if (['show', 'cat-file'].includes(command) && revision.test(ref) && rest.length) {
+      if (pathAllowed(rest.join(':'))) continue
+      throw new Error('Invalid checkout path in revision:path. ' + pathRule)
+    }
     if (
       ['diff', 'log'].includes(command) &&
       arg.split(/\.{2,3}/u).every((value) => revision.test(value))
@@ -111,10 +126,17 @@ export function readArguments([command = '', ...args]: string[]): string[] {
     !['log', 'show', 'diff', 'ls-tree', 'ls-files', 'blame', 'grep'].includes(command)
   )
     throw new Error('Unexpected paths')
+  // `blame` takes a file name, not a pathspec; `ls-tree` takes pathspecs but no exclude.
   const specs = paths.map((path) =>
-    !pathspecs ? path : excluded(path) ? ':(exclude,literal)' + path.slice(2) : ':(literal)' + path,
+    command === 'blame'
+      ? path
+      : excluded(path)
+        ? ':(exclude,literal)' + path.slice(2)
+        : ':(literal)' + path,
   )
-  return [...result, ...args, ...(specs.length ? ['--', ...specs] : [])]
+  // `show` reads a `revision:path` it cannot find as a pattern and succeeds, unless `--` follows.
+  const separated = specs.length > 0 || command === 'show'
+  return [...result, ...args, ...(separated ? ['--', ...specs] : [])]
 }
 
 export function runGitRead(checkout: URL, argv: string[]) {

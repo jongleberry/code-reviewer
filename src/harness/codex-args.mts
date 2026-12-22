@@ -30,7 +30,7 @@ const OUTPUT_INSTRUCTIONS = [
 // The prefix rule in `codex.mts` lifts the sandbox only when every command of a call matches it,
 // and a script with shell expansion or control flow is one unmatched command.
 const GIT_ACCESS =
-  'Codex runs that path outside the sandbox only when every command in the call is that path with literal arguments (a quoted string is literal). A loop, redirect, variable, substitution, an unquoted `*`, `?`, `[`, `{`, `~`, `^`, `#` or backslash, or any other program such as `cd`, `node` or `head` keeps the whole call inside the sandbox, where the path does not exist: it prints `No such file or directory`.'
+  'Codex runs that path outside the sandbox only when every command in the call is that path with literal arguments (a single-quoted string is literal; a double-quoted one with `$` or a backtick is not). A loop, redirect, variable, substitution, an unquoted `(`, `*`, `?`, `[`, `{`, `~`, `^`, `#` or backslash, or any other program such as `cd`, `node` or `head` keeps the whole call inside the sandbox, where the path does not exist: it prints `No such file or directory`.'
 
 /** Where `codex exec` reads the schema from and writes the final message to. */
 export type CodexFiles = { schema: string; lastMessage: string }
