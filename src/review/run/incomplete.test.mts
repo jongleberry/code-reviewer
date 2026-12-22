@@ -34,6 +34,16 @@ describe('reportIncomplete', () => {
     })
   })
 
+  it('records cut input the transcript shows, without any friction', () => {
+    expect(
+      reportIncomplete([pillar('rules', { cutInput: ['`cat diff/*.patch` was cut'] })]),
+    ).toEqual({
+      incomplete: {
+        reasons: [{ pillar: 'rules', kind: 'too-large', detail: '`cat diff/*.patch` was cut' }],
+      },
+    })
+  })
+
   it('records each call that ended on a timeout, one reason apiece', () => {
     const merged = pillar('coverage', {
       timedOut: ['claude failed (timeout)', 'claude failed (timeout)'],

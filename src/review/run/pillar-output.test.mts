@@ -37,6 +37,11 @@ describe('parsePillarOutput', () => {
     ])
   })
 
+  it('carries the cut input of the run', () => {
+    const run = readTranscript(output([]), 'Pillar run')
+    expect(parsePillarOutput({ ...run, cutInput: ['cut'] }, 'rules').cutInput).toEqual(['cut'])
+  })
+
   it('tags findings with the pillar', () => {
     expect(
       parse(output([{ severity: 'high', title: 'T', body: 'B', path: 'a.ts', line: 2 }]), 'design'),

@@ -2,15 +2,17 @@ import { addUsage, type Usage } from '../benchmark/usage.mts'
 import { joinedCommands } from './pillar-output.mts'
 import type { PillarResult } from './types.mts'
 
-/** Every call's timeout or missing answer, so one subagent failing is not lost behind an answered one. */
-export const gaps = (
-  runs: readonly PillarResult[],
-): Pick<PillarResult, 'timedOut' | 'noAnswer'> => {
+type Gaps = Pick<PillarResult, 'timedOut' | 'noAnswer' | 'cutInput'>
+
+/** Every call's timeout, missing answer or cut input, so one subagent's is not lost behind another. */
+export const gaps = (runs: readonly Gaps[]): Gaps => {
   const timedOut = runs.flatMap((run) => run.timedOut ?? [])
   const noAnswer = runs.flatMap((run) => run.noAnswer ?? [])
+  const cutInput = runs.flatMap((run) => run.cutInput ?? [])
   return {
     ...(timedOut.length === 0 ? {} : { timedOut }),
     ...(noAnswer.length === 0 ? {} : { noAnswer }),
+    ...(cutInput.length === 0 ? {} : { cutInput }),
   }
 }
 

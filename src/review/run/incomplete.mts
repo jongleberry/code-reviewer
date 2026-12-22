@@ -13,9 +13,10 @@ export type ReportIncomplete = { incomplete?: { reasons: IncompleteReason[] } }
 
 /**
  * The reasons the review may be incomplete, from facts a pillar's run shows: it reported
- * truncated input as `too-large` friction, or a call of it timed out (`timedOut`) or never
- * answered (`noAnswer`), both kept through the coverage and focus merges; a retry that recovered
- * leaves neither. The guard only recommends a missing check, so its missing answer is no gap. Not
+ * truncated input as `too-large` friction, its transcript shows review input was probably cut and
+ * not read again (`cutInput`, also `too-large`), or a call of it timed out (`timedOut`) or never
+ * answered (`noAnswer`), all but the friction kept by `gaps` through the coverage and focus merges;
+ * a retry that recovered leaves none. The guard only recommends a missing check, so its missing answer is no gap. Not
  * a count of files read: an agent sees a file in many ways, so reads say nothing about
  * completeness.
  *
@@ -27,6 +28,11 @@ export function reportIncomplete(pillars: readonly PillarResult[]): ReportIncomp
     ...(result.friction ?? [])
       .filter((entry) => entry.kind === 'too-large')
       .map((entry) => ({ pillar: result.pillar, kind: 'too-large' as const, detail: entry.what })),
+    ...(result.cutInput ?? []).map((detail) => ({
+      pillar: result.pillar,
+      kind: 'too-large' as const,
+      detail,
+    })),
     ...(result.timedOut ?? []).map((detail) => ({
       pillar: result.pillar,
       kind: 'timeout' as const,
