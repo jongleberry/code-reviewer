@@ -62,7 +62,8 @@ export async function notInUpstream(
  * Merging what `tip` changes against `from` into the default branch changes nothing: the change is
  * already there, whatever commit landed it (a squash merge included), even when other lines of the
  * same files were edited since. A conflict proves nothing: the default branch edited the same lines
- * since, or edited a file that `tip` adds. Needs `supportsMergeTreeBase`.
+ * since, or edited a file that `tip` adds. The merge ignores gitattributes: a merge driver such as
+ * `union` can drop an edit and still report success. Needs `supportsAttrSource`.
  */
 export async function contentOnDefault(
   git: TreeGit,
@@ -71,9 +72,21 @@ export async function contentOnDefault(
   tip: string,
 ): Promise<boolean> {
   if ((await git('diff', '--name-only', from, tip)) === '') return false
-  const current = (await git('rev-parse', `${defaultRef}^{tree}`)).trim()
+  // Both reads use one commit: another process may move the ref in a shared clone.
+  const landed = (await git('rev-parse', defaultRef)).trim()
+  const current = (await git('rev-parse', `${landed}^{tree}`)).trim()
+  const noAttributes = (await git('hash-object', '-t', 'tree', '/dev/null')).trim()
   try {
-    const merged = await git('merge-tree', '--write-tree', `--merge-base=${from}`, defaultRef, tip)
+    const merged = await git(
+      '-c',
+      'core.attributesFile=/dev/null',
+      `--attr-source=${noAttributes}`,
+      'merge-tree',
+      '--write-tree',
+      `--merge-base=${from}`,
+      landed,
+      tip,
+    )
     return lines(merged)[0] === current
   } catch {
     return false
@@ -106,6 +119,17 @@ export async function filesByCommit(
     } else files.push(name)
   }
   return byCommit
+}
+
+/**
+ * The files that a merge commit of `from..to` leaves different from every parent, as raw paths:
+ * where a person may have edited while merging.
+ */
+export async function mergeEditedFiles(git: TreeGit, from: string, to: string): Promise<string[]> {
+  const range = `${from}..${to}`
+  return nul(
+    await git('log', '-z', '--merges', '-c', '--no-renames', '--name-only', '--format=', range),
+  )
 }
 
 /** The default branch's name from `origin/HEAD`, or undefined when the clone does not know it. */

@@ -210,6 +210,32 @@ describe('inspectCarried', () => {
     expect(subjects(await inspect())).toEqual([])
   })
 
+  it('does not take an edit that a merge driver dropped as landed', async () => {
+    await start()
+    await commit('.gitattributes', 'base.txt merge=union\n')
+    await git('checkout', '-q', '-b', 'pr')
+    await commit('base.txt', 'one\nthree\n', 'delete two')
+    await git('checkout', '-q', 'main')
+    await commit('base.txt', 'one\nchanged\nthree\n')
+    await push('main')
+    await git('checkout', '-q', 'pr')
+    expect(subjects(await inspect())).toEqual([])
+  })
+
+  it('keeps a file as the pull request own when a merge commit edited it', async () => {
+    await squashedParent()
+    await commit('base.txt', `zero\n${BASE_TEXT}later\n`)
+    await push('main')
+    const base = await sha('main~2')
+    await git('checkout', '-q', 'child')
+    await git('merge', '-q', '--no-commit', 'main')
+    await commit('base.txt', `zero\n${BASE_TEXT}later\nown edit\n`, 'merge main')
+    const found = await inspect({ baseSha: base })
+    expect(subjects(found)).toContain('parent one')
+    expect(found.files).not.toContain('base.txt')
+    expect(found.files).toContain('two.txt')
+  })
+
   it('does not call a commit that changes no file carried', async () => {
     await start()
     await git('checkout', '-q', '-b', 'pr')
@@ -244,10 +270,10 @@ describe('inspectCarried', () => {
     await push('main')
     await git('checkout', '-q', 'child')
     const old = async (argv: string[]) =>
-      argv.includes('--version') ? 'git version 2.39.0' : runGit(argv)
+      argv.includes('--version') ? 'git version 2.40.0' : runGit(argv)
     const found = await inspectCarried(old, dir, await args())
     expect(found.commits).toEqual([])
-    expect(found.problems.join(' ')).toContain('older than 2.40')
+    expect(found.problems.join(' ')).toContain('older than 2.41')
   })
 
   it('leaves a commit as the pull request own when the default branch holds different contents', async () => {
