@@ -114,14 +114,26 @@ describe('renderContext', () => {
     )
     expect(text.length).toBeLessThanOrEqual(300)
     expect(text).toContain(small)
-    expect(text).toMatch(/\[truncated: \d+ characters omitted to fit the context size cap\]/u)
+    expect(text).toMatch(
+      /\[code-reviewer left \d+ characters out of this section when it wrote this file, to fit the file's size cap\. No reading tool removed them\.\]/u,
+    )
     expect(text).toContain('line 0\n')
+  })
+
+  it('names where the full text is, within the cap, for a section that has it', () => {
+    const body = Array.from({ length: 50 }, (_, index) => `line ${index}`).join('\n')
+    const text = renderContext(
+      { sections: [{ title: 'T', body, fullText: 'The full text is in /run/full.' }], notes: [] },
+      300,
+    )
+    expect(text).toContain('No reading tool removed them. The full text is in /run/full.]')
+    expect(text.length).toBeLessThanOrEqual(300)
   })
 
   it('leaves a document under the cap whole', () => {
     expect(CONTEXT_MAX_CHARS).toBeGreaterThan(1000)
     const text = renderContext({ sections: [{ title: 'T', body: 'x' }], notes: [] }, 1000)
-    expect(text).not.toContain('truncated')
+    expect(text).not.toContain('left')
   })
 
   it('skips a section too small to cut and still reports the rest it could cut', () => {
@@ -136,6 +148,6 @@ describe('renderContext', () => {
       60,
     )
     expect(text).toContain('tiny')
-    expect(text).toContain('truncated')
+    expect(text).toContain('code-reviewer left')
   })
 })

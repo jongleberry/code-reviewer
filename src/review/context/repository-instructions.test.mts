@@ -39,6 +39,7 @@ describe('repositoryInstructions', () => {
       }),
     )
     expect(section!.title).toBe('Repository instructions')
+    expect(section!.fullText).toBe('The full instruction files are under /out/rules/repo/.')
     expect(section!.body).toContain('### backend/data-stores/psql/AGENTS.md')
     expect(section!.body).toContain('Full file: /out/rules/repo/backend/data-stores/psql/AGENTS.md')
     expect(section!.body).toContain('> - Edit migrations in place.')

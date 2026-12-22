@@ -80,6 +80,10 @@ export const repositoryInstructions: SectionBuilder = {
       parts.push(lines.join('\n'))
     }
     if (parts.length === 0) return null
-    return { title: 'Repository instructions', body: parts.join('\n\n') }
+    return {
+      title: 'Repository instructions',
+      body: parts.join('\n\n'),
+      fullText: `The full instruction files are under ${input.out}/rules/repo/.`,
+    }
   },
 }
