@@ -1,6 +1,6 @@
 {
   "name": "@jongleberry/code-reviewer",
-  "version": "0.2.20",
+  "version": "0.2.21",
   "description": "Standing multi-pillar code reviewer for pull requests: CLI, Claude Code skills, and evals.",
   "license": "MIT",
   "author": "Jonathan Ong",
