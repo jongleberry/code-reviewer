@@ -1,7 +1,7 @@
 import fs, { closeSync, lstatSync, openSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
-import { COMMAND_OUTPUT_TOKENS } from './codex-args.mts'
+import { OUTPUT_TOKENS } from './codex-args.mts'
 import { parseRead, type Read } from './codex-read-command.mts'
 
 const SHELL_SYNTAX = /[|&;<>$`(){}\\!~#\n\r]/u
@@ -134,8 +134,22 @@ const REVIEW_INPUT =
 export const MODEL_OUTPUT_BYTES = 40_000
 // Events log what a command printed, not what the model got, and omit the limit each call used.
 // Only output past the limit we ask for was probably cut, at Codex's four bytes per token.
-const COMMAND_OUTPUT_BYTES = COMMAND_OUTPUT_TOKENS * 4
+export const OUTPUT_BYTES = OUTPUT_TOKENS * 4
 export const CUT_MARKER = /…\d+ tokens truncated…/u
+
+/** Whether a command names a staged file or diff. */
+export function readsReviewInput(
+  command: string,
+  where: { cwd: string; addDirs: readonly string[] },
+): boolean {
+  const run = where.addDirs[0]
+  const staged = run === undefined ? undefined : resolve(run) + '/'
+  return (
+    REVIEW_INPUT.test(command) ||
+    (staged !== undefined &&
+      command.split(/[\s'";&|]+/u).some((word) => resolve(where.cwd, word).startsWith(staged)))
+  )
+}
 
 /** An uncertain read can warrant a warning even when it cannot count toward coverage. */
 export function reviewInputCut(
@@ -144,12 +158,5 @@ export function reviewInputCut(
   truncated: boolean | undefined,
   where: { cwd: string; addDirs: readonly string[] },
 ): boolean {
-  if (bytes <= COMMAND_OUTPUT_BYTES && truncated !== true) return false
-  const run = where.addDirs[0]
-  const staged = run === undefined ? undefined : resolve(run) + '/'
-  return (
-    REVIEW_INPUT.test(command) ||
-    (staged !== undefined &&
-      command.split(/[\s'";&|]+/u).some((word) => resolve(where.cwd, word).startsWith(staged)))
-  )
+  return (bytes > OUTPUT_BYTES || truncated === true) && readsReviewInput(command, where)
 }

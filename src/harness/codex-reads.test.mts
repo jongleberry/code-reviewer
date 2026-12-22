@@ -127,10 +127,10 @@ describe('codex reads from command output', () => {
     const big = (path: string, bytes: number) =>
       codexTools(event(`cat ${path}`, 'x'.repeat(bytes)), where).truncatedReviewInput
     const staged = join(root, 'run', 'context.md')
-    expect(big(staged, 100_000)).toBeUndefined()
-    expect(big(staged, 100_001)).toBe(true)
-    expect(big(`'${join(root, 'run', 'issue 1.md')}'`, 100_001)).toBe(true)
-    expect(big('src/a.ts', 100_001)).toBeUndefined()
+    expect(big(staged, 400_000)).toBeUndefined()
+    expect(big(staged, 400_001)).toBe(true)
+    expect(big(`'${join(root, 'run', 'issue 1.md')}'`, 400_001)).toBe(true)
+    expect(big('src/a.ts', 400_001)).toBeUndefined()
   })
 
   it('flags a cut-off combined read but not a complete page or a checkout read', () => {
@@ -217,7 +217,7 @@ describe('codex reads from command output', () => {
   it('still warns for different content or a second input when context was supplied', () => {
     const path = join(root, 'run', 'review-context.md')
     const patch = join(root, 'run', 'diff.patch')
-    const text = 'x'.repeat(100_001)
+    const text = 'x'.repeat(400_001)
     const location = { ...where, context: [{ path, text }] }
     writeFileSync(path, text)
     writeFileSync(patch, text)

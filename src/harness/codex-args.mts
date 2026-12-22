@@ -19,12 +19,14 @@ export function assertCodexCan(request: HarnessRun): void {
   }
 }
 
-export const COMMAND_OUTPUT_TOKENS = 25_000
-/** One `functions.exec` result holds every command the call ran, so it is several files, not one. */
-const TOOL_OUTPUT_TOKENS = 100_000
+/**
+ * The limit for one command and for a `functions.exec` result, which holds every command its call
+ * ran. A lower command limit would cut a read of several files that the result had room for.
+ */
+export const OUTPUT_TOKENS = 100_000
 const OUTPUT_INSTRUCTIONS = [
-  `For each command, set max_output_tokens to ${COMMAND_OUTPUT_TOKENS} on exec_command and write_stdin.`,
-  `When using functions.exec, start each call with // @exec: {"max_output_tokens":${TOOL_OUTPUT_TOKENS}} on its own line.`,
+  `For each command, set max_output_tokens to ${OUTPUT_TOKENS} on exec_command and write_stdin.`,
+  `When using functions.exec, start each call with // @exec: {"max_output_tokens":${OUTPUT_TOKENS}} on its own line.`,
 ].join(' ')
 
 // The prefix rule in `codex.mts` lifts the sandbox only when every command of a call matches it,
@@ -77,7 +79,7 @@ export function codexArgs(
     '-c',
     `developer_instructions=${JSON.stringify(git ? [OUTPUT_INSTRUCTIONS, git.note, GIT_ACCESS].join(' ') : OUTPUT_INSTRUCTIONS)}`,
     '-c',
-    `tool_output_token_limit=${TOOL_OUTPUT_TOKENS}`,
+    `tool_output_token_limit=${OUTPUT_TOKENS}`,
     ...(request.effort === undefined ? [] : ['-c', `model_reasoning_effort="${request.effort}"`]),
     '--',
     request.prompt,
