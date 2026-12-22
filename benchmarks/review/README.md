@@ -187,15 +187,18 @@ group as the live step splits them (limits: [docs/benchmarks.md](../../docs/benc
 **Coverage prompt before and after #845, measured 2026-12-21** (`b762f08f` and `7a16f554`; of what the step reads, only
 `coverage.md` differs). Sonnet, Opus judge, one attempt per arm, all seven coverage cases.
 
-| Cases         | Expected found, before | Expected found, after | Negative case, before and after                                |
-| ------------- | ---------------------- | --------------------- | -------------------------------------------------------------- |
-| Synthetic (4) | 3 of 3                 | 3 of 3                | `coverage-unopened-clean`: no findings, no findings            |
-| Mined (3)     | 2 of 3                 | 3 of 3                | `ratchet-stack-219-6872d2f`: 3 findings, 2 findings; no alarms |
+| Cases         | Expected found, before | Expected found, after | Negative case, before and after                     |
+| ------------- | ---------------------- | --------------------- | --------------------------------------------------- |
+| Synthetic (4) | 3 of 3                 | 3 of 3                | `coverage-unopened-clean`: no findings, no findings |
+| Mined (3)     | 2 of 3                 | 3 of 3                | `ratchet-stack-219-6872d2f`: 3 findings, 2 findings |
 
 - The mined difference is one `low` expectation on `vouchington-infra-728-ab69600`. These are counts from one attempt each,
   not rates, and not evidence that the new wording is better.
-- A false alarm is a `blocking` or `high` finding on a negative case, so the findings on 219 (`medium` and `low`) are not
-  counted.
+- The `ratchet-stack-219-6872d2f` case calls any finding there a false positive unless it is about one of two declined bot
+  notes. One finding in each arm is about one (the `prs/` files left writable while the grader accepts an edit; matching it
+  to that note is a judgment call), so by the case's definition 2 before and 1 after are false positives.
+- The scorer counts a false alarm only for a `blocking` or `high` finding on a negative case, so none of the findings on
+  219 (`medium` and `low`) is counted.
 - Cost before the judge: $3.70 before, $3.68 after. A mined case averaged about $1, a synthetic one about $0.15.
 - Not measured: the second look at files a pillar already read. No case has one.
 
