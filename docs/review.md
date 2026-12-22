@@ -439,7 +439,8 @@ flowchart LR
   else is not. A pipe, chain, redirect, search (`rg`, `grep`), `git show` or any other command counts nothing, so a file
   Codex read in another way is only counted as unread and the pass runs more. A harness records reads
   when its adapter says so (`recordsReads`): Claude and Codex do; agy and Grok record nothing, so their lists
-  say nothing about what was opened and a full review with a pillar on one of them skips the pass, with that reason.
+  say nothing about what was opened and a full review with a pillar on one of them skips the pass, with that reason,
+  except on a pull request with 25 or more changed files (see **Which files** below).
 - **Patch read.** A changed file counts as read when a planned pillar read the patch `prepare` wrote for it
   (`diff/NNNN.patch`, or `since/NNNN.patch` in a follow-up, which is what the pillars review). A read of the file itself
   in the checkout gives no credit. Paths are resolved against the checkout and the run directory before they are
