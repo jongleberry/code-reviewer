@@ -255,7 +255,15 @@ describe('runReview models', () => {
     expect(codexPrompt).not.toContain('Keep exports typed.')
     expect(codexPrompt).not.toContain('policy: sample')
     for (const [index, skill] of skills.entries()) {
-      const path = join(out, 'rule-skills', 'ratchet-workflows', `skill-${index}`, 'SKILL.md')
+      const group = index < count ? [] : ['unselected']
+      const path = join(
+        out,
+        'rule-skills',
+        ...group,
+        'ratchet-workflows',
+        `skill-${index}`,
+        'SKILL.md',
+      )
       expect(codexPrompt?.includes(path)).toBe(index < count)
       expect(codexPrompt).not.toContain(JSON.stringify(skill.text))
       expect(readFileSync(path, 'utf8')).toBe(skill.text)

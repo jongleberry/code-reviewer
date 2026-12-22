@@ -135,7 +135,7 @@ describe('runPillars', () => {
     const contents = readFileSync(index, 'utf8')
     expect(contents).toContain('team:sample-rules (selected)')
     expect(contents).not.toContain('disabled:')
-    const file = join(out, 'rule-skills', 'team', 'prose-skill', 'SKILL.md')
+    const file = join(out, 'rule-skills', 'unselected', 'team', 'prose-skill', 'SKILL.md')
     expect(contents).toContain(`team:sample-prose: ${file}`)
     expect(readFileSync(file, 'utf8')).toContain('# Gizmo design')
   })
