@@ -60,8 +60,10 @@ const within = (inner: Span, outer: Span): boolean =>
  */
 function lostFiles(output: string, files: readonly Staged[]): { lost: Staged[]; all: boolean } {
   const text = Buffer.from(output.replace(LINE_NUMBER, ''))
-  const half = Math.floor((OUTPUT_BYTES / 2) * (text.length / Buffer.byteLength(output)))
-  const end = text.length - half
+  // Line numbers are stripped from anywhere, so the middle is widened by all that went.
+  const removed = Buffer.byteLength(output) - text.length
+  const start = Math.max(0, OUTPUT_BYTES / 2 - removed)
+  const end = Math.min(text.length, text.length - OUTPUT_BYTES / 2 + removed)
   const found: Span[] = files.flatMap((file) => {
     const from = text.indexOf(file.text)
     return from === -1 ? [] : [{ file, from, to: from + file.text.length }]
@@ -71,9 +73,9 @@ function lostFiles(output: string, files: readonly Staged[]): { lost: Staged[]; 
     return !covers(text, parts, span.from, span.to)
   })
   const spans = whole.filter(
-    (span) => span.to > half && span.from < end && !whole.some((other) => within(span, other)),
+    (span) => span.to > start && span.from < end && !whole.some((other) => within(span, other)),
   )
-  return { lost: spans.map((span) => span.file), all: covers(text, spans, half, end) }
+  return { lost: spans.map((span) => span.file), all: covers(text, spans, start, end) }
 }
 
 const linesOf = (text: string): string[] => text.replace(/\n$/u, '').split('\n')

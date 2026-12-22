@@ -85,6 +85,16 @@ describe('cutInput', () => {
     expect(cut(events)[0]).toMatch(/lost: count\.txt$/u)
   })
 
+  it('names a file just past the cut when line numbers were unevenly spread', () => {
+    const short = Array.from({ length: 10_000 }, (_, n) => `a${String(n).padStart(13, '0')}\n`)
+    const long = `${'b'.repeat(225_000)}\n`
+    writeFileSync(join(run, 'short.txt'), short.join(''))
+    writeFileSync(join(run, 'long.txt'), long)
+    // As printed, the numbered file ends 20,000 bytes into the lost part.
+    const output = `${short.map((line) => `     1\t${line}`).join('')}${long}${'c'.repeat(225_000)}`
+    expect(cut([command(`cat ${run}/*.txt`, output)])[0]).toContain('short.txt')
+  })
+
   it('leaves out a result whose lost files were printed again, in pieces too', () => {
     const half = middle.indexOf('\n', middle.length / 2) + 1
     expect(
