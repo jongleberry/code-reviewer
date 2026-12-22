@@ -126,16 +126,18 @@ export function buildFollowUpContext(
   const markedIds = new Set(own.filter(isMarkedReview).map((review) => review.id))
   const unresolved: PriorFinding[] = []
   const resolvedBlockers: PriorFinding[] = []
+  const posted: PriorFinding[] = []
   for (const thread of pull.reviewThreads.nodes) {
     const first = thread.comments.nodes[0]
     if (first === undefined || !markedIds.has(first.pullRequestReview?.id ?? '')) continue
     const finding = priorFinding(thread, first.body, trusted)
     if (finding === undefined) continue
+    posted.push(finding)
     if (!thread.isResolved) unresolved.push(finding)
     else if (isUncheckedBlocker(thread, finding.severity, trusted))
       resolvedBlockers.push({ ...finding, body: postedText(first.body) })
   }
-  const unchecked = withoutReposted(resolvedBlockers, unresolved)
+  const unchecked = withoutReposted(resolvedBlockers, posted)
   const others = othersFrom(pull, markedIds, trusted)
   const lastReviews = latestInstance(own, latest?.[1])
   const answered = answeredQuestions(pull, trusted)

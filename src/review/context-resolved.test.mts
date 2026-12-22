@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { snapReviewNote } from '../review-payload/remap.mts'
 import type { PrConversation, ReviewThread, ThreadComment } from './context-query.mts'
 import { renderFollowUpContext } from './context-render.mts'
-import { withoutReposted } from './context/unchecked-blocker.mts'
-import { buildFollowUpContext, type PriorFinding } from './context.mts'
+import { buildFollowUpContext } from './context.mts'
 import { reviewMarker } from './render.mts'
 import { replyMarker } from './replies/marker.mts'
 
@@ -16,7 +15,11 @@ function comment(login: string, body: string): ThreadComment {
   return { author: { login }, body, createdAt: 't', pullRequestReview: { id: 'R1' } }
 }
 
-function build(thread: Partial<ReviewThread>, comments = [comment('bot', BLOCKER)]) {
+function build(
+  thread: Partial<ReviewThread>,
+  comments = [comment('bot', BLOCKER)],
+  newer: ReviewThread[] = [],
+) {
   const pull: PrConversation = {
     title: 'Title',
     author: { login: 'dev', __typename: 'User' },
@@ -51,6 +54,7 @@ function build(thread: Partial<ReviewThread>, comments = [comment('bot', BLOCKER
           comments: { nodes: comments },
           ...thread,
         },
+        ...newer,
       ],
     },
     comments: { nodes: [] },
@@ -123,22 +127,28 @@ describe('blocking findings someone else resolved', () => {
     expect(build({ tail })).not.toHaveProperty('resolvedBlockers')
   })
 
-  it('leaves the older copy of a blocker posted again to its newer thread', () => {
-    const prior = (rest: Partial<PriorFinding>): PriorFinding => ({
-      threadId: 'T1',
-      severity: 'blocking',
-      pillar: 'correctness',
-      title: 'Trigger stays active',
+  it('leaves the older copy of a blocker posted again to its newest thread, whatever its state', () => {
+    const again = (rest: Partial<ReviewThread>, body = BLOCKER): ReviewThread => ({
+      id: 'T2',
+      isResolved: true,
+      resolvedBy: { login: 'dev' },
+      isOutdated: false,
       path: 'a.rs',
-      line: 3,
-      outdated: false,
+      line: 9,
+      comments: { nodes: [comment('bot', body)] },
       ...rest,
     })
-    const again = prior({ threadId: 'T2', line: 9 })
-    expect(withoutReposted([prior({})], [again])).toEqual([])
-    expect(withoutReposted([prior({}), again], [])).toEqual([again])
-    const others = [prior({ path: 'b.rs' }), prior({ title: 'Other' }), prior({ pillar: 'rules' })]
-    expect(withoutReposted(others, [again])).toEqual(others)
+    const settled = { nodes: [comment('bot', BLOCKER), comment('bot', replyMarker('settled'))] }
+    const ids = (newer: ReviewThread) =>
+      (build({}, undefined, [newer]).resolvedBlockers ?? []).map((finding) => finding.threadId)
+    expect(ids(again({ isResolved: false }))).toEqual([])
+    expect(ids(again({ comments: settled }))).toEqual([])
+    expect(ids(again({ resolvedBy: { login: 'bot' } }))).toEqual([])
+    expect(ids(again({}))).toEqual(['T2'])
+    // A different finding hides nothing.
+    expect(ids(again({ path: 'b.rs' }))).toEqual(['T1', 'T2'])
+    expect(ids(again({}, BLOCKER.replace('Trigger', 'Index')))).toEqual(['T1', 'T2'])
+    expect(ids(again({}, BLOCKER.replace('correctness', 'rules')))).toEqual(['T1', 'T2'])
   })
 
   it('does not take the word of a marker someone else wrote', () => {

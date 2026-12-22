@@ -25,16 +25,20 @@ export function isUncheckedBlocker(
   )
 }
 
-/** The resolved blockers without the older copies of one that was posted again, whose newer thread carries it. */
+/**
+ * The resolved blockers without the older copies of one that was posted again: the newest thread of
+ * a finding speaks for it, whatever its state. `posted` is every finding with a thread, oldest first.
+ */
 export function withoutReposted(
   resolved: readonly PriorFinding[],
-  open: readonly PriorFinding[],
+  posted: readonly PriorFinding[],
 ): PriorFinding[] {
-  const same = (a: PriorFinding, b: PriorFinding) =>
-    a.pillar === b.pillar && a.path === b.path && a.title === b.title
-  return resolved.filter(
-    (finding, at) => ![...open, ...resolved.slice(at + 1)].some((newer) => same(finding, newer)),
-  )
+  return resolved.filter(({ pillar, path, title, threadId }) => {
+    const newest = posted.findLast(
+      (other) => other.pillar === pillar && other.path === path && other.title === title,
+    )
+    return newest?.threadId === threadId
+  })
 }
 
 /** The text of a posted inline finding under its heading line. */
