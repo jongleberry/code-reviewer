@@ -189,8 +189,9 @@ describe('fetchConversation', () => {
       await expect(fetchConversation(target, run, { trusted: own })).rejects.toThrow('not found')
     })
 
-    it('retains resolved discussions from older pages for reply assessment', async () => {
+    it('retains resolved threads from older pages for reply assessment, replied to or not', async () => {
       const answered = thread('answered', { isResolved: true })
+      const silent = thread('silent', { isResolved: true })
       answered.comments.nodes.push({
         author: { login: 'dev' },
         body: 'Fixed',
@@ -200,10 +201,10 @@ describe('fetchConversation', () => {
       const { run } = fake(
         'reviewThreads',
         { nodes: [], hasPrevious: true, totalCount: 1 },
-        { c0: { nodes: [answered], hasPrevious: false } },
+        { c0: { nodes: [answered, silent], hasPrevious: false } },
       )
       const pull = await fetchConversation(target, run, { trusted: own, includeResolved: true })
-      expect(pull.reviewThreads.nodes).toEqual([answered])
+      expect(pull.reviewThreads.nodes).toEqual([answered, silent])
     })
 
     it('keeps only open threads of older pages, so resolved history costs nothing', async () => {

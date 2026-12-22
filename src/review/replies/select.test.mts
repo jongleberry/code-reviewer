@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { ReviewThread, ThreadComment } from '../context-query.mts'
 import { full, light } from '../follow-up.mts'
 import { renderBodyFinding, renderHeader, reviewMarker } from '../render.mts'
 import { replyMarker } from './marker.mts'
@@ -100,6 +101,22 @@ describe('planReplies', () => {
     expect(planned(pull()).unreadThreads).toBe(0)
     const threads = pull().reviewThreads
     expect(planned(pull({ reviewThreads: { ...threads, unread: 3 } })).unreadThreads).toBe(3)
+  })
+
+  it('counts the blockers someone else resolved without a reply to judge', () => {
+    const blocker = (id: string, replies: ThreadComment[], login = 'dev') => {
+      const made = thread(id, replies, { isResolved: true, resolvedBy: { login } })
+      const [first, ...rest] = made.comments.nodes
+      const body = FINDING.replace('high', 'blocking').replace('Title', id)
+      return { ...made, comments: { nodes: [{ ...first!, body }, ...rest] } }
+    }
+    const count = (...nodes: ReviewThread[]) =>
+      planned(pull({ reviewThreads: { nodes: [...pull().reviewThreads.nodes, ...nodes] } }))
+        .uncheckedBlockers
+    expect(count()).toBe(0)
+    expect(count(blocker('T2', []))).toBe(1)
+    // One with a reply is judged, and one this reviewer resolved is settled.
+    expect(count(blocker('T2', [comment('dev', 'Fixed.')]), blocker('T3', [], BOT))).toBe(0)
   })
 
   it('keeps a thread with a new reply as a candidate when the head moved, marking the plan moved', () => {

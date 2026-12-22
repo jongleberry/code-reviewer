@@ -27,6 +27,7 @@ const plan = (overrides: Partial<ReplyPlan> = {}): ReplyPlan => ({
   dropped: [],
   resolvedThreads: new Set(),
   unreadThreads: 0,
+  uncheckedBlockers: 0,
   ...overrides,
 })
 
@@ -88,6 +89,30 @@ describe('reassess', () => {
       refused: expect.stringContaining('2 review threads were not fully read'),
     })
     expect(result.remaining).toEqual([])
+  })
+
+  it('keeps Request Changes while a blocker someone else resolved may be unchecked', () => {
+    const result = reassess(plan({ uncheckedBlockers: 1 }), [judged('T1', 'settled')])
+    expect(result).toMatchObject({
+      before: 'Request Changes',
+      after: 'Approve',
+      changes: false,
+      refused: expect.stringContaining('1 blocking findings were resolved by someone else'),
+    })
+    // The blocker is not brought back as a finding.
+    expect(result.remaining).toEqual([])
+  })
+
+  it('still lowers a Comment, which no blocker can be behind', () => {
+    const comment = plan({
+      posted: 'Comment',
+      standing: [standing('T1', 'high')],
+      uncheckedBlockers: 1,
+    })
+    expect(reassess(comment, [judged('T1', 'settled')])).toMatchObject({
+      after: 'Approve',
+      changes: true,
+    })
   })
 
   it('never changes the verdict when the head moved', () => {

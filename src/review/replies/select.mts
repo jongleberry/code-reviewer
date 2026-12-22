@@ -50,6 +50,8 @@ export type ReplyPlan = {
   sinceCut?: string[]
   /** Incomplete threads can hide findings, so the verdict must stay unchanged. */
   unreadThreads: number
+  /** Blockers someone else resolved that `standing` lacks. Nothing here says whether a later review checked them. */
+  uncheckedBlockers: number
 }
 
 export type NoPlan = { noop: string; dropped?: Dropped[]; unjudged?: ReplyPlan['unjudged'] }
@@ -177,6 +179,9 @@ export function planReplies(
     candidates,
     unjudged,
     unreadThreads: (pull.reviewThreads.unread ?? 0) + read.incomplete.length,
+    uncheckedBlockers: (context.resolvedBlockers ?? []).filter(
+      (blocker) => !standing.some((item) => item.thread === blocker.threadId),
+    ).length,
   }
 }
 
