@@ -112,6 +112,14 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       refused: `the findings still open give ${before}, not the posted ${plan.posted}, so something outside them shaped that verdict; a full review should re-assess it`,
     }
   }
+  // Only Request Changes can rest on a blocker; a posted Comment or Approve had none standing.
+  if (plan.posted === 'Request Changes' && plan.uncheckedBlockers > 0) {
+    return {
+      ...base,
+      changes: false,
+      refused: `${plan.uncheckedBlockers} blocking findings were resolved by someone else and may not have been checked, so a new review should give the verdict`,
+    }
+  }
   return { ...base, changes: true }
 }
 

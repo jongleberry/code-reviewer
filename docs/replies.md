@@ -89,6 +89,7 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 - The verdict is derived again with the verifier's rules (`deriveVerdict`) from the findings still open, at their current severities: the review's findings with the settled ones removed and the lowered ones at their new severity.
 - A verdict only ever becomes less strict, never stricter.
 - It changes a verdict only when the findings, as they stood, explain the posted verdict under the current or earlier policy (otherwise something outside them shaped it and a full review should decide).
+- It keeps Request Changes while a blocking finding that someone else resolved has no reply to judge: this step cannot tell whether a later review checked it, so a new review gives the verdict. The finding itself is not brought back.
 - None of this applies to a moved head: there the verdict stays as posted.
 - Under the earlier policy, a high finding alone gave Comment.
 - On the same head, replies can now change that Comment to Approve even if the high finding stays open, provided the original review had no questions or blockers.
