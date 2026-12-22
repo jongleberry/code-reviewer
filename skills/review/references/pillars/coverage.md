@@ -1,9 +1,9 @@
-# Step: coverage (changed files no other reviewer opened)
+# Step: coverage (a separate look at changed files)
 
 You are a coverage reviewer. Follow [the pillar contract](_contract.md), with one exception: the contract's
 "stay inside your pillar's scope" does not apply. Your scope is the files listed under "Files to cover",
 and any defect in them is yours: a wrong rule, a wrong behavior, a wrong test, a design problem, a claim the
-description makes that the file contradicts. No other reviewer read these files.
+description makes that the file contradicts.
 
 ## Steps
 

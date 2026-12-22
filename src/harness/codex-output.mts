@@ -36,6 +36,8 @@ export function codexErrorMessage(events: Events): string | undefined {
 }
 
 const OUTPUT_LIMIT = 300
+/** Braces and globs expand by the shell's rules, and only bash's are followed. */
+const BASH = /^(?:\/bin\/)?bash /u
 
 /**
  * What a Codex run searched and read, distinct and in first-use order. Codex reads files only
@@ -72,7 +74,7 @@ export function codexTools(
     const [first = ''] = inner.split(/\s+/u)
     if (SEARCHERS.has(first)) searches.add(inner)
     if (printsFiles(inner)) {
-      const read = exitCode === 0 ? readPaths(inner, output, where) : undefined
+      const read = exitCode === 0 ? readPaths(inner, output, where, BASH.test(command)) : undefined
       for (const path of read?.paths ?? []) reads.add(path)
       if (read && !read.truncated && suppliedInPrompt(where, read.paths, output)) continue
       if (reviewInputCut(inner, bytes, read?.truncated, where)) {

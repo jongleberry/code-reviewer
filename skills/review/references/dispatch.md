@@ -95,9 +95,9 @@ The guard step (`pillars/guard.md`) is not a planned pillar: `review` runs it be
 plan includes `design`, once, with no retry, and a failed run is never listed as skipped. It never runs in a light review.
 
 The coverage pass (`pillars/coverage.md`) is not a planned pillar either: after the pillars answer, a full review runs up to
-`coverage.maxSubagents` (default 3) fresh runs on the changed hand-written source files no pillar opened, from the files each
-pillar's transcript shows it read. It does not run when the pillars opened them all, and a failed run is listed as skipped
-without changing the verdict.
+`coverage.maxSubagents` (default 3) fresh runs on the changed hand-written source files whose patch no pillar read, from the files each pillar's transcript shows
+it read. A full review of a whole pull request with 25 or more changed files also gives them the largest source files the
+pillars did read. A failed run is listed as skipped without changing the verdict.
 
 The verifier's follow-up rounds (`follow-up.md`) are not planned pillars either: in a full review the verifier may return up to 3
 `followUps`, and `followUps.rounds` (default 1) times code runs each as a fresh subagent and calls the verifier again with the

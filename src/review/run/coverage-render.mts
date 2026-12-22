@@ -16,7 +16,7 @@ export function renderCoverage(coverage: CoverageReport | undefined): string[] {
     `Covered: ${coverage.covered.length === 0 ? 'none' : list(coverage.covered)}.`,
     ...(coverage.failed.length === 0
       ? []
-      : [`Not covered, the run failed: ${list(coverage.failed)}.`]),
+      : [`Not read by the coverage pass, its run failed: ${list(coverage.failed)}.`]),
     ...(coverage.leftOut.length === 0 ? [] : [`Left out by the cap: ${list(coverage.leftOut)}.`]),
   ]
   return [`${head}\n\n${lines.join('\n')}`]
