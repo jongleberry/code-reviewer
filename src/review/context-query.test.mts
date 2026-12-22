@@ -158,6 +158,27 @@ describe('fetchConversation', () => {
       expect(pull.reviewThreads.unread).toBe(1)
     })
 
+    it('counts a blocker to recheck whose review was not read as unread', async () => {
+      const resolved = (id: string, login: string, body: string) =>
+        thread(id, {
+          isResolved: true,
+          resolvedBy: { login: 'dev' },
+          comments: {
+            nodes: [{ author: { login }, body, createdAt: 't', pullRequestReview: { id: 'R1' } }],
+          },
+        })
+      const blocker = '**[blocking · correctness]** Title\n\nWhy'
+      const threads = [
+        resolved('T1', 'bot', blocker),
+        resolved('T2', 'dev', blocker),
+        resolved('T3', 'bot', blocker.replace('blocking', 'high')),
+        resolved('T4', 'bot', 'x'),
+      ]
+      const { run } = fake('reviewThreads', { nodes: threads, hasPrevious: false }, {})
+      const pull = await fetchConversation(target, run, { trusted: own })
+      expect(pull.reviewThreads.unread).toBe(1)
+    })
+
     it('throws when an older page reports no pull request', async () => {
       const first = fake('reviewThreads', { nodes: [thread('T1')], hasPrevious: true }, {})
       const run = vi.fn(async (args: readonly string[]) =>
@@ -254,6 +275,44 @@ describe('fetchConversation', () => {
       expect(pull.reviews.nodes.map((node) => node.id)).toEqual(['R1', 'R2', 'R3'])
       expect(run).toHaveBeenCalledTimes(3)
       expect(pull.reviews.pageInfo?.hasPreviousPage).toBe(true)
+    })
+
+    it('pages back for the review of its own thread, not of a thread someone else started', async () => {
+      const marked = reviewMarker('a'.repeat(40), 'Approve', 'low')
+      const started = (login: string, reviewId: string) =>
+        thread(reviewId, {
+          isResolved: true,
+          comments: {
+            nodes: [
+              {
+                author: { login },
+                body: 'x',
+                createdAt: 't',
+                pullRequestReview: { id: reviewId },
+              },
+            ],
+          },
+        })
+      const calls = async (node: ReviewThread) => {
+        const { run } = fake(
+          'reviews',
+          { nodes: [review('R3', marked)], hasPrevious: true },
+          {
+            c0: { nodes: [review('R2')], hasPrevious: true },
+            c1: { nodes: [review('R1', marked)], hasPrevious: true },
+          },
+        )
+        const withThread = vi.fn(async (args: readonly string[]) => {
+          const reply = JSON.parse(await run(args))
+          const pull = reply.data.repository.pullRequest
+          if (pull.reviewThreads !== undefined) pull.reviewThreads.nodes = [node]
+          return JSON.stringify(reply)
+        })
+        const pull = await fetchConversation(target, withThread, { trusted: own })
+        return pull.reviews.nodes.map(({ id }) => id)
+      }
+      expect(await calls(started('bot', 'R1'))).toEqual(['R1', 'R2', 'R3'])
+      expect(await calls(started('dev', 'R1'))).toEqual(['R3'])
     })
 
     it('does not page back for reviews past the cap', async () => {

@@ -8,7 +8,7 @@ only step that writes the review.
 The run directory from `code-reviewer prepare`: `plan.json` (effort and `skipped`),
 `context.md` (the pull request title, description, and closing issues under "Intent"; the earlier
 review; unresolved findings, with thread ids or marked as review-body findings with no
-thread; the open questions the last review asked and the ones the author answered; and other reviewers' notes), `diff/INDEX.md` (and `since/INDEX.md` when `plan.sinceSha` is set; `push.json` and `merges/INDEX.md` when the run has a Merge resolutions block), `pillars/*.json`, and the worktree at
+thread; blocking findings whose thread someone else resolved, which no review has confirmed fixed; the open questions the last review asked and the ones the author answered; and other reviewers' notes), `diff/INDEX.md` (and `since/INDEX.md` when `plan.sinceSha` is set; `push.json` and `merges/INDEX.md` when the run has a Merge resolutions block), `pillars/*.json`, and the worktree at
 `tree/`. `diff/` holds one patch per file. The whole diff or a large file can overflow your context
 and end the run before the review is written.
 

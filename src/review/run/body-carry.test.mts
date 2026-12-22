@@ -83,12 +83,29 @@ describe('withBodyFindings', () => {
     expect(own).toHaveLength(1)
   })
 
+  it('appends the blocking findings someone else resolved after those with no thread', () => {
+    const resolvedBlockers = [prior({ threadId: 'PRRT_2', severity: 'blocking', title: 'Closed' })]
+    const both = withBodyFindings({
+      out: runDir({ unresolved: [prior()], resolvedBlockers }),
+      findings: [found()],
+    })
+    expect(both.findings.map((finding) => finding.title)).toEqual(['Alias', 'Raw callee', 'Closed'])
+    expect(both.block).toEqual({ sha: null, first: 1, count: 2, resolved: 1 })
+    const only = withBodyFindings({ out: runDir({ resolvedBlockers }), findings: [] })
+    expect(only.block).toEqual({ sha: null, first: 0, count: 1, resolved: 1 })
+    // One the verifier says nothing about still blocks.
+    const silent = { findings: [], sources: [], dropped: new Map<number, string>() }
+    const kept = keepUnanswered(silent, only.block, only.findings)
+    expect(deriveVerdict(kept.findings, [])).toBe('Request Changes')
+  })
+
   it('changes nothing for a run with no unresolved list, only threads, or none it can read', () => {
     const own = [found()]
     for (const context of [
       {},
       { unresolved: [prior({ threadId: 'PRRT_1' })] },
       { unresolved: [prior({ severity: 'urgent' })] },
+      { resolvedBlockers: [prior({ pillar: 'Not A Pillar', severity: 'blocking' })] },
     ]) {
       expect(withBodyFindings({ out: runDir(context), findings: own })).toEqual({ findings: own })
     }
@@ -150,5 +167,16 @@ describe('bodyLines', () => {
     expect(bodyLines({ sha: null, first: 0, count: 1 }).join('\n')).toContain(
       'earlier review of this pull request posted',
     )
+  })
+  it('says a resolved thread is an unconfirmed claim, and where each kind starts', () => {
+    const only = bodyLines({ sha: null, first: 3, count: 2, resolved: 2 }).join('\n')
+    expect(only).toContain('The 2 input findings from index 3 on are blocking findings')
+    expect(only).toContain('no review has confirmed it')
+    expect(only).toContain('is dropped with that thread id as the reason')
+    expect(only).not.toContain('posted in a review body')
+    const both = bodyLines({ sha: null, first: 3, count: 3, resolved: 1 }).join('\n')
+    expect(both).toContain('The 1 input findings from index 5 on')
+    expect(both).toContain('The 2 before them, from index 3 on, were posted in a review body')
+    expect(both).toContain('neither keep nor drop is kept as posted')
   })
 })
