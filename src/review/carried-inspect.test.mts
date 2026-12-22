@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { runGit } from '../gh-cli/index.mts'
 import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
@@ -168,6 +168,86 @@ describe('inspectCarried', () => {
     expect(found.commitsInRange).toBe(3)
     expect(found.files).toEqual(['one.txt'])
     expect(found.base).toBe('present')
+  })
+
+  /** `child`, on top of a two-commit parent that `main` holds as one squash commit. */
+  async function squashedParent() {
+    await start()
+    await git('checkout', '-q', '-b', 'child')
+    await commit('base.txt', `zero\n${BASE_TEXT}`, 'parent one')
+    await commit('two.txt', '2\n', 'parent two')
+    await commit('child.txt', 'child\n', 'child own')
+    await git('checkout', '-q', 'main')
+    await git('checkout', 'child', '--', 'base.txt', 'two.txt')
+    await git('commit', '-q', '-m', 'parent (#1)')
+  }
+  const subjects = (found: { commits: { subject: string }[] }) =>
+    found.commits.map((entry) => entry.subject)
+
+  it('proves a squash-merged parent when the default branch edited other lines of its files afterwards', async () => {
+    await squashedParent()
+    await commit('base.txt', `zero\n${BASE_TEXT}later\n`)
+    await push('main')
+    await git('checkout', '-q', 'child')
+    const found = await inspect()
+    expect(subjects(found)).toEqual(['parent one', 'parent two'])
+    expect(found.files).toEqual(['base.txt', 'two.txt'])
+  })
+
+  it('claims only what still merges cleanly when the default branch edited a file the parent added', async () => {
+    await squashedParent()
+    await commit('two.txt', '2\nlater\n')
+    await push('main')
+    await git('checkout', '-q', 'child')
+    expect(subjects(await inspect())).toEqual(['parent one'])
+  })
+
+  it('claims nothing of a squash merge the default branch reverted', async () => {
+    await squashedParent()
+    await git('revert', '--no-edit', 'HEAD')
+    await push('main')
+    await git('checkout', '-q', 'child')
+    expect(subjects(await inspect())).toEqual([])
+  })
+
+  it('does not call a commit that changes no file carried', async () => {
+    await start()
+    await git('checkout', '-q', '-b', 'pr')
+    await git('commit', '-q', '--allow-empty', '-m', 'empty')
+    await commit('feature.txt', 'feature\n')
+    expect(subjects(await inspect())).toEqual([])
+  })
+
+  it('leaves out a commit that a merge brought in beside the squash-merged ones', async () => {
+    await start()
+    const at = async (branch: string, name: string, date: string) => {
+      await git('checkout', '-q', '-b', branch, 'main')
+      vi.stubEnv('GIT_COMMITTER_DATE', date)
+      await commit(name, `${name}\n`)
+      vi.unstubAllEnvs()
+    }
+    // git lists the older commit first, so `side.txt` comes before the commit that landed.
+    await at('side', 'side.txt', '2026-01-01T00:00:00Z')
+    await at('child', 'parent.txt', '2026-01-02T00:00:00Z')
+    await git('merge', '-q', '--no-ff', '-m', 'merge side', 'side')
+    await git('checkout', '-q', 'main')
+    await git('checkout', 'child', '--', 'parent.txt')
+    await git('commit', '-q', '-m', 'parent (#1)')
+    await commit('later.txt', 'later\n')
+    await push('main')
+    await git('checkout', '-q', 'child')
+    expect(subjects(await inspect({ baseSha: await sha('main~2') }))).toEqual(['parent.txt'])
+  })
+
+  it('says squash merges are not detected when git is too old', async () => {
+    await squashedParent()
+    await push('main')
+    await git('checkout', '-q', 'child')
+    const old = async (argv: string[]) =>
+      argv.includes('--version') ? 'git version 2.39.0' : runGit(argv)
+    const found = await inspectCarried(old, dir, await args())
+    expect(found.commits).toEqual([])
+    expect(found.problems.join(' ')).toContain('older than 2.40')
   })
 
   it('leaves a commit as the pull request own when the default branch holds different contents', async () => {

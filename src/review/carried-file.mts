@@ -4,7 +4,7 @@ import { join } from 'node:path'
 /** Where a carried commit already lives: the default branch, or an open pull request. */
 export type CarriedHome = { kind: 'default' } | { kind: 'pull'; number: number }
 
-/** How git proved it: same commit, same patch, or the same file contents (squash-merged). */
+/** How git proved it: same commit, same patch, or merging it changes nothing (squash-merged). */
 export type CarriedHow = 'ancestor' | 'patch' | 'content'
 
 export type CarriedCommit = { sha: string; subject: string; home: CarriedHome; how: CarriedHow }
