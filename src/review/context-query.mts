@@ -76,7 +76,7 @@ export type PrConversation = {
   reviews: { nodes: PrReview[]; pageInfo?: PageInfo; totalCount?: number }
   /**
    * The newest page whole, plus the open threads (unresolved, first comment not hidden) of older
-   * pages. Reply assessment also keeps older resolved discussions.
+   * pages. Reply assessment also keeps older resolved threads.
    * `pageInfo.hasPreviousPage` is whether the walk hit its page cap with pages left, and
    * `unread` how many older threads it did not look at.
    */
