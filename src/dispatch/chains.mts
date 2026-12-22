@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+
 import type { QueueEntry } from '../review/index.mts'
 import { postText } from '../run/finish.mts'
 import { RUN_EXIT, type RunLine } from '../run/output.mts'
@@ -34,15 +36,24 @@ export function sweepRequests(
 
 /**
  * The `incomplete` holds this machine has: the loop's to cover, so every sweep lists them again, or
- * a restart or an outage would lose them. `line` is what a held run's outbox file gives the loop.
+ * a restart or an outage would lose them. `line` is what a held run's outbox file gives the loop;
+ * a rule in `held` besides `incomplete` means the review also waits for a person. One covered and
+ * waiting for a person is left alone, as any other hold a person must read is.
  */
 export function takeovers(entries: readonly QueueEntry[]) {
   return entries.flatMap((entry) => {
-    const { incomplete, runDir } = entry
+    const { incomplete, runDir, held = [], covered } = entry
     if (incomplete === undefined || runDir === undefined) return []
-    const reason = `incomplete: ${incomplete.join('; ')}`
+    const others = held.filter((rule) => rule !== 'incomplete')
+    if (covered && others.length > 0) return []
+    const reason = [
+      `incomplete: ${incomplete.join('; ')}`,
+      ...(others.length > 0 ? [`also held by ${others.join(', ')}: waits for a person`] : []),
+      ...(covered ? ['the gap is recorded as covered'] : []),
+    ].join('; ')
+    const explainPath = join(runDir, 'explain.md')
     const postCommand = postText(entry, entry.headSha, runDir)
-    return [{ entry, line: { runDir, reason, postCommand } }]
+    return [{ entry, line: { runDir, held, reason, explainPath, postCommand } }]
   })
 }
 

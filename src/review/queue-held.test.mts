@@ -98,6 +98,37 @@ describe('markHeld', () => {
     expect(markHeld([entry()], saved(['flagged']))[0]).not.toHaveProperty('incomplete')
   })
 
+  const incompleteHold = (held: object, files: Record<string, string> = {}) =>
+    markHeld(
+      [entry()],
+      memoryTracker([row({ state: 'reviewed' })], {
+        [RUN_DIR]: savedRun({
+          'held.json': JSON.stringify(held),
+          'review.json': JSON.stringify({ reviewId: 'r1' }),
+          ...files,
+        }),
+      }),
+    )[0]
+
+  it('names every rule that held an incomplete review', () => {
+    const rules = ['incomplete', 'flagged', 'possible-secret']
+    const found = incompleteHold({ rules, reviewId: 'r1' })
+    expect(found?.held).toEqual(rules)
+    expect(found).not.toHaveProperty('covered')
+  })
+
+  it.each([
+    ['has no reviewId', { rules: ['incomplete'] }],
+    ['was written for another draft', { rules: ['incomplete'], reviewId: 'r0' }],
+  ])('does not vouch for the rules when held.json %s', (_, held) => {
+    expect(incompleteHold(held)?.held).toEqual(['incomplete', 'unknown-rules'])
+  })
+
+  it('marks a hold whose gap is recorded as covered', () => {
+    const held = { rules: ['incomplete'], reviewId: 'r1' }
+    expect(incompleteHold(held, { 'covered.md': 'read diff/1.patch' })?.covered).toBe(true)
+  })
+
   it('lists an incomplete hold whose report is gone, with no gaps to name', () => {
     const io = memoryTracker([row({ state: 'reviewed' })], {
       [RUN_DIR]: savedRun({ 'held.json': JSON.stringify({ rules: ['incomplete'] }) }),

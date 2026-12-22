@@ -1,6 +1,6 @@
 import { readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
@@ -125,6 +125,8 @@ describe('run reading the post outcome', () => {
         rule === 'automatic' ? ['possible-secret'] : [rule, 'possible-secret'],
       )
       expect(line.attention.join(' ')).toContain('Keep the draft private')
+      const saved = join(dirname(line.explainPath!), 'held.json')
+      expect(JSON.parse(readFileSync(saved, 'utf8')).rules).toEqual(line.held)
       expect(line.friction[0]?.what).toBe('Note [REDACTED]')
       expect(JSON.stringify(line)).not.toContain(token)
       const explain = readFileSync(line.explainPath!, 'utf8')

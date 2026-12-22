@@ -29,18 +29,18 @@ export function decide(
 }
 
 /**
- * Writes what a held run held for, so a later `post` of it counts as a release of those rules. It
+ * Writes every rule a held run held for, `possible-secret` included, so a later `post` of it counts as a release of those rules. It
  * keeps the `reviewId` of the review the hold was decided on (from the facts read for the decision,
  * not read again), so `post` releases only when the posted review is that one.
  */
 export function recordHeld(
   deps: ReviewDeps,
   out: string,
-  held: HoldDecision['held'],
+  rules: string[],
   reviewId: string | null,
 ): void {
   const record: HeldRecord = {
-    rules: held.map(({ rule }) => rule),
+    rules,
     ...(reviewId === null ? {} : { reviewId }),
   }
   deps.tracker().write(join(out, HELD_FILE), JSON.stringify(record))

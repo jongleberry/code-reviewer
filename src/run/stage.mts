@@ -65,7 +65,8 @@ export async function finish(
     const notes = [...attention, ...runNotes(facts, result), ...warnings]
     if (!('outcome' in result)) {
       const { secret } = result
-      if (held.length) recordHeld(deps, out, held, facts.reviewId)
+      const rules = [...held.map(({ rule }) => rule), ...(secret ? ['possible-secret'] : [])]
+      recordHeld(deps, out, rules, facts.reviewId)
       const reasons = held.map(({ rule, why }) => maskSecrets(`${rule}: ${why}`))
       if (secret) reasons.push(secret.message)
       const leftover = await release(pull, deps, 'hold', {
@@ -77,7 +78,7 @@ export async function finish(
       return runLine('held', RUN_EXIT.held, {
         ...fields,
         friction: facts.friction.map((row) => ({ ...row, what: maskSecrets(row.what) })),
-        held: [...held.map(({ rule }) => rule), ...(secret ? ['possible-secret'] : [])],
+        held: rules,
         reason: secret?.message ?? null,
         released,
         explainPath: explain.path,

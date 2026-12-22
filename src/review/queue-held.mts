@@ -8,15 +8,30 @@ import type { QueueEntry } from './queue.mts'
 import { reasonLine, type IncompleteReason } from './run/incomplete.mts'
 import { maskSecrets } from './secrets.mts'
 
-/** The pillar gaps of the run in `runDir`, when it held for `incomplete`; else nothing. */
-function gapsOf(io: TrackerIo, runDir: string): Pick<QueueEntry, 'incomplete'> {
+/** The review-loop's record, in the run directory, that it covered the gap. */
+export const COVERED_FILE = 'covered.md'
+
+/** In `held`, when `held.json` cannot vouch for the draft: it may wait for a rule not listed. */
+export const UNKNOWN_RULES = 'unknown-rules'
+
+/** The hold and pillar gaps of the run in `runDir`, when it held for `incomplete`; else nothing. */
+function gapsOf(
+  io: TrackerIo,
+  runDir: string,
+): Pick<QueueEntry, 'incomplete' | 'held' | 'covered'> {
   const read = (name: string) => readJson((path) => io.read(path), join(runDir, name))
-  const { rules } = read('held.json')
+  const { rules, reviewId } = read('held.json')
   if (!Array.isArray(rules) || !rules.includes('incomplete')) return {}
   const { reasons = [] } = asRecord(read('report.json').incomplete) as {
     reasons?: IncompleteReason[]
   }
-  return { incomplete: reasons.map((reason) => maskSecrets(reasonLine(reason))) }
+  // A record without an id, or with another draft's, was not written for this `review.json`.
+  const ofDraft = typeof reviewId === 'string' && read('review.json').reviewId === reviewId
+  return {
+    incomplete: reasons.map((reason) => maskSecrets(reasonLine(reason))),
+    held: [...rules.map(String), ...(ofDraft ? [] : [UNKNOWN_RULES])],
+    ...(io.read(join(runDir, COVERED_FILE)) === undefined ? {} : { covered: true as const }),
+  }
 }
 
 /**

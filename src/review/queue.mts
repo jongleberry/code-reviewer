@@ -16,6 +16,10 @@ export type QueueEntry = {
   runDir?: string
   /** Set on a `held` entry with a `runDir` whose hold includes `incomplete`: what each pillar's gap was. */
   incomplete?: string[]
+  /** Set with `incomplete`: every rule that held the review, plus `unknown-rules` when the record is not of this draft. */
+  held?: string[]
+  /** Set with `incomplete` when `covered.md` in `runDir` records that the gap is covered. */
+  covered?: true
   /** Set when the pull request is in a stack: the bottom pull request, its place, the stack size. */
   stack?: { root: number; position: number; size: number }
   /** Set when the open pull requests could not be read, so whether this one sits in a stack is unknown. */
