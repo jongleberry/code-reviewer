@@ -6,6 +6,8 @@ export default defineConfig({
     setupFiles: ['./vitest.reset.mts'],
     coverage: {
       provider: 'v8',
+      // A failing test would otherwise hide a coverage gap that CI then reports.
+      reportOnFailure: true,
       reporter: ['text', 'lcov'],
       include: ['src/**/*.mts'],
       exclude: ['src/**/*.test.mts', 'src/**/*-fake-io.mts', 'src/**/index.mts'],

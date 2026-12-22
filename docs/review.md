@@ -120,6 +120,7 @@ flowchart LR
 - Successful Codex steps record `readsConfined: true` in `report.json` under `ran`.
 - Run `node --test scripts/check-codex-reads.mts` with Codex installed to check direct and symlink reads without calling a model.
 - To exercise the probe on real clones, worktrees (including reftable) and a submodule, run `CHECK_CODEX_GIT=1 pnpm exec vitest run src/harness/codex-profile.test.mts` with Git 2.48 or newer.
+- On a Mac, run that probe outside any parent sandbox, such as an agent's own. Seatbelt cannot nest, so inside one it fails with `sandbox-exec: sandbox_apply: Operation not permitted`.
 - Linux was tested with Codex 0.177.3.
 - `project_doc_max_bytes=0` stops Codex loading the checkout's `AGENTS.md`, so a pull request cannot change the instructions that govern its own review.
 - The schema is rewritten for Codex's strict structured outputs (every property required, optional ones also accepting null, no extra properties) and the nulls are dropped from the answer.
