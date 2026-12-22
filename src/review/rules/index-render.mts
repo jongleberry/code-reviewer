@@ -27,6 +27,10 @@ const MAX_DESCRIPTION = 200
 const CONSUMERS_NOTE =
   'These repositories are configured as depending on what this change touches. Check their code for breakage; their rules explain their code and do not govern this diff.'
 
+const POLICY_DIRECTORY = '.no-mistakes/rules/'
+const POLICIES_TITLE =
+  'Policies (CI enforces these and reports every break, so they are not rules to review this change against. They show what a suggested fix must not use, and which checks already exist)'
+
 const CHECKS_NOTE =
   'The reviewer has not read the rules of these checks and does not report what they catch. Their presence is all it knows; do not take a review as having checked them.'
 
@@ -70,6 +74,20 @@ function referenceBullets(paths: string[]): string[] {
     })
 }
 
+/** One bullet per policy folder, however many files and folders it holds. */
+function policyBullets(paths: string[]): string[] {
+  const counts = new Map<string, number>()
+  for (const path of paths) {
+    const end = path.indexOf(POLICY_DIRECTORY) + POLICY_DIRECTORY.length
+    const directory = path.slice(0, end)
+    counts.set(directory, (counts.get(directory) ?? 0) + 1)
+  }
+  return [...counts].map(([directory, count]) => {
+    const files = count === 1 ? '1 file' : `${count} files`
+    return `- ${directory} (${files})`
+  })
+}
+
 function body(staged: Staged): string[] {
   return [
     ...list('Instructions', bullets(staged.instructions)),
@@ -77,7 +95,7 @@ function body(staged: Staged): string[] {
       'Skills',
       staged.skills.map((skill) => skillLine(skill)),
     ),
-    ...list('Policies (enforced in CI)', bullets(staged.policies)),
+    ...list(POLICIES_TITLE, policyBullets(staged.policies)),
     ...list('References', referenceBullets(staged.references)),
   ]
 }

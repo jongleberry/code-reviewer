@@ -46,11 +46,11 @@ describe('stageRuleSources policies', () => {
       [
         'Instructions:',
         '- repo/AGENTS.md',
-        'Policies (enforced in CI):',
-        '- repo/.no-mistakes/rules/nested/more.yaml',
-        '- repo/.no-mistakes/rules/policies.yml',
+        'Policies (CI enforces these and reports every break, so they are not rules to review this change against. They show what a suggested fix must not use, and which checks already exist):',
+        '- repo/.no-mistakes/rules/ (2 files)',
       ].join('\n'),
     )
+    expect(index).not.toContain('more.yaml')
     expect(index).not.toContain('References')
   })
 })

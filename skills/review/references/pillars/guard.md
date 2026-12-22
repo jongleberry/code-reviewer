@@ -24,7 +24,8 @@ Stop at the first step that fails and return `{"findings": []}`; most pull reque
 3. **This change does not add the guard.** When the diff itself adds a lint rule, a policy check, a CI
    check or a test that would catch the class, there is nothing to recommend.
 4. **No guard exists yet.** Find where this repository keeps checks of this shape: read the "Static
-   checks this repository runs" and Policies sections of `rules/INDEX.md` when it exists, list the
+   checks this repository runs" and Policies sections of `rules/INDEX.md` when it exists, search the
+   policy folders it names, list the
    top-level directories, and search for names such as `static-code-analysis`, `ast-grep-rules`,
    `policies`, `ci`, `scripts` or `checks`. Open one existing check there as the model. Search that it
    does not already cover the class; when one does, there is nothing to recommend.

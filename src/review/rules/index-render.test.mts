@@ -48,3 +48,27 @@ describe('renderIndex references', () => {
     ])
   })
 })
+
+describe('renderIndex policies', () => {
+  it('names each policy folder once, for this repository and a linked one', () => {
+    const policies = (dest: string, names: string[]): Staged => ({
+      ...staged([]),
+      policies: names.map((name) => `${dest}/.no-mistakes/rules/${name}`),
+    })
+    const text = renderIndex({
+      repo: { label: 'acme/web', staged: policies('repo', ['a.yml', 'policies/b.yml']) },
+      changelogs: [],
+      deps: [
+        { heading: 'lib', label: 'main', code: 'clone', staged: policies('deps/lib', ['c.yml']) },
+      ],
+      consumers: [],
+      missing: [],
+    })
+    const bullets = text.split('\n').filter((line) => line.startsWith('- '))
+    expect(bullets).toEqual([
+      '- repo/.no-mistakes/rules/ (2 files)',
+      '- deps/lib/.no-mistakes/rules/ (1 file)',
+    ])
+    expect(text).toContain('not rules to review this change against')
+  })
+})
