@@ -68,7 +68,6 @@ describe('ownChange', () => {
     expect(result.change.files).toEqual([{ path: 'feature.txt', lines: 2 }])
     expect(result.change.patch).toContain('-g\n+G')
     expect(result.change.patch).not.toContain('shared.txt')
-    expect(result.change.zeroContext).toContain('@@ -7 +7 @@')
     expect(await git('show', `${result.change.tree}:shared.txt`)).toContain('TWO')
   })
 

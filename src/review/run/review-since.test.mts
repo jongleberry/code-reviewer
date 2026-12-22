@@ -19,10 +19,13 @@ const SINCE_DIFF = [
   '--- a/src/changed.ts',
   '+++ b/src/changed.ts',
   '@@ -4 +4,2 @@',
+  '-a',
+  '+b',
+  '+c',
 ].join('\n')
 const base = { pillar: 'correctness', body: 'b' }
 const FOUND = [
-  { ...base, severity: 'low', title: 'low in changed', path: 'src/changed.ts', line: 5 },
+  { ...base, severity: 'low', title: 'low in changed', path: 'src/changed.ts', line: 90 },
   { ...base, severity: 'low', title: 'low unchanged', path: 'src/same.ts', line: 63 },
   { ...base, severity: 'medium', title: 'medium unchanged', path: 'src/same.ts', line: 9 },
   { ...base, severity: 'high', title: 'high unchanged', path: 'src/same.ts', line: 20 },
@@ -47,7 +50,7 @@ async function run(sinceSha: string | null) {
   const out = mkdtempSync(join(tmpdir(), 'review-since-'))
   dirs.push(out)
   const exec: Exec = async (command, args) => {
-    if (command === 'git') return args.includes('-U0') ? SINCE_DIFF : ''
+    if (command === 'git') return ''
     const prompt = args[1] as string
     if (args[args.indexOf('--tools') + 1] === '') return result({ skills: [] })
     if (prompt.includes('VERIFIER prompt text')) {
@@ -63,7 +66,7 @@ async function run(sinceSha: string | null) {
       writeFileSync(join(out, 'diff', 'INDEX.md'), '- a.ts')
       mkdirSync(join(out, 'since'), { recursive: true })
       writeFileSync(join(out, 'since', 'INDEX.md'), '- changed.ts')
-      writeFileSync(join(out, 'since.patch'), 'diff --git a/a.ts b/a.ts\n+x\n')
+      writeFileSync(join(out, 'since.patch'), SINCE_DIFF)
       writeFileSync(join(out, 'diff.patch'), 'diff --git a/a.ts b/a.ts\n+x\n')
       writeFileSync(join(out, 'context.json'), JSON.stringify({ title: 'T' }))
       return { headSha: 'd'.repeat(40), baseSha: 'c'.repeat(40), plan: plan(sinceSha) }
@@ -89,7 +92,7 @@ async function run(sinceSha: string | null) {
 }
 
 describe('runReview of a follow-up', () => {
-  it('reports a new low or medium only on code changed since the last review', async () => {
+  it('reports a new low or medium only in a file changed since the last review', async () => {
     expect(await run('1'.repeat(40))).toEqual(['low in changed', 'high unchanged'])
   })
 

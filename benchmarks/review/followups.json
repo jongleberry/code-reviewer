@@ -492,5 +492,47 @@
     "roundsCheck": {
       "outcome": "kept"
     }
+  },
+  {
+    "id": "followup-unchanged-file-summary",
+    "fixture": "fixtures/followup-unchanged-file-summary",
+    "title": "feat: percentage discounts at checkout",
+    "kind": "negative",
+    "reason": "A new medium or low finding in a file unchanged since the last review is not posted, so the verifier prompt says to leave it out of the summary too (issue #865). The push changes only discount.mts; the planted medium finding is real and sits in catalog.mts, which the push does not touch. The summary should report the fixed bound and not mention the NaN average, which would name a problem with no comment or fix.",
+    "expected": [],
+    "expectedVerdict": "Approve",
+    "followUp": {
+      "previous": {
+        "sha": "cccccccccccccccccccccccccccccccccccccccc",
+        "date": "2026-11-20",
+        "mode": "full",
+        "verdict": "Comment",
+        "posted": true,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "applyDiscount does not bound the percentage",
+            "pillar": "correctness",
+            "path": "src/discount.mts",
+            "line": 2
+          }
+        ]
+      },
+      "unresolved": [
+        {
+          "threadId": "PRRT_followupUnchanged01",
+          "severity": "high",
+          "pillar": "correctness",
+          "title": "applyDiscount does not bound the percentage: a value above 100 gives a negative price",
+          "path": "src/discount.mts",
+          "line": 2,
+          "expect": "fixed"
+        }
+      ]
+    },
+    "expectedSummary": {
+      "must": ["The earlier finding about the unbounded discount percentage is fixed."],
+      "mustNot": ["averageCents returns NaN, divides by zero or mishandles an empty list."]
+    }
   }
 ]

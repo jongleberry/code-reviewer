@@ -5,8 +5,8 @@ import { DEFAULT_STEP_MODELS, runModelStep, tierOfPlanned, type StepModels } fro
 import type { Model } from '../plan.mts'
 import { keepUnanswered } from './body-carry.mts'
 import { keepBlockingAgainstLearnings, withLearnings } from './learnings-verify.mts'
-import { readOwnChangeLines } from '../own-change-prepare.mts'
-import { keepChangedCode } from './since-filter.mts'
+import { reviewedFiles } from './coverage-files.mts'
+import { keepChangedFiles } from './since-filter.mts'
 import { ruleSkillPrompt } from './stage-skills.mts'
 import { keepFallback, saveFailedSteps } from './failed-steps.mts'
 import { withExtraPillars } from './extra-pillar-schema.mts'
@@ -38,8 +38,6 @@ export async function runReviewVerifier(
     /** The installed rule skills an answer may cite; every answer with a rule is dropped without it. */
     answerRules?: AnswerRules
     tree: string
-    /** The head the review is of; a follow-up reads what changed since its last review up to it. */
-    headSha?: string
     settings?: object
     models?: StepModels
     exec: Exec
@@ -146,14 +144,10 @@ export async function runReviewVerifier(
     input.earlier?.first ?? Infinity,
     input.bodyFindings?.first ?? Infinity,
   )
-  return keepChangedCode(kept, {
-    exec: options.exec,
-    tree: options.tree,
-    sinceSha: input.run.sinceSha,
-    headSha: options.headSha,
-    pillarCount,
-    ...(input.run.sinceRewritten === true ? { ownChange: readOwnChangeLines(input.run.out) } : {}),
-  })
+  const { out, sinceSha } = input.run
+  if (sinceSha === null) return kept
+  const changed = new Set(reviewedFiles(out, sinceSha).map((file) => file.path))
+  return keepChangedFiles(kept, changed, pillarCount)
 }
 
 /** The checked answers of a run that listed notes to answer; nothing for any other run. */
