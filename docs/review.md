@@ -165,7 +165,7 @@ flowchart LR
 - It can warn without a cut: a script need not return everything its commands printed.
 - It can miss a cut: Codex can ask for less than the prompt requests, and a command can finish after its `functions.exec` call has returned.
 - Codex reads the rule indexes and `review-context.md` from disk because they can contain rule text.
-- The rules pillar gets paths to staged repository instructions, policies and selected skills. Their size no longer causes a fallback. Missing required files still trigger a fallback.
+- The rules pillar gets paths to staged repository instructions and selected skills. Policy files are staged too, and `rules/INDEX.md` names their folders: CI enforces them, so they are only searched. Their size no longer causes a fallback. Missing required files still trigger a fallback.
 - If the transcript confirms no read of any required rule file, the Models table shows “Partial rules delivery” (`ran.partialRules`). Reading an index alone does not count.
 - Codex reserves 300,000 bytes for other staged indexes over 40,000 bytes named in the prompt, in path order.
 - For each file that exceeds the remaining budget, the prompt asks Codex to read it to the end and says that Codex cuts output past its token limits.

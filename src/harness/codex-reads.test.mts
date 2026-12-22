@@ -182,6 +182,21 @@ describe('codex reads from command output', () => {
     )
   })
 
+  it('asks for the repository instructions and not the policy files CI enforces', () => {
+    const out = mkdtempSync(join(root, 'policies-'))
+    const rules = join(out, 'rules', 'repo', '.no-mistakes', 'rules')
+    mkdirSync(rules, { recursive: true })
+    writeFileSync(join(rules, 'policy.yml'), 'rules: []')
+    writeFileSync(join(out, 'rules', 'repo', 'AGENTS.md'), 'rule')
+    const staged = { out, skills: [], selected: 0 }
+    const { instructions, required } = inlineContext({ prompt: '', rules: staged })
+    expect([...required]).toEqual([join(out, 'rules', 'repo', 'AGENTS.md')])
+    expect(instructions.join(' ')).not.toContain('policy.yml')
+    // With nothing required, no read can be missing, so the pass is not marked partial.
+    rmSync(join(out, 'rules', 'repo', 'AGENTS.md'))
+    expect(inlineContext({ prompt: '', rules: staged }).required.size).toBe(0)
+  })
+
   it.each([50_000, 50_001])('shares the prompt budget with a %i-byte second index', (size) => {
     const run = mkdtempSync(join(root, 'indexes-'))
     const stage = (name: string, text: string) => {

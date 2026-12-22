@@ -1,7 +1,7 @@
 import { existsSync, globSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
-import { isInstructionPath, isPolicyPath } from '../review/rules/collect.mts'
+import { isInstructionPath } from '../review/rules/collect.mts'
 import { HarnessRefusal } from './refusal.mts'
 import { directDirectory, MODEL_OUTPUT_BYTES, STARTUP_WARNING } from './codex-reads.mts'
 import type { HarnessRun } from './types.mts'
@@ -40,7 +40,7 @@ function repositoryRules(out: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name))
     .filter((path) => {
       const name = relative(repo, path).split(sep).join('/')
-      return isInstructionPath(name) || isPolicyPath(name)
+      return isInstructionPath(name)
     })
     .sort()
     .filter((path) => directDirectory(dirname(path), out))

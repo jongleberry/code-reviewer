@@ -8,7 +8,8 @@ Every pillar reviewer follows this contract. The pillar file adds its scope and 
   description. In a re-review (the run names a since index), also the diff since the last reviewed SHA and the
   previous findings.
 - `rules/INDEX.md` (`.review/rules/INDEX.md` in a benchmark snapshot): the rule sources
-  staged for this change. It lists this repository's `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, skills and `.no-mistakes/rules` policy files at the base ref and
+  staged for this change. It lists this repository's `AGENTS.md`, `CLAUDE.md`, `REVIEW.md` and skills
+  at the base ref, names the folders of its `.no-mistakes/rules` policy files, and lists the
   instructions, skills and code locations for dependencies explicitly configured with `consumes`.
   A separate Consumers section lists repositories configured as depending on what this change touches. Open a listed skill only when its description matches.
   A "Static checks this repository runs" section names the tools (ast-grep, oxlint, ESLint, ...) the
@@ -254,7 +255,7 @@ Return only JSON:
   attempt can report cost”) and list each sibling site you checked in the diff as affected or
   clear. If you cannot check them all, ask the author to sweep the class and say where to look.
   Never mark an unchecked site clear. Keep sibling details out of `body`.
-- Before you write a `fix` or `suggestion` that names a function, method or call, search the policy files `rules/INDEX.md` lists under Policies for that name (for example `grep -rn 'expect.poll'` over the directory that holds `rules/INDEX.md`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method.
+- Before you write a `fix` or `suggestion` that names a function, method or call, search the policy folders `rules/INDEX.md` names under Policies for that name (for example `grep -rn 'expect.poll'` over the directory that holds `rules/INDEX.md`). If a policy forbids it for the changed file, do not write it, in code or in words ("poll for…" asks for the forbidden call too), even when the head already uses it: CI rejects it. Instead give an allowed way (for example, await the event that causes the state, or assert after the code under test has finished) or state the goal without naming a method.
 - `prevent` is optional and rare. When a finding is one instance of a class of mistake that a
   mechanical check could stop (a lint rule, a type, a test, a CI guard), put one short line in
   `prevent` that names that check, for example "an oxlint rule banning `==` on enum values".
