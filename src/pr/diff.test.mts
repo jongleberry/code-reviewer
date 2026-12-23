@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { getDiff } from './diff.mts'
@@ -52,6 +56,25 @@ describe('getDiff in a checkout', () => {
     expect(found).toMatchObject({ since, kind: 'ahead', paths: ['added.mts'], sourceLines: 1 })
     expect(found.patch).toMatch(/^ +1 \+export \{\}$/mu)
     expect(found.patch).not.toContain('feature.txt')
+  })
+
+  it('fetches a push the checkout does not have yet', async () => {
+    const behind = mkdtempSync(join(tmpdir(), 'pr-behind-'))
+    try {
+      await repo.git('clone', '-q', repo.tree, behind)
+      const since = await repo.sha('pr')
+      await repo.commit('added.mts', 'export {}\n')
+      // The stand-in for GitHub refuses a compare call, so only local git can answer.
+      const found = await getDiff({ ...config(), tree: behind }, { since })
+      expect(found).toMatchObject({ kind: 'ahead', paths: ['added.mts'], problems: [] })
+    } finally {
+      rmSync(behind, { recursive: true, force: true })
+    }
+  })
+
+  it('does not call an unknown commit a rewrite', async () => {
+    const found = await getDiff(config(), { since: OLD })
+    expect(found.reason).toBe('That commit could not be compared with the head.')
   })
 
   it('leaves configured generated files out of the line counts', async () => {
@@ -129,7 +152,7 @@ describe('getDiff from the API', () => {
 
   it.each([
     ['diverged', 'History was rewritten, and comparing across that needs a checkout.'],
-    [undefined, 'GitHub could not compare that commit with the head.'],
+    [undefined, 'That commit could not be compared with the head.'],
   ])('has no patch since a commit whose compare is %s', async (status, reason) => {
     const found = await getDiff({ ...target, gh: api({ status }) }, { since: OLD })
     expect(found).toMatchObject({ kind: 'unavailable', patch: null, reason })

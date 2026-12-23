@@ -74,7 +74,7 @@ const PLAIN: ReviewFormat = {
   read(review, startsThread) {
     // GitHub also stores a reply in a thread as a comment review with no text; it judged nothing.
     const reply = review.state === 'COMMENTED' && review.body.trim() === '' && !startsThread
-    if (reply || review.state === 'PENDING' || review.commit === null) return undefined
+    if (reply || review.commit === null) return undefined
     return {
       sha: review.commit.oid,
       baseSha: null,

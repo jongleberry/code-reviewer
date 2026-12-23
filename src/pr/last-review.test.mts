@@ -98,6 +98,36 @@ describe('getLastReview by marker', () => {
     ])
   })
 
+  it('looks past a review of another system by the same login for its own on an older page', async () => {
+    const other = `<!-- final-review sha=${HEAD} verdict=Approve effort=high -->`
+    const pull = conversation([review('R2', { body: other })])
+    pull.reviews.pageInfo = { hasPreviousPage: true, startCursor: 'c' }
+    const gh = conversationGh(pull, {}, [first])
+    const found = await getLastReview({ ...target, gh, reviewer: { marker } })
+    expect(found.review).toMatchObject({ id: 'R1', sha: OLD })
+  })
+
+  it('leaves out a review that was not submitted, and its comments', async () => {
+    const draft = review('R2', { state: 'PENDING', body: reviewMarker(marker, { sha: HEAD }) })
+    const pull = conversation(
+      [first, draft],
+      [
+        thread('T1', [
+          said('my-bot', 'Leak', 'R1'),
+          said('author', 'No'),
+          said('my-bot', 'x', 'R2'),
+        ]),
+        thread('T2', [said('my-bot', 'Draft', 'R2')]),
+      ],
+    )
+    const found = await read(pull, { marker })
+    expect(found.review).toMatchObject({ id: 'R1' })
+    expect(found.findings).toMatchObject([
+      { threadId: 'T1', replies: [{ body: 'No' }], repliesUnread: 0 },
+    ])
+    expect(found.findings[0]?.replies).toHaveLength(1)
+  })
+
   it('has no review when only others reviewed', async () => {
     const found = await read(conversation([review('R1')]), { marker })
     expect(found).toMatchObject({ review: null, findings: [] })

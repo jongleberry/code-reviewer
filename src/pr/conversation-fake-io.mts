@@ -86,10 +86,18 @@ function linkedReply(query: string, issues: FakeIssues) {
 }
 
 /** Answers the conversation and linked-issue queries, and who the viewer is; any other call is a test failure. */
-export function conversationGh(pull: PrConversation, issues: FakeIssues = {}): RunTextCommand {
+export function conversationGh(
+  pull: PrConversation,
+  issues: FakeIssues = {},
+  olderReviews: PrReview[] = [],
+): RunTextCommand {
   return async (args) => {
     if (args.includes('query={ viewer { login } }')) {
       return JSON.stringify({ data: { viewer: { login: 'my-bot' } } })
+    }
+    if (args.some((arg) => arg.startsWith('before='))) {
+      const reviews = { nodes: olderReviews, pageInfo: { hasPreviousPage: false } }
+      return JSON.stringify({ data: { repository: { pullRequest: { reviews } } } })
     }
     if (args[1] === 'graphql' && args.includes('name=r') && args.includes('owner=o')) {
       return JSON.stringify({ data: { repository: { pullRequest: pull } } })

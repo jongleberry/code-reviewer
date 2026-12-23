@@ -1,8 +1,7 @@
-import type { RunTextCommand } from '../gh-cli/exec.mts'
-import { fetchConversation, type PrConversation, type PrReview } from '../review/context-query.mts'
-import type { PullTarget } from '../review/target.mts'
+import type { PrConversation, PrReview } from '../review/context-query.mts'
 import { isTrustedAuthor } from '../review/trust.mts'
 import { threadComments, type Comment } from './comments.mts'
+import { readConversation } from './conversation.mts'
 import { resolvePull, type PullConfig } from './config.mts'
 import type { MarkedFinding } from './markers.mts'
 import type { ReviewFacts } from './review-format.mts'
@@ -123,25 +122,9 @@ export function lastReviewFrom(
   return { review, findings: [...findings, ...inBody], unread }
 }
 
-/** The conversation with its resolved threads, back to the reviewer's last review. */
-export function readConversation(
-  target: PullTarget,
-  gh: RunTextCommand,
-  reviewer: Reviewer,
-  comments?: number,
-): Promise<PrConversation> {
-  return fetchConversation(target, gh, {
-    trusted: reviewer.logins,
-    includeResolved: true,
-    // A review that only posted inline findings is read with its threads, wherever the walk stops.
-    isReview: (review) => reviewer.format.read(review, false) !== undefined,
-    ...(comments === undefined ? {} : { comments }),
-  })
-}
-
 /**
- * The reviewer's last review: the commit it judged, its verdict, and what became of every finding
- * the reviewer has posted.
+ * The reviewer's last review: the commit it judged, its verdict, and what became of its findings:
+ * those in every thread the reviewer started, and those in the last review's body.
  */
 export async function getLastReview(
   config: PullConfig & { reviewer?: ReviewerConfig | undefined },

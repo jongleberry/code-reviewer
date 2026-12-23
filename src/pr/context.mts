@@ -5,7 +5,8 @@ import type { TrustedAuthors } from '../review/trust.mts'
 import { commentOf, threadComments, writtenBy, type Comment } from './comments.mts'
 import { resolvePull, type PullConfig } from './config.mts'
 import { linkedIssues, type LinkedIssue } from './issues.mts'
-import { lastReviewFrom, readConversation, type LastReview } from './last-review.mts'
+import { readConversation } from './conversation.mts'
+import { lastReviewFrom, type LastReview } from './last-review.mts'
 import { resolveReviewer, type ReviewerConfig } from './reviewer.mts'
 
 export type ContextOptions = {
@@ -87,9 +88,7 @@ function threadsOf(pull: PrConversation, logins: TrustedAuthors): Thread[] {
 }
 
 function reviewsOf(pull: PrConversation, logins: TrustedAuthors): Review[] {
-  // A pending review is a draft only its author can see.
-  const posted = pull.reviews.nodes.filter((review) => review.state !== 'PENDING')
-  return posted.map((review) => ({
+  return pull.reviews.nodes.map((review) => ({
     ...writtenBy(review.author, logins),
     id: review.id,
     url: review.url ?? null,

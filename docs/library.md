@@ -80,7 +80,8 @@ The first argument names the pull request and how to read it.
 | `unavailable` | No patch could be made; `reason` says why and `patch` is null. Read the full diff                                                       |
 
 - `sinceBase` is the base commit when `since` was the head. Save it with your review.
-- The patch is always between the `baseSha` or `since` and the `headSha` returned, even when someone pushes meanwhile.
+- The SHAs returned are the ones that were compared, even when someone pushes meanwhile.
+- The left side of a `rewritten` patch is no commit: it is the change as of `since`, moved to the new base. Look up only right-side line numbers, at `headSha`.
 
 ## The context
 
