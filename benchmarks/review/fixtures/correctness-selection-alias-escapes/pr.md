@@ -16,6 +16,6 @@ test stays selected for any change to the file.
 
 ## Testing
 
-- Added three cases to `src/select.test.mts`: an unrelated pointer is dropped, an overlapping
-  pointer is kept, and a variable pointer keeps the test.
+- Added four cases to `src/select.test.mts`: an unrelated pointer is dropped, also when the call is
+  nested in another call, an overlapping pointer is kept, and a variable pointer keeps the test.
 - `node --test src/select.test.mts` passes.

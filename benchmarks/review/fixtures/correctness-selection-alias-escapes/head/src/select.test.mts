@@ -13,6 +13,12 @@ test('a test that reads an unrelated pointer is dropped', () => {
   deepStrictEqual(selectTests('fixtures/catalog.json', ['/plans/free/seats'], traces), [])
 })
 
+test('a call nested in another call is read, so an unrelated pointer drops the test', () => {
+  const traces = [trace('nested.test', "strictEqual(loadFixture('/plans/pro/price'), 10)")]
+  deepStrictEqual(selectTests('fixtures/catalog.json', ['/plans/free/seats'], traces), [])
+  deepStrictEqual(selectTests('fixtures/catalog.json', ['/plans/pro'], traces), ['nested.test'])
+})
+
 test('a test that reads an overlapping pointer is kept', () => {
   const traces = [trace('price.test', "loadFixture('/plans/pro/price')")]
   deepStrictEqual(selectTests('fixtures/catalog.json', ['/plans/pro'], traces), ['price.test'])
