@@ -67,11 +67,14 @@
 
 - GitHub calls survive transient failures.
 - Every `gh` call goes through one retry policy (`src/gh-cli/retry.mts`): 3 tries per call, so 2 retries, waiting about 1s then 2s (each wait is jittered to between half and all of its step, and no backoff exceeds 8s).
+- A `gh` call has a time limit (`src/gh-cli/call-timeout.mts`). One stopped there is transient, but gets one retry, not two.
+- `git fetch`, `ls-remote` and `clone` have limits in the same file and one retry at the limit; their other failures, and local `git` commands, are left as they are.
 - A 502, 503 or 504, a reset, timed-out or dropped connection, and a secondary rate limit or 429 are transient; a wait GitHub names with `retry-after` is honoured up to 60s, and a longer one fails the call.
 - Every other failure (401, 403, 404, 422, other 5xx, a missing `gh`, bad App config) fails at once.
 - Reads are retried, and so are the writes that are safe to repeat: adding or removing a label and setting a commit status, and dismissing one named review (a repeat that is answered with "already dismissed" counts as done).
 - A review POST is never repeated blindly, because a request that timed out may have landed; and the check-run POST is not repeated either, since a repeat would make a second check run.
 - A command that retried anything prints one stderr line, `warning: N GitHub calls were retried after transient failures`.
+- A command also prints one stderr line per call stopped at its limit, with the call and how long it ran; [`run`](run.md#the-json-line) puts these in `problems` instead.
 
 ## Read-back
 

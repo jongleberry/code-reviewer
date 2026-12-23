@@ -47,6 +47,12 @@ function parseApi(args: readonly string[]): ApiCall {
   return { method, endpoint, hasBody: args.some((arg) => BODY_FLAGS.has(arg)), query }
 }
 
+/** The method (unless it is a plain read) and path of a `gh api` call, without its query. */
+export function callEndpoint(args: readonly string[]): string {
+  const { method, endpoint } = parseApi(args)
+  return `${method} ${endpoint.replace(/\?.*$/u, '')}`.trim()
+}
+
 /**
  * What a `gh` call does, read from its arguments. Only a read or an idempotent write is retried
  * automatically. Anything unrecognised is a `write`, the safe side: a review POST that timed out

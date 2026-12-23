@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { CallTimeoutError } from '../gh-cli/index.mts'
 import { localDiffBetween, pullRange, parseNumstat } from './local-diff.mts'
 import { DiffUnavailableError } from './diff-unavailable.mts'
 import { createGhPrepareIo } from './prepare-io.mts'
@@ -70,6 +71,19 @@ describe('createGhPrepareIo diff', () => {
     expect(broken.localProblems?.()).toEqual([
       "the local diff failed twice, so GitHub's was used: no such commit",
     ])
+  })
+
+  it('does not repeat a local diff whose fetch already ran to its time limit twice', async () => {
+    const stall = new CallTimeoutError('git fetch', 120_000, undefined)
+    const base = gitFake()
+    const diffFetch = (args: readonly string[]) => args.includes('fetch') && args.includes('ttt')
+    const git = vi.fn(async (args: readonly string[]) =>
+      diffFetch(args) ? Promise.reject(stall) : base(args),
+    )
+    const io = createGhPrepareIo(target, run, git, async () => undefined, undefined, '/nowhere')
+    expect(await io.diff('/tree')).toBe('REMOTE')
+    expect(git.mock.calls.filter(([args]) => diffFetch(args))).toHaveLength(1)
+    expect(io.localProblems?.()).toEqual([expect.stringContaining('git fetch was stopped')])
   })
 
   it('retries a failed local diff once, then reads it without asking GitHub or noting a problem', async () => {

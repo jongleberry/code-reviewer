@@ -1,6 +1,6 @@
 import pkg from '../../package.json' with { type: 'json' }
 import { needsCheck, reviewStatus, numberDiff, settle, type PullTarget } from '../review/index.mts'
-import { createCommandRunner, takeRetryCount } from '../gh-cli/index.mts'
+import { createCommandRunner, takeRetryCount, takeStalledCalls } from '../gh-cli/index.mts'
 import { checkPlugins } from '../review/plugins.mts'
 import { reportCommand, reviewCommand } from './command-review.mts'
 import { contextCommand } from './command-context.mts'
@@ -168,6 +168,9 @@ export async function runReviewCommand(
     process.stderr.write(`code-reviewer: ${reason}\n`)
     return 2
   } finally {
+    for (const stall of takeStalledCalls()) {
+      process.stderr.write(`code-reviewer: warning: ${stall}.\n`)
+    }
     const retries = takeRetryCount()
     if (retries > 0) {
       process.stderr.write(

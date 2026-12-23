@@ -1,3 +1,4 @@
+import { CallTimeoutError } from '../gh-cli/call-timeout.mts'
 import type { OutcomesIo } from './types.mts'
 
 /** Hears a problem worth reporting that did not stop the answer, such as a failed fetch. */
@@ -107,8 +108,8 @@ async function fetched(io: OutcomesIo, clone: string, shas: string[]) {
     ])
     return undefined
   } catch (error) {
-    // The runner killed git at its deadline. Another fetch would wait as long again.
-    if (error instanceof Error && 'killed' in error && error.killed === true) {
+    // Another fetch would wait as long again.
+    if (error instanceof CallTimeoutError) {
       memoOf(io).stalled.add(clone)
     }
     return error instanceof Error ? error.message : String(error)

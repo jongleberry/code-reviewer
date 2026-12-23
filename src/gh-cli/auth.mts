@@ -5,6 +5,7 @@ import {
   type TokenProvider,
 } from './app-auth.mts'
 import { apiUrl, assertNoStrandedApp, loadAppConfig } from './app-config.mts'
+import { GH_TIMEOUT_MS } from './call-timeout.mts'
 import { ghSpawnEnv } from './env.mts'
 import { withRetry } from './retry.mts'
 import { createCommandRunner, runGh, type ExecFileText, type RunTextCommand } from './exec.mts'
@@ -38,7 +39,8 @@ export function appRunner(
 ): RunTextCommand {
   return withRetry(async (args, signal) => {
     const token = signal ? await tokens(owner, repo, signal) : await tokens(owner, repo)
-    const run = createCommandRunner('gh', exec, (env) => ({ ...ghSpawnEnv(env), GH_TOKEN: token }))
+    const asApp = (env: NodeJS.ProcessEnv) => ({ ...ghSpawnEnv(env), GH_TOKEN: token })
+    const run = createCommandRunner('gh', exec, asApp, GH_TIMEOUT_MS)
     return run(args, signal)
   })
 }

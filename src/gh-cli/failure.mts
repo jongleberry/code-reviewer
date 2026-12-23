@@ -1,3 +1,5 @@
+import { CallTimeoutError } from './call-timeout.mts'
+
 /** Why a GitHub call failed, as far as a retry decision needs to know. */
 export type Failure =
   | { kind: 'transient'; reason: string; retryAfterMs?: number }
@@ -45,12 +47,14 @@ function rateLimited(text: string, status: number | undefined): boolean {
 }
 
 /**
- * Sorts a failed GitHub call. Transient: a 500, 502, 503 or 504, a dropped or timed-out connection, and
- * a secondary rate limit or 429 whose wait (when GitHub names one) fits `RETRY_AFTER_CAP_MS`.
- * Everything else is permanent, so a bad token, a missing resource, a validation error, or a
- * problem this module cannot name fails at once instead of being repeated.
+ * Sorts a failed GitHub call. Transient: a call stopped at its time limit, a 500, 502, 503 or 504,
+ * a dropped or timed-out connection, and a secondary rate limit or 429 whose wait (when GitHub
+ * names one) fits `RETRY_AFTER_CAP_MS`. Everything else is permanent, so a bad token, a missing
+ * resource, a validation error, or a problem this module cannot name fails at once instead of
+ * being repeated.
  */
 export function classifyFailure(error: unknown): Failure {
+  if (error instanceof CallTimeoutError) return { kind: 'transient', reason: 'timed out' }
   const text = failureText(error)
   const status = /\bHTTP (\d{3})\b/u.exec(text)?.[1]
   const code = status === undefined ? undefined : Number(status)

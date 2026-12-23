@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { CallTimeoutError } from '../gh-cli/index.mts'
 import { COMPARE_FILE_CAP } from './changed.mts'
 import { collectOutcomes, type CollectOptions } from './collect.mts'
 import { fakeGh, HEAD, io, OID, review, seeded, thread, TOUCHED } from './github-fake-io.mts'
@@ -190,8 +191,7 @@ describe('a clone that lacks the commented commit', () => {
     const git = async (args: string[]) => {
       if (args[2] === 'fetch') {
         fetches.push(args.slice(8))
-        // What execFile rejects with when its timeout kills the child.
-        throw Object.assign(new Error('Command failed: git fetch'), { killed: true })
+        throw new CallTimeoutError('git fetch', 120_000, undefined)
       }
       throw new Error('missing')
     }

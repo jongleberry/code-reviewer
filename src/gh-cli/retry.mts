@@ -1,4 +1,5 @@
 import { promises } from 'node:timers'
+import { CallTimeoutError } from './call-timeout.mts'
 import type { RunTextCommand } from './exec.mts'
 import { classifyFailure, failureText, RETRY_AFTER_CAP_MS, type Failure } from './failure.mts'
 import { callKind, settledByEarlierTry } from './retry-safety.mts'
@@ -7,6 +8,8 @@ import { callKind, settledByEarlierTry } from './retry-safety.mts'
 export const RETRY_POLICY = {
   /** Tries per call, the first included: two retries. */
   maxAttempts: 3,
+  /** Tries of a call that ends at its time limit: one retry, since each costs the whole limit. */
+  maxTimeouts: 2,
   /** The wait before the first retry; each later one doubles it. */
   baseDelayMs: 1000,
   /** No computed backoff goes above this; `retry-after` has its own cap. */
@@ -72,6 +75,36 @@ export async function pauseForRetry(
   await retrier.sleep(retryDelay(retrier, failure, retry), signal)
 }
 
+/** Says on a timed-out call what the policy did about it, for the run's problems. */
+function noteNext(error: unknown, retried: boolean, write: boolean): void {
+  if (!(error instanceof CallTimeoutError)) return
+  if (retried) error.next = 'it was tried again'
+  else
+    error.next = write
+      ? 'it may have landed, so it was not repeated without a check'
+      : 'it was not tried again'
+}
+
+/** Wraps a `git` runner so a call stopped at its time limit runs once more; nothing else is retried. */
+export function withTimeoutRetry(
+  run: RunTextCommand,
+  retrier: Retrier = processRetrier,
+): RunTextCommand {
+  return async (args, signal) => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await run(args, signal)
+      } catch (error) {
+        if (!(error instanceof CallTimeoutError)) throw error
+        const spent = attempt >= RETRY_POLICY.maxTimeouts
+        noteNext(error, !spent, false)
+        if (spent) throw error
+        await pauseForRetry(retrier, classifyFailure(error), attempt, signal)
+      }
+    }
+  }
+}
+
 /**
  * Wraps a runner so a read, or a write that is safe to repeat, survives a transient failure (see
  * `classifyFailure`). Any other write fails on its first error: the caller owns the decision,
@@ -80,6 +113,7 @@ export async function pauseForRetry(
 export function withRetry(run: RunTextCommand, retrier: Retrier = processRetrier): RunTextCommand {
   return async (args, signal) => {
     const kind = callKind(args)
+    let timeouts = 0
     for (let attempt = 1; ; attempt += 1) {
       try {
         signal?.throwIfAborted()
@@ -88,8 +122,11 @@ export function withRetry(run: RunTextCommand, retrier: Retrier = processRetrier
         signal?.throwIfAborted()
         const failure = classifyFailure(error)
         if (attempt > 1 && settledByEarlierTry(args, failure.reason, failureText(error))) return ''
-        const spent = attempt >= RETRY_POLICY.maxAttempts
-        if (failure.kind === 'permanent' || kind === 'write' || spent) throw error
+        if (error instanceof CallTimeoutError) timeouts += 1
+        const spent = attempt >= RETRY_POLICY.maxAttempts || timeouts >= RETRY_POLICY.maxTimeouts
+        const final = failure.kind === 'permanent' || kind === 'write' || spent
+        noteNext(error, !final, kind === 'write')
+        if (final) throw error
         await pauseForRetry(retrier, failure, attempt, signal)
       }
     }
