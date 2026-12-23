@@ -13,6 +13,7 @@
 - If a posted review link matches, the check reports the verdict without links so it can finish.
 - The local explainer masks matches after combining the report and its inspection sections.
 - A credential pattern or a token of at least 32 characters with at least 4.5 bits of entropy per character holds the batch for inspection.
+- The entropy check ignores a translation key: a camelCase name, an underscore and eight lowercase hex digits. Credential patterns still apply to it.
 - `run` sets the held label.
 - Manual `post` refuses the same text until you remove the suspected secret.
 - These heuristics can miss secrets and flag random identifiers.
