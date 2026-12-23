@@ -41,7 +41,7 @@ Track what happened to posted findings. GitHub access is read-only.
 | Outcome     | Meaning                                                                                                                             |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `rejected`  | Someone reacted thumbs-down to the comment, or to the review body (then every finding of that review). Wins over every other class. |
-| `dismissed` | The review was dismissed.                                                                                                           |
+| `dismissed` | The review was dismissed and the finding is not `fixed`.                                                                            |
 | `fixed`     | The thread is resolved or outdated, and a later commit changed the commented lines, or a reply cites one that changed the file.     |
 | `disputed`  | The thread ends on a reply from someone other than the reviewer, and it is not `fixed`.                                             |
 | `resolved`  | Resolved with no code change and no reply. Not counted as wrong.                                                                    |

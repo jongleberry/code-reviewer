@@ -2,10 +2,11 @@ import { deepStrictEqual } from 'node:assert/strict'
 import { test } from 'node:test'
 import { selectTests } from './select.mts'
 
-const trace = (name: string, source: string) => ({
+const trace = (name: string, source: string, otherReads = false) => ({
   test: name,
   fixtures: ['fixtures/catalog.json'],
   source,
+  otherReads,
 })
 
 test('a test that reads an unrelated pointer is dropped', () => {
@@ -26,9 +27,21 @@ test('a call with a variable pointer voids the proof, so the test is kept', () =
 })
 
 test('an alias or a bare reference to the loader voids the proof, so the test is kept', () => {
-  const alias = [trace('alias.test', "const get = loadFixture\nget('/plans/pro/price')")]
-  const bare = [trace('bare.test', 'helper(loadFixture)')]
+  const alias = [
+    trace(
+      'alias.test',
+      "loadFixture('/plans/pro/price')\nconst get = loadFixture\nget('/plans/free/seats')",
+    ),
+  ]
+  const bare = [trace('bare.test', "loadFixture('/plans/pro/price')\nhelper(loadFixture)")]
   const other = ['/plans/free/seats']
   deepStrictEqual(selectTests('fixtures/catalog.json', other, alias), ['alias.test'])
   deepStrictEqual(selectTests('fixtures/catalog.json', other, bare), ['bare.test'])
+})
+
+test('a read from another module voids the proof, so the test is kept', () => {
+  const traces = [trace('helper.test', "loadFixture('/plans/pro/price')\nfreeSeats()", true)]
+  deepStrictEqual(selectTests('fixtures/catalog.json', ['/plans/free/seats'], traces), [
+    'helper.test',
+  ])
 })

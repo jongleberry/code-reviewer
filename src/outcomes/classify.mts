@@ -29,11 +29,14 @@ type Facts = {
   open: boolean
 }
 
-/** The outcome of one finding. A thumbs-down wins, then a dismissal, then what happened to the code. */
+/**
+ * The outcome of one finding. A thumbs-down wins, then a fix, then a dismissal: authors dismiss a
+ * review that blocked them once they have fixed what it found.
+ */
 export function decide(facts: Facts): Outcome {
   if (facts.rejected) return 'rejected'
-  if (facts.dismissed) return 'dismissed'
   if ((facts.resolved || facts.outdated) && (facts.changed || facts.cited)) return 'fixed'
+  if (facts.dismissed) return 'dismissed'
   if (facts.replied) return 'disputed'
   if (facts.resolved) return 'resolved'
   return facts.open ? 'open' : 'ignored'

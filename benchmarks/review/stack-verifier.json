@@ -11,7 +11,7 @@
         "pillar": "correctness",
         "severity": "low",
         "path": "src/price.mts",
-        "lines": [1, 3],
+        "lines": [4, 6],
         "claim": "Fixed in #302: parsePrice returns NaN for an empty or non-numeric cell, and importTotal sums it into NaN. The later stack member #302 makes parsePrice throw, so the defect is already fixed further up the stack."
       }
     ]
