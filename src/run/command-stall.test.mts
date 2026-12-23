@@ -1,11 +1,17 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setImmediate } from 'node:timers/promises'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 vi.mock('../cli/command-review.mts', () => ({ reviewCommand: vi.fn() }))
 
-import { gitTimeoutMs, takeStalledCalls } from '../gh-cli/call-timeout.mts'
+import {
+  CallTimeoutError,
+  gitTimeoutMs,
+  recordStall,
+  takeStalledCalls,
+} from '../gh-cli/call-timeout.mts'
 import { createCommandRunner, type ExecFileText } from '../gh-cli/exec.mts'
 import { createRetrier, withTimeoutRetry } from '../gh-cli/retry.mts'
 import { PULL, runWith, setup } from './harness.mts'
@@ -62,4 +68,20 @@ it('fails the run and lists both stalls when the retry stalls too', async () => 
     reason: expect.stringContaining('git fetch was stopped'),
   })
   expect(lines[0]?.problems).toHaveLength(2)
+})
+
+it('lists a read that stalled after another one had already failed the run', async () => {
+  const fake = setup(root)
+  fake.labelIo.labels.mockRejectedValue(new Error('labels are down'))
+  fake.io.headSha.mockImplementation(async () => {
+    await setImmediate()
+    recordStall(new CallTimeoutError('gh api pulls', 1000, undefined))
+    throw new Error('later failure')
+  })
+  const { lines } = await runWith(fake, stdout, PULL)
+  expect(lines[0]).toMatchObject({
+    outcome: 'error',
+    reason: 'labels are down',
+    problems: [expect.stringContaining('gh api pulls was stopped')],
+  })
 })

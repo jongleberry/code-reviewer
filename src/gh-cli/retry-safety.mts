@@ -15,7 +15,7 @@ const VALUE_FLAGS = new Set([
   '--cache',
 ])
 
-/** Reads a `gh pr` run can repeat freely. */
+/** The `gh pr` and `gh repo` subcommands that only read. */
 const READ_COMMANDS = new Set(['view', 'diff', 'list', 'status'])
 
 /** Writes that leave GitHub in the same state when applied twice. */
@@ -47,7 +47,7 @@ function parseApi(args: readonly string[]): ApiCall {
   return { method, endpoint, hasBody: args.some((arg) => BODY_FLAGS.has(arg)), query }
 }
 
-/** The method (unless it is a plain read) and path of a `gh api` call, without its query. */
+/** The path of a `gh api` call, without its query, after the method when `--method` or `-X` names one. */
 export function callEndpoint(args: readonly string[]): string {
   const { method, endpoint } = parseApi(args)
   return `${method} ${endpoint.replace(/\?.*$/u, '')}`.trim()
@@ -60,7 +60,8 @@ export function callEndpoint(args: readonly string[]): string {
  */
 export function callKind(args: readonly string[]): CallKind {
   const [command, subcommand = ''] = args
-  if (command === 'pr') return READ_COMMANDS.has(subcommand) ? 'read' : 'write'
+  if (command === 'pr' || command === 'repo')
+    return READ_COMMANDS.has(subcommand) ? 'read' : 'write'
   if (command !== 'api') return 'write'
   const { method, endpoint, hasBody, query } = parseApi(args)
   if (endpoint === '') return 'write'

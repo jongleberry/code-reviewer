@@ -76,14 +76,13 @@ export async function pauseForRetry(
 }
 
 /** Says on a timed-out call what the policy did about it, for the run's problems. */
-function noteNext(error: unknown, retried: boolean, write: boolean): void {
-  if (!(error instanceof CallTimeoutError)) return
-  if (retried) error.next = 'it was tried again'
-  else
-    error.next = write
-      ? 'it may have landed, so it was not repeated without a check'
-      : 'it was not tried again'
+function noteNext(error: unknown, next: string): void {
+  if (error instanceof CallTimeoutError) error.stall.next = next
 }
+
+const RETRIED = 'it was tried again'
+const NOT_RETRIED = 'it was not tried again'
+const MAY_HAVE_LANDED = 'it may have landed, so it was not repeated without a check'
 
 /** Wraps a `git` runner so a call stopped at its time limit runs once more; nothing else is retried. */
 export function withTimeoutRetry(
@@ -96,10 +95,11 @@ export function withTimeoutRetry(
         return await run(args, signal)
       } catch (error) {
         if (!(error instanceof CallTimeoutError)) throw error
-        const spent = attempt >= RETRY_POLICY.maxTimeouts
-        noteNext(error, !spent, false)
-        if (spent) throw error
+        noteNext(error, NOT_RETRIED)
+        if (attempt >= RETRY_POLICY.maxTimeouts) throw error
+        // An abort during the wait throws here, and the call is then not tried again.
         await pauseForRetry(retrier, classifyFailure(error), attempt, signal)
+        noteNext(error, RETRIED)
       }
     }
   }
@@ -124,10 +124,10 @@ export function withRetry(run: RunTextCommand, retrier: Retrier = processRetrier
         if (attempt > 1 && settledByEarlierTry(args, failure.reason, failureText(error))) return ''
         if (error instanceof CallTimeoutError) timeouts += 1
         const spent = attempt >= RETRY_POLICY.maxAttempts || timeouts >= RETRY_POLICY.maxTimeouts
-        const final = failure.kind === 'permanent' || kind === 'write' || spent
-        noteNext(error, !final, kind === 'write')
-        if (final) throw error
+        noteNext(error, kind === 'write' ? MAY_HAVE_LANDED : NOT_RETRIED)
+        if (failure.kind === 'permanent' || kind === 'write' || spent) throw error
         await pauseForRetry(retrier, failure, attempt, signal)
+        noteNext(error, RETRIED)
       }
     }
   }

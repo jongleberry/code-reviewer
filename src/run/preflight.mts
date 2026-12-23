@@ -21,6 +21,7 @@ import { checkStateFor, labelsFor } from '../cli/review-settings.mts'
 import { postingFinished } from '../review/check-read.mts'
 import { requireValidConfig } from '../cli/config-check.mts'
 import { readFocusFile } from './focus-file.mts'
+import { joinAll } from '../join-all.mts'
 
 /** A missing plugin, a bad setting, unresolvable auth or a bad flag: nothing was claimed or posted. */
 export class Precondition extends Error {}
@@ -139,10 +140,8 @@ export async function preflight(
   ownClaim = false,
 ): Promise<Preflight> {
   const names = await labelsFor(deps, pull.repo)
-  const [status, labels] = await Promise.all([
-    reviewStatus(deps.createIo(pull)),
-    deps.createLabelIo(pull).labels(),
-  ])
+  const reads = [reviewStatus(deps.createIo(pull)), deps.createLabelIo(pull).labels()] as const
+  const [status, labels] = await joinAll(reads)
   const { headSha } = status
   if (force) return { headSha, names, labels }
   // A changed description is requested again. A review covers its head only once its check

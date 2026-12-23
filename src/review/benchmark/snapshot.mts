@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { isFixtureCase, type EvalCase, type RepoCase } from './cases.mts'
+import { limitedGh } from '../limited-exec.mts'
 import { defaultExec, type Exec } from './exec.mts'
 import { cacheDirOf, ensureCache, fetchCommits } from './snapshot-cache.mts'
 import { onlyPathDiff } from './only-path.mts'
@@ -46,7 +47,7 @@ async function prepareRepoSnapshot(
   await ensureCache(item.repo, repoDir, exec)
   await fetchCommits(repoDir, item.baseSha, item.headSha, exec)
   const dir = join(workRoot, item.id, 'tree')
-  const view = await exec('gh', [
+  const view = await limitedGh(exec)([
     'pr',
     'view',
     String(item.pr),

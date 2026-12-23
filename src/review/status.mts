@@ -1,3 +1,4 @@
+import { joinAll } from '../join-all.mts'
 import { describeCheck, type CheckState } from './check-read.mts'
 import type { ReviewIo } from './github.mts'
 import { descriptionChangedSince, MARKER_RE } from './markers.mts'
@@ -19,7 +20,7 @@ export type ReviewStatus = {
 
 /** Reports whether the latest review covers the current head, from its trusted marker. */
 export async function reviewStatus(io: ReviewIo): Promise<ReviewStatus> {
-  const [headSha, description, reviews, trusted] = await Promise.all([
+  const [headSha, description, reviews, trusted] = await joinAll([
     io.headSha(),
     io.descriptionHash(),
     io.listReviews(),

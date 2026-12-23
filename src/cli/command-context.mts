@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { splitRepo } from '../gh-cli/index.mts'
 import { resolveTrustedAuthors } from '../review/trust.mts'
 import { resolveRulePlugins } from '../review/grant-settings.mts'
+import { limitedGit } from '../review/limited-exec.mts'
 import { effectiveBase } from '../review/local-diff.mts'
 import { buildContext } from '../review/context/build.mts'
 import { renderContext } from '../review/context/render.mts'
@@ -72,7 +73,7 @@ export async function contextCommand(
     baseRefName: string
     headRefOid: string
   }
-  const baseSha = await effectiveBase((args) => deps.exec('git', [...args]), tree, pull)
+  const baseSha = await effectiveBase(limitedGit(deps.exec), tree, pull)
   const plugins = resolveRulePlugins(deps.configs(), repo, own).names
   const { installs } = await deps.pluginInfo()
   const unreadable: string[] = []
