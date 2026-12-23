@@ -17,7 +17,7 @@ test stays selected for any change to the file.
 
 ## Testing
 
-- Added five cases to `src/select.test.mts`: an unrelated pointer is dropped, an overlapping
+- Added six cases to `src/select.test.mts`: an unrelated pointer is dropped, also when the call is nested in another call, an overlapping
   pointer is kept, a variable pointer keeps the test, and an alias or bare reference to the loader keeps it,
   and a read from another module keeps it.
 - `node --test src/select.test.mts` passes.
