@@ -40,6 +40,20 @@ it.each([
   expect(() => checkSecrets(expected)).not.toThrow()
 })
 
+const sentence = 'tryChangingYourSearchOrPickTop10Filters'
+const key = sentence + '_54f7b4c2'
+it.each([
+  ['call', `\`t('extracted.posts.${key}')\``, `\`t('extracted.posts.${key}')\``],
+  ['bare key', key, key],
+  ['no hash', sentence + 'WithVeryBigJumps', mask],
+  ['longer hash', key + '9d', mask],
+  ['uppercase hash', sentence + '_54F7B4C2', mask],
+  ['base64 around it', 'aB2c/' + key, mask],
+  ['credential assignment', 'token: ' + key, mask],
+])('checks translation keys for %s', (_, input, expected) => {
+  expect(maskSecrets(input)).toBe(expected)
+})
+
 const changed = 'src/Widgets/PaymentFlow/QuickExport-V2/BuildSummary'
 const scoped = 'packages/@scope/' + changed + '.ts'
 const credential = 'src/ghp_' + 'x'.repeat(36)

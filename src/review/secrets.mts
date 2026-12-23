@@ -50,6 +50,10 @@ function randomToken(token: string): boolean {
   return bits >= 4.5
 }
 
+// An extracted translation key: a camelCase sentence and a short hash. A random token almost never
+// has this shape, and the credential patterns still apply to one that does.
+const TRANSLATION_KEY = /^[a-z][a-zA-Z0-9]*_[0-9a-f]{8}$/u
+
 const MASK = '[REDACTED]'
 
 /** Use the same matches for the posting decision and the private inspection copies. */
@@ -68,6 +72,7 @@ export function maskSecrets(text: string, paths?: ReadonlySet<string>): string {
       token[1]?.replace(/(?::\d+(?:-\d+)?|#L\d+(?:-L\d+)?)$/u, '') ?? token[0].replace(/\.$/u, '')
     if (paths?.has(path)) continue
     for (const match of token[0].matchAll(/[\w+/=-]{32,}/gu)) {
+      if (TRANSLATION_KEY.test(match[0])) continue
       const start = token.index + match.index
       if (randomToken(match[0])) spans.push({ start, end: start + match[0].length })
     }
