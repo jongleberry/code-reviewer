@@ -110,6 +110,29 @@ describe('buildNamedPrFacts', () => {
     })
   })
 
+  it('reads the named pull request when another fetch lands between its git calls', async () => {
+    const shared = join(root, 'shared')
+    await git(
+      root,
+      'clone',
+      '-q',
+      '--no-local',
+      '--single-branch',
+      '--branch',
+      'here',
+      origin,
+      shared,
+    )
+    const exec: typeof defaultExec = async (command, args, options) => {
+      const out = await defaultExec(command, args, options)
+      await git(shared, 'fetch', '-q', 'origin', base)
+      return out
+    }
+    const [fact] = await buildNamedPrFacts([7], { ...input(), tree: shared, exec })
+    expect(fact?.head).toBe(other.slice(0, 12))
+    expect(fact?.files?.total).toBe(3)
+  })
+
   it('uses a pinned commit already in the checkout without fetching', async () => {
     const exec = vi.fn(defaultExec)
     const [fact] = await buildNamedPrFacts([7], { ...input(), exec, refs: { '7': other } })
