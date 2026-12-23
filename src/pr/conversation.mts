@@ -12,9 +12,14 @@ function withoutDrafts(pull: PrConversation): PrConversation {
     comments.filter((comment) => !drafts.has(comment.pullRequestReview?.id ?? ''))
   const threads = pull.reviewThreads.nodes.map((thread) => {
     const { nodes, totalCount = nodes.length } = thread.comments
+    // The tail overlaps the first comments in a short thread, and a draft counts once.
+    const end = thread.tail?.nodes ?? []
+    const last = end.slice(Math.max(0, end.length - (totalCount - nodes.length)))
     const kept = posted(nodes)
-    const comments = { nodes: kept, totalCount: totalCount - (nodes.length - kept.length) }
-    return { ...thread, comments, tail: { nodes: posted(thread.tail?.nodes ?? []) } }
+    const tail = posted(last)
+    const dropped = nodes.length - kept.length + last.length - tail.length
+    const comments = { nodes: kept, totalCount: totalCount - dropped }
+    return { ...thread, comments, tail: { nodes: tail } }
   })
   return {
     ...pull,

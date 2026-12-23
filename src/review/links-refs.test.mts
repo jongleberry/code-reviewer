@@ -178,6 +178,11 @@ describe('dependencyRefs', () => {
     expect(dependencyRefs(text, SELF).map(refKey)).toEqual(['acme/widgets#7', 'acme/widgets#8'])
   })
 
+  it('reads a repository in another letter case as the same one', () => {
+    const text = 'See Acme/Widgets#1, nova/Orbit#3 and Nova/orbit#3.'
+    expect(extractRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual(['nova/Orbit#3'])
+  })
+
   it('keeps the outer list after a parenthetical deadline', () => {
     const text = 'Depends on #7 (needed before #8) and #9'
     expect(dependencyRefs(text, { ...SELF, number: 1 }).map(refKey)).toEqual([

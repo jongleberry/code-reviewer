@@ -128,6 +128,28 @@ describe('getLastReview by marker', () => {
     expect(found.findings[0]?.replies).toHaveLength(1)
   })
 
+  it('counts a draft reply once in a long thread, and returns no comment twice', async () => {
+    const draft = review('R2', { state: 'PENDING' })
+    const early = [said('my-bot', 'Leak', 'R1'), said('author', 'two')]
+    const long = (last: string[], drafts: number, totalCount: number) => {
+      const tail = [
+        ...last.map((body) => said('author', body)),
+        ...Array.from({ length: drafts }, () => said('my-bot', 'draft', 'R2')),
+      ]
+      return thread('T', [], { comments: { totalCount, nodes: early }, tail: { nodes: tail } })
+    }
+    const found = await read(
+      conversation([first, draft], [long(['two'], 1, 3), long(['nine'], 2, 11)]),
+      { marker },
+    )
+    const [overlapping, cut] = found.findings
+    expect(overlapping?.replies.map(({ body }) => body)).toEqual(['two'])
+    expect(overlapping?.repliesUnread).toBe(0)
+    expect(cut?.replies.map(({ body }) => body)).toEqual(['two', 'nine'])
+    // Of 11, the first two and the last one were read, and two are drafts.
+    expect(cut?.repliesUnread).toBe(6)
+  })
+
   it('has no review when only others reviewed', async () => {
     const found = await read(conversation([review('R1')]), { marker })
     expect(found).toMatchObject({ review: null, findings: [] })

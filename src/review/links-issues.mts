@@ -2,7 +2,7 @@ import { join } from 'node:path'
 
 import type { PrConversation } from './context-query.mts'
 import { ISSUES_FILE, type IssueText } from './issues.mts'
-import { refKey, extractRefs, repositoryCandidates, type Ref } from './links-refs.mts'
+import { refIdentity, refKey, extractRefs, repositoryCandidates, type Ref } from './links-refs.mts'
 import type { LinkedLookup, RepositoryLookup } from './links-query.mts'
 import type { Write } from './write-diff.mts'
 
@@ -85,10 +85,10 @@ export function closingRefs(pull: Pick<PrConversation, 'closingIssuesReferences'
   }))
 }
 
-/** The refs that are not among `known`. GitHub ignores letter case in a repository's name. */
+/** The refs that are not among `known`. */
 export function refsBeyond(refs: readonly Ref[], known: readonly Ref[]): Ref[] {
-  const keys = new Set(known.map((ref) => refKey(ref).toLowerCase()))
-  return refs.filter((ref) => !keys.has(refKey(ref).toLowerCase()))
+  const keys = new Set(known.map(refIdentity))
+  return refs.filter((ref) => !keys.has(refIdentity(ref)))
 }
 
 /**

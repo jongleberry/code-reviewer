@@ -7,7 +7,7 @@ import {
   type Dependency,
 } from './dependency.mts'
 import { descriptionRepositories, type DescriptionRepositories } from './links-issues.mts'
-import { dependencyRefs, refKey, refName, type Ref } from './links-refs.mts'
+import { dependencyRefs, refIdentity, refKey, refName, type Ref } from './links-refs.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import type { StackFile } from './stack-file.mts'
 import type { Write } from './write-diff.mts'
@@ -40,9 +40,9 @@ export async function prepareDependencies(
   const issues: string[] = []
   const fromBody = dependencyRefs(args.body, self, lookup, (problem) => issues.push(problem))
   const block = issues.length ? { dependencyProblem: issues.slice(0, 3).join(' ') } : {}
-  const seen = new Set(fromBody.map(refKey))
+  const seen = new Set(fromBody.map(refIdentity))
   const fromCommits = dependencyRefs(args.commits.join('\n'), self, lookup).filter(
-    (ref) => !seen.has(refKey(ref)),
+    (ref) => !seen.has(refIdentity(ref)),
   )
   const refs = [...fromBody, ...fromCommits].slice(0, MAX_REFS)
   if (refs.length === 0) return { dependencies: [], problems: lookup.problems, ...block }
@@ -56,7 +56,7 @@ export async function prepareDependencies(
       on: refName(ref, args.repo),
       kind: linked?.kind ?? 'other',
       state: linked === undefined || linked.restricted ? 'unknown' : linked.state,
-      why: seen.has(refKey(ref)) ? 'Named in the description.' : 'Named in a commit message.',
+      why: seen.has(refIdentity(ref)) ? 'Named in the description.' : 'Named in a commit message.',
     }
   })
   return { dependencies, problems: [...lookup.problems, ...problems], ...block }

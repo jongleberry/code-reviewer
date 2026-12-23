@@ -4,6 +4,8 @@ import { Asides } from './links-asides.mts'
 export type Ref = { repo: string; number: number }
 
 export const refKey = (ref: Ref) => `${ref.repo}#${ref.number}`
+/** What tells two refs apart: GitHub ignores letter case in a repository's name. */
+export const refIdentity = (ref: Ref) => refKey(ref).toLowerCase()
 
 /** `#N` for this repository, `owner/repo#N` for another. */
 export const refName = (ref: Ref, selfRepo: string) =>
@@ -125,15 +127,13 @@ function precedingProse(line: string, index: number, start = 0): string {
   return sentence.slice(-GOVERNS)
 }
 
-function unique(refs: readonly Ref[], skip: (ref: Ref) => boolean): Ref[] {
-  const seen = new Set<string>()
-  const kept: Ref[] = []
-  for (const ref of refs) {
-    if (skip(ref) || seen.has(refKey(ref))) continue
-    seen.add(refKey(ref))
-    kept.push(ref)
-  }
-  return kept
+function uniqueBeside(self: Ref, refs: readonly Ref[]): Ref[] {
+  const seen = new Set([refIdentity(self)])
+  return refs.filter((ref) => {
+    const isNew = !seen.has(refIdentity(ref))
+    seen.add(refIdentity(ref))
+    return isNew
+  })
 }
 
 /** Every pull request or issue the text names, in order, once, without the pull request itself. */
@@ -154,7 +154,7 @@ export function extractRefs(
     const line = text.slice(text.lastIndexOf('\n', index) + 1, index)
     return DEPENDS.test(precedingProse(line, line.length)) || /[A-Z0-9_.-]/u.test(name) ? [] : [ref]
   })
-  return unique(refs, (ref) => refKey(ref) === refKey(self))
+  return uniqueBeside(self, refs)
 }
 
 /** Prerequisites introduced by a phrase such as "depends on #1 and #2" or "after #3". */
@@ -165,7 +165,8 @@ export function dependencyRefs(
   report?: (problem: string) => void,
 ): Ref[] {
   const lines = withoutCode(text).split(/\r?\n/u)
-  return unique(
+  return uniqueBeside(
+    self,
     lines.flatMap((source) => {
       const { line, declared } = linkedLine(source)
       // Repository names such as owner/after must not govern later references.
@@ -195,6 +196,5 @@ export function dependencyRefs(
         return [{ ...ref, repo }]
       })
     }),
-    (ref) => refKey(ref) === refKey(self),
   )
 }

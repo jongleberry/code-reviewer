@@ -116,7 +116,8 @@ function build(marker: string, review: NewReview, postId: string, files: readonl
  * Posts one review with its findings as inline comments, for the exact commit that was reviewed.
  * It posts nothing and throws when the head moved (`HeadMovedError`), when the text seems to hold a
  * secret, when the login has an unsubmitted review, or when `gh` posts as a login not in
- * `reviewer.logins`. A repeated call with the same `postId` does
+ * `reviewer.logins`. An App's token cannot tell its login, so there a wrong name still posts, and
+ * the review is not found again. A repeated call with the same `postId` does
  * not post twice.
  */
 export async function postReview(
