@@ -6,7 +6,7 @@
   rule skills than without them. Clean changes measure noise.
 - **Evals are parked**: [AGENTS.md](AGENTS.md) says what unparks them. Cases added since then are [not run](#not-measured).
 - This file holds the current scores only. The run-by-run record up to 2026-12-22 is
-  `git show f4ec373:benchmarks/review/README.md`; later runs are in the pull request that made them.
+  `git show 7ffc190:benchmarks/review/README.md`; later runs are in the pull request that made them.
 
 ## Current results
 
@@ -50,7 +50,7 @@
 | 9 heads the live pillars approved wrongly                | correctness, security | 1 of 9         | -       | 2026-12-05 | One attempt each; three of them are the `rules` rows above            |
 
 - Mined cases with only a one-attempt pilot, all missed unless noted: `hook-harness-49-d8c85c9`, `vouchington-6800-30912b6`,
-  `vouchington-7008-ba5f871`, `vouchington-7026-39ed9fe`, `vouchington-2891-7d4e9a5`, `vouchington-6282`, `vouchington-6254`,
+  `vouchington-7008-ba5f871`, `vouchington-7026-39ed9fe`, `vouchington-2891-7d4e9a5`, `vouchington-6282`,
   and `vouchington-6793-ded4ead` (2 of 3, then 0 of 3). Not rates.
 - `vouchington-6900-3e820be` is caught 3 of 3 with and without the skills (2026-11-30).
 
@@ -59,7 +59,7 @@
 - A false alarm is a `blocking` or `high` finding on a negative case.
 - Figures from before 2026-12-23 are overstated. Every negative ran on every pillar, so a real defect in a fixture that grades a
   flag, a focus point or a congruence claim counted. The 2026-12-20 correctness run has an alarm on 16 of the 49 negatives
-  recorded; 14 are on cases that now set `pillars` or `focusOnly`, which leaves 2 of 20.
+  recorded; 14 are on cases that now set `pillars` or `focusOnly`, which leaves 2 of the 20 negatives the pillar still runs.
 - Those 2 fixtures held a real defect and are corrected, **not re-measured**: `correctness-selection-alias-invalidates` and
   `stack-later-member-fixes`. `stack-verifier-later-member-fixes` shares the second.
 - `results.json` still has correctness rows for the cases that no longer run on that pillar. Ignore them.
@@ -120,22 +120,22 @@
 
 ## What each file checks
 
-| File                    | Cases | Command                    | Checks                                                                                            |
-| ----------------------- | ----- | -------------------------- | ------------------------------------------------------------------------------------------------- |
-| `synthetic.json`        | 105   | `bench` and others         | Fixtures, mostly in pairs: a defect, and a clean twin that differs in the line that makes it safe |
-| `cases.json`            | 82    | `bench` and others         | Mined pull requests: defects a review missed or caught, and clean or wrongly flagged changes      |
-| `revisions.json`        | 51    | `bench`                    | Heads of pull requests that took several rounds, with what the final review reported at each      |
-| `since.json`            | 4     | `bench`                    | A follow-up reviews what changed since the last review, not old defects                           |
-| `followups.json`        | 12    | `bench-verifier`           | Earlier findings are judged fixed or open, and new defects in the fix are raised                  |
-| `rounds.json`           | 8     | `bench-verifier`           | The verifier's follow-up rounds: outcome with and without a round                                 |
-| `stack-verifier.json`   | 1     | `bench-verifier`           | A defect a later stack member fixes is kept at `low`                                              |
-| `design-verifier.json`  | 1     | `bench-verifier`           | A design alternative from a rule comes out as a `low` question                                    |
-| `blocker-sweep.json`    | 1     | `bench-verifier`           | A blocker names every affected sibling site                                                       |
-| `answers.json`          | 2     | `bench-verifier`           | Answers to another reviewer's note: cite the rule, or raise the defect itself                     |
-| `replies.json`          | 13    | `bench-replies`            | An author's reply settles, lowers or leaves open a finding                                        |
-| `replies-operator.json` | 12    | `bench-replies --operator` | What the review loop tells the human for a dispatch status line                                   |
-| `learnings.json`        | 5     | `bench-learnings`          | Which offered learnings apply to a change                                                         |
-| `context-history.json`  | 3     | `bench-context`            | History and linked regressions reach the shared context                                           |
+| File                    | Command                    | Checks                                                                                            |
+| ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `synthetic.json`        | `bench` and others         | Fixtures, mostly in pairs: a defect, and a clean twin that differs in the line that makes it safe |
+| `cases.json`            | `bench` and others         | Mined pull requests: defects a review missed or caught, and clean or wrongly flagged changes      |
+| `revisions.json`        | `bench`                    | Heads of pull requests that took several rounds, with what the final review reported at each      |
+| `since.json`            | `bench`                    | A follow-up reviews what changed since the last review, not old defects                           |
+| `followups.json`        | `bench-verifier`           | Earlier findings are judged fixed or open, and new defects in the fix are raised                  |
+| `rounds.json`           | `bench-verifier`           | The verifier's follow-up rounds: outcome with and without a round                                 |
+| `stack-verifier.json`   | `bench-verifier`           | A defect a later stack member fixes is kept at `low`                                              |
+| `design-verifier.json`  | `bench-verifier`           | A design alternative from a rule comes out as a `low` question                                    |
+| `blocker-sweep.json`    | `bench-verifier`           | A blocker names every affected sibling site                                                       |
+| `answers.json`          | `bench-verifier`           | Answers to another reviewer's note: cite the rule, or raise the defect itself                     |
+| `replies.json`          | `bench-replies`            | An author's reply settles, lowers or leaves open a finding                                        |
+| `replies-operator.json` | `bench-replies --operator` | What the review loop tells the human for a dispatch status line                                   |
+| `learnings.json`        | `bench-learnings`          | Which offered learnings apply to a change                                                         |
+| `context-history.json`  | `bench-context`            | History and linked regressions reach the shared context                                           |
 
 - What one case checks, and why, is its `reason`.
 
@@ -162,6 +162,7 @@ Never run for another reason:
 
 - All of `revisions.json`, `review-md-retry-ledger`, the verifier flags of `review-md-local-only-drop`, `no-mistakes-4024-367c9ab`,
   and the three negative congruence twins on the congruence pillar.
+- `vouchington-6254` on the correctness pillar.
 - `correctness-replaced-loop` on the verifier. The pillar found it 1 of 1 with the expected verdict (2026-12-20).
 
 The suite cannot show:

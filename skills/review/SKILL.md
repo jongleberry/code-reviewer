@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use when asked to review one pull request with code-reviewer and post the result, such as "review PR #12", "review owner/repo#12 again" or "do a final review of this PR". Runs one first or follow-up multi-pillar review and posts it to GitHub. For the standing session that takes requests, use review-loop.
+description: 'Use when asked to review one pull request with code-reviewer and post the result, such as "review PR #12", "review owner/repo#12 again" or "do a final review of this PR". Runs one first or follow-up multi-pillar review and posts it to GitHub. For the standing session that takes requests, use review-loop.'
 ---
 
 # Code review
