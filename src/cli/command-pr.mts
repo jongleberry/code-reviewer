@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util'
 import { runGit, splitRepo } from '../gh-cli/index.mts'
 import {
   classifyPush,
+  getContext,
   getDiff,
   getLastReview,
   type LastReview,
@@ -15,6 +16,7 @@ import { parsePullRef } from './final-review-ref.mts'
 
 export const PR_USAGE = `code-reviewer pr diff PR [--since SHA [--since-base SHA] | --since-review] [--numbered] [--tree DIR] [--generated GLOB]... [--out DIR]
 code-reviewer pr classify-push PR (--since SHA | --since-review) --tree DIR
+code-reviewer pr context PR [--since-review | --since-time TIME] [--marker NAME] [--login LOGIN]... [--out DIR]
 code-reviewer pr last-review PR [--marker NAME] [--login LOGIN]...
 
   PR is owner/repo#N, a pull request URL, or N with --repo owner/name.
@@ -22,18 +24,21 @@ code-reviewer pr last-review PR [--marker NAME] [--login LOGIN]...
 
   diff            the pull request's diff, or what changed since a commit
   classify-push   whether the push since a commit is a real change, a rebase or a base merge
+  context         the description, linked issues, comments, reviews and threads, and the last review
   last-review     the reviewer's last review: its commit, verdict and findings, with what became of each
 
   --since SHA       the commit to compare with, such as the last reviewed head
   --since-base SHA  the base when that commit was the head; a diff across a rebase needs it
-  --since-review    compare with the commit and base of the last review
+  --since-review    compare with the commit and base of the last review; for context, leave out what
+                    has nothing new from others since it
+  --since-time TIME the same for context, since an ISO 8601 time
   --marker NAME     the reviewer's name in its hidden markers; final-review reads this reviewer's own.
                     Without it every review of the login counts
   --login LOGIN     a login that posts the reviews; default: the login this command uses
   --numbered        start each patch line with its base and head line numbers
   --tree DIR        a checkout of the repository; without one GitHub's API is used
   --generated GLOB  more generated files to leave out of the line counts
-  --out DIR         write diff.json and diff.patch there, and print only their paths
+  --out DIR         write diff.json and diff.patch, or context.json, there and print only the paths
 `
 
 type PrValues = {
@@ -41,6 +46,7 @@ type PrValues = {
   since?: string | undefined
   'since-base'?: string | undefined
   'since-review'?: boolean | undefined
+  'since-time'?: string | undefined
   marker?: string | undefined
   login?: string[] | undefined
   numbered?: boolean | undefined
@@ -49,7 +55,20 @@ type PrValues = {
   out?: string | undefined
 }
 
-const print = (value: unknown) => void process.stdout.write(`${JSON.stringify(value, null, 2)}\n`)
+/** The shape of the JSON; it goes up when a field is renamed or removed. */
+const SCHEMA_VERSION = 1
+const json = (value: object) =>
+  `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...value }, null, 2)}\n`
+const print = (value: object) => void process.stdout.write(json(value))
+
+/** Writes `value` as `name` in the `--out` directory, made when missing. */
+function save(deps: ReviewDeps, out: string, name: string, text: string): string {
+  const dir = resolve(out)
+  mkdirSync(dir, { recursive: true })
+  const file = join(dir, name)
+  deps.writeFile(file, text)
+  return file
+}
 
 type Since = { sha: string | undefined; base: string | undefined }
 
@@ -65,17 +84,23 @@ async function diff(
     numbered: values.numbered,
   })
   if (values.out === undefined) return print(found)
-  const out = resolve(values.out)
-  mkdirSync(out, { recursive: true })
   const { patch, ...rest } = found
-  const patchFile = patch === null ? null : join(out, 'diff.patch')
-  if (patchFile !== null) deps.writeFile(patchFile, patch as string)
-  const file = join(out, 'diff.json')
-  deps.writeFile(file, `${JSON.stringify({ ...rest, patchFile }, null, 2)}\n`)
+  const patchFile = patch === null ? null : save(deps, values.out, 'diff.patch', patch)
+  const file = save(deps, values.out, 'diff.json', json({ ...rest, patchFile }))
   print({ kind: found.kind, file, patchFile })
 }
 
-const ACTIONS = ['diff', 'classify-push', 'last-review'] as const
+async function context(config: PullConfig, values: PrValues, deps: ReviewDeps): Promise<void> {
+  const time = values['since-time']
+  const read = values['since-review'] === true
+  if (read && time !== undefined) throw new Error('give --since-review or --since-time, not both.')
+  const since = read ? 'last-review' : time === undefined ? undefined : { time }
+  const found = await getContext(config, { since })
+  if (values.out === undefined) return print(found)
+  print({ file: save(deps, values.out, 'context.json', json(found)) })
+}
+
+const ACTIONS = ['diff', 'classify-push', 'context', 'last-review'] as const
 const isAction = (value: string | undefined): value is (typeof ACTIONS)[number] =>
   ACTIONS.some((action) => action === value)
 
@@ -99,6 +124,7 @@ export async function runPrCommand(args: string[], deps: ReviewDeps): Promise<nu
       since: { type: 'string' },
       'since-base': { type: 'string' },
       'since-review': { type: 'boolean' },
+      'since-time': { type: 'string' },
       marker: { type: 'string' },
       login: { type: 'string', multiple: true },
       numbered: { type: 'boolean' },
@@ -124,9 +150,14 @@ export async function runPrCommand(args: string[], deps: ReviewDeps): Promise<nu
     git: runGit,
     generatedPaths: values.generated,
   }
-  const lastReview = async () => {
+  const asReviewer = async () => {
     const logins = values.login ?? [...(await deps.createPrepareIo(target).trusted())]
-    return getLastReview({ ...config, reviewer: { logins, marker: values.marker } })
+    return { ...config, reviewer: { logins, marker: values.marker } }
+  }
+  const lastReview = async () => getLastReview(await asReviewer())
+  if (action === 'context') {
+    await context(await asReviewer(), values, deps)
+    return 0
   }
   if (action === 'last-review') {
     print(await lastReview())

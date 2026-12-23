@@ -8,15 +8,11 @@ const BASE = 'b'.repeat(40)
 describe('reviewMarker', () => {
   it('reads back what was written, and cannot be ended early by a value', () => {
     const data = { note: 'a --> b --!> c ---- <!-- d', nested: { n: 1 } }
-    const marker = reviewMarker('my-review', { sha: SHA, baseSha: BASE, verdict: 'ok', data })
+    const facts = { sha: SHA, baseSha: BASE, readThrough: '2026-12-01T00:00:00Z', verdict: 'ok' }
+    const marker = reviewMarker('my-review', { ...facts, data })
     expect(marker.indexOf('>')).toBe(marker.length - 1)
     expect(marker.slice(4, -3)).not.toContain('--')
-    expect(readReviewMarker('my-review', `${marker}\n\nText`)).toEqual({
-      sha: SHA,
-      baseSha: BASE,
-      verdict: 'ok',
-      data,
-    })
+    expect(readReviewMarker('my-review', `${marker}\n\nText`)).toEqual({ ...facts, data })
   })
 
   it('counts only the named system, and only at the start of the body', () => {
@@ -26,6 +22,7 @@ describe('reviewMarker', () => {
     expect(readReviewMarker('my-review', `\n${marker}`)).toEqual({
       sha: SHA,
       baseSha: null,
+      readThrough: null,
       verdict: null,
       data: null,
     })
@@ -35,9 +32,9 @@ describe('reviewMarker', () => {
     expect(readReviewMarker('my-review', `<!-- my-review:review ${json} -->`)).toBeUndefined()
   })
 
-  it('drops a base that is not a SHA, which would reach git', () => {
-    const body = `<!-- my-review:review {"sha":"${SHA}","baseSha":"--output=x"} -->`
-    expect(readReviewMarker('my-review', body)?.baseSha).toBeNull()
+  it('drops a base that is not a SHA, which would reach git, and a time that is none', () => {
+    const body = `<!-- my-review:review {"sha":"${SHA}","baseSha":"--output=x","readThrough":"x"} -->`
+    expect(readReviewMarker('my-review', body)).toMatchObject({ baseSha: null, readThrough: null })
   })
 
   it.each(['x', 'Mine', 'a b', 'a.*'])('refuses the name %j', (name) => {

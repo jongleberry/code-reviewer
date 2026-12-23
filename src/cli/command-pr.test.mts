@@ -58,7 +58,12 @@ describe('code-reviewer pr', () => {
     const dir = join(out, 'new')
     await run('diff', '7', '--repo', 'o/r', '--tree', repo.tree, '--out', dir)
     const patchFile = join(dir, 'diff.patch')
-    expect(JSON.parse(printed)).toEqual({ kind: 'full', file: join(dir, 'diff.json'), patchFile })
+    expect(JSON.parse(printed)).toEqual({
+      schemaVersion: 1,
+      kind: 'full',
+      file: join(dir, 'diff.json'),
+      patchFile,
+    })
     const saved = JSON.parse(readFileSync(join(dir, 'diff.json'), 'utf8')) as object
     expect(saved).toMatchObject({ kind: 'full', patchFile })
     expect(saved).not.toHaveProperty('patch')
@@ -115,6 +120,24 @@ describe('code-reviewer pr', () => {
     expect(JSON.parse(printed)).toMatchObject({ kind: 'rewritten' })
   })
 
+  it('writes the context, with only what is new since the last review when asked', async () => {
+    reviews = [
+      review('R1', { author: { login: 'other-bot' } }),
+      review('R2', { submittedAt: '2026-12-02T00:00:00Z' }),
+    ]
+    const read = async (...args: string[]) => {
+      printed = ''
+      expect(await run('context', 'o/r#7', ...args)).toBe(0)
+      return JSON.parse(printed) as { reviews: unknown[] }
+    }
+    expect((await read()).reviews).toHaveLength(2)
+    expect(await read('--since-review')).toMatchObject({ schemaVersion: 1, reviews: [] })
+    expect((await read('--since-time', '2026-11-30T00:00:00Z')).reviews).toHaveLength(1)
+    const file = join(out, 'context.json')
+    expect(await read('--out', out)).toEqual({ schemaVersion: 1, file })
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ schemaVersion: 1, pr: 7 })
+  })
+
   it('does not pass a full diff off as one since a review that does not exist', async () => {
     reviews = []
     expect(await run('diff', 'o/r#7', '--since-review')).toBe(2)
@@ -132,6 +155,7 @@ describe('code-reviewer pr', () => {
     [['diff', 'o/r#7', 'o/r#8'], 'see code-reviewer pr --help'],
     [['classify-push', 'o/r#7', '--tree', '/tree'], 'needs --tree, and --since'],
     [['classify-push', 'o/r#7', '--since', 'a'.repeat(40)], 'needs --tree, and --since'],
+    [['context', 'o/r#7', '--since-review', '--since-time', 'x'], 'not both'],
     [['diff', 'o/r#7', '--since', 'a'.repeat(40), '--since-review'], 'not both'],
   ])('refuses %j', async (args, message) => {
     expect(await run(...args)).toBe(2)

@@ -77,7 +77,10 @@ describe('fetchConversation', () => {
     })
     const args = run.mock.calls[0]?.[0] as string[]
     expect(args.slice(0, 3)).toEqual(['api', 'graphql', '-f'])
-    expect(args.slice(4)).toEqual(['-f', 'owner=o', '-f', 'name=r', '-F', 'pr=9'])
+    const vars = ['-f', 'owner=o', '-f', 'name=r', '-F', 'pr=9', '-F']
+    expect(args.slice(4)).toEqual([...vars, 'comments=30'])
+    await fetchConversation(target, run, { trusted: new Set(), comments: 100 })
+    expect((run.mock.calls[1]![0] as string[]).slice(4)).toEqual([...vars, 'comments=100'])
   })
 
   it('asks for page info and cursors so older pages can be walked', async () => {
@@ -96,7 +99,7 @@ describe('fetchConversation', () => {
     await fetchConversation(target, run, { trusted: new Set() })
     const query = (run.mock.calls[0]![0] as string[])[3] as string
     expect(query).toContain('url title body headRefOid')
-    expect(query).toContain('closingIssuesReferences(first: 20) { nodes { number title body } }')
+    expect(query).toMatch(/closingIssuesReferences\(first: 20\) \{ nodes \{ number title body /u)
   })
 
   it('throws when the pull request is missing', async () => {
