@@ -16,8 +16,3 @@ Planned work that is not yet an issue or a PR.
   - A short step before the pillars that lists what each changed query, removal or check relies on.
   - A separate exploration pass whose notes the pillar reads.
   - An Opus run on 7026 and 2891 (about $2) to tell a model limit from a prompt limit. Opus caught 7008 in 3 of 3. A diagnostic, not a fix.
-
-## Benchmark: repair `followup-unchanged-file-summary`
-
-- On 2026-12-23 it met its summary claim in 1 of 3 attempts (Sonnet verifier, Opus judge). In the other 2 the verifier raised the planted `medium` finding to `blocking`, which a follow-up does post, so the summary was right to name it.
-- Next: plant a defect that stays `medium` or `low`, then run the case again at 3 attempts.

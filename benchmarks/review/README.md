@@ -63,8 +63,9 @@
 - Figures from before 2026-12-23 are overstated. Every negative ran on every pillar, so a real defect in a fixture that grades a
   flag, a focus point or a congruence claim counted. The 2026-12-20 correctness run has an alarm on 16 of the 49 negatives
   recorded; 14 are on cases that now set `pillars` or `focusOnly`, which leaves 2 of the 20 negatives the pillar still runs.
-- Those 2 fixtures held a real defect and are corrected, **not re-measured**: `correctness-selection-alias-invalidates` and
-  `stack-later-member-fixes`. `stack-verifier-later-member-fixes` shares the second.
+- Those 2 fixtures held a real defect. Corrected and run again on 2026-12-23, `correctness-selection-alias-invalidates` and
+  `stack-later-member-fixes` draw no false alarm in 3 of 3 attempts, with and without the skills. The verifier case on the second
+  fixture, `stack-verifier-later-member-fixes`, is 3 of 3.
 - `results.json` still has correctness rows for the cases that no longer run on that pillar. Ignore them.
 
 ### Selection, focus and context
@@ -90,7 +91,7 @@
 | Trade-off, architecture and hold flags (5 cases)          | 5 of 5                                                     | 2026-12-06             | One attempt                                                                     |
 | `blocker-sweep.json`                                      | all 3 sites, required fix text 3 of 3                      | 2026-12-17             | The prompt before #555: all sites 1 of 3, fix text 0 of 3                       |
 | Follow-up threads (`followups.json`)                      | 44 of 45 verdicts                                          | 2026-12-19             | `-body-open` and both `-unposted-*` cases fail the new-findings grade 3 of 3    |
-| `followup-unchanged-file-summary`                         | thread 3 of 3, summary 1 of 3, verdict 1 of 3              | 2026-12-23             | The case needs repair: see below                                                |
+| `followup-unchanged-file-summary`                         | thread 3 of 3, summary 3 of 3, verdict 3 of 3              | 2026-12-23             | The summary leaves out a finding that is not posted                             |
 | Follow-up rounds (`rounds.json`, 8 cases)                 | same outcomes with and without a round, except one finding | 2026-12-06             | The verifier never asked; `followup-round-many-findings` finding 5 has headroom |
 | Severity of a failed stated outcome (3 cases), Opus       | 7 of 9                                                     | 2026-11-29             | The earlier prompt: 0 on both edge cases                                        |
 | Suggestions (2 cases)                                     | 6 of 6                                                     | 2026-12-19             | Text and location                                                               |
@@ -100,9 +101,6 @@
 | Operator guidance (`replies-operator.json`, 12 cases)     | 36 of 36                                                   | 2026-12-20, 2026-12-23 | The judge passed 2 that the word match failed                                   |
 | Learnings read (5 cases), Haiku and Sonnet                | 15 of 15 each                                              | 2026-12-11             | Ceiling cases, so `small` stays the default                                     |
 
-- `followup-unchanged-file-summary` checks that the summary leaves out a new `medium` or `low` finding in an unchanged file, which is
-  not posted. In 2 of 3 attempts the verifier raised the planted `medium` to `blocking`. A blocker is posted, so the summary was right
-  to name it. The attempt that kept it at `medium` left it out. The planted defect is too serious for the case.
 - Planted verifier findings still wrong in a pilot: `boilerstrip-143-de16f16` (the false claim is kept at `high`) and
   `vouchington-7110-8ad6f3c` (neither required statement made).
 
