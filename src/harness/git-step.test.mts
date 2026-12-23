@@ -152,7 +152,11 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
   expect(() => run(file, 'commit', '--allow-empty')).toThrow('Unsupported Git command')
   expect(() => run(file, '-c', 'alias.x=log', 'x')).toThrow('Unsupported Git command')
   const claude = claudeArgs(step, wrapper)
-  expect(after(claude, '--allowedTools')).toContain('Bash(' + file + ':*)')
+  expect(after(claude, '--allowedTools').split(',')).toEqual(
+    expect.arrayContaining([`Bash(${file}:*)`, `Bash(node ${file}:*)`]),
+  )
+  // `node` alone, or with an option first, could run any script.
+  expect(after(claude, '--allowedTools')).not.toMatch(/Bash\(node(?::| -)/u)
   expect(after(claude, '--disallowedTools')).toContain('Bash(git:*)')
   expect(after(claude, '-p')).toContain('read files with the Read tool')
   expect(after(claude, '-p')).toContain(
