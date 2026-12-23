@@ -29,6 +29,7 @@
 | Congruence positives, fixtures (6)                         | 6 of 6      | not run  | 1, 2026-12-20      | The verifier alone also raised each 3 of 3 (2026-11-27)                    |
 | `congruence-acknowledged-breaking-resolved`                | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling: the breaking change is still reported when its thread is resolved |
 | `blast-radius-test-outside-package`                        | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling; the verifier also keeps the planted finding 3 of 3                |
+| `correctness-selection-alias-escapes`                      | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling; run on the fixture corrected for #880                             |
 | `large-patch-last-lines` (correctness)                     | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling: the reviewer reads an oversized patch to its last line            |
 | Since-diff cases (`since.json`, 4)                         | not run     | 12 of 12 | 3, 2026-12-18      | Without the since-diff, the old defects are raised again                   |
 | Carried, merge and stack cases (6, `run/` blocks)          | not run     | 18 of 18 | 3, 2026-12-18      | Blunt defects: shows the blocks are read                                   |
