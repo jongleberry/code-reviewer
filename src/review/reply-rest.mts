@@ -1,4 +1,5 @@
-import { classifyFailure, type RunTextCommand } from '../gh-cli/index.mts'
+import type { RunTextCommand } from '../gh-cli/exec.mts'
+import { classifyFailure } from '../gh-cli/failure.mts'
 import { githubMessage, PendingReviewError } from './github-failure.mts'
 import type { PullTarget } from './target.mts'
 

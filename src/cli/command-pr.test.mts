@@ -144,6 +144,26 @@ describe('code-reviewer pr', () => {
     expect(failed).toContain('no earlier review was found')
   })
 
+  it('hands a write to the write commands, with the login to post as', async () => {
+    const trusted = vi.fn(async () => new Set(['my-bot']))
+    const posting = {
+      ...deps,
+      createPrepareIo: () => ({ trusted }),
+      readFile: () => JSON.stringify({ sha: 'a'.repeat(40), body: '' }),
+    } as unknown as ReviewDeps
+    const args = ['pr', 'post', 'o/r#7', '--marker', 'final-review', '--review', 'r.json']
+    expect(await runReviewCommand(args, posting)).toBe(2)
+    expect(trusted).toHaveBeenCalledOnce()
+    expect(failed).toContain('choose another')
+  })
+
+  it('prints what a write did', async () => {
+    const answers: ReturnType<typeof conversationGh> = async () => ''
+    const resolving = { ...deps, runner: () => answers } as unknown as ReviewDeps
+    expect(await runReviewCommand(['pr', 'resolve', 'o/r#7', '--thread', 'T1'], resolving)).toBe(0)
+    expect(JSON.parse(printed)).toEqual({ schemaVersion: 1, resolved: ['T1'] })
+  })
+
   it('prints its help', async () => {
     expect(await run('--help')).toBe(0)
     expect(printed).toContain('code-reviewer pr classify-push PR')

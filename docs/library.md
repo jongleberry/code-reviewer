@@ -2,7 +2,7 @@
 
 - Building blocks for any code reviewer, not only this one: what a pull request is about, what it changes, what the last review said, and what changed since.
 - Import them from `@jongleberry/code-reviewer/pr`, or run them as `code-reviewer pr <command>`. The commands print what the functions return as JSON, with a `schemaVersion` that goes up when a field is renamed or removed.
-- They return facts and hold no policy: no verdict rules, labels, prompts or models.
+- They hold no policy: no verdict rules, labels, prompts or models. The reads and the writes are separate functions.
 
 | Function                        | Command         | Returns                                                                                  |
 | ------------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
@@ -10,7 +10,10 @@
 | `classifyPush`                  | `classify-push` | Whether the push since a commit is a real change, a rebase or a base merge               |
 | `getContext`                    | `context`       | The description, linked issues, comments, reviews and threads, whole or only what is new |
 | `getLastReview`                 | `last-review`   | The reviewer's last review: commit, verdict, and what became of each finding             |
-| `reviewMarker`, `findingMarker` |                 | The hidden comments that make your reviews readable by `getLastReview`                   |
+| `postReview`                    | `post`          | Posts a review: findings on their lines, markers included, refused when the head moved   |
+| `replyToThread`                 | `reply`         | Replies in a review thread                                                               |
+| `resolveThreads`                | `resolve`       | Resolves review threads                                                                  |
+| `reviewMarker`, `findingMarker` |                 | The hidden comments `postReview` writes, for a system that posts by itself               |
 | `numberDiff`                    | `--numbered`    | A patch with base and head line numbers on each line                                     |
 
 ```ts
@@ -99,7 +102,7 @@ The first argument names the pull request and how to read it.
 
 ## The last review
 
-- Start each review body with `reviewMarker('my-review', { sha, baseSha, readThrough, verdict, data })`, and each inline comment with `findingMarker('my-review', { title, severity, data })`.
+- `postReview` writes the markers. A system that posts by itself starts each review body with `reviewMarker('my-review', { sha, baseSha, readThrough, verdict, data })`, and each inline comment with `findingMarker('my-review', { title, severity, data })`.
 - `verdict`, `severity` and `data` are your own words; the library does not interpret them. Markers are visible in the comment's source, so keep secrets out.
 - A marker counts only on a review by one of `reviewer.logins`, and only at the start of the body, so nobody else can forge one and a quoted one is ignored.
 - A finding with no line in the diff goes in the review body, on its own line after a `findingMarker` with `path` and `line`.
@@ -121,6 +124,47 @@ flowchart LR
 | `unread`              | A very long conversation was cut: the review (`reviews`) or open threads (`threads`) may be missing |
 
 - Without a marker, the commit and state come from GitHub, and `title`, `severity` and `verdict` are null.
+
+## Posting
+
+```ts
+const { headSha, baseSha, patch } = await getDiff(pull)
+const { readThrough } = await getContext(pull)
+const result = await postReview(pull, {
+  sha: headSha,
+  baseSha,
+  readThrough,
+  event: 'COMMENT',
+  verdict: 'needs work',
+  body: 'One problem.',
+  findings: [
+    {
+      path: 'src/upload.ts',
+      line: 42,
+      severity: 'high',
+      title: 'Leak',
+      body: '**Leak**: close the file.',
+    },
+  ],
+})
+```
+
+- `code-reviewer pr post owner/name#12 --marker my-review --review review.json` takes the same object from a file, and `--dry-run` (`{ dryRun: true }`) shows what would be posted.
+
+| Case                                          | What happens                                                                                             |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| The head is no longer `sha`                   | Nothing is posted; `HeadMovedError`                                                                      |
+| A line is not in the diff                     | The finding moves to the nearest changed line of the file with a note, or into the review body           |
+| The text seems to hold a secret               | Nothing is posted                                                                                        |
+| The login has an unsubmitted review           | Nothing is posted: a person submits or deletes it first                                                  |
+| The request failed but may have landed        | The reviews are read back; it is sent again only when it is not there                                    |
+| The same `postId` again                       | Not posted twice; `posted` is false and `url` is the earlier one. Pass your run's id to be able to retry |
+| GitHub refuses `APPROVE` or `REQUEST_CHANGES` | Posted as `COMMENT`; see `event` in the result                                                           |
+| An unknown or invalid field                   | Refused, with its name, so a model's mistake is not dropped in silence                                   |
+
+- People see only `body`. Put the title and severity in it when they should be read.
+- `placements` says where each finding went. One in the review body has no thread, so nobody can reply to it or resolve it.
+- `replyToThread(pull, threadId, body)` and `resolveThreads(pull, threadIds)` take the `threadId` of a finding or the `id` of a thread. They do not check who started the thread.
 
 ## The kind of push
 
