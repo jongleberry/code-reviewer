@@ -22,20 +22,27 @@ function allowedHosts(request: HarnessRun): string[] {
  */
 const PLACEHOLDER_RULE = 'read_url(invalid)'
 
-/** Appended to every prompt: agy has no tool allowlist, and a shell attempt ends its turn empty. */
+/**
+ * Given to every step that reads files. agy has no tool allowlist and its headless mode does not
+ * deny commands, so keeping the shell to reads is a request; `--sandbox` limits what a run can do.
+ */
 export const AGY_TOOL_NOTE =
-  'Use only your file reading and search tools; do not run shell commands.'
+  'Read and search files with your file tools or with read-only shell commands such as `rg` and `cat`. Do not change files or run the code under review.'
 
 const GIT_ACCESS =
   'The permission rule allows that path as the command itself, not `node` or another program around it.'
 
-/** The note for a step granted web hosts: curl on those hosts is the one shell use allowed. */
+/** The note for one step: reads, then `curl` on its web hosts and the Git wrapper when it has them. */
 export function agyToolNote(web: readonly string[], git?: GitStep): string {
-  return web.length === 0
-    ? git
-      ? ['Use file reading and search tools.', git.note, GIT_ACCESS].join(' ')
-      : AGY_TOOL_NOTE
-    : `Use your file reading and search tools. To read documentation you may run \`curl -sL <https URL>\` for these hosts only: ${web.join(', ')}. ${git ? git.note + ' ' + GIT_ACCESS : 'Run no other shell command.'}`
+  return [
+    AGY_TOOL_NOTE,
+    ...(web.length === 0
+      ? []
+      : [
+          `To read documentation you may run \`curl -sL <https URL>\` for these hosts only: ${web.join(', ')}.`,
+        ]),
+    ...(git ? [git.note, GIT_ACCESS] : []),
+  ].join(' ')
 }
 
 /** The session-only `--settings` JSON: one `read_url` allow rule per allowed host. */

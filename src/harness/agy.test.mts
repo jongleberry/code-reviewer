@@ -110,7 +110,6 @@ describe('agy harness run', () => {
     })
     expect(args[1]).toBe(`P\n\n${agyToolNote(['docs.a.test', 'b.test'])}`)
     expect(args[1]).toContain('curl -sL <https URL>')
-    expect(args[1]).not.toContain('do not run shell commands')
     expect(args[1]).toContain('docs.a.test, b.test')
     expect(args.at(-1)).toBe('--disable-slash-commands')
   })
