@@ -9,6 +9,8 @@ export type ReviewMarker = {
   sha: string
   /** The base commit then; `getDiff` needs it as `sinceBase` after a rebase. */
   baseSha?: string | undefined
+  /** `readThrough` of the `getContext` the review was based on, so that what people wrote while it ran is new to the next one. */
+  readThrough?: string | undefined
   /** The system's own word for the outcome. */
   verdict?: string | undefined
   data?: MarkerData | undefined
@@ -71,9 +73,12 @@ export function readReviewMarker(name: string, body: string) {
   const sha = text(value?.['sha'])
   if (value === undefined || sha === null || !SHA_RE.test(sha)) return undefined
   const baseSha = text(value['baseSha'])
+  const readThrough = text(value['readThrough'])
   return {
     sha,
     baseSha: baseSha !== null && SHA_RE.test(baseSha) ? baseSha : null,
+    readThrough:
+      readThrough !== null && Number.isFinite(Date.parse(readThrough)) ? readThrough : null,
     verdict: text(value['verdict']),
     data: data(value['data']),
   }

@@ -9,7 +9,7 @@ import { localOrApiDiff, pullReads } from './local-diff.mts'
 import type { CarriedInspection } from './carried-file.mts'
 import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
 import * as links from './links-query.mts'
-import type { Ref } from './links-refs.mts'
+import type { LinkReads } from './links-issues.mts'
 import { inspectPush, type PushShas } from './push-inspect.mts'
 import { ownChange } from './own-change.mts'
 import type { PushInspection } from './push-types.mts'
@@ -25,51 +25,48 @@ import type { StackMember } from './stack.mts'
 import type { TrustedAuthors } from './trust.mts'
 
 /** The GitHub and git reads `prepareReview` needs, injectable for tests. */
-export type PrepareIo = SinceReads & {
-  readonly self: Ref
-  headSha(): Promise<string>
-  /** Logins whose `final-review` markers count. */
-  trusted(): Promise<TrustedAuthors>
-  /** The pull request diff: computed in `tree` when there is one, else asked of GitHub. */
-  diff(tree?: string): Promise<string>
-  /** The changed files with their changed line counts: from local git in `tree` when there is one, else from GitHub. */
-  files(tree?: string): Promise<ChangedFile[]>
-  /** The base branch's tip when it descends from the stale `baseRefOid`; else undefined. */
-  base(tree?: string): Promise<string | undefined>
-  conversation(): Promise<PrConversation>
-  /** The open pull requests and the default branch, for stack detection. */
-  stackInput(): Promise<{ pr: number; pulls: StackMember[]; defaultBranch: string }>
-  /** The diff of a stack member against its own base tip `baseSha`: local git in `tree`, else the API. */
-  memberDiff(member: StackMember, baseSha: string, tree?: string): Promise<string>
-  /** What was pushed since the last trusted review, classified by local git in `tree`. */
-  push(tree: string, shas: PushShas): Promise<PushInspection>
-  /** Which of the pull request's commits already exist elsewhere, by local git in `tree`; never rejects. */
-  carried(tree: string, args: CarriedArgs): Promise<CarriedInspection>
-  /** The pull request's commits as GitHub attributes them, bounded; rejects when GitHub fails. */
-  pullCommits(): Promise<PullCommits>
-  /** The merged pull request whose head branch is `ref`, if GitHub knows one. */
-  mergedPull(ref: string): Promise<number | undefined>
-  repositories(candidates: readonly string[]): Promise<links.RepositoryLookup>
-  /** The state of pull requests and issues this one names, in one lookup; never rejects. */
-  linked(refs: readonly Ref[]): Promise<links.LinkedLookup>
-  /** The full messages of the pull request's own commits, from local history in `tree`. */
-  commitMessages(tree: string, baseSha: string, headSha: string): Promise<string[]>
-  treeHead(tree: string): Promise<string>
-  /** Read rules at the base, dependency versions at both refs and linked code from clones. */
-  ruleSources(args: {
-    prUrl?: string | undefined
-    clones?: string
-    tree?: string
-    baseSha: string
-    headSha: string
-  }): Promise<Sources>
-  /** Commit subjects touching `paths` in the year before `base`, from a local checkout. */
-  history(tree: string, base: string, paths: readonly string[]): Promise<string[] | undefined>
-  /** Why a local read gave way to GitHub's, once each; absent when the io has no checkout reads. */
-  localProblems?(): string[]
-  /** Runs `git` with `args` in `tree`; resolves `''` when the search matched nothing (exit 1). */
-  docGrep(tree: string, args: string[]): Promise<string>
-}
+export type PrepareIo = SinceReads &
+  LinkReads & {
+    headSha(): Promise<string>
+    /** Logins whose `final-review` markers count. */
+    trusted(): Promise<TrustedAuthors>
+    /** The pull request diff: computed in `tree` when there is one, else asked of GitHub. */
+    diff(tree?: string): Promise<string>
+    /** The changed files with their changed line counts: from local git in `tree` when there is one, else from GitHub. */
+    files(tree?: string): Promise<ChangedFile[]>
+    /** The base branch's tip when it descends from the stale `baseRefOid`; else undefined. */
+    base(tree?: string): Promise<string | undefined>
+    conversation(): Promise<PrConversation>
+    /** The open pull requests and the default branch, for stack detection. */
+    stackInput(): Promise<{ pr: number; pulls: StackMember[]; defaultBranch: string }>
+    /** The diff of a stack member against its own base tip `baseSha`: local git in `tree`, else the API. */
+    memberDiff(member: StackMember, baseSha: string, tree?: string): Promise<string>
+    /** What was pushed since the last trusted review, classified by local git in `tree`. */
+    push(tree: string, shas: PushShas): Promise<PushInspection>
+    /** Which of the pull request's commits already exist elsewhere, by local git in `tree`; never rejects. */
+    carried(tree: string, args: CarriedArgs): Promise<CarriedInspection>
+    /** The pull request's commits as GitHub attributes them, bounded; rejects when GitHub fails. */
+    pullCommits(): Promise<PullCommits>
+    /** The merged pull request whose head branch is `ref`, if GitHub knows one. */
+    mergedPull(ref: string): Promise<number | undefined>
+    /** The full messages of the pull request's own commits, from local history in `tree`. */
+    commitMessages(tree: string, baseSha: string, headSha: string): Promise<string[]>
+    treeHead(tree: string): Promise<string>
+    /** Read rules at the base, dependency versions at both refs and linked code from clones. */
+    ruleSources(args: {
+      prUrl?: string | undefined
+      clones?: string
+      tree?: string
+      baseSha: string
+      headSha: string
+    }): Promise<Sources>
+    /** Commit subjects touching `paths` in the year before `base`, from a local checkout. */
+    history(tree: string, base: string, paths: readonly string[]): Promise<string[] | undefined>
+    /** Why a local read gave way to GitHub's, once each; absent when the io has no checkout reads. */
+    localProblems?(): string[]
+    /** Runs `git` with `args` in `tree`; resolves `''` when the search matched nothing (exit 1). */
+    docGrep(tree: string, args: string[]): Promise<string>
+  }
 
 export function createGhPrepareIo(
   target: PullTarget,

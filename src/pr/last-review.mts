@@ -1,23 +1,12 @@
-import {
-  fetchConversation,
-  type PrConversation,
-  type PrReview,
-  type ReviewThread,
-} from '../review/context-query.mts'
+import type { RunTextCommand } from '../gh-cli/exec.mts'
+import { fetchConversation, type PrConversation, type PrReview } from '../review/context-query.mts'
+import type { PullTarget } from '../review/target.mts'
 import { isTrustedAuthor } from '../review/trust.mts'
+import { threadComments, type Comment } from './comments.mts'
 import { resolvePull, type PullConfig } from './config.mts'
 import type { MarkedFinding } from './markers.mts'
 import type { ReviewFacts } from './review-format.mts'
 import { resolveReviewer, type Reviewer, type ReviewerConfig } from './reviewer.mts'
-
-export type Reply = {
-  author: string | null
-  /** Written by the reviewer's own login. */
-  own: boolean
-  createdAt: string
-  /** Untrusted text: whoever can comment wrote it. */
-  body: string
-}
 
 /** A finding the reviewer posted, in any of its reviews. */
 export type PostedFinding = MarkedFinding & {
@@ -31,7 +20,7 @@ export type PostedFinding = MarkedFinding & {
   /** The line changed since. */
   outdated: boolean
   /** Oldest first, without the finding itself. */
-  replies: Reply[]
+  replies: Comment[]
   /** Replies in the middle of a long thread that were not read. */
   repliesUnread: number
 }
@@ -59,20 +48,6 @@ export type LastReview = {
   unread: { reviews: boolean; threads: number }
 }
 
-function repliesIn(thread: ReviewThread, logins: ReadonlySet<string>) {
-  const { nodes, totalCount = nodes.length } = thread.comments
-  // The tail overlaps the first comments in a short thread.
-  const behind = Math.max(0, totalCount - nodes.length)
-  const tail = behind === 0 ? [] : (thread.tail?.nodes ?? []).slice(-behind)
-  const replies = [...nodes.slice(1), ...tail].map((comment): Reply => ({
-    author: comment.author?.login ?? null,
-    own: isTrustedAuthor(comment.author?.login, logins),
-    createdAt: comment.createdAt,
-    body: comment.body,
-  }))
-  return { replies, repliesUnread: behind - tail.length }
-}
-
 function threadFindings(
   pull: PrConversation,
   own: readonly PrReview[],
@@ -83,6 +58,7 @@ function threadFindings(
     const first = thread.comments.nodes[0]
     const reviewId = first?.pullRequestReview?.id
     if (first === undefined || reviewId === undefined || !ids.has(reviewId)) return []
+    const { comments, unread } = threadComments(thread, logins)
     return [
       {
         ...format.finding(first.body),
@@ -94,7 +70,8 @@ function threadFindings(
         resolved: thread.isResolved,
         resolvedBy: thread.resolvedBy?.login ?? null,
         outdated: thread.isOutdated,
-        ...repliesIn(thread, logins),
+        replies: comments.slice(1),
+        repliesUnread: unread,
       },
     ]
   })
@@ -146,6 +123,22 @@ export function lastReviewFrom(
   return { review, findings: [...findings, ...inBody], unread }
 }
 
+/** The conversation with its resolved threads, back to the reviewer's last review. */
+export function readConversation(
+  target: PullTarget,
+  gh: RunTextCommand,
+  reviewer: Reviewer,
+  comments?: number,
+): Promise<PrConversation> {
+  return fetchConversation(target, gh, {
+    trusted: reviewer.logins,
+    includeResolved: true,
+    // A review that only posted inline findings is read with its threads, wherever the walk stops.
+    isReview: (review) => reviewer.format.read(review, false) !== undefined,
+    ...(comments === undefined ? {} : { comments }),
+  })
+}
+
 /**
  * The reviewer's last review: the commit it judged, its verdict, and what became of every finding
  * the reviewer has posted.
@@ -155,11 +148,6 @@ export async function getLastReview(
 ): Promise<LastReview> {
   const { target, gh } = resolvePull(config)
   const reviewer = await resolveReviewer(config.reviewer ?? {}, gh)
-  const pull = await fetchConversation(target, gh, {
-    trusted: reviewer.logins,
-    includeResolved: true,
-    // A review that only posted inline findings is read with its threads, wherever the walk stops.
-    isReview: (review) => reviewer.format.read(review, false) !== undefined,
-  })
+  const pull = await readConversation(target, gh, reviewer)
   return { ...target, headSha: pull.headRefOid, ...lastReviewFrom(pull, reviewer) }
 }

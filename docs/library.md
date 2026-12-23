@@ -1,16 +1,17 @@
 # Library and `pr` commands
 
-- Building blocks for any code reviewer, not only this one: what a pull request changes, what the last review said, and what changed since.
-- Import them from `@jongleberry/code-reviewer/pr`, or run them as `code-reviewer pr <command>`. Both return the same JSON.
+- Building blocks for any code reviewer, not only this one: what a pull request is about, what it changes, what the last review said, and what changed since.
+- Import them from `@jongleberry/code-reviewer/pr`, or run them as `code-reviewer pr <command>`. The commands print what the functions return as JSON, with a `schemaVersion` that goes up when a field is renamed or removed.
 - They return facts and hold no policy: no verdict rules, labels, prompts or models.
 
-| Function                        | Command         | Returns                                                                      |
-| ------------------------------- | --------------- | ---------------------------------------------------------------------------- |
-| `getDiff`                       | `diff`          | The whole diff, or what changed since a commit                               |
-| `classifyPush`                  | `classify-push` | Whether the push since a commit is a real change, a rebase or a base merge   |
-| `getLastReview`                 | `last-review`   | The reviewer's last review: commit, verdict, and what became of each finding |
-| `reviewMarker`, `findingMarker` |                 | The hidden comments that make your reviews readable by `getLastReview`       |
-| `numberDiff`                    | `--numbered`    | A patch with base and head line numbers on each line                         |
+| Function                        | Command         | Returns                                                                                  |
+| ------------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
+| `getDiff`                       | `diff`          | The whole diff, or what changed since a commit                                           |
+| `classifyPush`                  | `classify-push` | Whether the push since a commit is a real change, a rebase or a base merge               |
+| `getContext`                    | `context`       | The description, linked issues, comments, reviews and threads, whole or only what is new |
+| `getLastReview`                 | `last-review`   | The reviewer's last review: commit, verdict, and what became of each finding             |
+| `reviewMarker`, `findingMarker` |                 | The hidden comments that make your reviews readable by `getLastReview`                   |
+| `numberDiff`                    | `--numbered`    | A patch with base and head line numbers on each line                                     |
 
 ```ts
 import { classifyPush, getDiff, getLastReview } from '@jongleberry/code-reviewer/pr'
@@ -33,6 +34,8 @@ if (review === null) {
 ```
 
 ```bash
+code-reviewer pr context owner/name#12 --marker my-review --out DIR
+code-reviewer pr context owner/name#12 --marker my-review --since-review
 code-reviewer pr last-review owner/name#12 --marker my-review
 code-reviewer pr diff owner/name#12 --since-review --marker my-review --tree DIR --out DIR
 code-reviewer pr classify-push owner/name#12 --since SHA --tree DIR
@@ -50,7 +53,7 @@ The first argument names the pull request and how to read it.
 | `git`            | local `git`          | The same for `git`                                                                                                    |
 | `generatedPaths` | none                 | Globs of generated files to leave out of the line counts, beside lockfiles and build output                           |
 
-- `getLastReview` also takes `reviewer`, which says whose reviews count:
+- `getLastReview` and `getContext` also take `reviewer`, which says whose reviews count:
 
 | Field             | Default             | Details                                                                                                           |
 | ----------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -76,9 +79,27 @@ The first argument names the pull request and how to read it.
 - `sinceBase` is the base commit when `since` was the head. Save it with your review.
 - The patch is always between the `baseSha` or `since` and the `headSha` returned, even when someone pushes meanwhile.
 
+## The context
+
+`getContext(pull, { since, maxIssues })` returns what a reviewer reads beside the diff, and includes everything `getLastReview` does.
+
+| Result                | Meaning                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `body`, `issues`      | The description, and the issues it closes (`closes`) or names. Bodies are whole                                    |
+| `comments`, `reviews` | The newest 100 comments, and the newest reviews. `own` marks the reviewer's logins and `bot` GitHub's bot accounts |
+| `threads`             | Inline conversations. Of a very long pull request, the open and resolved ones of the newest 600                    |
+| `readThrough`         | The time of the newest thing read                                                                                  |
+| `unread`, `problems`  | What was cut, and the issues that could not be read                                                                |
+
+- `since: 'last-review'` leaves out what has nothing new from others since that review. `since: { time }` does it for a time you give. A thread with a new comment comes whole; `issues`, `review` and `findings` always do.
+- Record `readThrough` in `reviewMarker`. A comment written while the review ran is then new to the next one; without it, only comments after the review was posted are.
+- An edited comment keeps its time, so `since` does not see the edit.
+- Everything people wrote is untrusted text. Do not let a model take instructions from it.
+- An issue in a private repository, named from a public one, is not returned: a public review could repeat it. `problems` names it.
+
 ## The last review
 
-- Start each review body with `reviewMarker('my-review', { sha, baseSha, verdict, data })`, and each inline comment with `findingMarker('my-review', { title, severity, data })`.
+- Start each review body with `reviewMarker('my-review', { sha, baseSha, readThrough, verdict, data })`, and each inline comment with `findingMarker('my-review', { title, severity, data })`.
 - `verdict`, `severity` and `data` are your own words; the library does not interpret them. Markers are visible in the comment's source, so keep secrets out.
 - A marker counts only on a review by one of `reviewer.logins`, and only at the start of the body, so nobody else can forge one and a quoted one is ignored.
 - A finding with no line in the diff goes in the review body, on its own line after a `findingMarker` with `path` and `line`.

@@ -3,8 +3,7 @@ import { join } from 'node:path'
 import type { PrConversation } from './context-query.mts'
 import { ISSUES_FILE, type IssueText } from './issues.mts'
 import { refKey, extractRefs, repositoryCandidates, type Ref } from './links-refs.mts'
-import type { RepositoryLookup } from './links-query.mts'
-import type { PrepareIo } from './prepare-io.mts'
+import type { LinkedLookup, RepositoryLookup } from './links-query.mts'
 import type { Write } from './write-diff.mts'
 
 /** Referenced issues fetched per review, and the characters kept of each body. */
@@ -17,7 +16,7 @@ export type DescriptionRepositories = RepositoryLookup & { probed: ReadonlySet<s
 
 /** Share the owner-priority lookup across linked issues and dependencies. */
 export async function descriptionRepositories(
-  io: PrepareIo,
+  io: Pick<LinkReads, 'self' | 'repositories'>,
   body: string,
 ): Promise<DescriptionRepositories> {
   const candidates = repositoryCandidates(body, io.self, MAX_REPOSITORY_PROBES + 1)
@@ -40,15 +39,52 @@ export async function descriptionRepositories(
 const clip = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text
 
+/** The lookups that resolve what a description names, for the pull request `self`. */
+export type LinkReads = {
+  readonly self: Ref
+  repositories(candidates: readonly string[]): Promise<RepositoryLookup>
+  /** The state of pull requests and issues, in one lookup; never rejects. */
+  linked(refs: readonly Ref[]): Promise<LinkedLookup>
+}
+
+/**
+ * The issues among `refs` with their whole title and body. A private repository named from a
+ * public one, an unreadable issue, and a pull request are left out; a lookup that fails is a
+ * problem, not an error.
+ */
+export async function readIssueTexts(
+  io: Pick<LinkReads, 'linked'>,
+  refs: readonly Ref[],
+): Promise<{ issues: IssueText[]; problems: string[] }> {
+  const { found, problems: linkedProblems } = await io.linked(refs)
+  const problems = [...linkedProblems]
+  const issues = refs.flatMap((ref): IssueText[] => {
+    const linked = found.get(refKey(ref))
+    if (linked === undefined || linked.kind !== 'issue') return []
+    if (linked.restricted) {
+      problems.push(`${refKey(ref)} is in a private repository, so its text was not read.`)
+      return []
+    }
+    return [
+      {
+        ref: refKey(ref),
+        state: linked.state === 'open' ? 'open' : 'closed',
+        title: linked.title ?? '',
+        body: linked.body ?? '',
+      },
+    ]
+  })
+  return { issues, problems }
+}
+
 /**
  * The issues the description refers to without closing them (`See #4`, `owner/repo#9`, an issue
  * URL), with their title and body, so the congruence check can hold the change to what each asks.
  * They are written to `issues.json` when there are any. Closing issues are in `context.md`
- * already. A private repository named from a public one, an unreadable issue, and a pull request
- * are left out; a lookup that fails records a problem and the review goes on.
+ * already.
  */
 export async function prepareIssues(
-  io: PrepareIo,
+  io: LinkReads,
   out: string,
   write: Write,
   pull: Pick<PrConversation, 'body' | 'closingIssuesReferences'>,
@@ -62,24 +98,13 @@ export async function prepareIssues(
     .filter((ref) => !closing.has(refKey(ref)))
     .slice(0, MAX_ISSUES)
   if (refs.length === 0) return { issues: [], written: [], problems: repositories.problems }
-  const { found, problems: linkedProblems } = await io.linked(refs)
-  const problems = [...repositories.problems, ...linkedProblems]
-  const issues = refs.flatMap((ref): IssueText[] => {
-    const linked = found.get(refKey(ref))
-    if (linked === undefined || linked.kind !== 'issue') return []
-    if (linked.restricted) {
-      problems.push(`${refKey(ref)} is in a private repository, so its text was not read.`)
-      return []
-    }
-    return [
-      {
-        ref: refKey(ref),
-        state: linked.state === 'open' ? 'open' : 'closed',
-        title: clip(linked.title ?? '', TITLE_CHARS),
-        body: clip(linked.body ?? '', BODY_CHARS),
-      },
-    ]
-  })
+  const read = await readIssueTexts(io, refs)
+  const problems = [...repositories.problems, ...read.problems]
+  const issues = read.issues.map((issue) => ({
+    ...issue,
+    title: clip(issue.title, TITLE_CHARS),
+    body: clip(issue.body, BODY_CHARS),
+  }))
   if (issues.length === 0) return { issues, written: [], problems }
   write(join(out, ISSUES_FILE), `${JSON.stringify(issues, null, 2)}\n`)
   return { issues, written: [ISSUES_FILE], problems }

@@ -1,4 +1,5 @@
 import type { RunTextCommand } from '../gh-cli/index.mts'
+import { CONVERSATION_QUERY, olderQuery } from './conversation-graphql.mts'
 import { walkOlder, type Page, type WalkOptions } from './context-older.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 
@@ -40,25 +41,27 @@ export type ReviewThread = {
   tail?: { nodes: ThreadComment[] }
 }
 
-export const THREAD_COMMENTS = 20
-/** Comments read from the end of a thread, past the first `THREAD_COMMENTS`. */
-const THREAD_TAIL = 3
-
 export { MAX_OLDER_REVIEW_PAGES, MAX_OLDER_THREAD_PAGES } from './context-older.mts'
+
+/** Newest comments of the pull request itself, read in one page. */
+const ISSUE_COMMENTS = 30
 
 export type PageInfo = { hasPreviousPage: boolean; startCursor?: string | null }
 
-/** Reviews per page, newest first. */
-const REVIEWS_PAGE = 60
-/** Review threads per page, newest first. */
-const THREADS_PAGE = 100
-export type ClosingIssue = { number: number; title: string; body: string }
+export type ClosingIssue = {
+  number: number
+  title: string
+  body: string
+  /** An issue of another repository can be closed too. */
+  repository?: { nameWithOwner: string }
+}
 
 /** The pull request author; `__typename` is the GraphQL actor type (`User`, `Bot`, ...). */
 export type PrAuthor = { login: string; __typename: string }
 
 export type PrConversation = {
   url?: string
+  createdAt?: string
   title: string
   /** Null for a deleted account. */
   author: PrAuthor | null
@@ -89,70 +92,16 @@ export type PrConversation = {
   /** Older reviews or threads existed, so resolved or hidden history of them was not read. */
   olderSkipped?: boolean
   comments: {
-    nodes: { author: Author; body: string; createdAt: string; isMinimized?: boolean }[]
+    totalCount?: number
+    nodes: {
+      url?: string
+      author: Author
+      body: string
+      createdAt: string
+      isMinimized?: boolean
+    }[]
   }
   commits: { nodes: { commit: { oid: string; messageHeadline: string } }[] }
-}
-
-const COMMENT_FIELDS = `
-              url body createdAt isMinimized
-              author { login __typename }
-              pullRequestReview { id }`
-const THREAD_FIELDS = `
-          id isResolved isOutdated path line
-          resolvedBy { login }
-          comments(first: ${THREAD_COMMENTS}) {
-            totalCount
-            nodes {${COMMENT_FIELDS}
-            }
-          }
-          tail: comments(last: ${THREAD_TAIL}) {
-            nodes {${COMMENT_FIELDS}
-            }
-          }`
-const REVIEW_FIELDS = `
-          id url state body submittedAt isMinimized
-          author { login __typename }
-          commit { oid }`
-
-const QUERY = `query($owner: String!, $name: String!, $pr: Int!) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $pr) {
-      url title body headRefOid isCrossRepository headRefName baseRefOid baseRefName additions deletions
-      author { login __typename }
-      closingIssuesReferences(first: 20) { nodes { number title body } }
-      reviews(last: ${REVIEWS_PAGE}) {
-        totalCount
-        pageInfo { hasPreviousPage startCursor }
-        nodes {${REVIEW_FIELDS}
-        }
-      }
-      reviewThreads(last: ${THREADS_PAGE}) {
-        totalCount
-        pageInfo { hasPreviousPage startCursor }
-        nodes {${THREAD_FIELDS}
-        }
-      }
-      comments(last: 30) { nodes { body createdAt isMinimized author { login __typename } } }
-      commits(last: 100) { nodes { commit { oid messageHeadline } } }
-    }
-  }
-}`
-
-function olderQuery(connection: 'reviews' | 'reviewThreads'): string {
-  const page = connection === 'reviews' ? REVIEWS_PAGE : THREADS_PAGE
-  const fields = connection === 'reviews' ? REVIEW_FIELDS : THREAD_FIELDS
-  return `query($owner: String!, $name: String!, $pr: Int!, $before: String!) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $pr) {
-      ${connection}(last: ${page}, before: $before) {
-        pageInfo { hasPreviousPage startCursor }
-        nodes {${fields}
-        }
-      }
-    }
-  }
-}`
 }
 
 /**
@@ -162,12 +111,20 @@ function olderQuery(connection: 'reviews' | 'reviewThreads'): string {
 export async function fetchConversation(
   target: PullTarget,
   run: RunTextCommand,
-  options: WalkOptions,
+  options: WalkOptions & { comments?: number },
 ): Promise<PrConversation> {
   assertPullTarget(target)
   const [owner, name] = target.repo.split('/') as [string, string]
   const vars = ['-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `pr=${target.pr}`]
-  const out = await run(['api', 'graphql', '-f', `query=${QUERY}`, ...vars])
+  const out = await run([
+    'api',
+    'graphql',
+    '-f',
+    `query=${CONVERSATION_QUERY}`,
+    ...vars,
+    '-F',
+    `comments=${options.comments ?? ISSUE_COMMENTS}`,
+  ])
   const pull = (JSON.parse(out) as { data: { repository: { pullRequest: PrConversation | null } } })
     .data.repository.pullRequest
   if (pull === null) throw new Error(`Pull request ${target.repo}#${target.pr} not found.`)
