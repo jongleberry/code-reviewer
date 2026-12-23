@@ -123,7 +123,7 @@
 - Each raw result records `excerpts`, and with the flag `summary.json` entries gain `excerpts` and `skillLoads` (`runs`, `total`, `mean`: distinct skills loaded through the `Skill` tool, not calls), the table header names the arm, and an "Excerpts arm and Skill loads" table is printed beside the cost tables.
 - `review` has no such option.
 - Compare arms by input tokens per run and skills loaded per run.
-- `--loads-only` (needs `--pillar`; not with `--judge`, `--baseline` or `--no-rules`) runs each named pillar on every selected case, whatever pillars the case expects, to record which skills it loads; without it `bench` runs a pillar only on its own positives and the negatives.
+- `--loads-only` (needs `--pillar`; not with `--judge`, `--baseline` or `--no-rules`) runs each named pillar on every selected case, whatever pillars the case expects, to record which skills it loads; without it `bench` runs a pillar only on its own positives and the negatives that measure it.
 - It makes no judge call and scores no findings.
 - Prompts and `claude` arguments are the same as without the flag, and works with and without `--select`.
 - `summary.json` entries (`mode: "loads-only"`) hold per pillar `runs`, `skillsPerRun` (`total`, `mean`: distinct skills per run), `loads` (runs that loaded each skill), `expectations` (per case with `expectedSkills`, the groups not loaded; an any-of group is met by one member) and `usage`.
@@ -215,7 +215,7 @@ pnpm exec code-reviewer bench \
 
 - `--pillar guard` runs the [regression guard step](review.md#regression-guard) the way `review` does: the contract, `guard.md`, the rules-free read-and-search tools of a pillar and no rule skills.
 - Pass `--max-turns 15`, the step's cap in `review` (the bench default is 40).
-- A case expects it with `"pillar": "guard"`; the step runs on those cases and on every negative case, so a negative measures its noise.
+- A case expects it with `"pillar": "guard"`; the step runs on those cases and on every negative case that does not leave it out with `pillars` or `focusOnly`, so a negative measures its noise.
 - `bench-verifier` reads a planted guard finding from `planted-findings/raw/guard/<case id>.json` and its schema accepts the `guard` pillar.
 
 ### The coverage pass

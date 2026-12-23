@@ -413,7 +413,7 @@ flowchart LR
 - It runs on the model of `pillar.guard`, else `pillars`, else the `medium` tier.
 - A configuration that disables `design` leaves the step out.
 - Light and reply-only reviews never run it.
-- `bench --pillar guard` measures it on the cases that expect a `guard` finding and on every negative case; `bench-verifier` reads a planted finding from `planted-findings/raw/guard/`.
+- `bench --pillar guard` measures it on the cases that expect a `guard` finding and on every negative case that does not leave it out with `pillars` or `focusOnly`; `bench-verifier` reads a planted finding from `planted-findings/raw/guard/`.
 
 ## Coverage pass
 
