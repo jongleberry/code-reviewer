@@ -48,6 +48,7 @@ export type PullDiff = {
 }
 
 function unavailableReason(since: SinceDiff, sinceBase: string | undefined): string {
+  if (since.status === 'missing') return 'That commit could not be compared with the head.'
   if (since.rewritten && sinceBase === undefined) {
     return 'History was rewritten, and comparing across that needs `sinceBase`.'
   }
@@ -55,14 +56,14 @@ function unavailableReason(since: SinceDiff, sinceBase: string | undefined): str
   if (since.renames !== undefined) {
     return `The rewritten pull request renames files (${since.renames.join(', ')}).`
   }
-  return since.status === 'missing'
-    ? 'GitHub could not compare that commit with the head.'
-    : 'History was rewritten, and comparing across that needs a checkout.'
+  return 'History was rewritten, and comparing across that needs a checkout.'
 }
 
 /**
  * The diff of a pull request, whole or since an earlier commit such as the last reviewed one. The
- * patch is always the one between the returned SHAs, even when the pull request moves meanwhile.
+ * returned SHAs are the ones that were compared, even when the pull request moves meanwhile. The
+ * left side of a `rewritten` patch is no commit: it is the change as of `since`, moved to the new
+ * base, so only the right side's line numbers can be looked up, at `headSha`.
  */
 export async function getDiff(config: PullConfig, options: DiffOptions = {}): Promise<PullDiff> {
   const { target, tree, gh, git } = resolvePull(config)
@@ -76,7 +77,7 @@ export async function getDiff(config: PullConfig, options: DiffOptions = {}): Pr
   const common = { ...target, headSha, baseSha, since: since ?? null }
   const none = { patch: '', paths: [], lines: 0, sourceLines: 0, truncated: false }
 
-  const found = (kind: PullDiff['kind'], patch: string, read: SinceDiff, more: string[] = []) => ({
+  const found = (kind: PullDiff['kind'], patch: string, read: SinceDiff) => ({
     ...common,
     kind,
     patch: numbered === true ? numberDiff(patch) : patch,
@@ -84,7 +85,7 @@ export async function getDiff(config: PullConfig, options: DiffOptions = {}): Pr
     lines: read.lines,
     sourceLines: sinceSourceLines(read),
     truncated: read.truncated === true,
-    problems: [...local, ...more],
+    problems: [...local],
   })
 
   if (since === undefined) {
@@ -95,6 +96,12 @@ export async function getDiff(config: PullConfig, options: DiffOptions = {}): Pr
     return found('full', patch, files)
   }
   if (since === headSha) return { ...common, ...none, kind: 'unchanged', problems: [] }
+  if (tree !== undefined) {
+    // The file list is read first and does not fetch. A commit that was force-pushed away may be gone.
+    for (const sha of [headSha, since]) {
+      await git(['-C', tree, 'fetch', '--quiet', 'origin', sha]).catch(() => undefined)
+    }
+  }
   const read = await readSince(
     { ...reads, ownChange: (at, shas) => ownChange(git, at, shas) },
     {

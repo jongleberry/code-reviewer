@@ -4,8 +4,8 @@ import { lookupRepositories, type Linked } from './links-query.mts'
 import { descriptionRepositories, prepareIssues } from './links-issues.mts'
 import type { PrepareIo } from './prepare-io.mts'
 
-const pull = (body: string) =>
-  ({ body, closingIssuesReferences: { nodes: [{ number: 4 }] } }) as never
+const pull = (body: string, closing: object = { number: 4 }) =>
+  ({ body, closingIssuesReferences: { nodes: [closing] } }) as never
 const issue = (extra: Partial<Linked> = {}): Linked => ({
   kind: 'issue',
   state: 'open',
@@ -30,12 +30,25 @@ function setup(found: Map<string, Linked> = new Map(), problems: string[] = []) 
     repositories,
     linked,
     write,
-    run: async (body: string) =>
-      prepareIssues(io, '/out', write, pull(body), await descriptionRepositories(io, body)),
+    run: async (body: string, closing?: object) =>
+      prepareIssues(
+        io,
+        '/out',
+        write,
+        pull(body, closing),
+        await descriptionRepositories(io, body),
+      ),
   }
 }
 
 describe('prepareIssues', () => {
+  it('tells an issue it closes in another repository from a local one with that number', async () => {
+    const { linked, run } = setup()
+    const closing = { number: 5, repository: { nameWithOwner: 'lib/core' } }
+    await run('Fixes Lib/Core#5, see #5', closing)
+    expect(linked).toHaveBeenCalledWith([{ repo: 'acme/widgets', number: 5 }])
+  })
+
   it.each([
     ['found', 'found', 'acme/orbit', null],
     ['found', 'absent', 'acme/orbit', null],

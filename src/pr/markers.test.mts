@@ -7,7 +7,7 @@ const BASE = 'b'.repeat(40)
 
 describe('reviewMarker', () => {
   it('reads back what was written, and cannot be ended early by a value', () => {
-    const data = { note: 'a --> b --!> c ---- <!-- d', nested: { n: 1 } }
+    const data = { note: '\u2028\u2029a --> b --!> c ---- <!-- d', nested: { n: 1 } }
     const facts = { sha: SHA, baseSha: BASE, readThrough: '2026-12-01T00:00:00Z', postId: 'p1' }
     const marker = reviewMarker('my-review', { ...facts, verdict: 'ok', data })
     expect(marker.indexOf('>')).toBe(marker.length - 1)

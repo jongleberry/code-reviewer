@@ -5,7 +5,8 @@ import type { TrustedAuthors } from '../review/trust.mts'
 import { commentOf, threadComments, writtenBy, type Comment } from './comments.mts'
 import { resolvePull, type PullConfig } from './config.mts'
 import { linkedIssues, type LinkedIssue } from './issues.mts'
-import { lastReviewFrom, readConversation, type LastReview } from './last-review.mts'
+import { readConversation } from './conversation.mts'
+import { lastReviewFrom, type LastReview } from './last-review.mts'
 import { resolveReviewer, type ReviewerConfig } from './reviewer.mts'
 
 export type ContextOptions = {
@@ -18,7 +19,7 @@ export type ContextOptions = {
   maxIssues?: number | undefined
 }
 
-export type Review = Omit<Comment, 'createdAt'> & {
+export type Review = Omit<Comment, 'postedAt'> & {
   id: string
   state: string
   sha: string | null
@@ -49,7 +50,7 @@ export type PullContext = Pick<LastReview, 'repo' | 'pr' | 'headSha' | 'review' 
   baseRef: string
   additions: number
   deletions: number
-  /** The newest 100, oldest first. */
+  /** The newest ones, oldest first. */
   commits: { sha: string; headline: string }[]
   /** The issues the description closes or refers to. */
   issues: LinkedIssue[]
@@ -87,9 +88,7 @@ function threadsOf(pull: PrConversation, logins: TrustedAuthors): Thread[] {
 }
 
 function reviewsOf(pull: PrConversation, logins: TrustedAuthors): Review[] {
-  // A pending review is a draft only its author can see.
-  const posted = pull.reviews.nodes.filter((review) => review.state !== 'PENDING')
-  return posted.map((review) => ({
+  return pull.reviews.nodes.map((review) => ({
     ...writtenBy(review.author, logins),
     id: review.id,
     url: review.url ?? null,
@@ -137,7 +136,7 @@ export async function getContext(
     since === null || (!own && time !== null && Date.parse(time) > Date.parse(since))
   const times = [
     pull.createdAt,
-    ...[...comments, ...threads.flatMap((thread) => thread.comments)].map((one) => one.createdAt),
+    ...[...comments, ...threads.flatMap((thread) => thread.comments)].map((one) => one.postedAt),
     ...reviews.map((review) => review.submittedAt),
   ].flatMap((time) => time ?? [])
   return {
@@ -156,10 +155,10 @@ export async function getContext(
       headline: commit.messageHeadline,
     })),
     issues,
-    comments: comments.filter((comment) => after(comment.own, comment.createdAt)),
+    comments: comments.filter((comment) => after(comment.own, comment.postedAt)),
     reviews: reviews.filter((review) => after(review.own, review.submittedAt)),
     threads: threads.filter((thread) =>
-      thread.comments.some((comment) => after(comment.own, comment.createdAt)),
+      thread.comments.some((comment) => after(comment.own, comment.postedAt)),
     ),
     review: last.review,
     findings: last.findings,
@@ -167,6 +166,7 @@ export async function getContext(
     readThrough: times.toSorted((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? null,
     unread: {
       ...last.unread,
+      reviews: last.unread.reviews || pull.reviews.pageInfo?.hasPreviousPage === true,
       comments: Math.max(0, (pull.comments.totalCount ?? 0) - comments.length),
     },
     problems,

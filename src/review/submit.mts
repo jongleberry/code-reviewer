@@ -131,7 +131,7 @@ async function confirm(
     const [first, ...extra] = created(listed, base, review.commit_id, part)
     if (first === undefined) {
       throw new ReviewError(
-        `Review part ${part + 1} was submitted (${urls[part]}) but is not on the pull request; it is not reported as posted.`,
+        `Review part ${part + 1} was submitted (${urls[part]}) but is not on the pull request; it is not reported as posted. Check that it was posted by the reviewer's own login.`,
       )
     }
     confirmed.push(first)

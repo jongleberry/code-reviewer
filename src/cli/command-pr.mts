@@ -11,7 +11,8 @@ import {
   type LastReview,
   type PullConfig,
 } from '../pr/index.mts'
-import { PR_WRITE_USAGE, runPrWrite, WRITES, type PrWriteValues } from './command-pr-write.mts'
+import { PR_WRITE_USAGE, runPrWrite, type PrWriteValues } from './command-pr-write.mts'
+import { checkOptions, isAction, PR_OPTIONS } from './command-pr-options.mts'
 import type { ReviewDeps } from './deps.mts'
 import { parsePullRef } from './final-review-ref.mts'
 
@@ -100,10 +101,6 @@ async function context(config: PullConfig, values: PrValues, deps: ReviewDeps): 
   print({ file: save(deps, values.out, 'context.json', json(found)) })
 }
 
-const ACTIONS = ['diff', 'classify-push', 'context', 'last-review', ...WRITES] as const
-const isAction = (value: string | undefined): value is (typeof ACTIONS)[number] =>
-  ACTIONS.some((action) => action === value)
-
 async function sinceOf(values: PrValues, lastReview: () => Promise<LastReview>): Promise<Since> {
   if (values['since-review'] !== true) return { sha: values.since, base: values['since-base'] }
   if (values.since !== undefined) throw new Error('give --since or --since-review, not both.')
@@ -118,24 +115,7 @@ export async function runPrCommand(args: string[], deps: ReviewDeps): Promise<nu
     args,
     strict: true,
     allowPositionals: true,
-    options: {
-      help: { type: 'boolean' },
-      repo: { type: 'string' },
-      since: { type: 'string' },
-      'since-base': { type: 'string' },
-      'since-review': { type: 'boolean' },
-      'since-time': { type: 'string' },
-      marker: { type: 'string' },
-      login: { type: 'string', multiple: true },
-      numbered: { type: 'boolean' },
-      tree: { type: 'string' },
-      generated: { type: 'string', multiple: true },
-      out: { type: 'string' },
-      review: { type: 'string' },
-      'dry-run': { type: 'boolean' },
-      thread: { type: 'string', multiple: true },
-      'body-file': { type: 'string' },
-    },
+    options: PR_OPTIONS,
   })
   if (values.help === true) {
     process.stdout.write(`${PR_USAGE}\n${PR_WRITE_USAGE}`)
@@ -145,6 +125,7 @@ export async function runPrCommand(args: string[], deps: ReviewDeps): Promise<nu
   if (!isAction(action) || ref === undefined || extra.length > 0) {
     throw new Error('give one command and one pull request; see code-reviewer pr --help.')
   }
+  checkOptions(action, values)
   const target = parsePullRef(ref, values.repo)
   const { owner, name } = splitRepo(target.repo)
   const config = {

@@ -171,6 +171,10 @@ describe('code-reviewer pr', () => {
 
   it.each([
     [['diff'], 'see code-reviewer pr --help'],
+    [['classify-push', 'o/r#7', '--out', 'd'], 'does not take --out'],
+    [['resolve', 'o/r#7', '--dry-run'], 'does not take --dry-run'],
+    [['diff', 'o/r#7', '--since-base', 'a'.repeat(40)], '--since-base needs'],
+    [['diff', 'o/r#7', '--marker', 'mine'], '--marker needs --since-review'],
     [['nope', 'o/r#7'], 'see code-reviewer pr --help'],
     [['diff', 'o/r#7', 'o/r#8'], 'see code-reviewer pr --help'],
     [['classify-push', 'o/r#7', '--tree', '/tree'], 'needs --tree, and --since'],

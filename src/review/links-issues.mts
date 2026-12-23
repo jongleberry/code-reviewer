@@ -2,7 +2,7 @@ import { join } from 'node:path'
 
 import type { PrConversation } from './context-query.mts'
 import { ISSUES_FILE, type IssueText } from './issues.mts'
-import { refKey, extractRefs, repositoryCandidates, type Ref } from './links-refs.mts'
+import { refIdentity, refKey, extractRefs, repositoryCandidates, type Ref } from './links-refs.mts'
 import type { LinkedLookup, RepositoryLookup } from './links-query.mts'
 import type { Write } from './write-diff.mts'
 
@@ -77,6 +77,20 @@ export async function readIssueTexts(
   return { issues, problems }
 }
 
+/** The issues merging the pull request closes, which can be another repository's. */
+export function closingRefs(pull: Pick<PrConversation, 'closingIssuesReferences'>, repo: string) {
+  return pull.closingIssuesReferences.nodes.map((issue): Ref => ({
+    repo: issue.repository?.nameWithOwner ?? repo,
+    number: issue.number,
+  }))
+}
+
+/** The refs that are not among `known`. */
+export function refsBeyond(refs: readonly Ref[], known: readonly Ref[]): Ref[] {
+  const keys = new Set(known.map(refIdentity))
+  return refs.filter((ref) => !keys.has(refIdentity(ref)))
+}
+
 /**
  * The issues the description refers to without closing them (`See #4`, `owner/repo#9`, an issue
  * URL), with their title and body, so the congruence check can hold the change to what each asks.
@@ -90,13 +104,8 @@ export async function prepareIssues(
   pull: Pick<PrConversation, 'body' | 'closingIssuesReferences'>,
   repositories: DescriptionRepositories,
 ): Promise<{ issues: IssueText[]; written: string[]; problems: string[] }> {
-  const repo = io.self.repo
-  const closing = new Set(
-    pull.closingIssuesReferences.nodes.map((issue) => refKey({ repo, number: issue.number })),
-  )
-  const refs: Ref[] = extractRefs(pull.body, io.self, repositories.found)
-    .filter((ref) => !closing.has(refKey(ref)))
-    .slice(0, MAX_ISSUES)
+  const named = extractRefs(pull.body, io.self, repositories.found)
+  const refs = refsBeyond(named, closingRefs(pull, io.self.repo)).slice(0, MAX_ISSUES)
   if (refs.length === 0) return { issues: [], written: [], problems: repositories.problems }
   const read = await readIssueTexts(io, refs)
   const problems = [...repositories.problems, ...read.problems]

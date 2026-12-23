@@ -70,7 +70,8 @@ export function placeReviewComment(
     placed.start_line === undefined ||
     (placed.start_side !== undefined &&
       index.has(resolved, placed.start_side, placed.start_line) &&
-      index.has(resolved, placed.side, placed.line))
+      index.hunk(resolved, placed.start_side, placed.start_line) ===
+        index.hunk(resolved, placed.side, placed.line))
   const target = rangeOk ? placed : withoutRange(placed)
   if (index.has(resolved, target.side, target.line)) {
     return target

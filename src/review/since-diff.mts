@@ -11,7 +11,7 @@ export type SinceDiff = {
   sourceLines?: number
   /** The compare API hit its file cap, so the real change is larger than `paths` shows. */
   truncated?: boolean
-  /** Why the since patch could not be produced although the compare said `ahead`; the plan reviews in full. */
+  /** Why the patch could not be produced, after an `ahead` compare or a rewrite; the plan reviews in full. */
   unavailable?: string
   /** After a rewrite: the pull request's own diff renames these files, so it is not read as a follow-up (the plan reviews in full). */
   renames?: string[]

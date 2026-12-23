@@ -18,7 +18,7 @@ export async function replyToThread(
   await replyInThread(target, gh, threadId, body)
 }
 
-/** Resolves review threads, in order, and returns the ones resolved. It stops at the first failure. */
+/** Resolves review threads, in order, and returns their ids. It throws at the first failure; earlier threads stay resolved. */
 export async function resolveThreads(
   config: PullConfig,
   threadIds: readonly string[],

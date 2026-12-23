@@ -133,6 +133,23 @@ describe('getContext since', () => {
     expect(ids(found)).toMatchObject({ since: day(2), comments: ['Early', 'Late'] })
   })
 
+  it('counts a comment as new from when its review was submitted, not when it was drafted', async () => {
+    const drafted = { ...at(3, 'other', 'Racy', 'R3'), publishedAt: day(6) }
+    const pull = conversationSince({})
+    pull.reviewThreads.nodes.push(thread('T3', [drafted]))
+    const found = await read(pull, { since: 'last-review' })
+    expect(ids(found).threads).toEqual(['T1', 'T3'])
+    expect(found.readThrough).toBe(day(6))
+  })
+
+  it('says when older reviews were not read', async () => {
+    const own = review('R1', { body: reviewMarker('mine', { sha: OLD }) })
+    const pull = conversation([own])
+    expect((await read(pull)).unread.reviews).toBe(false)
+    pull.reviews.pageInfo = { hasPreviousPage: true, startCursor: 'c' }
+    expect((await read(pull)).unread.reviews).toBe(true)
+  })
+
   it('takes a time, and refuses one it cannot read', async () => {
     const pull = conversationSince({})
     expect(ids(await read(pull, { since: { time: day(2) } })).comments).toHaveLength(2)
@@ -150,7 +167,7 @@ describe('getContext since', () => {
 
 describe('getContext linked issues', () => {
   const pull = conversation([], [], {
-    body: 'Fixes #4 and lib/core#5. See #6, secret/plans#8 and #9.',
+    body: 'Fixes #4 and Lib/Core#5. See #6, secret/plans#8 and #9.',
     closingIssuesReferences: {
       nodes: [
         { number: 4, title: '', body: '' },

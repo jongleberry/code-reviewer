@@ -39,7 +39,12 @@ export function assertMarkerName(name: string): void {
 function comment(name: string, kind: string, value: object): string {
   assertMarkerName(name)
   // JSON escapes keep `-->` and `--!>` in a value from ending the comment.
-  const json = JSON.stringify(value).replaceAll('>', '\\u003e').replaceAll('--', '-\\u002d')
+  const json = JSON.stringify(value)
+    .replaceAll('>', '\\u003e')
+    .replaceAll('--', '-\\u002d')
+    // JSON leaves these two line breaks as they are, and a marker is read as one line.
+    .replaceAll('\u2028', '\\u2028')
+    .replaceAll('\u2029', '\\u2029')
   return `<!-- ${name}:${kind} ${json} -->`
 }
 
@@ -93,7 +98,7 @@ export type MarkedFinding = {
   path: string | null
   line: number | null
   data: MarkerData | null
-  /** What follows the marker, up to the next finding. */
+  /** What follows the marker, up to the next finding, without a first line that only names its `path` and `line`. */
   body: string
 }
 

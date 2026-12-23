@@ -4,7 +4,10 @@ import { reviewFormat, type ReviewFormat } from './review-format.mts'
 
 /** Which reviews on a pull request are the caller's own. Two systems on one pull request need different markers or logins. */
 export type ReviewerConfig = {
-  /** The logins that post the reviews. Default: the login `gh` uses. A GitHub App's token cannot tell, so name its login. */
+  /**
+   * The logins that post the reviews. Default: the login `gh` uses. A GitHub App's token cannot
+   * tell, so name its login exactly: a review posted by a login not named here is not found again.
+   */
   logins?: readonly string[] | undefined
   /**
    * The system's name in the hidden markers it puts in its reviews (`reviewMarker`). Only marked

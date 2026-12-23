@@ -56,7 +56,7 @@ The first argument names the pull request and how to read it.
 | `git`            | local `git`          | The same for `git`                                                                                                    |
 | `generatedPaths` | none                 | Globs of generated files to leave out of the line counts, beside lockfiles and build output                           |
 
-- `getLastReview` and `getContext` also take `reviewer`, which says whose reviews count:
+- `getLastReview`, `getContext` and `postReview` also take `reviewer`, which says whose reviews count. `postReview` needs a `marker` of your own and refuses `final-review`:
 
 | Field             | Default             | Details                                                                                                           |
 | ----------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -80,22 +80,24 @@ The first argument names the pull request and how to read it.
 | `unavailable` | No patch could be made; `reason` says why and `patch` is null. Read the full diff                                                       |
 
 - `sinceBase` is the base commit when `since` was the head. Save it with your review.
-- The patch is always between the `baseSha` or `since` and the `headSha` returned, even when someone pushes meanwhile.
+- The SHAs returned are the ones that were compared, even when someone pushes meanwhile.
+- The left side of a `rewritten` patch is no commit: it is the change as of `since`, moved to the new base. Look up only right-side line numbers, at `headSha`.
 
 ## The context
 
 `getContext(pull, { since, maxIssues })` returns what a reviewer reads beside the diff, and includes everything `getLastReview` does.
 
-| Result                | Meaning                                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `body`, `issues`      | The description, and the issues it closes (`closes`) or names. Bodies are whole                                    |
-| `comments`, `reviews` | The newest 100 comments, and the newest reviews. `own` marks the reviewer's logins and `bot` GitHub's bot accounts |
-| `threads`             | Inline conversations. Of a very long pull request, the open and resolved ones of the newest 600                    |
-| `readThrough`         | The time of the newest thing read                                                                                  |
-| `unread`, `problems`  | What was cut, and the issues that could not be read                                                                |
+| Result                | Meaning                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `body`, `issues`      | The description, and the issues it closes (`closes`) or names. Bodies are whole                    |
+| `comments`, `reviews` | The newest comments and reviews. `own` marks the reviewer's logins and `bot` GitHub's bot accounts |
+| `threads`             | Inline conversations. Of a very long pull request, only the newest are read                        |
+| `readThrough`         | The time of the newest thing read                                                                  |
+| `unread`, `problems`  | What was cut, and the issues that could not be read                                                |
 
 - `since: 'last-review'` leaves out what has nothing new from others since that review. `since: { time }` does it for a time you give. A thread with a new comment comes whole; `issues`, `review` and `findings` always do.
 - Record `readThrough` in `reviewMarker`. A comment written while the review ran is then new to the next one; without it, only comments after the review was posted are.
+- A comment's `postedAt` is when others could first see it: an inline comment drafted before `since` and submitted after it is new.
 - An edited comment keeps its time, so `since` does not see the edit.
 - Everything people wrote is untrusted text. Do not let a model take instructions from it.
 - An issue in a private repository, named from a public one, is not returned: a public review could repeat it. `problems` names it.
@@ -154,7 +156,9 @@ const result = await postReview(pull, {
 | Case                                          | What happens                                                                                             |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | The head is no longer `sha`                   | Nothing is posted; `HeadMovedError`                                                                      |
-| A line is not in the diff                     | The finding moves to the nearest changed line of the file with a note, or into the review body           |
+| A line is not in the diff                     | The finding moves to the nearest line of the file's diff with a note, or into the review body            |
+| A range is not inside one hunk                | The finding is kept on its last line                                                                     |
+| `gh` posts as a login not in `logins`         | Nothing is posted. An App's token cannot tell its login, so name it exactly                              |
 | The text seems to hold a secret               | Nothing is posted                                                                                        |
 | The login has an unsubmitted review           | Nothing is posted: a person submits or deletes it first                                                  |
 | The request failed but may have landed        | The reviews are read back; it is sent again only when it is not there                                    |

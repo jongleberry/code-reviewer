@@ -13,7 +13,7 @@ import {
 } from '../review-payload/index.mts'
 import { createGhReviewIo } from '../review/github.mts'
 import { postReviews } from '../review/submit.mts'
-import { isTrustedAuthor } from '../review/trust.mts'
+import { isTrustedAuthor, resolveTrustedAuthors } from '../review/trust.mts'
 import { resolvePull, type PullConfig } from './config.mts'
 import {
   bodyFinding,
@@ -46,7 +46,7 @@ export type PostResult = {
   event: ReviewEvent
   /** Where each finding went, in the order given. One with no line in the diff goes in the review body. */
   placements: ('inline' | 'body')[]
-  /** What was sent to GitHub. */
+  /** What was posted, or for a dry run or a repeated `postId`, what would have been. */
   payload: SanitizedReview
   warnings: string[]
 }
@@ -115,7 +115,9 @@ function build(marker: string, review: NewReview, postId: string, files: readonl
 /**
  * Posts one review with its findings as inline comments, for the exact commit that was reviewed.
  * It posts nothing and throws when the head moved (`HeadMovedError`), when the text seems to hold a
- * secret, or when the login has an unsubmitted review. A repeated call with the same `postId` does
+ * secret, when the login has an unsubmitted review, or when `gh` posts as a login not in
+ * `reviewer.logins`. An App's token cannot tell its login, so there a wrong name still posts, and
+ * the review is not found again. A repeated call with the same `postId` does
  * not post twice.
  */
 export async function postReview(
@@ -130,6 +132,13 @@ export async function postReview(
     throw new Error(`\`${OWN_MARKER}\` is code-reviewer's own marker: choose another to post with.`)
   }
   const { logins } = await resolveReviewer(config.reviewer, gh)
+  if (config.reviewer.logins !== undefined) {
+    // Posted by another login, the review could not be found again, and a retry would repeat it.
+    const [poster] = await resolveTrustedAuthors(gh, async () => undefined)
+    if (poster !== undefined && !isTrustedAuthor(poster, logins)) {
+      throw new Error(`\`gh\` posts as ${poster}, which is not in \`reviewer.logins\`.`)
+    }
+  }
   const io = createGhReviewIo(target, gh)
   const postId = review.postId ?? randomUUID()
   const files = await io.listFiles()
@@ -147,5 +156,7 @@ export async function postReview(
   const paths = new Set(files.map((file) => file.filename))
   const sent = await postReviews(io, [payload], undefined, { trusted: logins, known, marks }, paths)
   const { event, warnings } = sent
-  return { ...result, posted: true, url: sent.urls[0] as string, event, warnings }
+  const delivered = { ...payload, event }
+  const url = sent.urls[0] as string
+  return { ...result, payload: delivered, posted: true, url, event, warnings }
 }

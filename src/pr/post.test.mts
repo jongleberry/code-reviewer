@@ -80,7 +80,7 @@ describe('postReview', () => {
     expect(old).toMatchObject({ side: 'LEFT', line: 3 })
   })
 
-  it('moves a finding to the nearest changed line, still readable as a finding', async () => {
+  it('moves a finding to the nearest line in the diff, still readable as a finding', async () => {
     const pull = postableGh()
     await post(pull, withFinding({ path: 'src/a.mts', line: 40, title: 'Far' }))
     const [comment] = pull.sent[0]?.comments ?? []
@@ -147,7 +147,21 @@ describe('postReview', () => {
         if (event === 'APPROVE') throw new Error('gh: Can not approve your own (HTTP 422)')
       },
     })
-    expect(await post(pull, { event: 'APPROVE' })).toMatchObject({ posted: true, event: 'COMMENT' })
+    const result = await post(pull, { event: 'APPROVE' })
+    expect(result).toMatchObject({ posted: true, event: 'COMMENT', payload: { event: 'COMMENT' } })
+  })
+
+  it('posts only as a login it can find the review by again', async () => {
+    const other = postableGh({ viewer: 'someone' })
+    await expect(post(other)).rejects.toThrow('posts as someone')
+    expect(other.sent).toEqual([])
+    expect(await post(postableGh({ viewer: 'My-Bot' }))).toMatchObject({ posted: true })
+  })
+
+  it('posts as the login gh uses when none is named', async () => {
+    const { gh } = postableGh({ viewer: 'my-bot' })
+    const unnamed = { repo: 'o/r', pr: 7, gh, reviewer: { marker: 'mine' } }
+    expect(await postReview(unnamed, { sha: HEAD, body: 'Fine.' })).toMatchObject({ posted: true })
   })
 
   it.each([

@@ -12,6 +12,8 @@ type Behaviour = {
   onPost?: (review: SanitizedReview) => void
   /** Whether a review that threw was created all the same. */
   landsAnyway?: boolean
+  /** The login `gh` uses. Absent for a GitHub App's token, which cannot tell. */
+  viewer?: string
 }
 
 /** A pull request that changes `src/a.mts` lines 1 to 4 and stores what is posted. Any other call is a test failure. */
@@ -22,6 +24,9 @@ export function postableGh(behaviour: Behaviour = {}, reviews: ListedReview[] = 
     const path =
       args.find((arg) => arg.startsWith('repos/o/r/pulls/7')) ?? args.slice(0, 2).join(' ')
     calls.push(path)
+    if (path === 'api graphql' && behaviour.viewer !== undefined) {
+      return JSON.stringify({ data: { viewer: { login: behaviour.viewer } } })
+    }
     if (path === 'pr view') return JSON.stringify({ headRefOid: behaviour.headSha ?? HEAD })
     if (path.includes('/files?')) {
       return JSON.stringify([{ filename: 'src/a.mts', patch: PATCH }, { filename: 'logo.png' }])

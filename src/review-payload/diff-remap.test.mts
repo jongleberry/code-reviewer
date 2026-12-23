@@ -30,12 +30,12 @@ describe('diff indexing', () => {
       '\\ No newline at end of file',
     ].join('\n')
     expect(parsePatchCommentable('src/a.mts', patch)).toEqual([
-      { path: 'src/a.mts', side: 'LEFT', line: 10, kind: 'context' },
-      { path: 'src/a.mts', side: 'RIGHT', line: 10, kind: 'context' },
-      { path: 'src/a.mts', side: 'LEFT', line: 11, kind: 'del' },
-      { path: 'src/a.mts', side: 'RIGHT', line: 11, kind: 'add' },
-      { path: 'src/a.mts', side: 'LEFT', line: 12, kind: 'context' },
-      { path: 'src/a.mts', side: 'RIGHT', line: 12, kind: 'context' },
+      { path: 'src/a.mts', side: 'LEFT', line: 10, kind: 'context', hunk: 1 },
+      { path: 'src/a.mts', side: 'RIGHT', line: 10, kind: 'context', hunk: 1 },
+      { path: 'src/a.mts', side: 'LEFT', line: 11, kind: 'del', hunk: 1 },
+      { path: 'src/a.mts', side: 'RIGHT', line: 11, kind: 'add', hunk: 1 },
+      { path: 'src/a.mts', side: 'LEFT', line: 12, kind: 'context', hunk: 1 },
+      { path: 'src/a.mts', side: 'RIGHT', line: 12, kind: 'context', hunk: 1 },
     ])
     expect(
       parseReviewFilesJson(
@@ -120,6 +120,17 @@ describe('remapReviewComments', () => {
         5,
       ),
     ).toEqual({ line: 6, kind: 'add' })
+  })
+
+  it('keeps a range inside one hunk and reduces one across two hunks to its last line', () => {
+    const index = indexReviewFiles([
+      { filename: 'src/a.mts', patch: `${contextPatch(1, 3)}${contextPatch(20, 3)}` },
+    ])
+    const range = (start_line: number, line: number) =>
+      comment({ path: 'src/a.mts', line, start_line, start_side: 'RIGHT' })
+    const placed = remapReviewComments(review([range(20, 22), range(2, 21)]), index).comments
+    expect(placed[0]).toMatchObject({ start_line: 20, line: 22 })
+    expect(placed[1]).toEqual(comment({ path: 'src/a.mts', line: 21 }))
   })
 
   it('moves LEFT comments to RIGHT on added-only files and removes suggestion fences when snapping', () => {

@@ -10,12 +10,13 @@ export type Comment = {
   own: boolean
   /** Hidden on GitHub, as spam or outdated for example. */
   hidden: boolean
-  createdAt: string
+  /** When others could first see it, which for an inline comment is when its review was submitted. */
+  postedAt: string
   url: string | null
   body: string
 }
 
-type Written = PrConversation['comments']['nodes'][number]
+type Written = PrConversation['comments']['nodes'][number] & { publishedAt?: string | null }
 
 export function writtenBy(author: Author, logins: TrustedAuthors) {
   return {
@@ -29,7 +30,7 @@ export function commentOf(comment: Written, logins: TrustedAuthors): Comment {
   return {
     ...writtenBy(comment.author, logins),
     hidden: comment.isMinimized === true,
-    createdAt: comment.createdAt,
+    postedAt: comment.publishedAt ?? comment.createdAt,
     url: comment.url ?? null,
     body: comment.body,
   }

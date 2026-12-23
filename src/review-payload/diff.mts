@@ -16,6 +16,8 @@ export type CommentableIndex = {
   hasPatch(path: string): boolean
   has(path: string, side: ReviewSide, line: number): boolean
   kind(path: string, side: ReviewSide, line: number): LineKind | undefined
+  /** Which hunk of the file holds the line; GitHub takes a range only inside one hunk. */
+  hunk(path: string, side: ReviewSide, line: number): number | undefined
   candidates(path: string, side: ReviewSide): Array<{ line: number; kind: LineKind }>
 }
 
@@ -26,6 +28,8 @@ export type CommentableLine = {
   side: ReviewSide
   line: number
   kind: LineKind
+  /** Which hunk of the patch holds the line, counted from 1. */
+  hunk: number
 }
 
 /** Indexes added, deleted, and context lines from a unified diff hunk. */
@@ -33,26 +37,26 @@ export function parsePatchCommentable(path: string, patch: string): CommentableL
   const lines: CommentableLine[] = []
   let oldLine = 0
   let newLine = 0
-  let inHunk = false
+  let hunk = 0
   for (const raw of patch.split('\n')) {
-    const hunk = HUNK_RE.exec(raw)
-    if (hunk) {
-      oldLine = Number(hunk[1])
-      newLine = Number(hunk[2])
-      inHunk = true
+    const header = HUNK_RE.exec(raw)
+    if (header) {
+      oldLine = Number(header[1])
+      newLine = Number(header[2])
+      hunk += 1
       continue
     }
-    if (!inHunk || raw.length === 0 || raw.startsWith('\\')) continue
+    if (hunk === 0 || raw.length === 0 || raw.startsWith('\\')) continue
     const marker = raw[0]
     if (marker === '-') {
-      lines.push({ path, side: 'LEFT', line: oldLine, kind: 'del' })
+      lines.push({ path, side: 'LEFT', line: oldLine, kind: 'del', hunk })
       oldLine += 1
     } else if (marker === '+') {
-      lines.push({ path, side: 'RIGHT', line: newLine, kind: 'add' })
+      lines.push({ path, side: 'RIGHT', line: newLine, kind: 'add', hunk })
       newLine += 1
     } else {
-      lines.push({ path, side: 'LEFT', line: oldLine, kind: 'context' })
-      lines.push({ path, side: 'RIGHT', line: newLine, kind: 'context' })
+      lines.push({ path, side: 'LEFT', line: oldLine, kind: 'context', hunk })
+      lines.push({ path, side: 'RIGHT', line: newLine, kind: 'context', hunk })
       oldLine += 1
       newLine += 1
     }
@@ -103,7 +107,7 @@ function entryKey(path: string, side: ReviewSide, line: number): string {
 
 /** Creates a fast path/side/line lookup and retains rename aliases. */
 export function indexReviewFiles(files: readonly ReviewFile[]): CommentableIndex {
-  const byKey = new Map<string, LineKind>()
+  const byKey = new Map<string, CommentableLine>()
   const aliases = new Map<string, string>()
   const patched = new Set<string>()
   const known = new Set<string>()
@@ -113,7 +117,7 @@ export function indexReviewFiles(files: readonly ReviewFile[]): CommentableIndex
     if (file.patch === undefined || file.patch.length === 0) continue
     patched.add(file.filename)
     for (const entry of parsePatchCommentable(file.filename, file.patch)) {
-      byKey.set(entryKey(entry.path, entry.side, entry.line), entry.kind)
+      byKey.set(entryKey(entry.path, entry.side, entry.line), entry)
     }
   }
   return {
@@ -128,14 +132,17 @@ export function indexReviewFiles(files: readonly ReviewFile[]): CommentableIndex
       return byKey.has(entryKey(path, side, line))
     },
     kind(path, side, line) {
-      return byKey.get(entryKey(path, side, line))
+      return byKey.get(entryKey(path, side, line))?.kind
+    },
+    hunk(path, side, line) {
+      return byKey.get(entryKey(path, side, line))?.hunk
     },
     candidates(path, side) {
       const prefix = `${path}\0${side}\0`
       const found: Array<{ line: number; kind: LineKind }> = []
-      for (const [key, kind] of byKey) {
+      for (const [key, { line, kind }] of byKey) {
         if (!key.startsWith(prefix)) continue
-        found.push({ line: Number(key.slice(prefix.length)), kind })
+        found.push({ line, kind })
       }
       return found
     },

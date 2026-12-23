@@ -8,7 +8,7 @@ const REVIEWS_PAGE = 60
 const THREADS_PAGE = 100
 
 const COMMENT_FIELDS = `
-              url body createdAt isMinimized
+              url body createdAt publishedAt isMinimized
               author { login __typename }
               pullRequestReview { id }`
 const THREAD_FIELDS = `
