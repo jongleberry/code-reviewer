@@ -139,12 +139,12 @@ async function containsHead(
 
 export type PullRange = { baseSha: string; headSha: string }
 
-/** The pull request's head and effective base, read from GitHub and `tree`. */
-export async function localPullRange(
+/** The pull request's head and base, read from GitHub; with a checkout, the effective base. */
+export async function pullRange(
   target: PullTarget,
   run: RunTextCommand,
   git: RunTextCommand,
-  tree: string,
+  tree: string | undefined,
 ): Promise<PullRange> {
   const view = await run([
     'pr',
@@ -156,7 +156,8 @@ export async function localPullRange(
     'baseRefOid,baseRefName,headRefOid',
   ])
   const pull = JSON.parse(view) as { baseRefOid: string; baseRefName: string; headRefOid: string }
-  return { baseSha: await effectiveBase(git, tree, pull), headSha: pull.headRefOid }
+  const baseSha = tree === undefined ? pull.baseRefOid : await effectiveBase(git, tree, pull)
+  return { baseSha, headSha: pull.headRefOid }
 }
 
 /**
@@ -171,7 +172,7 @@ export function pullReads(target: PullTarget, run: RunTextCommand, git: RunTextC
     const known = reads.get(tree)
     if (known !== undefined) return known
     const attempt = () =>
-      localPullRange(target, run, git, tree).then(async ({ baseSha, headSha }) => {
+      pullRange(target, run, git, tree).then(async ({ baseSha, headSha }) => {
         // One after the other: both fetch the same commits, and two concurrent fetches in one
         // clone (beside other reviews' fetches) contend for its locks.
         const diff = await localDiffBetween(git, tree, baseSha, headSha)

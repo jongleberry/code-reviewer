@@ -1,3 +1,4 @@
+import { sinceSourceLines } from './since-diff.mts'
 import type { Effort } from './finding.mts'
 import type { ModeChoice } from './mode.mts'
 import type { PlanInput } from './plan.mts'
@@ -59,7 +60,7 @@ export function followUp(input: PlanInput, reviewedSha: string, reasons: string[
     )
   }
   const { followUpSourceLines, generatedPaths } = input.values ?? DEFAULT_PLAN_VALUES
-  const sourceLines = since.sourceLines ?? since.lines
+  const sourceLines = sinceSourceLines(since)
   const source = since.paths.filter((path) => isSourcePath(path, generatedPaths))
   if (source.length > 0 && sourceLines > followUpSourceLines) {
     return escalate(

@@ -97,6 +97,7 @@ code-reviewer help
   read-back, and text length.
 - [Pull request context](docs/pull-request-context.md): stacks, pushes that only merge the base,
   dead bases and carried commits, dependencies, and linked issues.
+- [Library and `pr` commands](docs/library.md): the functions and commands other code reviewers can use, such as the diff since the last review.
 - [Tracker and explainer](docs/tracker.md): the record of every review and the plain-words
   explanation of one.
 - [Outcomes](docs/outcomes.md): what became of each posted finding, and the daily digest.

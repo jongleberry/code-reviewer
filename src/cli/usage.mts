@@ -12,6 +12,7 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 code-reviewer wait --owner LOGIN[,LOGIN...] [--timeout 2h] [--cursor-name NAME] [--ignore-sender LOGIN]... [--label NAME]... [--keep-parked]
 code-reviewer dispatch --owner LOGIN[,LOGIN...] [--sweep | --queue] [--timeout 2h] [--cursor-name NAME] [--ignore-sender LOGIN]... [--label NAME]...
 code-reviewer final-review (request|withdraw|status) PR... [--repo owner/name] [--json]
+code-reviewer pr (diff|classify-push) PR [--repo owner/name] [--tree DIR] [--out DIR]; see code-reviewer pr --help
 code-reviewer context --repo owner/name --pr N --tree DIR [--out DIR] [--skill plugin:name]...
 code-reviewer report --out DIR
 code-reviewer resolve --repo owner/name --pr N --thread ID [--thread ID]...
@@ -75,6 +76,8 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   --model STEP=HARNESS:MODEL (review and run, repeatable) sets one step's harness and model for that run, over the models config; a step named twice gets fallbacks in flag order. A MODEL ending in +outside (agy:gemini-4-hydrogen+outside) sets readsOutsideCheckout for that candidate, as the config key does; a Codex or agy candidate refuses every step without it. +outside+shell is a deprecated alias of +outside. STEP is select, learnings, pillars, focus, coverage, followUp, pillar.NAME, verifier, verifier.light, evidence or replies.
   --max-cost USD (review and run) is a circuit breaker for runaway runs: once the cost the harnesses reported has reached USD no further step starts and the review fails whole, with nothing to post (the default is 25; a normal review costs a few dollars, so raise it only for very large pull requests); it beats limits.maxCostUsd in the machine config. --quiet turns off the progress lines review and run print to stderr, one when each step starts and ends.
   resolve resolves review threads of fixed findings.
+  pr reads a pull request for any code reviewer, as JSON; the same functions are importable from
+  @jongleberry/code-reviewer/pr. See docs/library.md.
   review and post also append a row to the machine-local tracker, reviews.jsonl in the state home
   ($XDG_STATE_HOME/code-reviewer, default ~/.local/state/code-reviewer, or CODE_REVIEWER_STATE_DIR).
   tracker prints the folded rows, one per pull request head, filtered by --repo, --since and --state.

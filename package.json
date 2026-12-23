@@ -27,10 +27,21 @@
     "README.md"
   ],
   "type": "module",
+  "exports": {
+    "./pr": "./src/pr/index.mts",
+    "./package.json": "./package.json"
+  },
   "publishConfig": {
     "bin": {
       "code-reviewer": "dist/code-reviewer.mjs",
       "vouchington-reviewer": "dist/code-reviewer.mjs"
+    },
+    "exports": {
+      "./pr": {
+        "types": "./dist/types/pr/index.d.mts",
+        "default": "./dist/pr.mjs"
+      },
+      "./package.json": "./package.json"
     },
     "access": "public"
   },
@@ -44,7 +55,10 @@
     "oxfmt": "oxfmt",
     "oxfmt:check": "oxfmt --check",
     "actionlint": "actionlint",
-    "build": "esbuild bin/code-reviewer.mts --bundle --packages=external --platform=node --target=node24 --format=esm --outfile=dist/code-reviewer.mjs",
+    "build": "pnpm run build:cli && pnpm run build:library",
+    "build:cli": "esbuild bin/code-reviewer.mts --bundle --packages=external --platform=node --target=node24 --format=esm --outfile=dist/code-reviewer.mjs",
+    "build:library": "esbuild src/pr/index.mts --bundle --packages=external --platform=node --target=node24 --format=esm --outfile=dist/pr.mjs && tsc --project tsconfig.types.json",
+    "check:package": "node scripts/check-package.mts",
     "prepack": "pnpm run build"
   },
   "dependencies": {

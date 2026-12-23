@@ -2,16 +2,16 @@ import type { FollowUpContext } from './context.mts'
 import { DEFAULT_PLAN_VALUES } from './plan-settings.mts'
 import type { PrepareOptions } from './prepare.mts'
 import type { SinceDiff } from './since-diff.mts'
-import type { PrepareIo } from './prepare-io.mts'
-import { prepareOwnChange } from './own-change-prepare.mts'
+import { readSince, type SinceReads } from './since-read.mts'
 import { writeDiff, type Write } from './write-diff.mts'
 
 /**
  * Compares the head with the last reviewed SHA, when there is one that is not the head (the same head with a changed description has an empty since-diff). An ahead
- * since-diff is written under `since/`.
+ * since-diff, or how the pull request's own diff changed across a rewrite, is written under
+ * `since/`, so the plan can review it as a follow-up; without one the plan reviews in full.
  */
 export async function prepareSince(
-  io: PrepareIo,
+  io: SinceReads,
   options: PrepareOptions,
   write: Write,
   diff: { context: FollowUpContext; headSha: string },
@@ -36,34 +36,16 @@ export async function prepareSince(
       problems: [],
     }
   }
-  const since = await io.compare(context.reviewedSha, headSha, values.generatedPaths, options.tree)
-  if (since.status !== 'ahead') {
-    return prepareOwnChange(io, write, {
-      since,
-      tree: options.tree,
-      out: options.out,
-      values,
-      shas: {
-        reviewedSha: context.reviewedSha,
-        reviewedBaseSha: options.reviewedBase?.(context.reviewedSha),
-        baseSha: context.baseSha,
-        headSha,
-      },
-    })
-  }
-  let sincePatch: string
-  try {
-    sincePatch = await io.compareDiff(context.reviewedSha, headSha, options.tree)
-  } catch (error) {
-    // Neither local git nor GitHub (which refuses a large diff) could produce the patch: the plan
-    // reviews in full and says why.
-    const reason = error instanceof Error ? error.message : String(error)
-    // A failed command's message is `Command failed: <argv>` then its stderr: name the stderr.
-    const lines = reason.split('\n').filter((line) => line.trim() !== '')
-    const unavailable =
-      lines.find((line) => !line.startsWith('Command failed:')) ?? lines[0] ?? 'no reason given'
-    return { since: { ...since, unavailable }, written: [], problems: [] }
-  }
-  const written = writeDiff(options.out, 'since', sincePatch, write)
-  return { since, written, problems: [] }
+  const { since, patch, problems } = await readSince(io, {
+    tree: options.tree,
+    generatedPaths: values.generatedPaths,
+    shas: {
+      reviewedSha: context.reviewedSha,
+      reviewedBaseSha: options.reviewedBase?.(context.reviewedSha),
+      baseSha: context.baseSha,
+      headSha,
+    },
+  })
+  const written = patch === undefined ? [] : writeDiff(options.out, 'since', patch, write)
+  return { since, written, problems }
 }

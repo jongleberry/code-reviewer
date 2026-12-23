@@ -69,6 +69,8 @@ jobs:
           unzip -q "$RUNNER_TEMP/$archive" ast-grep -d "$RUNNER_TEMP/ast-grep"
           echo "$RUNNER_TEMP/ast-grep" >> "$GITHUB_PATH"
       - run: pnpm run typecheck
+      # The published package differs from this checkout: compiled JavaScript, types and exports.
+      - run: pnpm run check:package
       # Coverage thresholds are 100% and enforced by vitest.config.mts.
       - run: pnpm run test:coverage
 

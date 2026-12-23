@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { localDiffBetween, localPullRange, parseNumstat } from './local-diff.mts'
+import { localDiffBetween, pullRange, parseNumstat } from './local-diff.mts'
 import { DiffUnavailableError } from './diff-unavailable.mts'
 import { createGhPrepareIo } from './prepare-io.mts'
 
@@ -18,11 +18,11 @@ function gitFake() {
   })
 }
 
-describe('localPullRange and localDiffBetween', () => {
+describe('pullRange and localDiffBetween', () => {
   it('takes the base branch tip as the base, then fetches both commits and diffs the merge base', async () => {
     const run = vi.fn(async () => '{"baseRefOid":"bbb","baseRefName":"main","headRefOid":"hhh"}')
     const git = gitFake()
-    const range = await localPullRange(target, run, git, '/tree')
+    const range = await pullRange(target, run, git, '/tree')
     expect(range).toEqual({ baseSha: 'ttt', headSha: 'hhh' })
     expect(await localDiffBetween(git, '/tree', range.baseSha, range.headSha)).toBe('LOCAL')
     expect(git.mock.calls.map(([args]) => args.slice(2))).toEqual([
