@@ -40,6 +40,20 @@ it.each([
   expect(() => checkSecrets(expected)).not.toThrow()
 })
 
+const apiKey = 'sk-' + 'proj-' + 'a1'.repeat(12)
+const stripeKey = 'sk_' + 'live_' + 'a1'.repeat(8)
+it.each([
+  ['file name', 'src/__tests__/task-weekly-report-builder.test.mts'],
+  ['identifier', 'task_test_waits_for_the_queue'],
+])('keeps a word that ends like a key prefix in a %s', (_, input) => {
+  expect(maskSecrets(input)).toBe(input)
+})
+
+it.each(['', 'use ', '"', '=', '/', 'key_'])('masks a key after %j', (before) => {
+  expect(maskSecrets(before + apiKey)).toBe(before + mask)
+  expect(maskSecrets(before + stripeKey)).toBe(before + mask)
+})
+
 const sentence = 'tryChangingYourSearchOrPickTop10Filters'
 const key = sentence + '_54f7b4c2'
 it.each([

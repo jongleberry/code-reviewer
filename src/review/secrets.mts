@@ -30,7 +30,9 @@ const PRIVATE_KEY = new RegExp(
 
 const CREDENTIALS = [
   /gh[pousr]_\w{30,}|github_pat_\w{22,}|(?:AKIA|ASIA)[A-Z0-9]{16}/giu,
-  /sk-(?:proj-)?[\w-]{20,}|(?:sk|rk)_(?:live|test)_\w{16,}|xox[baprs]-[\w-]{10,}/giu,
+  // The boundary keeps a word that ends in the prefix, such as "task-", from starting a key.
+  /(?<![a-z0-9])(?:sk-(?:proj-)?[\w-]{20,}|(?:sk|rk)_(?:live|test)_\w{16,})/giu,
+  /xox[baprs]-[\w-]{10,}/giu,
   PRIVATE_KEY,
   /(?:api[_-]?key|password|secret|token)["'`]?\s*[:=]\s*["'`]?[\w.+/=-]{12,}/giu,
   /Authorization:\s*["'`]?Bearer\s+["'`]?[\w.+/=-]{12,}/giu,
