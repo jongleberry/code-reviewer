@@ -15,13 +15,15 @@ import {
 } from './markers.mts'
 
 /** The marker name that stands for the reviews this package's own reviewer posts. */
-const OWN_MARKER = 'final-review'
+export const OWN_MARKER = 'final-review'
 
 export type ReviewFacts = {
   sha: string
   baseSha: string | null
   /** The newest comment the review had read; null when it did not record that. */
   readThrough: string | null
+  /** Set by `postReview`; null for a review it did not post. */
+  postId: string | null
   verdict: string | null
   data: MarkerData | null
 }
@@ -73,7 +75,14 @@ const PLAIN: ReviewFormat = {
     // GitHub also stores a reply in a thread as a comment review with no text; it judged nothing.
     const reply = review.state === 'COMMENTED' && review.body.trim() === '' && !startsThread
     if (reply || review.state === 'PENDING' || review.commit === null) return undefined
-    return { sha: review.commit.oid, baseSha: null, readThrough: null, verdict: null, data: null }
+    return {
+      sha: review.commit.oid,
+      baseSha: null,
+      readThrough: null,
+      postId: null,
+      verdict: null,
+      data: null,
+    }
   },
   parts: (_own, review) => [review],
   finding: plainFinding,
@@ -85,7 +94,7 @@ const OWN: ReviewFormat = {
   read({ body }) {
     const [, sha, verdict] = MARKER_RE.exec(body) ?? []
     if (sha === undefined || verdict === undefined || verdict === 'Skipped') return undefined
-    return { sha, baseSha: null, readThrough: null, verdict, data: null }
+    return { sha, baseSha: null, readThrough: null, postId: null, verdict, data: null }
   },
   parts: (own, { body }) => latestInstance(own, MARKER_RE.exec(body)?.[1]),
   finding(body) {

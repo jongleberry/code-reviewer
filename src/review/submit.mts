@@ -1,17 +1,16 @@
-import { classifyFailure, pauseForRetry, processRetrier, RETRY_POLICY } from '../gh-cli/index.mts'
-import type { Retrier } from '../gh-cli/index.mts'
+// Not the index, which loads the App config: the library must not need its YAML parser.
+import { classifyFailure } from '../gh-cli/failure.mts'
+import { pauseForRetry, processRetrier, RETRY_POLICY, type Retrier } from '../gh-cli/retry.mts'
 import type { ReviewEvent, SanitizedReview } from '../review-payload/index.mts'
+import { snapshot, type Baseline } from './baseline.mts'
 import type { Downgrade } from './event.mts'
 import { ReviewError } from './finding.mts'
 import { PendingCheckError, PendingReviewError } from './github-failure.mts'
 import { ReviewRejectedError, type ListedReview, type ReviewIo } from './github.mts'
 import { ID_MARKER_RE, marksPart } from './markers.mts'
-import { isTrustedAuthor, type TrustedAuthors } from './trust.mts'
+import { isTrustedAuthor } from './trust.mts'
 
 export type PostedReview = { id: number; url: string; reviewId?: string }
-
-/** What was on the pull request before posting, so only reviews this run created are counted. */
-export type Baseline = { trusted: TrustedAuthors; known: ReadonlySet<number> }
 
 export type Submitted = {
   urls: string[]
@@ -21,17 +20,6 @@ export type Submitted = {
   confirmed: PostedReview[]
   /** Said once, in the post output: duplicates, or why nothing could be confirmed. */
   warnings: string[]
-}
-
-/** Reads who the reviewer is and which reviews exist; undefined when either cannot be read. */
-async function snapshot(io: ReviewIo): Promise<Baseline | undefined> {
-  try {
-    const trusted = await io.trustedAuthors()
-    if (trusted.size === 0) return undefined
-    return { trusted, known: new Set((await io.listReviews()).map((review) => review.id)) }
-  } catch {
-    return undefined
-  }
 }
 
 /** The id in a review's hidden marker, when it has one. */
@@ -52,7 +40,7 @@ function created(
       (review) =>
         !base.known.has(review.id) &&
         isTrustedAuthor(review.author, base.trusted) &&
-        marksPart(review.body, headSha, part),
+        (base.marks ?? marksPart)(review.body, headSha, part),
     )
     .map(({ id, url, body }) => ({ id, url, ...idOf(body) }))
 }

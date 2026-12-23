@@ -1,7 +1,8 @@
 import type { SanitizedReview } from '../review-payload/index.mts'
 import type { ReviewIo } from './github.mts'
 import { marksReviewPart } from './markers.mts'
-import type { Baseline, PostedReview } from './submit.mts'
+import type { Baseline } from './baseline.mts'
+import type { PostedReview } from './submit.mts'
 import { isTrustedAuthor } from './trust.mts'
 
 /**

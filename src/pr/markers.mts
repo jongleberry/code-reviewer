@@ -11,6 +11,8 @@ export type ReviewMarker = {
   baseSha?: string | undefined
   /** `readThrough` of the `getContext` the review was based on, so that what people wrote while it ran is new to the next one. */
   readThrough?: string | undefined
+  /** Names one posting of one review, so that a retry can tell it already landed. `postReview` sets it. */
+  postId?: string | undefined
   /** The system's own word for the outcome. */
   verdict?: string | undefined
   data?: MarkerData | undefined
@@ -79,6 +81,7 @@ export function readReviewMarker(name: string, body: string) {
     baseSha: baseSha !== null && SHA_RE.test(baseSha) ? baseSha : null,
     readThrough:
       readThrough !== null && Number.isFinite(Date.parse(readThrough)) ? readThrough : null,
+    postId: text(value['postId']),
     verdict: text(value['verdict']),
     data: data(value['data']),
   }
@@ -94,21 +97,38 @@ export type MarkedFinding = {
   body: string
 }
 
+/** Caller text that starts like one of the system's own markers, shown as text so it cannot pass for one. */
+export function withoutMarkers(name: string, body: string): string {
+  return body.replaceAll(`<!-- ${name}:`, `&lt;!-- ${name}:`)
+}
+
+const placeOf = (path: string, line: number | null | undefined) =>
+  `**\`${path}${line === null || line === undefined ? '' : `:${line}`}\`**\n\n`
+
+/** A finding for the review body, which names its place because no thread does. */
+export function bodyFinding(name: string, marker: FindingMarker, body: string): string {
+  const place = marker.path === undefined ? '' : placeOf(marker.path, marker.line)
+  return `${findingMarker(name, marker)}\n${place}${body}`
+}
+
 /** The findings marked in `body`, each marker at the start of a line. */
 export function readFindingMarkers(name: string, body: string): MarkedFinding[] {
   const marks = [...body.matchAll(new RegExp(`^<!-- ${name}:finding (.*?) -->`, 'gmu'))]
   return marks.flatMap((mark, index) => {
     const value = parse(mark[1] as string)
     if (value === undefined) return []
-    const line = value['line']
+    const line = typeof value['line'] === 'number' ? value['line'] : null
+    const path = text(value['path'])
+    const said = body.slice(mark.index + mark[0].length, marks[index + 1]?.index).trim()
+    const place = path === null ? '' : placeOf(path, line)
     return [
       {
         title: text(value['title']),
         severity: text(value['severity']),
-        path: text(value['path']),
-        line: typeof line === 'number' ? line : null,
+        path,
+        line,
         data: data(value['data']),
-        body: body.slice(mark.index + mark[0].length, marks[index + 1]?.index).trim(),
+        body: said.startsWith(place) ? said.slice(place.length) : said,
       },
     ]
   })

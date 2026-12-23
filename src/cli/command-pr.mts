@@ -11,6 +11,7 @@ import {
   type LastReview,
   type PullConfig,
 } from '../pr/index.mts'
+import { PR_WRITE_USAGE, runPrWrite, WRITES, type PrWriteValues } from './command-pr-write.mts'
 import type { ReviewDeps } from './deps.mts'
 import { parsePullRef } from './final-review-ref.mts'
 
@@ -41,13 +42,12 @@ code-reviewer pr last-review PR [--marker NAME] [--login LOGIN]...
   --out DIR         write diff.json and diff.patch, or context.json, there and print only the paths
 `
 
-type PrValues = {
+type PrValues = PrWriteValues & {
   repo?: string | undefined
   since?: string | undefined
   'since-base'?: string | undefined
   'since-review'?: boolean | undefined
   'since-time'?: string | undefined
-  marker?: string | undefined
   login?: string[] | undefined
   numbered?: boolean | undefined
   tree?: string | undefined
@@ -100,7 +100,7 @@ async function context(config: PullConfig, values: PrValues, deps: ReviewDeps): 
   print({ file: save(deps, values.out, 'context.json', json(found)) })
 }
 
-const ACTIONS = ['diff', 'classify-push', 'context', 'last-review'] as const
+const ACTIONS = ['diff', 'classify-push', 'context', 'last-review', ...WRITES] as const
 const isAction = (value: string | undefined): value is (typeof ACTIONS)[number] =>
   ACTIONS.some((action) => action === value)
 
@@ -131,10 +131,14 @@ export async function runPrCommand(args: string[], deps: ReviewDeps): Promise<nu
       tree: { type: 'string' },
       generated: { type: 'string', multiple: true },
       out: { type: 'string' },
+      review: { type: 'string' },
+      'dry-run': { type: 'boolean' },
+      thread: { type: 'string', multiple: true },
+      'body-file': { type: 'string' },
     },
   })
   if (values.help === true) {
-    process.stdout.write(PR_USAGE)
+    process.stdout.write(`${PR_USAGE}\n${PR_WRITE_USAGE}`)
     return 0
   }
   const [action, ref, ...extra] = positionals
@@ -150,9 +154,14 @@ export async function runPrCommand(args: string[], deps: ReviewDeps): Promise<nu
     git: runGit,
     generatedPaths: values.generated,
   }
-  const asReviewer = async () => {
-    const logins = values.login ?? [...(await deps.createPrepareIo(target).trusted())]
-    return { ...config, reviewer: { logins, marker: values.marker } }
+  const logins = async () => values.login ?? [...(await deps.createPrepareIo(target).trusted())]
+  const asReviewer = async () => ({
+    ...config,
+    reviewer: { logins: await logins(), marker: values.marker },
+  })
+  if (action === 'post' || action === 'reply' || action === 'resolve') {
+    print(await runPrWrite(action, config, values, logins, deps))
+    return 0
   }
   const lastReview = async () => getLastReview(await asReviewer())
   if (action === 'context') {
