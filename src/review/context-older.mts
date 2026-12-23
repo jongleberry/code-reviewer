@@ -30,12 +30,19 @@ function isOpen(thread: ReviewThread): boolean {
   return !thread.isResolved && first !== undefined && first.isMinimized !== true
 }
 
-/** Whether `review` is a real review (not a skip notice) of this reviewer's identity. */
-function isOwnReview(review: PrReview, trusted: ReadonlySet<string>): boolean {
+/** Whether a review is a real one of this reviewer, not a skip notice, by its marker. */
+function isMarkedReal(review: PrReview): boolean {
   const marker = MARKER_RE.exec(review.body)
-  return (
-    marker !== null && marker[2] !== 'Skipped' && isTrustedAuthor(review.author?.login, trusted)
-  )
+  return marker !== null && marker[2] !== 'Skipped'
+}
+
+export type WalkOptions = {
+  /** The logins that post this reviewer's reviews. */
+  trusted: ReadonlySet<string>
+  /** Keep the resolved threads of older pages too. */
+  includeResolved?: boolean
+  /** Whether a review by a trusted login is a real review, where the walk may stop. Default: by this reviewer's marker. */
+  isReview?: (review: PrReview) => boolean
 }
 
 /**
@@ -50,9 +57,9 @@ function isOwnReview(review: PrReview, trusted: ReadonlySet<string>): boolean {
 export async function walkOlder(
   pull: PrConversation,
   older: ReadOlder,
-  trusted: ReadonlySet<string>,
-  includeResolved = false,
+  options: WalkOptions,
 ): Promise<void> {
+  const { trusted, includeResolved = false, isReview = isMarkedReal } = options
   const { reviews, reviewThreads } = pull
   pull.olderSkipped =
     reviews.pageInfo?.hasPreviousPage === true || reviewThreads.pageInfo?.hasPreviousPage === true
@@ -85,8 +92,9 @@ export async function walkOlder(
   const complete = () => {
     const read = new Set(reviews.nodes.map((review) => review.id))
     return (
-      reviews.nodes.some((review) => isOwnReview(review, trusted)) &&
-      ownParents.every((id) => read.has(id))
+      reviews.nodes.some(
+        (review) => isTrustedAuthor(review.author?.login, trusted) && isReview(review),
+      ) && ownParents.every((id) => read.has(id))
     )
   }
   for (let pages = 0; pages < MAX_OLDER_REVIEW_PAGES && !complete(); pages += 1) {
