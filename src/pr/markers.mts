@@ -98,7 +98,7 @@ export type MarkedFinding = {
   path: string | null
   line: number | null
   data: MarkerData | null
-  /** What follows the marker, up to the next finding. */
+  /** What follows the marker, up to the next finding, without a first line that only names its `path` and `line`. */
   body: string
 }
 

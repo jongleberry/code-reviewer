@@ -56,7 +56,7 @@ The first argument names the pull request and how to read it.
 | `git`            | local `git`          | The same for `git`                                                                                                    |
 | `generatedPaths` | none                 | Globs of generated files to leave out of the line counts, beside lockfiles and build output                           |
 
-- `getLastReview` and `getContext` also take `reviewer`, which says whose reviews count:
+- `getLastReview`, `getContext` and `postReview` also take `reviewer`, which says whose reviews count. `postReview` needs a `marker` of your own and refuses `final-review`:
 
 | Field             | Default             | Details                                                                                                           |
 | ----------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -156,7 +156,9 @@ const result = await postReview(pull, {
 | Case                                          | What happens                                                                                             |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | The head is no longer `sha`                   | Nothing is posted; `HeadMovedError`                                                                      |
-| A line is not in the diff                     | The finding moves to the nearest changed line of the file with a note, or into the review body           |
+| A line is not in the diff                     | The finding moves to the nearest line of the file's diff with a note, or into the review body            |
+| A range is not inside one hunk                | The finding is kept on its last line                                                                     |
+| `gh` posts as a login not in `logins`         | Nothing is posted. An App's token cannot tell its login, so name it exactly                              |
 | The text seems to hold a secret               | Nothing is posted                                                                                        |
 | The login has an unsubmitted review           | Nothing is posted: a person submits or deletes it first                                                  |
 | The request failed but may have landed        | The reviews are read back; it is sent again only when it is not there                                    |
