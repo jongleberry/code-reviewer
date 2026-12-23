@@ -1,6 +1,6 @@
 ---
 name: review-loop
-description: Run the standing review-loop session that takes review requests by label or message, reviews each pull request, and posts with the human's permission.
+description: Use when asked to start, resume or run the standing reviewer, such as "run the review loop", "watch for review requests" or "work through the review queue". Takes requests by label or message, reviews each pull request, and posts with the human's permission. For one pull request, use review.
 ---
 
 # Standing code reviewer
@@ -84,7 +84,7 @@ change to how you queue, review or post; `report.md` says which kind of push it 
 1. Check the rule plugins before any review:
    `code-reviewer plugins --require no-mistakes-rules --require ratchet-workflows --require ratchet-github --require ratchet-backend --require ratchet-code`.
    Require the names `code-reviewer settings --repo OWNER/NAME` prints under `rulePlugins` (by default
-   these two); `run` checks them itself.
+   these five); `run` checks them itself.
    It prints the enabled plugins with versions and exits 1 naming any that are missing. Then
    confirm your own skill list shows skills from each required plugin: a session started before a
    plugin was installed or updated does not see it. On either failure, stop, review nothing, and

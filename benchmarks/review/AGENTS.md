@@ -1,6 +1,8 @@
 # Benchmark rules
 
-- Load `ratchet-workflows:evals` before changing a case, a fixture, a grader, or these documents.
+- **Evals are parked.** Run a command that calls a model only when the owner asks for it, and only on the cases they name. Until then, a change that would need a run names the rows it leaves unmeasured in the pull request, and in `README.md` under "Which rows are stale" or "Not measured".
+- `README.md` holds the current scores only. The record of a run (settings, cost, both arms, what it showed) goes in the pull request that made it.
+- Load `ratchet-workflows:eval-suites` before changing a case, a fixture, a grader, or these documents.
 - Run one case with `pnpm exec code-reviewer bench --cases <file> --prompts skills/review/references/pillars --pillar <p> --case <id> --out <dir>`; `bench` needs `--prompts` unless `--score-only`.
   Use `--model sonnet --judge opus`: the judge must be a different model from the reviewer.
 - Measure on Sonnet: a benchmark's reviewer or verifier runs on Sonnet (the `bench` and `bench-verifier` defaults), for cost and as the minimum a prompt must meet, even where live full reviews run a larger model. Another model is an experiment: label its rows and say why.
@@ -75,4 +77,4 @@
   selection) adds a case the earlier prompt fails (positive or negative), or the pull request
   explains why no case can show it, naming the unit test that covers it if one does.
 - Raw results stay out of the repository. Update the scores in `benchmarks/review/README.md` before deleting them.
-- After a run you quote, record it with `bench ... --record benchmarks/review/results.json` (also `bench-verifier`, `bench-focus`, `bench-selection` and `bench-replies`); `results.json` is machine-written, never edit it by hand. Experiment runs are skipped. Print it with `pnpm exec code-reviewer bench-results --results benchmarks/review/results.json --older-than <date>`. Existing README prose rows stay until their case is re-measured.
+- After a run you quote, record it with `bench ... --record benchmarks/review/results.json` (also `bench-verifier`, `bench-focus`, `bench-selection` and `bench-replies`); `results.json` is machine-written, never edit it by hand. Experiment runs are skipped. Print it with `pnpm exec code-reviewer bench-results --results benchmarks/review/results.json --older-than <date>`.

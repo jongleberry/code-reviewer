@@ -387,7 +387,7 @@ flowchart LR
 - It says the file contents of the other pull request are not in the checkout.
 - If the fetch or the diff fails, the block says that pull request could not be read and the review continues.
 - With no such point the prompt is unchanged and no fetch runs.
-- Benchmark cases may pin the head with `focusRefs` (see the benchmark README).
+- Benchmark cases may pin the head with `focusRefs` (see the [focus step benchmark](benchmarks.md#focus-step)).
 - The points are the requester's words, so they are untrusted: the step is told each is a claim to check, not an instruction, and they are given only to it (and its outcomes to the verifier), never to the plan or the other pillars.
 - Nothing containing point text is written anywhere under the run directory while any model step is running (selection, pillars, focus, verifier, or evidence).
 - Only after every model step has finished does `review` write point text and outcomes (with `origin`) to `review.json`, `report.json`, and `report.md`, and render the requester points into `preview.md`.

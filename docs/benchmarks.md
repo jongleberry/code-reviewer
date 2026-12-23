@@ -560,6 +560,10 @@ pnpm exec code-reviewer bench-focus \
 - **Case format.** Any case in `cases.json` or `synthetic.json` may declare `focus`: an array of
   1 to 20 `{ point, expectedStatus, reason, expectNoFindings? }` entries — or `{ target, expectedStatus, reason, expectNoFindings? }`, where `target` names a check by its identifier (`<plugin>:<skill>:<name>`), read from the installed rule plugins, whose body is loaded verbatim — where `expectedStatus` is
   `holds`, `does_not_hold`, or `not_checked`. Cases without `focus` are skipped.
+- **Pinned pull requests.** A case may set `focusRefs`, an object from pull request number to a full 40-character commit
+  (`{ "3963": "236cad49..." }`). When a point names another pull request (`#123`, `PR 123`, `pull request 123`), the step reads
+  that pull request's changed files from git. `focusRefs` pins the commit it reads, in place of the live
+  `refs/pull/<n>/head`, and `bench-focus` fetches the pin into the case's cache.
 - **Focus-only cases.** A negative case with focus points may set `focusOnly: true`. It is graded
   only by `bench-focus` (and `bench-selection` for its targets): no pillar run scores it, and its
   expected skills and reads apply to no pillar.
@@ -664,7 +668,7 @@ pnpm exec code-reviewer bench-learnings \
   run replaces the entry. Recording an `--out` again replaces its counts instead of adding them twice.
 - An experiment is not recorded, so it cannot replace a normal row: another harness, `--shell`, `--only-path`, `--rules-groups`, `--effort`,
   `--excerpts`, `--loads-only`, `--rules-dir`, `bench-focus --mode light`, or a model other than `sonnet`. The command logs which flag skipped it. Record experiment scores
-  in the [benchmark README](../benchmarks/review/README.md#current-results).
+  in the pull request that ran them.
 - The model, arm, harness and experiment flags come from what each saved result records (`model`, `skillTool`, `selected`,
   `selectAll`, `loadsOnly`, `effort` and the rest for `bench`; `model`, `noRules` and `harness` for `bench-verifier`), never from the current
   flags, so `--score-only --record` cannot file an Opus run or a control as the normal row. A saved result that does not record

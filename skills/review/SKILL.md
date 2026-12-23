@@ -1,6 +1,6 @@
 ---
 name: review
-description: Run one multi-pillar review (first or follow-up) of a pull request and post it to GitHub.
+description: 'Use when asked to review one pull request with code-reviewer and post the result, such as "review PR #12", "review owner/repo#12 again" or "do a final review of this PR". Runs one first or follow-up multi-pillar review and posts it to GitHub. For the standing session that takes requests, use review-loop.'
 ---
 
 # Code review
@@ -198,8 +198,8 @@ been recorded (`explain` reads the run directory, so it cannot run after this). 
 
 Pillar prompts are benchmarked against labeled reverts and clean pull requests with
 `code-reviewer bench`; the verifier with `bench-verifier`. The cases and how to run them
-are in `benchmarks/review/`. Change a pillar or verifier prompt only together with a
-benchmark run.
+are in `benchmarks/review/`. Change a pillar or verifier prompt together with a
+benchmark run, or, while evals are parked (`benchmarks/review/AGENTS.md`), name the rows left unmeasured.
 
 Consumer wrapper owns: the clone root (where local clones of the organization's repositories,
 including `no-mistakes` and `ratchet-stack`, live), the repositories searched for blast
