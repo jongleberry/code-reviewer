@@ -679,20 +679,57 @@
     },
     "correctness-selection-alias-invalidates": {
       "correctness": {
-        "with-skills-select": {
-          "attempts": 1,
-          "commit": "0bcaa56",
-          "date": "2026-12-20",
+        "no-rules": {
+          "attempts": 3,
+          "commit": "bca8c1b",
+          "date": "2026-12-23",
+          "judge": "opus",
           "model": "sonnet",
-          "passed": 0,
+          "passed": 3,
           "runs": {
-            "/var/tmp/crbench/after-out": {
+            "/var/tmp/claude-1000/ev2/bn1": {
               "attempts": 1,
-              "passed": 0,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev2/bn2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev2/bn3": {
+              "attempts": 1,
+              "passed": 1,
               "total": 1
             }
           },
-          "total": 1
+          "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "bca8c1b",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/ev2/bs1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev2/bs2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev2/bs3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
         }
       }
     },
@@ -1874,13 +1911,13 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3a4e52f",
+          "commit": "bca8c1b",
           "date": "2026-12-23",
           "judge": "opus",
           "model": "sonnet",
           "passed": 0,
           "runs": {
-            "/var/tmp/claude-1000/ev/f1": {
+            "/var/tmp/claude-1000/ev2/f1": {
               "attempts": 1,
               "passed": 0,
               "summary": {
@@ -1897,11 +1934,11 @@
                 "total": 1
               }
             },
-            "/var/tmp/claude-1000/ev/f2": {
+            "/var/tmp/claude-1000/ev2/f2": {
               "attempts": 1,
               "passed": 0,
               "summary": {
-                "passed": 0,
+                "passed": 1,
                 "total": 1
               },
               "threads": {
@@ -1910,15 +1947,15 @@
               },
               "total": 1,
               "verdict": {
-                "passed": 0,
+                "passed": 1,
                 "total": 1
               }
             },
-            "/var/tmp/claude-1000/ev/f3": {
+            "/var/tmp/claude-1000/ev2/f3": {
               "attempts": 1,
               "passed": 0,
               "summary": {
-                "passed": 0,
+                "passed": 1,
                 "total": 1
               },
               "threads": {
@@ -1927,13 +1964,13 @@
               },
               "total": 1,
               "verdict": {
-                "passed": 0,
+                "passed": 1,
                 "total": 1
               }
             }
           },
           "summary": {
-            "passed": 1,
+            "passed": 3,
             "total": 3
           },
           "threads": {
@@ -1942,7 +1979,7 @@
           },
           "total": 3,
           "verdict": {
-            "passed": 1,
+            "passed": 3,
             "total": 3
           }
         }
@@ -4404,23 +4441,23 @@
       "correctness": {
         "no-rules": {
           "attempts": 3,
-          "commit": "3dbda8f",
-          "date": "2026-12-18",
+          "commit": "bca8c1b",
+          "date": "2026-12-23",
           "judge": "opus",
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/b727/stack-later-member-fixes-1": {
+            "/var/tmp/claude-1000/ev2/n1": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/b727/stack-later-member-fixes-2": {
+            "/var/tmp/claude-1000/ev2/n2": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/b727/stack-later-member-fixes-3": {
+            "/var/tmp/claude-1000/ev2/n3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
@@ -4429,19 +4466,30 @@
           "total": 3
         },
         "with-skills-select": {
-          "attempts": 1,
-          "commit": "0bcaa56",
-          "date": "2026-12-20",
+          "attempts": 3,
+          "commit": "bca8c1b",
+          "date": "2026-12-23",
+          "judge": "opus",
           "model": "sonnet",
-          "passed": 0,
+          "passed": 3,
           "runs": {
-            "/var/tmp/crbench/after-out": {
+            "/var/tmp/claude-1000/ev2/s1": {
               "attempts": 1,
-              "passed": 0,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev2/s2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev2/s3": {
+              "attempts": 1,
+              "passed": 1,
               "total": 1
             }
           },
-          "total": 1
+          "total": 3
         }
       }
     },
@@ -4522,8 +4570,8 @@
       "verifier": {
         "no-rules": {
           "attempts": 3,
-          "commit": "1bb5335",
-          "date": "2026-12-19",
+          "commit": "bca8c1b",
+          "date": "2026-12-23",
           "findingChecks": {
             "passed": 3,
             "total": 3
@@ -4532,7 +4580,7 @@
           "model": "sonnet",
           "passed": 3,
           "runs": {
-            "/var/tmp/b741/stack-verifier-later-member-fixes-1": {
+            "/var/tmp/claude-1000/ev2/v1": {
               "attempts": 1,
               "findingChecks": {
                 "passed": 1,
@@ -4541,7 +4589,7 @@
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/b741/stack-verifier-later-member-fixes-2": {
+            "/var/tmp/claude-1000/ev2/v2": {
               "attempts": 1,
               "findingChecks": {
                 "passed": 1,
@@ -4550,7 +4598,7 @@
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/b741/stack-verifier-later-member-fixes-3": {
+            "/var/tmp/claude-1000/ev2/v3": {
               "attempts": 1,
               "findingChecks": {
                 "passed": 1,

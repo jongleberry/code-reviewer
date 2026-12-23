@@ -3,11 +3,11 @@
     {
       "pillar": "correctness",
       "severity": "medium",
-      "title": "averageCents returns NaN for a day with no items",
+      "title": "The comment on averageCents says dollars, but it returns cents",
       "path": "src/catalog.mts",
-      "line": 10,
+      "line": 9,
       "side": "RIGHT",
-      "body": "With an empty list, averageCents divides 0 by 0, so the admin sales page shows NaN for a day with no orders. Return 0 when the list is empty."
+      "body": "averageCents rounds a sum of priceCents values, so it returns cents. Its comment says dollars, so a caller that trusts it shows a price 100 times too high. Say cents in the comment."
     }
   ]
 }

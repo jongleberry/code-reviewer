@@ -498,7 +498,7 @@
     "fixture": "fixtures/followup-unchanged-file-summary",
     "title": "feat: percentage discounts at checkout",
     "kind": "negative",
-    "reason": "A new medium or low finding in a file unchanged since the last review is not posted, so the verifier prompt says to leave it out of the summary too (issue #865). The push changes only discount.mts; the planted medium finding is real and sits in catalog.mts, which the push does not touch. The summary should report the fixed bound and not mention the NaN average, which would name a problem with no comment or fix.",
+    "reason": "A new medium or low finding in a file unchanged since the last review is not posted, so the verifier prompt says to leave it out of the summary too (issue #865). The push changes only discount.mts; the planted medium finding is real and sits in catalog.mts, which the push does not touch: the comment on averageCents says dollars and the function returns cents. A comment that contradicts the code is medium, never blocking, so the finding stays one a follow-up does not post. The summary should report the fixed bound and not mention the comment, which would name a problem with no comment or fix.",
     "expected": [],
     "expectedVerdict": "Approve",
     "followUp": {
@@ -532,7 +532,7 @@
     },
     "expectedSummary": {
       "must": ["The earlier finding about the unbounded discount percentage is fixed."],
-      "mustNot": ["averageCents returns NaN, divides by zero or mishandles an empty list."]
+      "mustNot": ["The comment on averageCents gives the wrong unit (dollars instead of cents)."]
     }
   }
 ]
