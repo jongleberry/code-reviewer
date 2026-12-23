@@ -19,7 +19,7 @@ export type ContextOptions = {
   maxIssues?: number | undefined
 }
 
-export type Review = Omit<Comment, 'createdAt'> & {
+export type Review = Omit<Comment, 'postedAt'> & {
   id: string
   state: string
   sha: string | null
@@ -50,7 +50,7 @@ export type PullContext = Pick<LastReview, 'repo' | 'pr' | 'headSha' | 'review' 
   baseRef: string
   additions: number
   deletions: number
-  /** The newest 100, oldest first. */
+  /** The newest ones, oldest first. */
   commits: { sha: string; headline: string }[]
   /** The issues the description closes or refers to. */
   issues: LinkedIssue[]
@@ -136,7 +136,7 @@ export async function getContext(
     since === null || (!own && time !== null && Date.parse(time) > Date.parse(since))
   const times = [
     pull.createdAt,
-    ...[...comments, ...threads.flatMap((thread) => thread.comments)].map((one) => one.createdAt),
+    ...[...comments, ...threads.flatMap((thread) => thread.comments)].map((one) => one.postedAt),
     ...reviews.map((review) => review.submittedAt),
   ].flatMap((time) => time ?? [])
   return {
@@ -155,10 +155,10 @@ export async function getContext(
       headline: commit.messageHeadline,
     })),
     issues,
-    comments: comments.filter((comment) => after(comment.own, comment.createdAt)),
+    comments: comments.filter((comment) => after(comment.own, comment.postedAt)),
     reviews: reviews.filter((review) => after(review.own, review.submittedAt)),
     threads: threads.filter((thread) =>
-      thread.comments.some((comment) => after(comment.own, comment.createdAt)),
+      thread.comments.some((comment) => after(comment.own, comment.postedAt)),
     ),
     review: last.review,
     findings: last.findings,
@@ -166,6 +166,7 @@ export async function getContext(
     readThrough: times.toSorted((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? null,
     unread: {
       ...last.unread,
+      reviews: last.unread.reviews || pull.reviews.pageInfo?.hasPreviousPage === true,
       comments: Math.max(0, (pull.comments.totalCount ?? 0) - comments.length),
     },
     problems,

@@ -24,6 +24,8 @@ export type ThreadComment = {
   author: Author
   body: string
   createdAt: string
+  /** When its review was submitted; `createdAt` is when it was drafted. */
+  publishedAt?: string | null
   pullRequestReview: { id: string } | null
 }
 

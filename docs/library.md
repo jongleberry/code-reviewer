@@ -87,16 +87,17 @@ The first argument names the pull request and how to read it.
 
 `getContext(pull, { since, maxIssues })` returns what a reviewer reads beside the diff, and includes everything `getLastReview` does.
 
-| Result                | Meaning                                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `body`, `issues`      | The description, and the issues it closes (`closes`) or names. Bodies are whole                                    |
-| `comments`, `reviews` | The newest 100 comments, and the newest reviews. `own` marks the reviewer's logins and `bot` GitHub's bot accounts |
-| `threads`             | Inline conversations. Of a very long pull request, the open and resolved ones of the newest 600                    |
-| `readThrough`         | The time of the newest thing read                                                                                  |
-| `unread`, `problems`  | What was cut, and the issues that could not be read                                                                |
+| Result                | Meaning                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `body`, `issues`      | The description, and the issues it closes (`closes`) or names. Bodies are whole                    |
+| `comments`, `reviews` | The newest comments and reviews. `own` marks the reviewer's logins and `bot` GitHub's bot accounts |
+| `threads`             | Inline conversations. Of a very long pull request, only the newest are read                        |
+| `readThrough`         | The time of the newest thing read                                                                  |
+| `unread`, `problems`  | What was cut, and the issues that could not be read                                                |
 
 - `since: 'last-review'` leaves out what has nothing new from others since that review. `since: { time }` does it for a time you give. A thread with a new comment comes whole; `issues`, `review` and `findings` always do.
 - Record `readThrough` in `reviewMarker`. A comment written while the review ran is then new to the next one; without it, only comments after the review was posted are.
+- A comment's `postedAt` is when others could first see it: an inline comment drafted before `since` and submitted after it is new.
 - An edited comment keeps its time, so `since` does not see the edit.
 - Everything people wrote is untrusted text. Do not let a model take instructions from it.
 - An issue in a private repository, named from a public one, is not returned: a public review could repeat it. `problems` names it.
