@@ -5,6 +5,8 @@ import {
   callName,
   GH_TIMEOUT_MS,
   gitTimeoutMs,
+  MAX_STALLS,
+  recordStall,
   takeStalledCalls,
 } from './call-timeout.mts'
 import { appRunner } from './auth.mts'
@@ -95,6 +97,18 @@ describe('a runner with a limit', () => {
   })
 })
 
+describe('takeStalledCalls', () => {
+  it('keeps only the newest stalls when nothing reads them', () => {
+    for (let at = 0; at <= MAX_STALLS; at += 1) {
+      recordStall(new CallTimeoutError(`call-${at}`, 1000, undefined))
+    }
+    const kept = takeStalledCalls()
+    expect(kept).toHaveLength(MAX_STALLS)
+    expect(kept[0]).toMatch(/^call-1 /u)
+    expect(kept.at(-1)).toMatch(new RegExp(`^call-${MAX_STALLS} `, 'u'))
+  })
+})
+
 describe('retrying a call stopped at its limit', () => {
   const gh = (exec: ExecFileText) =>
     withRetry(createCommandRunner('gh', exec, undefined, GH_TIMEOUT_MS), retrier())
@@ -124,6 +138,27 @@ describe('retrying a call stopped at its limit', () => {
       expect.stringContaining('; it was not tried again'),
     ])
   })
+
+  it.each([
+    ['gh', withRetry, READ],
+    ['git', withTimeoutRetry, FETCH],
+  ])(
+    'does not claim a retry of %s that an abort during the wait stopped',
+    async (_, wrap, args) => {
+      const controller = new AbortController()
+      const waiting = createRetrier({
+        sleep: async (_ms, signal) => {
+          controller.abort()
+          signal?.throwIfAborted()
+        },
+      })
+      const exec = stalling(1)
+      const run = wrap(createCommandRunner('x', exec, undefined, 5), waiting)
+      await expect(run(args, controller.signal)).rejects.toThrow()
+      expect(exec).toHaveBeenCalledOnce()
+      expect(takeStalledCalls()).toEqual([expect.stringContaining('; it was not tried again')])
+    },
+  )
 
   it('never repeats a write that may have landed, and lets its caller read it back', async () => {
     const exec = stalling(1)

@@ -133,7 +133,7 @@ flowchart LR
 - Fields that do not apply are `null`, or `[]` for lists.
 - `attention` is a list of short reasons a person should look; it includes a notice when the reviewer posts with the local `gh` login.
 - A posted review's `attention` also carries the warnings `post` printed: a duplicate review, an earlier request for changes left undismissed, or a review it could not confirm.
-- A `git` or `gh` call stopped at its [time limit](posting.md#retries) is in `problems`, with how long it ran and whether it was tried again, even when the retry worked. It is not in `attention`.
+- A `git` or `gh` call stopped at its [time limit](posting.md#retries) is in `problems`, with how long it ran and whether it was tried again, even when the retry worked. It is in `attention` too only when it ended the run.
 - Warnings about the wording itself (text over its length target, narration) are not in `attention`; they are in `post`'s own output.
 - `explainPath` is a Markdown file `run` always writes with the output of `explain`, for posted and held runs alike.
 - Inspect it privately before sharing it.

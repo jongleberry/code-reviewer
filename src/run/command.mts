@@ -58,7 +58,7 @@ function failure(error: unknown, base: Partial<RunLine>): RunLine {
   return runLine('error', code, { ...base, reason, attention: [reason] })
 }
 
-/** Adds the calls stopped at their time limit. The run went on, so they are not in `attention`. */
+/** Adds the calls stopped at their time limit. One that ended the run is also its `reason`, so in `attention`. */
 function withStalls(line: RunLine): RunLine {
   return { ...line, problems: [...line.problems, ...takeStalledCalls()] }
 }

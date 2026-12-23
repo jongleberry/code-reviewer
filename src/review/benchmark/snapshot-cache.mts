@@ -1,6 +1,8 @@
 import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { FULL_HISTORY_TIMEOUT_MS } from '../../gh-cli/call-timeout.mts'
+import { limitedGh, limitedGit } from '../limited-exec.mts'
 import type { Exec } from './exec.mts'
 
 const pendingCaches = new Map<string, Promise<unknown>>()
@@ -19,7 +21,7 @@ export function cacheDirOf(cacheRoot: string, repo: string): string {
 }
 
 async function createCache(repo: string, repoDir: string, exec: Exec): Promise<void> {
-  const url = (await exec('gh', ['repo', 'view', repo, '--json', 'url', '-q', '.url'])).trim()
+  const url = (await limitedGh(exec)(['repo', 'view', repo, '--json', 'url', '-q', '.url'])).trim()
   try {
     await exec('git', ['init', '--quiet', '--bare', repoDir])
     await exec('git', ['-C', repoDir, 'remote', 'add', 'origin', url])
@@ -46,22 +48,16 @@ export async function ensureCache(repo: string, repoDir: string, exec: Exec): Pr
   await created
 }
 
-/** Fetches commits by SHA, with their full history, into the cache. */
+/** Fetches commits by SHA into the cache, with their full history: as much as a clone when it is empty. */
 export async function fetchShas(
   repoDir: string,
   shas: readonly string[],
   exec: Exec,
 ): Promise<void> {
-  await exec('git', [
-    ...GH_CREDENTIALS,
-    '-C',
-    repoDir,
-    'fetch',
-    '--quiet',
-    '--no-tags',
-    'origin',
-    ...shas,
-  ])
+  await limitedGit(
+    exec,
+    () => FULL_HISTORY_TIMEOUT_MS,
+  )([...GH_CREDENTIALS, '-C', repoDir, 'fetch', '--quiet', '--no-tags', 'origin', ...shas])
 }
 
 /** Fetches the base and head commits, with their full history and nothing newer. */

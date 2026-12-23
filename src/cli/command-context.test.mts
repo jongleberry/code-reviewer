@@ -4,6 +4,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { takeStalledCalls } from '../gh-cli/call-timeout.mts'
+import { processRetrier, takeRetryCount } from '../gh-cli/retry.mts'
+import { ExecError } from '../review/benchmark/exec.mts'
 import { parseRepoConfig } from '../review/rules/config.mts'
 import { contextCommand } from './command-context.mts'
 import type { ReviewDeps } from './deps.mts'
@@ -86,6 +89,24 @@ describe('contextCommand', () => {
       BASE,
       HEAD,
     ])
+  })
+
+  it('stops a fetch of the base that never answers, and builds on the base GitHub named', async () => {
+    vi.spyOn(processRetrier, 'sleep').mockResolvedValue()
+    const { deps } = fake()
+    const exec = vi.fn<ReviewDeps['exec']>(async (_command, args, options) => {
+      if (args.includes('fetch') && options?.timeoutMs !== undefined) {
+        const killed = Object.assign(new Error('Command failed'), { killed: true })
+        throw new ExecError('git exited with null', null, '', killed)
+      }
+      return `${HEAD}\n`
+    })
+    expect(await contextCommand(base, { ...deps, exec }, () => undefined)).toBe(0)
+    expect(takeStalledCalls()).toEqual([
+      expect.stringMatching(/^git fetch .*; it was tried again$/u),
+      expect.stringMatching(/^git fetch .*; it was not tried again$/u),
+    ])
+    expect(takeRetryCount()).toBe(1)
   })
 
   it('prints to stdout by default', async () => {

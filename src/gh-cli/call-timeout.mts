@@ -1,27 +1,37 @@
 import { callEndpoint } from './retry-safety.mts'
 
+/** What is kept of a stopped call: not its error, whose cause can hold the command's output. */
+type Stall = {
+  message: string
+  /** What happened next, set by the retry policy; absent when the runner has none. */
+  next?: string
+}
+
 /** A command stopped at its time limit. The message never holds the arguments, only what was called. */
 export class CallTimeoutError extends Error {
   /** What was called, such as `git fetch` or `gh api repos/o/r/pulls/1`. */
   readonly call: string
   readonly durationMs: number
-  /** What happened next, set by the retry policy; absent when the runner has none. */
-  next?: string
+  readonly stall: Stall
 
   constructor(call: string, durationMs: number, cause: unknown) {
-    super(`${call} was stopped after ${Math.round(durationMs / 1000)}s without finishing`, {
-      cause,
-    })
+    const message = `${call} was stopped after ${Math.round(durationMs / 1000)}s without finishing`
+    super(message, { cause })
     this.name = 'CallTimeoutError'
     this.call = call
     this.durationMs = durationMs
+    this.stall = { message }
   }
 }
 
-const stalled: CallTimeoutError[] = []
+/** A program that imports the library may never read the stalls, so only the newest are kept. */
+export const MAX_STALLS = 100
 
-export function recordStall(error: CallTimeoutError): void {
-  stalled.push(error)
+const stalled: Stall[] = []
+
+export function recordStall({ stall }: CallTimeoutError): void {
+  stalled.push(stall)
+  if (stalled.length > MAX_STALLS) stalled.shift()
 }
 
 /** One line per call stopped at its limit since the last read, and forgets them. */
@@ -36,11 +46,13 @@ const MINUTE_MS = 60_000
 /** For one `gh` call, every page of a paginated read included. */
 export const GH_TIMEOUT_MS = 2 * MINUTE_MS
 
+/** A full clone downloads the whole history, so it is slow without being stalled. */
+export const FULL_HISTORY_TIMEOUT_MS = 15 * MINUTE_MS
+
 const GIT_NETWORK_TIMEOUTS_MS = new Map([
   ['ls-remote', MINUTE_MS],
   ['fetch', 2 * MINUTE_MS],
-  // A full clone downloads the whole history, so it is slow without being stalled.
-  ['clone', 15 * MINUTE_MS],
+  ['clone', FULL_HISTORY_TIMEOUT_MS],
 ])
 
 /** The global `git` options that take the next argument as their value. */

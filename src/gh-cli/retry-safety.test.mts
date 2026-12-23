@@ -8,6 +8,7 @@ describe('callKind', () => {
   it.each([
     [['pr', 'view', '1', '-R', 'o/r', '--json', 'labels']],
     [['pr', 'diff', '1']],
+    [['repo', 'view', 'o/r', '--json', 'url']],
     [['api', '--paginate', 'repos/o/r/pulls/1/files?per_page=100']],
     [['api', 'repos/o/r/pulls/1', '-q', '.user.login']],
     [['api', '--method', 'GET', 'repos/o/r/pulls/1']],
