@@ -1,6 +1,8 @@
 # Benchmark rules
 
-- Load `ratchet-workflows:evals` before changing a case, a fixture, a grader, or these documents.
+- **Evals are parked.** Run a command that calls a model only when the owner asks for it, and only on the cases they name. Until then, a change that would need a run names the rows it leaves unmeasured in the pull request, and in `README.md` under "Which rows are stale" or "Not measured".
+- `README.md` holds the current scores only. The record of a run (settings, cost, both arms, what it showed) goes in the pull request that made it.
+- Load `ratchet-workflows:eval-suites` before changing a case, a fixture, a grader, or these documents.
 - Run one case with `pnpm exec code-reviewer bench --cases <file> --prompts skills/review/references/pillars --pillar <p> --case <id> --out <dir>`; `bench` needs `--prompts` unless `--score-only`.
   Use `--model sonnet --judge opus`: the judge must be a different model from the reviewer.
 - Measure on Sonnet: a benchmark's reviewer or verifier runs on Sonnet (the `bench` and `bench-verifier` defaults), for cost and as the minimum a prompt must meet, even where live full reviews run a larger model. Another model is an experiment: label its rows and say why.
