@@ -82,13 +82,14 @@ const GIT_READ_NOTE =
   'Shell commands such as cat, sed and head are not available: read files with the Read tool.'
 
 const GIT_ACCESS =
-  'The permission grant covers that path alone: every other program in the same Bash call needs permission of its own, and `node` running the path has none.'
+  'The permission grant covers that path alone, run directly or as `node` and the path: every other program in the same Bash call needs permission of its own.'
 
 /** The `claude -p` argument list for one step. */
 export function claudeArgs(request: HarnessRun, git?: GitStep): string[] {
   const { tools, allowedTools } = claudeTools({
     ...request.can,
-    shell: [...request.can.shell, ...(git ? [git.executable] : [])],
+    // Some passes run the script through `node`. An option before the path is not granted.
+    shell: [...request.can.shell, ...(git ? [git.executable, `node ${git.executable}`] : [])],
   })
   const addDirs = request.addDirs ?? []
   return [

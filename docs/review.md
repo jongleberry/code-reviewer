@@ -78,11 +78,11 @@ flowchart LR
 - The wrapper accepts selected flags and rejects aliases, config overrides, external diffs, text conversion and output files. Use a self-contained clone: an `objects/info/alternates` file that lists a path stops the review; an empty or comment-only one, such as a sandbox placeholder, is ignored as Git ignores it.
 - No-tools steps and snapshots without Git metadata receive no Git grant.
 
-| Harness | Wrapper permission                                      |
-| ------- | ------------------------------------------------------- |
-| Claude  | Bash permission rules                                   |
-| Codex   | One approved executable prefix in an isolated step home |
-| agy     | A session command rule                                  |
+| Harness | Wrapper permission                                       |
+| ------- | -------------------------------------------------------- |
+| Claude  | Bash permission rules for the path and for `node <path>` |
+| Codex   | One approved executable prefix in an isolated step home  |
+| agy     | A session command rule                                   |
 
 ### Adapter behavior
 
