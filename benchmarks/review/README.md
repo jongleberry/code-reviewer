@@ -15,6 +15,7 @@
   ([format](../../docs/benchmarks.md#results-record)). The tables here summarize it, and add the older runs it does not hold.
 - Reviewer and verifier are Sonnet and the judge is Opus, unless a row says otherwise.
 - "Ceiling" means the control without rule skills scores the same: the row shows no harm, not that the skills help.
+  These cases stay as regression guards.
 
 ### Pillars
 
