@@ -224,6 +224,15 @@ correctness (75 runs) recall 96% and 96%, skills loaded 100% and 100%, grounded 
 false alarms 30% and 32% of 50 negatives (one run), $10.97 and $10.76; congruence (the 6 positives) recall 100% and 100%, skills
 loaded 100% and 100%, $0.76 and $0.82. No recall or skill-loading change; the run shows no regression in recall or skill loading, and the small severity and false-alarm movement is within single-run noise.
 
+**False alarms before 2026-12-23 are overstated.** Every negative ran on every pillar, so a real defect in a fixture that
+grades a flag, a focus point or a congruence claim counted against the correctness pillar. The 2026-12-20 run above
+(new prompts, one attempt) has a `blocking` or `high` finding on 16 of the 49 negatives recorded in `results.json`. 14 of
+the 16 are on such cases, which now set `pillars` or `focusOnly`. The other 2 of the 20 that stay are
+`correctness-selection-alias-invalidates` (a fixture read through a helper escaped the proof) and `stack-later-member-fixes`
+(`parseFloat` read a malformed price as another amount, which the later member does not fix). Both fixtures are corrected
+and **not re-measured**, and so is `stack-verifier-later-member-fixes`, which shares the second. `results.json` keeps the old
+correctness rows of the cases that no longer run on that pillar; ignore them.
+
 Mined cases (8 real pull requests from `cases.json`):
 
 | Pillar      | Cases | Expected findings caught, with skills | Without | Runs that loaded every selected skill |

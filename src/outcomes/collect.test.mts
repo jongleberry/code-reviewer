@@ -78,9 +78,12 @@ describe('outcome classes', () => {
     expect(await one({ threads })).toBe('open')
   })
 
-  it('dismissed: the review was dismissed', async () => {
+  it('dismissed: the review was dismissed and the finding is not fixed', async () => {
     const reviews = [review(100, { state: 'DISMISSED' })]
     expect(await one({ reviews, threads: [thread({ id: 1 })] })).toBe('dismissed')
+    const threads = [thread({ id: 1, resolved: true })]
+    expect(await one({ reviews, threads }, '')).toBe('dismissed')
+    expect(await one({ reviews, threads })).toBe('fixed')
   })
 
   it('open: unresolved on an open pull request', async () => {

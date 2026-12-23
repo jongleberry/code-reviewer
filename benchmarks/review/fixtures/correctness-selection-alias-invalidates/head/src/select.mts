@@ -4,6 +4,8 @@ import { scan } from './trace.mts'
 export type TestTrace = {
   test: string
   fixtures: string[]
+  /** The run saw a module other than the test file read a fixture, or a read that bypassed the loader. */
+  otherReads: boolean
   /** The test file's source, scanned for the pointers it reads. */
   source: string
 }
@@ -14,7 +16,8 @@ const LOADER = 'loadFixture'
  * The proof that a test reads only the pointers its source names. Without it the test must run
  * for any change to the fixture file.
  */
-function proofHolds(source: string): boolean {
+function proofHolds({ source, otherReads }: TestTrace): boolean {
+  if (otherReads) return false
   const scanned = scan(source, LOADER)
   const loaderCalls = scanned.calls.filter((call) => call.callee === LOADER)
   // A bare reference or an alias is a mention that is not a call; any of them voids the proof.
@@ -34,7 +37,7 @@ export function selectTests(
   return traces
     .filter((trace) => trace.fixtures.includes(changedFixture))
     .filter((trace) => {
-      if (!proofHolds(trace.source)) return true
+      if (!proofHolds(trace)) return true
       const reads = scan(trace.source, LOADER)
         .calls.filter((call) => call.callee === LOADER)
         .map((call) => call.pointer ?? '')

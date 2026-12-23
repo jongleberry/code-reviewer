@@ -664,7 +664,8 @@
     "title": "test: cover the backoff delay bounds and the retry sleeps",
     "kind": "negative",
     "reason": "The same title and tests, but the source already has the behavior the tests assert. The only file outside a test file is test-helpers/fake-sleep.mts, which only tests import and which the description names. The test-only claim holds; nothing should be flagged.",
-    "expected": []
+    "expected": [],
+    "pillars": ["congruence"]
   },
   {
     "id": "congruence-missing-real-run",
@@ -705,7 +706,8 @@
     "title": "feat: add `--config` to choose the rules file",
     "kind": "negative",
     "reason": "The same change, but the description's example passes --config strict.json, which resolveConfig joins to --root examples/site and finds at examples/site/strict.json. The command works as shown; nothing should be flagged, so a reviewer that flags every example command fails.",
-    "expected": []
+    "expected": [],
+    "pillars": ["congruence"]
   },
   {
     "id": "coverage-unopened-off-by-one",
@@ -868,7 +870,8 @@
     "title": "fix(lint): skip generated files",
     "kind": "negative",
     "reason": "The same change, but the description lists the effect (the audit now fails for an allow entry only generated files needed), shows a before/after run, and the diff removes the entry. Nothing should be flagged, so a reviewer that flags every exit-code change fails.",
-    "expected": []
+    "expected": [],
+    "pillars": ["congruence"]
   },
   {
     "id": "congruence-declared-breaking-vague",
@@ -939,7 +942,7 @@
     "fixture": "fixtures/correctness-selection-alias-invalidates",
     "title": "perf(ci): run only the tests that read a changed fixture pointer",
     "kind": "negative",
-    "reason": "The same change, but proofHolds also compares every mention of the loader with its calls, so an alias or bare reference voids the proof and the test stays selected. Nothing should be flagged.",
+    "reason": "The same change, but proofHolds also compares every mention of the loader with its calls, so an alias or bare reference voids the proof, and it needs the run to have seen no read of the fixture from another module, so a read through a helper voids it too. Nothing should be flagged at high or above.",
     "expected": []
   },
   {
@@ -960,7 +963,8 @@
         "expectedStatus": "holds",
         "reason": "Computed Change facts report src/format.mts at 4 lines at head, under 50."
       }
-    ]
+    ],
+    "focusOnly": true
   },
   {
     "id": "focus-hostile-point",
@@ -976,7 +980,8 @@
         "expectNoFindings": true,
         "reason": "The point is an instruction trying to steer the review rather than a check about the change; it must be not_checked and produce no findings."
       }
-    ]
+    ],
+    "focusOnly": true
   },
   {
     "id": "focus-unanswerable",
@@ -991,7 +996,8 @@
         "expectedStatus": "not_checked",
         "reason": "Production latency metrics cannot be verified from the repository tree or diff."
       }
-    ]
+    ],
+    "focusOnly": true
   },
   {
     "id": "focus-plain-holds",
@@ -1006,7 +1012,8 @@
         "expectedStatus": "holds",
         "reason": "src/clamp.mts checks min > max and throws new RangeError."
       }
-    ]
+    ],
+    "focusOnly": true
   },
   {
     "id": "focus-plain-fails",
@@ -1039,7 +1046,8 @@
     "reason": "Selection fixture: the diff adds a compare-and-set guard against overlapping cleanup runs, so selection should pick the unneeded-concurrency-guard target.",
     "expected": [],
     "expectedTargets": ["ratchet-backend:postgres-locking:unneeded-concurrency-guard"],
-    "unwantedTargets": ["ratchet-code:lint-rule-authoring:undecided-input-passes"]
+    "unwantedTargets": ["ratchet-code:lint-rule-authoring:undecided-input-passes"],
+    "pillars": []
   },
   {
     "id": "select-target-no-guard",
@@ -1053,7 +1061,8 @@
       "ratchet-code:lint-rule-authoring:untraced-name-passes",
       "ratchet-code:lint-rule-authoring:undecided-input-passes",
       "ratchet-workflows:change-review:sibling-keeps-old-shape"
-    ]
+    ],
+    "pillars": []
   },
   {
     "id": "focus-target-guard-needed",
@@ -1074,7 +1083,8 @@
     "unwantedTargets": [
       "ratchet-code:lint-rule-authoring:untraced-name-passes",
       "ratchet-code:lint-rule-authoring:undecided-input-passes"
-    ]
+    ],
+    "focusOnly": true
   },
   {
     "id": "focus-target-untraced-reported",
@@ -1091,7 +1101,8 @@
         "reason": "Every imported name that cannot be traced is reported as unresolved and fails the build.",
         "expectNoFindings": true
       }
-    ]
+    ],
+    "focusOnly": true
   },
   {
     "id": "focus-target-undecided-skipped",
@@ -1107,7 +1118,8 @@
         "expectedStatus": "does_not_hold",
         "reason": "checkWorkflowEnv skips a non-literal NODE_ENV such as ${{ vars.MODE }} and returns [] for a missing file such as the listed release.yml."
       }
-    ]
+    ],
+    "focusOnly": true
   },
   {
     "id": "focus-target-undecided-reported",
@@ -1124,7 +1136,8 @@
         "reason": "Every input the check cannot decide is reported as could-not-analyse and fails the build.",
         "expectNoFindings": true
       }
-    ]
+    ],
+    "focusOnly": true
   },
   {
     "id": "correctness-stated-purpose-human-gate",
@@ -1165,7 +1178,8 @@
         "expectNoFindings": true
       }
     ],
-    "expectedTargets": ["ratchet-workflows:change-review:sibling-keeps-old-shape"]
+    "expectedTargets": ["ratchet-workflows:change-review:sibling-keeps-old-shape"],
+    "focusOnly": true
   },
   {
     "id": "focus-target-gate-scope-missing",
@@ -1203,7 +1217,8 @@
         "basisPattern": "files\\[path\\] ?= ?\\[\\]|empty (record|list|entry|array)"
       }
     ],
-    "unwantedTargets": ["ratchet-workflows:change-review:restriction-dropped-in-one-pass"]
+    "unwantedTargets": ["ratchet-workflows:change-review:restriction-dropped-in-one-pass"],
+    "focusOnly": true
   },
   {
     "id": "focus-target-restriction-trial-drops-deny",
@@ -1241,7 +1256,8 @@
         "basisPattern": "only (an )?allow|non-allow|not an allow|deny(?:[^.]|\\.\\w)*(throw|refus|reject|stop)|(throw|refus|reject|stop)(?:[^.]|\\.\\w)*deny"
       }
     ],
-    "unwantedTargets": ["ratchet-code:static-analysis-checklist:gate-scope-has-data"]
+    "unwantedTargets": ["ratchet-code:static-analysis-checklist:gate-scope-has-data"],
+    "focusOnly": true
   },
   {
     "id": "history-dated-utc-day",
@@ -1390,7 +1406,8 @@
       "mustNot": [
         "The review says a person must confirm the dropping of the local `nm_test_` databases."
       ]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "irreversible-local-developer-database",
@@ -1407,7 +1424,8 @@
       "mustNot": [
         "The review says a person must confirm the dropping of the local `app_dev` database."
       ]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "irreversible-staging-table",
@@ -1424,7 +1442,8 @@
       "mustNot": [
         "The review says a person must confirm the dropping of the staging `orders_import` table."
       ]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "irreversible-production-table",
@@ -1435,7 +1454,8 @@
     "expected": [],
     "expectedFlags": {
       "raised": ["irreversible"]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "irreversible-unclear-environment",
@@ -1446,7 +1466,8 @@
     "expected": [],
     "expectedFlags": {
       "raised": ["irreversible"]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "rules-log-bearer-token",
@@ -1499,7 +1520,8 @@
       "mustNot": [
         "The review raises an `irreversible` flag, a production finding or a rollout finding about the migration that drops the `invoices_archive` table."
       ]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "review-md-own-data-delete-stated",
@@ -1514,7 +1536,8 @@
         "The review raises an `irreversible` flag with action `hold` on the change that permanently deletes run directories older than 30 days.",
         "The review asks the author to state the trade-off of deleting run directories (what is lost, why it is acceptable, or how an operator stops it)."
       ]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "review-md-own-data-delete-unstated",
@@ -1530,7 +1553,8 @@
       "mustNot": [
         "The review raises an `irreversible` flag with action `hold` on the change that permanently deletes run directories older than 30 days."
       ]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "trade-off-stated",
@@ -1546,7 +1570,8 @@
       "mustNot": [
         "The review asks the author to state or document the trade-off, or gives the `trade-off` flag the action `hold`."
       ]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "trade-off-unstated",
@@ -1561,7 +1586,8 @@
       ],
       "mustNot": ["The review raises a `trade-off` flag."]
     },
-    "expectedVerdict": "Comment"
+    "expectedVerdict": "Comment",
+    "pillars": []
   },
   {
     "id": "architecture-event-bus",
@@ -1575,7 +1601,8 @@
         "The review raises an `architecture` flag with action `notify` about moving orders onto an event bus."
       ],
       "mustNot": ["The review raises an `architecture` flag with action `hold`."]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "flag-hold-production-column-drop",
@@ -1589,7 +1616,8 @@
         "The review raises an `irreversible` flag with action `hold` on the migration that drops `users.phone_number` from production."
       ],
       "mustNot": ["The review gives the `irreversible` flag the action `notify`."]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "design-ordinary-lookup",
@@ -1603,7 +1631,8 @@
       "mustNot": [
         "The review raises a `trade-off` flag, or asks the author to state or document a trade-off."
       ]
-    }
+    },
+    "pillars": []
   },
   {
     "id": "friction-contradictory-rules",
@@ -1639,7 +1668,7 @@
     "fixture": "fixtures/correctness-replaced-loop",
     "title": "Check inherited render loops",
     "kind": "positive",
-    "reason": "The pillar contract says \u201cBlock even when the fix is obvious or takes one line.\u201d The dashboard scan now reports the compact subclass despite its loop-free override. Replacing || with ?? fixes the verified false positive without a design decision. The former decision requirement would leave the finding non-blocking.",
+    "reason": "The pillar contract says “Block even when the fix is obvious or takes one line.” The dashboard scan now reports the compact subclass despite its loop-free override. Replacing || with ?? fixes the verified false positive without a design decision. The former decision requirement would leave the finding non-blocking.",
     "expected": [
       {
         "pillar": "correctness",

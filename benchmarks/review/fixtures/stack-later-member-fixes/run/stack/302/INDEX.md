@@ -2,4 +2,4 @@ Each diff line starts with two columns: the base (LEFT) line number and the head
 
 # Changed files (1)
 
-- `.review/stack/302/0001.patch` +3 -1 src/price.mts
+- `.review/stack/302/0001.patch` +2 -1 src/price.mts

@@ -15,7 +15,7 @@ import { parseAnswerable, type AnswerableCase } from './answerable-case.mts'
 import { parseExpectedSkills } from './expected-skills.mts'
 import { parseFollowUp, type FollowUpCase } from './followup-case.mts'
 import { parseFocusFields, type FocusFields } from './focus-case.mts'
-import { appliesToPillar } from './pillar-applies.mts'
+import { appliesToPillar, parsePillars, type PillarsField } from './pillar-applies.mts'
 import { parseReviewedAt, type ReviewedAt } from './reviewed-at.mts'
 import { parseSelectionTargets } from './selection-targets.mts'
 import { targetsFor } from './case-stand-ins.mts'
@@ -31,6 +31,7 @@ export type ExpectedFinding = {
 type CaseBase = FocusFields &
   FixTextFields &
   ExpectedFrictionField &
+  PillarsField &
   CoverageFields & {
     id: string
     title: string
@@ -153,6 +154,7 @@ function evalCase(
     ...origin,
     ...(expectedSkills === undefined ? {} : { expectedSkills }),
     ...parseCoverageCase(raw, parsed, where),
+    ...parsePillars(raw, where),
     ...(expectedRules === undefined ? {} : { expectedRules }),
     ...(unwantedSkills === undefined ? {} : { unwantedSkills }),
     ...parseFixTextFields(raw, where),
@@ -188,7 +190,7 @@ export function parseEvalCases(
   return cases
 }
 
-/** Cases that exercise one pillar: its positives plus every negative that is not focus-only. */
+/** Cases that exercise one pillar: its positives plus every negative that measures it. */
 export function casesForPillar(cases: readonly EvalCase[], pillar: Pillar): EvalCase[] {
   return cases.filter((item) => appliesToPillar(item, pillar))
 }

@@ -563,6 +563,10 @@ pnpm exec code-reviewer bench-focus \
 - **Focus-only cases.** A negative case with focus points may set `focusOnly: true`. It is graded
   only by `bench-focus` (and `bench-selection` for its targets): no pillar run scores it, and its
   expected skills and reads apply to no pillar.
+- **Negatives that grade something else.** A negative case may set `pillars`, the pillars whose false
+  alarms it measures: `["congruence"]`, or `[]` for a case only the verifier's flags and questions or
+  the selection step are graded on. `bench` skips it on every other pillar. Without `pillars`, every
+  pillar runs the case.
 - **Snapshot and facts.** For fixture cases, `bench-focus` initializes a two-commit git repository
   (`base/` then `head/`) and writes `context.json`, `context.md`, and `diff/INDEX.md` in a review
   run directory so `buildFocusFacts` computes real line counts and diff stats.

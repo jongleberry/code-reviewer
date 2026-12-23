@@ -410,6 +410,30 @@ describe('casesForPillar', () => {
     }
   })
 
+  it('runs a negative that names pillars on those only, and one that names none on no pillar', () => {
+    const cases = parseEvalCases([
+      negative({ pillars: ['design'] }),
+      negative({ id: 'n2', pillars: [] }),
+    ])
+    expect(casesForPillar(cases, 'design').map((item) => item.id)).toEqual(['n1'])
+    expect(casesForPillar(cases, 'correctness')).toEqual([])
+  })
+
+  it.each([['design'], [['nope']], [['design', 'design']]])(
+    'rejects pillars %j, naming the case',
+    (pillars) => {
+      expect(() => parseEvalCases([negative({ pillars })])).toThrow(
+        'cases[0]: pillars must list distinct pillars of',
+      )
+    },
+  )
+
+  it('rejects pillars on a positive case', () => {
+    expect(() => parseEvalCases([positive({ pillars: ['design'] })])).toThrow(
+      'cases[0]: pillars is for a negative case',
+    )
+  })
+
   it('leaves a focus-only case out of every pillar', () => {
     const focus = [{ point: 'p', expectedStatus: 'holds', reason: 'r' }]
     const cases = parseEvalCases([negative(), negative({ id: 'f1', focusOnly: true, focus })])

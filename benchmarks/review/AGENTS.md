@@ -65,6 +65,7 @@
   keeps its original claim and only names the skill: its tag is a judgment about which skill covers
   a real finding, so say in its `reason` when a tag is a loose fit. A mined positive case that no
   installed rule backs stays in the suite with that note; do not drop it for lacking a rule.
+- Give a negative case `pillars` when it grades something else: `[]` for a flag, question or selection case, the one pillar for a claim only that pillar judges, and `focusOnly` for a focus case. A real defect such a fixture happens to hold is otherwise counted as a false alarm. A negative without `pillars` must be clean for every pillar: when a reviewer reports a real defect in it, fix the fixture.
 - Keep a fixture case only if the no-rules control misses it. Replace a case the control catches.
 - Fixtures are synthetic. Never copy code from a private repository into a fixture.
 - A mined case snapshots a real pull request. Do not rewrite its expected claim to fit a skill.
