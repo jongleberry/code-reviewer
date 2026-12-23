@@ -1,5 +1,5 @@
 import type { RunTextCommand } from '../gh-cli/index.mts'
-import { walkOlder, type Page } from './context-older.mts'
+import { walkOlder, type Page, type WalkOptions } from './context-older.mts'
 import { assertPullTarget, type PullTarget } from './target.mts'
 
 /** `__typename` is the GraphQL actor type (`User`, `Bot`, ...). */
@@ -162,7 +162,7 @@ function olderQuery(connection: 'reviews' | 'reviewThreads'): string {
 export async function fetchConversation(
   target: PullTarget,
   run: RunTextCommand,
-  options: { trusted: ReadonlySet<string>; includeResolved?: boolean },
+  options: WalkOptions,
 ): Promise<PrConversation> {
   assertPullTarget(target)
   const [owner, name] = target.repo.split('/') as [string, string]
@@ -193,6 +193,6 @@ export async function fetchConversation(
     return page
   }
 
-  await walkOlder(pull, older, options.trusted, options.includeResolved)
+  await walkOlder(pull, older, options)
   return pull
 }

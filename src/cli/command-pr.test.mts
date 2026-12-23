@@ -4,9 +4,12 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { conversation, conversationGh, review } from '../pr/conversation-fake-io.mts'
+import { reviewMarker } from '../pr/markers.mts'
 import { pullRepository } from '../pr/repo-fake-io.mts'
 import { runReviewCommand } from './command.mts'
 import type { ReviewDeps } from './deps.mts'
+import type { PrReview } from '../review/context-query.mts'
 
 let repo: Awaited<ReturnType<typeof pullRepository>>
 let out: string
@@ -32,9 +35,14 @@ afterEach(() => {
   rmSync(out, { recursive: true, force: true })
 })
 
-const runner = vi.fn((_owner: string, _repo?: string) => repo.gh)
+let reviews: PrReview[] = []
+const runner = vi.fn(
+  (_owner: string, _repo?: string) => (args: string[]) =>
+    args[0] === 'pr' ? repo.gh(args) : conversationGh(conversation(reviews))(args),
+)
 const deps = {
   runner,
+  createPrepareIo: () => ({ trusted: async () => new Set(['my-bot']) }),
   writeFile: (path: string, text: string) => writeFileSync(path, text),
 } as unknown as ReviewDeps
 const run = (...args: string[]) => runReviewCommand(['pr', ...args], deps)
@@ -71,6 +79,48 @@ describe('code-reviewer pr', () => {
     expect(JSON.parse(printed)).toMatchObject({ kind: 'unchanged' })
   })
 
+  it('reads the last review of its own login, or of the one named', async () => {
+    reviews = [review('R1'), review('R2', { author: { login: 'other-bot' } })]
+    await run('last-review', 'o/r#7')
+    expect(JSON.parse(printed)).toMatchObject({ review: { id: 'R1' } })
+    printed = ''
+    await run('last-review', 'o/r#7', '--login', 'other-bot')
+    expect(JSON.parse(printed)).toMatchObject({ review: { id: 'R2' } })
+  })
+
+  it('compares with the commit and base of the last review, across a rebase', async () => {
+    const marker = { sha: await repo.sha('pr'), baseSha: await repo.sha('main') }
+    reviews = [review('R1', { body: reviewMarker('mine', marker) })]
+    await repo.git('checkout', '-q', 'main')
+    await repo.commit('other.txt', 'from main\n')
+    await repo.git('checkout', '-q', '-B', 'pr', 'main')
+    await repo.commit('feature.txt', 'a\nB\nc\nd\ne\nF\n')
+    await run('diff', 'o/r#7', '--tree', repo.tree, '--since-review', '--marker', 'mine')
+    expect(JSON.parse(printed)).toMatchObject({ kind: 'rewritten', since: marker.sha })
+    printed = ''
+    await run('classify-push', 'o/r#7', '--tree', repo.tree, '--since-review', '--marker', 'mine')
+    expect(JSON.parse(printed)).toMatchObject({ kind: 'substantive', reviewedSha: marker.sha })
+  })
+
+  it('lets --since-base stand in for a base the last review did not record', async () => {
+    const [sha, base] = [await repo.sha('pr'), await repo.sha('main')]
+    reviews = [review('R1', { commit: { oid: sha } })]
+    await repo.git('checkout', '-q', '-B', 'pr', 'main')
+    await repo.commit('feature.txt', 'a\nB\nc\nd\ne\nF\n')
+    const args = ['diff', 'o/r#7', '--tree', repo.tree, '--since-review']
+    await run(...args)
+    expect(JSON.parse(printed)).toMatchObject({ kind: 'unavailable' })
+    printed = ''
+    await run(...args, '--since-base', base)
+    expect(JSON.parse(printed)).toMatchObject({ kind: 'rewritten' })
+  })
+
+  it('does not pass a full diff off as one since a review that does not exist', async () => {
+    reviews = []
+    expect(await run('diff', 'o/r#7', '--since-review')).toBe(2)
+    expect(failed).toContain('no earlier review was found')
+  })
+
   it('prints its help', async () => {
     expect(await run('--help')).toBe(0)
     expect(printed).toContain('code-reviewer pr classify-push PR')
@@ -80,8 +130,9 @@ describe('code-reviewer pr', () => {
     [['diff'], 'see code-reviewer pr --help'],
     [['nope', 'o/r#7'], 'see code-reviewer pr --help'],
     [['diff', 'o/r#7', 'o/r#8'], 'see code-reviewer pr --help'],
-    [['classify-push', 'o/r#7', '--tree', '/tree'], 'needs --since and --tree'],
-    [['classify-push', 'o/r#7', '--since', 'a'.repeat(40)], 'needs --since and --tree'],
+    [['classify-push', 'o/r#7', '--tree', '/tree'], 'needs --tree, and --since'],
+    [['classify-push', 'o/r#7', '--since', 'a'.repeat(40)], 'needs --tree, and --since'],
+    [['diff', 'o/r#7', '--since', 'a'.repeat(40), '--since-review'], 'not both'],
   ])('refuses %j', async (args, message) => {
     expect(await run(...args)).toBe(2)
     expect(failed).toContain(message)
