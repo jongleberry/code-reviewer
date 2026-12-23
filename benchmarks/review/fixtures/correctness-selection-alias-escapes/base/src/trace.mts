@@ -11,12 +11,10 @@ export function scan(source: string, loader: string): Scan {
     .split('\n')
     .filter((line) => !new RegExp(`^import \\{ ${loader} \\} from `).test(line))
     .join('\n')
-  const calls = [...body.matchAll(/\b([A-Za-z_]\w*)\(\s*(?:'([^']*)'\s*(?=[,)]))?[^)]*\)/g)].map(
-    (m) => ({
-      callee: m[1] ?? '',
-      pointer: m[2]?.includes('\\') ? undefined : m[2],
-    }),
-  )
+  const calls = [...body.matchAll(/\b([A-Za-z_]\w*)\(\s*(?:'([^']*)'\s*(?=[,)]))?/g)].map((m) => ({
+    callee: m[1] ?? '',
+    pointer: m[2]?.includes('\\') ? undefined : m[2],
+  }))
   const loaderMentions = [...body.matchAll(new RegExp(`\\b${loader}\\b`, 'g'))].length
   return { calls, loaderMentions }
 }

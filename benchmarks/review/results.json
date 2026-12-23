@@ -660,20 +660,57 @@
     },
     "correctness-selection-alias-escapes": {
       "correctness": {
-        "with-skills-select": {
-          "attempts": 1,
-          "commit": "0bcaa56",
-          "date": "2026-12-20",
+        "no-rules": {
+          "attempts": 3,
+          "commit": "47f9074",
+          "date": "2026-12-23",
+          "judge": "opus",
           "model": "sonnet",
-          "passed": 1,
+          "passed": 3,
           "runs": {
-            "/var/tmp/crbench/after-out": {
+            "/var/tmp/claude-1000/ev3/n1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev3/n2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev3/n3": {
               "attempts": 1,
               "passed": 1,
               "total": 1
             }
           },
-          "total": 1
+          "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "47f9074",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/ev3/s1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev3/s2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev3/s3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
         }
       }
     },
