@@ -13,6 +13,7 @@ import { dismissRequests, staleRequests } from './dismiss.mts'
 import { ReviewError, type ReviewInput } from './finding.mts'
 import { HeadMovedError } from './head-moved.mts'
 import type { ReviewIo, StandingState } from './github.mts'
+import { SHA_RE } from './target.mts'
 import { findingPlacements, type Placement } from './placements.mts'
 import { postedParts } from './posted-parts.mts'
 import { postReviews } from './submit.mts'
@@ -48,8 +49,6 @@ export type PostOutcome = {
   /** On a dry run, the earlier requests for changes or approvals a real post would dismiss. */
   wouldDismiss?: number[]
 }
-
-export const SHA_RE = /^[0-9a-f]{40}$/u
 
 /**
  * Renders the reviews for `headSha` and, unless `dryRun`, posts them. The

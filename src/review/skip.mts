@@ -4,7 +4,7 @@ import { ReviewError } from './finding.mts'
 import { HeadMovedError } from './head-moved.mts'
 import type { ReviewIo } from './github.mts'
 import { completeReview, type LabelIo } from './labels.mts'
-import { SHA_RE } from './post.mts'
+import { SHA_RE } from './target.mts'
 import { reviewMarker } from './render.mts'
 import type { LabelNames } from './settings.mts'
 

@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path'
 
 import { readJson } from '../tracker/json.mts'
 import { runGit } from '../gh-cli/index.mts'
-import { SHA_RE } from '../review/post.mts'
+import { SHA_RE } from '../review/target.mts'
 import type { ReviewDeps } from './deps.mts'
 
 export async function headPaths(

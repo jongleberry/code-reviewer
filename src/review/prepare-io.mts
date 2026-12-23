@@ -11,7 +11,7 @@ import { inspectCarried, type CarriedArgs } from './carried-inspect.mts'
 import * as links from './links-query.mts'
 import type { Ref } from './links-refs.mts'
 import { inspectPush, type PushShas } from './push-inspect.mts'
-import { ownChange, type OwnChangeResult, type OwnChangeShas } from './own-change.mts'
+import { ownChange } from './own-change.mts'
 import type { PushInspection } from './push-types.mts'
 import { fetchPullCommits, type PullCommits } from './pull-commits.mts'
 import * as localGit from './prepare-git.mts'
@@ -19,13 +19,13 @@ import type { PullTarget } from './target.mts'
 import type { ChangedFile } from './triggers.mts'
 import { changedFile } from './changed-file.mts'
 import { comparisonReads } from './prepare-compare.mts'
-import type { SinceDiff } from './since-diff.mts'
+import type { SinceReads } from './since-read.mts'
 import { fetchDefaultBranch, fetchOpenPulls } from './stack-gh.mts'
 import type { StackMember } from './stack.mts'
 import type { TrustedAuthors } from './trust.mts'
 
 /** The GitHub and git reads `prepareReview` needs, injectable for tests. */
-export type PrepareIo = {
+export type PrepareIo = SinceReads & {
   readonly self: Ref
   headSha(): Promise<string>
   /** Logins whose `final-review` markers count. */
@@ -37,23 +37,12 @@ export type PrepareIo = {
   /** The base branch's tip when it descends from the stale `baseRefOid`; else undefined. */
   base(tree?: string): Promise<string | undefined>
   conversation(): Promise<PrConversation>
-  /** What changed from `base` to `head`, from the clone at `tree` when it has both commits, else GitHub's compare API. */
-  compare(
-    base: string,
-    head: string,
-    generatedPaths?: readonly string[],
-    tree?: string,
-  ): Promise<SinceDiff>
-  /** The patch from `base` to `head`: local git in `tree`, else the API; rejects when neither can (GitHub refuses a large diff). */
-  compareDiff(base: string, head: string, tree?: string): Promise<string>
   /** The open pull requests and the default branch, for stack detection. */
   stackInput(): Promise<{ pr: number; pulls: StackMember[]; defaultBranch: string }>
   /** The diff of a stack member against its own base tip `baseSha`: local git in `tree`, else the API. */
   memberDiff(member: StackMember, baseSha: string, tree?: string): Promise<string>
   /** What was pushed since the last trusted review, classified by local git in `tree`. */
   push(tree: string, shas: PushShas): Promise<PushInspection>
-  /** How the pull request's own diff changed since the reviewed head after a rewrite, by local git in `tree`; never rejects. */
-  ownChange(tree: string, shas: OwnChangeShas): Promise<OwnChangeResult>
   /** Which of the pull request's commits already exist elsewhere, by local git in `tree`; never rejects. */
   carried(tree: string, args: CarriedArgs): Promise<CarriedInspection>
   /** The pull request's commits as GitHub attributes them, bounded; rejects when GitHub fails. */

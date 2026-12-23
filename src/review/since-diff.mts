@@ -16,3 +16,6 @@ export type SinceDiff = {
   /** After a rewrite: the pull request's own diff renames these files, so it is not read as a follow-up (the plan reviews in full). */
   renames?: string[]
 }
+
+/** The changed lines of hand-written source, or every changed line when they were not told apart. */
+export const sinceSourceLines = (since: SinceDiff): number => since.sourceLines ?? since.lines

@@ -2,14 +2,14 @@ import type { RunTextCommand } from '../gh-cli/index.mts'
 import { compareRange } from './changed-file.mts'
 import { localOrApiCompare } from './local-compare.mts'
 import { localOrApiDiff } from './local-diff.mts'
-import type { PrepareIo } from './prepare-io.mts'
+import type { SinceReads } from './since-read.mts'
 
 export function comparisonReads(
   repo: string,
   run: RunTextCommand,
   git: RunTextCommand,
   problems: Set<string>,
-): Pick<PrepareIo, 'compare' | 'compareDiff'> {
+): Pick<SinceReads, 'compare' | 'compareDiff'> {
   const compareUrl = (base: string, head: string) => `repos/${repo}/compare/${base}...${head}`
   return {
     compare: (base, head, generatedPaths, tree) =>
