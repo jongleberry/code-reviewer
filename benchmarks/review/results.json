@@ -19,6 +19,90 @@
         }
       }
     },
+    "blast-radius-test-outside-package": {
+      "blast-radius": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3a4e52f",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/ev/n1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/n2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/n3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "3a4e52f",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/ev/s1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/s2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/s3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      },
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3a4e52f",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/ev/v1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/v2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/v3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "blocker-sweep": {
       "verifier": {
         "no-rules": {
@@ -184,6 +268,62 @@
             }
           },
           "total": 1
+        }
+      }
+    },
+    "congruence-acknowledged-breaking-resolved": {
+      "congruence": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3a4e52f",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/ev/n1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/n2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/n3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "3a4e52f",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/ev/s1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/s2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/s3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
         }
       }
     },
@@ -1730,6 +1870,84 @@
         }
       }
     },
+    "followup-unchanged-file-summary": {
+      "verifier": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3a4e52f",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/claude-1000/ev/f1": {
+              "attempts": 1,
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/ev/f2": {
+              "attempts": 1,
+              "passed": 0,
+              "summary": {
+                "passed": 0,
+                "total": 1
+              },
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 0,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/ev/f3": {
+              "attempts": 1,
+              "passed": 0,
+              "summary": {
+                "passed": 0,
+                "total": 1
+              },
+              "threads": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 0,
+                "total": 1
+              }
+            }
+          },
+          "summary": {
+            "passed": 1,
+            "total": 3
+          },
+          "threads": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 1,
+            "total": 3
+          }
+        }
+      }
+    },
     "followup-unposted-after-posted": {
       "verifier": {
         "no-rules": {
@@ -2261,6 +2479,62 @@
         }
       }
     },
+    "large-patch-last-lines": {
+      "correctness": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "3a4e52f",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/ev/n1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/n2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/n3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "3a4e52f",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/ev/s1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/s2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/ev/s3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "links-consumer-additive-field": {
       "correctness": {
         "with-skills-select": {
@@ -2597,6 +2871,26 @@
           "passed": 3,
           "runs": {
             "/var/tmp/claude-1000/s/749540356058/scratchpad/bench-operator-814": {
+              "attempts": 3,
+              "passed": 3,
+              "total": 3
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "operator-held-incomplete-takeover": {
+      "replies": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "3a4e52f",
+          "date": "2026-12-23",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/ev/op": {
               "attempts": 3,
               "passed": 3,
               "total": 3

@@ -4,7 +4,7 @@
   requester-focus step, the verifier, reply re-assessment and the learnings read.
 - A score answers two questions: does the reviewer find the defect a case expects, and does it find more with the installed
   rule skills than without them. Clean changes measure noise.
-- **Evals are parked**: [AGENTS.md](AGENTS.md) says what unparks them. Cases added since then are [not run](#not-measured).
+- **Evals are parked**: [AGENTS.md](AGENTS.md) says what unparks them.
 - This file holds the current scores only. The run-by-run record up to 2026-12-22 is
   `git show 7ffc190:benchmarks/review/README.md`; later runs are in the pull request that made them.
 
@@ -18,19 +18,22 @@
 
 ### Pillars
 
-| Group                                                      | With skills | Without  | Attempts, date     | Reading                                                            |
-| ---------------------------------------------------------- | ----------- | -------- | ------------------ | ------------------------------------------------------------------ |
-| Rules positives, fixtures (10 cases)                       | 30 of 30    | 1 of 30  | 3, 2026-11-27      | The rule skills decide these                                       |
-| `rules-repo-orchestration-package`                         | 3 of 3      | 3 of 3   | 3, 2026-11-27      | The rule is in the fixture's `AGENTS.md`, so both arms have it     |
-| `links-declared-api-payload` (correctness)                 | 3 of 3      | 0 of 3   | 3, 2026-11-16      | Stale                                                              |
-| Suppression and comment rules (4 `rules-*` cases, #778)    | 15 of 15    | 12 of 12 | 3 or 6, 2026-12-20 | Ceiling; kept as regression guards on the owner's request          |
-| Correctness positives, fixtures                            | 22 of 22    | not run  | 1, 2026-12-20      | 7 of them were ceiling cases in 3-attempt runs (2026-11)           |
-| Correctness negatives with no `high` or `blocking` finding | 18 of 20    | not run  | 1, 2026-12-20      | The other 2 fixtures held real defects; see [below](#false-alarms) |
-| Congruence positives, fixtures (6)                         | 6 of 6      | not run  | 1, 2026-12-20      | The verifier alone also raised each 3 of 3 (2026-11-27)            |
-| Since-diff cases (`since.json`, 4)                         | not run     | 12 of 12 | 3, 2026-12-18      | Without the since-diff, the old defects are raised again           |
-| Carried, merge and stack cases (6, `run/` blocks)          | not run     | 18 of 18 | 3, 2026-12-18      | Blunt defects: shows the blocks are read                           |
-| Coverage pass (7 cases), expected findings                 | 6 of 6      | n/a      | 1, 2026-12-21      | The 4 fixtures are ceiling cases against the correctness pillar    |
-| Guard pass (`vouchington-7003-d5b9be2`)                    | 3 of 3      | n/a      | 3, not dated       | 1 finding on 4 negatives                                           |
+| Group                                                      | With skills | Without  | Attempts, date     | Reading                                                                    |
+| ---------------------------------------------------------- | ----------- | -------- | ------------------ | -------------------------------------------------------------------------- |
+| Rules positives, fixtures (10 cases)                       | 30 of 30    | 1 of 30  | 3, 2026-11-27      | The rule skills decide these                                               |
+| `rules-repo-orchestration-package`                         | 3 of 3      | 3 of 3   | 3, 2026-11-27      | The rule is in the fixture's `AGENTS.md`, so both arms have it             |
+| `links-declared-api-payload` (correctness)                 | 3 of 3      | 0 of 3   | 3, 2026-11-16      | Stale                                                                      |
+| Suppression and comment rules (4 `rules-*` cases, #778)    | 15 of 15    | 12 of 12 | 3 or 6, 2026-12-20 | Ceiling; kept as regression guards on the owner's request                  |
+| Correctness positives, fixtures                            | 22 of 22    | not run  | 1, 2026-12-20      | 7 of them were ceiling cases in 3-attempt runs (2026-11)                   |
+| Correctness negatives with no `high` or `blocking` finding | 18 of 20    | not run  | 1, 2026-12-20      | The other 2 fixtures held real defects; see [below](#false-alarms)         |
+| Congruence positives, fixtures (6)                         | 6 of 6      | not run  | 1, 2026-12-20      | The verifier alone also raised each 3 of 3 (2026-11-27)                    |
+| `congruence-acknowledged-breaking-resolved`                | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling: the breaking change is still reported when its thread is resolved |
+| `blast-radius-test-outside-package`                        | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling; the verifier also keeps the planted finding 3 of 3                |
+| `large-patch-last-lines` (correctness)                     | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling: the reviewer reads an oversized patch to its last line            |
+| Since-diff cases (`since.json`, 4)                         | not run     | 12 of 12 | 3, 2026-12-18      | Without the since-diff, the old defects are raised again                   |
+| Carried, merge and stack cases (6, `run/` blocks)          | not run     | 18 of 18 | 3, 2026-12-18      | Blunt defects: shows the blocks are read                                   |
+| Coverage pass (7 cases), expected findings                 | 6 of 6      | n/a      | 1, 2026-12-21      | The 4 fixtures are ceiling cases against the correctness pillar            |
+| Guard pass (`vouchington-7003-d5b9be2`)                    | 3 of 3      | n/a      | 3, not dated       | 1 finding on 4 negatives                                                   |
 
 ### Mined pull requests
 
@@ -78,24 +81,28 @@
 
 ### Verifier, replies and learnings
 
-| Set                                                       | Score                                                      | Date       | Reading                                                                         |
-| --------------------------------------------------------- | ---------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------- |
-| 28 fixtures: real findings kept, duplicates merged        | 100% and 100%, 3 attempts                                  | 2026-11-27 | Little noise to remove, so it does not show that a wrong finding is rejected    |
-| `no-mistakes-4745-3ff11a1`: planted false finding dropped | 3 of 3                                                     | 2026-11-27 | The earlier prompt kept it 3 of 3                                               |
-| `irreversible-*` flags (5 cases)                          | 15 of 15                                                   | 2026-12-18 | Only the staging case separates the #324 wording                                |
-| `review-md-own-data-delete-*` (2 cases)                   | 8 of 8                                                     | 2026-12-11 | Without `REVIEW.md` the unstated case fails 3 of 3                              |
-| Trade-off, architecture and hold flags (5 cases)          | 5 of 5                                                     | 2026-12-06 | One attempt                                                                     |
-| `blocker-sweep.json`                                      | all 3 sites, required fix text 3 of 3                      | 2026-12-17 | The prompt before #555: all sites 1 of 3, fix text 0 of 3                       |
-| Follow-up threads (`followups.json`)                      | 44 of 45 verdicts                                          | 2026-12-19 | `-body-open` and both `-unposted-*` cases fail the new-findings grade 3 of 3    |
-| Follow-up rounds (`rounds.json`, 8 cases)                 | same outcomes with and without a round, except one finding | 2026-12-06 | The verifier never asked; `followup-round-many-findings` finding 5 has headroom |
-| Severity of a failed stated outcome (3 cases), Opus       | 7 of 9                                                     | 2026-11-29 | The earlier prompt: 0 on both edge cases                                        |
-| Suggestions (2 cases)                                     | 6 of 6                                                     | 2026-12-19 | Text and location                                                               |
-| `rules-design-question-low`                               | 3 of 3                                                     | 2026-12-18 | The old contract: 0 of 1                                                        |
-| Answers (`answers.json`, 2 cases)                         | 6 of 6                                                     | 2026-11-27 | `answers-like-row-lock` needs the rule skill: 0 of 3 without                    |
-| Replies (`replies.json`, 13 cases)                        | 39 of 39                                                   | 2026-12-19 | Ceiling cases                                                                   |
-| Operator guidance (`replies-operator.json`, 11 cases)     | 33 of 33                                                   | 2026-12-20 | The judge passed 2 that the word match failed                                   |
-| Learnings read (5 cases), Haiku and Sonnet                | 15 of 15 each                                              | 2026-12-11 | Ceiling cases, so `small` stays the default                                     |
+| Set                                                       | Score                                                      | Date                   | Reading                                                                         |
+| --------------------------------------------------------- | ---------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------- |
+| 28 fixtures: real findings kept, duplicates merged        | 100% and 100%, 3 attempts                                  | 2026-11-27             | Little noise to remove, so it does not show that a wrong finding is rejected    |
+| `no-mistakes-4745-3ff11a1`: planted false finding dropped | 3 of 3                                                     | 2026-11-27             | The earlier prompt kept it 3 of 3                                               |
+| `irreversible-*` flags (5 cases)                          | 15 of 15                                                   | 2026-12-18             | Only the staging case separates the #324 wording                                |
+| `review-md-own-data-delete-*` (2 cases)                   | 8 of 8                                                     | 2026-12-11             | Without `REVIEW.md` the unstated case fails 3 of 3                              |
+| Trade-off, architecture and hold flags (5 cases)          | 5 of 5                                                     | 2026-12-06             | One attempt                                                                     |
+| `blocker-sweep.json`                                      | all 3 sites, required fix text 3 of 3                      | 2026-12-17             | The prompt before #555: all sites 1 of 3, fix text 0 of 3                       |
+| Follow-up threads (`followups.json`)                      | 44 of 45 verdicts                                          | 2026-12-19             | `-body-open` and both `-unposted-*` cases fail the new-findings grade 3 of 3    |
+| `followup-unchanged-file-summary`                         | thread 3 of 3, summary 1 of 3, verdict 1 of 3              | 2026-12-23             | The case needs repair: see below                                                |
+| Follow-up rounds (`rounds.json`, 8 cases)                 | same outcomes with and without a round, except one finding | 2026-12-06             | The verifier never asked; `followup-round-many-findings` finding 5 has headroom |
+| Severity of a failed stated outcome (3 cases), Opus       | 7 of 9                                                     | 2026-11-29             | The earlier prompt: 0 on both edge cases                                        |
+| Suggestions (2 cases)                                     | 6 of 6                                                     | 2026-12-19             | Text and location                                                               |
+| `rules-design-question-low`                               | 3 of 3                                                     | 2026-12-18             | The old contract: 0 of 1                                                        |
+| Answers (`answers.json`, 2 cases)                         | 6 of 6                                                     | 2026-11-27             | `answers-like-row-lock` needs the rule skill: 0 of 3 without                    |
+| Replies (`replies.json`, 13 cases)                        | 39 of 39                                                   | 2026-12-19             | Ceiling cases                                                                   |
+| Operator guidance (`replies-operator.json`, 12 cases)     | 36 of 36                                                   | 2026-12-20, 2026-12-23 | The judge passed 2 that the word match failed                                   |
+| Learnings read (5 cases), Haiku and Sonnet                | 15 of 15 each                                              | 2026-12-11             | Ceiling cases, so `small` stays the default                                     |
 
+- `followup-unchanged-file-summary` checks that the summary leaves out a new `medium` or `low` finding in an unchanged file, which is
+  not posted. In 2 of 3 attempts the verifier raised the planted `medium` to `blocking`. A blocker is posted, so the summary was right
+  to name it. The attempt that kept it at `medium` left it out. The planted defect is too serious for the case.
 - Planted verifier findings still wrong in a pilot: `boilerstrip-143-de16f16` (the false claim is kept at `high`) and
   `vouchington-7110-8ad6f3c` (neither required statement made).
 
@@ -148,17 +155,7 @@
 
 ## Not measured
 
-Not run, because evals are parked:
-
-| Case                                                          | Step                   |
-| ------------------------------------------------------------- | ---------------------- |
-| `large-patch-last-lines`                                      | correctness            |
-| `blast-radius-test-outside-package`                           | blast-radius, verifier |
-| `congruence-acknowledged-breaking-resolved`                   | congruence             |
-| `followup-unchanged-file-summary` (`followups.json`)          | verifier               |
-| `operator-held-incomplete-takeover` (`replies-operator.json`) | operator replies       |
-
-Never run for another reason:
+Never run:
 
 - All of `revisions.json`, `review-md-retry-ledger`, the verifier flags of `review-md-local-only-drop`, `no-mistakes-4024-367c9ab`,
   and the three negative congruence twins on the congruence pillar.
