@@ -1,4 +1,5 @@
 export { createCommandRunner, runGh, runGit } from './exec.mts'
+export { CallTimeoutError, takeStalledCalls } from './call-timeout.mts'
 export { ghSpawnEnv } from './env.mts'
 export type { ExecFileText, RunTextCommand } from './exec.mts'
 export { GITHUB_BODY_MAX_CHARACTERS, validateGitHubBodyLength } from './body-length.mts'

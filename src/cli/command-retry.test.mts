@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { processRetrier, takeRetryCount } from '../gh-cli/index.mts'
+import { recordStall } from '../gh-cli/call-timeout.mts'
+import {
+  CallTimeoutError,
+  processRetrier,
+  takeRetryCount,
+  takeStalledCalls,
+} from '../gh-cli/index.mts'
 import { runReviewCommand, type ReviewDeps } from './command.mts'
 
 /** `bench` only forwards to `runBench`, so nothing else of the dependencies is touched. */
@@ -23,6 +29,7 @@ function capture() {
 afterEach(() => {
   vi.restoreAllMocks()
   takeRetryCount()
+  takeStalledCalls()
 })
 
 describe('retry warning', () => {
@@ -36,6 +43,16 @@ describe('retry warning', () => {
     expect(err).toEqual([warning])
     expect(out).toEqual([])
     expect(takeRetryCount()).toBe(0)
+  })
+
+  it('names each call stopped at its time limit on stderr', async () => {
+    const { out, err } = capture()
+    recordStall(new CallTimeoutError('git fetch', 120_000, undefined))
+    await runReviewCommand(['bench'], benchDeps)
+    expect(err).toEqual([
+      'code-reviewer: warning: git fetch was stopped after 120s without finishing.\n',
+    ])
+    expect(out).toEqual([])
   })
 
   it('says nothing when no call was retried', async () => {

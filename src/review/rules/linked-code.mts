@@ -1,7 +1,7 @@
 import { lstatSync, mkdirSync, readdirSync, rmSync, unlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { createCommandRunner } from '../../gh-cli/index.mts'
+import { CallTimeoutError, createCommandRunner } from '../../gh-cli/index.mts'
 import { exclusions } from './archive-exclusions.mts'
 import { gitReader, type RuleReader } from './reader.mts'
 
@@ -34,8 +34,8 @@ function removeLinks(dir: string): void {
 }
 
 function exportFailure(step: string, error: unknown): string {
+  if (error instanceof CallTimeoutError) return `${step} timed out after ${timeoutMs} ms`
   if (error instanceof Error) {
-    if ('killed' in error && error.killed) return `${step} timed out after ${timeoutMs} ms`
     if ('code' in error && typeof error.code === 'number')
       return `${step} exited with code ${error.code}`
     if ('code' in error && typeof error.code === 'string') return `${step} failed (${error.code})`

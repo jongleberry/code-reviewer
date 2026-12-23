@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { fixture } from './__tests__/linked-code-fixture.mts'
+import { CallTimeoutError } from '../../gh-cli/call-timeout.mts'
 import { stageClone } from './linked-code.mts'
 
 const extract = vi.hoisted(() => vi.fn<(args: string[]) => Promise<string>>())
@@ -30,7 +31,7 @@ it('cleans a failed export and still offers the configured rules', async () => {
 })
 
 it.each([
-  [Object.assign(new Error(), { killed: true }), 'tar timed out after 30000 ms'],
+  [new CallTimeoutError('tar', 30_000, undefined), 'tar timed out after 30000 ms'],
   [Object.assign(new Error(), { code: 'ENOENT' }), 'tar failed (ENOENT)'],
   [new Error('unexpected'), 'tar failed: Error: unexpected'],
   ['unknown', 'tar failed: unknown'],

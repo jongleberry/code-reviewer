@@ -1,3 +1,4 @@
+import { CallTimeoutError } from '../gh-cli/call-timeout.mts'
 import { ReviewError } from './finding.mts'
 
 /**
@@ -34,9 +35,17 @@ export function errorText(error: unknown): string {
   return lines.find((line) => !line.startsWith('Command failed:')) ?? lines[0] ?? 'no reason given'
 }
 
-/** Runs `read`, and once more when it fails: the first failure is often a transient git or lock error. */
+/**
+ * Runs `read`, and once more when it fails: the first failure is often a transient git or lock
+ * error. A call that ended at its time limit was already tried again by its runner.
+ */
 export async function twice<T>(read: () => Promise<T>): Promise<T> {
-  return read().catch(read)
+  try {
+    return await read()
+  } catch (error) {
+    if (error instanceof CallTimeoutError) throw error
+    return read()
+  }
 }
 
 /**

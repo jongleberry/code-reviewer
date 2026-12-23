@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 
-import { runGit, type RunTextCommand } from '../gh-cli/index.mts'
+import { runGit, takeStalledCalls, type RunTextCommand } from '../gh-cli/index.mts'
 import type { ReviewDeps } from '../cli/deps.mts'
 import { watchInterrupts, type SignalSource } from './interrupt.mts'
 import { RUN_EXIT, runLine, writeLine, type RunExit, type RunLine } from './output.mts'
@@ -56,6 +56,11 @@ function failure(error: unknown, base: Partial<RunLine>): RunLine {
   const reason = message(error)
   const code = error instanceof Precondition ? RUN_EXIT.precondition : RUN_EXIT.failed
   return runLine('error', code, { ...base, reason, attention: [reason] })
+}
+
+/** Adds the calls stopped at their time limit. The run went on, so they are not in `attention`. */
+function withStalls(line: RunLine): RunLine {
+  return { ...line, problems: [...line.problems, ...takeStalledCalls()] }
 }
 
 /** The line for a flag the command could not even parse. */
@@ -184,9 +189,9 @@ export async function runCommand(
   const watch = watchInterrupts(env.signals)
   const base: Partial<RunLine> = {}
   try {
-    return writeLine(await execute(values, deps, env, watch.signal, base))
+    return writeLine(withStalls(await execute(values, deps, env, watch.signal, base)))
   } catch (error) {
-    return writeLine(failure(error, base))
+    return writeLine(withStalls(failure(error, base)))
   } finally {
     watch.dispose()
   }
