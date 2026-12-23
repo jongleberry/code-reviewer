@@ -48,19 +48,30 @@ export type NamedPrInput = {
 const git = (input: NamedPrInput, args: string[], timeoutMs = GIT_TIMEOUT_MS) =>
   input.exec('git', args, { cwd: input.tree, timeoutMs })
 
+/** The commit GitHub has at the pull request's head now. */
+async function liveHead(input: NamedPrInput, number: number): Promise<string> {
+  const ref = `refs/pull/${number}/head`
+  const listed = await git(input, ['ls-remote', 'origin', ref], FETCH_TIMEOUT_MS)
+  const line = listed.split('\n').find((entry) => entry.endsWith(`\t${ref}`))
+  const sha = line?.split('\t')[0]
+  if (sha === undefined) throw new Error(`origin has no ${ref}`)
+  return sha
+}
+
+/** Never reads `FETCH_HEAD`: every fetch in the checkout writes it, a concurrent one included. */
 async function resolveHead(input: NamedPrInput, number: number): Promise<string> {
   const pinned = input.refs?.[String(number)]
-  if (pinned !== undefined && SHA_RE.test(pinned)) {
-    try {
-      await git(input, ['cat-file', '-e', `${pinned}^{commit}`])
-    } catch {
-      await git(input, ['fetch', '--quiet', '--no-tags', 'origin', pinned], FETCH_TIMEOUT_MS)
-    }
-    return pinned
+  const head = pinned !== undefined && SHA_RE.test(pinned) ? pinned : await liveHead(input, number)
+  try {
+    await git(input, ['cat-file', '-e', `${head}^{commit}`])
+  } catch {
+    await git(
+      input,
+      ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', 'origin', head],
+      FETCH_TIMEOUT_MS,
+    )
   }
-  const ref = `refs/pull/${number}/head`
-  await git(input, ['fetch', '--quiet', '--no-tags', 'origin', ref], FETCH_TIMEOUT_MS)
-  return (await git(input, ['rev-parse', '--verify', 'FETCH_HEAD^{commit}'])).trim()
+  return head
 }
 
 async function changed(input: NamedPrInput, from: string, to: string): Promise<StatusEntry[]> {

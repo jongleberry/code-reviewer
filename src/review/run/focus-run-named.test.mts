@@ -33,11 +33,10 @@ function fakeExec(options: { fetchFails?: boolean; gitFails?: boolean } = {}) {
   return vi.fn<Exec>(async (command, args) => {
     if (command !== 'git') return ANSWER
     if (options.gitFails === true) throw new Error('no git')
-    if (args[0] === 'fetch') {
+    if (args[0] === 'ls-remote') {
       if (options.fetchFails === true) throw new Error('no such ref')
-      return ''
+      return `${OTHER}\t${String(args.at(-1))}\n`
     }
-    if (args[0] === 'rev-parse') return `${OTHER}\n`
     if (args[0] === 'merge-base') return `${BASE}\n`
     if (args.includes('--name-status')) {
       return args.at(-1) === OTHER ? 'A\0docs/a.md\0A\0docs/only-there.md\0' : 'M\0docs/a.md\0'
