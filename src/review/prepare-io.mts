@@ -1,3 +1,4 @@
+import { joinAll } from '../join-all.mts'
 import { githubWebHost, splitRepo, type GhAuth, type RunTextCommand } from '../gh-cli/index.mts'
 import { fetchConversation, type PrConversation } from './context-query.mts'
 import { apiFileReader, gitFileReader } from './rules/target-config.mts'
@@ -108,7 +109,7 @@ export function createGhPrepareIo(
       fetchConversation(target, run, { trusted: await io.trustedAuthors() }),
     ...comparisonReads(target.repo, run, git, problems),
     async stackInput() {
-      const [pulls, defaultBranch] = await Promise.all([
+      const [pulls, defaultBranch] = await joinAll([
         fetchOpenPulls(run, target.repo),
         fetchDefaultBranch(run, target.repo),
       ])

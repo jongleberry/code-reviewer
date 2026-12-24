@@ -15,7 +15,7 @@ import { ruleSummary, stageRuleSources } from './rules/stage.mts'
 import { summarizeStack } from './stack.mts'
 import { descriptionRepositories, prepareIssues } from './links-issues.mts'
 import { prepareDocs } from './docs-prepare.mts'
-import { checkTreeHead, rethrowAfterHeadCheck } from './prepare-tree.mts'
+import { checkTreeHead, readPull } from './prepare-tree.mts'
 import { prepareLinks } from './links-prepare.mts'
 import { prepareCarried } from './carried-prepare.mts'
 import { carriedSummary, pushFiles, pushSummary, type PrepareSummary } from './prepare-summary.mts'
@@ -54,14 +54,7 @@ export async function prepareReview(
 ): Promise<PrepareSummary> {
   mkdirSync(options.out, { recursive: true })
   clearPrepared(options.out)
-  const [headSha, patch, files, conversation, trusted, base] = await Promise.all([
-    io.headSha(),
-    io.diff(options.tree),
-    io.files(options.tree),
-    io.conversation(),
-    io.trusted(),
-    io.base(options.tree),
-  ]).catch((error: unknown) => rethrowAfterHeadCheck(io, options.tree, error))
+  const [headSha, patch, files, conversation, trusted, base] = await readPull(io, options.tree)
   const paths = files.map((file) => file.path)
   if (options.tree !== undefined) await checkTreeHead(io, options.tree, headSha)
   const context = withReviewedBase(

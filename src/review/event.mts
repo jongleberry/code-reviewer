@@ -1,3 +1,4 @@
+import { joinAll } from '../join-all.mts'
 import type { ReviewEvent, SanitizedReview } from '../review-payload/index.mts'
 import type { ReviewIo } from './github.mts'
 import type { Verdict } from './render.mts'
@@ -31,7 +32,7 @@ export async function chooseEvent(
   const event = VERDICT_EVENTS[verdict]
   if (event === 'COMMENT') return { event }
   try {
-    const [trusted, author] = await Promise.all([io.trustedAuthors(), known ?? io.pullAuthor()])
+    const [trusted, author] = await joinAll([io.trustedAuthors(), known ?? io.pullAuthor()])
     if (trusted.size === 0 || author === undefined) {
       return { event: 'COMMENT', downgraded: 'identity-unknown' }
     }

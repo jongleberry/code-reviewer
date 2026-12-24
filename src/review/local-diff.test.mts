@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises'
 import { describe, expect, it, vi } from 'vitest'
 
 import { CallTimeoutError } from '../gh-cli/index.mts'
@@ -364,5 +365,26 @@ describe('createGhPrepareIo stackInput', () => {
       '/nowhere',
     )
     expect(await io.stackInput()).toMatchObject({ pr: 7, defaultBranch: 'main' })
+  })
+
+  it('waits for the default branch after the open pull requests fail', async () => {
+    const first = new Error('pulls are down')
+    let settled = false
+    const run = vi.fn(async (args: readonly string[]) => {
+      if (!args.includes('.default_branch')) throw first
+      await setImmediate()
+      settled = true
+      return 'main\n'
+    })
+    const io = createGhPrepareIo(
+      target,
+      run,
+      gitFake(),
+      async () => undefined,
+      undefined,
+      '/nowhere',
+    )
+    await expect(io.stackInput()).rejects.toBe(first)
+    expect(settled).toBe(true)
   })
 })

@@ -1,3 +1,4 @@
+import { joinAll } from '../join-all.mts'
 import { DiffUnavailableError } from './diff-unavailable.mts'
 import { HeadMovedError } from './head-moved.mts'
 import type { PrepareIo } from './prepare-io.mts'
@@ -18,7 +19,7 @@ export async function checkTreeHead(io: PrepareIo, tree: string, headSha: string
  * head the checkout holds: when the author has pushed since, the refusal says nothing of the new
  * head, so the head moving is raised instead and the new head gets its own review, not a hold.
  */
-export async function rethrowAfterHeadCheck(
+async function rethrowAfterHeadCheck(
   io: PrepareIo,
   tree: string | undefined,
   error: unknown,
@@ -27,4 +28,16 @@ export async function rethrowAfterHeadCheck(
     await checkTreeHead(io, tree, await io.headSha())
   }
   throw error
+}
+
+/** The first reads of a preparation. A failure is thrown once all of them have ended. */
+export function readPull(io: PrepareIo, tree: string | undefined) {
+  return joinAll([
+    io.headSha(),
+    io.diff(tree),
+    io.files(tree),
+    io.conversation(),
+    io.trusted(),
+    io.base(tree),
+  ]).catch((error: unknown) => rethrowAfterHeadCheck(io, tree, error))
 }
