@@ -15,9 +15,9 @@ function hintFor(deps: ConfigSource): string {
   }
 }
 
-/** Config problems that name this repository's or its owner's machine files, in lowercase compare. */
-function machineProblems(deps: ConfigSource, repo: string): string[] {
-  const lower = repo.toLowerCase()
+/** Config problems that name the machine files of `scope` (`owner/name` or `owner`) or its owner, in lowercase compare. */
+export function machineProblems(deps: Pick<ReviewDeps, 'configs'>, scope: string): string[] {
+  const lower = scope.toLowerCase()
   const owner = lower.split('/')[0] as string
   return deps.configs().problems.filter((problem) => {
     const [file] = problem.toLowerCase().split(/[ :]/u, 1)

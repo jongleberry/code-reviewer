@@ -144,6 +144,7 @@ export async function dispatchRound(
   let posted = 0
   const skipped = await runChains(
     chainsOf(withSavedHolds([...requests.values()], io.parkedHolds()), stacks, unordered),
+    options.jobs,
     io,
     (done) => {
       const { request, line, lines, attempts } = done

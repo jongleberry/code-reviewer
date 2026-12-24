@@ -5,11 +5,14 @@ import { dispatchRound, failedLine } from '../dispatch/dispatch.mts'
 import type { DispatchIo, RunRequest } from '../dispatch/types.mts'
 import { processLockEnv, takeDispatchLock, type LockEnv } from '../dispatch/lock.mts'
 import { parkedRequests, parkRequest } from '../review/park-record.mts'
+import { resolveLimits } from '../review/limits-settings.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import { RUN_EXIT, type RunExit, type RunLine } from '../run/output.mts'
 import { Precondition } from '../run/preflight.mts'
 import { cliEntry } from './command-wait.mts'
+import { machineProblems } from './config-check.mts'
 import type { ReviewDeps } from './deps.mts'
+import { parseJobs } from './jobs.mts'
 import { parseOwners } from './owners.mts'
 import { listQueueFor } from './queue.mts'
 
@@ -18,6 +21,7 @@ export type DispatchValues = {
   sweep?: boolean | undefined
   queue?: boolean | undefined
   timeout?: string | undefined
+  jobs?: string | undefined
   'cursor-name'?: string | undefined
   'ignore-sender'?: string[] | undefined
   label?: string[] | undefined
@@ -58,6 +62,24 @@ const runArgs = (request: RunRequest): string[] => [
   ...(request.post === undefined ? [] : ['--post', request.post]),
   ...(request.force === true ? ['--force'] : []),
 ]
+
+/**
+ * Reviews to run at once: `--jobs`, else the lowest `limits.reviewJobs` among the owners, because
+ * they share this machine. A problem in an owner's file stops the round, so a mistyped limit never
+ * falls back to the default.
+ */
+function reviewJobs(values: DispatchValues, deps: ReviewDeps, owners: readonly string[]): number {
+  const problems = owners.flatMap((owner) => machineProblems(deps, owner))
+  if (problems.length > 0) throw new Precondition(`settings invalid: ${problems.join('; ')}`)
+  try {
+    return (
+      parseJobs(values.jobs) ??
+      Math.min(...owners.map((owner) => resolveLimits(deps.configs(), owner).reviewJobs))
+    )
+  } catch (error) {
+    throw new Precondition((error as Error).message)
+  }
+}
 
 /** The real children, queue and outbox directory. */
 export function createDispatchIo(values: DispatchValues, deps: ReviewDeps): DispatchIo {
@@ -114,13 +136,15 @@ export async function runDispatchCommand(
 ): Promise<RunExit> {
   let release: (() => void) | undefined
   try {
-    if (parseOwners(values.owner).length === 0)
+    const owners = parseOwners(values.owner)
+    if (owners.length === 0)
       throw new Precondition('dispatch needs --owner (a login, or a comma list).')
     if (values.sweep === true && values.queue === true)
       throw new Precondition('--sweep and --queue are two ways to sweep: give one.')
+    const jobs = reviewJobs(values, deps, owners)
     release = takeDispatchLock(deps.tracker().dir, lockEnv)
     const mode = values.sweep === true ? 'start' : values.queue === true ? 'queue' : 'wait'
-    const status = await dispatchRound({ mode }, io)
+    const status = await dispatchRound({ mode, jobs }, io)
     process.stdout.write(`${JSON.stringify(status)}\n`)
     return status.exitCode
   } catch (error) {

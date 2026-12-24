@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { dispatchRound } from './dispatch.mts'
 import { entry, fakeIo, request, runResult, waitResult } from './dispatch-fake-io.mts'
 
-const WAIT = { mode: 'wait' } as const
+const WAIT = { mode: 'wait', jobs: 3 } as const
 const hold = (pr: number) => request(pr, { post: 'hold' })
 const key = (pr: number) => `acme/widgets#${pr}`
 
@@ -118,7 +118,7 @@ describe('a request that keeps --post hold', () => {
     const plain = fakeIo({ wait: waitResult({ requests: [request(1)] }) })
     await dispatchRound(WAIT, plain.io)
     const swept = fakeIo({ queue: [entry(2)], parked: [key(2)] })
-    await dispatchRound({ mode: 'queue' }, swept.io)
+    await dispatchRound({ mode: 'queue', jobs: 3 }, swept.io)
     expect(swept.calls).toEqual([{ ...request(2), post: 'hold' }])
   })
 

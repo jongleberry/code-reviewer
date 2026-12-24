@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { dispatchRound } from './dispatch.mts'
 import { entry, fakeIo, request, runResult, waitResult } from './dispatch-fake-io.mts'
 
-const WAIT = { mode: 'wait' } as const
+const WAIT = { mode: 'wait', jobs: 3 } as const
 
 describe('a parked hold request', () => {
   const queue = [
@@ -15,8 +15,8 @@ describe('a parked hold request', () => {
 
   it.each([
     ['a gap sweep', WAIT, waitResult({ gap: true })],
-    ['a start-up sweep', { mode: 'start' } as const, undefined],
-    ['a queue sweep', { mode: 'queue' } as const, undefined],
+    ['a start-up sweep', { mode: 'start', jobs: 3 } as const, undefined],
+    ['a queue sweep', { mode: 'queue', jobs: 3 } as const, undefined],
   ])('keeps --post hold in %s', async (_name, options, wait) => {
     const { io, calls } = fakeIo({
       ...(wait === undefined ? {} : { wait }),
@@ -35,10 +35,10 @@ describe('the sweep modes', () => {
 
   it('forces an in-progress entry only at session start', async () => {
     const start = fakeIo({ queue })
-    await dispatchRound({ mode: 'start' }, start.io)
+    await dispatchRound({ mode: 'start', jobs: 3 }, start.io)
     expect(start.calls.find((call) => call.pr === 1)).toMatchObject({ force: true })
     const again = fakeIo({ queue })
-    await dispatchRound({ mode: 'queue' }, again.io)
+    await dispatchRound({ mode: 'queue', jobs: 3 }, again.io)
     expect(again.calls.map((call) => call.pr)).toEqual([2])
     expect(again.io.wait).not.toHaveBeenCalled()
   })
@@ -211,14 +211,14 @@ describe('a start-up sweep and a fresh claim', () => {
 
   it('leaves an in-progress entry alone while its claim is fresh, and says so', async () => {
     const { io, calls } = fakeIo({ queue: [live, abandoned] })
-    const status = await dispatchRound({ mode: 'start' }, io)
+    const status = await dispatchRound({ mode: 'start', jobs: 3 }, io)
     expect(calls).toEqual([{ ...request(2), force: true }])
     expect(status.problems).toEqual([expect.stringContaining('acme/widgets#1 is in progress')])
   })
 
   it('says nothing about fresh claims in a queue sweep, which never forces', async () => {
     const { io, calls } = fakeIo({ queue: [live] })
-    const status = await dispatchRound({ mode: 'queue' }, io)
+    const status = await dispatchRound({ mode: 'queue', jobs: 3 }, io)
     expect(calls).toEqual([])
     expect(status.problems).toEqual([])
   })

@@ -4,7 +4,7 @@ import type { QueueEntry } from '../review/index.mts'
 import { postText } from '../run/finish.mts'
 import { RUN_EXIT, type RunLine } from '../run/output.mts'
 import { isRetryable } from './classify.mts'
-import { MAX_CONCURRENT, type DispatchIo, type RunRequest } from './types.mts'
+import type { DispatchIo, RunRequest } from './types.mts'
 
 export const keyOf = (pull: { repo: string; pr: number }) => `${pull.repo.toLowerCase()}#${pull.pr}`
 
@@ -80,12 +80,13 @@ async function runWithRetry(request: RunRequest, io: DispatchIo): Promise<Finish
 }
 
 /**
- * Runs the chains with at most `MAX_CONCURRENT` at once, calling `onFinished` as each run ends. A
+ * Runs the chains with at most `jobs` at once, calling `onFinished` as each run ends. A
  * chain is one pull request or one stack: its members run one after another, bottom-up. A
  * configuration problem (exit 12) stops new runs; the requests that never started are returned.
  */
 export async function runChains(
   chains: RunRequest[][],
+  jobs: number,
   io: DispatchIo,
   onFinished: (finished: Finished) => void,
 ): Promise<RunRequest[]> {
@@ -110,7 +111,7 @@ export async function runChains(
       failures.push(error)
     }
   }
-  await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENT, chains.length) }, worker))
+  await Promise.all(Array.from({ length: Math.min(jobs, chains.length) }, worker))
   if (failures.length > 0) throw failures[0]
   return chains.flat().filter((request) => !started.has(keyOf(request)))
 }

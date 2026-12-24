@@ -11,6 +11,7 @@ describe('runChains', () => {
     const finished: number[] = []
     const settled = runChains(
       [[request(1)], [request(2)], [request(3)], [request(4)]],
+      3,
       io,
       (done) => {
         finished.push(done.request.pr)

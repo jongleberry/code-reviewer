@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { RUN_EXIT } from '../run/output.mts'
 import { sweepRequests } from './chains.mts'
 import { dispatchRound, failedLine } from './dispatch.mts'
-import { MAX_CONCURRENT } from './types.mts'
 import {
   entry,
   fakeIo,
@@ -14,22 +13,22 @@ import {
   waitResult,
 } from './dispatch-fake-io.mts'
 
-const WAIT = { mode: 'wait' } as const
+const WAIT = { mode: 'wait', jobs: 3 } as const
 
 describe('concurrency', () => {
-  it('runs at most three reviews at once and finishes them all', async () => {
+  it.each([1, 2, 4])('runs at most %i reviews at once and finishes them all', async (jobs) => {
     let open!: () => void
     const gate = new Promise<void>((resolve) => (open = resolve))
     const { io, calls, state } = fakeIo({
       wait: waitResult({ requests: [1, 2, 3, 4, 5].map((pr) => request(pr)) }),
       gate,
     })
-    const round = dispatchRound(WAIT, io)
+    const round = dispatchRound({ mode: 'wait', jobs }, io)
     await new Promise((resolve) => setImmediate(resolve))
-    expect(state.running).toBe(MAX_CONCURRENT)
+    expect(state.running).toBe(jobs)
     open()
     const status = await round
-    expect(state.peak).toBe(MAX_CONCURRENT)
+    expect(state.peak).toBe(jobs)
     expect(calls.map((call) => call.pr).toSorted((a, b) => a - b)).toEqual([1, 2, 3, 4, 5])
     expect(status).toMatchObject({ ran: 5, posted: 5, exitCode: 0, outcome: 'done', attention: [] })
   })
@@ -186,7 +185,7 @@ describe('sweeps', () => {
 
   it('sweeps instead of waiting at start-up, and forces entries an earlier session abandoned', async () => {
     const { io, calls } = fakeIo({ queue: entries })
-    const status = await dispatchRound({ mode: 'start' }, io)
+    const status = await dispatchRound({ mode: 'start', jobs: 3 }, io)
     expect(io.wait).not.toHaveBeenCalled()
     expect(calls.find((call) => call.pr === 2)).toMatchObject({ force: true })
     expect(calls).toHaveLength(3)
@@ -215,7 +214,7 @@ describe('sweeps', () => {
   it('lists each incomplete hold this machine has, with what posting it takes', async () => {
     const held = entry(4, { state: 'held', runDir: '/r/4', incomplete: ['rules timeout: t'] })
     const { io, outbox, calls } = fakeIo({ queue: [held, entry(5, { state: 'held' })] })
-    const status = await dispatchRound({ mode: 'start' }, io)
+    const status = await dispatchRound({ mode: 'start', jobs: 3 }, io)
     expect(calls.map((call) => call.pr)).toEqual([5])
     expect(status.attention).toMatchObject([
       { kind: 'held', pr: 4, reason: 'incomplete: rules timeout: t' },
@@ -239,7 +238,7 @@ describe('sweeps', () => {
       at(7, { held: ['incomplete', 'unknown-rules'], covered: true }),
     ]
     const { io, outbox } = fakeIo({ queue })
-    const status = await dispatchRound({ mode: 'start' }, io)
+    const status = await dispatchRound({ mode: 'start', jobs: 3 }, io)
     expect(status.attention.map((item) => [item.pr, item.reason])).toEqual([
       [4, 'incomplete: rules timeout: t'],
       [5, 'incomplete: rules timeout: t; also held by flagged: waits for a person'],

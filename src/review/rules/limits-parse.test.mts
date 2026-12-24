@@ -98,6 +98,17 @@ describe('limits in a config file', () => {
     ])
   })
 
+  it('takes reviewJobs from an owner file only, because it covers the whole machine', () => {
+    const jobs = '{"limits":{"reviewJobs":2}}'
+    expect(parseRepoConfig(jobs, 'acme.json', 'owner')).toMatchObject({
+      limits: { reviewJobs: 2 },
+      problems: [],
+    })
+    expect(parseRepoConfig(jobs, 'acme/widgets.json', 'repo').problems).toEqual([
+      'acme/widgets.json: "limits.reviewJobs" is owner-level only; ignored',
+    ])
+  })
+
   it('names the file and key of a bad value', () => {
     const config = parseRepoConfig('{"limits":{"maxCostUsd":0}}', 'acme/widgets.json', 'repo')
     expect(config.limits).toBeUndefined()

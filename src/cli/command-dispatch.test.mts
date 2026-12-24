@@ -14,9 +14,10 @@ import {
 } from '../dispatch/dispatch-fake-io.mts'
 import { lockFile, type LockEnv } from '../dispatch/lock.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
+import { NO_CONFIGS, parseRepoConfig, type RepoConfigs } from '../review/rules/config.mts'
 import { parkRequest, parkedRequests } from '../review/park-record.mts'
 import { createTrackerIo } from '../tracker/io.mts'
-import { createDispatchIo, runDispatchCommand } from './command-dispatch.mts'
+import { createDispatchIo, runDispatchCommand, type DispatchValues } from './command-dispatch.mts'
 import type { ReviewDeps } from './deps.mts'
 import { listQueueFor } from './queue.mts'
 
@@ -38,8 +39,9 @@ afterEach(() => {
 })
 
 const printed = () => JSON.parse(out.join('')) as Record<string, unknown>
-const deps = () =>
+const deps = (configs: RepoConfigs = NO_CONFIGS) =>
   ({
+    configs: () => configs,
     exec: vi.fn(),
     tracker: () => createTrackerIo({ CODE_REVIEWER_STATE_DIR: dir }),
   }) as unknown as ReviewDeps & { exec: ReturnType<typeof vi.fn> }
@@ -114,6 +116,57 @@ describe('runDispatchCommand', () => {
     await expect(runDispatchCommand({ owner: 'acme' }, deps(), io, lockEnv(100))).resolves.toBe(13)
     expect(printed()).toMatchObject({ outcome: 'error', exitCode: 13, error: 'spawn failed' })
     expect(() => readFileSync(lockFile(dir))).toThrow(/ENOENT/u)
+  })
+})
+
+describe('the number of reviews at once', () => {
+  const owners = (files: Record<string, unknown>): RepoConfigs => {
+    const byOwner = new Map(
+      Object.entries(files).map(([owner, limits]) => [
+        owner,
+        parseRepoConfig(JSON.stringify({ limits }), `${owner}.json`, 'owner'),
+      ]),
+    )
+    return {
+      ...NO_CONFIGS,
+      byOwner,
+      problems: [...byOwner.values()].flatMap((file) => file.problems),
+    }
+  }
+  const peak = async (values: DispatchValues, configs?: RepoConfigs) => {
+    const { io, state } = fakeIo({
+      wait: waitResult({ requests: [1, 2, 3, 4, 5, 6].map((pr) => request(pr)) }),
+    })
+    await expect(runDispatchCommand(values, deps(configs), io, lockEnv(100))).resolves.toBe(0)
+    return state.peak
+  }
+
+  it('is three when nothing sets it', async () => {
+    expect(await peak({ owner: 'acme' })).toBe(3)
+  })
+
+  it('takes the lowest limits.reviewJobs of the owners, and --jobs over it', async () => {
+    const configs = owners({ acme: { reviewJobs: 5 }, other: { reviewJobs: 2 } })
+    expect(await peak({ owner: 'acme' }, configs)).toBe(5)
+    expect(await peak({ owner: 'acme,other' }, configs)).toBe(2)
+    expect(await peak({ owner: 'acme,other', jobs: '4' }, configs)).toBe(4)
+  })
+
+  it.each([
+    ['a bad flag', { owner: 'acme', jobs: '0' }, {}, '--jobs must be a positive integer.'],
+    [
+      'a bad config value',
+      { owner: 'acme' },
+      { acme: { reviewJobs: 0 } },
+      'acme.json limits.reviewJobs: must be an integer from 1 to 16',
+    ],
+  ])('stops before any work on %s', async (_name, values, files, message) => {
+    const { io } = fakeIo()
+    await expect(runDispatchCommand(values, deps(owners(files)), io, lockEnv(100))).resolves.toBe(
+      12,
+    )
+    expect(printed()).toMatchObject({ error: expect.stringContaining(message) })
+    expect(io.wait).not.toHaveBeenCalled()
   })
 })
 

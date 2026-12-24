@@ -3,9 +3,6 @@ import type { RunExit, RunLine } from '../run/output.mts'
 import type { WaitLine } from '../wait/wait.mts'
 import type { Attention } from './classify.mts'
 
-/** Reviews running at once, each on a different pull request. */
-export const MAX_CONCURRENT = 3
-
 export type RunRequest = {
   repo: string
   pr: number
@@ -46,6 +43,8 @@ export type DispatchOptions = {
    * (`run --force`), so only a session start may use it.
    */
   mode: 'wait' | 'queue' | 'start'
+  /** Reviews running at once, each on a different pull request. */
+  jobs: number
 }
 
 /** What a round prints: a short status, with the work for a person listed. */
