@@ -119,8 +119,8 @@ code-reviewer dispatch --owner <owner>[,<owner>...] [--timeout 2h]
 ```
 
 One round is the whole loop: it waits for events ([docs/wait.md](../../docs/wait.md)), sweeps the
-queue after a gap or an outage, runs `run` for each request (at most three at once, each on a
-different pull request, a stack's members one at a time bottom-up), retries a failed run once, and
+queue after a gap or an outage, runs `run` for each request (at most `limits.reviewJobs` at once, 3 by default,
+each on a different pull request, a stack's members one at a time bottom-up), retries a failed run once, and
 keeps a request parked under `--post hold` held ([docs/dispatch.md](../../docs/dispatch.md)). It
 prints one status line
 `{outcome, exitCode, source, ran, posted, attention, problems, friction, skipped, gap, timedOut, outage}`;
@@ -176,8 +176,8 @@ Only when the human asks for a review outside the loop, or for a message request
 (Intake). Follow the [review](../review/SKILL.md) skill: check out the head, then run
 `code-reviewer review` as a background command, or `code-reviewer run --repo <repo> --pr <n>
 [--effort <e>] [--focus <file>]` for the unattended path. Each is a separate headless run, not a
-subagent. Read only the JSON line and exit code. Count these runs with `dispatch`'s three: run no more
-than three in all, each on a different pull request. GitHub labels have no owner ID or
+subagent. Read only the JSON line and exit code. Count these runs with `dispatch`'s: run no more
+than `limits.reviewJobs` (3 by default) in all, each on a different pull request. GitHub labels have no owner ID or
 compare-and-set: two concurrent claims on one pull request can both succeed, or one can remove a label
 the other is using, so never start a hand run on a pull request `dispatch` is reviewing.
 
@@ -218,7 +218,7 @@ evidence source reported `blocked` (the review went on without it), and the docu
 the explainer itself), and ask whether to post. When they ask for sign-off, give them that link.
 Post only on their answer, unless they have said that
 kind of review may be posted unattended. While waiting, keep reviewing the queue; a review that
-waits for an answer does not count toward the three.
+waits for an answer does not count toward that limit.
 
 - Yes: `code-reviewer post` as in the review skill, then change the section's heading from "draft" to "posted" and add the review link.
 - Changes: edit `review.json` as told, run `explain` again to refresh the section, show `post --dry-run`, and ask again.

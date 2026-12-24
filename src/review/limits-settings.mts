@@ -23,6 +23,8 @@ export type LimitSettings = {
   contextDeadlineSeconds: number
   /** Pillars that run at once when `--jobs` is absent. */
   pillarJobs: number
+  /** Reviews `dispatch` runs at once when `--jobs` is absent. */
+  reviewJobs: number
   /** The machine layer whose `limits` key applies; null when none sets it. */
   from: MachineLayer
 }
@@ -83,6 +85,7 @@ export function resolveLimits(configs: RepoConfigs, scope: string): LimitSetting
     contextDeadlineSeconds:
       pick('contextDeadlineSeconds') ?? INT_LIMITS.contextDeadlineSeconds.default,
     pillarJobs: pick('pillarJobs') ?? INT_LIMITS.pillarJobs.default,
+    reviewJobs: pick('reviewJobs') ?? INT_LIMITS.reviewJobs.default,
     from: layers.find(({ limits }) => Object.keys(limits).length > 0)?.layer ?? null,
   }
 }

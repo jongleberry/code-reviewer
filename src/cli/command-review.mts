@@ -25,15 +25,10 @@ import {
   type PullTarget,
 } from '../review/index.mts'
 import { decline } from './rebase-decline.mts'
+import { parseJobs } from './jobs.mts'
 import { abortCommand, claimCommand, prepareCommand, skipCommand } from './command-loop.mts'
 import type { LoopValues } from './loop-values.mts'
 import type { ReviewDeps } from './deps.mts'
-
-function jobs(value: string | undefined, fallback: number): number {
-  const count = Number(value ?? String(fallback))
-  if (!Number.isInteger(count) || count < 1) throw new Error('--jobs must be a positive integer.')
-  return count
-}
 
 /** `code-reviewer review`: a whole headless review that stops before posting. */
 export async function reviewCommand(
@@ -173,7 +168,7 @@ export async function reviewCommand(
       pr: target.pr,
       out,
       tree,
-      jobs: jobs(values.jobs, limits.pillarJobs),
+      jobs: parseJobs(values.jobs) ?? limits.pillarJobs,
       ...(focus === undefined ? {} : { focus }),
     },
   )

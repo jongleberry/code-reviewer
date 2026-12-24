@@ -501,19 +501,21 @@ limits:
   pillarJobs: 3
 ```
 
-| Key                            | Meaning                                                             | Default                        | Range / type     |
-| ------------------------------ | ------------------------------------------------------------------- | ------------------------------ | ---------------- |
-| `maxCostUsd`                   | Cost ceiling per review, in US dollars; see below.                  | 25                             | number above 0   |
-| `runTimeoutSeconds`            | Time one pillar, verifier, evidence run may take.                   | 1800                           | integer 60-14400 |
-| `stallTimeoutSeconds`          | Time a run may write no output before it is killed as a timeout is. | off                            | integer 60-3600  |
-| `codexFullStallTimeoutSeconds` | Silence allowed for full Codex runs.                                | inherits `stallTimeoutSeconds` | integer 60-3600  |
-| `codexCommandIdleSeconds`      | Silence allowed after a Codex command completes; see below.         | 120                            | integer 60-3600  |
-| `selectTimeoutSeconds`         | Time the skill-selection call may take.                             | 120                            | integer 10-1800  |
-| `contextDeadlineSeconds`       | Time the whole context build may take; see [context](context.md).   | 60                             | integer 5-600    |
-| `pillarJobs`                   | Pillars that run at once; `--jobs` beats it.                        | 3                              | integer 1-16     |
+| Key                            | Meaning                                                                 | Default                        | Range / type     |
+| ------------------------------ | ----------------------------------------------------------------------- | ------------------------------ | ---------------- |
+| `maxCostUsd`                   | Cost ceiling per review, in US dollars; see below.                      | 25                             | number above 0   |
+| `runTimeoutSeconds`            | Time one pillar, verifier, evidence run may take.                       | 1800                           | integer 60-14400 |
+| `stallTimeoutSeconds`          | Time a run may write no output before it is killed as a timeout is.     | off                            | integer 60-3600  |
+| `codexFullStallTimeoutSeconds` | Silence allowed for full Codex runs.                                    | inherits `stallTimeoutSeconds` | integer 60-3600  |
+| `codexCommandIdleSeconds`      | Silence allowed after a Codex command completes; see below.             | 120                            | integer 60-3600  |
+| `selectTimeoutSeconds`         | Time the skill-selection call may take.                                 | 120                            | integer 10-1800  |
+| `contextDeadlineSeconds`       | Time the whole context build may take; see [context](context.md).       | 60                             | integer 5-600    |
+| `pillarJobs`                   | Pillars that run at once; `--jobs` beats it.                            | 3                              | integer 1-16     |
+| `reviewJobs`                   | Reviews `dispatch` runs at once; `dispatch --jobs` beats it; see below. | 3                              | integer 1-16     |
 
 - Every key is machine-only, because a longer timeout or more parallel pillars can raise what a review costs and a repository must not set its own: the reviewed repository's own file, with or without `trustRepoConfig`, says `limits is machine-only; ignored`.
 - Unlike the other layered keys, each `limits` key resolves on its own: the highest machine layer that sets that key wins, a key no layer sets takes the default, so a repository file that sets only `pillarJobs` keeps the owner file's `maxCostUsd`.
+- `reviewJobs` covers the whole machine, so it goes in an owner file (`<owner>.yaml`); in a repository file it is a problem. When `dispatch` polls several owners, the lowest of their values applies. Each review runs several model processes, so set it to what the machine's memory holds.
 - A bad value, an out-of-range number or an unknown key is a problem naming the file and key, and the commands above stop with it before claiming anything, so a ceiling is never dropped silently.
 - `code-reviewer settings` prints every resolved value, and `maxCostFrom` says which machine layer set `maxCostUsd` (`null` means the built-in default of 25).
 - `bench` ignores this key.

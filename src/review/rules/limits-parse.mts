@@ -17,6 +17,8 @@ export type LimitsConfig = {
   contextDeadlineSeconds?: number
   /** Pillars that run at once; `--jobs` beats it. */
   pillarJobs?: number
+  /** Reviews `dispatch` runs at once on this machine; `--jobs` beats it. Owner files only. */
+  reviewJobs?: number
 }
 
 /** The cost ceiling a review has when no config or `--max-cost` sets one, in US dollars. */
@@ -28,6 +30,7 @@ type IntKey =
   | 'contextDeadlineSeconds'
   | 'codexCommandIdleSeconds'
   | 'pillarJobs'
+  | 'reviewJobs'
 
 /** The range of `stallTimeoutSeconds`, which has no built-in value: stall detection is off until set. */
 export const STALL_LIMIT = { min: 60, max: 3600 }
@@ -40,6 +43,7 @@ export const INT_LIMITS: Record<IntKey, { default: number; min: number; max: num
   // A healthy Codex step prints an event every 1-2 seconds after a command.
   codexCommandIdleSeconds: { default: 120, min: 60, max: 3600 },
   pillarJobs: { default: 3, min: 1, max: 16 },
+  reviewJobs: { default: 3, min: 1, max: 16 },
 }
 
 const INT_KEYS = [

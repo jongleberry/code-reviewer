@@ -113,4 +113,5 @@ export const LIMIT_DEFAULTS = {
   codexCommandIdleSeconds: 120,
   contextDeadlineSeconds: 60,
   pillarJobs: 3,
+  reviewJobs: 3,
 }

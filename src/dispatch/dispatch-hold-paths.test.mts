@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { dispatchRound } from './dispatch.mts'
 import { entry, fakeIo, request, runResult, waitResult } from './dispatch-fake-io.mts'
 
-const WAIT = { mode: 'wait' } as const
+const WAIT = { mode: 'wait', jobs: 3 } as const
 const hold = (pr: number) => request(pr, { post: 'hold' })
 const key = (pr: number) => `acme/widgets#${pr}`
 
@@ -44,7 +44,7 @@ describe('every entry into a run keeps a held request held', () => {
       first.calls.push(req)
       return runResult(0, { pr: req.pr })
     })
-    await dispatchRound({ mode: 'queue' }, first.io)
+    await dispatchRound({ mode: 'queue', jobs: 3 }, first.io)
     expect(first.calls).toEqual([hold(1)])
   })
 
@@ -64,7 +64,7 @@ describe('every entry into a run keeps a held request held', () => {
       first.calls.push(req)
       return runResult(0, { pr: req.pr })
     })
-    await dispatchRound({ mode: 'queue' }, first.io)
+    await dispatchRound({ mode: 'queue', jobs: 3 }, first.io)
     expect(first.calls.find((call) => call.pr === 2)).toEqual(hold(2))
   })
 
@@ -84,13 +84,13 @@ describe('every entry into a run keeps a held request held', () => {
     const old = { updatedAt: '2026-12-18T00:00:00Z' }
     const restart = fakeIo({ queue: [entry(1, { state: 'in-progress', ...old })] })
     restart.io.parkedHolds.mockImplementation(() => new Set(first.holds))
-    await dispatchRound({ mode: 'start' }, restart.io)
+    await dispatchRound({ mode: 'start', jobs: 3 }, restart.io)
     expect(restart.calls).toEqual([{ ...hold(1), force: true }])
   })
 
   it('sweep: a held entry this machine has no review for is run held', async () => {
     const { io, calls } = fakeIo({ queue: [entry(1, { state: 'held' })], parked: [key(1)] })
-    await dispatchRound({ mode: 'queue' }, io)
+    await dispatchRound({ mode: 'queue', jobs: 3 }, io)
     expect(calls).toEqual([hold(1)])
   })
 })

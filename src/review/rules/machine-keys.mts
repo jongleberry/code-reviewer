@@ -86,6 +86,9 @@ export function parseMachineKeys(
     what: 'limits is',
     parse: parseLimits,
   })
+  if (scope === 'repo' && limits?.reviewJobs !== undefined) {
+    problems.push(`${file}: "limits.reviewJobs" is owner-level only; ignored`)
+  }
   const answers = machineOnly(scope, raw.answers, file, 'answers', problems, {
     what: 'answers is',
     parse: parseAnswers,

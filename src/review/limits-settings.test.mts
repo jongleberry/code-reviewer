@@ -19,6 +19,7 @@ const DEFAULTS = {
   contextDeadlineSeconds: 60,
   codexCommandIdleSeconds: 120,
   pillarJobs: 3,
+  reviewJobs: 3,
 }
 
 describe('resolveLimits', () => {
@@ -64,6 +65,7 @@ describe('resolveLimits', () => {
       contextDeadlineSeconds: 90,
       codexCommandIdleSeconds: 120,
       pillarJobs: 5,
+      reviewJobs: 3,
       maxCostUsd: DEFAULT_MAX_COST_USD,
       maxCostFrom: null,
       from: 'machine repo',
