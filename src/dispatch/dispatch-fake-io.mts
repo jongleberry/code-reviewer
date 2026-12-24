@@ -68,6 +68,8 @@ export function fakeIo(
     answers?: Record<number, RunLine | RunLine[]>
     /** Pull requests parked under `--post hold`, as `repo#pr` in lower case. */
     parked?: string[]
+    /** Pull requests whose parked record is not yet due, as `repo#pr` in lower case. */
+    waiting?: string[]
     /** Rounds of `wait` that already failed in a row. */
     failures?: number
     /** Resolves after this gate opens, so a test can hold runs in flight. */
@@ -81,6 +83,12 @@ export function fakeIo(
   /** Parked records moved later by `deferParked`, as `repo#pr` to the time. */
   const deferred = new Map<string, string>()
   const state = { running: 0, peak: 0, failures: options.failures ?? 0 }
+  /** The pending mid-round sleeps; `tick` ends them, as the interval passing would. */
+  const timers = new Set<() => void>()
+  const tick = () => {
+    for (const end of timers) end()
+    timers.clear()
+  }
   const io = {
     wait: vi.fn(async () => {
       if (options.wait instanceof Error) throw options.wait
@@ -103,11 +111,22 @@ export function fakeIo(
       if (holds.has(`${req.repo}#${req.pr}`)) deferred.set(`${req.repo}#${req.pr}`, until)
     }),
     parkedHolds: vi.fn(() => new Set(options.parked ?? [])),
+    parkedWaiting: vi.fn(() => new Set(options.waiting ?? [])),
     waitFailures: vi.fn(() => state.failures),
     setWaitFailures: vi.fn((count: number) => {
       state.failures = count
     }),
-    sleep: vi.fn(async () => undefined),
+    // The backoff before `wait` passes at once; a mid-round interval waits for `tick`.
+    sleep: vi.fn(async (_ms: number, signal?: AbortSignal) => {
+      if (signal === undefined) return
+      await new Promise<void>((resolve, reject) => {
+        timers.add(resolve)
+        signal.addEventListener('abort', () => {
+          timers.delete(resolve)
+          reject(signal.reason as Error)
+        })
+      })
+    }),
     run: vi.fn(async (req: RunRequest) => {
       calls.push(req)
       state.running++
@@ -123,5 +142,5 @@ export function fakeIo(
     }),
     now: () => new Date('2026-12-19T01:02:03.456Z'),
   } satisfies DispatchIo
-  return { io, calls, outbox, state, holds, deferred }
+  return { io, calls, outbox, state, holds, deferred, timers, tick }
 }

@@ -85,16 +85,18 @@ function reviewJobs(values: DispatchValues, deps: ReviewDeps, owners: readonly s
 export function createDispatchIo(values: DispatchValues, deps: ReviewDeps): DispatchIo {
   const tracker = deps.tracker()
   const failuresPath = join(tracker.dir, 'dispatch-wait-failures')
+  const parkedKeys = (keep: (parked: ReturnType<typeof parkedRequests>[number]) => boolean) =>
+    new Set(
+      parkedRequests(tracker)
+        .filter(keep)
+        .map((parked) => `${parked.repo.toLowerCase()}#${parked.pr}`),
+    )
   return {
     wait: async () =>
       (await childLine(deps, waitArgs(values))) as Awaited<ReturnType<DispatchIo['wait']>>,
     queue: () => listQueueFor(deps, parseOwners(values.owner), []),
-    parkedHolds: () =>
-      new Set(
-        parkedRequests(tracker)
-          .filter((parked) => parked.post === 'hold')
-          .map((parked) => `${parked.repo.toLowerCase()}#${parked.pr}`),
-      ),
+    parkedHolds: () => parkedKeys((parked) => parked.post === 'hold'),
+    parkedWaiting: () => parkedKeys((parked) => Date.parse(parked.until) > tracker.now().getTime()),
     releaseParked: (request) => {
       for (const parked of parkedRequests(tracker))
         if (parked.repo.toLowerCase() === request.repo.toLowerCase() && parked.pr === request.pr)
@@ -107,7 +109,7 @@ export function createDispatchIo(values: DispatchValues, deps: ReviewDeps): Disp
     },
     waitFailures: () => Number(tracker.read(failuresPath) ?? 0) || 0,
     setWaitFailures: (count) => tracker.write(failuresPath, String(count)),
-    sleep: (ms) => sleep(ms),
+    sleep: (ms, signal) => sleep(ms, undefined, { signal }),
     run: async (request) => {
       try {
         return (await childLine(deps, runArgs(request))) as RunLine

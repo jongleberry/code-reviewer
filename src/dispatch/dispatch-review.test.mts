@@ -66,7 +66,7 @@ describe('an unknown stack order', () => {
   it('runs one at a time, and says so, when the open pull requests could not be read', async () => {
     const { io, state } = fakeIo({
       wait: waitResult({ requests: [request(1), request(2), request(3)] }),
-      queue: [entry(1, { stackUnknown: true }), entry(2), entry(3)],
+      queue: [1, 2, 3].map((pr) => entry(pr, { stackUnknown: true })),
     })
     const status = await dispatchRound(WAIT, io)
     expect(state.peak).toBe(1)
@@ -136,7 +136,8 @@ describe('a failing wait', () => {
     expect(state.failures).toBe(1)
     expect(calls).toHaveLength(1)
     expect(status.attention).toEqual([])
-    expect(io.sleep).not.toHaveBeenCalled()
+    // No backoff pause; a mid-round interval passes a signal as well.
+    expect(io.sleep).not.toHaveBeenCalledWith(expect.any(Number))
   })
 
   it('names a failure that gave no reason', async () => {

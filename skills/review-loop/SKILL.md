@@ -120,7 +120,8 @@ code-reviewer dispatch --owner <owner>[,<owner>...] [--timeout 2h]
 
 One round is the whole loop: it waits for events ([docs/wait.md](../../docs/wait.md)), sweeps the
 queue after a gap or an outage, runs `run` for each request (at most `limits.reviewJobs` at once, 3 by default,
-each on a different pull request, a stack's members one at a time bottom-up), retries a failed run once, and
+each on a different pull request, a stack's members one at a time bottom-up), takes requests labelled while
+it runs for its first 30 minutes, retries a failed run once, and
 keeps a request parked under `--post hold` held ([docs/dispatch.md](../../docs/dispatch.md)). It
 prints one status line
 `{outcome, exitCode, source, ran, posted, attention, problems, friction, skipped, gap, timedOut, outage}`;
