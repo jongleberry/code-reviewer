@@ -7,7 +7,8 @@ export type StackOrder = Map<string, NonNullable<QueueEntry['stack']> | null>
 
 export function learnStacks(order: StackOrder, entries: readonly QueueEntry[]) {
   for (const entry of entries)
-    if (entry.stackUnknown !== true) order.set(keyOf(entry), entry.stack ?? null)
+    if (entry.stackUnknown === true) order.delete(keyOf(entry))
+    else order.set(keyOf(entry), entry.stack ?? null)
 }
 
 /**

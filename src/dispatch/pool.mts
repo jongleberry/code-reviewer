@@ -61,7 +61,8 @@ export async function runPool(
 
   for (;;) {
     const open = pickup.open()
-    if (!open) pending = pending.filter((request) => !added.has(request))
+    // After exit 12 they stay, to be returned as never started.
+    if (!open && !stopped) pending = pending.filter((request) => !added.has(request))
     while (!stopped && running.size < jobs) {
       const next = nextRequest(pending, [...running.keys()], order)
       if (next === undefined) break
@@ -71,7 +72,10 @@ export async function runPool(
     const wanted = open && !stopped && running.size < jobs
     if (wanted && due) {
       due = false
-      for (const request of await pickup.read(seen)) {
+      const found = await pickup.read(seen)
+      // The last run ended during the read: the round is over, so what it found waits.
+      if (running.size === 0) continue
+      for (const request of found) {
         seen.add(keyOf(request))
         added.add(request)
         pending.push(request)

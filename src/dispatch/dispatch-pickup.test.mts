@@ -201,6 +201,54 @@ describe('requests labelled during a round', () => {
     expect(run.io.queue).toHaveBeenCalledTimes(2)
   })
 
+  it('still lists an unstarted pickup when the window closes after a configuration problem', async () => {
+    const run = round({ first: [1] }, { mode: 'wait', jobs: 2 })
+    await settle()
+    run.queue.push(entry(2), entry(3))
+    await run.pass()
+    await run.end(1, { exitCode: RUN_EXIT.precondition, reason: 'no plugin' })
+    await run.pass(PICKUP_WINDOW_MS)
+    await run.end(2)
+    await expect(run.status).resolves.toMatchObject({
+      skipped: [{ repo: 'acme/widgets', pr: 3 }],
+    })
+  })
+
+  it('drops the known place of a pull request once a read cannot say its stack order', async () => {
+    const run = round()
+    run.queue.push(entry(2, { state: 'held' }))
+    await settle()
+    const unknown = { stackUnknown: true as const }
+    run.queue.splice(0, 2, entry(1, { state: 'in-progress', ...unknown }), entry(2, unknown))
+    await run.pass()
+    expect(run.going()).toEqual([1])
+    await run.end(1)
+    await run.end(2)
+    await run.status
+  })
+
+  it('starts nothing from a read that returns after the last run ended', async () => {
+    const run = round()
+    await settle()
+    let answer!: (entries: QueueEntry[]) => void
+    run.io.queue.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    await run.pass()
+    await run.end(1)
+    answer([entry(2)])
+    await expect(run.status).resolves.toMatchObject({ ran: 1 })
+    expect(run.calls.map((call) => call.pr)).toEqual([1])
+  })
+
+  it('says a lone request with unknown stack order runs its repository one at a time', async () => {
+    const run = round()
+    run.queue.splice(0)
+    await settle()
+    await run.end(1)
+    await expect(run.status).resolves.toMatchObject({
+      problems: ['stack order unknown for acme/widgets: its requests run one at a time'],
+    })
+  })
+
   it('records a failed queue read once and goes on', async () => {
     const run = round()
     await settle()

@@ -125,7 +125,7 @@ export async function dispatchRound(
   }
   const order: StackOrder = new Map()
   learnStacks(order, entries ?? [])
-  if (requests.size > 1)
+  if (requests.size > 1 || options.jobs > 1)
     for (const request of requests.values())
       if (!order.has(keyOf(request))) noteOnce(problems, unorderedProblem(request.repo))
 
