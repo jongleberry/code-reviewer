@@ -34,7 +34,10 @@ export function recordStall({ stall }: CallTimeoutError): void {
   if (stalled.length > MAX_STALLS) stalled.shift()
 }
 
-/** One line per call stopped at its limit since the last read, and forgets them. */
+/**
+ * One line per call stopped at its limit since the last read, at most the newest `MAX_STALLS`, and
+ * forgets them.
+ */
 export function takeStalledCalls(): string[] {
   return stalled
     .splice(0)

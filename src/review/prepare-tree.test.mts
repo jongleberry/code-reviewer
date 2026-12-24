@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setImmediate } from 'node:timers/promises'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -39,5 +40,21 @@ describe('prepareReview after GitHub refused the diff', () => {
     io.conversation.mockRejectedValue(failure)
     io.treeHead.mockResolvedValue(OLD)
     await expect(prepareReview(io, { out, tree: '/tree' })).rejects.toBe(failure)
+  })
+})
+
+describe('prepareReview after one of its first reads failed', () => {
+  it('waits for its other reads after one fails, and rejects with the first failure', async () => {
+    const io = fakeIo()
+    const first = new Error('files are down')
+    let settled = false
+    io.files.mockRejectedValue(first)
+    io.conversation.mockImplementation(async () => {
+      await setImmediate()
+      settled = true
+      throw new Error('later failure')
+    })
+    await expect(prepareReview(io, { out })).rejects.toBe(first)
+    expect(settled).toBe(true)
   })
 })

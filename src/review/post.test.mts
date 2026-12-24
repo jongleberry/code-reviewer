@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises'
 import { PossibleSecret } from './secrets.mts'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -225,6 +226,23 @@ describe('postFinalReview event', () => {
     await expect(postFinalReview(failed, input('low'), SHA)).resolves.toMatchObject({
       downgraded: 'identity-unknown',
     })
+  })
+
+  it('waits for the author read after the identity read fails', async () => {
+    let settled = false
+    const io = fakeIo({
+      trustedAuthors: vi.fn(async (): Promise<Set<string>> => {
+        throw new Error('network')
+      }),
+      pullAuthor: vi.fn(async () => {
+        await setImmediate()
+        settled = true
+        return 'dev'
+      }),
+    })
+    const outcome = await postFinalReview(io, input('blocking'), SHA, { dryRun: true })
+    expect(outcome).toMatchObject({ event: 'COMMENT', downgraded: 'identity-unknown' })
+    expect(settled).toBe(true)
   })
 
   it('retries once as a COMMENT when GitHub rejects the event, and reports it', async () => {
