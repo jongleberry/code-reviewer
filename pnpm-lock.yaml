@@ -34,8 +34,8 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       eslint-plugin-no-mistakes:
-        specifier: ^0.109.130
-        version: 0.109.140(eslint@10.15.0)(typescript@7.0.2)
+        specifier: ^0.110.0
+        version: 0.110.0(eslint@10.15.0)(typescript@7.0.2)
       oxfmt:
         specifier: ^0.83.0
         version: 0.83.0
@@ -928,8 +928,8 @@ packages:
     resolution: {integrity: sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==}
     engines: {node: '>=10'}
 
-  eslint-plugin-no-mistakes@0.109.140:
-    resolution: {integrity: sha512-FxiZQg2IiMJaY2bRq5ifR633U7XB9yusrXoO5hcF+Y0Uj8/eFGkaCjpE/0IgLxtyyYvF1QeeS57DyuBrAaPQhg==}
+  eslint-plugin-no-mistakes@0.110.0:
+    resolution: {integrity: sha512-E6BPTV17wr3a6aDVsogXUiDwQiuqcvje0EjuuZupmd3vRrnhKOB7Qfwt1d3E6FRfTOaH1vpJyYbwj0XcwsZPFg==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@typescript-eslint/parser': '>=8'
@@ -1977,7 +1977,7 @@ snapshots:
 
   escape-string-regexp@4.0.0: {}
 
-  eslint-plugin-no-mistakes@0.109.140(eslint@10.15.0)(typescript@7.0.2):
+  eslint-plugin-no-mistakes@0.110.0(eslint@10.15.0)(typescript@7.0.2):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
       eslint: 10.15.0
