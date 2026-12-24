@@ -112,7 +112,7 @@ async function review(
     run,
     judged,
     extraPillars,
-    skipped: [...plan.skipped, ...failedSkips(judged), ...covered.skipped],
+    skipped: [...plan.skipped, ...ranPillars.unread, ...failedSkips(judged), ...covered.skipped],
     focus,
     context,
     analysis,

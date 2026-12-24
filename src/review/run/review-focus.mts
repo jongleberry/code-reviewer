@@ -6,6 +6,8 @@ import { filterTargets, type TargetSettings } from '../targets-settings.mts'
 import { runFocus, type FocusRun } from './focus-run.mts'
 import { runGuard } from './guard-run.mts'
 import { runPillars, type PillarsInput } from './pillars.mts'
+import { SPLIT_PILLARS, splitDiffRanges } from './diff-ranges.mts'
+import type { SkippedPillar } from '../finding.mts'
 import type { PillarResult } from './types.mts'
 
 export type PillarsAndFocus = {
@@ -18,6 +20,8 @@ export type PillarsAndFocus = {
   droppedTargets: string[]
   /** The names a finding's `pillar` may take beyond the built-in ones. */
   extraPillars: string[]
+  /** What the split of a large diff left unread, as `skipped` entries. */
+  unread: SkippedPillar[]
 }
 
 export type FocusRange = {
@@ -111,8 +115,19 @@ export async function runPillarsAndFocus(
   const extra = (input.extra ?? []).map((entry) => entry.name as string)
   const { points: combined, droppedTargets } = combineFocusPoints(points, targets)
   const guarded = guardApplies(input.mode, input.pillars)
+  const split = input.pillars.find((entry) => SPLIT_PILLARS.includes(entry.pillar))
+  const ranges = split && splitDiffRanges(input.run, input.generatedPaths)
+  const unread =
+    split && ranges?.[0]?.unread.length
+      ? [
+          {
+            pillar: split.pillar,
+            reason: `Generated files whose patches are too large to read were not reviewed: ${ranges[0].unread.join(', ')}`,
+          },
+        ]
+      : []
   const [results, focus, guard] = await Promise.all([
-    runPillars(input),
+    runPillars({ ...input, ranges }),
     combined.length === 0
       ? undefined
       : runFocus({
@@ -127,12 +142,13 @@ export async function runPillarsAndFocus(
   ])
   const judged = guard === undefined ? results : [...results, guard]
   const names = guard === undefined ? extra : [...extra, GUARD_PILLAR]
-  if (focus === undefined) return { results, judged, droppedTargets, extraPillars: names }
+  if (focus === undefined) return { results, judged, droppedTargets, extraPillars: names, unread }
   return {
     results,
     judged: [...judged, focus.result],
     focus,
     droppedTargets,
     extraPillars: [...names, FOCUS_PILLAR],
+    unread,
   }
 }

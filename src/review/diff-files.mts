@@ -42,17 +42,25 @@ export function diffFileName(index: number): string {
 }
 
 /** A markdown index of the per-file patches, largest change first. */
-export function renderDiffIndex(files: readonly DiffFile[], dir: string): string {
+export function renderDiffIndex(
+  files: readonly DiffFile[],
+  dir: string,
+  names: readonly string[] = files.map((_, index) => diffFileName(index)),
+): string {
   const rows = files
-    .map((file, index) => ({ file, name: diffFileName(index) }))
+    .map((file, index) => ({ file, name: names[index] as string }))
     .sort((a, b) => b.file.added + b.file.removed - (a.file.added + a.file.removed))
     .map(({ file, name }) => `- \`${dir}/${name}\` +${file.added} -${file.removed} ${file.path}`)
   return [`# Changed files (${files.length})`, '', ...rows, ''].join('\n')
 }
 
 /** The `INDEX.md` a reviewer reads: the numbered-diff legend, then the index of per-file patches. */
-export function renderIndexFile(files: readonly DiffFile[], dir: string): string {
-  return `${NUMBERED_DIFF_LEGEND}\n\n${renderDiffIndex(files, dir)}`
+export function renderIndexFile(
+  files: readonly DiffFile[],
+  dir: string,
+  names?: readonly string[],
+): string {
+  return `${NUMBERED_DIFF_LEGEND}\n\n${renderDiffIndex(files, dir, names)}`
 }
 
 /**

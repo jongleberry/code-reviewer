@@ -17,10 +17,10 @@ export const gaps = (runs: readonly Gaps[]): Gaps => {
 }
 
 /**
- * The coverage subagents' results as one pillar result: the answered runs' findings and
+ * Several runs of one pillar (coverage subagents, diff ranges) as one result: the answered runs' findings and
  * commands, their usage summed, and every run's failed attempts.
  */
-export function mergeCoverageRuns(runs: readonly PillarResult[]): PillarResult {
+export function mergeRuns(runs: readonly PillarResult[]): PillarResult {
   const answered = runs.filter((run) => run.error === undefined)
   // The first answered run's model and harness, or the first run's failure when none answered.
   const lead = answered[0] ?? (runs[0] as PillarResult)
