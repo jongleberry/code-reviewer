@@ -11,7 +11,7 @@ import { excerptsLines } from './excerpts-prompt.mts'
 import { carriedLines } from './carried-prompt.mts'
 import { mergeLines } from './merge-prompt.mts'
 import type { DiffRange } from './diff-ranges.mts'
-import { rangeLines } from './range-prompt.mts'
+import { followUpRangeLine, rangeLines } from './range-prompt.mts'
 import { reviewDateLine } from './review-date.mts'
 import { fillRunText, type RunText } from './run-text.mts'
 import { stackLines } from './stack-prompt.mts'
@@ -61,7 +61,7 @@ export function runFileLines(run: RunDir): string[] {
   const { out, range, sinceSha } = run
   return [
     ...(range && sinceSha === null
-      ? rangeLines(range, 'the diff', join(out, 'diff', 'INDEX.md'))
+      ? rangeLines(range, join(out, 'diff', 'INDEX.md'))
       : [
           `- \`${join(out, 'diff', 'INDEX.md')}\`: the changed files with one numbered patch each in \`${join(out, 'diff')}/\`. Read the patches of the files you need. The combined diff holds the same changes and can be too large for your context.`,
         ]),
@@ -72,15 +72,10 @@ export function runFileLines(run: RunDir): string[] {
           ...run.intentFiles.map((file) => `  - \`${join(out, file)}\``),
         ]
       : []),
-    ...(sinceSha === null
-      ? []
-      : range
-        ? rangeLines(
-            range,
-            `what changed since the reviewed commit ${sinceSha}`,
-            join(out, 'since', 'INDEX.md'),
-          )
-        : [sinceFileLine(out, sinceSha, run.sinceRewritten)]),
+    ...(sinceSha === null ? [] : [sinceFileLine(out, sinceSha, run.sinceRewritten)]),
+    ...(range && sinceSha !== null
+      ? [followUpRangeLine(range, join(out, 'diff', 'INDEX.md'))]
+      : []),
     ...(run.hasRules
       ? [
           `- \`${join(out, 'rules', 'INDEX.md')}\`: the rule sources for this change: this repository's instructions and skills at the base, the rules and code of the repositories the change depends on, and the repositories configured as consuming what it touches. Read it before reviewing.`,

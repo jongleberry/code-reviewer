@@ -9,6 +9,7 @@ import type { Pillar } from '../pillar-name.mts'
 import { createStepWatch } from '../step-watch.mts'
 import { reportIncomplete } from './incomplete.mts'
 import { patchOf } from './large-diff-fake-io.mts'
+import { sinceFileLine } from './pillar-prompt.mts'
 import type { PillarsInput } from './pillars.mts'
 import { runPillarsAndFocus } from './review-focus.mts'
 import { SHIPPED_RUN_TEXT } from './shipped-run-text.mts'
@@ -167,16 +168,28 @@ describe('a large diff', () => {
     expect(reportIncomplete(results)).toEqual({})
   })
 
-  it('gives a follow-up its part of what changed since the last review', async () => {
+  it.each([
+    ['a follow-up', false],
+    ['a follow-up after rewritten history', true],
+  ])('gives %s its part of the since-diff, with the follow-up wording', async (_, rewritten) => {
     const exec = vi.fn(async () => answer([]))
-    const { out, input } = setup(exec, [patchOf('a.ts', 1000)], {
-      run: { out: '', sinceSha: 'a'.repeat(40), hasRules: true },
-    })
+    const sinceSha = 'a'.repeat(40)
+    const { out, input } = setup(exec, [patchOf('a.ts', 1000)])
     writeFileSync(join(out, 'since.patch'), LARGE.join(''))
-    await runPillarsAndFocus({ ...input, run: { ...input.run, out } }, undefined)
+    await runPillarsAndFocus(
+      { ...input, run: { ...input.run, sinceSha, sinceRewritten: rewritten } },
+      undefined,
+    )
     const rules = callsFor(exec, 'rules')
-    expect(rules).toHaveLength(3)
-    expect(promptOf(rules[0] as string[])).toContain('your part of what changed since')
-    expect(promptOf(rules[0] as string[])).toContain(join(out, 'since', 'INDEX.md'))
+    expect(rules.map(rangeOf).sort((a, b) => a - b)).toEqual([1, 2, 3])
+    for (const args of rules) {
+      const prompt = promptOf(args)
+      expect(prompt).toContain(sinceFileLine(out, sinceSha, rewritten))
+      expect(prompt).toContain(join(out, 'ranges', String(rangeOf(args)), 'INDEX.md'))
+      expect(prompt).toContain(
+        `lacks something only when the whole pull request, listed in \`${join(out, 'diff', 'INDEX.md')}\`, lacks it`,
+      )
+      expect(prompt).not.toContain('only when this whole list lacks it')
+    }
   })
 })

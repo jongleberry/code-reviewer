@@ -8,13 +8,23 @@ function unreadNote({ unread }: DiffRange): string {
     : ` No run reviews these generated files, whose patches are too large to read: ${unread.map((path) => JSON.stringify(path)).join(', ')}. The report says so, so that is no friction.`
 }
 
-/**
- * The bullets of a run that reviews one range of a large diff. `whole` is the index of every
- * changed file the range is part of, and `what` names that diff.
- */
-export function rangeLines(range: DiffRange, what: string, whole: string): string[] {
+/** The bullet that assigns a run its range; `what` names what the range is a part of. */
+function assignment(range: DiffRange, what: string): string {
+  return `- \`${join(range.dir, 'INDEX.md')}\`: your part of ${what}, range ${range.number} of ${range.count}: ${range.files} of the ${range.changed} changed files, one numbered patch each in \`${range.dir}/\`. Review these files; other runs review the other ranges.${unreadNote(range)}`
+}
+
+/** The bullets of a first review's range run. `whole` is the index of every changed file. */
+export function rangeLines(range: DiffRange, whole: string): string[] {
   return [
-    `- \`${join(range.dir, 'INDEX.md')}\`: your part of ${what}, range ${range.number} of ${range.count}: ${range.files} of the ${range.changed} changed files, one numbered patch each in \`${range.dir}/\`. Review these files; other runs review the other ranges.${unreadNote(range)}`,
+    assignment(range, 'the diff'),
     `- \`${whole}\`: every changed file, for context. Report that the change lacks something only when this whole list lacks it.`,
   ]
+}
+
+/**
+ * The bullet of a follow-up's range run, after the follow-up's own. `whole` is the index of the
+ * whole pull request: an earlier commit may hold what the since-diff does not.
+ */
+export function followUpRangeLine(range: DiffRange, whole: string): string {
+  return `${assignment(range, 'those changes')} Report that the change lacks something only when the whole pull request, listed in \`${whole}\`, lacks it.`
 }
