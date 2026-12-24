@@ -278,6 +278,18 @@ describe('createDispatchIo', () => {
     await expect(io.sleep(1)).resolves.toBeUndefined()
   })
 
+  it('names the parked requests not yet due, and ends a sleep when its signal aborts', async () => {
+    const d = deps()
+    parkRequest(d.tracker(), { repo: 'Acme/widgets', pr: 4 }, '2999-01-01T00:00:00Z')
+    parkRequest(d.tracker(), { repo: 'acme/widgets', pr: 5 }, '2020-01-01T00:00:00Z')
+    const io = createDispatchIo({ owner: 'acme' }, d)
+    expect([...io.parkedWaiting()]).toEqual(['acme/widgets#4'])
+    const timer = new AbortController()
+    const sleeping = io.sleep(60_000, timer.signal)
+    timer.abort()
+    await expect(sleeping).rejects.toThrow(/aborted/u)
+  })
+
   it('drops a parked record once finished, leaving other requests alone', () => {
     const d = deps()
     const io = createDispatchIo({ owner: 'acme' }, d)

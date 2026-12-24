@@ -2,15 +2,10 @@ import { PARK_FALLBACK_MS } from '../review/park-record.mts'
 import type { QueueEntry } from '../review/index.mts'
 import { RUN_EXIT, runLine, type RunExit, type RunLine } from '../run/output.mts'
 import { classify, type Attention, type AttentionKind } from './classify.mts'
-import {
-  chainsOf,
-  freshClaims,
-  keyOf,
-  runChains,
-  sweepRequests,
-  takeovers,
-  withSavedHolds,
-} from './chains.mts'
+import { freshClaims, keyOf, sweepRequests, takeovers, withSavedHolds } from './chains.mts'
+import { learnStacks, type StackOrder } from './order.mts'
+import { noteOnce, pickupFrom, unorderedProblem } from './pickup.mts'
+import { runPool } from './pool.mts'
 import { statusOf } from './status.mts'
 import type { DispatchIo, DispatchOptions, DispatchStatus, RunRequest } from './types.mts'
 
@@ -31,7 +26,7 @@ const BACKOFF_CAP_MS = 10 * 60_000
 
 /**
  * One round: `wait` (or a queue sweep after a gap, an outage or on request), then `run` for each
- * request. Each finished run goes to the outbox as its own file the moment it ends; the status
+ * request, adding the queue's new requests while a job slot is free. Each finished run goes to the outbox as its own file the moment it ends; the status
  * lists only what needs a person, so a routine post produces nothing for the session.
  */
 export async function dispatchRound(
@@ -103,9 +98,9 @@ export async function dispatchRound(
     timedOut = waited.timedOut === true
     sweep = gap || outage
   }
-  // A sweep takes the queue's requests; two or more requests also need its stack order.
+  // A sweep takes the queue's requests; runs that may share the round with another need stack order.
   let entries: QueueEntry[] | undefined
-  if (sweep || requests.size > 1) {
+  if (sweep || requests.size > 1 || (requests.size === 1 && options.jobs > 1)) {
     try {
       entries = await io.queue()
     } catch (error) {
@@ -128,24 +123,20 @@ export async function dispatchRound(
           `${fresh.repo}#${fresh.pr} is in progress with a claim from the last 30 minutes: not forced, a live review may be running; run dispatch --sweep again once it is idle`,
         )
   }
-  const stacks = new Map<string, NonNullable<QueueEntry['stack']>>()
-  const unordered = new Set<string>()
-  for (const request of requests.values()) {
-    const found = entries?.find((entry) => keyOf(entry) === keyOf(request))
-    if (found?.stack !== undefined) stacks.set(keyOf(request), found.stack)
-    // Without the stack order a request may sit on another of its repository: run them one by one.
-    if (requests.size > 1 && (found === undefined || found.stackUnknown === true))
-      unordered.add(request.repo.toLowerCase())
-  }
-  for (const repo of unordered)
-    problems.push(`stack order unknown for ${repo}: its requests run one at a time`)
+  const order: StackOrder = new Map()
+  learnStacks(order, entries ?? [])
+  if (requests.size > 1 || options.jobs > 1)
+    for (const request of requests.values())
+      if (!order.has(keyOf(request))) noteOnce(problems, unorderedProblem(request.repo))
 
   let ran = 0
   let posted = 0
-  const skipped = await runChains(
-    chainsOf(withSavedHolds([...requests.values()], io.parkedHolds()), stacks, unordered),
+  const skipped = await runPool(
+    withSavedHolds([...requests.values()], io.parkedHolds()),
     options.jobs,
     io,
+    order,
+    pickupFrom(io, order, problems),
     (done) => {
       const { request, line, lines, attempts } = done
       const outbox = io.outbox(

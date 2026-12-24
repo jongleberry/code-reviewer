@@ -24,11 +24,13 @@ export type DispatchIo = {
   releaseParked(request: RunRequest): void
   /** Moves the parked record of a request a run did not finish to `until`, keeping its hold mode; none is created. */
   deferParked(request: RunRequest, until: string): void
+  /** Pull requests (as above) a usage limit or a failure still has parked: not yet due again. */
+  parkedWaiting(): ReadonlySet<string>
   /** Consecutive rounds whose `wait` failed unexpectedly (exit 13), kept across processes. */
   waitFailures(): number
   setWaitFailures(count: number): void
-  /** Pauses before the next `wait` after repeated failures. */
-  sleep(ms: number): Promise<void>
+  /** Pauses before the next `wait` or mid-round queue read; rejects when `signal` aborts. */
+  sleep(ms: number, signal?: AbortSignal): Promise<void>
   /** Runs `run` for the request and returns its JSON line; a child that printed none becomes an `error` line. */
   run(request: RunRequest): Promise<RunLine>
   /** Saves `text` as one file in the outbox and returns its path. */

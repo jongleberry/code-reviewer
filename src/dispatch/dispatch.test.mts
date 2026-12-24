@@ -71,7 +71,6 @@ describe('stacks', () => {
       wait: waitResult({ requests: [request(12), request(10), request(30)] }),
       queue: [
         entry(10, { stack: { root: 10, position: 0, size: 3 } }),
-        entry(11, { stack: { root: 10, position: 1, size: 3 } }),
         entry(12, { stack: { root: 10, position: 2, size: 3 } }),
         entry(30),
       ],
