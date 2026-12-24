@@ -12,7 +12,7 @@ import { attemptPillar } from './pillar-attempts.mts'
 import { ruleSkillPrompt } from './stage-skills.mts'
 import { pillarCapabilities } from './pillar-capabilities.mts'
 import { parsePillarOutput } from './pillar-output.mts'
-import { mergeCoverageRuns } from './coverage-merge.mts'
+import { mergeRuns } from './runs-merge.mts'
 import { buildPillarRunPrompt, pillarSystem, type RunDir } from './pillar-prompt.mts'
 import type { RunText } from './run-text.mts'
 import { PILLAR_OUTPUT_SCHEMA } from './pillar-schema.mts'
@@ -140,7 +140,7 @@ export async function runCoverage(input: CoverageInput): Promise<CoverageRun> {
       return result
     }),
   )
-  const merged = mergeCoverageRuns(runs)
+  const merged = mergeRuns(runs)
   mkdirSync(join(out, 'pillars'), { recursive: true })
   writeFileSync(join(out, 'pillars', 'coverage.json'), `${JSON.stringify(merged, null, 2)}\n`)
   const failedAt = runs.flatMap((run, at) => (run.error === undefined ? [] : [at]))

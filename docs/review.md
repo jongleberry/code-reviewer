@@ -193,7 +193,7 @@ flowchart LR
 2. Run `prepare`. Haiku selects rule skills for changed files.
 3. With rule plugins configured, stop without posting if selection fails twice or no rule skill is installed.
 4. Build [pillar context](context.md#in-a-review) when possible.
-5. Run planned pillars concurrently up to `--jobs` (default 3). Retry each once unless every candidate hit a usage limit or stalled.
+5. Run planned pillars concurrently up to `--jobs` (default 3), `rules` once per range of a [large diff](#large-diffs). Retry each run once unless every candidate hit a usage limit or stalled.
 6. Run the verifier and write the following files.
 
 - `review.json`: the input `post` accepts, with a `reviewId` made once for this review (a random
@@ -436,6 +436,18 @@ flowchart LR
 - **Report.** `report.json` has `coverage` (`ran`, `reason` when it did not, `covered`, `leftOut`, `failed`, `subagents`,
   `costUsd`) and `report.md` a "Coverage pass" section. The cost is also in the pillars' total. Light and
   reply-only reviews never run it. It stays inside `limits.maxCostUsd`: a ceiling stop during it stops the review whole.
+
+## Large diffs
+
+A step that prints every patch in one call loses what is past one tool result, so code splits a large diff for the `rules` step instead of asking the model to read in batches. The sizes and the split are in [`diff-ranges.mts`](../src/review/run/diff-ranges.mts).
+
+- A diff under the split threshold runs as one step with the whole diff.
+- Above it, `rules` runs once for each range of whole patches, staged in `ranges/<n>/` of the run directory. Every changed file is in exactly one range. A follow-up splits the since-diff.
+- The exception is a generated file ([`isGenerated`](../src/review/triggers.mts), with `plan.generatedPaths`) whose patch alone is too large: no range holds it, and `skipped` names it.
+- Each range is a run of its own: it counts toward `--jobs` and the cost ceiling, and has its own retry and timeout.
+- The answers become one `rules` result. A finding two ranges raise with the same place and title is kept once; the verifier merges the rest.
+- A range that fails, times out or is cut [holds the review](#incomplete-reviews), and the reason names the range and its patches.
+- The other steps are not split: several of them judge the change as a whole.
 
 ## Incomplete reviews
 

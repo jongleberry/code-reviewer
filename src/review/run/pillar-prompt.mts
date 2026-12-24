@@ -10,6 +10,8 @@ import type { StackFile } from '../stack-file.mts'
 import { excerptsLines } from './excerpts-prompt.mts'
 import { carriedLines } from './carried-prompt.mts'
 import { mergeLines } from './merge-prompt.mts'
+import type { DiffRange } from './diff-ranges.mts'
+import { followUpRangeLine, rangeLines } from './range-prompt.mts'
 import { reviewDateLine } from './review-date.mts'
 import { fillRunText, type RunText } from './run-text.mts'
 import { stackLines } from './stack-prompt.mts'
@@ -22,6 +24,8 @@ export type RunDir = {
   /** History was rewritten since `sinceSha`: `since/` is how the pull request's own diff changed, not `sinceSha..head`. */
   sinceRewritten?: boolean
   hasRules: boolean
+  /** Set for a run that reviews one range of a large diff. */
+  range?: DiffRange
   intentFiles?: readonly string[]
   /** The stack the pull request belongs to, from `stack.json`; absent for a flat pull request. */
   stack?: StackFile | undefined
@@ -54,9 +58,13 @@ export function sinceFileLine(out: string, sinceSha: string, rewritten = false):
 
 /** Absolute paths of the run directory files, one bullet each. */
 export function runFileLines(run: RunDir): string[] {
-  const { out } = run
+  const { out, range, sinceSha } = run
   return [
-    `- \`${join(out, 'diff', 'INDEX.md')}\`: the changed files with one numbered patch each in \`${join(out, 'diff')}/\`. Read the patches of the files you need. The combined diff holds the same changes and can be too large for your context.`,
+    ...(range && sinceSha === null
+      ? rangeLines(range, join(out, 'diff', 'INDEX.md'))
+      : [
+          `- \`${join(out, 'diff', 'INDEX.md')}\`: the changed files with one numbered patch each in \`${join(out, 'diff')}/\`. Read the patches of the files you need. The combined diff holds the same changes and can be too large for your context.`,
+        ]),
     contextFileLine(out),
     ...(run.intentFiles?.length
       ? [
@@ -64,7 +72,10 @@ export function runFileLines(run: RunDir): string[] {
           ...run.intentFiles.map((file) => `  - \`${join(out, file)}\``),
         ]
       : []),
-    ...(run.sinceSha === null ? [] : [sinceFileLine(out, run.sinceSha, run.sinceRewritten)]),
+    ...(sinceSha === null ? [] : [sinceFileLine(out, sinceSha, run.sinceRewritten)]),
+    ...(range && sinceSha !== null
+      ? [followUpRangeLine(range, join(out, 'diff', 'INDEX.md'))]
+      : []),
     ...(run.hasRules
       ? [
           `- \`${join(out, 'rules', 'INDEX.md')}\`: the rule sources for this change: this repository's instructions and skills at the base, the rules and code of the repositories the change depends on, and the repositories configured as consuming what it touches. Read it before reviewing.`,

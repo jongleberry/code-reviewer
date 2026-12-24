@@ -112,17 +112,20 @@ export async function loadRulePlugins(
   }
 }
 
-/** The pillar contract and pillar files as the headless runs read them, for the configured rule plugins, and the pillars' start stagger. */
+/** The pillar contract and pillar files as the headless runs read them, for the configured rule plugins, the pillars' start stagger and the generated paths. */
 export function pillarTexts(steps: ReviewSteps): {
   contract: string
   readPillar: (pillar: Pillar) => string
   staggerMs: number | undefined
+  generatedPaths: readonly string[] | undefined
 } {
   const dir = join(steps.references, 'pillars')
   return {
     contract: renderRulePlugins(read(join(dir, '_contract.md')), steps.rulePlugins, true),
     readPillar: (pillar) => renderRulePlugins(read(join(dir, `${pillar}.md`)), steps.rulePlugins),
     staggerMs: steps.staggerMs,
+    // The plan's `generatedPaths`, which the coverage settings carry.
+    generatedPaths: steps.coverage?.generatedPaths,
   }
 }
 
