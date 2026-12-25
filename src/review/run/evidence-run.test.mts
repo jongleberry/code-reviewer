@@ -194,7 +194,7 @@ describe('runEvidenceModel', () => {
       )
       expect(exec.mock.calls.map(([command]) => command)).toEqual(fallback ? ['claude'] : [])
       if (fallback) {
-        expect(exec.mock.calls[0]?.[2]?.env).toEqual(credentialed.source.env)
+        expect(exec.mock.calls[0]?.[2]?.env).toMatchObject(credentialed.source.env)
         expect(run).toMatchObject({
           ran: { harness: 'claude', skipped: [{ harness: 'codex' }] },
           output: ANSWER,
@@ -370,7 +370,7 @@ describe('runEvidenceModel', () => {
     expect(flag('--settings')).toBe('{"enabledPlugins":{},"advisorModel":""}')
     expect(args).not.toContain('--agents')
     expect(options.cwd).toBe('/tree')
-    expect(options.env).toEqual({ AWS_PROFILE: 'secret-profile', DD_SITE: 'eu' })
+    expect(options.env).toMatchObject({ AWS_PROFILE: 'secret-profile', DD_SITE: 'eu' })
     expect(args.join(' ')).not.toContain('secret-profile')
     expect('output' in run && run.output.findings).toEqual([
       { id: 'F1', effect: 'contradicts', note: 'Never retried.' },

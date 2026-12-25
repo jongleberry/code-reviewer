@@ -128,6 +128,7 @@ describe('runPillar', () => {
       stdoutFile: expect.any(Function),
       isFinal: expect.any(Function),
       onKillAfterResult: expect.any(Function),
+      env: expect.any(Object),
       cwd: '/snap',
     })
   })

@@ -71,7 +71,7 @@ describe('claude harness run', () => {
         onKillAfterResult: expect.any(Function),
         cwd: '/tree',
         timeoutMs: 5000,
-        env: { TOKEN: 't' },
+        env: { CLAUDE_CODE_PROMPT_CACHE_TTL: '5m', TOKEN: 't' },
       },
     ])
   })
@@ -106,6 +106,7 @@ describe('claude harness run', () => {
         stdoutFile: expect.any(Function),
         isFinal: expect.any(Function),
         onKillAfterResult: expect.any(Function),
+        env: { CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' },
       },
     ])
   })
@@ -201,6 +202,7 @@ describe('claude harness stall timeout', () => {
       onKillAfterResult: expect.any(Function),
       stepLabel: expect.any(String),
       stallTimeoutMs: 90_000,
+      env: { CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' },
     })
   })
 

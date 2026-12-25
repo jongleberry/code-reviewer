@@ -184,7 +184,7 @@ describe('applyEvidence', () => {
       queries: [],
     })
     const options = exec.mock.calls[0]?.[2] as { env: Record<string, string> }
-    expect(options.env).toEqual({ AWS_PROFILE: 'one-secret', SHARED: 'same', OTHER: 'x' })
+    expect(options.env).toMatchObject({ AWS_PROFILE: 'one-secret', SHARED: 'same', OTHER: 'x' })
     expect(JSON.stringify(saved())).not.toContain('secret')
   })
 

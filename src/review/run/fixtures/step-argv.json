@@ -39,7 +39,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -83,7 +86,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -127,7 +133,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -171,7 +180,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -215,7 +227,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -259,7 +274,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -303,7 +321,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -347,7 +368,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -391,7 +415,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -435,7 +462,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -479,7 +509,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -518,7 +551,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -557,7 +593,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -596,7 +635,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -635,7 +677,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -674,7 +719,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -713,7 +761,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -752,7 +803,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -791,7 +845,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -830,7 +887,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -869,7 +929,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -908,7 +971,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -947,7 +1013,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -986,7 +1055,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 1800000
+        "timeoutMs": 1800000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1018,7 +1090,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 120000
+        "timeoutMs": 120000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1050,7 +1125,10 @@
       ],
       {
         "cwd": "/tree",
-        "timeoutMs": 120000
+        "timeoutMs": 120000,
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1088,6 +1166,7 @@
         "cwd": "/tree",
         "timeoutMs": 1800000,
         "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m",
           "AWS_PROFILE": "p",
           "DD_SITE": "eu"
         }
@@ -1128,6 +1207,7 @@
         "cwd": "/tree",
         "timeoutMs": 1800000,
         "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m",
           "AWS_PROFILE": "p",
           "DD_SITE": "eu"
         }
@@ -1169,7 +1249,10 @@
         "Agent(claude),Agent(general-purpose),Agent(Explore),Agent(Plan),Agent(statusline-setup),Agent(claude-code-guide),Agent(fork)"
       ],
       {
-        "cwd": "<STAGED>"
+        "cwd": "<STAGED>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1208,7 +1291,10 @@
         "Agent(claude),Agent(general-purpose),Agent(Explore),Agent(Plan),Agent(statusline-setup),Agent(claude-code-guide),Agent(fork)"
       ],
       {
-        "cwd": "<STAGED>"
+        "cwd": "<STAGED>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1247,7 +1333,10 @@
         "Agent(claude),Agent(general-purpose),Agent(Explore),Agent(Plan),Agent(statusline-setup),Agent(claude-code-guide),Agent(fork)"
       ],
       {
-        "cwd": "<STAGED>"
+        "cwd": "<STAGED>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1286,7 +1375,10 @@
         "Agent(claude),Agent(general-purpose),Agent(Explore),Agent(Plan),Agent(statusline-setup),Agent(claude-code-guide),Agent(fork)"
       ],
       {
-        "cwd": "<STAGED>"
+        "cwd": "<STAGED>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1325,7 +1417,10 @@
         "Agent(claude),Agent(general-purpose),Agent(Explore),Agent(Plan),Agent(statusline-setup),Agent(claude-code-guide),Agent(fork)"
       ],
       {
-        "cwd": "<STAGED>"
+        "cwd": "<STAGED>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1357,7 +1452,10 @@
         "{\"advisorModel\":\"\"}"
       ],
       {
-        "cwd": "<STAGED>"
+        "cwd": "<STAGED>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1389,7 +1487,10 @@
         "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ],
       {
-        "cwd": "<STAGED>"
+        "cwd": "<STAGED>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1421,7 +1522,10 @@
         "{\"advisorModel\":\"\"}"
       ],
       {
-        "cwd": "<STAGED>"
+        "cwd": "<STAGED>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1453,7 +1557,10 @@
         "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ],
       {
-        "cwd": "<STAGED>"
+        "cwd": "<STAGED>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1492,7 +1599,10 @@
         "Agent(claude),Agent(general-purpose),Agent(Explore),Agent(Plan),Agent(statusline-setup),Agent(claude-code-guide),Agent(fork)"
       ],
       {
-        "cwd": "<BARE>"
+        "cwd": "<BARE>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1531,7 +1641,10 @@
         "Agent(claude),Agent(general-purpose),Agent(Explore),Agent(Plan),Agent(statusline-setup),Agent(claude-code-guide),Agent(fork)"
       ],
       {
-        "cwd": "<BARE>"
+        "cwd": "<BARE>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1570,7 +1683,10 @@
         "Agent(claude),Agent(general-purpose),Agent(Explore),Agent(Plan),Agent(statusline-setup),Agent(claude-code-guide),Agent(fork)"
       ],
       {
-        "cwd": "<BARE>"
+        "cwd": "<BARE>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1609,7 +1725,10 @@
         "Agent(claude),Agent(general-purpose),Agent(Explore),Agent(Plan),Agent(statusline-setup),Agent(claude-code-guide),Agent(fork)"
       ],
       {
-        "cwd": "<BARE>"
+        "cwd": "<BARE>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1648,7 +1767,10 @@
         "Agent(claude),Agent(general-purpose),Agent(Explore),Agent(Plan),Agent(statusline-setup),Agent(claude-code-guide),Agent(fork)"
       ],
       {
-        "cwd": "<BARE>"
+        "cwd": "<BARE>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1680,7 +1802,10 @@
         "{\"advisorModel\":\"\"}"
       ],
       {
-        "cwd": "<BARE>"
+        "cwd": "<BARE>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1712,7 +1837,10 @@
         "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ],
       {
-        "cwd": "<BARE>"
+        "cwd": "<BARE>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1744,7 +1872,10 @@
         "{\"advisorModel\":\"\"}"
       ],
       {
-        "cwd": "<BARE>"
+        "cwd": "<BARE>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1776,7 +1907,10 @@
         "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ],
       {
-        "cwd": "<BARE>"
+        "cwd": "<BARE>",
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
       }
     ]
   },
@@ -1805,7 +1939,11 @@
         "--settings",
         "{\"advisorModel\":\"\"}"
       ],
-      {}
+      {
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
+      }
     ]
   },
   "bench.judge.settings": {
@@ -1833,7 +1971,11 @@
         "--settings",
         "{\"enabledPlugins\":{\"skills@m\":true},\"advisorModel\":\"\"}"
       ],
-      {}
+      {
+        "env": {
+          "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"
+        }
+      }
     ]
   }
 }
