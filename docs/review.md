@@ -133,7 +133,7 @@ flowchart LR
 - `gpt-6-luna` at `low` effort answered without reading the file in 2 of 3 small runs; at `medium`, and `gpt-6.2-sol` at either effort, read it in 3 of 3.
 - agy (`src/harness/agy.mts`), Google's Antigravity CLI, is a fourth, run as `agy -p --output-format json` with `--sandbox`, `--disable-slash-commands` and the schema in `--json-schema`.
 - It never passes `--mode auto` or `--dangerously-skip-permissions`.
-- A step that reads files may use the shell for reads, such as `rg` and `cat`. The prompt asks it not to change files or run the reviewed repository's code. Nothing blocks that; `--sandbox` limits the filesystem and the host allowlist limits the network.
+- A step that reads files may use the shell for reads, such as `rg` and `cat`. The prompt asks it not to change files or run the reviewed repository's code. Nothing blocks either: the temporary directory and the checkout, which a Codex pass cannot write to, stay writable. `--sandbox` blocks files elsewhere, and the host allowlist limits the network.
 - The step's effort goes to `--effort` (never `max`) and `addDirs` to `--add-dir`. agy has no flag that names its tools or bounds its reads, so it requires `readsOutsideCheckout: true` on every step.
 - A step's web hosts, and the [`references`](configuration.md#references) hosts, become its `read_url` allowlist; a host that is not a plain hostname is refused.
 - It ignores `explorer`, `skills`, `settings`, `transcript` and `maxTurns`.
