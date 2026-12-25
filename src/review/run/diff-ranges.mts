@@ -58,7 +58,7 @@ function label(number: number, count: number, source: string, group: readonly Pa
 /**
  * Splits the diff the pillars review (the since-diff of a follow-up) into ranges of whole patches
  * under `<out>/ranges/`, every changed file in exactly one, except a generated file whose patch
- * alone is over `SPLIT_BYTES`: that one is listed in `unread`. Undefined when the diff is small
+ * alone is over `sizes.split`: that one is listed in `unread`. Undefined when the diff is small
  * enough for one result, so nothing changes for it. Only a benchmark case passes its own `sizes`.
  */
 export function splitDiffRanges(
