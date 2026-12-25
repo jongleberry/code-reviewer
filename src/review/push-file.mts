@@ -61,7 +61,7 @@ function renderIndex(merges: readonly PushFileMerge[], capped: boolean, total: n
   return [
     '# Merge resolutions',
     '',
-    "Each file is `git show --remerge-diff` of one merge: what the author changed beyond git's own automatic merge. The right-hand line numbers are lines of the merged file.",
+    "Each file is `git show --remerge-diff` of one merge: what the author changed beyond git's own automatic merge. A file with a custom merge driver was merged as text here, so a resolution may also hold what the driver did. The right-hand line numbers are lines of the merged file.",
     ...(capped ? ['', `Only ${merges.length} of ${total} merges are listed.`] : []),
     '',
     ...rows,

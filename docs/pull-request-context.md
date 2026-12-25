@@ -24,6 +24,9 @@
 
 - When a pull request that was already reviewed gets a new head, `prepare` classifies the push with git in the `--tree` checkout and writes `push.json`: `base-merges-only` (every new commit merges the base), `rebase-same-change` (history was rewritten but the pull request's own change against the base is the same), or `substantive`.
 - The first two get a light review of the merge resolutions (`git show --remerge-diff`, so git 2.36 or newer) or the range-diff, and of whether what came in from the base breaks the pull request's change; the base's own commits are not judged.
+- The reviewer runs no custom merge driver (`merge=<name>` in `.gitattributes`, `merge.<name>.driver` in git's config): the merge is re-created with git's text merge, so the result does not depend on which driver programs a machine has.
+  - What a driver settled and the text merge cannot shows as part of the resolution.
+  - A driver name that holds `=` cannot be overridden, so no resolution is read and the reason is in `problems`.
 - A clean merge is as cheap as light gets, and a resolution a person wrote is never skipped.
 - A resolution that drops one side's change, keeps both when one replaced the other, or edits a generated file by hand is a finding.
 - Anything git cannot answer is `substantive`, with the reason recorded in `problems`.

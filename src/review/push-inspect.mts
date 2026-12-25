@@ -6,7 +6,7 @@ import {
   isAncestor,
   mergeBase,
   nonTrivialRangeDiff,
-  remergeDiff,
+  remergeDiffs,
   supportsRemerge,
   treeGit,
   type Commit,
@@ -62,12 +62,12 @@ async function resolveMerges(
     return { merges: [], total: all.length, problem: 'git is older than 2.36 (no remerge-diff)' }
   }
   try {
-    const merges = await Promise.all(
-      all.slice(0, MAX_MERGES).map(async ({ sha }) => {
-        const { text, truncated } = cut(await remergeDiff(git, sha), MAX_RESOLUTION_BYTES)
-        return { sha, resolution: text, truncated }
-      }),
-    )
+    const shas = all.slice(0, MAX_MERGES).map(({ sha }) => sha)
+    const diffs = await remergeDiffs(git, shas)
+    const merges = shas.map((sha, at) => {
+      const { text, truncated } = cut(diffs[at] as string, MAX_RESOLUTION_BYTES)
+      return { sha, resolution: text, truncated }
+    })
     return { merges, total: all.length }
   } catch (error) {
     return { merges: [], total: all.length, problem: `remerge-diff failed: ${firstLine(error)}` }

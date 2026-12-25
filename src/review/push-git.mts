@@ -63,10 +63,59 @@ export async function firstParentCommits(
     })
 }
 
-/** What the merge's author changed beyond git's own automatic merge; empty for a clean merge. */
-export async function remergeDiff(git: TreeGit, sha: string): Promise<string> {
-  const out = await git('show', '--remerge-diff', '--no-color', '--no-ext-diff', '--format=', sha)
-  return out.trim() === '' ? '' : out
+const DRIVER_KEYS = '^merge\\..*\\.driver$'
+
+/** The keys that configure a custom merge driver, from every config file git reads. */
+async function mergeDriverKeys(git: TreeGit): Promise<string[]> {
+  try {
+    const out = await git('config', '-z', '--name-only', '--get-regexp', DRIVER_KEYS)
+    return [...new Set(out.split('\0').filter((key) => key !== ''))]
+  } catch (error) {
+    // `git config` exits 1 when no key matches.
+    if ((error as { code?: unknown }).code === 1) return []
+    throw error
+  }
+}
+
+/**
+ * Git options that replace every configured merge driver with git's text merge for one command, so
+ * a re-created merge is the same whether or not a driver's program is installed, and none of those
+ * programs runs. `git merge-file` exits 255 for a binary file; that becomes a conflict that keeps
+ * "ours", as the built-in text driver does.
+ */
+async function textMergeDrivers(git: TreeGit): Promise<string[]> {
+  const keys = await mergeDriverKeys(git)
+  if (keys.length === 0) return []
+  // The `ort` strategy merges with histogram; `merge-file` can be told to since git 2.44.
+  const algorithm = (await gitAtLeast(git, 2, 44)) ? ' --diff-algorithm=histogram' : ''
+  const driver = `git merge-file --quiet${algorithm} --marker-size=%L -L ours -L base -L theirs %A %O %B; s=$?; test $s -ne 255 || s=1; exit $s`
+  return keys.flatMap((key) => {
+    // `-c` ends the key at its first `=`, so such a driver would stay in place and run.
+    if (key.includes('=')) throw new Error(`A merge driver name with "=" cannot be overridden.`)
+    return ['-c', `${key}=${driver}`]
+  })
+}
+
+/**
+ * What each merge's author changed beyond git's own automatic merge, custom merge drivers replaced
+ * by the text merge; empty for a clean merge.
+ */
+export async function remergeDiffs(git: TreeGit, shas: readonly string[]): Promise<string[]> {
+  const drivers = await textMergeDrivers(git)
+  return Promise.all(
+    shas.map(async (sha) => {
+      const out = await git(
+        ...drivers,
+        'show',
+        '--remerge-diff',
+        '--no-color',
+        '--no-ext-diff',
+        '--format=',
+        sha,
+      )
+      return out.trim() === '' ? '' : out
+    }),
+  )
 }
 
 /** The plain diff between two commits, as a reviewer reads it. */
