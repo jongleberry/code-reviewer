@@ -56,6 +56,16 @@ function randomToken(token: string): boolean {
 // has this shape, and the credential patterns still apply to one that does.
 const TRANSLATION_KEY = /^[a-z][a-zA-Z0-9]*_[0-9a-f]{8}$/u
 
+// A whole GitHub link to a run, pull request, issue or commit, capturing its owner and repository.
+// The lookbehind and lookahead reject a link with anything else attached to it.
+const GITHUB_LINK =
+  /(?<![\w+/=-])https:\/\/github\.com\/([a-z\d-]+)\/([\w.-]+)\/(?:actions\/runs\/\d+(?:\/attempts\/\d+)?(?:\/job\/\d+)?|pull\/\d+(?:\/files|\/commits\/[\da-f]{7,40})?|issues\/\d+|commit\/[\da-f]{7,40})(?:#(?:issuecomment-\d+|discussion_r\d+|pullrequestreview-\d+|step:\d+:\d+))?(?=[.,;:!?*]*(?:[\s)\]>`"']|$))/giu
+
+/** Leave only the owner and repository of a link for the entropy check, at their own positions. */
+function blankLink(link: string, owner: string, repo: string): string {
+  return `${' '.repeat('https://github.com/'.length)}${owner} ${repo}`.padEnd(link.length)
+}
+
 const MASK = '[REDACTED]'
 
 /** Use the same matches for the posting decision and the private inspection copies. */
@@ -69,7 +79,7 @@ export function maskSecrets(text: string, paths?: ReadonlySet<string>): string {
   }
   // Compare the whole filename, including extensions. Keep the original entropy boundaries.
   const citations = /`([^`\r\n]+)`|[\p{L}\p{M}\p{N}_@.+/=-]{32,}/gu
-  for (const token of text.matchAll(citations)) {
+  for (const token of text.replace(GITHUB_LINK, blankLink).matchAll(citations)) {
     const path =
       token[1]?.replace(/(?::\d+(?:-\d+)?|#L\d+(?:-L\d+)?)$/u, '') ?? token[0].replace(/\.$/u, '')
     if (paths?.has(path)) continue
