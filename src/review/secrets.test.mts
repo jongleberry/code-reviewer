@@ -97,3 +97,61 @@ it.each([
     ),
   ).toBe(expected)
 })
+
+// Scores above the entropy threshold when the link is judged as one token.
+const repoUrl = 'https://github.com/example-owner/quick-zebra-jukebox'
+const runUrl = repoUrl + '/actions/runs/17349825067'
+const sha = '0123456789abcdef'.repeat(2) + '01234567'
+it.each([
+  ['bare', runUrl],
+  ['Markdown link', `[the run](${runUrl})`],
+  ['angle brackets', `<${runUrl}>`],
+  ['backticks', `\`${runUrl}\``],
+  ['sentence punctuation', `Failed in ${runUrl}, ${runUrl}; see ${runUrl}.`],
+  ['bold', `**${runUrl}**.`],
+  ['attempt', runUrl + '/attempts/2'],
+  ['job', runUrl + '/job/48213975601#step:4:12'],
+  ['attempt job', runUrl + '/attempts/2/job/48213975601'],
+  ['pull request', repoUrl + '/pull/8866'],
+  ['pull request files', repoUrl + '/pull/8866/files'],
+  ['pull request commit', repoUrl + '/pull/8866/commits/' + sha],
+  ['issue comment', repoUrl + '/issues/8866#issuecomment-3012345678'],
+  ['review comment', repoUrl + '/pull/8866#discussion_r2012345678'],
+  ['review', repoUrl + '/pull/8866#pullrequestreview-3012345678'],
+  ['commit', repoUrl + '/commit/' + sha],
+  ['short commit', repoUrl + '/commit/' + sha.slice(0, 7)],
+])('keeps a GitHub link: %s', (_, input) => {
+  expect(maskSecrets(input)).toBe(input)
+})
+
+const random = 'aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT1uV2wX3yZ'
+const run = '/actions/runs/17349825067'
+it.each([
+  ['owner', `https://github.com/${random}/repo${run}`, `https://github.com/${mask}/repo${run}`],
+  ['repo', `https://github.com/owner/${random}${run}`, `https://github.com/owner/${mask}${run}`],
+])('masks a random %s segment of a GitHub link', (_, input, expected) => {
+  expect(maskSecrets(input)).toBe(expected)
+})
+
+it.each([
+  ['extra path', runUrl + '/' + random],
+  ['query string', runUrl + '?check=' + random],
+  ['token glued to the end', runUrl + random],
+  ['token glued after punctuation', runUrl + '.' + random],
+  ['unknown fragment', runUrl + '#' + random],
+  ['unknown shape', repoUrl + '/blob/' + random],
+  ['short sha', repoUrl + '/commit/0123456789abcdefghijklmnopqrstuvwxyz'],
+  ['another host', runUrl.replace('github.com', 'example.com')],
+  ['lookalike suffix', runUrl.replace('github.com', 'github.com.example.com')],
+  ['lookalike prefix', runUrl.replace('github.com', 'evilgithub.com')],
+  ['userinfo', runUrl.replace('github.com', 'user@github.com')],
+  ['link inside another path', 'https://example.com/' + runUrl],
+])('still flags a GitHub-like link with %s', (_, input) => {
+  expect(() => checkSecrets(input)).toThrow(PossibleSecret)
+})
+
+it('applies the credential patterns inside a GitHub link', () => {
+  expect(maskSecrets(`https://github.com/owner/${embedded}${run}`)).toBe(
+    `https://github.com/owner/${mask}${run}`,
+  )
+})

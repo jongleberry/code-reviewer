@@ -105,7 +105,7 @@ describe('reportCheckRun', () => {
 
     it('completes the App check without a review link matching the entropy detector', async () => {
       const url =
-        'https://github.com/Azure/azure-sdk-for-python/pull/34875#pullrequestreview-1234567890'
+        'https://github.example.com/Azure/azure-sdk-for-python/pull/34875#pullrequestreview-1234567890'
       const run = lookupThen(LOOKUP(7))
       const { result } = report(postedStep('Approve', [url]), {
         run,

@@ -15,6 +15,8 @@
 - A credential pattern or a token of at least 32 characters with at least 4.5 bits of entropy per character holds the batch for inspection.
 - An `sk-`, `sk_live_` or similar key prefix counts only when no letter or digit comes before it, so `task-` does not match.
 - The entropy check ignores a translation key: a camelCase name, an underscore and eight lowercase hex digits. Credential patterns still apply to it.
+- The entropy check also ignores a complete `https://github.com/` link to an Actions run, attempt or job, a pull request (or its files or one commit), an issue or a commit, with or without GitHub's numeric comment, review or step fragment.
+- The owner and repository names in such a link are still checked, each on its own. A link with anything else attached, such as more path or a query string, is checked whole. Credential patterns still apply to every link.
 - `run` sets the held label.
 - Manual `post` refuses the same text until you remove the suspected secret.
 - These heuristics can miss secrets and flag random identifiers.
