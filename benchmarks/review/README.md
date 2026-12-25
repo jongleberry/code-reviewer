@@ -133,6 +133,7 @@
 | `cases.json`            | `bench` and others         | Mined pull requests: defects a review missed or caught, and clean or wrongly flagged changes      |
 | `revisions.json`        | `bench`                    | Heads of pull requests that took several rounds, with what the final review reported at each      |
 | `since.json`            | `bench`                    | A follow-up reviews what changed since the last review, not old defects                           |
+| `ranges.json`           | `bench`                    | A `rules` run of one range of a large diff reviews its range, and does not miss what others hold  |
 | `followups.json`        | `bench-verifier`           | Earlier findings are judged fixed or open, and new defects in the fix are raised                  |
 | `rounds.json`           | `bench-verifier`           | The verifier's follow-up rounds: outcome with and without a round                                 |
 | `stack-verifier.json`   | `bench-verifier`           | A defect a later stack member fixes is kept at `low`                                              |
@@ -160,6 +161,7 @@ Never run:
 - All of `revisions.json`, `review-md-retry-ledger`, the verifier flags of `review-md-local-only-drop`, `no-mistakes-4024-367c9ab`,
   and the three negative congruence twins on the congruence pillar.
 - `vouchington-6254` on the correctness pillar.
+- All of `ranges.json` (4 cases): the `rules` step on one range of a split diff. The control is the same cases with `rangeBytes` removed.
 - `correctness-replaced-loop` on the verifier. The pillar found it 1 of 1 with the expected verdict (2026-12-20).
 
 The suite cannot show:

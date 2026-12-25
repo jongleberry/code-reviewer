@@ -16,6 +16,7 @@ import { parseExpectedSkills } from './expected-skills.mts'
 import { parseFollowUp, type FollowUpCase } from './followup-case.mts'
 import { parseFocusFields, type FocusFields } from './focus-case.mts'
 import { appliesToPillar, parsePillars, type PillarsField } from './pillar-applies.mts'
+import { parseRangeBytes, type RangeField } from './range-case.mts'
 import { parseReviewedAt, type ReviewedAt } from './reviewed-at.mts'
 import { parseSelectionTargets } from './selection-targets.mts'
 import { targetsFor } from './case-stand-ins.mts'
@@ -32,7 +33,8 @@ type CaseBase = FocusFields &
   FixTextFields &
   ExpectedFrictionField &
   PillarsField &
-  CoverageFields & {
+  CoverageFields &
+  RangeField & {
     id: string
     title: string
     kind: 'positive' | 'negative'
@@ -155,6 +157,7 @@ function evalCase(
     ...(expectedSkills === undefined ? {} : { expectedSkills }),
     ...parseCoverageCase(raw, parsed, where),
     ...parsePillars(raw, where),
+    ...parseRangeBytes(raw.rangeBytes, where),
     ...(expectedRules === undefined ? {} : { expectedRules }),
     ...(unwantedSkills === undefined ? {} : { unwantedSkills }),
     ...parseFixTextFields(raw, where),

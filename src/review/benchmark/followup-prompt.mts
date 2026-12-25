@@ -6,11 +6,19 @@ import { contextFileLine, sinceFileLine } from '../run/pillar-prompt.mts'
 import { FIXED_THREADS_LINES, earlierLines, previousLines } from '../run/previous-prompt.mts'
 import type { FollowUpCase } from './followup-case.mts'
 
+/** Whether the case stages a since-diff: a follow-up, unless its only earlier review was never posted. */
+export function hasSinceDiff(followUp: FollowUpCase | undefined): followUp is FollowUpCase {
+  return (
+    followUp !== undefined &&
+    (followUp.unposted === undefined || followUp.unposted.sha !== undefined)
+  )
+}
+
 /** The since-diff bullet a pillar gets for a follow-up case; nothing when the case stages no `since/`. */
 export function pillarSinceLines(followUp: FollowUpCase | undefined, out: string): string[] {
-  if (followUp === undefined) return []
-  if (followUp.unposted !== undefined && followUp.unposted.sha === undefined) return []
-  return [sinceFileLine(out, followUp.previous.sha, followUp.rewritten === true)]
+  return hasSinceDiff(followUp)
+    ? [sinceFileLine(out, followUp.previous.sha, followUp.rewritten === true)]
+    : []
 }
 
 /**
