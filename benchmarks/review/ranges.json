@@ -9,7 +9,7 @@
     "expected": [
       {
         "pillar": "rules",
-        "severity": "medium",
+        "severity": "blocking",
         "path": "src/receipts.mts",
         "lines": null,
         "claim": "receiptLines divides order.shippingCents by 100 and formats it itself, although this repository's AGENTS.md says that only src/money.mts turns cents into text and no other file divides an amount by 100. It should call formatCents."
@@ -37,7 +37,7 @@
     "expected": [
       {
         "pillar": "rules",
-        "severity": "high",
+        "severity": "blocking",
         "path": "src/schemas/order.mts",
         "lines": null,
         "claim": "The change adds shippingCents to the order response type under src/schemas/ but does not raise the number in api/version.json, which this repository's AGENTS.md requires in the same pull request, so clients keep the response they cached under the old number."
