@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -212,6 +212,118 @@ describe('inspectPush with merges of the base', () => {
     const push = await inspectPush(old, dir, await shas(reviewed))
     expect(push).toMatchObject({ kind: 'substantive', mergesTotal: 1, merges: [] })
     expect(push.problems).toEqual(['git is older than 2.36 (no remerge-diff)'])
+  })
+})
+
+describe('inspectPush with a custom merge driver', () => {
+  const BASE_LINES = 'main 1\nmain 2\nmain 3\n'
+  const lines = (first: string, last: string) => `${first}a\nb\nc\nd\n${last}`
+
+  /**
+   * A merge of the base into a file that both sides changed and `merge=<name>` covers. The driver is
+   * configured only afterwards, as in the reviewer's clone: the author's machine merged the file.
+   */
+  async function merged(name: string, resolve?: string) {
+    await git('init', '-q', '-b', 'main')
+    put('.gitattributes', `*.dat merge=${name}\n`)
+    await git('add', '.gitattributes')
+    await commit('f.dat', lines('', 'e\n'))
+    await git('checkout', '-q', '-b', 'pr')
+    await commit('f.dat', lines('', 'PR\n'))
+    const reviewed = await sha('pr')
+    await advanceMain('f.dat', lines(BASE_LINES, resolve === undefined ? 'e\n' : 'MAIN\n'))
+    await merge('main')
+    if (resolve !== undefined) {
+      put('f.dat', lines(BASE_LINES, resolve))
+      await git('add', 'f.dat')
+      await git('commit', '-q', '--no-edit')
+    }
+    return reviewed
+  }
+  const configure = (name: string, driver: string) => git('config', `merge.${name}.driver`, driver)
+  const MISSING = 'code-reviewer-test-missing-driver %O %A %B'
+
+  it('reads a clean merge as clean when the driver program is missing', async () => {
+    const reviewed = await merged('gone')
+    await configure('gone', MISSING)
+    const push = await inspectPush(runGit, dir, await shas(reviewed))
+    expect(push.merges).toEqual([{ sha: await sha('pr'), resolution: '', truncated: false }])
+    expect(push).toMatchObject({ kind: 'base-merges-only', problems: [] })
+  })
+
+  it('still shows a hand resolution, and nothing else the base brought in', async () => {
+    const reviewed = await merged('gone', 'PR and MAIN\n')
+    await configure('gone', MISSING)
+    const push = await inspectPush(runGit, dir, await shas(reviewed))
+    const resolution = push.merges[0]?.resolution
+    expect(resolution).toContain('+PR and MAIN')
+    expect(resolution).toContain('-<<<<<<< ours')
+    expect(resolution).not.toContain('+main 1')
+  })
+
+  it.each([
+    ['my.driver', 'my.driver'],
+    // An attribute value cannot hold a space, so only `merge.default` can name such a driver.
+    ['unset', 'my driver'],
+  ])('does not run an installed driver (attribute %s, driver %s)', async (attribute, name) => {
+    const reviewed = await merged(attribute)
+    if (attribute !== name) {
+      await git('config', 'merge.default', name)
+      put('.git/info/attributes', '*.dat !merge\n')
+    }
+    const marker = join(dir, '.git', 'driver-ran')
+    await configure(name, `touch "${marker}"`)
+    const push = await inspectPush(runGit, dir, await shas(reviewed))
+    expect(push.merges[0]?.resolution).toBe('')
+    expect(existsSync(marker)).toBe(false)
+  })
+
+  it('keeps "ours" of a binary file as a conflict instead of failing', async () => {
+    await start()
+    await commit('.gitattributes', '*.bin merge=gone\n')
+    await git('checkout', '-q', 'main')
+    await commit('f.bin', 'a\0base')
+    await git('checkout', '-q', 'pr')
+    await merge('main')
+    await commit('f.bin', 'a\0pr')
+    const reviewed = await sha('pr')
+    await advanceMain('f.bin', 'a\0main')
+    await merge('main')
+    await git('checkout', 'main', '--', 'f.bin')
+    await git('commit', '-q', '--no-edit')
+    await configure('gone', MISSING)
+    const push = await inspectPush(runGit, dir, await shas(reviewed))
+    expect(push.problems).toEqual([])
+    expect(push.merges.at(-1)?.resolution).toContain('Binary files')
+  })
+
+  it('merges without naming the diff algorithm on a git older than 2.44', async () => {
+    const reviewed = await merged('gone')
+    await configure('gone', MISSING)
+    const old: RunTextCommand = async (args) =>
+      args.includes('--version') ? 'git version 2.43.0\n' : runGit(args)
+    const push = await inspectPush(old, dir, await shas(reviewed))
+    expect(push.merges[0]?.resolution).toBe('')
+  })
+
+  it('records a problem, and runs no driver, when a driver name holds "="', async () => {
+    const reviewed = await merged('a=b')
+    const marker = join(dir, '.git', 'driver-ran')
+    await git('config', 'merge.a=b.driver', `touch "${marker}"`)
+    const push = await inspectPush(runGit, dir, await shas(reviewed))
+    expect(push).toMatchObject({ kind: 'substantive', merges: [], mergesTotal: 1 })
+    expect(push.problems).toEqual([
+      'remerge-diff failed: A merge driver name with "=" cannot be overridden.',
+    ])
+    expect(existsSync(marker)).toBe(false)
+  })
+
+  it('records a problem when the driver configuration cannot be read', async () => {
+    const reviewed = await merged('gone')
+    const broken: RunTextCommand = async (args) =>
+      args.includes('--get-regexp') ? Promise.reject(new Error('bad config')) : runGit(args)
+    const push = await inspectPush(broken, dir, await shas(reviewed))
+    expect(push.problems).toEqual(['remerge-diff failed: bad config'])
   })
 })
 
