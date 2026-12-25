@@ -39,8 +39,8 @@ describe('every entry into a run keeps a held request held', () => {
     await dispatchRound(WAIT, first.io)
     expect(first.deferred.has(key(1))).toBe(true)
     first.calls.length = 0
-    first.io.queue.mockResolvedValue([entry(1)])
-    first.io.run.mockImplementation(async (req) => {
+    first.list([entry(1)])
+    first.answerWith(async (req) => {
       first.calls.push(req)
       return runResult(0, { pr: req.pr })
     })
@@ -53,14 +53,14 @@ describe('every entry into a run keeps a held request held', () => {
       wait: waitResult({ requests: [request(1), hold(2)] }),
       answers: { 1: runResult(12, { pr: 1, reason: 'no plugin' }) },
     })
-    first.io.queue.mockResolvedValue([
+    first.list([
       entry(1, { stack: { root: 1, position: 1, size: 2 } }),
       entry(2, { stack: { root: 1, position: 2, size: 2 } }),
     ])
     await dispatchRound(WAIT, first.io)
     expect(first.calls.map((call) => call.pr)).toEqual([1])
     first.calls.length = 0
-    first.io.run.mockImplementation(async (req) => {
+    first.answerWith(async (req) => {
       first.calls.push(req)
       return runResult(0, { pr: req.pr })
     })

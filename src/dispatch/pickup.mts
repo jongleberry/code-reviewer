@@ -22,7 +22,7 @@ export const unorderedProblem = (repo: string) =>
 export type Pickup = {
   /** Whether the round still takes new requests. */
   open(): boolean
-  /** The `requested` entries the round has not `seen`; never an in-progress one, which may be live. */
+  /** The `requested` entries not in `seen`; never an in-progress one, which may be live. */
   read(seen: ReadonlySet<string>): Promise<RunRequest[]>
 }
 

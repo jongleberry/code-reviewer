@@ -32,6 +32,10 @@ function round(
     return new Promise<RunLine>((resolve) => {
       runs.set(req.pr, async (line = {}) => {
         runs.delete(req.pr)
+        // The claim took the request label off; a run that did not post may have it back on.
+        if ((line.exitCode ?? 0) === RUN_EXIT.posted)
+          for (let at = queue.length - 1; at >= 0; at--)
+            if (queue[at]!.pr === req.pr) queue.splice(at, 1)
         resolve(runResult(line.exitCode ?? 0, { pr: req.pr, ...line }))
         await settle()
       })
@@ -70,6 +74,65 @@ describe('requests labelled during a round', () => {
     for (const pr of [1, 3, 4]) await run.end(pr)
     await expect(run.status).resolves.toMatchObject({ ran: 4, posted: 4, attention: [] })
     expect(run.timers.size).toBe(0)
+  })
+
+  it('runs again a pull request requested again after its review posted, one run at a time', async () => {
+    const run = round({ first: [1, 2] })
+    await settle()
+    await run.end(1, { attention: ['a notify flag'] })
+    await run.pass()
+    expect(run.going()).toEqual([2])
+    run.queue.push(entry(1))
+    await run.pass()
+    expect(run.going()).toEqual([1, 2])
+    // Requested once more while that run is going: it waits for the run to end.
+    run.queue.push(entry(1))
+    await run.pass()
+    expect(run.calls.map((call) => call.pr)).toEqual([1, 2, 1])
+    await run.end(1, { exitCode: RUN_EXIT.held, reason: 'a rule matched' })
+    await run.end(2)
+    const status = await run.status
+    expect(status).toMatchObject({ ran: 3, posted: 2, skipped: [], problems: [] })
+    expect(status.attention.map(({ kind, pr }) => [kind, pr])).toEqual([
+      ['flagged', 1],
+      ['held', 1],
+    ])
+    expect(new Set(status.attention.map((item) => item.outbox)).size).toBe(2)
+    expect(run.outbox.size).toBe(3)
+  })
+
+  it('takes a pull request again when its retry posted', async () => {
+    const run = round({ first: [1, 2] })
+    await settle()
+    await run.end(1, { exitCode: RUN_EXIT.failed, reason: 'head kept moving' })
+    await run.end(1)
+    run.queue.push(entry(1))
+    await run.pass()
+    expect(run.calls.map((call) => call.pr)).toEqual([1, 2, 1, 1])
+    await run.end(1)
+    await run.end(2)
+    await run.status
+  })
+
+  it('does not take a pull request again from a read that began before its run ended', async () => {
+    const run = round({ first: [1, 2] })
+    await settle()
+    let answer!: (entries: QueueEntry[]) => void
+    run.io.queue.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    await run.pass()
+    await run.end(1)
+    // The read saw the request that the run which just ended had answered.
+    answer([entry(1)])
+    await settle()
+    expect(run.going()).toEqual([2])
+    expect(run.calls.map((call) => call.pr)).toEqual([1, 2])
+    // A request in a read that begins now is new.
+    run.queue.push(entry(1))
+    await run.pass()
+    expect(run.going()).toEqual([1, 2])
+    await run.end(1)
+    await run.end(2)
+    await expect(run.status).resolves.toMatchObject({ ran: 3, posted: 3 })
   })
 
   it.each([
@@ -128,7 +191,6 @@ describe('requests labelled during a round', () => {
     expect(run.going()).toEqual([1])
     await run.end(1)
     expect(run.going()).toEqual([2])
-    run.queue.splice(0, 1)
     await run.end(2)
     expect(run.going()).toEqual([3])
     await run.end(3)
