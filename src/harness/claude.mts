@@ -8,6 +8,12 @@ import type { Harness, HarnessResult, HarnessRun } from './types.mts'
 
 const BINARY = 'claude'
 
+/**
+ * A step's calls follow each other within minutes, so the 5-minute prompt cache is enough. A
+ * subscription login otherwise gets the 1-hour cache, whose writes cost 2x base input, not 1.25x.
+ */
+const CLAUDE_ENV = { CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' }
+
 /** Claude Code, run headless with `claude -p`. */
 export const harness: Harness = {
   name: 'claude',
@@ -26,7 +32,7 @@ export const harness: Harness = {
       ...(request.stallTimeoutMs === undefined || request.transcript !== true
         ? {}
         : { stallTimeoutMs: request.stallTimeoutMs }),
-      ...(request.env === undefined ? {} : { env: request.env }),
+      env: { ...CLAUDE_ENV, ...request.env },
     }
     const args = claudeArgs(request, git)
     const result = await modelOutput(exec, request.label, BINARY, args, options, (stdout) =>
