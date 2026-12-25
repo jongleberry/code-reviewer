@@ -59,7 +59,9 @@ export const replyAttention = (pr: number, fields: Partial<WaitAttention> = {}):
 
 /**
  * A fake round: `run` answers from `answers` by pull request (an array is consumed one per call),
- * and records the order, the number running at once and the outbox files.
+ * and records the order, the number running at once and the outbox files. A posted pull request
+ * leaves the queue: its claim took the request label off. `answerWith` and `list` replace what `run`
+ * and the queue answer without losing that.
  */
 export function fakeIo(
   options: {
@@ -82,6 +84,12 @@ export function fakeIo(
   const holds = new Set<string>()
   /** Parked records moved later by `deferParked`, as `repo#pr` to the time. */
   const deferred = new Map<string, string>()
+  const answered = new Set<string>()
+  let listedNow = options.queue
+  const claim = (req: RunRequest, line: RunLine) => {
+    if (line.outcome === 'posted') answered.add(`${req.repo}#${req.pr}`)
+    return line
+  }
   const state = { running: 0, peak: 0, failures: options.failures ?? 0 }
   /** The pending mid-round sleeps; `tick` ends them, as the interval passing would. */
   const timers = new Set<() => void>()
@@ -96,13 +104,13 @@ export function fakeIo(
       return options.wait ?? waitResult()
     }),
     queue: vi.fn(async () => {
-      if (options.queue instanceof Error) throw options.queue
-      return (
-        options.queue ??
+      if (listedNow instanceof Error) throw listedNow
+      const listed =
+        listedNow ??
         (options.wait instanceof Error ? [] : (options.wait?.requests ?? [])).map((req) =>
           entry(req.pr),
         )
-      )
+      return listed.filter((item) => !answered.has(`${item.repo}#${item.pr}`))
     }),
     releaseParked: vi.fn((req: RunRequest) => {
       holds.delete(`${req.repo}#${req.pr}`)
@@ -134,7 +142,8 @@ export function fakeIo(
       await options.gate
       state.running--
       const answer = options.answers?.[req.pr] ?? runResult(0, { pr: req.pr })
-      return Array.isArray(answer) ? (answer.shift() as RunLine) : answer
+      const line = Array.isArray(answer) ? (answer.shift() as RunLine) : answer
+      return claim(req, line)
     }),
     outbox: vi.fn((name: string, text: string) => {
       outbox.set(name, text)
@@ -142,5 +151,11 @@ export function fakeIo(
     }),
     now: () => new Date('2026-12-19T01:02:03.456Z'),
   } satisfies DispatchIo
-  return { io, calls, outbox, state, holds, deferred, timers, tick }
+  const answerWith = (answer: (req: RunRequest) => Promise<RunLine>) => {
+    io.run.mockImplementation(async (req) => claim(req, await answer(req)))
+  }
+  const list = (entries: QueueEntry[]) => {
+    listedNow = entries
+  }
+  return { io, calls, outbox, state, holds, deferred, timers, tick, answerWith, list }
 }

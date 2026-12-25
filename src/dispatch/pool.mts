@@ -19,9 +19,9 @@ async function runWithRetry(request: RunRequest, io: DispatchIo): Promise<Finish
 /**
  * Runs `requests` with at most `jobs` at once, calling `onFinished` as each run ends. While a slot
  * is free and a run is going, `pickup` adds the queue's new requests: when a run ends, and every
- * `PICKUP_INTERVAL_MS`. No pull request is taken twice. Once `pickup` closes, what it added and has
- * not started is left to the next round. A configuration problem (exit 12) stops new runs; the
- * requests that never started are returned.
+ * `PICKUP_INTERVAL_MS`. A pull request is taken again only after a run of it posted. Once `pickup`
+ * closes, what it added and has not started is left to the next round. A configuration problem
+ * (exit 12) stops new runs; the requests that never started are returned.
  */
 export async function runPool(
   requests: readonly RunRequest[],
@@ -33,6 +33,8 @@ export async function runPool(
 ): Promise<RunRequest[]> {
   let pending = [...requests]
   const seen = new Set(requests.map(keyOf))
+  /** Posted since the last queue read began, so still in `seen`. */
+  const posted: string[] = []
   const added = new Set<RunRequest>()
   const running = new Map<RunRequest, Promise<void>>()
   const failures: unknown[] = []
@@ -45,6 +47,7 @@ export async function runPool(
     const run = runWithRetry(request, io)
       .then((finished) => {
         onFinished(finished)
+        if (finished.line.outcome === 'posted') posted.push(keyOf(request))
         if (finished.line.exitCode === RUN_EXIT.precondition) stopped = true
       })
       .catch((error: unknown) => {
@@ -72,6 +75,9 @@ export async function runPool(
     const wanted = open && !stopped && running.size < jobs
     if (wanted && due) {
       due = false
+      // The claim took the request label off, so a request seen now is new. Released only here: a
+      // read that began before the run ended can still show the request that run answered.
+      for (const key of posted.splice(0)) seen.delete(key)
       const found = await pickup.read(seen)
       // The last run ended during the read: the round is over, so what it found waits.
       if (running.size === 0) continue

@@ -67,7 +67,7 @@ describe('concurrency', () => {
 describe('stacks', () => {
   it('runs the requested members of a stack bottom-up, one at a time, and never the others', async () => {
     const order: string[] = []
-    const { io } = fakeIo({
+    const { io, answerWith } = fakeIo({
       wait: waitResult({ requests: [request(12), request(10), request(30)] }),
       queue: [
         entry(10, { stack: { root: 10, position: 0, size: 3 } }),
@@ -75,7 +75,7 @@ describe('stacks', () => {
         entry(30),
       ],
     })
-    io.run.mockImplementation(async (req) => {
+    answerWith(async (req) => {
       order.push(`start ${req.pr}`)
       await new Promise((resolve) => setImmediate(resolve))
       order.push(`end ${req.pr}`)
