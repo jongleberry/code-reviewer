@@ -162,6 +162,7 @@ Never run:
 - All of `revisions.json`, `review-md-retry-ledger`, the verifier flags of `review-md-local-only-drop`, `no-mistakes-4024-367c9ab`,
   and the three negative congruence twins on the congruence pillar.
 - `vouchington-6254` on the correctness pillar.
+- `ranges.json` with `rangeBytes` removed, which shows the whole diff in one run.
 - `correctness-replaced-loop` on the verifier. The pillar found it 1 of 1 with the expected verdict (2026-12-20).
 
 The suite cannot show:
