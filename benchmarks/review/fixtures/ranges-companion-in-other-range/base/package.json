@@ -1,0 +1,5 @@
+{
+  "name": "acme-orders",
+  "private": true,
+  "type": "module"
+}

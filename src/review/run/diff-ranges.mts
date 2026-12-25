@@ -12,6 +12,8 @@ import { isGenerated } from '../triggers.mts'
 export const SPLIT_BYTES = 300_000
 /** What one range's patches total at most; one larger patch is a range of its own. */
 export const RANGE_BYTES = 150_000
+/** When a diff is split, and what one range holds at most, in bytes; the live sizes. */
+const LIVE_SIZES = { split: SPLIT_BYTES, range: RANGE_BYTES }
 /** The pillars run once per range. */
 export const SPLIT_PILLARS: readonly string[] = ['rules']
 
@@ -32,12 +34,12 @@ export type DiffRange = {
 
 type Patch = { file: DiffFile; name: string; bytes: number }
 
-/** Consecutive patches, in diff order, packed into ranges of at most `RANGE_BYTES`. */
-function pack(patches: readonly Patch[]): Patch[][] {
+/** Consecutive patches, in diff order, packed into ranges of at most `limit` bytes. */
+function pack(patches: readonly Patch[], limit: number): Patch[][] {
   const groups: Patch[][] = [[]]
   let used = 0
   for (const patch of patches) {
-    if (used > 0 && used + patch.bytes > RANGE_BYTES) {
+    if (used > 0 && used + patch.bytes > limit) {
       groups.push([])
       used = 0
     }
@@ -57,11 +59,12 @@ function label(number: number, count: number, source: string, group: readonly Pa
  * Splits the diff the pillars review (the since-diff of a follow-up) into ranges of whole patches
  * under `<out>/ranges/`, every changed file in exactly one, except a generated file whose patch
  * alone is over `SPLIT_BYTES`: that one is listed in `unread`. Undefined when the diff is small
- * enough for one result, so nothing changes for it.
+ * enough for one result, so nothing changes for it. Only a benchmark case passes its own `sizes`.
  */
 export function splitDiffRanges(
   { out, sinceSha }: { out: string; sinceSha: string | null },
   generatedPaths: readonly string[] = [],
+  sizes: { split: number; range: number } = LIVE_SIZES,
 ): DiffRange[] | undefined {
   const source = sinceSha === null ? 'diff' : 'since'
   const path = join(out, `${source}.patch`)
@@ -71,11 +74,14 @@ export function splitDiffRanges(
     name: diffFileName(index),
     bytes: Buffer.byteLength(file.text),
   }))
-  if (patches.reduce((sum, { bytes }) => sum + bytes, 0) <= SPLIT_BYTES) return undefined
+  if (patches.reduce((sum, { bytes }) => sum + bytes, 0) <= sizes.split) return undefined
   const tooLarge = ({ file, bytes }: Patch) =>
-    bytes > SPLIT_BYTES && isGenerated(unquoteGitPath(file.path), generatedPaths)
+    bytes > sizes.split && isGenerated(unquoteGitPath(file.path), generatedPaths)
   const unread = patches.filter(tooLarge).map(({ file }) => unquoteGitPath(file.path))
-  const groups = pack(patches.filter((patch) => !tooLarge(patch)))
+  const groups = pack(
+    patches.filter((patch) => !tooLarge(patch)),
+    sizes.range,
+  )
   const root = join(out, 'ranges')
   rmSync(root, { recursive: true, force: true })
   return groups.map((group, at) => {

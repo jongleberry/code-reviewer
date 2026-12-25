@@ -16,8 +16,9 @@ import { coverageFilesFor, coverageGroups, runCoverageGroups } from './coverage-
 import { excerptWriter } from './excerpts.mts'
 import type { RawResult } from './judge-all.mts'
 import { benchPlugins } from './plugin-settings.mts'
+import { runCaseRanges, stageCaseRanges, type CaseRange } from './range-case.mts'
 import { rawLabels } from './raw-labels.mts'
-import { runPillar } from './runner.mts'
+import { runPillar, type PillarRun } from './runner.mts'
 import { parseRunText, RUN_TEXT_FILE } from '../run/run-text.mts'
 import type { Options } from './score-all.mts'
 import { NO_RULES } from './rules.mts'
@@ -51,6 +52,7 @@ export async function runAll(
   )
   const snapshots = new Map<string, Snapshot>()
   const covering = new Map<string, ReviewedFile[][]>()
+  const ranges = new Map<string, CaseRange[] | undefined>()
   const digests = new Map<string, string>()
   // `--select` adds review's skill-selection step, so a pillar is told which skills to load.
   const select =
@@ -67,23 +69,19 @@ export async function runAll(
   // Every snapshot is prepared before any model call, so a case `--only-path` cannot serve stops the run first.
   for (const item of items) {
     deps.log(`snapshot ${item.id}`)
-    snapshots.set(
-      item.id,
-      await deps.prepare(
-        item,
-        join(options.out, 'cache'),
-        join(options.out, 'work'),
-        deps.exec,
-        options.onlyPath,
-        options.harness ?? 'claude',
-      ),
+    const snapshot = await deps.prepare(
+      item,
+      join(options.out, 'cache'),
+      join(options.out, 'work'),
+      deps.exec,
+      options.onlyPath,
+      options.harness ?? 'claude',
     )
+    snapshots.set(item.id, snapshot)
+    ranges.set(item.id, stageCaseRanges(item, pillars, snapshot.dir, options.rulesGroups))
     // The coverage step is handed the files the case names; a path the diff lacks stops the run here.
     if (pillars.includes(COVERAGE_PILLAR) && item.coverageFiles !== undefined)
-      covering.set(
-        item.id,
-        coverageGroups(coverageFilesFor(item, (snapshots.get(item.id) as Snapshot).diff)),
-      )
+      covering.set(item.id, coverageGroups(coverageFilesFor(item, snapshot.diff)))
   }
   for (const item of items) {
     const snapshot = snapshots.get(item.id) as Snapshot
@@ -150,7 +148,7 @@ export async function runAll(
         ...(settings === undefined ? {} : { settings }),
         ...(pluginDirs === undefined ? {} : { pluginDirs }),
       }
-      const runOne = (call: typeof run) => runPillar(item, dir, call, deps.exec)
+      const runOne = (call: PillarRun) => runPillar(item, dir, call, deps.exec)
       const { findings, friction, skills, searches, commands, usage } =
         split !== undefined
           ? await runRulesGroups(split.groups, split.usage, (selected, repoOnly) =>
@@ -164,7 +162,9 @@ export async function runAll(
                 covering.get(item.id) as ReviewedFile[][],
                 (text) => runOne({ ...run, pillarPrompt: text }),
               )
-            : await runOne(run)
+            : await runCaseRanges(pillar, ranges.get(item.id), (range) =>
+                runOne(range === undefined ? run : { ...run, range }),
+              )
       result = {
         findings,
         skills,

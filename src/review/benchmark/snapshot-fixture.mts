@@ -5,7 +5,7 @@ import type { FixtureCase } from './cases.mts'
 import { ExecError, type Exec } from './exec.mts'
 import { onlyPathDiff } from './only-path.mts'
 import { writeDiff } from '../write-diff.mts'
-import { followUpContextText } from './followup-prompt.mts'
+import { followUpContextText, hasSinceDiff } from './followup-prompt.mts'
 import { copyRunFiles } from './run-blocks.mts'
 import { CONTEXT_DIR, writeContext, writeRelatedDocs, type Snapshot } from './snapshot-context.mts'
 
@@ -59,10 +59,7 @@ export async function prepareFixtureSnapshot(
   const notes = join(item.fixtureDir, 'context.md')
   if (existsSync(notes)) cpSync(notes, join(dir, CONTEXT_DIR, 'context.md'))
   copyRunFiles(item.fixtureDir, dir)
-  if (
-    item.followUp !== undefined &&
-    (item.followUp.unposted === undefined || item.followUp.unposted.sha !== undefined)
-  ) {
+  if (hasSinceDiff(item.followUp)) {
     // The reviewed tree is what the earlier review saw: its diff to the head is the since-diff.
     const since = normalizeFixtureDiff(await diffTrees(item.fixtureDir, 'reviewed', exec))
     writeDiff(join(dir, CONTEXT_DIR), 'since', since, (path, text) => writeFileSync(path, text))

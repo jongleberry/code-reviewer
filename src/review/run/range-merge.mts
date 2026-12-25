@@ -21,7 +21,7 @@ function named(run: PillarResult, { label }: DiffRange): PillarResult {
 }
 
 /** One finding per place and title, the most severe of those the ranges raised. */
-function deduped(findings: readonly Finding[]): Finding[] {
+export function dedupeFindings(findings: readonly Finding[]): Finding[] {
   const kept = new Map<string, Finding>()
   for (const finding of findings) {
     const { path, line, side, title } = finding
@@ -48,7 +48,7 @@ export function mergeRanges(
   const ran = keepFallback(runs.find((run) => run.ran?.skipped?.[0]?.failure)?.ran, merged.ran)
   return {
     ...merged,
-    findings: deduped(merged.findings),
+    findings: dedupeFindings(merged.findings),
     ...(friction?.length ? { friction } : {}),
     ...(ran === undefined ? {} : { ran }),
   }

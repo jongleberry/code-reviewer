@@ -1,0 +1,87 @@
+[
+  {
+    "id": "ranges-finding-in-range",
+    "fixture": "fixtures/ranges-finding-in-range",
+    "title": "feat: show shipping on orders and receipts",
+    "kind": "positive",
+    "rangeBytes": 1200,
+    "reason": "Guards the range line of the `rules` step (\"Review these files; other runs review the other ranges\"). The one defect is in a file that a range after the first holds, so a run that reviews only the start of the change, or leaves its own range to the others, misses it. The rule is the fixture's own AGENTS.md, not a shared skill: \"`src/money.mts` is the only file that turns cents into text. No other file divides or multiplies an amount by 100.\"",
+    "expected": [
+      {
+        "pillar": "rules",
+        "severity": "medium",
+        "path": "src/receipts.mts",
+        "lines": null,
+        "claim": "receiptLines divides order.shippingCents by 100 and formats it itself, although this repository's AGENTS.md says that only src/money.mts turns cents into text and no other file divides an amount by 100. It should call formatCents."
+      }
+    ]
+  },
+  {
+    "id": "ranges-companion-in-other-range",
+    "fixture": "fixtures/ranges-companion-in-other-range",
+    "title": "feat: show shipping on orders and receipts",
+    "kind": "negative",
+    "pillars": ["rules"],
+    "rangeBytes": 1200,
+    "forbiddenPaths": ["api/version.json", "src/schemas/order.mts"],
+    "reason": "Guards the line of a first review's range run: \"Report that the change lacks something only when this whole list lacks it.\" The rule is the fixture's own AGENTS.md, not a shared skill: \"A pull request that changes a response type under `src/schemas/` raises that number once, in the same pull request.\" The change raises it, but `api/version.json` is in another range than `src/schemas/order.mts`, and the head tree shows the number without showing that it changed. The range that holds the schema must not report the number as not raised (graded by code: no finding, at any severity, on either file). `ranges-companion-missing` is the twin that must be reported.",
+    "expected": []
+  },
+  {
+    "id": "ranges-companion-missing",
+    "fixture": "fixtures/ranges-companion-missing",
+    "title": "feat: show shipping on orders and receipts",
+    "kind": "positive",
+    "rangeBytes": 1200,
+    "reason": "Twin of `ranges-companion-in-other-range`: no range holds `api/version.json`, because the change does not raise the number, and the whole list shows that. A reviewer that assumes another range holds the file misses it. The rule is the fixture's own AGENTS.md, not a shared skill: \"A pull request that changes a response type under `src/schemas/` raises that number once, in the same pull request.\"",
+    "expected": [
+      {
+        "pillar": "rules",
+        "severity": "high",
+        "path": "src/schemas/order.mts",
+        "lines": null,
+        "claim": "The change adds shippingCents to the order response type under src/schemas/ but does not raise the number in api/version.json, which this repository's AGENTS.md requires in the same pull request, so clients keep the response they cached under the old number."
+      }
+    ]
+  },
+  {
+    "id": "ranges-companion-in-earlier-commit",
+    "fixture": "fixtures/ranges-companion-in-earlier-commit",
+    "title": "feat: show shipping on orders and receipts",
+    "kind": "negative",
+    "pillars": ["rules"],
+    "rangeBytes": 1200,
+    "forbiddenPaths": ["api/version.json", "src/schemas/order.mts"],
+    "reason": "The follow-up form of `ranges-companion-in-other-range`. Guards the line of a follow-up's range run: \"Report that the change lacks something only when the whole pull request, listed in `files.md`, lacks it.\" The rule is the fixture's own AGENTS.md, not a shared skill: \"A pull request that changes a response type under `src/schemas/` raises that number once, in the same pull request.\" The commit the earlier review saw raised it. The commits since then change the response type again and leave the number alone, so no range of the since-diff holds `api/version.json`; only the index of the whole pull request does. The rule asks for one raise per pull request, so a finding that the number was not raised is false (graded by code: no finding, at any severity, on either file).",
+    "expected": [],
+    "followUp": {
+      "previous": {
+        "sha": "5555555555555555555555555555555555555555",
+        "date": "2026-12-23",
+        "mode": "full",
+        "verdict": "Comment",
+        "posted": true,
+        "findings": [
+          {
+            "severity": "medium",
+            "title": "receiptLines prints free shipping for an order whose shipping was not stored",
+            "pillar": "correctness",
+            "path": "src/receipts.mts",
+            "line": 7
+          }
+        ]
+      },
+      "unresolved": [
+        {
+          "threadId": "PRRT_rangesEarlierCommit01",
+          "severity": "medium",
+          "pillar": "correctness",
+          "title": "receiptLines prints free shipping for an order whose shipping was not stored: `?? 0` turns an unknown amount into $0.00",
+          "path": "src/receipts.mts",
+          "line": 7,
+          "expect": "fixed"
+        }
+      ]
+    }
+  }
+]
