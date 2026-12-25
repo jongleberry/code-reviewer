@@ -3083,6 +3083,294 @@
         }
       }
     },
+    "ranges-companion-in-earlier-commit": {
+      "rules": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "77cc479",
+          "date": "2026-12-25",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "77cc479",
+          "date": "2026-12-25",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "ranges-companion-in-other-range": {
+      "rules": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "77cc479",
+          "date": "2026-12-25",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "77cc479",
+          "date": "2026-12-25",
+          "findingChecks": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-1": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-2": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-3": {
+              "attempts": 1,
+              "findingChecks": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "ranges-companion-missing": {
+      "rules": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "77cc479",
+          "date": "2026-12-25",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "77cc479",
+          "date": "2026-12-25",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "ranges-finding-in-range": {
+      "rules": {
+        "no-rules": {
+          "attempts": 3,
+          "commit": "77cc479",
+          "date": "2026-12-25",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/control-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        },
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "77cc479",
+          "date": "2026-12-25",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/private/tmp/claude-501/s/006720122363/scratchpad/ranges/with-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "replies-ack-breaking": {
       "replies": {
         "with-skills": {

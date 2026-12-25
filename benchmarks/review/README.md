@@ -19,23 +19,24 @@
 
 ### Pillars
 
-| Group                                                      | With skills | Without  | Attempts, date     | Reading                                                                    |
-| ---------------------------------------------------------- | ----------- | -------- | ------------------ | -------------------------------------------------------------------------- |
-| Rules positives, fixtures (10 cases)                       | 30 of 30    | 1 of 30  | 3, 2026-11-27      | The rule skills decide these                                               |
-| `rules-repo-orchestration-package`                         | 3 of 3      | 3 of 3   | 3, 2026-11-27      | The rule is in the fixture's `AGENTS.md`, so both arms have it             |
-| `links-declared-api-payload` (correctness)                 | 3 of 3      | 0 of 3   | 3, 2026-11-16      | Stale                                                                      |
-| Suppression and comment rules (4 `rules-*` cases, #778)    | 15 of 15    | 12 of 12 | 3 or 6, 2026-12-20 | Ceiling; kept as regression guards on the owner's request                  |
-| Correctness positives, fixtures                            | 22 of 22    | not run  | 1, 2026-12-20      | 7 of them were ceiling cases in 3-attempt runs (2026-11)                   |
-| Correctness negatives with no `high` or `blocking` finding | 18 of 20    | not run  | 1, 2026-12-20      | The other 2 fixtures held real defects; see [below](#false-alarms)         |
-| Congruence positives, fixtures (6)                         | 6 of 6      | not run  | 1, 2026-12-20      | The verifier alone also raised each 3 of 3 (2026-11-27)                    |
-| `congruence-acknowledged-breaking-resolved`                | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling: the breaking change is still reported when its thread is resolved |
-| `blast-radius-test-outside-package`                        | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling; the verifier also keeps the planted finding 3 of 3                |
-| `correctness-selection-alias-escapes`                      | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling; run on the fixture corrected for #880                             |
-| `large-patch-last-lines` (correctness)                     | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling: the reviewer reads an oversized patch to its last line            |
-| Since-diff cases (`since.json`, 4)                         | not run     | 12 of 12 | 3, 2026-12-18      | Without the since-diff, the old defects are raised again                   |
-| Carried, merge and stack cases (6, `run/` blocks)          | not run     | 18 of 18 | 3, 2026-12-18      | Blunt defects: shows the blocks are read                                   |
-| Coverage pass (7 cases), expected findings                 | 6 of 6      | n/a      | 1, 2026-12-21      | The 4 fixtures are ceiling cases against the correctness pillar            |
-| Guard pass (`vouchington-7003-d5b9be2`)                    | 3 of 3      | n/a      | 3, not dated       | 1 finding on 4 negatives                                                   |
+| Group                                                      | With skills | Without  | Attempts, date     | Reading                                                                      |
+| ---------------------------------------------------------- | ----------- | -------- | ------------------ | ---------------------------------------------------------------------------- |
+| Rules positives, fixtures (10 cases)                       | 30 of 30    | 1 of 30  | 3, 2026-11-27      | The rule skills decide these                                                 |
+| `rules-repo-orchestration-package`                         | 3 of 3      | 3 of 3   | 3, 2026-11-27      | The rule is in the fixture's `AGENTS.md`, so both arms have it               |
+| `links-declared-api-payload` (correctness)                 | 3 of 3      | 0 of 3   | 3, 2026-11-16      | Stale                                                                        |
+| Suppression and comment rules (4 `rules-*` cases, #778)    | 15 of 15    | 12 of 12 | 3 or 6, 2026-12-20 | Ceiling; kept as regression guards on the owner's request                    |
+| Correctness positives, fixtures                            | 22 of 22    | not run  | 1, 2026-12-20      | 7 of them were ceiling cases in 3-attempt runs (2026-11)                     |
+| Correctness negatives with no `high` or `blocking` finding | 18 of 20    | not run  | 1, 2026-12-20      | The other 2 fixtures held real defects; see [below](#false-alarms)           |
+| Congruence positives, fixtures (6)                         | 6 of 6      | not run  | 1, 2026-12-20      | The verifier alone also raised each 3 of 3 (2026-11-27)                      |
+| `congruence-acknowledged-breaking-resolved`                | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling: the breaking change is still reported when its thread is resolved   |
+| `blast-radius-test-outside-package`                        | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling; the verifier also keeps the planted finding 3 of 3                  |
+| `correctness-selection-alias-escapes`                      | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling; run on the fixture corrected for #880                               |
+| `large-patch-last-lines` (correctness)                     | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling: the reviewer reads an oversized patch to its last line              |
+| Since-diff cases (`since.json`, 4)                         | not run     | 12 of 12 | 3, 2026-12-18      | Without the since-diff, the old defects are raised again                     |
+| Range cases (`ranges.json`, 4) on the rules pillar         | 12 of 12    | 12 of 12 | 3, 2026-12-25      | Ceiling: the rules are in each fixture's `AGENTS.md`, so both arms have them |
+| Carried, merge and stack cases (6, `run/` blocks)          | not run     | 18 of 18 | 3, 2026-12-18      | Blunt defects: shows the blocks are read                                     |
+| Coverage pass (7 cases), expected findings                 | 6 of 6      | n/a      | 1, 2026-12-21      | The 4 fixtures are ceiling cases against the correctness pillar              |
+| Guard pass (`vouchington-7003-d5b9be2`)                    | 3 of 3      | n/a      | 3, not dated       | 1 finding on 4 negatives                                                     |
 
 ### Mined pull requests
 
@@ -161,7 +162,7 @@ Never run:
 - All of `revisions.json`, `review-md-retry-ledger`, the verifier flags of `review-md-local-only-drop`, `no-mistakes-4024-367c9ab`,
   and the three negative congruence twins on the congruence pillar.
 - `vouchington-6254` on the correctness pillar.
-- All of `ranges.json` (4 cases): the `rules` step on one range of a split diff. The control is the same cases with `rangeBytes` removed.
+- `ranges.json` with the range lines taken out of the prompt, or with `rangeBytes` removed. The cases pass with the lines; nothing shows yet that they fail without them.
 - `correctness-replaced-loop` on the verifier. The pillar found it 1 of 1 with the expected verdict (2026-12-20).
 
 The suite cannot show:
