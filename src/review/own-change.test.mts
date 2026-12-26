@@ -122,6 +122,24 @@ describe('ownChange', () => {
     },
   )
 
+  it('reports a problem, and runs no driver, when a driver name holds "="', async () => {
+    const reviewedSha = await reviewedPr()
+    await git('checkout', '-q', 'main')
+    await commit('.gitattributes', 'feature.txt merge=a=b\n')
+    await commit('feature.txt', FEATURE.replace('h', 'main'))
+    await rewrite((text) => text.replace('b', 'B').replace('h', 'main'))
+    const marker = join(dir, '.git', 'driver-ran')
+    await git('config', 'merge.a=b.driver', `touch "${marker}"`)
+    const result = await ownChange(runGit, dir, {
+      reviewedSha,
+      reviewedBaseSha,
+      baseSha: await sha('main'),
+      headSha: await sha('pr'),
+    })
+    expect(result).toEqual({ problem: expect.stringContaining('name with "="') })
+    expect(existsSync(marker)).toBe(false)
+  })
+
   it('reports a reviewed head that is not in the checkout', async () => {
     await reviewedPr()
     const result = await ownChange(runGit, dir, {
