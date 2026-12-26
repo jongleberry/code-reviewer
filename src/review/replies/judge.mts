@@ -14,7 +14,7 @@ import { buildRepliesPrompt } from './judge-prompt.mts'
 const RULE_START = 'An incompatible change to a public API'
 const WHY_CHARS = 200
 
-const MODEL_OUTCOMES = [...REPLY_STATES, 'follow-up', 'reason', 'answered'] as const
+const MODEL_OUTCOMES = [...REPLY_STATES, 'follow-up', 'reason', 'answered', 'unverified'] as const
 
 /** The severity a judgment of a question carries; it has none, and this one never changes a verdict. */
 const QUESTION_SEVERITY: Severity = 'low'
@@ -51,6 +51,8 @@ export type Judgment = {
   why: string
   /** Set when the thread holds an author question, not a finding; `settled` then means answered. */
   question?: true
+  /** Set when the author claims a fix and no diff was given to check it: nothing is posted for it. */
+  unverified?: true
 }
 
 /** The breaking-change paragraph of the verifier's rules, verbatim; undefined when the rules no longer hold it. */
@@ -102,6 +104,9 @@ export function checkedJudgments(raw: unknown, candidates: readonly JudgedCandid
         : open('The reply does not answer it.')
     }
     if (outcome === 'answered') return open('The reply does not settle it.')
+    if (outcome === 'unverified') {
+      return candidate.sinceDiff === undefined ? { ...open(why), unverified: true } : open(why)
+    }
     if (outcome === 'settled') return { ...open(why), outcome }
     if (outcome === 'follow-up' || outcome === 'reason') {
       return candidate.severity === 'blocking' ? open(why) : { ...open(why), outcome: 'settled' }

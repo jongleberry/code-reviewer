@@ -54,7 +54,7 @@ describe('replies on a finding thread', () => {
     })
     const replies = [
       comment({ author: { login: 'bot' }, body: 'our own follow-up' }),
-      comment({ author: { login: 'carol' }, body: `pre-1.0 <!-- x --> ${'z'.repeat(400)}` }),
+      comment({ author: { login: 'carol' }, body: `pre-1.0 <!-- x --> ${'z'.repeat(1600)}` }),
       comment({ author: null, body: 'two' }),
       ...Array.from({ length: 5 }, () => comment({ body: 'more' })),
     ]
@@ -79,7 +79,7 @@ describe('replies on a finding thread', () => {
     expect(found?.replies).toHaveLength(5)
     expect(found?.replies?.[0]).toEqual({
       login: 'carol',
-      text: `pre-1.0 ${'z'.repeat(292)} [cut]`,
+      text: `pre-1.0 ${'z'.repeat(1492)} [cut]`,
     })
     expect(found?.replies?.[1]).toEqual({ login: 'unknown author', text: 'two' })
     // 12 comments: the finding, one of ours, five shown, so five are not.

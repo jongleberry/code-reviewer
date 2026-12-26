@@ -82,6 +82,100 @@ describe('planReplies', () => {
     },
   )
 
+  describe('after the newest full review', () => {
+    const before = { createdAt: '2026-01-01T00:00:00Z' }
+    const after = { createdAt: '2026-01-03T00:00:00Z' }
+    const at = (body: string, id: string, submittedAt = '2026-01-02T00:00:00Z') => ({
+      ...review(body, id),
+      submittedAt,
+    })
+    const first = at(reviewMarker(OLD, 'Request Changes', 'high'), 'R1', '2025-12-31T00:00:00Z')
+    const plan = (latest: string, replies: ThreadComment[], extra: Partial<ReviewThread> = {}) =>
+      planReplies(
+        pull({
+          reviews: { nodes: [first, at(latest, 'R2')] },
+          reviewThreads: { nodes: [thread('T1', replies, extra)] },
+        }),
+        TRUSTED,
+      )
+    const FULL = reviewMarker(HEAD, 'Comment', 'high')
+    const quiet = { noop: 'no thread has a new reply by the pull request author' }
+
+    it.each([
+      ['open', {}],
+      ['resolved', { isResolved: true }],
+    ])('judges only a later reply on an %s thread', (_kind, extra) => {
+      expect(plan(FULL, [comment('dev', 'Fixed.', before)], extra)).toEqual(quiet)
+      expect(
+        plan(FULL, [comment('dev', 'Fixed.', before), comment('dev', 'See b.ts.', after)], extra),
+      ).toMatchObject({ candidates: [{ thread: 'T1', replies: [{ text: 'See b.ts.' }] }] })
+    })
+
+    it('judges an earlier reply past those the review was given', () => {
+      const given = Array.from({ length: 5 }, (_, i) => comment('dev', `Reply ${i}.`, before))
+      expect(plan(FULL, given)).toEqual(quiet)
+      expect(plan(FULL, [...given, comment('dev', 'Declared.', before)])).toMatchObject({
+        candidates: [{ thread: 'T1', replies: [{ text: 'Declared.' }] }],
+      })
+    })
+
+    it('judges a reply drafted before it and published after it', () => {
+      const drafted = { ...before, publishedAt: after.createdAt }
+      expect(plan(FULL, [comment('dev', 'Intended.', drafted)])).toMatchObject({
+        candidates: [{ thread: 'T1' }],
+      })
+    })
+
+    it('still judges an earlier reply when the later review read less than every thread', () => {
+      const old = [comment('dev', 'Fixed.', before)]
+      const replies = `<!-- final-review-id replies-12345678 -->\n${FULL}`
+      for (const partial of [reviewMarker(HEAD, 'Comment', 'low'), replies]) {
+        expect(plan(partial, old)).toMatchObject({ candidates: [{ thread: 'T1' }] })
+      }
+    })
+
+    it('still reports an earlier reply whose originating review was not read', () => {
+      const replied = thread('T1', [comment('dev', 'Fixed.', before)], { isResolved: true })
+      const conversation = pull({
+        reviews: { nodes: [at(FULL, 'R2')] },
+        reviewThreads: { nodes: [replied] },
+      })
+      expect(planReplies(conversation, TRUSTED)).toMatchObject({
+        noop: 'reply assessment incomplete',
+        unjudged: [{ thread: 'T1' }],
+      })
+    })
+
+    it('does not count a skipped head as a review that read the reply', () => {
+      const conversation = pull({
+        reviews: {
+          nodes: [
+            first,
+            at(reviewMarker(HEAD, 'Skipped', 'high'), 'R2'),
+            at(reviewMarker(HEAD, 'Comment', 'low'), 'R3', '2026-01-04T00:00:00Z'),
+          ],
+        },
+        reviewThreads: { nodes: [thread('T1', [comment('dev', 'Fixed.', before)])] },
+      })
+      expect(planReplies(conversation, TRUSTED)).toMatchObject({ candidates: [{ thread: 'T1' }] })
+    })
+
+    it('keeps an earlier reply quiet once a light follow-up or a push comes after it', () => {
+      const conversation = pull({
+        reviews: {
+          nodes: [
+            first,
+            at(reviewMarker(OLD, 'Comment', 'high'), 'R2'),
+            at(reviewMarker(HEAD, 'Comment', 'low'), 'R3', '2026-01-04T00:00:00Z'),
+          ],
+        },
+        reviewThreads: { nodes: [thread('T1', [comment('dev', 'Fixed.', before)])] },
+      })
+      expect(planReplies(conversation, TRUSTED)).toEqual(quiet)
+      expect(planReplies({ ...conversation, headRefOid: 'c'.repeat(40) }, TRUSTED)).toEqual(quiet)
+    })
+  })
+
   it("reads the author's new reply on an open finding of the newest review", () => {
     const plan = planned(pull())
     expect(plan.posted).toBe('Request Changes')

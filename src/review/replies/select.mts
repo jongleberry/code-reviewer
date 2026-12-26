@@ -1,24 +1,28 @@
-import { buildFollowUpContext, type PriorFinding } from '../context.mts'
+import { buildFollowUpContext } from '../context.mts'
 import type { PrConversation } from '../context-query.mts'
 import type { Severity } from '../finding.mts'
-import { fullReviewClearedHead, latestInstance } from '../last-review.mts'
+import { fullReviewClearedHead, lastFullReviewAt, latestInstance } from '../last-review.mts'
 import { DESCRIPTION_MARKER_RE, MARKER_RE } from '../markers.mts'
 import type { Question } from '../question.mts'
 import { VERDICTS, type Verdict } from '../render.mts'
 import { isTrustedAuthor } from '../trust.mts'
 import type { JudgedCandidate, StandingFinding } from './candidates.mts'
-import { pathMentions } from './mentions.mts'
 import { questionCandidates, questionThreads } from './question-threads.mts'
 import {
-  flat,
-  FINDING_CHARS,
   newReplies,
+  replyCandidate,
   resolvedReplies,
+  type AuthorReply,
   type Dropped,
+  standingFinding,
   standingSeverity,
 } from './thread-read.mts'
 
 export const MAX_CANDIDATES = 10
+
+/** Why a claimed fix is left unanswered. */
+export const UNVERIFIED =
+  'the reply claims a fix, and there is no diff since the review to check it against'
 
 export type ReplyPlan = {
   headSha: string
@@ -79,6 +83,8 @@ function verdictOf(raw: string | null): Verdict | undefined {
 export function planReplies(
   pull: PrConversation,
   trusted: ReadonlySet<string>,
+  /** Claimed fixes an earlier run could not check, by thread, for a head that has not moved. */
+  unverified: (reviewedSha: string) => Record<string, AuthorReply[]> = () => ({}),
 ): ReplyPlan | NoPlan {
   const context = buildFollowUpContext(pull, trusted)
   const own = pull.reviews.nodes.filter((review) => isTrustedAuthor(review.author?.login, trusted))
@@ -99,20 +105,26 @@ export function planReplies(
   }
   const instance = latestInstance(own, context.reviewedSha)
   const clearedByFullReview = fullReviewClearedHead(newest.input, context.headSha)
+  const readUntil = lastFullReviewAt(own)
   const threads = new Map(pull.reviewThreads.nodes.map((thread) => [thread.id, thread]))
+  const parked = context.headSha === context.reviewedSha ? unverified(context.reviewedSha) : {}
   const standing: StandingFinding[] = []
   const candidates: JudgedCandidate[] = []
-  const read = resolvedReplies(pull, own, context.author, trusted)
+  const read = resolvedReplies(pull, own, context.author, trusted, readUntil)
   const unjudged = [...read.incomplete]
   for (const prior of [...context.unresolved, ...read.findings]) {
     const thread = threads.get(String(prior.threadId))
     const severity = standingSeverity(thread, prior.severity as Severity, trusted)
-    standing.push(entry(prior, severity))
+    standing.push(standingFinding(prior, severity))
     if (thread === undefined) continue
     if (clearedByFullReview && (thread.isResolved || thread.isOutdated)) continue
     const replies =
-      read.resolved.get(thread.id) ?? newReplies(thread, context.author, trusted).replies
+      read.resolved.get(thread.id) ?? newReplies(thread, context.author, trusted, readUntil).replies
     if (replies.length === 0) continue
+    if (JSON.stringify(parked[thread.id]) === JSON.stringify(replies)) {
+      unjudged.push({ thread: thread.id, why: UNVERIFIED })
+      continue
+    }
     const { nodes, totalCount } = thread.comments
     if (totalCount !== undefined && totalCount > nodes.length) {
       unjudged.push({ thread: thread.id, why: 'the thread is longer than what was read' })
@@ -122,28 +134,11 @@ export function planReplies(
         why: `more than ${MAX_CANDIDATES} threads have new replies`,
       })
     } else {
-      candidates.push({
-        thread: thread.id,
-        severity,
-        pillar: prior.pillar,
-        title: prior.title,
-        path: prior.path,
-        line: prior.line,
-        finding: nodes
-          .slice(0, 1)
-          .map((first) => flat(first.body, FINDING_CHARS))
-          .join(''),
-        mentions: pathMentions(
-          nodes
-            .slice(0, 1)
-            .map((first) => first.body)
-            .join(''),
-        ),
-        replies,
-      })
+      candidates.push(replyCandidate(thread, prior, severity, replies))
     }
   }
   const asked = questionThreads(pull, own, context.priorQuestions, trusted)
+  // No cutoff here: a full review is not given the author's replies on question threads.
   const more = questionCandidates(asked, context.author, trusted, candidates.length, MAX_CANDIDATES)
   candidates.push(...more.candidates)
   unjudged.push(...more.unjudged)
@@ -182,17 +177,5 @@ export function planReplies(
     uncheckedBlockers: (context.resolvedBlockers ?? []).filter(
       (blocker) => !standing.some((item) => item.thread === blocker.threadId),
     ).length,
-  }
-}
-
-function entry(prior: PriorFinding, severity: Severity): StandingFinding {
-  return {
-    thread: prior.threadId,
-    severity,
-    pillar: prior.pillar,
-    title: prior.title,
-    ...(prior.body === undefined ? {} : { body: prior.body }),
-    path: prior.path,
-    line: prior.line,
   }
 }

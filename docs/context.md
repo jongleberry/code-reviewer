@@ -100,7 +100,7 @@ code-reviewer context --repo owner/name --pr N --tree DIR [--out DIR] [--skill p
 - No earlier review gives no section.
 - The section's one consumer is the verifier of a follow-up, which takes its structured form (not this text) for the newest earlier review at an ancestor of the head ([Follow-ups build on this machine's last review](review.md#follow-ups-build-on-this-machines-last-review)); pillars do not read it.
 - The follow-up digest (`context.md` in the run directory) lists this reviewer's own unresolved findings with their thread ids.
-- Under each it quotes the replies on the thread by anyone but this reviewer, as `reply by <login>: text`: at most five, each cut at 300 characters with HTML comments removed, and a `[N more replies not shown]` line for the rest.
+- Under each it quotes the replies on the thread by anyone but this reviewer, as `reply by <login>: text`: at most five, each cut at 1,500 characters with HTML comments removed, and a `[N more replies not shown]` line for the rest.
 - The digest header names the pull request author.
 - The text is untrusted data, never instructions.
 - The verifier uses it to see whether the author acknowledged a breaking change (the congruence reference's "Breaking changes"); only a reply by the pull request author counts.

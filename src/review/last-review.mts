@@ -22,13 +22,30 @@ export function latestInstance<T extends { body: string }>(
   return [own[first] as T, ...parts]
 }
 
+/**
+ * Whether `body` is the first part of a full review, which judges the whole change again. A light
+ * follow-up can omit earlier findings that are still open, and a `replies` review reads no code.
+ */
+function isFullReview(body: string): boolean {
+  const marker = MARKER_RE.exec(body)
+  if (marker === null || marker[2] === 'Skipped') return false
+  // chooseMode and followUp reserve medium and high for full reviews. Light pushes use low.
+  if (marker[3] !== 'medium' && marker[3] !== 'high') return false
+  return ID_MARKER_RE.exec(body)?.[1]?.startsWith('replies-') !== true
+}
+
+/** When the newest full review was submitted; replies up to then count as read, even mid-run. */
+export function lastFullReviewAt(
+  own: ReadonlyArray<{ body: string; submittedAt: string | null }>,
+): string | undefined {
+  return own.findLast((review) => isFullReview(review.body))?.submittedAt ?? undefined
+}
+
 /** An approval can carry non-blocking findings. Read only the count in the rendered header. */
 export function fullReviewClearedHead(body: string, headSha: string): boolean {
   const marker = MARKER_RE.exec(body)
   if (marker?.[1] !== headSha || marker[2] !== 'Approve') return false
-  // chooseMode and followUp reserve medium and high for full reviews. Light pushes use low.
-  if (marker[3] !== 'medium' && marker[3] !== 'high') return false
-  if (ID_MARKER_RE.exec(body)?.[1]?.startsWith('replies-')) return false
+  if (!isFullReview(body)) return false
   const counts = body.split('\n\n', 3)[2]
   return counts === `Reviewed \`${headSha.slice(0, 12)}\` at ${marker[3]} effort · no findings`
 }

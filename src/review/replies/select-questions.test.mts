@@ -75,6 +75,13 @@ describe('planReplies on author questions', () => {
     ).toEqual(quiet)
   })
 
+  it('judges an answer posted before the newest full review, which is not given it', () => {
+    const answered = comment('dev', 'Yes.', { createdAt: '2026-01-01T00:00:00Z' })
+    const asking = conversation([question('Q1', [answered])])
+    asking.reviews.nodes[0]!.submittedAt = '2026-01-02T00:00:00Z'
+    expect(planReplies(asking, TRUSTED)).toMatchObject({ candidates: [{ thread: 'Q1' }] })
+  })
+
   it('skips a question already judged answered, but keeps it in the plan', () => {
     const done = question('Q1', [
       comment('dev', 'Yes.'),

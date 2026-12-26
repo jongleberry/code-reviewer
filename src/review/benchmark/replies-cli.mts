@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util'
 
 import { resolveModelPlan, type StepModels } from '../models.mts'
 import { breakingChangeRule, judgeReplies, type Judgment } from '../replies/judge.mts'
-import { REPLY_STATES, type ReplyState } from '../replies/marker.mts'
+import { REPLY_STATES } from '../replies/marker.mts'
 import type { JudgedCandidate } from '../replies/candidates.mts'
 import { defaultReferencesDir } from '../targets.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
@@ -14,11 +14,15 @@ import { runOperatorCli } from './replies-operator-run.mts'
 import { recordRepliesRun, recordSavedReplies, repliesSaved } from './results-replies.mts'
 import { RECORDED_MODEL, readRecord } from './results-write.mts'
 
+/** What a judgment can come to: a state posted in the thread, or a claimed fix left unanswered. */
+const OUTCOMES = [...REPLY_STATES, 'unverified'] as const
+type RepliesOutcome = (typeof OUTCOMES)[number]
+
 /** One earlier finding with the author's replies, and what a correct judgment of it is. */
 export type RepliesCase = {
   id: string
   candidate: JudgedCandidate
-  expected: ReplyState
+  expected: RepliesOutcome
   /** The changed-file list a moved-head case shows the call. */
   sinceFiles?: string[]
   /** For `downgraded`: the severity the finding must be lowered to. */
@@ -29,8 +33,8 @@ export type RepliesScore = {
   id: string
   /** The case this attempt is of; `id` carries an attempt suffix when there are several. */
   caseId: string
-  expected: ReplyState
-  got: ReplyState | 'error'
+  expected: RepliesOutcome
+  got: RepliesOutcome | 'error'
   severity: Severity | null
   pass: boolean
   costUsd: number | null
@@ -50,8 +54,8 @@ export function parseRepliesCases(raw: unknown): RepliesCase[] {
     if (typeof candidate !== 'object' || candidate === null) {
       throw new Error(`bench-replies ${id}: candidate is required.`)
     }
-    if (!REPLY_STATES.some((state) => state === expected)) {
-      throw new Error(`bench-replies ${id}: expected must be one of ${REPLY_STATES.join(', ')}.`)
+    if (!OUTCOMES.some((state) => state === expected)) {
+      throw new Error(`bench-replies ${id}: expected must be one of ${OUTCOMES.join(', ')}.`)
     }
     if (expected === 'downgraded' && !SEVERITIES.some((level) => level === expectedSeverity)) {
       throw new Error(`bench-replies ${id}: a downgraded case needs expectedSeverity.`)
@@ -59,7 +63,7 @@ export function parseRepliesCases(raw: unknown): RepliesCase[] {
     return {
       id,
       candidate: { ...(candidate as JudgedCandidate), thread: id },
-      expected: expected as ReplyState,
+      expected: expected as RepliesOutcome,
       ...(Array.isArray(sinceFiles) ? { sinceFiles: sinceFiles as string[] } : {}),
       ...(typeof expectedSeverity === 'string'
         ? { expectedSeverity: expectedSeverity as Severity }
@@ -74,14 +78,15 @@ export function scoreReplies(
   judgment: Judgment | undefined,
   costUsd: number | null,
 ): RepliesScore {
+  const got = judgment?.unverified === true ? 'unverified' : (judgment?.outcome ?? 'error')
   const severityOk = item.expected !== 'downgraded' || judgment?.severity === item.expectedSeverity
   return {
     id: item.id,
     caseId: item.id,
     expected: item.expected,
-    got: judgment?.outcome ?? 'error',
+    got,
     severity: judgment?.severity ?? null,
-    pass: judgment !== undefined && judgment.outcome === item.expected && severityOk,
+    pass: got === item.expected && severityOk,
     costUsd,
     why: judgment?.why ?? '',
   }

@@ -124,6 +124,8 @@
   verdict and severity grades describe the earlier policy.
 - **Everything measured before 2026-12-21**: the prompt wording on how to read and batch files changed, with no run.
 - All `rules` rows on every harness from before the staged rules index changed (#472), and Codex scores from before #515.
+- The `replies.json` row: the prompt gained the `unverified` outcome (#919), with no run. The row covers the 13 cases before
+  `replies-claimed-fix-no-diff`.
 - Rows from 2026-11-16 also predate the `ratchet-*` plugin split, and the contract's move to the system prompt.
 
 ## What each file checks
@@ -141,7 +143,7 @@
 | `design-verifier.json`  | `bench-verifier`           | A design alternative from a rule comes out as a `low` question                                    |
 | `blocker-sweep.json`    | `bench-verifier`           | A blocker names every affected sibling site                                                       |
 | `answers.json`          | `bench-verifier`           | Answers to another reviewer's note: cite the rule, or raise the defect itself                     |
-| `replies.json`          | `bench-replies`            | An author's reply settles, lowers or leaves open a finding                                        |
+| `replies.json`          | `bench-replies`            | An author's reply settles, lowers or leaves open a finding, or claims a fix nothing can check     |
 | `replies-operator.json` | `bench-replies --operator` | What the review loop tells the human for a dispatch status line                                   |
 | `learnings.json`        | `bench-learnings`          | Which offered learnings apply to a change                                                         |
 | `context-history.json`  | `bench-context`            | History and linked regressions reach the shared context                                           |
@@ -163,6 +165,7 @@ Never run:
   and the three negative congruence twins on the congruence pillar.
 - `vouchington-6254` on the correctness pillar.
 - `ranges.json` with `rangeBytes` removed, which shows the whole diff in one run.
+- `replies-claimed-fix-no-diff`: a claimed fix with no diff to check it is left unanswered.
 - `correctness-replaced-loop` on the verifier. The pillar found it 1 of 1 with the expected verdict (2026-12-20).
 
 The suite cannot show:
