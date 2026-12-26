@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -98,6 +98,29 @@ describe('ownChange', () => {
     })
     expect(result).toMatchObject({ problem: expect.stringContaining('without conflicts') })
   })
+
+  it.each(['installed', 'missing'])(
+    'merges as text when the configured merge driver is %s',
+    async (program) => {
+      const reviewedSha = await reviewedPr()
+      await git('checkout', '-q', 'main')
+      await commit('.gitattributes', 'feature.txt merge=custom\n')
+      await commit('feature.txt', FEATURE.replace('h', 'main'))
+      await rewrite((text) => text.replace('b', 'B').replace('h', 'main'))
+      const marker = join(dir, '.git', 'driver-ran')
+      const driver =
+        program === 'installed' ? `touch "${marker}"` : 'code-reviewer-test-missing-driver %O %A %B'
+      await git('config', 'merge.custom.driver', driver)
+      const result = await ownChange(runGit, dir, {
+        reviewedSha,
+        reviewedBaseSha,
+        baseSha: await sha('main'),
+        headSha: await sha('pr'),
+      })
+      expect(result).toMatchObject({ change: { files: [], patch: '' } })
+      expect(existsSync(marker)).toBe(false)
+    },
+  )
 
   it('reports a reviewed head that is not in the checkout', async () => {
     await reviewedPr()

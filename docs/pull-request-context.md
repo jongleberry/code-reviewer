@@ -27,6 +27,7 @@
 - The reviewer runs no custom merge driver (`merge=<name>` in `.gitattributes`, `merge.<name>.driver` in git's config): the merge is re-created with git's text merge, so the result does not depend on which driver programs a machine has.
   - What a driver settled and the text merge cannot shows as part of the resolution.
   - A driver name that holds `=` cannot be overridden, so no resolution is read and the reason is in `problems`.
+  - The comparison of the own change after a rewrite merges the same way; there such a name means a full review.
 - A clean merge is as cheap as light gets, and a resolution a person wrote is never skipped.
 - A resolution that drops one side's change, keeps both when one replaced the other, or edits a generated file by hand is a finding.
 - Anything git cannot answer is `substantive`, with the reason recorded in `problems`.

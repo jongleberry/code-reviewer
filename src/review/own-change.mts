@@ -1,6 +1,12 @@
 import type { RunTextCommand } from '../gh-cli/index.mts'
 import { parseNumstat } from './local-diff.mts'
-import { mergeBase, supportsMergeTreeBase, treeGit, type TreeGit } from './push-git.mts'
+import {
+  mergeBase,
+  supportsMergeTreeBase,
+  textMergeDrivers,
+  treeGit,
+  type TreeGit,
+} from './push-git.mts'
 import type { ChangedFile } from './triggers.mts'
 
 /**
@@ -45,9 +51,11 @@ async function compute(git: TreeGit, shas: OwnChangeShas): Promise<OwnChangeResu
   if (oldFork === undefined || newFork === undefined) {
     return { problem: 'The reviewed head or the head shares no ancestor with its base.' }
   }
+  const drivers = await textMergeDrivers(git)
   let merged: string
   try {
     merged = await git(
+      ...drivers,
       'merge-tree',
       '--write-tree',
       `--merge-base=${oldFork}`,
@@ -70,9 +78,9 @@ async function compute(git: TreeGit, shas: OwnChangeShas): Promise<OwnChangeResu
 
 /**
  * Computes, in the local checkout, how the pull request's own diff changed across a rewrite, by
- * three-way merging the reviewed change onto the new fork point. Never rejects: a conflict (the
- * rebase resolved one), an old git, or a missing commit gives a `problem`, and the plan then
- * reviews in full.
+ * three-way merging the reviewed change onto the new fork point, custom merge drivers replaced by
+ * the text merge. Never rejects: a conflict (the rebase resolved one), an old git, or a missing
+ * commit gives a `problem`, and the plan then reviews in full.
  */
 export async function ownChange(
   run: RunTextCommand,

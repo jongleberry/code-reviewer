@@ -300,10 +300,14 @@ describe('inspectPush with a custom merge driver', () => {
   it('merges without naming the diff algorithm on a git older than 2.44', async () => {
     const reviewed = await merged('gone')
     await configure('gone', MISSING)
-    const old: RunTextCommand = async (args) =>
-      args.includes('--version') ? 'git version 2.43.0\n' : runGit(args)
+    const overrides: string[] = []
+    const old: RunTextCommand = async (args) => {
+      overrides.push(...args.filter((arg) => arg.startsWith('merge.gone.driver=')))
+      return args.includes('--version') ? 'git version 2.43.0\n' : runGit(args)
+    }
     const push = await inspectPush(old, dir, await shas(reviewed))
     expect(push.merges[0]?.resolution).toBe('')
+    expect(overrides).toEqual([expect.not.stringContaining('--diff-algorithm')])
   })
 
   it('records a problem, and runs no driver, when a driver name holds "="', async () => {
