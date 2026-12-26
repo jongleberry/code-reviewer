@@ -12,6 +12,7 @@ import { line, type RepliesLine } from './command-replies-line.mts'
 import { saveSinceContext } from './command-replies-others.mts'
 import { assessReplies } from './command-replies-run.mts'
 import { withSinceDiffs } from './command-replies-since.mts'
+import { readUnverified } from './command-replies-unverified.mts'
 import { LOCAL_LOGIN, message, ReviewPostFailed } from './command-replies-write.mts'
 import type { ReviewDeps } from './deps.mts'
 import { labelsFor } from './review-settings.mts'
@@ -57,7 +58,9 @@ export async function repliesCommand(
   }
   const answers = deps.createAnswerIo(pull)
   const conversation = await answers.conversation(trusted, { includeResolved: true })
-  const planned = planReplies(conversation, trusted)
+  const planned = planReplies(conversation, trusted, (reviewedSha) =>
+    readUnverified(deps, postedRunDirFor(deps, pull.repo, pull.pr, reviewedSha)),
+  )
   const read = { ...base, dropped: planned.dropped ?? [], unjudged: planned.unjudged ?? [] }
   if ('noop' in planned) return line({ ...read, reason: planned.noop })
   // Nothing new to judge: only a verdict the answered questions already lower is written.

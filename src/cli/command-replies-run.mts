@@ -7,12 +7,13 @@ import { headPaths } from './head-paths.mts'
 import { checkUnposted } from '../review/draft.mts'
 import { reassess, replyReviewInput } from '../review/replies/reassess.mts'
 import type { RepliesRecord } from '../review/replies/report.mts'
-import { newestOwnReview, type ReplyPlan } from '../review/replies/select.mts'
+import { newestOwnReview, UNVERIFIED, type ReplyPlan } from '../review/replies/select.mts'
 import { RUN_EXIT } from '../run/output.mts'
 import type { RunEnv } from '../run/command.mts'
 import { postedRunDirFor } from '../run/run-dir.mts'
 import { saveHeldReplies } from './command-replies-held.mts'
 import { line, type RepliesLine } from './command-replies-line.mts'
+import { saveUnverified } from './command-replies-unverified.mts'
 import { replyText, applyWrites, recordCost } from './command-replies-write.mts'
 import type { ReviewDeps } from './deps.mts'
 
@@ -62,13 +63,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   const where = {
     ...base,
     dropped: plan.dropped,
-    unjudged: [
-      ...plan.unjudged,
-      ...unverified.map(({ thread }) => ({
-        thread,
-        why: 'the reply claims a fix, and there is no diff since the review to check it against',
-      })),
-    ],
+    unjudged: [...plan.unjudged, ...unverified.map(({ thread }) => ({ thread, why: UNVERIFIED }))],
     headSha: plan.headSha,
     costUsd: judged.usage?.costUsd ?? null,
   }
@@ -84,6 +79,16 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       reason: `the replies step failed, so nothing was written to GitHub: ${judged.error}`,
     })
   }
+  const unchecked = new Set(unverified.map(({ thread }) => thread))
+  const saved = saveUnverified(
+    deps,
+    runDir,
+    Object.fromEntries(
+      plan.candidates
+        .filter(({ thread }) => unchecked.has(thread))
+        .map(({ thread, replies }) => [thread, replies]),
+    ),
+  )
   const result = reassess(plan, judgments)
   const count = (outcome: Judgment['outcome']) =>
     judgments.filter((judgment) => judgment.outcome === outcome).length
@@ -103,10 +108,13 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     return line({
       ...where,
       reason: 'reply assessment incomplete',
-      attention: recordCost(deps, runDir, record, judged),
+      attention: [...saved, ...recordCost(deps, runDir, record, judged)],
     })
   }
-  const notes = result.refused === undefined ? [] : [`the verdict was kept: ${result.refused}`]
+  const notes = [
+    ...saved,
+    ...(result.refused === undefined ? [] : [`the verdict was kept: ${result.refused}`]),
+  ]
   const summary = {
     ...where,
     verdictBefore: plan.posted,

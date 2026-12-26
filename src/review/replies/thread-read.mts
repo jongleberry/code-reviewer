@@ -2,13 +2,13 @@ import { isMarkedReview, priorFinding, type PriorFinding } from '../context.mts'
 import type { PrConversation, PrReview, ReviewThread } from '../context-query.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { isTrustedAuthor } from '../trust.mts'
-import type { StandingFinding } from './candidates.mts'
+import type { ReplyCandidate, StandingFinding } from './candidates.mts'
 import { pathMentions } from './mentions.mts'
 import { parseReplyMarker } from './marker.mts'
 
 /** Replies shown for each thread: the call stays small. */
 export const MAX_REPLIES = 5
-export const FINDING_CHARS = 2000
+const FINDING_CHARS = 2000
 const REPLY_CHARS = 1500
 
 /** One of the author's new replies, flattened and cut; untrusted. */
@@ -21,7 +21,7 @@ export type AuthorReply = {
 
 const rank = (severity: Severity) => SEVERITIES.indexOf(severity)
 
-export function flat(text: string, max: number): string {
+function flat(text: string, max: number): string {
   const clean = text
     .replaceAll(/<!--[\s\S]*?-->/gu, '')
     .replaceAll(/\s+/gu, ' ')
@@ -42,6 +42,30 @@ export function standingFinding(prior: PriorFinding, severity: Severity): Standi
     ...(prior.body === undefined ? {} : { body: prior.body }),
     path: prior.path,
     line: prior.line,
+  }
+}
+
+/** An open finding with the author's new replies, as the judging call reads it. */
+export function replyCandidate(
+  thread: ReviewThread,
+  prior: PriorFinding,
+  severity: Severity,
+  replies: AuthorReply[],
+): ReplyCandidate {
+  const body = thread.comments.nodes
+    .slice(0, 1)
+    .map((first) => first.body)
+    .join('')
+  return {
+    thread: thread.id,
+    severity,
+    pillar: prior.pillar,
+    title: prior.title,
+    path: prior.path,
+    line: prior.line,
+    finding: flat(body, FINDING_CHARS),
+    mentions: pathMentions(body),
+    replies,
   }
 }
 

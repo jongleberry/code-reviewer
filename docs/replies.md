@@ -77,7 +77,7 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
   requested explanation. For a non-blocking finding, a reason to leave the code as is or a link
   to a follow-up issue also suffices.
 - `downgraded` when a valid acknowledgement lowers the severity of a breaking change from blocking to medium.
-- `unverified` when the author claims a fix and the head has not moved, so there is no diff to check it against. Nothing is posted in the thread, which is listed under `unjudged`; the finding still counts toward the verdict.
+- `unverified` when the author claims a fix and the head has not moved, so there is no diff to check it against. Nothing is posted in the thread, which is listed under `unjudged`; the finding still counts toward the verdict. The run directory records those replies, so the next run on this machine skips them until the author replies again or the head moves, and they take no place in the limit below.
 - `open` for anything else, including a promise alone or an unverifiable claim that the finding is wrong.
 - A question thread gets `answered` or `open` instead (see [Author questions](#author-questions)).
 - Code checks the answer: an unknown or repeated thread, a missing reason, or a downgrade that does not lower the severity leaves the finding open, and a failed call leaves every finding open and posts nothing.
