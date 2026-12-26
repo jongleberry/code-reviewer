@@ -1,6 +1,6 @@
 import { isMarkedReview, priorFinding, type PriorFinding } from '../context.mts'
 import type { PrConversation, PrReview, ReviewThread } from '../context-query.mts'
-import { repliesGiven } from '../context/thread-replies.mts'
+import { repliesGiven, REPLY_CHARS } from '../context/thread-replies.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { isTrustedAuthor } from '../trust.mts'
 import type { ReplyCandidate, StandingFinding } from './candidates.mts'
@@ -10,7 +10,6 @@ import { parseReplyMarker } from './marker.mts'
 /** Replies shown for each thread: the call stays small. */
 export const MAX_REPLIES = 5
 const FINDING_CHARS = 2000
-const REPLY_CHARS = 1500
 
 /** One of the author's new replies, flattened and cut; untrusted. */
 export type AuthorReply = {
@@ -89,7 +88,7 @@ export function standingSeverity(
 /**
  * The author's replies after this reviewer last spoke in the thread, oldest first. A review usually
  * adds no comment to the thread, so a reply no later than `readUntil`, when the newest full review
- * was submitted, is not new either: that review judged the code again after it. A reply past those a
+ * was submitted, counts as read, even when it arrived while that review ran. A reply past those a
  * review is given stays new.
  */
 export function newReplies(

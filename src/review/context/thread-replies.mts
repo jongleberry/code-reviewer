@@ -4,7 +4,8 @@ import { isTrustedAuthor } from '../trust.mts'
 /** One reply on a finding's thread: who wrote it and the start of it, untrusted. */
 export type ThreadReply = { login: string; text: string }
 
-const REPLY_CHARS = 300
+/** How much of a reply is shown, to a review and to the reply judge alike: neither reads past the other. */
+export const REPLY_CHARS = 1500
 const MAX_REPLIES = 5
 
 const byOthers = (thread: ReviewThread, trusted: ReadonlySet<string>) =>

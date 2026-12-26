@@ -34,7 +34,7 @@ function isFullReview(body: string): boolean {
   return ID_MARKER_RE.exec(body)?.[1]?.startsWith('replies-') !== true
 }
 
-/** When the newest full review was submitted. A fix claimed before that is in the code it judged. */
+/** When the newest full review was submitted; replies up to then count as read, even mid-run. */
 export function lastFullReviewAt(
   own: ReadonlyArray<{ body: string; submittedAt: string | null }>,
 ): string | undefined {
