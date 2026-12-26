@@ -83,7 +83,7 @@ async function mergeDriverKeys(git: TreeGit): Promise<string[]> {
  * programs runs. `git merge-file` exits 255 for a binary file; that becomes a conflict that keeps
  * "ours", as the built-in text driver does.
  */
-async function textMergeDrivers(git: TreeGit): Promise<string[]> {
+export async function textMergeDrivers(git: TreeGit): Promise<string[]> {
   const keys = await mergeDriverKeys(git)
   if (keys.length === 0) return []
   // The `ort` strategy merges with histogram; `merge-file` can be told to since git 2.44.
