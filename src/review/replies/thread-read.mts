@@ -1,5 +1,6 @@
 import { isMarkedReview, priorFinding, type PriorFinding } from '../context.mts'
 import type { PrConversation, PrReview, ReviewThread } from '../context-query.mts'
+import { repliesGiven } from '../context/thread-replies.mts'
 import { SEVERITIES, type Severity } from '../finding.mts'
 import { isTrustedAuthor } from '../trust.mts'
 import type { ReplyCandidate, StandingFinding } from './candidates.mts'
@@ -88,7 +89,8 @@ export function standingSeverity(
 /**
  * The author's replies after this reviewer last spoke in the thread, oldest first. A review usually
  * adds no comment to the thread, so a reply no later than `readUntil`, when the newest full review
- * was submitted, is not new either: that review judged the code again after it.
+ * was submitted, is not new either: that review judged the code again after it. A reply past those a
+ * review is given stays new.
  */
 export function newReplies(
   thread: ReviewThread,
@@ -99,12 +101,15 @@ export function newReplies(
 ): { replies: AuthorReply[]; ignored: number } {
   const { nodes } = thread.comments
   const lastOwn = nodes.findLastIndex((comment) => isTrustedAuthor(comment.author?.login, trusted))
+  const given = new Set(repliesGiven(thread, trusted))
   const fresh = nodes
     .slice(Math.max(lastOwn, 0) + 1)
     .filter((comment) => comment.isMinimized !== true)
     .filter(
       (comment) =>
-        readUntil === undefined || (comment.publishedAt ?? comment.createdAt) > readUntil,
+        readUntil === undefined ||
+        !given.has(comment) ||
+        (comment.publishedAt ?? comment.createdAt) > readUntil,
     )
   const byAuthor = eligible
     ? fresh.filter((comment) => sameLogin(comment.author?.login, author))

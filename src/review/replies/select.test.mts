@@ -111,6 +111,14 @@ describe('planReplies', () => {
       ).toMatchObject({ candidates: [{ thread: 'T1', replies: [{ text: 'See b.ts.' }] }] })
     })
 
+    it('judges an earlier reply past those the review was given', () => {
+      const given = Array.from({ length: 5 }, (_, i) => comment('dev', `Reply ${i}.`, before))
+      expect(plan(FULL, given)).toEqual(quiet)
+      expect(plan(FULL, [...given, comment('dev', 'Declared.', before)])).toMatchObject({
+        candidates: [{ thread: 'T1', replies: [{ text: 'Declared.' }] }],
+      })
+    })
+
     it('judges a reply drafted before it and published after it', () => {
       const drafted = { ...before, publishedAt: after.createdAt }
       expect(plan(FULL, [comment('dev', 'Intended.', drafted)])).toMatchObject({
