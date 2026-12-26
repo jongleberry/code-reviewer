@@ -23,8 +23,8 @@ export function latestInstance<T extends { body: string }>(
 }
 
 /**
- * Whether `body` is the first part of a full review, which reads every thread. A light follow-up can
- * omit earlier findings that are still open, and a `replies` review reads only the threads it judged.
+ * Whether `body` is the first part of a full review, which judges the whole change again. A light
+ * follow-up can omit earlier findings that are still open, and a `replies` review reads no code.
  */
 function isFullReview(body: string): boolean {
   const marker = MARKER_RE.exec(body)
@@ -34,7 +34,7 @@ function isFullReview(body: string): boolean {
   return ID_MARKER_RE.exec(body)?.[1]?.startsWith('replies-') !== true
 }
 
-/** When the newest full review was submitted. It read every author reply posted before that. */
+/** When the newest full review was submitted. A fix claimed before that is in the code it judged. */
 export function lastFullReviewAt(
   own: ReadonlyArray<{ body: string; submittedAt: string | null }>,
 ): string | undefined {

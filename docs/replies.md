@@ -21,7 +21,8 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 - Only GitHub, until the head moved.
 - It acts on the newest review by this reviewer's identity.
 - It does nothing while the pull request carries a request, in-progress or held label, when the author is the reviewer's own identity, or when no finding or question thread has a reply by the pull request author after this reviewer last spoke in it.
-- A reply posted before the newest full review was submitted is not new, on open, resolved and question threads: that review read the threads. A later push or light follow-up does not make it new again.
+- A reply on a finding posted before the newest full review was submitted is not new, whether the thread is open or resolved: that review judged the whole change again. A later push or light follow-up does not make it new again.
+- An answer on a question thread is judged whenever it was posted: a full review is not given it.
 - A reply posted while a full review runs counts as read too, although the review started without it. The author replies again to have it judged.
 - If the latest full review approved the current head with no findings, the command also skips later replies on resolved or outdated threads.
 - Light follow-ups never suppress replies.

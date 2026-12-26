@@ -138,14 +138,8 @@ export function planReplies(
     }
   }
   const asked = questionThreads(pull, own, context.priorQuestions, trusted)
-  const more = questionCandidates(
-    asked,
-    context.author,
-    trusted,
-    readUntil,
-    candidates.length,
-    MAX_CANDIDATES,
-  )
+  // No cutoff here: a full review is not given the author's replies on question threads.
+  const more = questionCandidates(asked, context.author, trusted, candidates.length, MAX_CANDIDATES)
   candidates.push(...more.candidates)
   unjudged.push(...more.unjudged)
   // A question judged answered by an earlier run whose review never posted still lowers the

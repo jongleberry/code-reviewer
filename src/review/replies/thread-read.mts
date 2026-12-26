@@ -88,7 +88,7 @@ export function standingSeverity(
 /**
  * The author's replies after this reviewer last spoke in the thread, oldest first. A review usually
  * adds no comment to the thread, so a reply no later than `readUntil`, when the newest full review
- * was submitted, is not new either: that review already took it into account.
+ * was submitted, is not new either: that review judged the code again after it.
  */
 export function newReplies(
   thread: ReviewThread,
@@ -150,7 +150,8 @@ export function resolvedReplies(
       thread,
       author,
       trusted,
-      readUntil,
+      // An unread originating review can hide a blocker, whenever the author replied.
+      missing ? undefined : readUntil,
       finding !== undefined,
     )
     for (let i = 0; i < ignored; i++) {

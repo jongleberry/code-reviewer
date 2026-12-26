@@ -126,6 +126,18 @@ describe('planReplies', () => {
       }
     })
 
+    it('still reports an earlier reply whose originating review was not read', () => {
+      const replied = thread('T1', [comment('dev', 'Fixed.', before)], { isResolved: true })
+      const conversation = pull({
+        reviews: { nodes: [at(FULL, 'R2')] },
+        reviewThreads: { nodes: [replied] },
+      })
+      expect(planReplies(conversation, TRUSTED)).toMatchObject({
+        noop: 'reply assessment incomplete',
+        unjudged: [{ thread: 'T1' }],
+      })
+    })
+
     it('does not count a skipped head as a review that read the reply', () => {
       const conversation = pull({
         reviews: {
