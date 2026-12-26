@@ -127,6 +127,32 @@ describe('judging a question', () => {
   })
 })
 
+describe('a claimed fix that cannot be checked', () => {
+  const judge = (given: Parameters<typeof checkedJudgments>[1][number]) =>
+    checkedJudgments(
+      [{ thread: 'T1', outcome: 'unverified', why: 'No diff shows it.' }],
+      [given],
+    )[0]
+
+  it('is marked unverified when no diff was given', () => {
+    expect(judge(candidate('T1'))).toEqual({
+      thread: 'T1',
+      outcome: 'open',
+      severity: 'blocking',
+      why: 'No diff shows it.',
+      unverified: true,
+    })
+  })
+
+  it('stays an ordinary open judgment for a finding with a diff, and for a question', () => {
+    const shown = judge({ ...candidate('T1'), sinceDiff: '+ fix' })
+    for (const judged of [shown, judge(asked('T1'))]) {
+      expect(judged).toMatchObject({ outcome: 'open' })
+      expect(judged).not.toHaveProperty('unverified')
+    }
+  })
+})
+
 describe('checkedJudgments', () => {
   const candidates = [candidate('T1'), candidate('T2'), candidate('T3', 'high')]
 

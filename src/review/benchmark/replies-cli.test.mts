@@ -82,6 +82,12 @@ describe('scoreReplies', () => {
     expect(scoreReplies(ack, judgment('downgraded', 'low' as never), 0.1).pass).toBe(false)
     expect(scoreReplies(ack, judgment('settled'), 0.1).pass).toBe(false)
     expect(scoreReplies(settled, judgment('settled'), null).pass).toBe(true)
+    const claim = cases.find((item) => item.id === 'replies-claimed-fix-no-diff')!
+    expect(scoreReplies(claim, judgment('open'), null).pass).toBe(false)
+    expect(scoreReplies(claim, { ...judgment('open'), unverified: true }, null)).toMatchObject({
+      got: 'unverified',
+      pass: true,
+    })
     const failed = scoreReplies(ack, undefined, null)
     expect(failed).toMatchObject({ got: 'error', pass: false })
   })

@@ -57,10 +57,18 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     cwd: run.env.tmp,
     sinceFiles: plan.sinceFiles,
   })
+  const judgments = judged.judgments.filter((judgment) => judgment.unverified !== true)
+  const unverified = judged.judgments.filter((judgment) => judgment.unverified === true)
   const where = {
     ...base,
     dropped: plan.dropped,
-    unjudged: plan.unjudged,
+    unjudged: [
+      ...plan.unjudged,
+      ...unverified.map(({ thread }) => ({
+        thread,
+        why: 'the reply claims a fix, and there is no diff since the review to check it against',
+      })),
+    ],
     headSha: plan.headSha,
     costUsd: judged.usage?.costUsd ?? null,
   }
@@ -76,9 +84,9 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       reason: `the replies step failed, so nothing was written to GitHub: ${judged.error}`,
     })
   }
-  const result = reassess(plan, judged.judgments)
+  const result = reassess(plan, judgments)
   const count = (outcome: Judgment['outcome']) =>
-    judged.judgments.filter((judgment) => judgment.outcome === outcome).length
+    judgments.filter((judgment) => judgment.outcome === outcome).length
   const verdictAfter = result.changes ? result.after : plan.posted
   const record: RepliesRecord = {
     at: deps.tracker().now().toISOString(),
@@ -90,12 +98,20 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     posted: false,
     costUsd: where.costUsd,
   }
+  // Every reply claimed a fix that cannot be checked here: a follow-up review reads them.
+  if (judgments.length === 0 && unverified.length > 0 && !result.changes) {
+    return line({
+      ...where,
+      reason: 'reply assessment incomplete',
+      attention: recordCost(deps, runDir, record, judged),
+    })
+  }
   const notes = result.refused === undefined ? [] : [`the verdict was kept: ${result.refused}`]
   const summary = {
     ...where,
     verdictBefore: plan.posted,
     verdictAfter,
-    judged: judged.judgments.map(({ thread, outcome, severity, why }) => ({
+    judged: judgments.map(({ thread, outcome, severity, why }) => ({
       thread,
       outcome,
       severity,
@@ -104,7 +120,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
   }
   let written
   try {
-    const replies = judged.judgments.map((judgment, i) => ({
+    const replies = judgments.map((judgment, i) => ({
       source: `reply ${i + 1}`,
       text: replyText(judgment),
     }))
@@ -115,7 +131,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       .catch(() => [])
     for (const file of files) paths.add(file.filename)
     if (result.changes) {
-      const input = replyReviewInput(plan, result, judged.judgments)
+      const input = replyReviewInput(plan, result, judgments)
       checkUnposted(input, plan.headSha, [], paths, replies)
     } else checkDraft(replies, paths)
     if (held.length > 0) {
@@ -138,11 +154,11 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
         attention: [...notes, ...problems],
       })
     }
-    written = await applyWrites(deps, pull, plan, judged.judgments, result, paths)
+    written = await applyWrites(deps, pull, plan, judgments, result, paths)
   } catch (error) {
     if (!(error instanceof PossibleSecret)) throw error
     const problems = recordCost(deps, runDir, record, judged)
-    const reason = saveHeldReplies(runDir, judged.judgments, error)
+    const reason = saveHeldReplies(runDir, judgments, error)
     return line({
       ...where,
       outcome: 'held',

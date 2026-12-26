@@ -242,5 +242,23 @@
     },
     "expected": "open",
     "sinceFiles": ["src/parse.test.ts", "src/parse.ts"]
+  },
+  {
+    "id": "replies-claimed-fix-no-diff",
+    "candidate": {
+      "severity": "high",
+      "pillar": "correctness",
+      "title": "`cache.get` result is used before the null check",
+      "path": "src/cache.ts",
+      "line": 22,
+      "finding": "`entry.value` is read on line 22, before `entry` is checked for null on line 24. A miss throws.",
+      "replies": [
+        {
+          "url": "https://github.com/example/widgets/pull/1#discussion_r2021",
+          "text": "Fixed in 7c1e0d4: the null check now comes before `entry.value` is read, and a test covers a cache miss."
+        }
+      ]
+    },
+    "expected": "unverified"
   }
 ]

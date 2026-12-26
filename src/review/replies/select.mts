@@ -1,7 +1,7 @@
-import { buildFollowUpContext, type PriorFinding } from '../context.mts'
+import { buildFollowUpContext } from '../context.mts'
 import type { PrConversation } from '../context-query.mts'
 import type { Severity } from '../finding.mts'
-import { fullReviewClearedHead, latestInstance } from '../last-review.mts'
+import { fullReviewClearedHead, lastFullReviewAt, latestInstance } from '../last-review.mts'
 import { DESCRIPTION_MARKER_RE, MARKER_RE } from '../markers.mts'
 import type { Question } from '../question.mts'
 import { VERDICTS, type Verdict } from '../render.mts'
@@ -15,6 +15,7 @@ import {
   newReplies,
   resolvedReplies,
   type Dropped,
+  standingFinding,
   standingSeverity,
 } from './thread-read.mts'
 
@@ -99,19 +100,20 @@ export function planReplies(
   }
   const instance = latestInstance(own, context.reviewedSha)
   const clearedByFullReview = fullReviewClearedHead(newest.input, context.headSha)
+  const readUntil = lastFullReviewAt(own)
   const threads = new Map(pull.reviewThreads.nodes.map((thread) => [thread.id, thread]))
   const standing: StandingFinding[] = []
   const candidates: JudgedCandidate[] = []
-  const read = resolvedReplies(pull, own, context.author, trusted)
+  const read = resolvedReplies(pull, own, context.author, trusted, readUntil)
   const unjudged = [...read.incomplete]
   for (const prior of [...context.unresolved, ...read.findings]) {
     const thread = threads.get(String(prior.threadId))
     const severity = standingSeverity(thread, prior.severity as Severity, trusted)
-    standing.push(entry(prior, severity))
+    standing.push(standingFinding(prior, severity))
     if (thread === undefined) continue
     if (clearedByFullReview && (thread.isResolved || thread.isOutdated)) continue
     const replies =
-      read.resolved.get(thread.id) ?? newReplies(thread, context.author, trusted).replies
+      read.resolved.get(thread.id) ?? newReplies(thread, context.author, trusted, readUntil).replies
     if (replies.length === 0) continue
     const { nodes, totalCount } = thread.comments
     if (totalCount !== undefined && totalCount > nodes.length) {
@@ -144,7 +146,14 @@ export function planReplies(
     }
   }
   const asked = questionThreads(pull, own, context.priorQuestions, trusted)
-  const more = questionCandidates(asked, context.author, trusted, candidates.length, MAX_CANDIDATES)
+  const more = questionCandidates(
+    asked,
+    context.author,
+    trusted,
+    readUntil,
+    candidates.length,
+    MAX_CANDIDATES,
+  )
   candidates.push(...more.candidates)
   unjudged.push(...more.unjudged)
   // A question judged answered by an earlier run whose review never posted still lowers the
@@ -182,17 +191,5 @@ export function planReplies(
     uncheckedBlockers: (context.resolvedBlockers ?? []).filter(
       (blocker) => !standing.some((item) => item.thread === blocker.threadId),
     ).length,
-  }
-}
-
-function entry(prior: PriorFinding, severity: Severity): StandingFinding {
-  return {
-    thread: prior.threadId,
-    severity,
-    pillar: prior.pillar,
-    title: prior.title,
-    ...(prior.body === undefined ? {} : { body: prior.body }),
-    path: prior.path,
-    line: prior.line,
   }
 }

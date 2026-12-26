@@ -64,6 +64,7 @@ export function questionCandidates(
   asked: readonly QuestionThread[],
   author: string,
   trusted: ReadonlySet<string>,
+  readUntil: string | undefined,
   taken: number,
   limit: number,
 ): { candidates: QuestionCandidate[]; unjudged: { thread: string; why: string }[] } {
@@ -71,7 +72,7 @@ export function questionCandidates(
   const unjudged: { thread: string; why: string }[] = []
   for (const { thread, question, answered } of asked) {
     if (answered) continue
-    const { replies } = newReplies(thread, author, trusted)
+    const { replies } = newReplies(thread, author, trusted, readUntil)
     if (replies.length === 0) continue
     const { nodes, totalCount } = thread.comments
     if (totalCount !== undefined && totalCount > nodes.length) {

@@ -75,6 +75,18 @@ describe('planReplies on author questions', () => {
     ).toEqual(quiet)
   })
 
+  it('judges an answer only when it is later than the newest full review', () => {
+    const at = (createdAt: string) => {
+      const asking = conversation([question('Q1', [comment('dev', 'Yes.', { createdAt })])])
+      asking.reviews.nodes[0]!.submittedAt = '2026-01-02T00:00:00Z'
+      return planReplies(asking, TRUSTED)
+    }
+    expect(at('2026-01-01T00:00:00Z')).toEqual({
+      noop: 'no thread has a new reply by the pull request author',
+    })
+    expect(at('2026-01-03T00:00:00Z')).toMatchObject({ candidates: [{ thread: 'Q1' }] })
+  })
+
   it('skips a question already judged answered, but keeps it in the plan', () => {
     const done = question('Q1', [
       comment('dev', 'Yes.'),

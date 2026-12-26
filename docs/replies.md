@@ -21,10 +21,11 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 - Only GitHub, until the head moved.
 - It acts on the newest review by this reviewer's identity.
 - It does nothing while the pull request carries a request, in-progress or held label, when the author is the reviewer's own identity, or when no finding or question thread has a reply by the pull request author after this reviewer last spoke in it.
-- If the latest full review approved the current head with no findings, the command skips resolved or outdated threads.
+- A reply posted before the newest full review was submitted is not new, on open, resolved and question threads: that review read the threads. A later push or light follow-up does not make it new again.
+- A reply posted while a full review runs counts as read too, although the review started without it. The author replies again to have it judged.
+- If the latest full review approved the current head with no findings, the command also skips later replies on resolved or outdated threads.
 - Light follow-ups never suppress replies.
 - They can omit earlier findings that remain open.
-- Active threads still get answers after any review.
 - A new author reply counts whether the author resolves the thread before or after replying.
 - If the reviewer answers “Still open”, the finding still counts toward the verdict until a new review supersedes that judgment.
 - On resolved threads, the JSON output lists new replies from other people or on other reviewers’ threads under `dropped` with a reason, even on a noop.
@@ -76,7 +77,8 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
   requested explanation. For a non-blocking finding, a reason to leave the code as is or a link
   to a follow-up issue also suffices.
 - `downgraded` when a valid acknowledgement lowers the severity of a breaking change from blocking to medium.
-- `open` for anything else, including a promise alone or an unverifiable claim about the code.
+- `unverified` when the author claims a fix and the head has not moved, so there is no diff to check it against. Nothing is posted in the thread, which is listed under `unjudged`; the finding still counts toward the verdict.
+- `open` for anything else, including a promise alone or an unverifiable claim that the finding is wrong.
 - A question thread gets `answered` or `open` instead (see [Author questions](#author-questions)).
 - Code checks the answer: an unknown or repeated thread, a missing reason, or a downgrade that does not lower the severity leaves the finding open, and a failed call leaves every finding open and posts nothing.
 - The number of threads judged per call is `MAX_CANDIDATES` in `src/review/replies/select.mts`, and a thread longer than what the context reads is left out and listed under `unjudged`.
