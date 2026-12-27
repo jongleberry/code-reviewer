@@ -58,7 +58,7 @@ export type ReviewIo = {
   trustedAuthors(): Promise<TrustedAuthors>
   /** True once the pull request has merged; a merged pull request is still reviewed when it asks. */
   isMerged(): Promise<boolean>
-  postReview(review: SanitizedReview, paths?: ReadonlySet<string>): Promise<string>
+  postReview(review: SanitizedReview): Promise<string>
 }
 
 function lines(text: string): string[] {
@@ -137,8 +137,8 @@ export function createGhReviewIo(
     async isMerged() {
       return (await run(['api', pull, '--jq', '.merged'])).trim() === 'true'
     },
-    async postReview(review, paths) {
-      checkReview([review], paths)
+    async postReview(review) {
+      checkReview([review])
       let listed: string
       try {
         listed = await run([

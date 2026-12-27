@@ -1,4 +1,3 @@
-import { headPaths } from './head-paths.mts'
 import { resolve } from 'node:path'
 
 import type { JudgedCandidate } from '../review/replies/candidates.mts'
@@ -26,7 +25,7 @@ export async function withSinceDiffs(
   repo: string,
   plan: ReplyPlan,
   env: RunEnv,
-): Promise<(ReplyPlan & { paths: Set<string> }) | NoPlan> {
+): Promise<ReplyPlan | NoPlan> {
   const root = env.env.CODE_REVIEWER_CLONE_ROOT
   let tree
   try {
@@ -41,13 +40,11 @@ export async function withSinceDiffs(
   } catch (error) {
     return { noop: `the changes since the reviewed commit could not be read: ${message(error)}` }
   }
-  let paths: Set<string>
   let changed: Changed = { files: [], renamedFrom: new Map() }
   const candidates: JudgedCandidate[] = []
   const unjudged = [...plan.unjudged]
   try {
     await env.git(['-C', tree.path, 'fetch', '--quiet', 'origin', plan.reviewedSha])
-    paths = await headPaths(deps, repo, plan.headSha, tree.path)
     changed = await changedSince(env.git, tree.path, plan.reviewedSha, plan.headSha)
     for (const candidate of plan.candidates) {
       if ('question' in candidate) {
@@ -104,7 +101,6 @@ export async function withSinceDiffs(
     ...plan,
     candidates: fit.candidates,
     unjudged,
-    paths,
     sinceFiles: fit.files,
     sinceCut: fit.cut,
   }

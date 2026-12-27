@@ -16,7 +16,6 @@ export async function resolveStaleQuestions(
   pull: PullTarget,
   input: ReviewInput,
   outcome: Pick<PostOutcome, 'confirmed' | 'landedReviewId' | 'firstReview'>,
-  paths: ReadonlySet<string>,
 ): Promise<{ staleQuestions?: { resolved: string[]; problem?: string } }> {
   if (!outcome.confirmed || outcome.landedReviewId === undefined) return {}
   // With no earlier review of its own there is no earlier thread to resolve, and no call to make.
@@ -24,7 +23,7 @@ export async function resolveStaleQuestions(
   const resolved: string[] = []
   try {
     const trusted = await deps.createIo(pull).trustedAuthors()
-    const conversation = await deps.createAnswerIo(pull, paths).conversation(trusted)
+    const conversation = await deps.createAnswerIo(pull).conversation(trusted)
     const stale = staleQuestionThreads(
       conversation,
       trusted,

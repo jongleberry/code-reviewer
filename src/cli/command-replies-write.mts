@@ -95,7 +95,6 @@ export async function applyWrites(
   plan: ReplyPlan,
   judgments: readonly Judgment[],
   result: Reassessment,
-  paths: Set<string>,
 ): Promise<Write> {
   const out: Write = {
     verdictAfter: result.changes ? result.after : plan.posted,
@@ -105,7 +104,7 @@ export async function applyWrites(
     problems: [],
   }
   const io = deps.createIo(pull)
-  const answers = deps.createAnswerIo(pull, paths)
+  const answers = deps.createAnswerIo(pull)
   const { owner, name } = splitRepo(pull.repo)
   const replyIn = async (judgment: Judgment): Promise<boolean> => {
     try {
@@ -133,7 +132,6 @@ export async function applyWrites(
         io,
         headSha: plan.headSha,
         input: replyReviewInput(plan, next, kept),
-        paths,
         dryRun: false,
         author: plan.author,
       }).catch((error: unknown) => {

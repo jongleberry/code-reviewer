@@ -73,7 +73,6 @@ function unsure(part: number, cause: unknown): ReviewError {
 /** Retry a transient failure only when a read-back proves the part did not land. */
 async function postPart(
   io: ReviewIo,
-  paths: ReadonlySet<string> | undefined,
   review: SanitizedReview,
   part: number,
   base: Baseline | undefined,
@@ -81,7 +80,7 @@ async function postPart(
 ): Promise<string> {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await io.postReview(review, paths)
+      return await io.postReview(review)
     } catch (error) {
       // Nothing was sent for these, so neither may be read as a post that might have landed.
       if (error instanceof ReviewRejectedError || error instanceof PendingReviewError) throw error
@@ -159,7 +158,6 @@ export async function postReviews(
   reviews: SanitizedReview[],
   retrier: Retrier = processRetrier,
   known?: Baseline,
-  paths?: ReadonlySet<string>,
 ): Promise<Submitted> {
   const [first, ...rest] = reviews
   if (first === undefined) return { urls: [], event: 'COMMENT', confirmed: [], warnings: [] }
@@ -168,15 +166,15 @@ export async function postReviews(
   let sent = first
   let downgraded: Downgrade | undefined
   try {
-    urls.push(await postPart(io, paths, first, 0, base, retrier))
+    urls.push(await postPart(io, first, 0, base, retrier))
   } catch (error) {
     if (!(error instanceof ReviewRejectedError) || first.event === 'COMMENT') throw error
     sent = { ...first, event: 'COMMENT' }
     downgraded = 'rejected'
-    urls.push(await postPart(io, paths, sent, 0, base, retrier))
+    urls.push(await postPart(io, sent, 0, base, retrier))
   }
   for (const [at, review] of rest.entries()) {
-    urls.push(await postPart(io, paths, review, at + 1, base, retrier))
+    urls.push(await postPart(io, review, at + 1, base, retrier))
   }
   const checked = await confirm(io, [sent, ...rest], base, urls, retrier)
   return {

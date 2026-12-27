@@ -22,15 +22,9 @@ function skipText(pull: PullTarget, headSha: string, reason: string): string {
 }
 
 /** The command a human runs to post the review a run left in `runDir`. */
-export function postText(
-  pull: PullTarget,
-  headSha: string,
-  runDir: string,
-  clones?: string,
-): string {
-  const root = clones === undefined ? '' : ` --clones ${quote(clones)}`
+export function postText(pull: PullTarget, headSha: string, runDir: string): string {
   const input = quote(join(runDir, 'review.json'))
-  return `code-reviewer post --repo ${pull.repo} --pr ${pull.pr} --head-sha ${headSha} --input ${input}${root}`
+  return `code-reviewer post --repo ${pull.repo} --pr ${pull.pr} --head-sha ${headSha} --input ${input}`
 }
 
 /**
