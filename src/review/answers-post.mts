@@ -21,16 +21,12 @@ export type AnswerIo = {
  * reply goes through REST (`replyInThread`), which publishes at once: the GraphQL reply mutation
  * opens a pending review when it fails, and every later reply then lands unseen in that review.
  */
-export function createGhAnswerIo(
-  target: PullTarget,
-  run: RunTextCommand,
-  paths?: ReadonlySet<string>,
-): AnswerIo {
+export function createGhAnswerIo(target: PullTarget, run: RunTextCommand): AnswerIo {
   assertPullTarget(target)
   return {
     conversation: (trusted, options) => fetchConversation(target, run, { trusted, ...options }),
     async reply(thread, body) {
-      checkSecrets(body, paths)
+      checkSecrets(body)
       await replyInThread(target, run, thread, body)
     },
   }

@@ -48,10 +48,10 @@ export function createTrackerIo(env: Record<string, string | undefined>): Tracke
       appendFileSync(path, text, mode === undefined ? undefined : { mode })
     },
     // Written beside the target and renamed over it, so a reader never sees half a file.
-    write: (path, text, mode) => {
+    write: (path, text) => {
       mkdirSync(dirname(path), { recursive: true })
       const temp = `${path}.${randomUUID()}.tmp`
-      writeFileSync(temp, text, { flag: 'wx', mode })
+      writeFileSync(temp, text, { flag: 'wx' })
       renameSync(temp, path)
     },
     now: () => new Date(),

@@ -153,8 +153,7 @@ export async function postReview(
   const headSha = await io.headSha()
   if (headSha !== review.sha) throw new HeadMovedError(review.sha, headSha)
   const known = new Set(listed.map((one) => one.id))
-  const paths = new Set(files.map((file) => file.filename))
-  const sent = await postReviews(io, [payload], undefined, { trusted: logins, known, marks }, paths)
+  const sent = await postReviews(io, [payload], undefined, { trusted: logins, known, marks })
   const { event, warnings } = sent
   const delivered = { ...payload, event }
   const url = sent.urls[0] as string

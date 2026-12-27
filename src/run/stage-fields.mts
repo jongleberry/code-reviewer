@@ -23,12 +23,12 @@ export function runNotes(
   return [
     ...facts.fallbacks,
     ...facts.flags
-      .filter((flag) => 'paths' in result || flag.action === 'notify')
+      .filter((flag) => 'outcome' in result || flag.action === 'notify')
       .map(
         (flag) =>
           `flag ${flag.kind}${flag.where === undefined ? '' : ` (${flag.where})`}: ${flag.concern}`,
       )
-      .map((line) => maskSecrets(line, 'paths' in result ? result.paths : undefined)),
+      .map((line) => maskSecrets(line)),
   ]
 }
 

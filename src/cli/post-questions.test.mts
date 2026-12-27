@@ -45,7 +45,7 @@ const pull = { repo: 'acme/widgets', pr: 4 }
 describe('resolveStaleQuestions', () => {
   it('resolves the earlier thread of a question a new review asks again, not the new one', async () => {
     const { deps, gh } = setup()
-    expect(await resolveStaleQuestions(deps, pull, input([asked]), outcome, new Set())).toEqual({
+    expect(await resolveStaleQuestions(deps, pull, input([asked]), outcome)).toEqual({
       staleQuestions: { resolved: ['T1'] },
     })
     expect(gh).toHaveBeenCalledTimes(1)
@@ -54,32 +54,28 @@ describe('resolveStaleQuestions', () => {
 
   it('does nothing for a review that is not confirmed or has no id', async () => {
     const { deps, gh } = setup()
-    expect(
-      await resolveStaleQuestions(deps, pull, input([]), { confirmed: false }, new Set()),
-    ).toEqual({})
-    expect(
-      await resolveStaleQuestions(deps, pull, input([]), { confirmed: true }, new Set()),
-    ).toEqual({})
+    expect(await resolveStaleQuestions(deps, pull, input([]), { confirmed: false })).toEqual({})
+    expect(await resolveStaleQuestions(deps, pull, input([]), { confirmed: true })).toEqual({})
     expect(gh).not.toHaveBeenCalled()
   })
 
   it('reads nothing for a first review of this reviewer', async () => {
     const { deps, gh } = setup()
     const first = { ...outcome, firstReview: true as const }
-    expect(await resolveStaleQuestions(deps, pull, input([asked]), first, new Set())).toEqual({})
+    expect(await resolveStaleQuestions(deps, pull, input([asked]), first)).toEqual({})
     expect(gh).not.toHaveBeenCalled()
   })
 
   it('says nothing when no thread is stale', async () => {
     const { deps, gh } = setup()
     const carried = [{ ...asked, standing: true }]
-    expect(await resolveStaleQuestions(deps, pull, input(carried), outcome, new Set())).toEqual({})
+    expect(await resolveStaleQuestions(deps, pull, input(carried), outcome)).toEqual({})
     expect(gh).toHaveBeenCalledTimes(0)
   })
 
   it('reports a failure without throwing', async () => {
     const { deps } = setup({ fails: true })
-    expect(await resolveStaleQuestions(deps, pull, input([]), outcome, new Set())).toEqual({
+    expect(await resolveStaleQuestions(deps, pull, input([]), outcome)).toEqual({
       staleQuestions: {
         resolved: [],
         problem: 'earlier question threads were not resolved: denied',
@@ -89,9 +85,7 @@ describe('resolveStaleQuestions', () => {
     ;(text.deps as { runner: () => unknown }).runner = () => async () => {
       throw 'plain'
     }
-    expect(
-      await resolveStaleQuestions(text.deps, pull, input([]), outcome, new Set()),
-    ).toMatchObject({
+    expect(await resolveStaleQuestions(text.deps, pull, input([]), outcome)).toMatchObject({
       staleQuestions: { problem: expect.stringContaining('plain') },
     })
   })

@@ -315,22 +315,3 @@ it('does not send a note that holds a possible secret and still sends a clean on
   expect(JSON.stringify(records(out))).not.toContain('ghp_')
   expect(review.findings).toHaveLength(1)
 })
-
-it('sends a clean note whose evidence URL holds a high-entropy commit SHA', async () => {
-  const head = 'f926addf0123456789abcdef9876543210fedcba'
-  const sent: string[] = []
-  const { out } = await run(
-    {
-      ...SERVICE,
-      write: async (note) => {
-        sent.push(note.markdown)
-        return 'saved'
-      },
-    },
-    { learningProposals: [{ ...stale, head }] },
-    head,
-  )
-  expect(sent).toHaveLength(1)
-  expect(sent[0]).toContain(head)
-  expect(records(out)).toEqual([{ status: 'saved', id: 'saved' }])
-})

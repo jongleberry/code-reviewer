@@ -3,7 +3,6 @@ import { PossibleSecret, checkDraft } from '../review/secrets.mts'
 import type { PullTarget } from '../review/index.mts'
 import type { StepModels } from '../review/models.mts'
 import { judgeReplies, type Judgment } from '../review/replies/judge.mts'
-import { headPaths } from './head-paths.mts'
 import { checkUnposted } from '../review/draft.mts'
 import { reassess, replyReviewInput } from '../review/replies/reassess.mts'
 import type { RepliesRecord } from '../review/replies/report.mts'
@@ -20,7 +19,7 @@ import type { ReviewDeps } from './deps.mts'
 export type Assessment = {
   deps: ReviewDeps
   pull: PullTarget
-  plan: ReplyPlan & { paths?: Set<string> }
+  plan: ReplyPlan
   trusted: ReadonlySet<string>
   models: StepModels
   /** The breaking-change rule the judging call quotes. */
@@ -132,16 +131,10 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
       source: `reply ${i + 1}`,
       text: replyText(judgment),
     }))
-    const paths = plan.paths ?? (await headPaths(deps, pull.repo, plan.headSha))
-    const files = await deps
-      .createIo(pull)
-      .listFiles(plan.headSha)
-      .catch(() => [])
-    for (const file of files) paths.add(file.filename)
     if (result.changes) {
       const input = replyReviewInput(plan, result, judgments)
-      checkUnposted(input, plan.headSha, [], paths, replies)
-    } else checkDraft(replies, paths)
+      checkUnposted(input, plan.headSha, [], replies)
+    } else checkDraft(replies)
     if (held.length > 0) {
       const problems = recordCost(deps, runDir, record, judged)
       return line({
@@ -162,7 +155,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
         attention: [...notes, ...problems],
       })
     }
-    written = await applyWrites(deps, pull, plan, judgments, result, paths)
+    written = await applyWrites(deps, pull, plan, judgments, result)
   } catch (error) {
     if (!(error instanceof PossibleSecret)) throw error
     const problems = recordCost(deps, runDir, record, judged)

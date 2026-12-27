@@ -111,11 +111,11 @@ describe('replies', () => {
     [false, false],
     [false, true],
   ])(
-    'holds a high entropy reply and verdict (no report %s, resolved %s)',
+    'holds a reply with a credential and verdict (no report %s, resolved %s)',
     async (noReport, resolved) => {
       const pull = conversation({})
       pull.reviewThreads.nodes[0]!.isResolved = resolved
-      const why = 'aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0iL'
+      const why = 'ghp_' + 'a'.repeat(36)
       const fake = setup({
         pull,
         noReport,

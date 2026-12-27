@@ -40,53 +40,15 @@ const CREDENTIALS = [
   /Bearer\s+(?:["'`]|(?=[\w.+/=-]*[0-9+/=_-]))[\w.+/=-]{12,}/giu,
 ]
 
-/** Shannon entropy in bits per character. Hex commit and description hashes top out at four. */
-function randomToken(token: string): boolean {
-  const counts = new Map<string, number>()
-  for (const char of token) counts.set(char, (counts.get(char) ?? 0) + 1)
-  let bits = 0
-  for (const count of counts.values()) {
-    const p = count / token.length
-    bits -= p * Math.log2(p)
-  }
-  return bits >= 4.5
-}
-
-// An extracted translation key: a camelCase sentence and a short hash. A random token almost never
-// has this shape, and the credential patterns still apply to one that does.
-const TRANSLATION_KEY = /^[a-z][a-zA-Z0-9]*_[0-9a-f]{8}$/u
-
-// A whole GitHub link to a run, pull request, issue or commit, capturing its owner and repository.
-// The lookbehind and lookahead reject a link with anything else attached to it.
-const GITHUB_LINK =
-  /(?<![\w+/=-])https:\/\/github\.com\/([a-z\d-]+)\/([\w.-]+)\/(?:actions\/runs\/\d+(?:\/attempts\/\d+)?(?:\/job\/\d+)?|pull\/\d+(?:\/files|\/commits\/[\da-f]{7,40})?|issues\/\d+|commit\/[\da-f]{7,40})(?:#(?:issuecomment-\d+|discussion_r\d+|pullrequestreview-\d+|step:\d+:\d+))?(?=[.,;:!?*]*(?:[\s)\]>`"']|$))/giu
-
-/** Leave only the owner and repository of a link for the entropy check, at their own positions. */
-function blankLink(link: string, owner: string, repo: string): string {
-  return `${' '.repeat('https://github.com/'.length)}${owner} ${repo}`.padEnd(link.length)
-}
-
 const MASK = '[REDACTED]'
 
 /** Use the same matches for the posting decision and the private inspection copies. */
-export function maskSecrets(text: string, paths?: ReadonlySet<string>): string {
-  // Match the original text so a shorter credential cannot split a key or high-entropy token.
+export function maskSecrets(text: string): string {
+  // Match the original text so a shorter credential cannot split a key.
   const spans: { start: number; end: number }[] = []
   for (const pattern of CREDENTIALS) {
     for (const match of text.matchAll(pattern)) {
       spans.push({ start: match.index, end: match.index + match[0].length })
-    }
-  }
-  // Compare the whole filename, including extensions. Keep the original entropy boundaries.
-  const citations = /`([^`\r\n]+)`|[\p{L}\p{M}\p{N}_@.+/=-]{32,}/gu
-  for (const token of text.replace(GITHUB_LINK, blankLink).matchAll(citations)) {
-    const path =
-      token[1]?.replace(/(?::\d+(?:-\d+)?|#L\d+(?:-L\d+)?)$/u, '') ?? token[0].replace(/\.$/u, '')
-    if (paths?.has(path)) continue
-    for (const match of token[0].matchAll(/[\w+/=-]{32,}/gu)) {
-      if (TRANSLATION_KEY.test(match[0])) continue
-      const start = token.index + match.index
-      if (randomToken(match[0])) spans.push({ start, end: start + match[0].length })
     }
   }
   let safe = ''
@@ -99,15 +61,15 @@ export function maskSecrets(text: string, paths?: ReadonlySet<string>): string {
 }
 
 // Only fixed labels and positions go into the public error. Masked context stays local.
-export function checkDraft(texts: DraftText[], paths?: ReadonlySet<string>): void {
+export function checkDraft(texts: DraftText[]): void {
   const matches: DraftText[] = []
   for (const { source, text } of texts) {
-    const masked = maskSecrets(text, paths)
+    const masked = maskSecrets(text)
     if (masked !== text) matches.push({ source, text: masked })
   }
   if (matches.length > 0) throw new PossibleSecret(matches)
 }
 
-export function checkSecrets(text: string, paths?: ReadonlySet<string>): void {
-  checkDraft([{ source: 'body', text }], paths)
+export function checkSecrets(text: string): void {
+  checkDraft([{ source: 'body', text }])
 }

@@ -51,7 +51,7 @@ export async function finish(
   const { deps, flags, pre, signal } = stage
   const { pull } = flags
   const input = join(out, 'review.json')
-  const command = postText(pull, pre.headSha, out, stage.clones)
+  const command = postText(pull, pre.headSha, out)
   try {
     const facts = runFacts(out)
     const values = { 'head-sha': pre.headSha, input }
@@ -61,7 +61,7 @@ export async function finish(
     const fields = reviewFields(stage.base, summary, facts)
     const problems = [...requestProblems, ...facts.partial, ...facts.truncated]
     const warnings = flags.post === 'hold' ? problems : requestProblems
-    const result = await postOrHold(deps, pull, values, held, stage.tree.path)
+    const result = await postOrHold(deps, pull, values, held)
     const notes = [...attention, ...runNotes(facts, result), ...warnings]
     if (!('outcome' in result)) {
       const { secret } = result
