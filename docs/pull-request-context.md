@@ -28,7 +28,7 @@
   - What a driver settled and the text merge cannot shows as part of the resolution.
   - A driver name that holds `=` cannot be overridden, so no resolution is read and the reason is in `problems`.
   - The comparison of the own change after a rewrite merges the same way. Such a name makes that comparison unavailable, with the reason in `problems`.
-- `incoming/INDEX.md` lists what the base changed and stays under 100,000 bytes, so a large base merge cannot push it past what a harness reads.
+- `incoming/INDEX.md` lists what the base changed and stays under [`MAX_INCOMING_INDEX_BYTES`](../src/review/incoming-index.mts), so a large base merge cannot push it past what a harness reads.
   - It lists the files the pull request also changed first, then the files in the same directories, then the rest.
   - When not every file fits, the rest are counted by directory. Every patch stays in `incoming/`.
 - A clean merge is as cheap as light gets, and a resolution a person wrote is never skipped.
