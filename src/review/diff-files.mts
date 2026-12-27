@@ -41,6 +41,14 @@ export function diffFileName(index: number): string {
   return `${String(index + 1).padStart(4, '0')}.patch`
 }
 
+/** Orders the files of an index, largest change first. */
+export const bySize = (a: DiffFile, b: DiffFile) => b.added + b.removed - (a.added + a.removed)
+
+/** One file's row of an index. */
+export function indexRow(file: DiffFile, dir: string, name: string): string {
+  return `- \`${dir}/${name}\` +${file.added} -${file.removed} ${file.path}`
+}
+
 /** A markdown index of the per-file patches, largest change first. */
 export function renderDiffIndex(
   files: readonly DiffFile[],
@@ -49,8 +57,8 @@ export function renderDiffIndex(
 ): string {
   const rows = files
     .map((file, index) => ({ file, name: names[index] as string }))
-    .sort((a, b) => b.file.added + b.file.removed - (a.file.added + a.file.removed))
-    .map(({ file, name }) => `- \`${dir}/${name}\` +${file.added} -${file.removed} ${file.path}`)
+    .sort((a, b) => bySize(a.file, b.file))
+    .map(({ file, name }) => indexRow(file, dir, name))
   return [`# Changed files (${files.length})`, '', ...rows, ''].join('\n')
 }
 

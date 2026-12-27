@@ -56,7 +56,9 @@ describe('prepareReview over an earlier review that was never posted', () => {
       ...EARLIER,
       push: 'rebase-same-change',
     })
-    expect(exists('incoming/INDEX.md')).toBe(true)
+    expect(readFileSync(join(out, 'incoming/INDEX.md'), 'utf8')).toContain(
+      '## Also changed by this pull request (1)',
+    )
     expect(exists('range-diff.txt')).toBe(true)
     expect(io.compare).not.toHaveBeenCalled()
   })

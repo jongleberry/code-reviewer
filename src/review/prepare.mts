@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { withEffectiveBase, withReviewedBase } from './context-base.mts'
+import { patchPaths } from './incoming-index.mts'
 import { prepareIntent } from './prepare-intent.mts'
 import { renderFollowUpContext } from './context-render.mts'
 import { buildFollowUpContext } from './context.mts'
@@ -82,6 +83,7 @@ export async function prepareReview(
     ...(options.tree === undefined ? {} : { tree: options.tree }),
     context,
     headSha,
+    changed: patchPaths(patch),
     earlier: options.earlier,
   })
   if (push !== undefined) written.push(...pushFiles(push))

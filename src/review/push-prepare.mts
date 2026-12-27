@@ -20,6 +20,8 @@ export async function preparePush(
     headSha: string
     baseSha: string
     lightOnly?: boolean
+    /** The paths the pull request changes. */
+    changed: ReadonlySet<string>
   },
 ): Promise<{ file: PushFile | undefined; kind: PushKind | undefined }> {
   const { tree, reviewedSha, headSha, baseSha } = args
@@ -30,5 +32,5 @@ export async function preparePush(
   if (args.lightOnly === true && inspection.kind === 'substantive') {
     return { file: undefined, kind: inspection.kind }
   }
-  return { file: writePush(out, inspection, write), kind: inspection.kind }
+  return { file: writePush(out, inspection, args.changed, write), kind: inspection.kind }
 }
