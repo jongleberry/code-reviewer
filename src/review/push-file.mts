@@ -2,9 +2,10 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { splitDiff } from './diff-files.mts'
+import { renderIncomingIndex } from './incoming-index.mts'
 import { numberDiff } from './numbered-diff.mts'
 import type { PushInspection, PushKind } from './push-types.mts'
-import { writeDiffDir, type Write } from './write-diff.mts'
+import { writePatches, type Write } from './write-diff.mts'
 
 /** One merge as `push.json` records it. */
 export type PushFileMerge = {
@@ -71,9 +72,15 @@ function renderIndex(merges: readonly PushFileMerge[], capped: boolean, total: n
 
 /**
  * Writes `push.json` and what it points at: `merges/` (an index and one numbered patch per merge
- * that has a resolution), `incoming/` (the base's changes), and `range-diff.txt`.
+ * that has a resolution), `incoming/` (the base's changes, indexed around `changed`, the paths the
+ * pull request changes), and `range-diff.txt`.
  */
-export function writePush(out: string, push: PushInspection, write: Write): PushFile {
+export function writePush(
+  out: string,
+  push: PushInspection,
+  changed: ReadonlySet<string>,
+  write: Write,
+): PushFile {
   const merges: PushFileMerge[] = []
   const resolvedPaths = new Set<string>()
   if (push.merges.length > 0) mkdirSync(join(out, 'merges'), { recursive: true })
@@ -99,7 +106,9 @@ export function writePush(out: string, push: PushInspection, write: Write): Push
   }
   if (push.rangeDiff !== undefined) write(join(out, 'range-diff.txt'), push.rangeDiff)
   if (push.incoming !== undefined) {
-    writeDiffDir(join(out, 'incoming'), numberDiff(push.incoming.diff), write)
+    const dir = join(out, 'incoming')
+    const files = writePatches(dir, numberDiff(push.incoming.diff), write)
+    write(join(dir, 'INDEX.md'), renderIncomingIndex(files, dir, changed))
   }
   const file: PushFile = {
     kind: push.kind,

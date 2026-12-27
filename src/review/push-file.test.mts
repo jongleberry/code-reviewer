@@ -34,7 +34,7 @@ describe('writePush', () => {
       { sha: 'a'.repeat(40), resolution: '', truncated: false },
       { sha: 'b'.repeat(40), resolution: RESOLUTION, truncated: true },
     ]
-    const file = writePush(out, inspection({ merges, mergesTotal: 2 }), writeFileSync)
+    const file = writePush(out, inspection({ merges, mergesTotal: 2 }), new Set(), writeFileSync)
     const patch = join('merges', `${'b'.repeat(12)}.patch`)
     expect(file.merges).toEqual([
       { sha: 'a'.repeat(40), resolution: 'clean' },
@@ -50,7 +50,7 @@ describe('writePush', () => {
 
   it('says how many merges are listed when there are more', () => {
     const merges = [{ sha: 'a'.repeat(40), resolution: '', truncated: false }]
-    const file = writePush(out, inspection({ merges, mergesTotal: 25 }), writeFileSync)
+    const file = writePush(out, inspection({ merges, mergesTotal: 25 }), new Set(), writeFileSync)
     expect(file.mergesCapped).toBe(true)
     expect(read(join('merges', 'INDEX.md'))).toContain('Only 1 of 25 merges are listed.')
   })
@@ -60,6 +60,7 @@ describe('writePush', () => {
     const file = writePush(
       out,
       inspection({ rangeDiff: '1: a < -: b x\n', incoming }),
+      new Set(['src/a.ts']),
       writeFileSync,
     )
     expect(file).toMatchObject({
@@ -67,7 +68,9 @@ describe('writePush', () => {
       incoming: join('incoming', 'INDEX.md'),
     })
     expect(read('range-diff.txt')).toBe('1: a < -: b x\n')
-    expect(read(join('incoming', 'INDEX.md'))).toContain('src/a.ts')
+    expect(read(join('incoming', 'INDEX.md'))).toMatch(
+      /## Also changed by this pull request \(1\)\n\n.*0001\.patch.* src\/a\.ts\n/u,
+    )
     expect(existsSync(join(out, 'merges'))).toBe(false)
   })
 
@@ -75,6 +78,7 @@ describe('writePush', () => {
     const file = writePush(
       out,
       inspection({ kind: 'substantive', problems: ['no git'] }),
+      new Set(['src/a.ts']),
       writeFileSync,
     )
     expect(file).toMatchObject({ kind: 'substantive', merges: [], problems: ['no git'] })
@@ -86,7 +90,7 @@ describe('writePush', () => {
 describe('readPushFile and clearPush', () => {
   it('reads what was written, and is undefined without a push', () => {
     expect(readPushFile(out)).toBeUndefined()
-    const file = writePush(out, inspection({}), writeFileSync)
+    const file = writePush(out, inspection({}), new Set(), writeFileSync)
     expect(readPushFile(out)).toEqual(file)
   })
 

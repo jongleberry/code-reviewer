@@ -27,6 +27,8 @@ export async function prepareEarlier(
     tree?: string
     context: FollowUpContext
     headSha: string
+    /** The paths the pull request changes. */
+    changed: ReadonlySet<string>
     /** This machine's unposted review of an earlier head than the given one, if it has one; `after` is the posted review's head, which it must be newer than. */
     earlier?: ((headSha: string, after?: string) => EarlierReview | undefined) | undefined
   },
@@ -44,6 +46,7 @@ export async function prepareEarlier(
     reviewedSha: posted ?? local?.sha ?? null,
     headSha,
     baseSha: context.baseSha,
+    changed: args.changed,
     lightOnly: posted === null && local !== undefined,
   })
   if (local === undefined) return { push, earlier: undefined }
