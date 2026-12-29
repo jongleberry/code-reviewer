@@ -52,9 +52,22 @@ async function run(
     process.stdout.write(pkg.version + '\n')
     return 0
   }
-  if (subcommand === 'help' || subcommand === '--help') {
+  if (subcommand === 'help' || subcommand === '--help' || subcommand === '-h') {
     process.stdout.write(REVIEW_USAGE)
     return 0
+  }
+  const digest = subcommand === 'outcomes' && args[0] === 'digest'
+  const flag = args.find((arg) => arg === '--' || arg === '--help' || arg === '-h')
+  if (subcommand !== 'pr' && (flag === '--help' || flag === '-h')) {
+    const command = digest ? 'outcomes digest' : subcommand
+    const prefix = `code-reviewer ${command}`
+    const lines = REVIEW_USAGE.split('\n').filter(
+      (line) => line === prefix || line.startsWith(`${prefix} `),
+    )
+    if (lines.length > 0) {
+      process.stdout.write(lines.join('\n') + '\n')
+      return 0
+    }
   }
   if (subcommand === 'final-review') return runFinalReviewCommand(args, deps)
   if (subcommand === 'pr') return runPrCommand(args, deps)
@@ -65,7 +78,6 @@ async function run(
   if (subcommand === 'bench-focus') return deps.runFocusBench(args)
   const lazy = await runLazyBench(subcommand, args)
   if (lazy !== undefined) return lazy
-  const digest = subcommand === 'outcomes' && args[0] === 'digest'
   const values = parse(digest ? args.slice(1) : args)
   if (subcommand === undefined) throw new Error(`give a subcommand: ${SUBCOMMANDS}.`)
   if (subcommand !== 'queue' && subcommand !== 'wait' && subcommand !== 'dispatch')

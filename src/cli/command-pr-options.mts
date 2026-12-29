@@ -1,7 +1,7 @@
 import { WRITES } from './command-pr-write.mts'
 
 export const PR_OPTIONS = {
-  help: { type: 'boolean' },
+  help: { type: 'boolean', short: 'h' },
   repo: { type: 'string' },
   since: { type: 'string' },
   'since-base': { type: 'string' },
