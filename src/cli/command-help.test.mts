@@ -52,3 +52,11 @@ it.each([
     expect(err).not.toHaveBeenCalled()
   }
 })
+
+it('rejects a partial command name instead of showing another command’s help', async () => {
+  const out = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+  const err = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+  await expect(runReviewCommand(['ben', '--help'])).resolves.toBe(2)
+  expect(out).not.toHaveBeenCalled()
+  expect(err).toHaveBeenCalledWith(expect.stringContaining('--help'))
+})
