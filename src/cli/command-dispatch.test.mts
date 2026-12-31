@@ -302,6 +302,20 @@ describe('createDispatchIo', () => {
     expect([...io.parkedHolds()]).toEqual(['acme/other#4'])
   })
 
+  it.each([
+    [undefined, 'wait-review-loop.gap'],
+    ['mine', 'wait-mine.gap'],
+  ])('drops the gap marker of cursor %s once it is swept', (name, file) => {
+    const d = deps()
+    const io = createDispatchIo({ owner: 'acme', 'cursor-name': name }, d)
+    const path = join(d.tracker().dir, file)
+    io.gapSwept()
+    expect(d.tracker().read(path)).toBeUndefined()
+    d.tracker().write(path, '2026-12-19T00:00:00.000Z')
+    io.gapSwept()
+    expect(d.tracker().read(path)).toBe('')
+  })
+
   it('moves a parked record later, keeping its hold, and creates none', () => {
     const d = deps()
     const io = createDispatchIo({ owner: 'acme' }, d)

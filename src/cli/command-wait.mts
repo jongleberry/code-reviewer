@@ -25,7 +25,7 @@ export type WaitValues = {
 /** Agents reply to CodeRabbit's threads under the same login authors use; its events never need the reviewer. */
 export const DEFAULT_IGNORE_SENDERS = ['coderabbitai[bot]']
 const DEFAULT_TIMEOUT_SECONDS = 2 * 60 * 60
-const DEFAULT_CURSOR_NAME = 'review-loop'
+export const DEFAULT_CURSOR_NAME = 'review-loop'
 // In the npm bundle this module is the executable. A development checkout runs from source.
 export function cliEntry(moduleUrl: string): string {
   return fileURLToPath(

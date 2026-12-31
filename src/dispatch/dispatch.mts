@@ -169,6 +169,8 @@ export async function dispatchRound(
       request,
       'not started: a run hit a configuration problem. The label is still on; fix it, then run dispatch --queue',
     )
+  // Last, so a round that stops early leaves the gap owed and the next one sweeps again.
+  if (sweep && entries !== undefined) io.gapSwept()
   return finish({
     source,
     ran,

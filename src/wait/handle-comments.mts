@@ -6,6 +6,8 @@ import type { HarnessEvent } from './harness.mts'
 import {
   attentionOf,
   drop,
+  handleRequests,
+  isRequestEvent,
   key,
   message,
   pullsOf,
@@ -152,4 +154,25 @@ async function threadReason(
     return 'no review by this reviewer'
   }
   return undefined
+}
+
+/** Handles one poll's events: request labels, then new review comments. The rest are dropped. */
+export async function handleEvents(
+  events: HarnessEvent[],
+  context: HandleContext,
+  batch: Batch,
+  owners: string[],
+): Promise<void> {
+  const requested = (event: HarnessEvent) => isRequestEvent(event, context.labels)
+  await handleRequests(events.filter(requested), context, batch, owners)
+  await handleComments(
+    events.filter(
+      (event) =>
+        !requested(event) &&
+        event.event === 'pull_request_review_comment' &&
+        event.action === 'created',
+    ),
+    context,
+    batch,
+  )
 }

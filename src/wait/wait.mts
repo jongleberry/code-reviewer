@@ -4,8 +4,9 @@ import type { ReviewDeps } from '../cli/deps.mts'
 import { RUN_EXIT, type RunExit } from '../run/output.mts'
 import { Precondition } from '../run/preflight.mts'
 import type { TrustedAuthors } from '../review/trust.mts'
-import { emptyBatch, handleRequests, isRequestEvent, type Batch, type WaitIo } from './handle.mts'
-import { handleComments } from './handle-comments.mts'
+import { gapMarkerPath, moveCursor } from './gap.mts'
+import { emptyBatch, handleRequests, type Batch, type WaitIo } from './handle.mts'
+import { handleEvents } from './handle-comments.mts'
 import { CursorRejected, type Harness } from './harness.mts'
 import { runSweep, type Sweep } from './sweep.mts'
 
@@ -75,6 +76,9 @@ function line(batch: Batch, patch: Partial<WaitLine>): WaitLine {
  * failed `replies` run, a gap in the event history, a hook-harness outage, or the timeout. Events
  * that need nothing are dropped and the wait goes on. The cursor is kept in the state directory and
  * moves only after a batch is handled, so a crash replays it.
+ *
+ * On a gap the wait goes on until every owner has answered, so one sweep covers all that lost
+ * history, then moves those owners to now: the sweep that follows covers everything before.
  */
 export async function wait(
   options: WaitOptions,
@@ -84,6 +88,8 @@ export async function wait(
   const batch = emptyBatch()
   const store = deps.tracker()
   const path = cursorPath(deps, options.cursorName)
+  const gapPath = gapMarkerPath(store.dir, options.cursorName)
+  const owners = options.owners.map((owner) => owner.toLowerCase())
   const labels = new Set(options.labels.map((label) => label.toLowerCase()))
   const context = {
     deps,
@@ -116,10 +122,17 @@ export async function wait(
   // With no saved cursor the first poll does this, so the cursor is saved before work is returned.
   if (cursor !== undefined) {
     await handleRequests([], context, batch, options.owners)
+    // A gap whose sweep was never reported done: the caller stopped before it.
+    if (context.keepParked && store.read(gapPath)?.trim()) {
+      return finish({ outcome: 'gap', exitCode: RUN_EXIT.posted, gap: true, cursor })
+    }
     if (batch.requests.length > 0) {
       return finish({ outcome: 'work', exitCode: RUN_EXIT.posted, cursor })
     }
   }
+  const gapped = new Set<string>()
+  const answered = new Set<string>()
+  const allAnswered = () => owners.every((owner) => answered.has(owner))
   try {
     for await (const polled of run.harness({
       owners: options.owners,
@@ -129,10 +142,13 @@ export async function wait(
       after: cursor,
       ...(cursor === undefined ? { since: startedAt } : {}),
     })) {
+      // A failed poll answers nothing, but once there is a gap to report it is not waited for.
+      if (!('error' in polled) || gapped.size > 0) answered.add(polled.owner)
       if ('error' in polled) {
         const count = (errors.get(polled.owner) ?? 0) + 1
         errors.set(polled.owner, count)
-        if (count >= MAX_TRANSIENT_ERRORS) {
+        // With a gap to report, a failing owner is not waited for: its next poll can report its own.
+        if (count >= MAX_TRANSIENT_ERRORS && gapped.size === 0) {
           return finish({
             outcome: 'error',
             exitCode: RUN_EXIT.failed,
@@ -140,39 +156,22 @@ export async function wait(
             error: `hook-harness failed ${count} polls in a row for ${polled.owner}: ${polled.error.message}`,
           })
         }
-        continue
+      } else if (polled.gap) {
+        errors.delete(polled.owner)
+        // Written before the cursor can move past the lost events.
+        if (context.keepParked) store.write(gapPath, `${store.now().toISOString()}\n`)
+        gapped.add(polled.owner)
+        cursor = polled.cursor
+      } else {
+        errors.delete(polled.owner)
+        await handleEvents(polled.events, context, batch, options.owners)
+        cursor = polled.cursor
+        store.write(path, `${cursor}\n`)
+        if (gapped.size === 0 && (batch.requests.length > 0 || batch.attention.length > 0)) {
+          return finish({ outcome: 'work', exitCode: RUN_EXIT.posted, cursor })
+        }
       }
-      errors.delete(polled.owner)
-      if (polled.gap) {
-        store.write(path, `${polled.cursor}\n`)
-        return finish({
-          outcome: 'gap',
-          exitCode: RUN_EXIT.posted,
-          gap: true,
-          cursor: polled.cursor,
-        })
-      }
-      await handleRequests(
-        polled.events.filter((event) => isRequestEvent(event, labels)),
-        context,
-        batch,
-        options.owners,
-      )
-      await handleComments(
-        polled.events.filter(
-          (event) =>
-            !isRequestEvent(event, labels) &&
-            event.event === 'pull_request_review_comment' &&
-            event.action === 'created',
-        ),
-        context,
-        batch,
-      )
-      cursor = polled.cursor
-      store.write(path, `${cursor}\n`)
-      if (batch.requests.length > 0 || batch.attention.length > 0) {
-        return finish({ outcome: 'work', exitCode: RUN_EXIT.posted, cursor })
-      }
+      if (gapped.size > 0 && allAnswered()) break
     }
   } catch (error) {
     if (error instanceof CursorRejected) {
@@ -182,6 +181,11 @@ export async function wait(
       )
     }
     throw error
+  }
+  if (gapped.size > 0) {
+    cursor = await moveCursor(cursor as string, owners, gapped, store.now())
+    store.write(path, `${cursor}\n`)
+    return finish({ outcome: 'gap', exitCode: RUN_EXIT.posted, gap: true, cursor })
   }
   return finish({ cursor: cursor ?? null, timedOut: true })
 }

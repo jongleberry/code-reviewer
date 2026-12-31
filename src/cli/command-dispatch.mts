@@ -9,7 +9,8 @@ import { resolveLimits } from '../review/limits-settings.mts'
 import { ExecError } from '../review/benchmark/exec.mts'
 import { RUN_EXIT, type RunExit, type RunLine } from '../run/output.mts'
 import { Precondition } from '../run/preflight.mts'
-import { cliEntry } from './command-wait.mts'
+import { gapMarkerPath } from '../wait/gap.mts'
+import { cliEntry, DEFAULT_CURSOR_NAME } from './command-wait.mts'
 import { machineProblems } from './config-check.mts'
 import type { ReviewDeps } from './deps.mts'
 import { parseJobs } from './jobs.mts'
@@ -95,6 +96,10 @@ export function createDispatchIo(values: DispatchValues, deps: ReviewDeps): Disp
     wait: async () =>
       (await childLine(deps, waitArgs(values))) as Awaited<ReturnType<DispatchIo['wait']>>,
     queue: () => listQueueFor(deps, parseOwners(values.owner), []),
+    gapSwept: () => {
+      const path = gapMarkerPath(tracker.dir, values['cursor-name'] ?? DEFAULT_CURSOR_NAME)
+      if (tracker.read(path)) tracker.write(path, '')
+    },
     parkedHolds: () => parkedKeys((parked) => parked.post === 'hold'),
     parkedWaiting: () => parkedKeys((parked) => Date.parse(parked.until) > tracker.now().getTime()),
     releaseParked: (request) => {

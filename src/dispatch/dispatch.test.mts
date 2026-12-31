@@ -367,3 +367,28 @@ it('turns a child with no result into a failed line', () => {
     reason: 'no json',
   })
 })
+
+describe('the sweep a gap owes', () => {
+  it('is reported done only after the runs of the sweep', async () => {
+    const { io, answerWith } = fakeIo({
+      wait: waitResult({ outcome: 'gap', gap: true }),
+      queue: [entry(1)],
+    })
+    answerWith(async (req) => {
+      expect(io.gapSwept).not.toHaveBeenCalled()
+      return runResult(0, { pr: req.pr })
+    })
+    await dispatchRound(WAIT, io)
+    expect(io.run).toHaveBeenCalledTimes(1)
+    expect(io.gapSwept).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays owed when the queue cannot be read', async () => {
+    const { io } = fakeIo({
+      wait: waitResult({ outcome: 'gap', gap: true }),
+      queue: new Error('HTTP 502'),
+    })
+    await dispatchRound(WAIT, io)
+    expect(io.gapSwept).not.toHaveBeenCalled()
+  })
+})

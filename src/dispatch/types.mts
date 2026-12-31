@@ -18,6 +18,8 @@ export type DispatchIo = {
   /** Runs `wait` and returns its JSON line, including the error lines of exits 12 and 13. */
   wait(): Promise<Pick<WaitLine, 'outcome' | 'exitCode' | 'error'> & Partial<WaitLine>>
   queue(): Promise<QueueEntry[]>
+  /** A sweep and its runs are done: `wait` no longer owes one for a gap. */
+  gapSwept(): void
   /** Pull requests (`repo#pr`, repo lower-cased) parked under `--post hold`: a sweep keeps that mode. */
   parkedHolds(): ReadonlySet<string>
   /** Drops the saved hold of a request a run has finished with. */
