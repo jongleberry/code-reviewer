@@ -3,7 +3,7 @@ import { QuotaExhausted, read } from './changelog-read.mts'
 import type { Bump } from './bumps.mts'
 import type { StageInput } from './stage.mts'
 
-const MAX_LOOKUPS = 30
+export const MAX_LOOKUPS = 30
 
 export type Group = { repo: string; ranges: Bump[] }
 

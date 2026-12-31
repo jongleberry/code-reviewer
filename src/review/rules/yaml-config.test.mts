@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { parseConfigText } from './config-files.mts'
-import { YamlConfigError, parseYamlConfig } from './yaml-config.mts'
+import { YamlConfigError, parseYamlConfig, parseYamlDocuments } from './yaml-config.mts'
 
 const failure = (text: string): YamlConfigError => {
   try {
@@ -93,4 +93,19 @@ describe('parseConfigText for YAML files', () => {
       expect.objectContaining({ format: 'YAML', cause: expect.any(YamlConfigError) }),
     )
   })
+})
+
+describe('parseYamlDocuments', () => {
+  it('returns every document, which a config file may not have', () => {
+    const text = '---\na: 1\n---\nb: 2\n'
+    expect(parseYamlDocuments(text)).toEqual([{ a: 1 }, { b: 2 }])
+    expect(() => parseYamlConfig(text)).toThrow(YamlConfigError)
+  })
+
+  it.each(['a: &a 1\nb: *a\n', 'a: !!str 1\n', 'a: 1\na: 2\n'])(
+    'refuses %j in a later document',
+    (second) => {
+      expect(() => parseYamlDocuments('a: 1\n---\n' + second)).toThrow(YamlConfigError)
+    },
+  )
 })

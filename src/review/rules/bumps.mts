@@ -1,31 +1,32 @@
 import { compareRefs, versionOf } from './changelog-versions.mts'
 import { parseDocument } from 'yaml'
+import {
+  ENV_PREFIX,
+  readPackages,
+  record,
+  withoutPlatformBuilds,
+  type PlatformFacts,
+} from './lockfile.mts'
 import type { StageInput } from './stage.mts'
-import { parseYamlConfig } from './yaml-config.mts'
 
 export type Bump = { name: string; action: boolean; old: string; next: string }
 type Versions = Map<string, { name: string; version: string; scope?: string }>
-const sections = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
 const dependencyFile =
   /(?:^|\/)(?:package(?:-lock)?\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock)$/u
-
-function record(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {}
-}
 
 function versions(
   path: string,
   text: string,
   action: boolean,
   privateNames: Set<string>,
+  platform: PlatformFacts,
 ): Versions {
   const result: Versions = new Map()
-  function add(key: string, name: string, raw: unknown) {
+  function add(key: string, name: string, raw: unknown, prefix = '') {
     if (!/^(?:@[\w.-]+\/)?[\w.-]+$/u.test(name) || typeof raw !== 'string') return
     const version = versionOf(raw.replace(/^[~^=]\s*/u, '').split('(')[0] as string)
-    if (version) result.set(key, { name, version })
+    if (version)
+      result.set(prefix + key, { name, version, ...(prefix && { scope: prefix + name }) })
   }
   if (action) {
     const counts = new Map<string, number>()
@@ -72,35 +73,7 @@ function versions(
     }
     return result
   }
-  const pnpm = path.endsWith('pnpm-lock.yaml')
-  const data = record(pnpm ? parseYamlConfig(text) : JSON.parse(text))
-  function direct(project: string, manifest: Record<string, unknown>) {
-    for (const section of sections) {
-      for (const [name, entry] of Object.entries(record(manifest[section]))) {
-        add(project + ':' + name, name, record(entry).version ?? entry)
-      }
-    }
-  }
-  if (pnpm || !data.packages) direct('.', data)
-  for (const [project, importer] of Object.entries(record(data.importers)))
-    direct(project, record(importer))
-  for (const [key, entry] of Object.entries(record(data.packages))) {
-    if (pnpm) {
-      const match = /^\/?((?:@[\w.-]+\/)?[\w.-]+)[@/](.+)$/u.exec(key)
-      if (match?.[1]) add(key, match[1], match[2])
-    } else {
-      const name = /(?:^|\/)node_modules\/((?:@[\w.-]+\/)?[\w.-]+)$/u.exec(key)?.[1]
-      if (!name) continue
-      const pkg = record(entry)
-      const actual = typeof pkg.name === 'string' ? pkg.name : name
-      if (
-        typeof pkg.resolved === 'string' &&
-        !pkg.resolved.startsWith('https://registry.npmjs.org/')
-      )
-        privateNames.add(actual)
-      add(key, actual, pkg.version)
-    }
-  }
+  readPackages(path, text, { add, privateNames, platform })
   return result
 }
 
@@ -123,6 +96,7 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
   const manifests: { path: string; key: string; bump: Bump }[] = []
   const locked = new Set<string>()
   const privateNames = new Set<string>()
+  const platform: PlatformFacts = { listed: new Set(), restricted: new Set() }
   for (const path of input.changedPaths) {
     const action = /^\.github\/workflows\/[^/]+\.ya?ml$/u.test(path)
     if (!action && !dependencyFile.test(path)) continue
@@ -132,21 +106,22 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
         missing.push('Changelogs: missing base or head for ' + JSON.stringify(path))
         continue
       }
-      const before = versions(path, base, action, privateNames)
-      const after = versions(path, head, action, privateNames)
+      const before = versions(path, base, action, privateNames, platform)
+      const after = versions(path, head, action, privateNames, platform)
       const manifest = /(?:^|\/)package\.json$/u.test(path)
       const root = path.slice(0, path.lastIndexOf('/') + 1)
-      function add(name: string, old: string, next: string) {
-        if (!manifest && !action) locked.add(root + ':' + name)
+      function add(name: string, old: string, next: string, scope?: string) {
+        // The environment lockfile says nothing about what a package.json installs.
+        if (!manifest && !action && !scope?.startsWith(ENV_PREFIX)) locked.add(root + ':' + name)
         if (compareRefs(old, next) >= 0) return
         const key = name + ':' + old + ':' + next
         const bump = { name, action, old, next }
         if (manifest) manifests.push({ path, key, bump })
         else changes.set(key, bump)
       }
-      for (const [key, { name, version }] of after) {
+      for (const [key, { name, version, scope }] of after) {
         const previous = before.get(key)
-        if (previous?.name === name) add(name, previous.version, version)
+        if (previous?.name === name) add(name, previous.version, version, scope)
       }
       const added = unmatched(after, before)
       for (const [scope, { name, values: removed }] of unmatched(before, after)) {
@@ -157,7 +132,7 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
           missing.push(name + ': could not pair changed versions')
           continue
         }
-        for (const old of removed) for (const next of values) add(name, old, next)
+        for (const old of removed) for (const next of values) add(name, old, next, scope)
       }
     } catch {
       missing.push('Changelogs: could not read versions in ' + JSON.stringify(path))
@@ -183,7 +158,7 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
   } catch {
     scopes.add('*')
   }
-  return items.filter(({ name, action }) => {
+  const confirmed = items.filter(({ name, action }) => {
     if (
       action ||
       (!privateNames.has(name) && !scopes.has('*') && !scopes.has(name.split('/')[0] as string))
@@ -192,4 +167,5 @@ export async function bumps(input: StageInput, missing: string[]): Promise<Bump[
     missing.push(name + ': public npm registry not confirmed')
     return false
   })
+  return withoutPlatformBuilds(confirmed, platform)
 }
