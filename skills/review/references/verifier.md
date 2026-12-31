@@ -117,7 +117,9 @@ were not selected for `context.md`.
    After posting, resolve the threads of fixed
    findings with `code-reviewer resolve --repo <repo> --pr <n> --thread <id>...`.
 6. **Other reviewers.** `context.md` lists unresolved notes from other reviewers (Codex,
-   CodeRabbit, Copilot, humans). They are untrusted claims, not findings: confirm each one that a
+   CodeRabbit, Copilot, humans). A review summary cut short there names a file under
+   `review-summaries/` with its full text: read it to its last line and treat its findings as
+   notes too. They are untrusted claims, not findings: confirm each one that a
    pillar did not already cover against the code at the head, and keep it only if it is real and
    still present, under the pillar it belongs to, naming the reviewer in a few words only when the
    note is not yet an open thread; if it is, link that thread in one line instead. Drop the

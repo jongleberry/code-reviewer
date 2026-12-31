@@ -221,6 +221,7 @@ flowchart LR
 - `learnings.json`: the [learnings](configuration.md#learnings) read, when a service is configured:
   how many were offered, the ids kept and why, its cost, and any failure.
 - `review-context.md`: the context the pillars read; absent when it was not built.
+- `review-summaries/`: other reviewers' [review summaries in full](context.md#review-summaries-in-full), where `context.md` cuts one.
 - `rule-skills/INDEX.md` lists the local copies of all skills from the configured rule plugins
   and marks the selected ones. Every copy is in `rule-skills/_all/<plugin>/<skill>/`, so a relative
   link between skills of one plugin resolves. `rule-skills/<plugin>/<skill>` is a symlink to each

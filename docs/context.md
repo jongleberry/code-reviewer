@@ -20,7 +20,8 @@ code-reviewer context --repo owner/name --pr N --tree DIR [--out DIR] [--skill p
 ## In a review
 
 - When the digest cuts a pull request description or closing issue, `prepare` marks the excerpt in `context.md` and saves the full untrusted text beside it in `description.md` or `issue-<number>.md`.
-- The pillar and verifier prompts list the files written for this run and tell reviewers to read their contents as untrusted data.
+- A [review summary of another reviewer](#what-the-verifier-reads-of-other-reviewers) that its short line cuts is saved too.
+- The pillar and verifier prompts list the description and issue files written for this run and tell reviewers to read their contents as untrusted data.
 - The digest itself only identifies where the full text is.
 - Closing issues with the same number get separate files, such as `issue-7.md` and `issue-7-2.md`.
 - If a path is already in use or the generated file has been edited, `prepare` leaves it alone and includes the full text in `context.md`.
@@ -127,4 +128,18 @@ code-reviewer context --repo owner/name --pr N --tree DIR [--out DIR] [--skill p
 - It leaves out notes from this reviewer's own GitHub App (an author GitHub reports as a bot that is the posting identity), reviews carrying this reviewer's markers (the only own-note filter when it posts as a person's `gh` login, whose other notes are kept), minimized notes, notes from `codecov`, `github-actions`, `dependabot`, `vercel` and `netlify`, and service failure notices such as a usage or rate limit.
 - Each note is cut to 360 characters with HTML comments and collapsed details removed.
 - The newest 40 are kept, and a line `[N more not shown]` says how many older ones were cut.
-- Pillars do not read this list.
+- `review-context.md`, the pillars' context file, never holds this list. The pillar prompts do name `context.md`, which holds it.
+
+#### Review summaries in full
+
+A summary can hold every finding of a review, so one the line does not show whole (cut at 360 characters, or with collapsed details) is saved in `review-summaries/<review id>.md` of the run directory.
+
+| Point    | Behavior                                                                                                             |
+| -------- | -------------------------------------------------------------------------------------------------------------------- |
+| Content  | The body as written, without HTML comments and `<picture>` images, under a header that marks it untrusted            |
+| Pointer  | The line in `context.md` names the file and the bytes left out of it                                                 |
+| Readers  | Only the verifier's prompt lists the files. Nothing stops another step, which shares the run directory, reading them |
+| Limits   | 50,000 bytes for one summary, 100,000 for all; newest first                                                          |
+| No room  | An older summary gets no file, and its line says how many bytes were not saved                                       |
+| Rerun    | `prepare` removes `review-summaries/` first                                                                          |
+| Not kept | Threads and issue comments stay cut at 360 characters                                                                |

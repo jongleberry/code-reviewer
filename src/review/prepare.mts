@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { withEffectiveBase, withReviewedBase } from './context-base.mts'
 import { patchPaths } from './incoming-index.mts'
 import { prepareIntent } from './prepare-intent.mts'
+import { prepareSummaries } from './prepare-summaries.mts'
 import { renderFollowUpContext } from './context-render.mts'
 import { buildFollowUpContext } from './context.mts'
 import { planAuthor } from './author-commits.mts'
@@ -68,11 +69,9 @@ export async function prepareReview(
   const repositories = await descriptionRepositories(io, conversation.body)
   const linkedIssues = await prepareIssues(io, options.out, write, conversation, repositories)
   const intent = prepareIntent(options.out, conversation, context.intent.body, written)
-  write(
-    join(options.out, 'context.md'),
-    renderFollowUpContext(context, linkedIssues.issues, intent),
-  )
-  write(join(options.out, 'context.json'), `${JSON.stringify(context, null, 2)}\n`)
+  const shown = { ...context, others: prepareSummaries(options.out, context.others, written) }
+  write(join(options.out, 'context.md'), renderFollowUpContext(shown, linkedIssues.issues, intent))
+  write(join(options.out, 'context.json'), `${JSON.stringify(shown, null, 2)}\n`)
   written.push('context.md', 'context.json', ...linkedIssues.written)
   const compared = await prepareSince(io, options, write, { context, headSha })
   const { since } = compared
