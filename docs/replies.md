@@ -44,6 +44,7 @@ code-reviewer replies --repo owner/name --pr N [--post auto|hold] [--model repli
 - Threads without a new reply are not touched.
 - The new commits were never reviewed as a whole, so a moved-head run answers threads only: it replies in each judged thread, resolves the settled ones, and never posts a review, changes the verdict, runs the approval check, or changes the approval or final-review labels (the in-progress claim is taken and given back, and the completion label is restored only if the pull request carried it).
 - A follow-up review is the only path to a verdict on the new head.
+- Keeping the verdict for a moved head needs no person: the JSON line says why in `keptForMovedHead` (otherwise `null`) and `report.md` marks the record, and it is not listed in `attention`. So it does not wake `wait` or make `dispatch` exit 10. A failed write, a hold, the local `gh` login and any other reason the verdict was kept are still listed.
 - Its own newest review is looked up as `run` does: older pages of reviews are read, up to `MAX_OLDER_REVIEW_PAGES`, until one of this reviewer's turns up, so reviews by other people do not hide it.
 - When the cap is reached without finding one, the command says older reviews were not read.
 - The walk stops at that review, so an open thread from an older review, or one past the thread pages read, may be missing from the findings that still stand.

@@ -46,6 +46,11 @@ export type Reassessment = {
   openQuestions: Question[]
   /** Why a changed verdict is not applied; undefined when it may be, or when it did not change. */
   refused?: string
+  /**
+   * Why the verdict is kept at a head that moved since the review. It is expected, not a refusal:
+   * nobody has to act on it.
+   */
+  keptForMovedHead?: string
   /** True when the new verdict is strictly less strict than the posted one and may be posted. */
   changes: boolean
 }
@@ -69,6 +74,10 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       .map((item) => item.question.question),
   )
   const openQuestions = plan.questions.filter((item) => !answered.has(item.question))
+  const unread =
+    plan.unreadThreads > 0
+      ? `${plan.unreadThreads} review threads were not fully read, so the verdict is kept`
+      : undefined
   if (headMoved(plan)) {
     // The commits since the review were not reviewed as a whole, so no verdict, approval or label
     // may follow from replies about them; the threads alone are answered.
@@ -78,10 +87,12 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       remaining,
       openQuestions,
       changes: false,
-      refused: `the head moved since the review (${plan.reviewedSha.slice(0, 12)}), so only a follow-up review gives a verdict on the new head`,
+      keptForMovedHead: `the head moved since the review (${plan.reviewedSha.slice(0, 12)}), so only a follow-up review gives a verdict on the new head`,
+      // Unread threads still need a person, whether or not the head moved.
+      ...(unread === undefined ? {} : { refused: unread }),
     }
   }
-  if (plan.unreadThreads > 0) {
+  if (unread !== undefined) {
     // An unread thread may hold an open finding of this reviewer that `standing` lacks, so the
     // verdict derived from `standing` could be too lenient; the threads alone are answered.
     return {
@@ -90,7 +101,7 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       remaining,
       openQuestions,
       changes: false,
-      refused: `${plan.unreadThreads} review threads were not fully read, so the verdict is kept`,
+      refused: unread,
     }
   }
   const original = deriveVerdict(plan.standing.map(asFinding), plan.questions)

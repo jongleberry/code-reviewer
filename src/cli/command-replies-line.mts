@@ -20,6 +20,8 @@ export type RepliesLine = {
   event: string | null
   replied: string[]
   resolved: string[]
+  /** Why a moved head kept the verdict; nothing for a person to do, so never in `attention`. */
+  keptForMovedHead: string | null
   /** What a writer would do next: held, or the problems a write ran into. */
   attention: string[]
   /** Failed attempt, including skipped candidates, even without a local report. */
@@ -45,6 +47,7 @@ const BLANK: RepliesLine = {
   event: null,
   replied: [],
   resolved: [],
+  keptForMovedHead: null,
   attention: [],
   costUsd: null,
   applyCommand: null,

@@ -12,6 +12,8 @@ export type RepliesRecord = {
   open: number
   verdictBefore: Verdict
   verdictAfter: Verdict
+  /** The head had moved since the review, so the verdict was kept. */
+  keptForMovedHead?: true
   /** A new review was posted because the verdict changed. */
   posted: boolean
   partialCost?: true
@@ -28,7 +30,7 @@ export function renderReplies(records: readonly RepliesRecord[] | undefined): st
     records
       .map(
         (record) =>
-          `- ${record.at}: ${record.settled} settled, ${record.downgraded} lowered, ${record.open} still open; verdict ${record.verdictBefore} to ${record.verdictAfter}${record.posted ? ' (posted)' : ''}; ${money(record.costUsd)}${record.partialCost ? ' (partial)' : ''}`,
+          `- ${record.at}: ${record.settled} settled, ${record.downgraded} lowered, ${record.open} still open; verdict ${record.verdictBefore} to ${record.verdictAfter}${record.posted ? ' (posted)' : ''}${record.keptForMovedHead ? ' (kept: the head moved)' : ''}; ${money(record.costUsd)}${record.partialCost ? ' (partial)' : ''}`,
       )
       .join('\n'),
   ]
