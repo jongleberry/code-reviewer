@@ -68,7 +68,7 @@ async function run(
       codexPrompt = options?.stdin
       writeFileSync(args[args.indexOf('-o') + 1] as string, JSON.stringify({ findings: [] }))
       const context = readSkill
-        ? join(out, 'rule-skills', 'ratchet-workflows', 'skill-0', 'SKILL.md')
+        ? join(out, 'rule-skills', '_all', 'ratchet-workflows', 'skill-0', 'SKILL.md')
         : join(out, 'review-context.md')
       if (!readSkill) writeFileSync(context, 'é\n')
       const cut = readFileSync(
@@ -261,11 +261,10 @@ describe('runReview models', () => {
     expect(codexPrompt).not.toContain('Keep exports typed.')
     expect(codexPrompt).not.toContain('policy: sample')
     for (const [index, skill] of skills.entries()) {
-      const group = index < count ? [] : ['unselected']
       const path = join(
         out,
         'rule-skills',
-        ...group,
+        '_all',
         'ratchet-workflows',
         `skill-${index}`,
         'SKILL.md',

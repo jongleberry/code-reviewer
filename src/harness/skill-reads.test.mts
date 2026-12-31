@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -28,6 +28,13 @@ describe('staged skill loads', () => {
     expect(skillAt('long.md', { stagedSkills, cwd: root })).toBe('team:long')
     expect(skillAt(join(root, 'other.md'), { stagedSkills, cwd: root })).toBeUndefined()
     expect(skillAt('long.md', {})).toBeUndefined()
+  })
+
+  it('finds a skill by a path through a symlink to its directory', () => {
+    const link = join(root, 'link')
+    symlinkSync('.', link)
+    expect(skillAt(join(link, 'long.md'), { stagedSkills, cwd: root })).toBe('team:long')
+    expect(skillAt(join(link, 'other.md'), { stagedSkills, cwd: root })).toBeUndefined()
   })
 
   it.each([

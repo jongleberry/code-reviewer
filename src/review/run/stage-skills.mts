@@ -1,8 +1,18 @@
-import { cpSync, readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { basename, dirname, join, relative } from 'node:path'
 
 /** Where the configured rule skills are copied in the run directory. */
 export const STAGED_SKILLS_DIR = 'rule-skills'
+/** Holds every copy, so a relative link between two skills of a plugin resolves. */
+const ALL_SKILLS_DIR = '_all'
 
 const ruleSkillIndex = (out: string) => join(out, STAGED_SKILLS_DIR, 'INDEX.md')
 
@@ -28,10 +38,10 @@ export function ruleSkillPrompt(out: string): {
 
 /**
  * Copies each skill's directory (its `SKILL.md` and the reference files beside it) into
- * `out/rule-skills/<plugin>/<dir>` when selected, else `out/rule-skills/unselected/<plugin>/<dir>`,
- * and returns the skills with `file` pointing at the copy. The extra folder keeps a wildcard over
- * the selected skills from printing every installed one. Every harness may read the run directory,
- * but Grok may not read the installed plugin, so a step without a Skill tool reads the copy. A skill
+ * `out/rule-skills/_all/<plugin>/<dir>` and returns the skills with `file` pointing at the copy. A
+ * selected skill also gets a symlink at `out/rule-skills/<plugin>/<dir>`, so a wildcard over the
+ * selected skills does not print every installed one. Every harness may read the run directory, but
+ * Grok may not read the installed plugin, so a step without a Skill tool reads the copy. A skill
  * whose copy fails keeps its installed path.
  */
 export function stageRuleSkills<T extends { name: string; file: string }>(
@@ -39,21 +49,22 @@ export function stageRuleSkills<T extends { name: string; file: string }>(
   out: string,
   selected: readonly string[],
 ): T[] {
-  rmSync(join(out, STAGED_SKILLS_DIR), { recursive: true, force: true })
+  const root = join(out, STAGED_SKILLS_DIR)
+  rmSync(root, { recursive: true, force: true })
   const entries: string[] = []
   const staged = skills.map((skill) => {
     const plugin = skill.name.split(':')[0] as string
     const source = dirname(skill.file)
     const chosen = selected.includes(skill.name)
-    const target = join(
-      out,
-      STAGED_SKILLS_DIR,
-      ...(chosen ? [] : ['unselected']),
-      plugin,
-      basename(source),
-    )
+    const target = join(root, ALL_SKILLS_DIR, plugin, basename(source))
     try {
       cpSync(source, target, { recursive: true, dereference: true })
+      if (chosen) {
+        const link = join(root, plugin, basename(source))
+        mkdirSync(dirname(link), { recursive: true })
+        // Relative, so the link still holds when the run directory is moved.
+        symlinkSync(relative(dirname(link), target), link)
+      }
     } catch {
       return skill
     }
@@ -62,6 +73,9 @@ export function stageRuleSkills<T extends { name: string; file: string }>(
     entries.push(`- ${skill.name}${marker}: ${file}`)
     return { ...skill, file }
   })
-  if (entries.length > 0) writeFileSync(ruleSkillIndex(out), entries.join('\n') + '\n')
+  // The heading keeps the list out of another index's last section when a step prints both.
+  if (entries.length > 0) {
+    writeFileSync(ruleSkillIndex(out), ['# Rule skills', '', ...entries, ''].join('\n'))
+  }
   return staged
 }

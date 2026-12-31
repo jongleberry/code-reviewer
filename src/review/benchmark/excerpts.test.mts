@@ -66,7 +66,7 @@ describe('excerptWriter', () => {
 
   it('points each Full skill at a copy inside the snapshot, not the plugin cache', async () => {
     const { written, dir } = await run('alongside', ['ratchet-workflows:sample-prose'])
-    const staged = join(dir, '.review', 'rule-skills', 'ratchet-workflows')
+    const staged = join(dir, '.review', 'rule-skills', '_all', 'ratchet-workflows')
     const text = written.get(join(dir, EXCERPTS_FILE)) as string
     expect(text).toContain(`Full skill: ${join(staged, 'prose-skill', 'SKILL.md')}`)
     expect(text).not.toContain(PLUGIN)

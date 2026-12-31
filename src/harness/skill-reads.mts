@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, readlinkSync } from 'node:fs'
+import { basename, dirname, resolve } from 'node:path'
 
 import type { HarnessRun } from './types.mts'
 
@@ -7,12 +7,23 @@ import type { HarnessRun } from './types.mts'
 const SKILL_START = 256
 const LINE_NUMBER = /^ *\d+\t/gmu
 
+/** The file `path` names through a symlinked skill directory, as a selected skill's is staged. */
+function throughLink(path: string): string | undefined {
+  try {
+    const dir = dirname(path)
+    return resolve(dirname(dir), readlinkSync(dir), basename(path))
+  } catch {
+    return undefined
+  }
+}
+
 /** The staged rule skill at `path`, resolved from the step's directory; undefined for another file. */
 export function skillAt(
   path: string,
   { stagedSkills, cwd }: Pick<HarnessRun, 'stagedSkills' | 'cwd'>,
 ): string | undefined {
-  return stagedSkills?.get(resolve(cwd ?? process.cwd(), path))
+  const file = resolve(cwd ?? process.cwd(), path)
+  return stagedSkills?.get(file) ?? stagedSkills?.get(throughLink(file) ?? file)
 }
 
 function skillStart(path: string): string {
