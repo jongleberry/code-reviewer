@@ -18,6 +18,7 @@ import { REVIEW_VERIFIER_SCHEMA } from './verify-schema.mts'
 import { mergeLines } from './merge-prompt.mts'
 import { rulePluginLines } from './rule-plugins-prompt.mts'
 import { stackLines } from './stack-prompt.mts'
+import { summaryLines } from './summaries-prompt.mts'
 import { restateLines } from './restate-prompt.mts'
 import { answerLines } from './answers-prompt.mts'
 import type { Answerable } from '../context/answerable.mts'
@@ -110,6 +111,7 @@ export function buildVerifierRunPrompt(input: VerifierInput): string {
     ...dependenciesLines(input.run.dependencies, input.run.out),
     ...issuesLines(input.run.issues, input.run.out),
     ...docsLines(input.run.docs),
+    ...summaryLines(input.run.summaryFiles, input.run.out),
     ...restateLines(input.restate),
     ...answerLines(input.answerable),
     ...instructionsLines(input.contextFile),

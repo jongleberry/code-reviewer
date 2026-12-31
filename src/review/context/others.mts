@@ -1,6 +1,7 @@
 import type { Author, PrConversation } from '../context-query.mts'
 import { squash } from '../squash.mts'
 import { isTrustedAuthor } from '../trust.mts'
+import { fullSummary } from './summary-text.mts'
 
 export type OtherKind = 'thread' | 'review summary' | 'issue comment'
 
@@ -12,6 +13,10 @@ export type OtherNote = {
   /** Where the note sits: `path:line` and a URL or ID for a thread, the review state and head for a summary. */
   where: string
   text: string
+  /** The whole of a summary that `text` does not show all of; `prepare` saves it and drops this. */
+  full?: { id: string; text: string }
+  /** What `prepare` saved of `full`: no `file` when the total limit left no room. */
+  saved?: { file?: string; leftOut: number }
 }
 
 export type OtherNotes = { notes: OtherNote[]; dropped: number }
@@ -63,9 +68,11 @@ export function othersFrom(
     if (markedIds.has(review.id) || review.body.trim().length === 0) return []
     if (review.isMinimized === true || mine(review.author)) return []
     const where = `${review.state.toLowerCase()} @${review.commit?.oid.slice(0, 7) ?? '?'}`
+    const full = fullSummary(review.body)
     return [
       {
         ...who(review.author),
+        ...(full === undefined ? {} : { full: { id: review.id, text: full } }),
         kind: 'review summary',
         where,
         text: squash(review.body),

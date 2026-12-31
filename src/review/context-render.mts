@@ -1,6 +1,7 @@
 import type { FollowUpContext, PriorFinding } from './context.mts'
 import type { PreparedIntent } from './prepare-intent.mts'
 import type { IssueText } from './issues.mts'
+import { savedSummaryNote } from './prepare-summaries.mts'
 
 function short(sha: string): string {
   return sha.slice(0, 12)
@@ -132,7 +133,9 @@ export function renderFollowUpContext(
   for (const note of context.others) {
     const label = note.bot ? `bot, ${note.kind}` : note.kind
     const where = note.where === '' ? '' : ` ${note.where}`
-    lines.push(`- **${note.author}** [${label}]${where}: ${note.text}`)
+    lines.push(
+      `- **${note.author}** [${label}]${where}: ${note.text}${savedSummaryNote(note.saved)}`,
+    )
   }
   return `${lines.join('\n')}\n`
 }
