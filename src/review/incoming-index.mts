@@ -9,7 +9,7 @@ import { NUMBERED_DIFF_LEGEND } from './numbered-diff.mts'
  * (`INLINE_CONTENT_BYTES`), because the run's other indexes share that budget.
  */
 export const MAX_INCOMING_INDEX_BYTES = 100_000
-/** The part of the index kept for the directory counts when not every file is listed. */
+/** The most of the index kept for the directory counts when not every file is listed. */
 const DIRECTORY_BYTES = 30_000
 /** Room for the legend, the headings and the notes. */
 const PROSE_BYTES = 2_000
@@ -36,7 +36,7 @@ function fitting(rows: readonly string[], budget: number): number {
 }
 
 /** One row per directory with its file count, rolled up into parent directories until the rows fit. */
-function directoryRows(paths: readonly string[]): string[] {
+function directoryRows(paths: readonly string[], limit: number): string[] {
   const directories = paths.map((path) => path.split('/').slice(0, -1))
   let depth = Math.max(...directories.map((parts) => parts.length))
   for (;;) {
@@ -48,7 +48,7 @@ function directoryRows(paths: readonly string[]): string[] {
     const rows = [...counts]
       .sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1))
       .map(([name, count]) => `- ${JSON.stringify(name)}: ${count}`)
-    if (depth === 0 || bytes(rows) <= DIRECTORY_BYTES) return rows
+    if (depth === 0 || bytes(rows) <= limit) return rows
     depth -= 1
   }
 }
@@ -57,11 +57,17 @@ function directoryRows(paths: readonly string[]): string[] {
  * The index of what came in from the base, bounded whatever the size of the base merge. Files the
  * pull request also changed (`changed`) come first, then files in the same directories, then the
  * rest. When not every file fits, the rest and any file past the limit are counted by directory.
+ * A later stack member's index is rendered the same way, within its share (`maxBytes`), and with
+ * `fill`: any file of it can bear on a finding, so the other files take whatever room is left.
  */
 export function renderIncomingIndex(
   files: readonly DiffFile[],
   dir: string,
   changed: ReadonlySet<string>,
+  { maxBytes, fill }: { maxBytes: number; fill: boolean } = {
+    maxBytes: MAX_INCOMING_INDEX_BYTES,
+    fill: false,
+  },
 ): string {
   const directories = new Set([...changed].map((path) => posix.dirname(path)))
   const entries = files
@@ -79,11 +85,12 @@ export function renderIncomingIndex(
   const other = entries.filter((entry) => !first.has(entry))
   const ordered = [...same, ...near, ...other]
   const rows = ordered.map(({ row }) => row)
-  const budget = MAX_INCOMING_INDEX_BYTES - PROSE_BYTES
+  const budget = maxBytes - PROSE_BYTES
+  const directoryBytes = Math.min(DIRECTORY_BYTES, Math.floor(budget / 3))
   const listed =
     bytes(rows) <= budget
       ? rows.length
-      : fitting(rows.slice(0, first.size), budget - DIRECTORY_BYTES)
+      : fitting(fill ? rows : rows.slice(0, first.size), budget - directoryBytes)
 
   const section = (title: string, start: number, count: number) => {
     const shown = rows.slice(start, Math.min(start + count, listed))
@@ -107,7 +114,10 @@ export function renderIncomingIndex(
           '',
           `Each of these files has its patch in \`${dir}\` too; the first line of a patch, \`diff --git a/<path> b/<path>\`, names its file. A count includes the subdirectories that have no row.`,
           '',
-          ...directoryRows(counted.map(({ path }) => path)),
+          ...directoryRows(
+            counted.map(({ path }) => path),
+            directoryBytes,
+          ),
         ]),
     '',
   ].join('\n')

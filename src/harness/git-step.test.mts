@@ -209,6 +209,9 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
       expect(instructions).toContain('only when every command in the call is that path')
       expect(instructions).toContain('No such file or directory')
       expect(instructions).not.toContain('Read tool')
+      expect(instructions).toContain('One result holds 400000 bytes')
+      expect(instructions).toContain('in separate calls')
+      expect(instructions).toContain('parts of at most 200000 bytes')
       const policy = readFileSync(join(home, 'rules/review.rules'), 'utf8')
       const executable = policy.match(/pattern=\["([^"]+)"/u)?.[1] ?? ''
       expect(args.join(' ')).toContain(executable)

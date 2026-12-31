@@ -1,7 +1,8 @@
 import { resolve } from 'node:path'
 
 import type { CommandLocation } from './codex-context.mts'
-import { codexResults, execResultCut, OUTPUT_BYTES, unwrapped } from './codex-commands.mts'
+import { OUTPUT_BYTES } from './codex-args.mts'
+import { codexResults, execResultCut, unwrapped } from './codex-commands.mts'
 import type { Command } from './codex-commands.mts'
 
 const COMMAND_SHOWN = 120

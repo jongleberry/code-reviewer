@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { grepOption } from './git-grep.mts'
+import { boundedGrep, grepOption } from './git-grep.mts'
 
 // This file also runs as a standalone executable in a private step directory.
 // Git can abort on EPERM or EACCES when reading host config. Keep repository
@@ -146,30 +146,33 @@ export function runGitRead(checkout: URL, argv: string[]) {
     home: string
   }
   const args = readArguments(argv)
-  const result = spawnSync(
-    'git',
-    [
-      '--no-pager',
-      '--no-optional-locks',
-      '-c',
-      'core.fsmonitor=false',
-      '-c',
-      'core.hooksPath=/dev/null',
-      ...args,
-    ],
-    {
-      cwd,
-      stdio: ['ignore', 'inherit', 'inherit'],
-      env: {
-        PATH: '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',
-        HOME: home,
-        ...gitConfigEnv,
-        GIT_DIR: gitDir,
-        GIT_WORK_TREE: cwd,
-        GIT_NO_LAZY_FETCH: '1',
-        GIT_ALLOW_PROTOCOL: '',
+  const run = (command: readonly string[], maxBuffer?: number) =>
+    spawnSync(
+      'git',
+      [
+        '--no-pager',
+        '--no-optional-locks',
+        '-c',
+        'core.fsmonitor=false',
+        '-c',
+        'core.hooksPath=/dev/null',
+        ...command,
+      ],
+      {
+        cwd,
+        // Only a bounded search is held back to be measured; every other read streams.
+        stdio: ['ignore', maxBuffer === undefined ? 'inherit' : 'pipe', 'inherit'],
+        ...(maxBuffer === undefined ? {} : { maxBuffer }),
+        env: {
+          PATH: '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',
+          HOME: home,
+          ...gitConfigEnv,
+          GIT_DIR: gitDir,
+          GIT_WORK_TREE: cwd,
+          GIT_NO_LAZY_FETCH: '1',
+          GIT_ALLOW_PROTOCOL: '',
+        },
       },
-    },
-  )
-  return result
+    )
+  return args[0] === 'grep' ? boundedGrep(args, run) : run(args)
 }
