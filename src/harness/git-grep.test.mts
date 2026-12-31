@@ -147,6 +147,7 @@ describe('boundedGrep', () => {
 
   it.each([
     ['files without a match, which counting would not describe', '-L', 1],
+    ['files without a match asked for in combined letters', '-iL', 1],
     ['a count that is itself too large to read', '-n', 2],
   ])('asks for a narrower search with no counts for %s', (_, option, runs) => {
     const run = vi.fn(() => output('', 'ENOBUFS'))

@@ -22,7 +22,7 @@ const firstLine = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).split('\n')[0] as string
 
 /**
- * Detects the stack of the pull request and writes `stack.json` plus `stack/<number>.diff` for each
+ * Detects the stack of the pull request and writes `stack.json` plus `stack/<number>/` for each
  * later member. Their indexes are bounded together, with the files this pull request's `patch`
  * changes listed first. A failure to list open pull requests is returned as a problem and leaves
  * the pull request flat, so it never fails the review.

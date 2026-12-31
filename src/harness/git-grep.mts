@@ -146,7 +146,9 @@ export function boundedGrep(
     return result
   }
   // `-L` lists the files without a match, which a count of matches would not describe.
-  const withoutMatch = args.some((arg) => arg === '-L' || arg === '--files-without-match')
+  const withoutMatch = args.some(
+    (arg) => arg === '--files-without-match' || /^-[a-zA-Z]*L[a-zA-Z]*$/u.test(arg),
+  )
   const counted = withoutMatch ? undefined : run(countArguments(args), COUNT_BUFFER)
   const rows = counted && !counted.error ? countRows(counted.stdout.toString('utf8')) : []
   process.stdout.write(
