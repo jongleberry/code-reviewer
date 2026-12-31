@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { diffOr } from './diff-unavailable.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import { readStackFile } from './stack-file.mts'
+import { MAX_STACK_INDEX_BYTES } from './stack-indexes.mts'
 import { prepareStack } from './stack-prepare.mts'
 import type { StackMember } from './stack.mts'
 
@@ -147,5 +148,22 @@ describe('prepareStack', () => {
     const failing = io(2, STACK)
     failing.stackInput = vi.fn(() => Promise.reject('plain'))
     expect((await prepareStack(failing, out, writeFileSync)).problem).toContain('plain')
+  })
+})
+
+describe('prepareStack with many changed files', () => {
+  it('bounds the later members together and lists what this pull request also changes', async () => {
+    const patch = (path: string) =>
+      `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-x\n+y\n`
+    const many = (number: number) =>
+      Array.from({ length: 500 }, (_, at) => patch(`src/area-${number}/module-${at}.ts`)).join('')
+    const reads = io(1, STACK, async (member) => many(member.number))
+    await prepareStack(reads, out, writeFileSync, undefined, patch('src/area-2/module-499.ts'))
+    const indexes = [2, 3, 4].map((number) =>
+      readFileSync(join(out, 'stack', String(number), 'INDEX.md'), 'utf8'),
+    )
+    expect(Buffer.byteLength(indexes.join(''))).toBeLessThanOrEqual(MAX_STACK_INDEX_BYTES)
+    expect(indexes[0]).toContain('## Also changed by this pull request (1)')
+    expect(indexes[0]).toContain('## Not listed, counted by directory')
   })
 })

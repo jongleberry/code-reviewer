@@ -24,9 +24,16 @@ export function assertCodexCan(request: HarnessRun): void {
  * ran. A lower command limit would cut a read of several files that the result had room for.
  */
 export const OUTPUT_TOKENS = 100_000
+/** What one result holds in bytes, at Codex's four bytes per token. Past it, input counts as cut. */
+export const OUTPUT_BYTES = OUTPUT_TOKENS * 4
+/** A part of a file too large for one result. Dense text can take fewer than four bytes a token. */
+const PART_BYTES = 200_000
 const OUTPUT_INSTRUCTIONS = [
   `For each command, set max_output_tokens to ${OUTPUT_TOKENS} on exec_command and write_stdin.`,
   `When using functions.exec, start each call with // @exec: {"max_output_tokens":${OUTPUT_TOKENS}} on its own line.`,
+  `One result holds ${OUTPUT_BYTES} bytes, all the commands of its call together; the rest is cut, and a cut read of staged input holds the review.`,
+  `Read indexes, rule files, rule skills and diff patches in separate calls that each stay under that, checking sizes with \`wc -c\` first.`,
+  `Read a larger file in parts of at most ${PART_BYTES} bytes, one part per call: \`tail -c +<first byte> <file> | head -c ${PART_BYTES}\`.`,
 ].join(' ')
 
 // The prefix rule in `codex.mts` lifts the sandbox only when every command of a call matches it,

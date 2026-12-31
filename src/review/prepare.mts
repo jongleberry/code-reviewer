@@ -91,7 +91,7 @@ export async function prepareReview(
   const subjects =
     options.tree === undefined ? undefined : await io.history(options.tree, context.baseSha, paths)
   const history = subjects === undefined ? undefined : historyHits(subjects)
-  const { stack, problem, open } = await prepareStack(io, options.out, write, options.tree)
+  const { stack, problem, open } = await prepareStack(io, options.out, write, options.tree, patch)
   if (stack !== undefined) written.push('stack.json', ...stack.members.flatMap((m) => m.diff ?? []))
   const carried = await prepareCarried(io, options.out, write, {
     ...(options.tree === undefined ? {} : { tree: options.tree }),

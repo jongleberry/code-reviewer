@@ -61,7 +61,7 @@ describe('codex harness run', () => {
       '-c',
       'shell_environment_policy.exclude=["BASH_ENV"]',
       '-c',
-      `developer_instructions=${JSON.stringify('For each command, set max_output_tokens to 100000 on exec_command and write_stdin. When using functions.exec, start each call with // @exec: {"max_output_tokens":100000} on its own line.')}`,
+      `developer_instructions=${JSON.stringify('For each command, set max_output_tokens to 100000 on exec_command and write_stdin. When using functions.exec, start each call with // @exec: {"max_output_tokens":100000} on its own line. One result holds 400000 bytes, all the commands of its call together; the rest is cut, and a cut read of staged input holds the review. Read indexes, rule files, rule skills and diff patches in separate calls that each stay under that, checking sizes with `wc -c` first. Read a larger file in parts of at most 200000 bytes, one part per call: `tail -c +<first byte> <file> | head -c 200000`.')}`,
       '-c',
       'tool_output_token_limit=100000',
       '--',

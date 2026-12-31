@@ -76,6 +76,7 @@ flowchart LR
 | Control characters, line separators, lone surrogates                                                  | They do not pass through as written     |
 
 - The wrapper accepts selected flags and rejects aliases, config overrides, external diffs, text conversion and output files. Use a self-contained clone: an `objects/info/alternates` file that lists a path stops the review; an empty or comment-only one, such as a sandbox placeholder, is ignored as Git ignores it.
+- A `grep` that would print over 100,000 bytes prints no matches. It prints the matching lines per file (itself cut off at 20,000 bytes), asks for a narrower search and exits 3, so a step can search again while it is still running. With `-L`, which lists files without a match, it prints no counts.
 - No-tools steps and snapshots without Git metadata receive no Git grant.
 
 | Harness | Wrapper permission                                       |
@@ -161,6 +162,7 @@ flowchart LR
 - Notes below the table identify those limitations on skipped attempts.
 - Codex asks for up to 100,000 tokens of each command's output and of each `functions.exec` result, which holds every command the call ran.
 - Codex can ignore the request for larger outputs.
+- The step is also told that one result holds 400,000 bytes, to read indexes, rule files, rule skills and diff patches in separate calls under that, and to read a larger file, such as a generated patch with very long lines, in parts of at most 200,000 bytes.
 - Its events log what each command printed, not what Codex gave the model, and omit the limit each call used.
 - They do show which commands each `functions.exec` call ran.
 - A result over 400,000 bytes that held a staged file or diff [holds the review](#incomplete-reviews), whether or not the pillar says anything.
@@ -170,6 +172,7 @@ flowchart LR
 - It can miss a cut: Codex can ask for less than the prompt requests, and a command can finish after its `functions.exec` call has returned.
 - Codex reads the rule indexes and `review-context.md` from disk because they can contain rule text.
 - The rules pillar gets paths to staged repository instructions and selected skills. Policy files are staged too, and `rules/INDEX.md` names their folders: CI enforces them, so they are only searched. Their size no longer causes a fallback. Missing required files still trigger a fallback.
+- The indexes of later stack members total at most 100,000 bytes, for every harness. Over that, each lists the files this pull request also changes first, fills its share with others and counts the rest by directory.
 - Codex reserves 300,000 bytes for other staged indexes over 40,000 bytes named in the prompt, in path order.
 - For each file that exceeds the remaining budget, the prompt asks Codex to read it to the end and says that Codex cuts output past its token limits.
 - Each Codex pillar records two parallel arrays in `pillars/<step>.json` and under `pillars[]` in `report.json`.

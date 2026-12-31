@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { OUTPUT_BYTES } from './codex-commands.mts'
+import { OUTPUT_BYTES } from './codex-args.mts'
 import { cutInput } from './codex-cut.mts'
 
 const command = (text: string, bytes: number) => ({

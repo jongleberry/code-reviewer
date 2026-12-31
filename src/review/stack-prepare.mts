@@ -1,9 +1,11 @@
 import { join } from 'node:path'
 
+import { patchPaths } from './incoming-index.mts'
 import { numberDiff } from './numbered-diff.mts'
 import type { PrepareIo } from './prepare-io.mts'
 import { detectStack, type StackMember } from './stack.mts'
-import { writeDiffDir, type Write } from './write-diff.mts'
+import { renderStackIndexes, type StackIndexInput } from './stack-indexes.mts'
+import { writePatches, type Write } from './write-diff.mts'
 import type { StackFile, StackFileMember } from './stack-file.mts'
 
 /** Models read the patches through the index, so only an extreme diff is left out. */
@@ -20,15 +22,17 @@ const firstLine = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).split('\n')[0] as string
 
 /**
- * Detects the stack of the pull request and writes `stack.json` plus `stack/<number>.diff` for each
- * later member. A failure to list open pull requests is returned as a problem and leaves the pull
- * request flat, so it never fails the review.
+ * Detects the stack of the pull request and writes `stack.json` plus `stack/<number>/` for each
+ * later member. Their indexes are bounded together, with the files this pull request's `patch`
+ * changes listed first. A failure to list open pull requests is returned as a problem and leaves
+ * the pull request flat, so it never fails the review.
  */
 export async function prepareStack(
   io: PrepareIo,
   out: string,
   write: Write,
   tree?: string,
+  patch = '',
 ): Promise<{ stack?: StackFile; problem?: string; open?: OpenPulls }> {
   let stack
   let open: OpenPulls
@@ -52,6 +56,7 @@ export async function prepareStack(
     ),
   )
   const members: StackFileMember[] = stack.members.slice(0, stack.index + 1)
+  const indexes: StackIndexInput[] = []
   later.forEach((member, at) => {
     const read = patches[at] as { patch?: string; error?: string }
     if (read.patch === undefined) {
@@ -64,9 +69,13 @@ export async function prepareStack(
       return
     }
     const dir = join('stack', String(member.number))
-    writeDiffDir(join(out, dir), numberDiff(read.patch), write)
+    const files = writePatches(join(out, dir), numberDiff(read.patch), write)
+    indexes.push({ files, dir: join(out, dir) })
     members.push({ ...member, diff: join(dir, 'INDEX.md') })
   })
+  renderStackIndexes(indexes, patchPaths(patch)).forEach((text, at) =>
+    write(join(indexes[at]!.dir, 'INDEX.md'), text),
+  )
   const file: StackFile = { ...stack, members }
   write(join(out, 'stack.json'), `${JSON.stringify(file, null, 2)}\n`)
   return { stack: file, open }

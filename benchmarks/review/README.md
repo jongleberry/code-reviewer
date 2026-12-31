@@ -124,6 +124,7 @@
   verdict and severity grades describe the earlier policy.
 - **Everything measured before 2026-12-21**: the prompt wording on how to read and batch files changed, with no run.
 - All `rules` rows on every harness from before the staged rules index changed (#472), and Codex scores from before #515.
+- Codex rows from before 2026-12-31: its developer instructions gained the per-result byte limit and how to read under it (#936), with no run.
 - The `replies.json` row: the prompt gained the `unverified` outcome (#919), with no run. The row covers the 13 cases before
   `replies-claimed-fix-no-diff`.
 - Rows from 2026-11-16 also predate the `ratchet-*` plugin split, and the contract's move to the system prompt.

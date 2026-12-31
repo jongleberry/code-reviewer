@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 
-import { OUTPUT_TOKENS } from './codex-args.mts'
+import { OUTPUT_BYTES } from './codex-args.mts'
 import type { CommandLocation } from './codex-context.mts'
 import { isObject } from './json.mts'
 
@@ -14,8 +14,7 @@ const PRINTS_FILE =
 const REVIEW_INPUT =
   /(?:^|[\s/'"])(?:review-context\.md\b|rule-skills\b|stack\/\d+\/|merges\/|incoming\/|range-diff\.txt\b|SKILL\.md\b|(?:diff|since)(?:\.patch\b|\/))/u
 // Events log what a command printed, not what the model got, and omit the limit each call used.
-// Only output past the limit we ask for was probably cut, at Codex's four bytes per token.
-export const OUTPUT_BYTES = OUTPUT_TOKENS * 4
+// Only output past the limit we ask for, `OUTPUT_BYTES`, was probably cut.
 
 export type Command = { command: string; exitCode: number | null; output: string }
 

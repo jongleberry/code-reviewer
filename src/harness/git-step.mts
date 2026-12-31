@@ -11,6 +11,7 @@ import {
 } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { GREP_BYTES, GREP_TOO_LARGE } from './git-grep.mts'
 import { gitReads } from './git-read.mts'
 import type { HarnessRun } from './types.mts'
 
@@ -86,7 +87,8 @@ export function gitStep(request: HarnessRun) {
       executable +
       ' <command> [options] [HEAD, origin/HEAD or hex revisions] [-- paths]. Commands: ' +
       gitReads.join(', ') +
-      '. Compare two revisions for diff. The wrapper reads a command, then its options, revisions and `--` paths, and refuses anything else. For grep, options such as -n -i -E -w -F -e and -A/-B/-C <n> are allowed; exclude paths with ":!path" after --. show and cat-file also take revision:path. A path is the exact name of a file or directory, never a pattern, so brackets and other characters need no escaping beyond shell quoting; it is relative to the checkout, does not start with "-" or ":", and has no ".", ".." or ".git" part and no control characters.'
+      '. Compare two revisions for diff. The wrapper reads a command, then its options, revisions and `--` paths, and refuses anything else. For grep, options such as -n -i -E -w -F -e and -A/-B/-C <n> are allowed; exclude paths with ":!path" after --. show and cat-file also take revision:path. A path is the exact name of a file or directory, never a pattern, so brackets and other characters need no escaping beyond shell quoting; it is relative to the checkout, does not start with "-" or ":", and has no ".", ".." or ".git" part and no control characters. ' +
+      `A grep that would print over ${GREP_BYTES} bytes prints match counts per file instead and exits ${GREP_TOO_LARGE}: search again, narrowed by paths or a more specific pattern.`
     return { executable, note, [Symbol.dispose]: () => dir.remove() }
   } catch (error) {
     dir.remove()
