@@ -128,6 +128,15 @@ describe('reassess', () => {
     expect(reassess(moved, [judged('T1', 'settled')]).changes).toBe(false)
   })
 
+  it('still refuses for unread threads when the head moved too', () => {
+    const both = plan({ headSha: 'c'.repeat(40), unreadThreads: 2 })
+    expect(reassess(both, [judged('T1', 'settled')])).toMatchObject({
+      changes: false,
+      keptForMovedHead: expect.stringContaining('follow-up review'),
+      refused: expect.stringContaining('2 review threads were not fully read'),
+    })
+  })
+
   it('settling the only blocking finding lowers Request Changes to Approve', () => {
     const result = reassess(plan(), [judged('T1', 'settled')])
     expect(result).toMatchObject({

@@ -74,6 +74,10 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       .map((item) => item.question.question),
   )
   const openQuestions = plan.questions.filter((item) => !answered.has(item.question))
+  const unread =
+    plan.unreadThreads > 0
+      ? `${plan.unreadThreads} review threads were not fully read, so the verdict is kept`
+      : undefined
   if (headMoved(plan)) {
     // The commits since the review were not reviewed as a whole, so no verdict, approval or label
     // may follow from replies about them; the threads alone are answered.
@@ -84,9 +88,11 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       openQuestions,
       changes: false,
       keptForMovedHead: `the head moved since the review (${plan.reviewedSha.slice(0, 12)}), so only a follow-up review gives a verdict on the new head`,
+      // Unread threads still need a person, whether or not the head moved.
+      ...(unread === undefined ? {} : { refused: unread }),
     }
   }
-  if (plan.unreadThreads > 0) {
+  if (unread !== undefined) {
     // An unread thread may hold an open finding of this reviewer that `standing` lacks, so the
     // verdict derived from `standing` could be too lenient; the threads alone are answered.
     return {
@@ -95,7 +101,7 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       remaining,
       openQuestions,
       changes: false,
-      refused: `${plan.unreadThreads} review threads were not fully read, so the verdict is kept`,
+      refused: unread,
     }
   }
   const original = deriveVerdict(plan.standing.map(asFinding), plan.questions)
