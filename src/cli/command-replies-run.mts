@@ -101,11 +101,13 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     verdictAfter,
     posted: false,
     costUsd: where.costUsd,
+    ...(result.keptForMovedHead === undefined ? {} : { keptForMovedHead: true as const }),
   }
+  const assessed = { ...where, keptForMovedHead: result.keptForMovedHead ?? null }
   // Every reply claimed a fix that cannot be checked here: a follow-up review reads them.
   if (judgments.length === 0 && unverified.length > 0 && !result.changes) {
     return line({
-      ...where,
+      ...assessed,
       reason: 'reply assessment incomplete',
       attention: [...saved, ...recordCost(deps, runDir, record, judged)],
     })
@@ -115,7 +117,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     ...(result.refused === undefined ? [] : [`the verdict was kept: ${result.refused}`]),
   ]
   const summary = {
-    ...where,
+    ...assessed,
     verdictBefore: plan.posted,
     verdictAfter,
     judged: judgments.map(({ thread, outcome, severity, why }) => ({
@@ -150,7 +152,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     if (stale !== undefined) {
       const problems = recordCost(deps, runDir, record, judged)
       return line({
-        ...where,
+        ...assessed,
         reason: stale,
         attention: [...notes, ...problems],
       })
@@ -161,7 +163,7 @@ export async function assessReplies(run: Assessment): Promise<RepliesLine> {
     const problems = recordCost(deps, runDir, record, judged)
     const reason = saveHeldReplies(runDir, judgments, error)
     return line({
-      ...where,
+      ...assessed,
       outcome: 'held',
       exitCode: RUN_EXIT.held,
       reason,

@@ -46,6 +46,11 @@ export type Reassessment = {
   openQuestions: Question[]
   /** Why a changed verdict is not applied; undefined when it may be, or when it did not change. */
   refused?: string
+  /**
+   * Why the verdict is kept at a head that moved since the review. It is expected, not a refusal:
+   * nobody has to act on it.
+   */
+  keptForMovedHead?: string
   /** True when the new verdict is strictly less strict than the posted one and may be posted. */
   changes: boolean
 }
@@ -78,7 +83,7 @@ export function reassess(plan: ReplyPlan, judgments: readonly Judgment[]): Reass
       remaining,
       openQuestions,
       changes: false,
-      refused: `the head moved since the review (${plan.reviewedSha.slice(0, 12)}), so only a follow-up review gives a verdict on the new head`,
+      keptForMovedHead: `the head moved since the review (${plan.reviewedSha.slice(0, 12)}), so only a follow-up review gives a verdict on the new head`,
     }
   }
   if (plan.unreadThreads > 0) {

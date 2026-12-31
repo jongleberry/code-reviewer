@@ -1,6 +1,14 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { dispatchRound } from '../dispatch/dispatch.mts'
+import { fakeIo } from '../dispatch/dispatch-fake-io.mts'
+import { RUN_EXIT } from '../run/output.mts'
 import { checkoutHead } from '../run/tree.mts'
+import { commentEvent, marker, result, setup as waitSetup } from '../wait/wait-fake-io.mts'
+import { wait } from '../wait/wait.mts'
 import {
   comment,
   conversation,
@@ -58,13 +66,31 @@ describe('replies at a head that moved since the review', () => {
       replied: ['T1'],
       resolved: ['T1'],
     })
-    expect(line.attention).toEqual([
-      expect.stringContaining('only a follow-up review gives a verdict'),
-    ])
+    expect(line.keptForMovedHead).toContain('only a follow-up review gives a verdict')
+    expect(line.attention).toEqual([])
     expect(JSON.stringify(fake.deps.exec.mock.calls[0])).toContain('+const legacy = false')
     expect(fake.io.postReview).not.toHaveBeenCalled()
     // The labels end as they began: a run with no verdict on the new head marks nothing.
     expect(fake.labels).toEqual([])
+  })
+
+  it('ends a dispatch round whose only event is that reply without asking for a person', async () => {
+    const line = await run(moved().fake)
+    const stateDir = mkdtempSync(join(tmpdir(), 'moved-wait-'))
+    try {
+      const waiting = waitSetup({
+        stateDir,
+        reviews: [marker('Request-Changes')],
+        calls: [result([commentEvent()])],
+      })
+      waiting.replies.mockResolvedValue(line)
+      const waited = await wait(waiting.waitOptions, waiting.deps, waiting.run)
+      expect(waited.handled).toEqual({ applied: 1, noop: 0 })
+      const status = await dispatchRound({ mode: 'wait', jobs: 1 }, fakeIo({ wait: waited }).io)
+      expect(status).toMatchObject({ exitCode: RUN_EXIT.noop, outcome: 'idle', attention: [] })
+    } finally {
+      rmSync(stateDir, { recursive: true, force: true })
+    }
   })
 
   it('answers a claimed fix the diff does not show without resolving it', async () => {

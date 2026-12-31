@@ -44,6 +44,7 @@ describe('replies in the report', () => {
     )
     expect(body).toContain('n/a')
     expect(renderReplies([{ ...record, partialCost: true }])[1]).toContain('$0.0123 (partial)')
+    expect(renderReplies([{ ...record, keptForMovedHead: true }])[1]).toContain('head moved')
   })
 
   it('adds the record, the replies step to the cost table, and the model that ran', () => {

@@ -122,7 +122,7 @@ describe('reassess', () => {
       before: 'Request Changes',
       after: 'Request Changes',
       changes: false,
-      refused: expect.stringContaining('follow-up review'),
+      keptForMovedHead: expect.stringContaining('follow-up review'),
     })
     expect(result.remaining).toEqual([])
     expect(reassess(moved, [judged('T1', 'settled')]).changes).toBe(false)
@@ -389,7 +389,7 @@ describe('author questions', () => {
       before: 'Comment',
       after: 'Comment',
       changes: false,
-      refused: expect.stringContaining('follow-up review'),
+      keptForMovedHead: expect.stringContaining('follow-up review'),
     })
   })
 
