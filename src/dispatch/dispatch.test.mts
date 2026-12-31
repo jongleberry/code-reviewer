@@ -391,4 +391,17 @@ describe('the sweep a gap owes', () => {
     await dispatchRound(WAIT, io)
     expect(io.gapSwept).not.toHaveBeenCalled()
   })
+
+  it('pauses longer before each round while the queue cannot be read, then resets', async () => {
+    const wait = waitResult({ outcome: 'gap', gap: true })
+    const failing = fakeIo({ wait, queue: new Error('HTTP 502') })
+    await dispatchRound(WAIT, failing.io)
+    await dispatchRound(WAIT, failing.io)
+    expect(failing.io.sleep).toHaveBeenCalledWith(30_000)
+    expect(failing.state.failures).toBe(2)
+    const read = fakeIo({ wait, queue: [], failures: 2 })
+    await dispatchRound(WAIT, read.io)
+    expect(read.io.sleep).toHaveBeenCalledWith(60_000)
+    expect(read.state.failures).toBe(0)
+  })
 })

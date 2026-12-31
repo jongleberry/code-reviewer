@@ -55,8 +55,9 @@ export async function dispatchRound(
   let timedOut = false
   let sweep = options.mode !== 'wait'
   const source = sweep ? 'sweep' : 'wait'
+  let streak = 0
   if (!sweep) {
-    const streak = io.waitFailures()
+    streak = io.waitFailures()
     if (streak > 0) await io.sleep(Math.min(BACKOFF_MS * 2 ** (streak - 1), BACKOFF_CAP_MS))
     // A `wait` that cannot run or prints no line fails the same way as one that prints an error.
     const waited: Awaited<ReturnType<DispatchIo['wait']>> = await io
@@ -77,7 +78,7 @@ export async function dispatchRound(
       problems.push(`wait failed: ${reason}`)
       if (streak + 1 >= WAIT_FAILURES_REPORTED)
         note('wait-failing', null, `wait failed ${streak + 1} rounds in a row: ${reason}`)
-    } else if (streak > 0) io.setWaitFailures(0)
+    } else if (streak > 0 && waited.gap !== true) io.setWaitFailures(0)
     problems.push(...(waited.problems ?? []))
     for (const item of waited.attention ?? []) {
       const kind =
@@ -108,6 +109,9 @@ export async function dispatchRound(
       if (sweep) note('failed', null, `could not read the queue: ${message(error)}`)
     }
   }
+  // `wait` returns an owed gap without polling, so its failed queue read backs off like a failed `wait`.
+  if (gap && entries === undefined) io.setWaitFailures(streak + 1)
+  else if (gap && streak > 0) io.setWaitFailures(0)
   if (sweep && entries !== undefined) {
     add(sweepRequests(entries, options.mode === 'start', io.parkedHolds(), io.now()))
     for (const { entry, line } of takeovers(entries))
