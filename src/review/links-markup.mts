@@ -5,22 +5,26 @@ export const LOCAL_REF = /(?<![\w/&#.-])#(\d+)\b/gu
 // Keep offsets and a visible token so words across a reference never form a phrase.
 export const maskRef = (match: string) => '@'.repeat(match.length)
 
-// No part of either pattern reads past the start of the next link, so both stay linear.
+export const CROSS_REF = /(?<![\w/.-])([\w.-]+\/[\w.-]+)#(\d+)\b/gu
+
+// A label may hold escaped brackets and one level of bracket pairs. No part of either pattern reads
+// far past the start of the next link, so both stay linear.
 const LINK =
-  /\[([^[\]\n]*)\]\((https?:\/\/(?:[^)\s\]]|\](?!\())*)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?\)/gu
+  /(?<!\\)\[((?:\\.|[^[\]\\\n]|\[(?:\\.|[^[\]\\\n])*\])*)\]\((https?:\/\/(?:[^)\s\]]|\](?!\())*)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?\)/gu
 const ANCHOR_TAG = /<(\/?)a(?=[\s/>])((?:[^<>"']|"[^"<]*"|'[^'<]*')*)>/giu
 const ATTRIBUTE = /([^\s"'/<=>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/gu
 
 // `redirect.github.com` is the host Dependabot links through so as not to notify the other side.
 const ISSUE_URL =
   /^https:\/\/(?:redirect\.)?github\.com\/([\w.-]+\/[\w.-]+)\/(issues|pull)\/(\d+)\b/u
-/** Where a link goes when it goes to no issue or pull request. */
-const ELSEWHERE = 'https://link.invalid'
 
 function issueUrl(url: string): string | undefined {
   const match = ISSUE_URL.exec(url)
   return match ? `https://github.com/${match[1]}/${match[2]}/${match[3]}` : undefined
 }
+
+/** The `owner/repo#N` a link's text names, which holds wherever the link goes. */
+const namedIn = (label: string) => label.match(CROSS_REF) ?? []
 
 function hrefOf(attributes: string): string | undefined {
   for (const [, name, double, single, bare] of attributes.matchAll(ATTRIBUTE)) {
@@ -29,9 +33,17 @@ function hrefOf(attributes: string): string | undefined {
   return undefined
 }
 
+/** An HTML link to an issue becomes a Markdown one; any other leaves its text, lines and all. */
+function rewritten(href: string, label: string): string {
+  const url = issueUrl(href)
+  if (!url) return label.replace(LOCAL_REF, maskRef)
+  const link = `[${label.replace(/[[\]\r\n]/gu, ' ')}](${url})`
+  return [link, ...namedIn(label)].join(' ')
+}
+
 /**
- * Write each HTML link as a Markdown link, so one rule reads both. The text of a link nothing
- * closes ends with its line, or at the next link.
+ * Read each HTML link by the rule for Markdown links. The text of a link nothing closes ends with
+ * its line, or at the next link.
  */
 export function htmlAsMarkdown(text: string): string {
   let out = ''
@@ -39,8 +51,7 @@ export function htmlAsMarkdown(text: string): string {
   let open: { href: string; from: number; label: number } | undefined
   const write = (end: number, after: number) => {
     if (!open) return
-    const label = text.slice(open.label, end).replace(/[[\]\r\n]/gu, ' ')
-    out += `${text.slice(copied, open.from)}[${label}](${issueUrl(open.href) ?? ELSEWHERE})`
+    out += text.slice(copied, open.from) + rewritten(open.href, text.slice(open.label, end))
     copied = after
     open = undefined
   }
@@ -74,7 +85,11 @@ export function replaceLinks(
 ): string {
   return text.replace(LINK, (link: string, label: string, url: string, offset: number) => {
     const issue = issueUrl(url)
-    if (issue) return toIssue(link, label, issue, offset)
+    if (issue) {
+      // GitHub's own links have always stood for their destination alone.
+      const named = url.startsWith('https://redirect.') ? namedIn(label) : []
+      return toIssue(link, label, [issue, ...named].join(' '), offset)
+    }
     return `[${label.replace(LOCAL_REF, maskRef)}${link.slice(label.length + 1)}`
   })
 }

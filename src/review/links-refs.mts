@@ -1,5 +1,5 @@
 import { Asides } from './links-asides.mts'
-import { htmlAsMarkdown, LOCAL_REF, maskRef, replaceLinks } from './links-markup.mts'
+import { CROSS_REF, htmlAsMarkdown, LOCAL_REF, maskRef, replaceLinks } from './links-markup.mts'
 
 /** A pull request or issue, in this repository or another. */
 export type Ref = { repo: string; number: number }
@@ -13,7 +13,6 @@ export const refName = (ref: Ref, selfRepo: string) =>
   ref.repo === selfRepo ? `#${ref.number}` : refKey(ref)
 
 const URL_REF = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:issues|pull)\/(\d+)\b/gu
-const CROSS_REF = /(?<![\w/.-])([\w.-]+\/[\w.-]+)#(\d+)\b/gu
 /** A sentence that makes the reference a precondition rather than a mention. */
 const DEPENDS =
   /\b(?:depends?\s+on|dependent\s+on|blocked\s+by|waiting\s+(?:on|for)|requires?|needs|after|stacked\s+on|based\s+on|builds?\s+on|merge\s+after|land\s+after)\b/iu

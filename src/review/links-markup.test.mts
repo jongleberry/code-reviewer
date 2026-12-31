@@ -43,6 +43,12 @@ describe.each([
     expect(keys(link('https://example.com', 'nova/tools#2'))).toEqual(['nova/tools#2'])
   })
 
+  it('keeps a repository its text names beside the destination', () => {
+    const text = link('https://redirect.github.com/other/lib/issues/5', 'nova/tools#2')
+    expect(keys(text)).toEqual(['other/lib#5', 'nova/tools#2'])
+    expect(dependencyRefs(`Depends on ${text}`, SELF).map(refKey)).toEqual(keys(text))
+  })
+
   it('names a dependency by its URL, and none by a link elsewhere', () => {
     const issue = link('https://redirect.github.com/other/lib/issues/4022')
     expect(dependencyRefs(`Depends on ${issue}`, SELF).map(refKey)).toEqual(['other/lib#4022'])
@@ -73,6 +79,21 @@ describe('HTML link markup', () => {
     expect(keys(`${text}\nSee #5`)).toEqual(['acme/widgets#5'])
   })
 
+  it.each([
+    `[[#4]](${href})`,
+    `[\\[#4\\]](${href})`,
+    `[#4 [details]](${href})`,
+    '[[#4]](https://github.com/other/lib/issues/4)',
+  ])('reads the bracketed label of %j', (text) => {
+    expect(keys(text)).not.toContain('acme/widgets#4')
+    expect(dependencyRefs(`Depends on ${text}`, SELF).map(refKey)).not.toContain('acme/widgets#4')
+  })
+
+  it('keeps the lines of a label, so its words govern no later line', () => {
+    const text = `<a href="${href}">depends on\nthis</a> See #7`
+    expect(dependencyRefs(text, SELF)).toEqual([])
+  })
+
   it('ends an unclosed link with its line or at the next link', () => {
     const issue = 'https://github.com/other/lib/issues/6'
     expect(keys(`<a href="${href}">#4 <a href="${issue}">#6</a> #7\nFixes #8`)).toEqual([
@@ -90,7 +111,7 @@ describe('HTML link markup', () => {
   )
 
   it('reads a long malformed description in linear time', () => {
-    const text = ['<a ', '<a href="', '<a x ', '[', '[x](https://', '<a href=x>']
+    const text = ['<a ', '<a href="', '<a x ', '[', '\\[', '[[x] ', '[x](https://', '<a href=x>']
       .map((part) => part.repeat(20_000))
       .join('\n')
     expect(keys(`${text}\n#4`)).toEqual(['acme/widgets#4'])
