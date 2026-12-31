@@ -1,5 +1,5 @@
 import { QuotaExhausted, read } from './changelog-read.mts'
-import { describe, groupBumps, isPublic } from './changelog-groups.mts'
+import { describe, groupBumps, isPublic, MAX_LOOKUPS } from './changelog-groups.mts'
 import { compareRefs, versionOf } from './changelog-versions.mts'
 import { bumps, type Bump } from './bumps.mts'
 import { canAuthenticateChangelog } from './declared.mts'
@@ -11,8 +11,11 @@ const MAX_BYTES = 32 * 1024
 const MAX_PAGES = 3
 
 export function inRange(tag: string, ranges: Bump[]): boolean {
-  const owner = ranges.find((bump) => tag.startsWith(bump.name + '@'))
-  const version = versionOf(owner ? tag.slice(owner.name.length + 1) : tag)
+  // `<package>@<version>` and `<package>_v<version>` name their package.
+  const prefix = (bump: Bump) =>
+    [bump.name + '@', bump.name + '_v'].find((item) => tag.startsWith(item))
+  const owner = ranges.find(prefix)
+  const version = versionOf(owner ? tag.slice((prefix(owner) as string).length) : tag)
   return (
     !!version &&
     (owner ? ranges.filter((bump) => bump.name === owner.name) : ranges).some(
@@ -30,7 +33,10 @@ export function cutChangelog(text: string, ranges: Bump[]): string {
       ? line
       : /^#{1,6}\s+(.+)/u.exec(line)?.[1]
     const heading = /^\[?([^\s\]]+)/u.exec(title ?? '')?.[1]
-    if (heading && /^(?:unreleased|(?:.+@)?v?\d+(?:\.\d+){0,2}(?:[-+].+)?)$/iu.test(heading)) {
+    if (
+      heading &&
+      /^(?:unreleased|(?:.+(?:@|_(?=v)))?v?\d+(?:\.\d+){0,2}(?:[-+].+)?)$/iu.test(heading)
+    ) {
       include = inRange(heading, ranges)
     }
     if (include) lines.push(line)
@@ -113,8 +119,9 @@ function quote(text: string) {
 export async function stageChangelogs(files: Files, input: StageInput, missing: string[]) {
   const base = input.github?.url ?? 'https://api.github.com'
   const { groups, exceeded } = await groupBumps(await bumps(input, missing), input, base, missing)
-  if (exceeded || groups.length > MAX_DEPENDENCIES)
-    missing.push('Changelogs: dependency limit reached (' + MAX_DEPENDENCIES + ')')
+  if (exceeded) missing.push('Changelogs: npm lookup limit reached (' + MAX_LOOKUPS + ' packages)')
+  if (groups.length > MAX_DEPENDENCIES)
+    missing.push('Changelogs: repository limit reached (' + MAX_DEPENDENCIES + ')')
   const index: string[] = []
   let credential: Promise<string | undefined> | undefined
   for (const { repo, ranges } of groups.slice(0, MAX_DEPENDENCIES)) {

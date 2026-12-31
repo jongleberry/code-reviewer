@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { source, setup, bump } from './__tests__/changelog-fixture.mts'
-import { inRange } from './changelogs.mts'
+import { cutChangelog, inRange } from './changelogs.mts'
 import { groupBumps } from './changelog-groups.mts'
 import { input } from './stage-fixture.mts'
 import { stageRuleSources } from './stage.mts'
@@ -29,6 +29,54 @@ it('keeps each package to its own range within a group', () => {
   ]
   expect(inRange('a@1.10.0', ranges)).toBe(false)
   expect(inRange('b@2.1.0', ranges)).toBe(true)
+})
+
+it.each([
+  ['oxlint_v1.99.0', true],
+  ['oxfmt_v0.84.0', true],
+  ['oxfmt_v1.99.0', false],
+  ['oxlint_v0.84.0', false],
+  ['crates_v1.99.0', false],
+  ['oxlint-tsgolint_v1.99.0', false],
+])('matches the underscore tag %s to the package it names', (tag, expected) => {
+  const ranges = [
+    { ...bump, name: 'oxlint', old: '1.96.0', next: '1.99.0' },
+    { ...bump, name: 'oxfmt', old: '0.81.0', next: '0.84.0' },
+  ]
+  expect(inRange(tag, ranges)).toBe(expected)
+})
+
+it('cuts changelog headings by the package an underscore tag names', () => {
+  const text = [
+    '## oxlint_v1.10.0',
+    'kept',
+    '## crates_v1.10.0',
+    'skip',
+    '## @fruit/pear_v1.3.0',
+    'also',
+  ].join('\n')
+  expect(cutChangelog(text, [{ ...bump, name: 'oxlint' }, bump])).toBe(
+    '## oxlint_v1.10.0\nkept\n## @fruit/pear_v1.3.0\nalso',
+  )
+})
+
+it('stages one file with the release notes of both oxc packages', async () => {
+  const oxc = '{"repository":{"url":"git+https://github.com/oxc-project/oxc"}}'
+  const { out, read, urls } = setup(
+    oxc,
+    oxc,
+    JSON.stringify([
+      { tag_name: 'oxlint_v1.10.0', body: 'lint notes' },
+      { tag_name: 'oxfmt_v1.10.0', body: 'fmt notes' },
+      { tag_name: 'crates_v1.10.0', body: 'crate notes' },
+    ]),
+  )
+  const result = await stageRuleSources(out, source('package.json', monorepo(['oxlint', 'oxfmt'])))
+  expect(result.written.filter((path) => path.includes('changelogs/'))).toHaveLength(1)
+  expect(urls).toHaveLength(3)
+  expect(read('changelogs/1.md')).toContain('lint notes')
+  expect(read('changelogs/1.md')).toContain('fmt notes')
+  expect(read('changelogs/1.md')).not.toContain('crate notes')
 })
 
 it('reads one repository once and counts its packages once against the limit', async () => {
@@ -78,7 +126,8 @@ it('stops looking up packages after the lookup bound', async () => {
   const { out, read, urls } = setup(...names.map(() => monorepoMetadata))
   await stageRuleSources(out, source('package.json', monorepo(names)))
   expect(urls.filter((url) => url.startsWith('https://registry.npmjs.org/'))).toHaveLength(30)
-  expect(read()).toContain('dependency limit')
+  expect(read()).toContain('npm lookup limit reached (30 packages)')
+  expect(read()).not.toContain('repository limit')
 })
 
 it('reports a registry quota failure for one package and keeps the rest', async () => {
