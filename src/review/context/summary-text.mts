@@ -2,8 +2,13 @@ import { squash } from '../squash.mts'
 
 /** Repeats until nothing changes, so removing one comment cannot leave another behind. */
 function withoutComments(body: string): string {
-  const next = body.replace(/<!--[\s\S]*?-->/gu, '')
-  return next === body ? body : withoutComments(next)
+  let text = body
+  let previous: string
+  do {
+    previous = text
+    text = text.replace(/<!--[\s\S]*?-->/gu, '')
+  } while (text !== previous)
+  return text
 }
 
 /**
