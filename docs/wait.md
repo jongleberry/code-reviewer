@@ -14,7 +14,7 @@ flowchart TD
   Due -->|None| Poll
   Poll[Poll all owners] --> Filter[Check events and due parked requests]
   Filter -->|Request or reply needs attention| Work[Return work]
-  Filter -->|Lost history| Gap[Return gap for queue sweep]
+  Filter -->|Lost history| Gap[Hear every owner, move the lost ones to now, return gap]
   Filter -->|Nothing actionable| Time{Timed out?}
   Time -->|No| Poll
   Time -->|Yes| Stop[Return timeout]
@@ -103,6 +103,18 @@ A `pull_request_review_comment` `created` event is dropped, in this order, when:
 - Otherwise `wait` runs [`replies --post auto`](replies.md) in a child process using the current checkout's CLI.
 - After a pull, the next reply uses the updated code without restarting `wait`.
 - A held (10) or failed (12, 13) result, or any result that carries `attention` lines (a write that failed, a claim that was not released), goes to `attention` with its `reason`, `attention` lines and `applyCommand`; an applied or no-op result without them is only counted in `handled` and does not wake the session.
+
+## Gaps
+
+A gap means hook-harness no longer holds some events after an owner's saved position.
+
+- `wait` polls until every owner has answered, so one `gap` covers all of them. Events of owners with no gap are handled as usual, and their `requests` and `attention` are on the `gap` line.
+- A failing owner is not waited for.
+- It then moves each owner with a gap to the current time. The queue sweep covers the requests before it, and the next `wait` reads the events after it.
+- The sweep does not run replies: a reply to such an owner that hook-harness still held is skipped.
+- hook-harness reports a gap for any position older than its history, so an owner with no events for that long reports one again.
+- With `--keep-parked`, `wait-<cursor-name>.gap` in the state directory records that a sweep is owed. Each `wait` returns `gap` until [`dispatch`](dispatch.md) empties it, after it has read the queue and finished the runs. So a round that stops early is swept again.
+- Without the flag, run `queue` as soon as `wait` returns `gap`: nothing records it.
 
 ## State and failures
 

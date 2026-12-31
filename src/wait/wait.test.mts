@@ -404,13 +404,6 @@ describe('wait: custom labels, attention lines and busy pull requests', () => {
 })
 
 describe('wait: gaps, errors and the timeout', () => {
-  it('returns a gap at once, with the cursor kept', async () => {
-    const fake = start({ calls: [result([labelEvent(4)], { gap: true, cursor: 'g' })] })
-    const out = await fake.go()
-    expect(out).toMatchObject({ outcome: 'gap', exitCode: 0, gap: true, cursor: 'g', requests: [] })
-    expect(readFileSync(join(dir, 'wait-test.cursor'), 'utf8')).toBe('g\n')
-  })
-
   it('returns an outage after a bounded run of transient errors from one owner', async () => {
     const fake = start({
       calls: Array.from({ length: MAX_TRANSIENT_ERRORS }, () => failedPoll('HTTP 503')),

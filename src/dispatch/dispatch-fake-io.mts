@@ -118,6 +118,7 @@ export function fakeIo(
     deferParked: vi.fn((req: RunRequest, until: string) => {
       if (holds.has(`${req.repo}#${req.pr}`)) deferred.set(`${req.repo}#${req.pr}`, until)
     }),
+    gapSwept: vi.fn(),
     parkedHolds: vi.fn(() => new Set(options.parked ?? [])),
     parkedWaiting: vi.fn(() => new Set(options.waiting ?? [])),
     waitFailures: vi.fn(() => state.failures),
