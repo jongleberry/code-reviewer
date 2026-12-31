@@ -48,6 +48,19 @@ describe('a two-document pnpm lockfile', () => {
     ).toEqual(['pear 1.0.0 → 1.2.0'])
   })
 
+  it('pairs an upgrade beside an unchanged version whose peers moved', async () => {
+    const lock = (version: string, peer: string) =>
+      JSON.stringify({
+        packages: { ['pear@' + version]: {}, 'pear@2.0.0': {} },
+        snapshots: { local: {}, ['pear@' + version]: {}, [`pear@2.0.0(react@${peer})`]: {} },
+      })
+    const notes: string[] = []
+    expect(await pairs(lock('1.0.0', '18.0.0'), lock('1.1.0', '19.0.0'), notes)).toEqual([
+      'pear 1.0.0 → 1.1.0',
+    ])
+    expect(notes).toEqual([])
+  })
+
   it('keeps a package.json upgrade the environment document also has', async () => {
     const files = (version: string, lock: string) => async (path: string) =>
       path === 'pnpm-lock.yaml'

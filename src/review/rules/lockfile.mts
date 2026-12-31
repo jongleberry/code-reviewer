@@ -5,6 +5,8 @@ import { parseYamlDocuments } from './yaml-config.mts'
 export const ENV_PREFIX = 'env\0'
 const sections = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
 
+const pnpmKey = /^\/?((?:@[\w.-]+\/)?[\w.-]+)[@/](.+)$/u
+
 /** What lockfiles say about platform builds: who lists whom, and which packages are OS or CPU bound. */
 export type PlatformFacts = { listed: Set<string>; restricted: Set<string> }
 
@@ -50,7 +52,7 @@ function platformFacts(
   }
 }
 
-/** Reads the installed versions of a `package.json`, npm lockfile or pnpm lockfile. */
+/** Reads the versions a `package.json`, npm lockfile or pnpm lockfile states. */
 export function readPackages(path: string, text: string, sink: LockfileSink) {
   const pnpm = path.endsWith('pnpm-lock.yaml')
   const documents = pnpm ? pnpmDocuments(text) : [{ data: record(JSON.parse(text)), prefix: '' }]
@@ -65,14 +67,10 @@ export function readPackages(path: string, text: string, sink: LockfileSink) {
     if (pnpm || !data.packages) direct('.', data)
     for (const [project, importer] of Object.entries(record(data.importers)))
       direct(project, record(importer))
-    // pnpm 9 and later keeps each package's dependencies under `snapshots`, apart from `packages`.
-    for (const [key, entry] of [
-      ...Object.entries(record(data.packages)),
-      ...Object.entries(record(data.snapshots)),
-    ]) {
+    for (const [key, entry] of Object.entries(record(data.packages))) {
       const pkg = record(entry)
       if (pnpm) {
-        const match = /^\/?((?:@[\w.-]+\/)?[\w.-]+)[@/](.+)$/u.exec(key)
+        const match = pnpmKey.exec(key)
         if (!match?.[1]) continue
         sink.add(key, match[1], match[2], prefix)
         platformFacts(sink.platform, match[1], (match[2] as string).split('(')[0], pkg)
@@ -88,6 +86,13 @@ export function readPackages(path: string, text: string, sink: LockfileSink) {
         sink.add(key, actual, pkg.version, prefix)
         platformFacts(sink.platform, actual, pkg.version, pkg)
       }
+    }
+    // pnpm 9 and later keeps dependencies under `snapshots`. Its keys carry peer suffixes, so they
+    // never pair versions.
+    for (const [key, entry] of Object.entries(record(data.snapshots))) {
+      const match = pnpmKey.exec(key)
+      if (match?.[1])
+        platformFacts(sink.platform, match[1], (match[2] as string).split('(')[0], record(entry))
     }
   }
 }
