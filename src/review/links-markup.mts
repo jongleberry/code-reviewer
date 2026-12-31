@@ -10,7 +10,7 @@ export const CROSS_REF = /(?<![\w/.-])([\w.-]+\/[\w.-]+)#(\d+)\b/gu
 // A label may hold escaped brackets and one level of bracket pairs. No part of either pattern reads
 // far past the start of the next link, so both stay linear.
 const LINK =
-  /(?<!\\)\[((?:\\.|[^[\]\\\n]|\[(?:\\.|[^[\]\\\n])*\])*)\]\((https?:\/\/(?:[^)\s\]]|\](?!\())*)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?\)/gu
+  /(?<!\\)\[((?:\\.|[^[\]\\\n]|\[(?:\\.|[^[\]\\\n])*\])*)\]\((?:<(https?:\/\/[^<>\n]*)>|(https?:\/\/(?:[^)\s\]]|\](?!\())*))(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?\)/gu
 const ANCHOR_TAG = /<(\/?)a(?=[\s/>])((?:[^<>"']|"[^"<]*"|'[^'<]*')*)>/giu
 const ATTRIBUTE = /([^\s"'/<=>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/gu
 
@@ -83,7 +83,9 @@ export function replaceLinks(
   text: string,
   toIssue: (link: string, label: string, url: string, offset: number) => string,
 ): string {
-  return text.replace(LINK, (link: string, label: string, url: string, offset: number) => {
+  return text.replace(LINK, (link: string, label: string, ...rest) => {
+    const [angled, bare, offset] = rest as [string | undefined, string | undefined, number]
+    const url = (angled ?? bare) as string
     const issue = issueUrl(url)
     if (issue) {
       // GitHub's own links have always stood for their destination alone.

@@ -10,6 +10,7 @@ const markdown = (href: string, label = '#4022') => `fix ([${label}](${href}))`
 describe.each([
   ['HTML', html],
   ['Markdown', markdown],
+  ['angle-bracket Markdown', (href: string, label?: string) => markdown(`<${href}>`, label)],
 ])('the #N text of a %s link', (_form, link) => {
   it.each(['issues', 'pull'])('takes its repository from a %s URL', (kind) => {
     expect(keys(link(`https://github.com/other/lib/${kind}/4022`))).toEqual(['other/lib#4022'])
