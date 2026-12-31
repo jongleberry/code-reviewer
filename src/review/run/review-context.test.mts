@@ -65,7 +65,7 @@ describe('buildReviewContext', () => {
     const { options, ...rest } = input(async () => '')
     const built = await buildReviewContext({ ...rest, options })
     const text = readFileSync((built as { file: string }).file, 'utf8')
-    const staged = join(options.out, 'rule-skills', 'team', 'rules-skill', 'SKILL.md')
+    const staged = join(options.out, 'rule-skills', '_all', 'team', 'rules-skill', 'SKILL.md')
     expect(text).toContain(`Full skill: ${staged}`)
     expect(readFileSync(staged, 'utf8')).toBe(
       readFileSync(join(plugin, 'skills', 'rules-skill', 'SKILL.md'), 'utf8'),
