@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 
 import { conversation, fakeIo } from './prepare-fake-io.mts'
-import { prepareSummaries } from './prepare-summaries.mts'
+import { prepareSummaries, savedSummaryNote } from './prepare-summaries.mts'
 import { prepareReview } from './prepare.mts'
 import { buildPillarRunPrompt } from './run/pillar-prompt.mts'
 import { runDir } from './run/run-dir.mts'
@@ -111,6 +111,19 @@ it('saves a short line that collapsed details away', async (test) => {
   expect(readFileSync(join(out, 'review-summaries/PRR_kw1-a.md'), 'utf8')).toContain('Off by one.')
 })
 
+it('leaves no hidden comment that removing another one joins together', async (test) => {
+  const out = directory(test)
+  const io = fakeIo()
+  io.conversation.mockResolvedValueOnce(
+    reviewed(`<!<!-- a -->-- hidden state -->Off by one. ${'b'.repeat(400)}`),
+  )
+  await prepareReview(io, { out })
+
+  const saved = readFileSync(join(out, 'review-summaries/PRR_kw1-a.md'), 'utf8')
+  expect(saved).toContain('Off by one.')
+  expect(saved).not.toContain('hidden state')
+})
+
 it('cuts a summary at the limit, between characters, and says how much', (test) => {
   const out = directory(test)
   const written: string[] = []
@@ -141,6 +154,12 @@ it('fills the total with the newest summaries and says which were not saved', (t
 
   expect(notes[0]).toMatchObject({ where: 'R0', saved: { leftOut: SUMMARY_BYTES } })
   expect(notes[0]?.saved?.file).toBeUndefined()
+  expect(savedSummaryNote(notes[0]?.saved)).toBe(
+    ` (full text not saved: ${SUMMARY_BYTES} bytes, over the ${SUMMARIES_BYTES}-byte total for review summaries)`,
+  )
+  expect(savedSummaryNote({ file: 'review-summaries/R1.md', leftOut: 7 })).toBe(
+    ' (full text for the verifier: `review-summaries/R1.md`; 7 bytes are left out of it)',
+  )
   expect(written.toSorted()).toEqual(ids.slice(1).map((id) => `review-summaries/${id}.md`))
 })
 
