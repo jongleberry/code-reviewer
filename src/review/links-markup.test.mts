@@ -66,6 +66,7 @@ describe('HTML link markup', () => {
     `<a\n  class="c"\n  href = "${href}"\n>\n<code>#4</code>\n</a>`,
     `<a href="${href}">[#4]</a>`,
     `<a href="">#4</a>`,
+    `<a href>#4</a>`,
     `<a href="../issues/4">#4</a>`,
     `<a href="${href}">#4`,
   ])('reads %j as a link', (text) => {
