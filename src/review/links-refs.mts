@@ -1,4 +1,5 @@
 import { Asides } from './links-asides.mts'
+import { htmlAsMarkdown, LOCAL_REF, maskRef, replaceLinks } from './links-markup.mts'
 
 /** A pull request or issue, in this repository or another. */
 export type Ref = { repo: string; number: number }
@@ -13,7 +14,6 @@ export const refName = (ref: Ref, selfRepo: string) =>
 
 const URL_REF = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:issues|pull)\/(\d+)\b/gu
 const CROSS_REF = /(?<![\w/.-])([\w.-]+\/[\w.-]+)#(\d+)\b/gu
-const LOCAL_REF = /(?<![\w/&#.-])#(\d+)\b/gu
 /** A sentence that makes the reference a precondition rather than a mention. */
 const DEPENDS =
   /\b(?:depends?\s+on|dependent\s+on|blocked\s+by|waiting\s+(?:on|for)|requires?|needs|after|stacked\s+on|based\s+on|builds?\s+on|merge\s+after|land\s+after)\b/iu
@@ -21,14 +21,14 @@ const DEPENDS =
 const withoutCode = (text: string) =>
   text.replace(/```[\s\S]*?```/gu, ' ').replace(/`[^`\n]*`/gu, ' ')
 
-const LINK =
-  /\[([^\]\n]*)\]\((https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+\b[^)\s]*)\)/gu
+/** The description as its references are read: without code, and with one form of link. */
+const readable = (text: string) => htmlAsMarkdown(withoutCode(text))
 
 /** A label may declare its own destination a dependency. It never governs the surrounding sentence. */
 function linkedLine(source: string) {
   const declared = new Set<number>()
   let removed = 0
-  const line = source.replace(LINK, (link: string, label: string, url: string, offset: number) => {
+  const line = replaceLinks(source, (link, label, url, offset) => {
     if (label.trim().search(DEPENDS) === 0 || /\bdepends?\s+on\b/iu.test(label))
       declared.add(offset - removed)
     removed += link.length - url.length
@@ -38,9 +38,6 @@ function linkedLine(source: string) {
 }
 
 type Hit = { index: number; ref: Ref }
-
-// Keep offsets and a visible token so words across a reference never form a phrase.
-const maskRef = (match: string) => '@'.repeat(match.length)
 
 function hitsOf(text: string, selfRepo: string): Hit[] {
   const hits: Hit[] = []
@@ -100,7 +97,7 @@ function precedingName(text: string, index: number, self: Ref): string | undefin
 
 /** Probe the reviewed owner first, then owners named elsewhere in the description. */
 export function repositoryCandidates(body: string, self: Ref, limit: number): string[] {
-  const text = withoutCode(body).replace(LINK, '$2')
+  const text = replaceLinks(readable(body), (_link, _label, url) => url)
   const hits = hitsOf(text, self.repo)
   const owners = new Set(
     [self.repo, ...hits.map(({ ref }) => ref.repo)].map((repo) => repo.split('/')[0]),
@@ -142,7 +139,7 @@ export function extractRefs(
   self: Ref,
   repositories: ReadonlyMap<string, string | null> = new Map(),
 ): Ref[] {
-  const text = withoutCode(body).replace(LINK, '$2')
+  const text = replaceLinks(readable(body), (_link, _label, url) => url)
   const refs = hitsOf(text, self.repo).flatMap(({ index, ref }) => {
     if (text[index] !== '#') return [ref]
     const name = precedingName(text, index, self)
@@ -164,7 +161,7 @@ export function dependencyRefs(
   repositories?: { found: ReadonlyMap<string, string | null>; probed: ReadonlySet<string> },
   report?: (problem: string) => void,
 ): Ref[] {
-  const lines = withoutCode(text).split(/\r?\n/u)
+  const lines = readable(text).split(/\r?\n/u)
   return uniqueBeside(
     self,
     lines.flatMap((source) => {
