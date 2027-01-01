@@ -86,24 +86,26 @@
 
 ### Verifier, replies and learnings
 
-| Set                                                       | Score                                                      | Date                   | Reading                                                                         |
-| --------------------------------------------------------- | ---------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------- |
-| 28 fixtures: real findings kept, duplicates merged        | 100% and 100%, 3 attempts                                  | 2026-11-27             | Little noise to remove, so it does not show that a wrong finding is rejected    |
-| `no-mistakes-4745-3ff11a1`: planted false finding dropped | 3 of 3                                                     | 2026-11-27             | The earlier prompt kept it 3 of 3                                               |
-| `irreversible-*` flags (5 cases)                          | 15 of 15                                                   | 2026-12-18             | Only the staging case separates the #324 wording                                |
-| `review-md-own-data-delete-*` (2 cases)                   | 8 of 8                                                     | 2026-12-11             | Without `REVIEW.md` the unstated case fails 3 of 3                              |
-| Trade-off, architecture and hold flags (5 cases)          | 5 of 5                                                     | 2026-12-06             | One attempt                                                                     |
-| `blocker-sweep.json`                                      | all 3 sites, required fix text 3 of 3                      | 2026-12-17             | The prompt before #555: all sites 1 of 3, fix text 0 of 3                       |
-| Follow-up threads (`followups.json`)                      | 44 of 45 verdicts                                          | 2026-12-19             | `-body-open` and both `-unposted-*` cases fail the new-findings grade 3 of 3    |
-| `followup-unchanged-file-summary`                         | thread 3 of 3, summary 3 of 3, verdict 3 of 3              | 2026-12-23             | The summary leaves out a finding that is not posted                             |
-| Follow-up rounds (`rounds.json`, 8 cases)                 | same outcomes with and without a round, except one finding | 2026-12-06             | The verifier never asked; `followup-round-many-findings` finding 5 has headroom |
-| Severity of a failed stated outcome (3 cases), Opus       | 7 of 9                                                     | 2026-11-29             | The earlier prompt: 0 on both edge cases                                        |
-| Suggestions (2 cases)                                     | 6 of 6                                                     | 2026-12-19             | Text and location                                                               |
-| `rules-design-question-low`                               | 3 of 3                                                     | 2026-12-18             | The old contract: 0 of 1                                                        |
-| Answers (`answers.json`, 2 cases)                         | 6 of 6                                                     | 2026-11-27             | `answers-like-row-lock` needs the rule skill: 0 of 3 without                    |
-| Replies (`replies.json`, 13 cases)                        | 39 of 39                                                   | 2026-12-19             | Ceiling cases                                                                   |
-| Operator guidance (`replies-operator.json`, 12 cases)     | 36 of 36                                                   | 2026-12-20, 2026-12-23 | The judge passed 2 that the word match failed                                   |
-| Learnings read (5 cases), Haiku and Sonnet                | 15 of 15 each                                              | 2026-12-11             | Ceiling cases, so `small` stays the default                                     |
+| Set                                                       | Score                                                      | Date                   | Reading                                                                                            |
+| --------------------------------------------------------- | ---------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------- |
+| 28 fixtures: real findings kept, duplicates merged        | 100% and 100%, 3 attempts                                  | 2026-11-27             | Little noise to remove, so it does not show that a wrong finding is rejected                       |
+| `no-mistakes-4745-3ff11a1`: planted false finding dropped | 3 of 3                                                     | 2026-11-27             | The earlier prompt kept it 3 of 3                                                                  |
+| `irreversible-*` flags (5 cases)                          | 15 of 15                                                   | 2026-12-18             | Only the staging case separates the #324 wording                                                   |
+| `review-md-own-data-delete-*` (2 cases)                   | 8 of 8                                                     | 2026-12-11             | Without `REVIEW.md` the unstated case fails 3 of 3                                                 |
+| Trade-off, architecture and hold flags (5 cases)          | 5 of 5                                                     | 2026-12-06             | One attempt                                                                                        |
+| `blocker-sweep.json`                                      | all 3 sites, required fix text 3 of 3                      | 2026-12-17             | The prompt before #555: all sites 1 of 3, fix text 0 of 3                                          |
+| Follow-up threads (`followups.json`)                      | 44 of 45 verdicts                                          | 2026-12-19             | `-body-open` and both `-unposted-*` cases fail the new-findings grade 3 of 3                       |
+| `followup-unchanged-file-summary`                         | thread 3 of 3, summary 3 of 3, verdict 3 of 3              | 2026-12-23             | The summary leaves out a finding that is not posted                                                |
+| Follow-up rounds (`rounds.json`, 8 cases)                 | same outcomes with and without a round, except one finding | 2026-12-06             | The verifier never asked; `followup-round-many-findings` finding 5 has headroom                    |
+| Severity of a failed stated outcome (3 cases), Opus       | 7 of 9                                                     | 2026-11-29             | The earlier prompt: 0 on both edge cases                                                           |
+| Suggestions (2 cases)                                     | 6 of 6                                                     | 2026-12-19             | Text and location                                                                                  |
+| `rules-design-question-low`                               | 3 of 3                                                     | 2026-12-18             | The old contract: 0 of 1                                                                           |
+| Answers (`answers.json`, 2 cases)                         | 6 of 6                                                     | 2026-11-27             | `answers-like-row-lock` needs the rule skill: 0 of 3 without                                       |
+| Replies (`replies.json`, 13 cases)                        | 39 of 39                                                   | 2026-12-19             | Ceiling cases                                                                                      |
+| Operator guidance (`replies-operator.json`, 12 cases)     | 36 of 36                                                   | 2026-12-20, 2026-12-23 | The judge passed 2 that the word match failed                                                      |
+| Learnings read (5 cases), Haiku and Sonnet                | 15 of 15 each                                              | 2026-12-11             | Ceiling cases, so `small` stays the default                                                        |
+| Weakened tests (`weakened-tests.json`, 6 cases)           | verdict 18 of 18, flags 18 of 18, summary 9 of 9           | 2027-01-01             | The earlier prompt: verdict 15 of 18, summary 0 of 9; it held the review where a notice was enough |
+| The same cases on the correctness pillar (5 cases)        | verdict 15 of 15                                           | 2027-01-01             | The earlier prompt: 12 of 15; it rated dropped assertions `high`, which approves                   |
 
 - Planted verifier findings still wrong in a pilot: `boilerstrip-143-de16f16` (the false claim is kept at `high`) and
   `vouchington-7110-8ad6f3c` (neither required statement made).
@@ -127,29 +129,32 @@
 - All `rules` rows on every harness from before the staged rules index changed (#472), and Codex scores from before #515.
 - Codex rows from before 2026-12-31: its developer instructions gained the per-result byte limit and how to read under it (#936), with no run.
 - Verifier rows from before 2026-12-31: its Other reviewers step reads the saved review summaries (#940, reworded for #959), with no run.
+- Verifier and pillar rows from before 2027-01-01: the contract gained "Weakened tests", and the `safeguard-weakened` flag now
+  holds only for broadened permissions (#966). Only `weakened-tests.json` was run on the new text.
 - The `replies.json` row: the prompt gained the `unverified` outcome (#919), with no run. The row covers the 13 cases before
   `replies-claimed-fix-no-diff`.
 - Rows from 2026-11-16 also predate the `ratchet-*` plugin split, and the contract's move to the system prompt.
 
 ## What each file checks
 
-| File                    | Command                    | Checks                                                                                            |
-| ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------------- |
-| `synthetic.json`        | `bench` and others         | Fixtures, mostly in pairs: a defect, and a clean twin that differs in the line that makes it safe |
-| `cases.json`            | `bench` and others         | Mined pull requests: defects a review missed or caught, and clean or wrongly flagged changes      |
-| `revisions.json`        | `bench`                    | Heads of pull requests that took several rounds, with what the final review reported at each      |
-| `since.json`            | `bench`                    | A follow-up reviews what changed since the last review, not old defects                           |
-| `ranges.json`           | `bench`                    | A `rules` run of one range of a large diff reviews its range, and does not miss what others hold  |
-| `followups.json`        | `bench-verifier`           | Earlier findings are judged fixed or open, and new defects in the fix are raised                  |
-| `rounds.json`           | `bench-verifier`           | The verifier's follow-up rounds: outcome with and without a round                                 |
-| `stack-verifier.json`   | `bench-verifier`           | A defect a later stack member fixes is kept at `low`                                              |
-| `design-verifier.json`  | `bench-verifier`           | A design alternative from a rule comes out as a `low` question                                    |
-| `blocker-sweep.json`    | `bench-verifier`           | A blocker names every affected sibling site                                                       |
-| `answers.json`          | `bench-verifier`           | Answers to another reviewer's note: cite the rule, or raise the defect itself                     |
-| `replies.json`          | `bench-replies`            | An author's reply settles, lowers or leaves open a finding, or claims a fix nothing can check     |
-| `replies-operator.json` | `bench-replies --operator` | What the review loop tells the human for a dispatch status line                                   |
-| `learnings.json`        | `bench-learnings`          | Which offered learnings apply to a change                                                         |
-| `context-history.json`  | `bench-context`            | History and linked regressions reach the shared context                                           |
+| File                    | Command                    | Checks                                                                                                                 |
+| ----------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `synthetic.json`        | `bench` and others         | Fixtures, mostly in pairs: a defect, and a clean twin that differs in the line that makes it safe                      |
+| `cases.json`            | `bench` and others         | Mined pull requests: defects a review missed or caught, and clean or wrongly flagged changes                           |
+| `revisions.json`        | `bench`                    | Heads of pull requests that took several rounds, with what the final review reported at each                           |
+| `since.json`            | `bench`                    | A follow-up reviews what changed since the last review, not old defects                                                |
+| `ranges.json`           | `bench`                    | A `rules` run of one range of a large diff reviews its range, and does not miss what others hold                       |
+| `followups.json`        | `bench-verifier`           | Earlier findings are judged fixed or open, and new defects in the fix are raised                                       |
+| `rounds.json`           | `bench-verifier`           | The verifier's follow-up rounds: outcome with and without a round                                                      |
+| `stack-verifier.json`   | `bench-verifier`           | A defect a later stack member fixes is kept at `low`                                                                   |
+| `design-verifier.json`  | `bench-verifier`           | A design alternative from a rule comes out as a `low` question                                                         |
+| `blocker-sweep.json`    | `bench-verifier`           | A blocker names every affected sibling site                                                                            |
+| `weakened-tests.json`   | `bench-verifier`, `bench`  | A weakened test is judged by its cause: a better way is asked for, a warranted change passes, and a flag only notifies |
+| `answers.json`          | `bench-verifier`           | Answers to another reviewer's note: cite the rule, or raise the defect itself                                          |
+| `replies.json`          | `bench-replies`            | An author's reply settles, lowers or leaves open a finding, or claims a fix nothing can check                          |
+| `replies-operator.json` | `bench-replies --operator` | What the review loop tells the human for a dispatch status line                                                        |
+| `learnings.json`        | `bench-learnings`          | Which offered learnings apply to a change                                                                              |
+| `context-history.json`  | `bench-context`            | History and linked regressions reach the shared context                                                                |
 
 - What one case checks, and why, is its `reason`.
 
