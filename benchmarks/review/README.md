@@ -19,41 +19,43 @@
 
 ### Pillars
 
-| Group                                                      | With skills | Without  | Attempts, date     | Reading                                                                                               |
-| ---------------------------------------------------------- | ----------- | -------- | ------------------ | ----------------------------------------------------------------------------------------------------- |
-| Rules positives, fixtures (10 cases)                       | 30 of 30    | 1 of 30  | 3, 2026-11-27      | The rule skills decide these                                                                          |
-| `rules-repo-orchestration-package`                         | 3 of 3      | 3 of 3   | 3, 2026-11-27      | The rule is in the fixture's `AGENTS.md`, so both arms have it                                        |
-| `links-declared-api-payload` (correctness)                 | 3 of 3      | 0 of 3   | 3, 2026-11-16      | Stale                                                                                                 |
-| Suppression and comment rules (4 `rules-*` cases, #778)    | 15 of 15    | 12 of 12 | 3 or 6, 2026-12-20 | Ceiling; kept as regression guards on the owner's request                                             |
-| Correctness positives, fixtures                            | 22 of 22    | not run  | 1, 2026-12-20      | 7 of them were ceiling cases in 3-attempt runs (2026-11)                                              |
-| Correctness negatives with no `high` or `blocking` finding | 18 of 20    | not run  | 1, 2026-12-20      | The other 2 fixtures held real defects; see [below](#false-alarms)                                    |
-| Congruence positives, fixtures (6)                         | 6 of 6      | not run  | 1, 2026-12-20      | The verifier alone also raised each 3 of 3 (2026-11-27)                                               |
-| `congruence-acknowledged-breaking-resolved`                | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling: the breaking change is still reported when its thread is resolved                            |
-| `blast-radius-test-outside-package`                        | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling; the verifier also keeps the planted finding 3 of 3                                           |
-| `correctness-selection-alias-escapes`                      | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling; run on the fixture corrected for #880                                                        |
-| `large-patch-last-lines` (correctness)                     | 3 of 3      | 3 of 3   | 3, 2026-12-23      | Ceiling: the reviewer reads an oversized patch to its last line                                       |
-| Since-diff cases (`since.json`, 4)                         | not run     | 12 of 12 | 3, 2026-12-18      | Without the since-diff, the old defects are raised again                                              |
-| Range cases (`ranges.json`, 4) on the rules pillar         | 12 of 12    | 12 of 12 | 3, 2026-12-25      | Ceiling, kept as regression guards; also 12 of 12 with the range instructions taken out of the prompt |
-| Carried, merge and stack cases (6, `run/` blocks)          | not run     | 18 of 18 | 3, 2026-12-18      | Blunt defects: shows the blocks are read                                                              |
-| Coverage pass (7 cases), expected findings                 | 6 of 6      | n/a      | 1, 2026-12-21      | The 4 fixtures are ceiling cases against the correctness pillar                                       |
-| Guard pass (`vouchington-7003-d5b9be2`)                    | 3 of 3      | n/a      | 3, not dated       | 1 finding on 4 negatives                                                                              |
+| Group                                                            | With skills    | Without  | Attempts, date     | Reading                                                                                               |
+| ---------------------------------------------------------------- | -------------- | -------- | ------------------ | ----------------------------------------------------------------------------------------------------- |
+| Rules positives, fixtures (10 cases)                             | 30 of 30       | 1 of 30  | 3, 2026-11-27      | The rule skills decide these                                                                          |
+| `rules-repo-orchestration-package`                               | 3 of 3         | 3 of 3   | 3, 2026-11-27      | The rule is in the fixture's `AGENTS.md`, so both arms have it                                        |
+| `links-declared-api-payload` (correctness)                       | 3 of 3         | 0 of 3   | 3, 2026-11-16      | Stale                                                                                                 |
+| Suppression and comment rules (4 `rules-*` cases, #778)          | 15 of 15       | 12 of 12 | 3 or 6, 2026-12-20 | Ceiling; kept as regression guards on the owner's request                                             |
+| Correctness positives, fixtures                                  | 22 of 22       | not run  | 1, 2026-12-20      | 7 of them were ceiling cases in 3-attempt runs (2026-11)                                              |
+| Correctness negatives with no `high` or `blocking` finding       | 18 of 20       | not run  | 1, 2026-12-20      | The other 2 fixtures held real defects; see [below](#false-alarms)                                    |
+| Congruence positives, fixtures (6)                               | 6 of 6         | not run  | 1, 2026-12-20      | The verifier alone also raised each 3 of 3 (2026-11-27)                                               |
+| `congruence-acknowledged-breaking-resolved`                      | 3 of 3         | 3 of 3   | 3, 2026-12-23      | Ceiling: the breaking change is still reported when its thread is resolved                            |
+| `blast-radius-test-outside-package`                              | 3 of 3         | 3 of 3   | 3, 2026-12-23      | Ceiling; the verifier also keeps the planted finding 3 of 3                                           |
+| `correctness-selection-alias-escapes`                            | 3 of 3         | 3 of 3   | 3, 2026-12-23      | Ceiling; run on the fixture corrected for #880                                                        |
+| `large-patch-last-lines` (correctness)                           | 3 of 3         | 3 of 3   | 3, 2026-12-23      | Ceiling: the reviewer reads an oversized patch to its last line                                       |
+| Since-diff cases (`since.json`, 4)                               | not run        | 12 of 12 | 3, 2026-12-18      | Without the since-diff, the old defects are raised again                                              |
+| Range cases (`ranges.json`, 4) on the rules pillar               | 12 of 12       | 12 of 12 | 3, 2026-12-25      | Ceiling, kept as regression guards; also 12 of 12 with the range instructions taken out of the prompt |
+| Carried, merge and stack cases (6, `run/` blocks)                | not run        | 18 of 18 | 3, 2026-12-18      | Blunt defects: shows the blocks are read                                                              |
+| Coverage pass (7 cases), expected findings                       | 6 of 6         | n/a      | 1, 2026-12-21      | The 4 fixtures are ceiling cases against the correctness pillar                                       |
+| Guard pass (`vouchington-7003-d5b9be2`)                          | 3 of 3         | n/a      | 3, not dated       | 1 finding on 4 negatives                                                                              |
+| Queries that grow with the data (3 `round-trips-*` cases, rules) | verdict 9 of 9 | not run  | 3, 2027-01-01      | The earlier contract: 6 of 9; it rated one query per tree level `medium`, which approves              |
 
 ### Mined pull requests
 
-| Case or group                                            | Pillar                | With skills    | Without | Date       | Reading                                                               |
-| -------------------------------------------------------- | --------------------- | -------------- | ------- | ---------- | --------------------------------------------------------------------- |
-| 4 cases                                                  | design                | 10 of 12       | 5 of 12 | 2026-11-16 | Stale                                                                 |
-| 1 case                                                   | rules                 | 3 of 3         | 0 of 3  | 2026-11-16 | Stale                                                                 |
-| `vouchington-tooling-154`                                | correctness           | 5 of 6         | 4 of 6  | 2026-11-16 | Stale; the prompt catches it, not the skills                          |
-| `vouchington-2936`, `vouchington-4154`                   | correctness           | 0 of 6         | 0 of 6  | 2026-11-19 | **Known misses**; `-4154` was last run 2026-11-16                     |
-| `vouchington-1081`                                       | rules                 | 2 of 3         | not run | 2026-12-19 | A `low` question on storage design; the miss was #767, not the prompt |
-| `vouchington-7027-c2ea1a0`                               | rules                 | 3 of 3         | not run | 2026-12-19 | Was 1 of 3 on 2026-12-11, before the cache rule changed               |
-| `machines-287-09f3acc`                                   | rules                 | 3 of 3         | 1 of 3  | 2026-12-11 |                                                                       |
-| `vouchington-infra-679-85c1737`                          | rules                 | 1 of 3         | 0 of 3  | 2026-12-11 |                                                                       |
-| `pr-shepherd-927-81468df`                                | correctness           | 0 of 3         | not run | 2026-12-11 | **Known miss** at the live effort; 3 of 3 at `--effort high`          |
-| `no-mistakes-4102`, `-4062`, `-4057`                     | correctness           | 0 of 6         | 0 of 6  | 2026-11-26 | **Known misses**, 2 attempts each                                     |
-| `code-reviewer-210`, `supervisor-65`, `no-mistakes-4604` | correctness           | 0 of 15 claims | -       | 2026-11-27 | **Known misses**, `--no-rules`; Opus finds 3 of 6 on `supervisor-65`  |
-| 9 heads the live pillars approved wrongly                | correctness, security | 1 of 9         | -       | 2026-12-05 | One attempt each; three of them are the `rules` rows above            |
+| Case or group                                            | Pillar                | With skills    | Without | Date       | Reading                                                                 |
+| -------------------------------------------------------- | --------------------- | -------------- | ------- | ---------- | ----------------------------------------------------------------------- |
+| 4 cases                                                  | design                | 10 of 12       | 5 of 12 | 2026-11-16 | Stale                                                                   |
+| 1 case                                                   | rules                 | 3 of 3         | 0 of 3  | 2026-11-16 | Stale                                                                   |
+| `vouchington-tooling-154`                                | correctness           | 5 of 6         | 4 of 6  | 2026-11-16 | Stale; the prompt catches it, not the skills                            |
+| `vouchington-2936`, `vouchington-4154`                   | correctness           | 0 of 6         | 0 of 6  | 2026-11-19 | **Known misses**; `-4154` was last run 2026-11-16                       |
+| `vouchington-1081`                                       | rules                 | 2 of 3         | not run | 2026-12-19 | A `low` question on storage design; the miss was #767, not the prompt   |
+| `vouchington-7027-c2ea1a0`                               | rules                 | 3 of 3         | not run | 2026-12-19 | Was 1 of 3 on 2026-12-11, before the cache rule changed                 |
+| `machines-287-09f3acc`                                   | rules                 | 3 of 3         | 1 of 3  | 2026-12-11 |                                                                         |
+| `vouchington-infra-679-85c1737`                          | rules                 | 1 of 3         | 0 of 3  | 2026-12-11 |                                                                         |
+| `vouchington-5184-6c0fdc89`                              | rules                 | 3 of 3         | not run | 2027-01-01 | One query per comment depth. The earlier contract: 0 of 3, never raised |
+| `pr-shepherd-927-81468df`                                | correctness           | 0 of 3         | not run | 2026-12-11 | **Known miss** at the live effort; 3 of 3 at `--effort high`            |
+| `no-mistakes-4102`, `-4062`, `-4057`                     | correctness           | 0 of 6         | 0 of 6  | 2026-11-26 | **Known misses**, 2 attempts each                                       |
+| `code-reviewer-210`, `supervisor-65`, `no-mistakes-4604` | correctness           | 0 of 15 claims | -       | 2026-11-27 | **Known misses**, `--no-rules`; Opus finds 3 of 6 on `supervisor-65`    |
+| 9 heads the live pillars approved wrongly                | correctness, security | 1 of 9         | -       | 2026-12-05 | One attempt each; three of them are the `rules` rows above              |
 
 - Mined cases with only a one-attempt pilot, all missed unless noted: `hook-harness-49-d8c85c9`, `vouchington-6800-30912b6`,
   `vouchington-7008-ba5f871`, `vouchington-7026-39ed9fe`, `vouchington-2891-7d4e9a5`, `vouchington-6282`,
@@ -104,6 +106,7 @@
 | Replies (`replies.json`, 13 cases)                        | 39 of 39                                                   | 2026-12-19             | Ceiling cases                                                                   |
 | Operator guidance (`replies-operator.json`, 12 cases)     | 36 of 36                                                   | 2026-12-20, 2026-12-23 | The judge passed 2 that the word match failed                                   |
 | Learnings read (5 cases), Haiku and Sonnet                | 15 of 15 each                                              | 2026-12-11             | Ceiling cases, so `small` stays the default                                     |
+| Queries that grow with the data (3 `round-trips-*` cases) | verdict 9 of 9                                             | 2027-01-01             | The earlier contract: 6 of 9. Both drop the 2 planted false `blocking` findings |
 
 - Planted verifier findings still wrong in a pilot: `boilerstrip-143-de16f16` (the false claim is kept at `high`) and
   `vouchington-7110-8ad6f3c` (neither required statement made).
@@ -127,6 +130,8 @@
 - All `rules` rows on every harness from before the staged rules index changed (#472), and Codex scores from before #515.
 - Codex rows from before 2026-12-31: its developer instructions gained the per-result byte limit and how to read under it (#936), with no run.
 - Verifier rows from before 2026-12-31: its Other reviewers step reads the saved review summaries (#940, reworded for #959), with no run.
+- Pillar and verifier rows from before 2027-01-01: the contract makes queries that grow with the data `blocking`. Only the 3
+  `round-trips-*` cases and `vouchington-5184-6c0fdc89` were run on the new text.
 - The `replies.json` row: the prompt gained the `unverified` outcome (#919), with no run. The row covers the 13 cases before
   `replies-claimed-fix-no-diff`.
 - Rows from 2026-11-16 also predate the `ratchet-*` plugin split, and the contract's move to the system prompt.

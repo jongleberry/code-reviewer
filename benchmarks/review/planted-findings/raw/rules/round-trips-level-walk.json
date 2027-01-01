@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "rules",
+      "title": "The folder tree is read with one query per level",
+      "path": "src/list-subtree.ts",
+      "line": 18,
+      "side": "RIGHT",
+      "body": "`readLevel` calls itself and sends one query for each level of the folder tree, so a request makes up to 12 round trips. The shared PostgreSQL rule says: \"SHOULD NOT walk a tree or graph with one query per level. Use one bounded `WITH RECURSIVE` query to avoid a round trip per level.\"",
+      "fix": "Replace `readLevel` with one `WITH RECURSIVE` statement that carries the depth, stops at 12 levels and applies the row limit. Check the other readers of `folders` for the same loop.",
+      "severity": "medium"
+    }
+  ]
+}

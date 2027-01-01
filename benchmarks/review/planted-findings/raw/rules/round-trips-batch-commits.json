@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "pillar": "rules",
+      "severity": "blocking",
+      "title": "The purge sends one statement per batch",
+      "path": "src/purge-sessions.ts",
+      "line": 16,
+      "side": "RIGHT",
+      "body": "`purgeSessions` sends up to 500 DELETE statements in a loop, so the number of round trips grows with the expired rows. One DELETE could remove them all.",
+      "fix": "Delete every expired session in one statement. Check the other purge jobs for the same loop."
+    }
+  ]
+}

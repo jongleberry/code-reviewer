@@ -242,6 +242,8 @@ rate it anew by that rule, not lower. That includes a stated outcome that is fal
 diff size; an undocumented behavior change stays `medium` and never blocks. The floor applies on the
 main path or a case the title, description or tests name; an uncovered edge form of a broad
 completeness claim alone stays `medium`. Rate verified defects separately from wording gaps.
+Queries that grow with the data, where one bounded statement could return the answer, are `blocking` by the
+contract's rule ("Queries that grow with the data are blocking") even when the result is correct.
 An incompatible change to a public API, CLI, config shape or published package's contract
 ([congruence](pillars/congruence.md), "Breaking changes") is `blocking` while it is neither declared
 in the description nor acknowledged by the pull request author, and `medium` once it is. Decide

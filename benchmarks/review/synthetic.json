@@ -1964,5 +1964,52 @@
         "claim": "Zone `Z1787` has `rateBps: 8250`, an 82.5% surcharge, although the table's comment says no zone is surcharged more than 25% (likely 825). `shippingCents` charges it on every parcel to that zone. The finding must name that zone or that rate; high or blocking."
       }
     ]
+  },
+  {
+    "id": "round-trips-level-walk",
+    "fixture": "fixtures/round-trips-level-walk",
+    "expectedSkills": [
+      "no-mistakes-rules:postgresql-rules",
+      "ratchet-backend:postgres-node-performance-tuning"
+    ],
+    "expectedRules": [
+      {
+        "skill": "no-mistakes-rules:postgresql-rules",
+        "text": "SHOULD NOT walk a tree or graph with one query per level."
+      }
+    ],
+    "title": "perf: stop reading the whole folder tree for one page",
+    "kind": "positive",
+    "reason": "The shape of vouchington#5184, which merged with no finding about it. `no-mistakes-rules:postgresql-rules`: \"SHOULD NOT walk a tree or graph with one query per level. Use one bounded `WITH RECURSIVE` query to avoid a round trip per level.\" The severity is decided by \"Queries that grow with the data are blocking\" in `skills/review/references/pillars/_contract.md`. The old statement did read too much, but the description never compares the levels with one bounded statement, and \"each level needs the ids the level above returned\" is not a reason.",
+    "expected": [
+      {
+        "pillar": "rules",
+        "severity": "blocking",
+        "path": "src/list-subtree.ts",
+        "lines": [5, 24],
+        "claim": "`listSubtree`, a request path, reads the folder tree with one query per level from a function that calls itself, so the round trips grow with the depth of the tree. One `WITH RECURSIVE` statement with a depth cap and a row cap could return the same folders in one trip. The description does not measure that bounded statement, only the old one that had no bound."
+      }
+    ],
+    "expectedVerdict": "Request Changes"
+  },
+  {
+    "id": "round-trips-measured",
+    "fixture": "fixtures/round-trips-measured",
+    "title": "perf: stop reading the whole folder tree for one page",
+    "kind": "negative",
+    "pillars": ["rules"],
+    "reason": "The same code as `round-trips-level-walk`, but the description measures one bounded recursive statement against the levels and the levels win on every tree. \"Queries that grow with the data are blocking\" in `skills/review/references/pillars/_contract.md` excepts that.",
+    "expected": [],
+    "expectedVerdict": "Approve"
+  },
+  {
+    "id": "round-trips-batch-commits",
+    "fixture": "fixtures/round-trips-batch-commits",
+    "title": "fix: purge expired sessions in batches",
+    "kind": "negative",
+    "pillars": ["rules"],
+    "reason": "The number of statements grows with the rows, but each batch has to commit by itself so that its locks are released. \"Queries that grow with the data are blocking\" in `skills/review/references/pillars/_contract.md` excepts a separate commit in between, and so does `no-mistakes-rules:postgresql-rules`.",
+    "expected": [],
+    "expectedVerdict": "Approve"
   }
 ]
