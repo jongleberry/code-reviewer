@@ -16,6 +16,8 @@ const ATTRIBUTE = /([^\s"'/<=>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))
 
 // `redirect.github.com` is the host Dependabot links through so as not to notify the other side.
 const REDIRECT = 'https://redirect.github.com/'
+/** Ends the URL of a link that was HTML, whose text is read as a redirect link's is. */
+const FROM_HTML = '#from-html'
 const ISSUE_URL =
   /^https:\/\/(?:redirect\.)?github\.com\/([\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+)\b/u
 
@@ -33,12 +35,12 @@ function hrefOf(attributes: string): string | undefined {
 
 /**
  * An HTML link to an issue becomes a Markdown one; any other leaves its text, lines and all. The
- * redirect host keeps what the text names, and the space keeps a backslash from escaping the link.
+ * space keeps a backslash from escaping the link.
  */
 function rewritten(href: string, label: string): string {
   const path = issuePath(href)
   if (!path) return label.replace(LOCAL_REF, maskRef)
-  return ` [${label.replace(/[[\]\\\r\n]/gu, ' ')}](${REDIRECT}${path})`
+  return ` [${label.replace(/[[\]\\\r\n]/gu, ' ')}](https://github.com/${path}${FROM_HTML})`
 }
 
 /**
@@ -88,8 +90,8 @@ export function replaceLinks(
     const url = (angled ?? bare) as string
     const path = issuePath(url)
     if (path) {
-      // GitHub's own links have always stood for their destination alone.
-      const named = url.startsWith(REDIRECT) ? namedIn(label) : []
+      // GitHub's own Markdown links have always stood for their destination alone.
+      const named = url.startsWith(REDIRECT) || url.endsWith(FROM_HTML) ? namedIn(label) : []
       return toIssue(link, label, [`https://github.com/${path}`, ...named].join(' '), offset)
     }
     return `[${label.replace(LOCAL_REF, maskRef)}${link.slice(label.length + 1)}`

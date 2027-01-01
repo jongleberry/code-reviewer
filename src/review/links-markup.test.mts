@@ -80,6 +80,15 @@ describe.each([
     expect(dependencyRefs(link(label), SELF).map(refKey)).toEqual(expected)
   })
 
+  it('reads a deadline on a known repository as prose does', () => {
+    const text = 'depends on nova/tools#2 before Orbit #8 and nova/tools#3'
+    const found = new Map([['orbit', 'nova/Orbit']])
+    const lookup = { found, probed: new Set(['orbit']) }
+    expect(dependencyRefs(text, SELF, lookup).map(refKey)).toEqual(['nova/tools#2'])
+    const linked = dependencyRefs(link(text), SELF, lookup).map(refKey)
+    expect(linked).toEqual(['other/lib#5', 'nova/tools#2'])
+  })
+
   it('does not make a later reference one', () => {
     const text = `${link('depends on nova/tools#2')} See #7`
     expect(dependencyRefs(text, SELF).map(refKey)).toEqual(['other/lib#5', 'nova/tools#2'])
@@ -131,6 +140,11 @@ describe('HTML link markup', () => {
       expect(keys(link)).toEqual(['other/lib#4'])
     },
   )
+
+  it('finds an issue link inside the text of another link', () => {
+    const issue = '<a href="https://github.com/other/lib/issues/4">#4</a>'
+    expect(keys(`[${issue}](${href})`)).toEqual(['other/lib#4'])
+  })
 
   it('ends an unclosed link with its line or at the next link', () => {
     const issue = 'https://github.com/other/lib/issues/6'
