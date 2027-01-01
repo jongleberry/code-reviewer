@@ -35,8 +35,8 @@ export function parseExcerpts(
 
 /**
  * Makes `bench --excerpts` build review's rule-excerpts section for the skills `--select` chose,
- * as `review` does, and write it to each snapshot. Its `Full skill` paths point at a copy of each
- * skill under `.review/rule-skills/` in the snapshot. Returns the writer for one case.
+ * as `review` does, and write it to each snapshot. Its `Full skill` paths point at the copies of the
+ * installed skills under `.review/rule-skills/` in the snapshot. Returns the writer for one case.
  */
 export async function excerptWriter(
   mode: ExcerptsMode,
@@ -50,12 +50,14 @@ export async function excerptWriter(
   return async (dir, selected) => {
     // Copy the skills into the snapshot, as `review` copies them into its run directory: the
     // `Full skill` path then sits where a confined harness can read it, not in the plugin cache.
-    const skills = stageRuleSkills(
-      all.filter((skill) => selected.includes(skill.name)),
+    // Every installed skill is copied, so a link from a selected skill to another one resolves.
+    const staged = stageRuleSkills(
+      all,
       // Absolute: the pillar runs inside the snapshot, so a relative `--out` would break the path.
       resolve(dir, CONTEXT_DIR),
       selected,
     )
+    const skills = staged.filter((skill) => selected.includes(skill.name))
     // The rule-excerpts builder reads only `skills` and `excerpts`; the rest names no real pull request.
     const built = await buildContext(
       { repo: '', pr: 0, tree: dir, baseSha: '', headSha: '', out: dir, skills, excerpts: mode },

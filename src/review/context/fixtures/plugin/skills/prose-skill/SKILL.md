@@ -17,4 +17,4 @@ that is too small fails under use.
 
 ## Finishing
 
-Finish the surface last, after every test has passed.
+Finish the surface last, after every test has passed. See [the rules](../rules-skill/SKILL.md).

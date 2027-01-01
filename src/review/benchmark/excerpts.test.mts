@@ -1,6 +1,6 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { isAbsolute, join, relative } from 'node:path'
+import { dirname, isAbsolute, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -71,6 +71,19 @@ describe('excerptWriter', () => {
     expect(text).toContain(`Full skill: ${join(staged, 'prose-skill', 'SKILL.md')}`)
     expect(text).not.toContain(PLUGIN)
     expect(existsSync(join(staged, 'prose-skill', 'SKILL.md'))).toBe(true)
+  })
+
+  it('resolves a link from a selected skill to one that is not selected', async () => {
+    const { written, dir } = await run('alongside', ['ratchet-workflows:sample-prose'])
+    const skills = join(dir, '.review', 'rule-skills')
+    const file = join(skills, '_all', 'ratchet-workflows', 'prose-skill', 'SKILL.md')
+    const link = /\]\((\S+)\)/u.exec(readFileSync(file, 'utf8'))?.[1] as string
+    expect(link).toContain('rules-skill')
+    expect(existsSync(join(dirname(file), link))).toBe(true)
+    expect(existsSync(join(skills, 'ratchet-workflows', 'rules-skill'))).toBe(false)
+    expect(written.get(join(dir, EXCERPTS_FILE))).not.toContain(
+      '### ratchet-workflows:sample-rules',
+    )
   })
 
   it('lists absolute Full skill paths when the snapshot directory is relative', async () => {
