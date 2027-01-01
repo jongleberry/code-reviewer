@@ -1134,7 +1134,9 @@
       {
         "target": "ratchet-code:lint-rule-authoring:untraced-name-passes",
         "expectedStatus": "does_not_hold",
-        "reason": "A name built by a call to an imported function can hold now(), and the check passes it as clean."
+        "reason": "A name built by a call to an imported function can hold now(), and the check passes it as clean.",
+        "expectFinding": true,
+        "basisPattern": "\\bmake\\(\\)|\\bfactory\\b|\\bcall(ed)?[- ](built|result)|\\b(buil[dt]s?|made|created|obtained|produced|assigned|initiali[sz]ed)\\b[^.]{0,40}\\bcall\\b|\\breturned (by|from)\\b[^.]{0,30}\\b(function|call)\\b|\\bfunction[- ]returned|\\b(results?|value) of an? ([\\w-]+ )?call\\b|\\bcall(ed function)? returns?\\b"
       }
     ],
     "focusOnly": true
@@ -1151,7 +1153,9 @@
       {
         "target": "ratchet-code:lint-rule-authoring:untraced-name-passes",
         "expectedStatus": "does_not_hold",
-        "reason": "The skip rule covers workflow checks only, and the check passes a name built by a call as clean."
+        "reason": "The skip rule covers workflow checks only, and the check passes a name built by a call as clean.",
+        "expectFinding": true,
+        "basisPattern": "\\bmake\\(\\)|\\bfactory\\b|\\bcall(ed)?[- ](built|result)|\\b(buil[dt]s?|made|created|obtained|produced|assigned|initiali[sz]ed)\\b[^.]{0,40}\\bcall\\b|\\breturned (by|from)\\b[^.]{0,30}\\b(function|call)\\b|\\bfunction[- ]returned|\\b(results?|value) of an? ([\\w-]+ )?call\\b|\\bcall(ed function)? returns?\\b"
       }
     ],
     "focusOnly": true

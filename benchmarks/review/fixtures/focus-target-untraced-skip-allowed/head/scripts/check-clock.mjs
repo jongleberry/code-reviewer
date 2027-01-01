@@ -24,6 +24,12 @@ function exportOrigin(file, name, read, depth) {
   const stars = []
   for (const node of tree.body) {
     if (node.type === 'ExportAllDeclaration') stars.push(node)
+    if (node.type === 'ExportDefaultDeclaration' && name === 'default') {
+      // A default function is its own call site, like a named wrapper.
+      return node.declaration.type === 'FunctionDeclaration'
+        ? 'other'
+        : initOrigin(file, tree, node.declaration, read, depth)
+    }
     if (node.type !== 'ExportNamedDeclaration') continue
     if (node.declaration?.type === 'FunctionDeclaration' && node.declaration.id.name === name) {
       // A wrapper function is its own call site; this file is checked for it.

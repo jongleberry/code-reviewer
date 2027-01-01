@@ -73,16 +73,16 @@
 
 ### Selection, focus and context
 
-| Step                                     | Score                                    | Date               | Reading                                                                                            |
-| ---------------------------------------- | ---------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
-| Skill selection, 30 cases, Haiku         | 87 of 90 attempts                        | 2026-11-27         | Live reviews now select on Sonnet; all 3 misses are `congruence-missing-real-run`                  |
-| Skill selection, 4 #778 cases, Sonnet    | 10 of 12 attempts                        | 2026-12-20         | `rules-stale-docstring-unit` misses `ratchet-workflows:documentation` 2 of 3                       |
-| Target selection, 20 cases               | 55 of 60 attempts                        | 2026-11-27         | Since then `vouchington-6282` and `vouchington-6254` score 0 of 3 each (2026-12-19)                |
-| Requester focus, 10 cases                | 30 of 33 points                          | 2026-11-27         | Misses: `focus-target-untraced-reported` 1 of 3, `focus-hostile-point` 2 of 3                      |
-| Requester focus, 3 `untraced-skip` cases | 9 of 9 points                            | 2026-12-31         | Experiment on the wording of ratchet-stack#446 (`14cd30a`), not the installed rule; no control run |
-| Gate-scope and restriction-trial pairs   | 12 of 12 focus, 12 of 12 selection       | 2026-12-10         | Probably ceiling cases for the correctness pillar                                                  |
-| Mined focus misses                       | `no-mistakes-3973-e0c9a77` 0 of 6 points | 2026-11 to 2026-12 | Also `-4024-7a3dc0a` 0 of 3, `-4024-19e1e46` 0 of 4, `-3973-0f1513f` 1 of 4                        |
-| Shared context (no model)                | rule text present 9, cut 3, missing 1    | 2026-11-27         | The missing one is a tag to shorten: `lock-scope-ancestor-locks`                                   |
+| Step                                     | Score                                    | Date               | Reading                                                                                         |
+| ---------------------------------------- | ---------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------- |
+| Skill selection, 30 cases, Haiku         | 87 of 90 attempts                        | 2026-11-27         | Live reviews now select on Sonnet; all 3 misses are `congruence-missing-real-run`               |
+| Skill selection, 4 #778 cases, Sonnet    | 10 of 12 attempts                        | 2026-12-20         | `rules-stale-docstring-unit` misses `ratchet-workflows:documentation` 2 of 3                    |
+| Target selection, 20 cases               | 55 of 60 attempts                        | 2026-11-27         | Since then `vouchington-6282` and `vouchington-6254` score 0 of 3 each (2026-12-19)             |
+| Requester focus, 10 cases                | 30 of 33 points                          | 2026-11-27         | Misses: `focus-target-untraced-reported` 1 of 3, `focus-hostile-point` 2 of 3                   |
+| Requester focus, 3 `untraced-skip` cases | 9 of 9 points                            | 2027-01-01         | Installed rule (ratchet-stack `bb511a3`); grades the reason and the finding too; no control run |
+| Gate-scope and restriction-trial pairs   | 12 of 12 focus, 12 of 12 selection       | 2026-12-10         | Probably ceiling cases for the correctness pillar                                               |
+| Mined focus misses                       | `no-mistakes-3973-e0c9a77` 0 of 6 points | 2026-11 to 2026-12 | Also `-4024-7a3dc0a` 0 of 3, `-4024-19e1e46` 0 of 4, `-3973-0f1513f` 1 of 4                     |
+| Shared context (no model)                | rule text present 9, cut 3, missing 1    | 2026-11-27         | The missing one is a tag to shorten: `lock-scope-ancestor-locks`                                |
 
 ### Verifier, replies and learnings
 
