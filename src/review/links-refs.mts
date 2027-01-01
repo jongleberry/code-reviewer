@@ -23,15 +23,18 @@ const withoutCode = (text: string) =>
 /** The description as its references are read: without code, and with one form of link. */
 const readable = (text: string) => htmlAsMarkdown(withoutCode(text))
 
-/** A label may declare its own destination a dependency. It never governs the surrounding sentence. */
-function linkedLine(source: string) {
+/** A label may make its destination, or a reference it names, a dependency, but nothing around it. */
+function linkedLine(source: string, self: Ref) {
   const declared = new Set<number>()
   let removed = 0
-  const line = replaceLinks(source, (link, label, url, offset) => {
-    if (label.trim().search(DEPENDS) === 0 || /\bdepends?\s+on\b/iu.test(label))
-      declared.add(offset - removed)
-    removed += link.length - url.length
-    return url
+  const line = replaceLinks(source, (link, label, refs, offset) => {
+    const start = offset - removed
+    if (label.trim().search(DEPENDS) === 0 || /\bdepends?\s+on\b/iu.test(label)) declared.add(start)
+    const named = new Set(dependencyRefs(label, self).map(refIdentity))
+    for (const { index, ref } of hitsOf(refs, self.repo))
+      if (index > 0 && named.has(refIdentity(ref))) declared.add(start + index)
+    removed += link.length - refs.length
+    return refs
   })
   return { line, declared }
 }
@@ -164,7 +167,7 @@ export function dependencyRefs(
   return uniqueBeside(
     self,
     lines.flatMap((source) => {
-      const { line, declared } = linkedLine(source)
+      const { line, declared } = linkedLine(source, self)
       // Repository names such as owner/after must not govern later references.
       const prose = line.replace(URL_REF, maskRef).replace(CROSS_REF, maskRef)
       const asides = new Asides(prose)
