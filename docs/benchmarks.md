@@ -114,7 +114,7 @@
 - `--no-rules` ignores it.
 - Without `--select` no pillar gets more than the contract's general instruction to load matching skills.
 - `--excerpts alongside|replace` (needs `--select`, not with `--no-rules`) also builds review's `rule-excerpts` section for the selected skills and writes it to `.review/review-context.md` in each snapshot, with the line `review` gives the pillar about that file; a plain `bench` has neither.
-- Each `Full skill` path in that file points at a copy of the skill under `.review/rule-skills/` in the snapshot (with an `INDEX.md`), as `review` copies skills into its run directory, so a harness that cannot read the plugin cache, such as Codex, can open them.
+- Each `Full skill` path in that file points at a copy of the skill under `.review/rule-skills/` in the snapshot (with an `INDEX.md`), as `review` copies skills into its run directory, so a harness that cannot read the plugin cache, such as Codex, can open them. Every installed rule skill is copied and the selected ones are marked, so a link to an unselected skill of the same plugin resolves.
 - A Codex pillar needs `--select --excerpts alongside` to be told where the skills are: plain `--select` names skills but writes no context file.
 - The two values differ only in the instruction.
 - `alongside` is what a review sends: excerpts, and, for the `rules` pillar, load every selected skill.
