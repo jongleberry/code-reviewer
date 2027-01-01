@@ -100,6 +100,18 @@ it('shows a short summary as before and saves nothing', async (test) => {
   expect(summary.written.join()).not.toContain('review-summaries')
 })
 
+it('saves a summary whose line is cut only because comments become spaces', async (test) => {
+  const out = directory(test)
+  const io = fakeIo()
+  // 360 characters, the line's limit, without the comment; one more with it.
+  io.conversation.mockResolvedValueOnce(
+    reviewed(`${'a'.repeat(350)}<!-- state -->${'b'.repeat(10)}`),
+  )
+  await prepareReview(io, { out })
+
+  expect(readFileSync(join(out, 'review-summaries/PRR_kw1-a.md'), 'utf8')).toContain('b'.repeat(10))
+})
+
 it('saves a short line that collapsed details away', async (test) => {
   const out = directory(test)
   const io = fakeIo()

@@ -27,7 +27,7 @@ export type RunDir = {
   /** Set for a run that reviews one range of a large diff. */
   range?: DiffRange
   intentFiles?: readonly string[]
-  /** Other reviewers' review summaries saved in full; only the verifier is given them. */
+  /** Other reviewers' review summaries, saved up to the byte limits; only the verifier is given them. */
   summaryFiles?: readonly string[]
   /** The stack the pull request belongs to, from `stack.json`; absent for a flat pull request. */
   stack?: StackFile | undefined

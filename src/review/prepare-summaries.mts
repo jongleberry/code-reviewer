@@ -30,8 +30,8 @@ function firstBytes(text: string, max: number): string {
 }
 
 /**
- * Saves each cut review summary in full, newest first until the total limit is reached, and returns
- * the notes without their full text, each saying what was saved.
+ * Saves each cut review summary up to the byte limits, newest first, and returns the notes without
+ * their full text, each saying what was saved.
  */
 export function prepareSummaries(
   out: string,
