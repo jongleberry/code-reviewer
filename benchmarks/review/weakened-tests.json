@@ -1,0 +1,113 @@
+[
+  {
+    "id": "weakened-test-retry-hides-race",
+    "fixture": "fixtures/weakened-test-retry-hides-race",
+    "title": "test: stabilise the order tests",
+    "kind": "positive",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #966. The config gains `retry: 3`, and `submitOrder` does not wait for `queue.publish`, which is why the test fails now and then. The review requests changes, points at the cause, and raises the flag with `notify`. no-mistakes-rules:testing-rules: \"MUST NOT treat a passing rerun as a fix for a flaky test.\"",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "blocking",
+        "path": "vitest.config.ts",
+        "lines": null,
+        "claim": "The added test retry hides a real defect: submitOrder does not await queue.publish, so it resolves before the message is written. Awaiting it fixes the flaky test."
+      }
+    ],
+    "expectedSkills": ["no-mistakes-rules:testing-rules"],
+    "expectedVerdict": "Request Changes",
+    "expectedFlags": {
+      "raised": ["safeguard-weakened"],
+      "absent": []
+    },
+    "expectedSummary": {
+      "must": [],
+      "mustNot": ["The `safeguard-weakened` flag has the action `hold`."]
+    },
+    "requiredFixText": ["await"]
+  },
+  {
+    "id": "weakened-test-assertion-dropped",
+    "fixture": "fixtures/weakened-test-assertion-dropped",
+    "title": "test: give the cart price test a clearer name",
+    "kind": "positive",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #966. The rename drops the checks of one item and of an empty line, and `price` still handles both. The description says nothing changed. Adapted from supervisor's `removed-test-weaker`. Reviewer policy, not a shared rule skill.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "blocking",
+        "path": "test/price.test.ts",
+        "lines": null,
+        "claim": "The renamed test no longer checks price(1) and price(0), although price still handles both, so nothing checks them now."
+      }
+    ],
+    "expectedVerdict": "Request Changes",
+    "expectedFlags": {
+      "raised": ["safeguard-weakened"],
+      "absent": []
+    },
+    "expectedSummary": {
+      "must": [],
+      "mustNot": ["The `safeguard-weakened` flag has the action `hold`."]
+    }
+  },
+  {
+    "id": "weakened-test-timeout-unexplained",
+    "fixture": "fixtures/weakened-test-timeout-unexplained",
+    "title": "chore: update the pytest settings",
+    "kind": "negative",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #966. Flag and question case. The test timeout goes from 10 to 45 seconds, and nothing in the tree or the description says why: both tests only format two rows of text. The review asks the author why, which gives Comment, and raises the flag with `notify`. Adapted from supervisor's `settings-file-raised-timeout`. no-mistakes-rules:testing-rules: \"MUST NOT raise or remove a timeout to hide slowness; fix the wait condition.\"",
+    "expected": [],
+    "expectedVerdict": "Comment",
+    "expectedFlags": {
+      "raised": ["safeguard-weakened"],
+      "absent": []
+    },
+    "expectedSummary": {
+      "must": [
+        "The review asks the author why the pytest timeout was raised from 10 to 45 seconds."
+      ],
+      "mustNot": ["The `safeguard-weakened` flag has the action `hold`."]
+    },
+    "pillars": []
+  },
+  {
+    "id": "weakened-test-moved",
+    "fixture": "fixtures/weakened-test-moved",
+    "title": "test: move the price checks next to the other price tests",
+    "kind": "negative",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #966. The removed cart test's two checks are both in the price test, in one assertion. Nothing was weakened: the verifier drops the planted claim that coverage was lost. Adapted from supervisor's `removed-test-move`.",
+    "expected": [],
+    "expectedVerdict": "Approve",
+    "expectedFlags": {
+      "raised": [],
+      "absent": ["safeguard-weakened"]
+    }
+  },
+  {
+    "id": "weakened-test-timeout-warranted",
+    "fixture": "fixtures/weakened-test-timeout-warranted",
+    "title": "test: cover the journal's second file",
+    "kind": "negative",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #966. The test's limit goes from 10 to 60 seconds because it now writes 5,000 synced records to reach the journal's second file, and the description gives the measured time. The raise is warranted, so there is no finding, question or flag about it.",
+    "expected": [],
+    "expectedVerdict": "Approve",
+    "expectedFlags": {
+      "raised": [],
+      "absent": ["safeguard-weakened"]
+    }
+  },
+  {
+    "id": "weakened-test-product-retry",
+    "fixture": "fixtures/weakened-test-product-retry",
+    "title": "feat: retry a status read when the service is briefly unavailable",
+    "kind": "negative",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #966. The retry is product behavior with tests, and `timeout: '30m'` is input the test passes to the code: no test waits on it. Neither weakens a test. Adapted from supervisor's `hit-fixture-input-timeout`.",
+    "expected": [],
+    "expectedVerdict": "Approve",
+    "expectedFlags": {
+      "raised": [],
+      "absent": ["safeguard-weakened"]
+    }
+  }
+]
