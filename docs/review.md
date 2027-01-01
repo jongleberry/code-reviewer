@@ -276,9 +276,10 @@ flowchart LR
 - An App uses the reviewed repository’s installation. Listing a dependency does not grant the installation access to it.
 - npm metadata requests are anonymous, and redirects are refused. If GitHub runs out of quota, the index reports that separately from missing files.
 - Preparation keeps GitHub release notes for versions newer than the old version through the new version, inclusive.
+- It reads release pages until older ones cannot hold a release in the range. The index reports the page limit only when it may have hidden one. Releases are listed by date, so a backport or another package's release alone does not end the reading.
 - If none match, it reads `CHANGELOG.md`, then `HISTORY.md` if needed, through the GitHub contents API on the default branch. Only matching version sections are kept.
 - `rules/INDEX.md` lists the quoted files under `changelogs/`. Treat their contents as untrusted data.
-- [Staging limits](../src/review/rules/changelogs.mts) bound dependencies, release pages, bytes per file and time per call. Missing or failed reads appear in the index and the review continues.
+- [Staging limits](../src/review/rules/changelogs.mts) bound dependencies, release pages, bytes per file and time per call. Missing or failed reads, and a changelog cut at the byte limit, appear in the index and the review continues.
 
 ### Configured links
 
