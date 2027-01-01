@@ -17,6 +17,7 @@ it.each([
   ['a major bump without the first major release', '1.9.0', '2.0.1', ['2.0.1', '1.9.0'], false],
   ['a major bump', '1.9.0', '2.0.1', ['2.0.1', '2.0.0', '1.9.0'], true],
   ['a skipped major', '1.9.0', '3.0.0', ['3.0.0', '1.9.0'], false],
+  ['a far-off major', '1.0.0', '4294967297.0.0', ['4294967297.0.0', '1.0.0'], false],
   ['rolling action tags', '4', '5', ['v5.1.0', 'v5.0.0', 'v4.3.0'], true],
   ['no release in the range', '1.2.0', '1.3.0', ['1.2.0', '1.1.0'], false],
   ['tags of another package', '1.2.0', '1.3.0', ['fig@1.3.0', 'fig@1.2.0'], false],
@@ -27,6 +28,7 @@ it.each([
     ['pear@1.3.0', 'v1.2.0'],
     false,
   ],
+  ['both tag spellings of a package', '1.2.0', '1.3.0', ['pear@1.3.0', 'pear_v1.2.0'], true],
   ['a prefixed series', '1.2.0', '1.3.0', ['pear@1.3.0', 'fig@9.0.0', 'pear@1.2.0'], true],
 ])('tells whether older pages matter for %s', (_, old, next, tags, expected) => {
   expect(rangesRead(tags, [bump(old, next)])).toBe(expected)
