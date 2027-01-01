@@ -62,6 +62,39 @@ describe.each([
   })
 })
 
+describe.each([
+  ['HTML', (label: string) => html('https://github.com/other/lib/issues/5', label)],
+  [
+    'redirect',
+    (label: string) => markdown('https://redirect.github.com/other/lib/issues/5', label),
+  ],
+])('a reference named in the text of a %s issue link', (_form, link) => {
+  it.each([
+    ['depends on nova/tools#2', ['other/lib#5', 'nova/tools#2']],
+    ['depends on this and nova/tools#2', ['other/lib#5', 'nova/tools#2']],
+    ['the fix, blocked by nova/tools#2', ['nova/tools#2']],
+    ['see nova/tools#2, depends on this', ['other/lib#5']],
+    ['depends on this, tracked in nova/tools#2', ['other/lib#5']],
+    ['nova/tools#2', []],
+  ])('is a dependency when the words before it say so: %j', (label, expected) => {
+    expect(dependencyRefs(link(label), SELF).map(refKey)).toEqual(expected)
+  })
+
+  it('reads a deadline on a known repository as prose does', () => {
+    const text = 'depends on nova/tools#2 before Orbit #8 and nova/tools#3'
+    const found = new Map([['orbit', 'nova/Orbit']])
+    const lookup = { found, probed: new Set(['orbit']) }
+    expect(dependencyRefs(text, SELF, lookup).map(refKey)).toEqual(['nova/tools#2'])
+    const linked = dependencyRefs(link(text), SELF, lookup).map(refKey)
+    expect(linked).toEqual(['other/lib#5', 'nova/tools#2'])
+  })
+
+  it('does not make a later reference one', () => {
+    const text = `${link('depends on nova/tools#2')} See #7`
+    expect(dependencyRefs(text, SELF).map(refKey)).toEqual(['other/lib#5', 'nova/tools#2'])
+  })
+})
+
 describe('HTML link markup', () => {
   const href = 'https://example.com'
 
@@ -93,6 +126,24 @@ describe('HTML link markup', () => {
   it('keeps the lines of a label, so its words govern no later line', () => {
     const text = `<a href="${href}">depends on\nthis</a> See #7`
     expect(dependencyRefs(text, SELF)).toEqual([])
+  })
+
+  it('lets the wrapped text of an issue link govern its destination alone', () => {
+    const text = '<a href="https://github.com/other/lib/issues/5">depends on\nthis</a> See #7'
+    expect(dependencyRefs(text, SELF).map(refKey)).toEqual(['other/lib#5'])
+  })
+
+  it.each(['<a href="URL">#4\\</a>', '\\<a href="URL">#4</a>'])(
+    'reads an issue link beside a backslash: %j',
+    (text) => {
+      const link = text.replace('URL', 'https://github.com/other/lib/issues/4')
+      expect(keys(link)).toEqual(['other/lib#4'])
+    },
+  )
+
+  it('finds an issue link inside the text of another link', () => {
+    const issue = '<a href="https://github.com/other/lib/issues/4">#4</a>'
+    expect(keys(`[${issue}](${href})`)).toEqual(['other/lib#4'])
   })
 
   it('ends an unclosed link with its line or at the next link', () => {

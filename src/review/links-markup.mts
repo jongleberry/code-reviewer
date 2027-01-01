@@ -15,13 +15,13 @@ const ANCHOR_TAG = /<(\/?)a(?=[\s/>])((?:[^<>"']|"[^"<]*"|'[^'<]*')*)>/giu
 const ATTRIBUTE = /([^\s"'/<=>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/gu
 
 // `redirect.github.com` is the host Dependabot links through so as not to notify the other side.
+const REDIRECT = 'https://redirect.github.com/'
+/** Ends the URL of a link that was HTML, whose text is read as a redirect link's is. */
+const FROM_HTML = '#from-html'
 const ISSUE_URL =
-  /^https:\/\/(?:redirect\.)?github\.com\/([\w.-]+\/[\w.-]+)\/(issues|pull)\/(\d+)\b/u
+  /^https:\/\/(?:redirect\.)?github\.com\/([\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+)\b/u
 
-function issueUrl(url: string): string | undefined {
-  const match = ISSUE_URL.exec(url)
-  return match ? `https://github.com/${match[1]}/${match[2]}/${match[3]}` : undefined
-}
+const issuePath = (url: string) => ISSUE_URL.exec(url)?.[1]
 
 /** The `owner/repo#N` a link's text names, which holds wherever the link goes. */
 const namedIn = (label: string) => label.match(CROSS_REF) ?? []
@@ -33,12 +33,14 @@ function hrefOf(attributes: string): string | undefined {
   return undefined
 }
 
-/** An HTML link to an issue becomes a Markdown one; any other leaves its text, lines and all. */
+/**
+ * An HTML link to an issue becomes a Markdown one; any other leaves its text, lines and all. The
+ * space keeps a backslash from escaping the link.
+ */
 function rewritten(href: string, label: string): string {
-  const url = issueUrl(href)
-  if (!url) return label.replace(LOCAL_REF, maskRef)
-  const link = `[${label.replace(/[[\]\r\n]/gu, ' ')}](${url})`
-  return [link, ...namedIn(label)].join(' ')
+  const path = issuePath(href)
+  if (!path) return label.replace(LOCAL_REF, maskRef)
+  return ` [${label.replace(/[[\]\\\r\n]/gu, ' ')}](https://github.com/${path}${FROM_HTML})`
 }
 
 /**
@@ -86,11 +88,11 @@ export function replaceLinks(
   return text.replace(LINK, (link: string, label: string, ...rest) => {
     const [angled, bare, offset] = rest as [string | undefined, string | undefined, number]
     const url = (angled ?? bare) as string
-    const issue = issueUrl(url)
-    if (issue) {
-      // GitHub's own links have always stood for their destination alone.
-      const named = url.startsWith('https://redirect.') ? namedIn(label) : []
-      return toIssue(link, label, [issue, ...named].join(' '), offset)
+    const path = issuePath(url)
+    if (path) {
+      // GitHub's own Markdown links have always stood for their destination alone.
+      const named = url.startsWith(REDIRECT) || url.endsWith(FROM_HTML) ? namedIn(label) : []
+      return toIssue(link, label, [`https://github.com/${path}`, ...named].join(' '), offset)
     }
     return `[${label.replace(LOCAL_REF, maskRef)}${link.slice(label.length + 1)}`
   })
