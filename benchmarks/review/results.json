@@ -1407,6 +1407,93 @@
         }
       }
     },
+    "focus-target-untraced-skip-allowed": {
+      "focus": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a2a2e90",
+          "date": "2027-01-01",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/329586150144/scratchpad/focus-b1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/329586150144/scratchpad/focus-b2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/329586150144/scratchpad/focus-b3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "focus-target-untraced-skip-other-check": {
+      "focus": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a2a2e90",
+          "date": "2027-01-01",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/329586150144/scratchpad/focus-b1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/329586150144/scratchpad/focus-b2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/329586150144/scratchpad/focus-b3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "focus-target-untraced-skip-unstated": {
+      "focus": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a2a2e90",
+          "date": "2027-01-01",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/329586150144/scratchpad/focus-b1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/329586150144/scratchpad/focus-b2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/329586150144/scratchpad/focus-b3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
     "focus-unanswerable": {
       "correctness": {
         "with-skills-select": {
