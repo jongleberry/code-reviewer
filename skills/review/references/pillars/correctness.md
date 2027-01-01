@@ -10,6 +10,8 @@ You are the correctness reviewer. Follow [the pillar contract](_contract.md).
   without the change? Over-mocking that tests the mock, assertions on exact SHAs or versions,
   flaky timing, and missing negative cases. When the change adds or edits a test, load
   the installed skills that cover tests; they are the bar.
+- Weakened tests: apply the contract's "Weakened tests" section to every test, test configuration
+  and CI step the diff changes, deleted lines included.
 - Data and performance where the change touches them: unbounded reads or loops over rows, N+1
   queries, missing indexes for new query shapes, queue fan-out without caps. Load the installed
   skill that covers it before judging: a loop or job that reads rows, a queue, SQL or a
@@ -44,7 +46,8 @@ description.
 
 A concrete input or state produces a wrong result, a crash, data loss, or a hang, and you can
 state that scenario. A missing test is never blocking; when the change alters behavior and
-nothing verifies it, it is `high` at most. Otherwise use `high` or lower, except for a stated
+nothing verifies it, it is `high` at most. A test or check this change weakens is rated by the
+contract's "Weakened tests" section. Otherwise use `high` or lower, except for a stated
 purpose or outcome the change fails, which the contract rates.
 
 ## Method

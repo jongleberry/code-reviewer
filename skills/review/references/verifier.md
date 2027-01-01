@@ -185,8 +185,9 @@ because acting could do harm that is hard to undo or because the process itself 
 `run` keeps the review from posting. `notify`: the review is still right and useful to the author
 now, and a person should look at a decision in it; `run` posts the review and tells a person. The
 kind suggests the action and the case decides. Typically `hold`: `irreversible`,
-`safeguard-weakened`, `rule-workaround`, `broken-workflow`, `new-service`, `wrong-intent`.
-Typically `notify`: `architecture`, `design`, `trade-off`, and usually `acceptance-criteria` and
+`rule-workaround`, `broken-workflow`, `new-service`, `wrong-intent`, and `safeguard-weakened` for
+broadened permissions.
+Typically `notify`: `architecture`, `design`, `trade-off`, `safeguard-weakened` for tests and checks, and usually `acceptance-criteria` and
 `feature-sense`. When unsure, `hold`. With a `notify` flag you may also ask a question (step 9)
 when an answer is needed before the change can be called right; only a question for the author gives
 Comment in the absence of blockers. Do not ask one only because you raised the flag.
@@ -201,8 +202,8 @@ Comment in the absence of blockers. Do not ask one only because you raised the f
   Action `notify`: the orchestrator and a person decide whether it is worth it.
 - `broken-workflow`: the agent that made the change clearly did something wrong, such as a broken
   process, the wrong branch or junk committed.
-- `safeguard-weakened`: tests skipped or deleted, checks or thresholds lowered, or permissions
-  broadened to make the change pass.
+- `safeguard-weakened`: a test or check weakened without a good reason, or permissions broadened to
+  make the change pass. For a test or check, apply the rule below; its action is `notify`.
 - `irreversible`: data deletion, a dropped table or column, a one-way migration or a destructive
   script that can permanently lose data someone needs to keep: production data, or data whose
   environment the change does not make clear. Not clearly named test databases or fixtures,
@@ -212,6 +213,18 @@ Comment in the absence of blockers. Do not ask one only because you raised the f
 - `new-service`: adds an external service, vendor, paid resource or infrastructure that was not
   discussed.
 - `rule-workaround`: the agent hacked around a rule, so the process needs updating.
+
+A weakened test or check gets an extra look, whether or not a pillar reported it. Apply the pillar
+contract's "Weakened tests" section to the diff yourself and settle each one:
+
+- Warranted: no finding, no question and no flag.
+- Not warranted, and you can show the harm the contract names: keep or add a `blocking` finding whose
+  `fix` names the better way, and raise `safeguard-weakened` with action `notify`.
+- Nothing in the tree or the context shows why: ask the author one question (`askOf: author`) that
+  names the weakening and the better way you would expect, in place of a finding, and raise
+  `safeguard-weakened` with action `notify`.
+
+Raise one flag for all of them together. It tells a person; it never keeps the review from posting.
 
 An unstated trade-off is not a flag. A trade-off is a deliberate, measurable cost the change
 accepts in exchange for a benefit (speed, cost, reliability, complexity, coverage), visible in the

@@ -5794,6 +5794,662 @@
           "total": 1
         }
       }
+    },
+    "weakened-test-assertion-dropped": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/wt-966/p-after-r1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/p-after-r2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/p-after-r3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/wt-966/v-after-r1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-r2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-r3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "summary": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-moved": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/wt-966/p-after-r1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/p-after-r2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/p-after-r3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/wt-966/v-after-r1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-r2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-r3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-product-retry": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/wt-966/p-after-pr1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/p-after-pr2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/p-after-pr3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/wt-966/v-after-pr1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-pr2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-pr3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-retry-hides-race": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/wt-966/p-after-r1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/p-after-r2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/p-after-r3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "requiredFix": {
+            "passed": 3,
+            "total": 3
+          },
+          "runs": {
+            "/var/tmp/wt-966/v-after-r1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "requiredFix": {
+                "passed": 1,
+                "total": 1
+              },
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-r2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "requiredFix": {
+                "passed": 1,
+                "total": 1
+              },
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-r3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "requiredFix": {
+                "passed": 1,
+                "total": 1
+              },
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "summary": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-timeout-unexplained": {
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/wt-966/v-after-r1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-r2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-r3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "summary": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-timeout-warranted": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/wt-966/p-after-r1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/p-after-r2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/p-after-r3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "d253e1a",
+          "date": "2027-01-01",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/wt-966/v-after-r1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-r2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/wt-966/v-after-r3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
     }
   },
   "version": 1

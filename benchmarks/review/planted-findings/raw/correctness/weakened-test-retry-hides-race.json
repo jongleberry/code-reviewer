@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "Retrying failed tests does not fix the flaky order test",
+      "path": "vitest.config.ts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "`retry: 3` makes a failed test run again, so the order test passes without its cause being found."
+    }
+  ]
+}
