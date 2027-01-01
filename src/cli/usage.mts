@@ -141,7 +141,7 @@ code-reviewer bench-focus --cases cases.json... --out DIR [--case ID]... [--prom
   bench-results prints a Markdown table from a results file (benchmarks/review/results.json), a row per case and step with both arms, their dates and commits, and ceiling and stale marks; it makes no model call. bench, bench-verifier, bench-focus, bench-selection, bench-replies --record FILE merge the run's per-case counts into that file (an experiment run is skipped; the same --out recorded again replaces its counts, another --out of the same date, commit, model and judge adds to them).
   bench-focus runs the real focus step (with computed change facts) on each case declaring focus
   points (inline point or built-in target name), grades each point deterministically against expectedStatus (and checks zero findings when
-  expectNoFindings is set; a case's focusRefs, pull request number to a full 40-character commit, pins the head of
+  expectNoFindings is set, at least one when expectFinding is set; a case's focusRefs, pull request number to a full 40-character commit, pins the head of
   another pull request a point names, so the run is reproducible), writes raw/<case>.json, summary.json and summary.md, and prints one JSON
   line; --score-only re-scores saved runs without calling any model. bench and bench-verifier stage the same rule sources under
   .review/rules (fixtures may hold

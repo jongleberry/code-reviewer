@@ -562,7 +562,7 @@ pnpm exec code-reviewer bench-focus \
 ```
 
 - **Case format.** Any case in `cases.json` or `synthetic.json` may declare `focus`: an array of
-  1 to 20 `{ point, expectedStatus, reason, expectNoFindings? }` entries — or `{ target, expectedStatus, reason, expectNoFindings? }`, where `target` names a check by its identifier (`<plugin>:<skill>:<name>`), read from the installed rule plugins, whose body is loaded verbatim — where `expectedStatus` is
+  1 to 20 `{ point, expectedStatus, reason, expectNoFindings?, expectFinding?, basisPattern? }` entries — or the same with `target` in place of `point`, where `target` names a check by its identifier (`<plugin>:<skill>:<name>`), read from the installed rule plugins, whose body is loaded verbatim — where `expectedStatus` is
   `holds`, `does_not_hold`, or `not_checked`. Cases without `focus` are skipped.
 - **Pinned pull requests.** A case may set `focusRefs`, an object from pull request number to a full 40-character commit
   (`{ "3963": "236cad49..." }`). When a point names another pull request (`#123`, `PR 123`, `pull request 123`), the step reads
@@ -580,7 +580,8 @@ pnpm exec code-reviewer bench-focus \
   run directory so `buildFocusFacts` computes real line counts and diff stats.
 - **Deterministic grading.** No judge model is called: a point passes when its returned status
   equals `expectedStatus` (and, when `expectNoFindings: true` is set, when the focus step also
-  returned zero findings). An entry may also set `basisPattern`, a regular
+  returned zero findings; when `expectFinding: true` is set, which only a `does_not_hold` point may
+  do, when it returned at least one). An entry may also set `basisPattern`, a regular
   expression matched against the answer's basis ignoring case: the point then passes only when
   the status and the basis both match, so a right status reached for another reason does not
   count. Keep the pattern to the words any correct basis must use.

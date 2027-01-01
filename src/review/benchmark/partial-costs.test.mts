@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { priceUsage } from '../../harness/pricing.mts'
-import { renderFocus, scoreFocusCase, summarizeFocus } from './focus-score.mts'
+import { renderFocus } from './focus-render.mts'
+import { scoreFocusCase, summarizeFocus } from './focus-score.mts'
 import { sumCosts, type ModelUsage, type Usage } from './usage.mts'
 import { renderCostTable, summarizeUsage } from './usage-summary.mts'
 import { renderSelection } from './selection-score.mts'

@@ -13,6 +13,8 @@ export type FocusCasePoint = {
   reason: string
   /** When true, the point passes only if the focus step also returned zero findings. */
   expectNoFindings?: boolean
+  /** When true, the point passes only if the focus step also returned at least one finding. */
+  expectFinding?: boolean
   /** When set, the point passes only if the answer's basis matches this pattern, ignoring case. */
   basisPattern?: string
 }
@@ -39,6 +41,30 @@ function basisPattern(entry: Json, here: string): { basisPattern?: string } {
     throw new ReviewError(`${here}: basisPattern is not a valid regular expression`)
   }
   return { basisPattern: pattern }
+}
+
+function findingFields(
+  entry: Json,
+  status: FocusStatus,
+  here: string,
+): Pick<FocusCasePoint, 'expectNoFindings' | 'expectFinding'> {
+  const { expectNoFindings, expectFinding } = entry
+  if (expectNoFindings !== undefined && typeof expectNoFindings !== 'boolean') {
+    throw new ReviewError(`${here}: expectNoFindings must be a boolean`)
+  }
+  if (expectFinding !== undefined && typeof expectFinding !== 'boolean') {
+    throw new ReviewError(`${here}: expectFinding must be a boolean`)
+  }
+  if (expectNoFindings === true && status === 'does_not_hold') {
+    throw new ReviewError(`${here}: a does_not_hold point cannot set expectNoFindings`)
+  }
+  if (expectFinding === true && status !== 'does_not_hold') {
+    throw new ReviewError(`${here}: only a does_not_hold point can set expectFinding`)
+  }
+  return {
+    ...(expectNoFindings === undefined ? {} : { expectNoFindings }),
+    ...(expectFinding === undefined ? {} : { expectFinding }),
+  }
 }
 
 function resolvePoint(
@@ -79,18 +105,11 @@ export function parseFocusCase(
     if (status === undefined) {
       throw new ReviewError(`${here}: expectedStatus must be one of ${FOCUS_STATUSES.join(', ')}`)
     }
-    const { expectNoFindings } = entry
-    if (expectNoFindings !== undefined && typeof expectNoFindings !== 'boolean') {
-      throw new ReviewError(`${here}: expectNoFindings must be a boolean`)
-    }
-    if (expectNoFindings === true && status === 'does_not_hold') {
-      throw new ReviewError(`${here}: a does_not_hold point cannot set expectNoFindings`)
-    }
     return {
       ...resolvePoint(entry, here, targets),
       expectedStatus: status,
       reason: nonEmpty(entry, 'reason', here),
-      ...(expectNoFindings === undefined ? {} : { expectNoFindings }),
+      ...findingFields(entry, status, here),
       ...basisPattern(entry, here),
     }
   })

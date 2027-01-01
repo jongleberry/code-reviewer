@@ -36,6 +36,7 @@ describe('parseFocusCase', () => {
         validPoint(),
         validPoint({ expectedStatus: 'not_checked', expectNoFindings: true }),
         validPoint({ expectedStatus: 'holds', expectNoFindings: false }),
+        validPoint({ expectFinding: true }),
       ],
       'cases[0]',
     )
@@ -57,6 +58,12 @@ describe('parseFocusCase', () => {
         reason: 'One file has 240 lines.',
         expectNoFindings: false,
       },
+      {
+        point: 'No added file exceeds 200 lines.',
+        expectedStatus: 'does_not_hold',
+        reason: 'One file has 240 lines.',
+        expectFinding: true,
+      },
     ])
   })
 
@@ -77,6 +84,11 @@ describe('parseFocusCase', () => {
       [
         [validPoint({ expectedStatus: 'does_not_hold', expectNoFindings: true })],
         'cases[0].focus[0]: a does_not_hold point cannot set expectNoFindings',
+      ],
+      [[validPoint({ expectFinding: 1 })], 'cases[0].focus[0]: expectFinding must be a boolean'],
+      [
+        [validPoint({ expectedStatus: 'holds', expectFinding: true })],
+        'cases[0].focus[0]: only a does_not_hold point can set expectFinding',
       ],
     ]
     for (const [input, text] of bad) {
@@ -211,6 +223,31 @@ describe('parseFocusCase', () => {
       false,
     )
     expect(credits(gate, 'index.mjs re-exports a module the gate cannot parse')).toBe(false)
+    for (const untraced of [
+      'focus-target-untraced-skip-unstated',
+      'focus-target-untraced-skip-other-check',
+    ]) {
+      expect(synth.find((item) => item.id === untraced)?.focus?.[0]?.expectFinding).toBe(true)
+      // Recorded answers that give the cause.
+      expect(credits(untraced, 'a local `const tick = make()` passes as clean')).toBe(true)
+      expect(
+        credits(untraced, 'A name built by a call, locally or in a module, is dropped silently'),
+      ).toBe(true)
+      expect(
+        credits(untraced, '`initOrigin` returns unknown for a call result, and line 114 drops it'),
+      ).toBe(true)
+      expect(credits(untraced, 'a name returned by an imported function passes as clean')).toBe(
+        true,
+      )
+      // The expected status for another cause.
+      expect(credits(untraced, 'A local `export default now` is never read')).toBe(false)
+      expect(credits(untraced, 'The check returns no finding when a call has a computed key')).toBe(
+        false,
+      )
+      expect(credits(untraced, 'AGENTS.md has no rule telling this check to skip names')).toBe(
+        false,
+      )
+    }
     const access = 'focus-target-restriction-trial-drops-deny'
     expect(
       credits(access, 'enforcingRules drops any rule named in trialRules, including deny rules'),

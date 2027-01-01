@@ -37,6 +37,14 @@ it('follows a re-export, an alias and export star in other modules', () => {
   expect(kinds(files)).toEqual(['clock-call', 'clock-call'])
 })
 
+it('follows a default export of the clock under another name', () => {
+  const files = {
+    'app/time.mjs': "import { now } from '../lib/clock.mjs'\nexport default now\n",
+    'app/a.mjs': "import stamp from './time.mjs'\nstamp()\n",
+  }
+  expect(kinds(files)).toEqual(['clock-call'])
+})
+
 it('does not report a name built by a call, here or in another module', () => {
   const files = {
     'app/make.mjs':

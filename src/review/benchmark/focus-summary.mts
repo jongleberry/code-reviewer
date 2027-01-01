@@ -3,8 +3,8 @@ import { join } from 'node:path'
 import type { BenchDeps } from './cli.mts'
 import type { EvalCase } from './cases.mts'
 import type { FocusCasePoint } from './focus-case.mts'
+import { renderFocus } from './focus-render.mts'
 import {
-  renderFocus,
   scoreFocusCase,
   summarizeFocus,
   type FocusCaseScore,

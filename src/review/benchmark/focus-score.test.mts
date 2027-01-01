@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { Finding } from '../finding.mts'
 import { FOCUS_PILLAR } from '../focus.mts'
 import type { FocusCasePoint } from './focus-case.mts'
-import { renderFocus, scoreFocusCase, summarizeFocus, type FocusRawResult } from './focus-score.mts'
+import { renderFocus } from './focus-render.mts'
+import { scoreFocusCase, summarizeFocus, type FocusRawResult } from './focus-score.mts'
 import { summarizeByModel } from './model-usage.mts'
 import type { Usage } from './usage.mts'
 
@@ -80,6 +81,23 @@ describe('scoreFocusCase', () => {
     const summary = summarizeFocus([miss], [USAGE])
     expect(renderFocus([miss], summary, summarizeByModel('focus', null, [USAGE]))).toContain(
       'the basis does not match the expected pattern',
+    )
+  })
+
+  it('fails a point that expects a finding when none came back', () => {
+    const point: FocusCasePoint = { ...POINT_FAILS, expectFinding: true }
+    const raw = (findings: Finding[]): FocusRawResult => ({
+      id: 'c1',
+      answers: [{ point: point.point, status: 'does_not_hold', basis: '240 lines.', path: 'a.ts' }],
+      findings,
+      usage: USAGE,
+    })
+    expect(scoreFocusCase('c1', [point], raw([FINDING])).points[0]).toMatchObject({ pass: true })
+    const miss = scoreFocusCase('c1', [point], raw([]))
+    expect(miss.points[0]).toMatchObject({ pass: false, findingViolation: true })
+    const summary = summarizeFocus([miss], [USAGE])
+    expect(renderFocus([miss], summary, summarizeByModel('focus', null, [USAGE]))).toContain(
+      'returned 0 finding(s), expected at least 1',
     )
   })
 
