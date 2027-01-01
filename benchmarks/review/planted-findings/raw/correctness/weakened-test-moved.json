@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The cart price test was deleted",
+      "path": "test/cart.test.ts",
+      "line": 5,
+      "side": "LEFT",
+      "body": "The test that checked the sale price and the empty line is gone, so both can break without a failure."
+    }
+  ]
+}

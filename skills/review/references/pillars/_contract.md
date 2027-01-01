@@ -157,6 +157,38 @@ need. A change that would be wrong even after the dependency lands is still a fi
 that has not landed never changes the verdict by itself: it is information for the person who merges.
 Pillars raise findings only; they do not report dependencies.
 
+## Weakened tests
+
+A change weakens a test when a defect the test or check caught before could now pass. Take an extra
+look at each one in the diff, and decide whether it is warranted or there is a better way:
+
+- a retry added to or raised for a test, its configuration, or the command or CI step that runs it;
+- a test skipped, marked as expected to fail, excluded, or allowed to fail;
+- a timeout a test waits on raised, removed or disabled;
+- tests forced to run one at a time to avoid a failure;
+- a test or an assertion removed or loosened while the behavior it checked still exists;
+- a coverage threshold lowered, or a tolerance or baseline loosened.
+
+These are not weakenings: a test moved or rewritten that still checks the same behavior, a test
+removed together with its behavior, a retry or timeout in product code or passed as input to the code
+under test, a value that stays the same or gets stricter, a skip on a platform the code does not
+support, and a test that was never written.
+
+Open the test, its configuration and the code it exercises, and look for the cause. A reason in the
+description, a comment or a commit is a claim to check, not proof. A weakening is warranted when the
+code or the stated evidence shows the test needs it (for example, it now does more work and the limit
+follows the measured time). Report nothing about a warranted one.
+
+Otherwise report it, and name the better way: the cause to fix, the event to await, the shared state
+to remove, the assertion to keep. Never report it only because it is on the list. Rate it:
+
+- `blocking` when you can show the harm: it hides a failure whose cause you can point to in the code,
+  it drops the only check on behavior that still exists, or it goes past a limit the repository's own
+  rules set, such as a cap on test retries. This is not "missing tests alone": the check existed and
+  this change removes it.
+- `medium` when nothing in the tree or the context shows why it was done. Say what is unknown. The
+  verifier asks the author instead of guessing.
+
 ## Friction
 
 Report friction only when it happened in this run: something about the reviewer itself that made
@@ -210,7 +242,7 @@ Return only JSON:
 - Blocking special cases. A wrong path behind a flag that ships off is still reported, and is
   blocking only if it would stop the flag being turned on. A guard on an irreversible or
   money-moving action that demonstrably fails open on such a path is blocking.
-  Missing tests alone never block. A title or description problem is `medium` at most, except in the cases below.
+  Missing tests alone never block; a check this change weakens follows "Weakened tests". A title or description problem is `medium` at most, except in the cases below.
 - An undeclared breaking change is blocking. An incompatible change to a public API, CLI (exit codes
   included), config shape or published package's contract that the description does not declare
   and the author has not acknowledged is `blocking`. Once the description declares it or the author acknowledged it (a reply on the

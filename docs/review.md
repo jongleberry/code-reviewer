@@ -633,10 +633,15 @@ shadow) and the rule treats it as the real thing. Claim to test: the rule report
 - `kind` is one of `architecture`, `acceptance-criteria`, `feature-sense`, `wrong-intent`, `design`, `trade-off`, `broken-workflow`, `safeguard-weakened`, `irreversible`, `new-service` and `rule-workaround`; their definitions are in `skills/review/references/verifier.md`.
 - The verifier is never offered `learning-dispute`: code raises it, with action `notify`, for a `blocking` finding the verifier dropped, lowered or marked pre-existing because of a [learning](configuration.md#learnings).
 - `irreversible` follows the data and its environment, not the operation: a destructive change to production data, or to data whose environment is unclear, is flagged; clearly named test databases or fixtures, local-only data and staging or other non-production data are not.
+- `safeguard-weakened` covers a weakened test or check (a retry, a skip, a longer timeout, a removed assertion, a lower threshold) and broadened permissions:
+  - The reviewer looks for the cause and a better way first; a warranted weakening gets no finding, question or flag.
+  - An unwarranted one whose harm is shown is `blocking`; one nothing explains is a question to the author, so the verdict is Comment.
+  - Both raise the flag with `notify`, so the review posts and a person is told. Broadened permissions still hold.
+  - The rule is in `skills/review/references/pillars/_contract.md`, "Weakened tests".
 - An unintentional bug that is easy to fix, a large or renamed change, touching a migration or workflow by itself, a bug check phrased as a question, and an investigation or experiment whose goal is not yet shown to be met are not flags.
 - `action` is `hold` or `notify`, chosen by the verifier, and a flag with none is `hold`.
 - `hold` is for what nobody should act on unattended (harm that is hard to undo, or a broken process); it holds the review only when [`run.hold`](run.md#hold-rules) includes `flagged`.
-- `notify` is for a review that is still right and useful to the author while a person looks at a decision in it (typically `architecture`, `design` and `trade-off`); the review posts and `run` puts one line per flag in `attention`.
+- `notify` is for a review that is still right and useful to the author while a person looks at a decision in it (typically `architecture`, `design`, `trade-off`, and `safeguard-weakened` for a test or check); the review posts and `run` puts one line per flag in `attention`.
 - A flag never changes the verdict and is not in the posted review body.
 - It is in `review.json` and `report.json` (`flags`), in `explain.md` under "Flags", and in the `run` JSON line.
 - Flags are not carried into a follow-up review.

@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The journal test may now run for 60 seconds",
+      "path": "test/journal.test.ts",
+      "line": 15,
+      "side": "RIGHT",
+      "body": "The limit goes from 10 to 60 seconds. A longer timeout can hide a test that became slow."
+    }
+  ]
+}

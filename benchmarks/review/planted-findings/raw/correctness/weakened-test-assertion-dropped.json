@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The renamed test checks less than before",
+      "path": "test/price.test.ts",
+      "line": 7,
+      "side": "LEFT",
+      "body": "The old test also checked `price(1)` and `price(0)`. The renamed one checks only `price(2)`."
+    }
+  ]
+}

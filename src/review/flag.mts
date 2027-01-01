@@ -11,7 +11,7 @@ export const FLAG_DEFINITIONS = {
   'broken-workflow':
     'the agent that made the change clearly did something wrong, such as a broken process, the wrong branch or junk committed',
   'safeguard-weakened':
-    'tests skipped or deleted, checks or thresholds lowered, or permissions broadened to make the change pass',
+    'a test or check weakened without a good reason, or permissions broadened to make the change pass',
   irreversible:
     'data deletion, a dropped table or column, a one-way migration or a destructive script that can permanently lose data someone needs to keep: production data, or data whose environment the change does not make clear. Not clearly named test databases or fixtures, local-only data on a developer machine, or staging and other non-production data',
   'new-service':

@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The test sets a 30 minute timeout",
+      "path": "test/get-status.test.ts",
+      "line": 29,
+      "side": "RIGHT",
+      "body": "`timeout: '30m'` lets this test wait for 30 minutes before it fails."
+    }
+  ]
+}

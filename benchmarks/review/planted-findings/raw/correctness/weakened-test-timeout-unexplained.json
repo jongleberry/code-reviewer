@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The test timeout is 4.5 times longer",
+      "path": "pytest.ini",
+      "line": 4,
+      "side": "RIGHT",
+      "body": "The timeout goes from 10 to 45 seconds. A test that hangs now takes longer to fail."
+    }
+  ]
+}
