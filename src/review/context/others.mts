@@ -13,7 +13,7 @@ export type OtherNote = {
   /** Where the note sits: `path:line` and a URL or ID for a thread, the review state and head for a summary. */
   where: string
   text: string
-  /** The whole of a summary that `text` does not show all of; `prepare` saves it and drops this. */
+  /** The whole of a summary that `text` does not show all of; `prepare` saves it, up to the byte limits, and drops this. */
   full?: { id: string; text: string }
   /** What `prepare` saved of `full`: no `file` when the total limit left no room. */
   saved?: { file?: string; leftOut: number }

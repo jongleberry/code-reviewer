@@ -19,7 +19,8 @@ export function fullSummary(body: string): string | undefined {
   const text = withoutComments(body)
     .replace(/<picture>[\s\S]*?<\/picture>\s*/gu, '')
     .trim()
-  const whole = squash(text, Number.POSITIVE_INFINITY)
   const hidden = /<details>\s*<summary>/u.test(text)
-  return hidden || whole !== squash(text) ? text : undefined
+  // Compared on `body`, which the short line is cut from: there each comment takes up a space.
+  const cut = squash(body) !== squash(body, Number.POSITIVE_INFINITY)
+  return hidden || cut ? text : undefined
 }
