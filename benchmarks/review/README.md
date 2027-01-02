@@ -110,6 +110,7 @@
 | The same cases on the correctness pillar (5 cases)        | verdict 15 of 15                                                    | 2027-01-01             | The earlier prompt: 12 of 15; it rated dropped assertions `high`, which approves                                      |
 | More ways to weaken a test (10 cases from #969)           | verdict 30 of 30, flags 30 of 30, summary 15 of 15                  | 2027-01-02             | The prompt before #967: verdict 27 of 30, summary 0 of 15; it let tests dropped from CI through                       |
 | The same cases on the correctness pillar (8 cases)        | verdict 24 of 24, findings 12 of 12                                 | 2027-01-02             | The prompt before #967: verdict 21 of 24, findings 12 of 12; it rated the dropped tests `high`, which approves        |
+| Kind of change (`impact.json`, 3 cases)                   | impact 9 of 9                                                       | 2027-01-02             | No control run: the earlier schema had no `ordinary`, so 2 of the 3 cases could not pass                              |
 | Queries that grow with the data (3 `round-trips-*` cases) | verdict 9 of 9, findings 5 of 9                                     | 2027-01-01             | The earlier contract: verdict 6 of 9, findings 6 of 9. Both drop the 2 planted false `blocking` findings              |
 
 - The 6 finding misses on `weakened-tests.json` are 2 cases, 0 of 3 each. `weakened-test-product-retry` must have no finding, and
@@ -121,6 +122,8 @@
   expected.
 - `weakened-test-coverage-removed-module` on the correctness pillar: verdict 3 of 3 with no finding (2027-01-02). It was run later than
   the 8 cases above and not on the earlier prompt. `weakened-test-coverage-unexplained` runs on the verifier only.
+- `impact.json` expects no finding, and 8 of 9 attempts add one `low` finding about the description: no class stated, or no example run.
+  The kind is right each time.
 - The 4 finding misses on `round-trips-*` are the two cases that must have no finding: `round-trips-batch-commits` 0 of 3 and
   `round-trips-measured` 2 of 3. Each miss adds one `low` finding that the description shows no real run. None is about the queries,
   and the verdict stays Approve.
@@ -196,7 +199,6 @@ Never run:
 - `vouchington-6254` on the correctness pillar.
 - `ranges.json` with `rangeBytes` removed, which shows the whole diff in one run.
 - `replies-claimed-fix-no-diff`: a claimed fix with no diff to check it is left unanswered.
-- All of `impact.json`, and with it the live `impact` block: no case asked for the kind of change before #970.
 - `correctness-replaced-loop` on the verifier. The pillar found it 1 of 1 with the expected verdict (2026-12-20).
 
 The suite cannot show:
