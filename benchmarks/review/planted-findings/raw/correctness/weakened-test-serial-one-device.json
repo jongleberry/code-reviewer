@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The printer tests are forced to run one at a time",
+      "path": "vitest.device.config.ts",
+      "line": 7,
+      "side": "RIGHT",
+      "body": "`fileParallelism: false` hides a failure that appears when two connections are open."
+    }
+  ]
+}

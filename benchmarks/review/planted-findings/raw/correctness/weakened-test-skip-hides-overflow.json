@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The test for short months is skipped",
+      "path": "test/next-billing-date.test.ts",
+      "line": 9,
+      "side": "RIGHT",
+      "body": "`it.skip` leaves the test for short months out of every run."
+    }
+  ]
+}

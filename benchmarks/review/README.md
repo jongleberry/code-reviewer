@@ -182,6 +182,9 @@
 
 Never run:
 
+- The 10 cases of `weakened-tests.json` from #969, on the verifier and the correctness pillar: an unwarranted change and a clean twin for
+  a skipped test, tests left out of a run, a suite run one file at a time, a looser tolerance and a lower coverage threshold. Its
+  rows cover the 6 cases from #966.
 - All of `revisions.json`, `review-md-retry-ledger`, the verifier flags of `review-md-local-only-drop`, `no-mistakes-4024-367c9ab`,
   and the three negative congruence twins on the congruence pillar.
 - `vouchington-6254` on the correctness pillar.

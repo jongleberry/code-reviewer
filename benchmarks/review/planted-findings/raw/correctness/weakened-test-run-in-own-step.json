@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The export tests no longer run",
+      "path": "vitest.config.ts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "`exclude: ['test/export/**']` leaves the export tests out of `pnpm test`, so a broken export can merge."
+    }
+  ]
+}

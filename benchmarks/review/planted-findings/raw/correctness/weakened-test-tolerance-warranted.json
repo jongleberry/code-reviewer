@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The mean test is less exact",
+      "path": "test/mean.test.ts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "The test asked for 12 digits and now asks for 9, so a less exact mean would pass."
+    }
+  ]
+}

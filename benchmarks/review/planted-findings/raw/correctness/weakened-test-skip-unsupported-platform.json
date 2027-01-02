@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "A test is now skipped",
+      "path": "test/write-hook.test.ts",
+      "line": 21,
+      "side": "RIGHT",
+      "body": "`it.skipIf` leaves the executable check out of some runs, so a hook that Git cannot run would pass."
+    }
+  ]
+}

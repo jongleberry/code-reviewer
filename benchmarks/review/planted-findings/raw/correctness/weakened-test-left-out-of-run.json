@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The test run has a new exclude",
+      "path": "vitest.config.ts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "`exclude: ['test/export/**']` replaces Vitest's default excludes."
+    }
+  ]
+}

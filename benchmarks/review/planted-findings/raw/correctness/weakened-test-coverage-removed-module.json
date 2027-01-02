@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "A coverage threshold was removed",
+      "path": "vitest.config.ts",
+      "line": 11,
+      "side": "LEFT",
+      "body": "The 100% threshold for `src/legacy-slug.ts` is gone, so less coverage is required than before."
+    }
+  ]
+}
