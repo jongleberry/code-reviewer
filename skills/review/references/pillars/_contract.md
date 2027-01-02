@@ -243,6 +243,15 @@ Return only JSON:
   blocking only if it would stop the flag being turned on. A guard on an irreversible or
   money-moving action that demonstrably fails open on such a path is blocking.
   Missing tests alone never block; a check this change weakens follows "Weakened tests". A title or description problem is `medium` at most, except in the cases below.
+- Queries that grow with the data are blocking. The change makes a request, or each item of a job, send
+  a number of queries that grows with the data (one per tree level, per item, or per result of the
+  query before) where one bounded statement could return the answer, or adds rows to such a loop. The
+  trips and the logic between them belong in the statement: a join, `LATERAL`, `UNNEST`, or a
+  `WITH RECURSIVE` with its depth and row caps. It is not a finding when something outside the
+  statement must happen in between (a lock, a separate commit, an external call, keyset paging that
+  bounds memory), or when the pull request measures that one bounded statement and it is worse. That
+  each query needs the rows of the one before is not a reason, and neither is a comparison with an
+  older query that had no bound. A small fixed number of extra queries stays `medium`.
 - An undeclared breaking change is blocking. An incompatible change to a public API, CLI (exit codes
   included), config shape or published package's contract that the description does not declare
   and the author has not acknowledged is `blocking`. Once the description declares it or the author acknowledged it (a reply on the
