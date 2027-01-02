@@ -28,5 +28,15 @@
     "expected": [],
     "expectedImpact": "maintenance",
     "pillars": []
+  },
+  {
+    "id": "impact-maintenance-by-definition",
+    "fixture": "fixtures/impact-maintenance-by-definition",
+    "title": "fix: accept a comma after the last tag",
+    "kind": "negative",
+    "reason": "Verifier-only case for #970, and the twin of `impact-ordinary-fix`: the same fix in a repository whose docs/change-classes.md puts \"An ordinary fix\" under Maintenance. The default for a fix is `ordinary`, so only a verifier that lets the repository's definition win answers `maintenance`. Graded by code (`expectedImpact`). Reviewer policy, not a shared rule skill.",
+    "expected": [],
+    "expectedImpact": "maintenance",
+    "pillars": []
   }
 ]

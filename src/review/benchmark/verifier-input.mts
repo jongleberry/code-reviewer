@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { ReviewError, type Finding } from '../finding.mts'
 import { BENCH_PILLARS } from '../guard.mts'
 import type { Pillar } from '../pillar-name.mts'
+import { impactLines, withImpact } from '../run/impact-prompt.mts'
 import type { EvalCase } from './cases.mts'
 import { caseRevision } from './fixture.mts'
 import { COMPARISON_PILLAR } from './pillar-applies.mts'
@@ -134,8 +135,12 @@ export function verifierRunInputs(
     rules,
     answerable: item.answerable,
     followUp: item.followUp,
-    // Absent, so the key of a case that is not asked for its impact does not change.
-    impact: item.expectedImpact === undefined ? undefined : true,
+    // The text and schema, so an edit to either re-runs a saved result. Absent for a case that is
+    // not asked for its impact, so its key does not change.
+    impact:
+      item.expectedImpact === undefined
+        ? undefined
+        : [impactLines(true), withImpact({ properties: {} }, true)],
   })
   return createHash('sha256').update(payload).digest('hex')
 }
