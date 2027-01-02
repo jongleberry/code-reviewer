@@ -60,7 +60,24 @@ function errorMessage(parsed: Record<string, unknown> | undefined): string | und
   return parsed?.type === 'error' && typeof parsed.message === 'string' ? parsed.message : undefined
 }
 
-/** Reads the one JSON object `grok --output-format json` prints; its answer is `structuredOutput`. */
+/**
+ * The JSON object that ends a reply, after any text Grok wrote before it, often on the same line.
+ * The first `{` that parses through to the end wins, so an object nested in the answer does not.
+ */
+function replyObject(reply: unknown): Record<string, unknown> | undefined {
+  if (typeof reply !== 'string') return undefined
+  const text = reply.trim().replace(/\n?```$/u, '')
+  for (const { index } of text.matchAll(/\{/gu)) {
+    const answer = parseObject(text.slice(index))
+    if (answer !== undefined) return answer
+  }
+  return undefined
+}
+
+/**
+ * Reads the one JSON object `grok --output-format json` prints. Its answer is `structuredOutput`,
+ * or the JSON in the reply text when the prompt carried the schema.
+ */
 export function readGrokResult(stdout: string, what: string): HarnessResult {
   const parsed = parseObject(stdout)
   if (parsed === undefined) throw new ReviewError(`${what} did not print JSON.`)
@@ -68,7 +85,7 @@ export function readGrokResult(stdout: string, what: string): HarnessResult {
   if (message !== undefined) throw new ReviewError(`${what} failed: ${message}`)
   const usage = parseGrokUsage(parsed)
   return {
-    structured: parsed.structuredOutput,
+    structured: parsed.structuredOutput ?? replyObject(parsed.result),
     skills: [],
     searches: [],
     usage,
@@ -85,4 +102,10 @@ export function describeGrokFailure(error: unknown): { message: string; usage: U
   if (message === undefined) return { message: error.message, usage: null }
   const [first = ''] = error.message.split('\n')
   return { message: `${first}: ${message}`, usage: null }
+}
+
+/** Whether Grok refused `--json-schema`, as it does when it is signed in through Cursor. */
+export function refusesSchema(error: unknown): boolean {
+  const { message } = describeGrokFailure(error)
+  return message.includes('--json-schema') && message.includes('Cursor-managed inference')
 }

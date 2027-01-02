@@ -1,0 +1,22 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 2,
+  "result": "I'll read `package.json` and return only the requested JSON object.{\"answer\":{\"name\":\"sample\"}}",
+  "usage": {
+    "input_tokens": 29997,
+    "cache_read_input_tokens": 28672,
+    "cache_creation_input_tokens": 0,
+    "output_tokens": 227
+  },
+  "modelUsage": {
+    "grok-4.7": {
+      "inputTokens": 29997,
+      "outputTokens": 227,
+      "cacheReadInputTokens": 28672,
+      "cacheCreationInputTokens": 0,
+      "modelCalls": 2
+    }
+  }
+}
