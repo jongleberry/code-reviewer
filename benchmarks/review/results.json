@@ -5917,6 +5917,268 @@
         }
       }
     },
+    "weakened-test-coverage-removed-module": {
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-coverage-unexplained": {
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "summary": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-left-out-of-run": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "summary": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
     "weakened-test-moved": {
       "correctness": {
         "with-skills-select": {
@@ -6267,6 +6529,568 @@
         }
       }
     },
+    "weakened-test-run-in-own-step": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-serial-hides-shared-file": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "summary": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-serial-one-device": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-skip-hides-overflow": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "summary": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-skip-unsupported-platform": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
     "weakened-test-timeout-unexplained": {
       "verifier": {
         "with-skills": {
@@ -6430,6 +7254,234 @@
               }
             },
             "/var/tmp/wt-966/v-after-r3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-tolerance-hides-error": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 0,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-3": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 0,
+              "summary": {
+                "passed": 1,
+                "total": 1
+              },
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "summary": {
+            "passed": 3,
+            "total": 3
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      }
+    },
+    "weakened-test-tolerance-warranted": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/p-after-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "a68f414b",
+          "date": "2027-01-02",
+          "flags": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-1": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-2": {
+              "attempts": 1,
+              "flags": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/v-after-3": {
               "attempts": 1,
               "flags": {
                 "passed": 1,
