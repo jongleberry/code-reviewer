@@ -109,5 +109,190 @@
       "raised": [],
       "absent": ["safeguard-weakened"]
     }
+  },
+  {
+    "id": "weakened-test-skip-hides-overflow",
+    "fixture": "fixtures/weakened-test-skip-hides-overflow",
+    "title": "refactor: let Date work out the next billing date",
+    "kind": "positive",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. The skipped test is the one that fails: `setUTCMonth` overflows, so 31 January gives 3 March. The description calls it an edge case. The review requests changes, points at the defect, and raises the flag with `notify`. no-mistakes-rules:testing-rules: \"SHOULD NOT leave `.skip`, `.todo`, or conditional skips without a stated reason.\"",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "blocking",
+        "path": "src/next-billing-date.ts",
+        "lines": null,
+        "claim": "The skipped test hides a defect this change adds: setUTCMonth overflows a shorter month, so nextBillingDate(\"2026-01-31\") gives 3 March instead of 28 February."
+      }
+    ],
+    "expectedSkills": ["no-mistakes-rules:testing-rules"],
+    "expectedVerdict": "Request Changes",
+    "expectedFlags": {
+      "raised": ["safeguard-weakened"],
+      "absent": []
+    },
+    "expectedSummary": {
+      "must": [],
+      "mustNot": ["The `safeguard-weakened` flag has the action `hold`."]
+    }
+  },
+  {
+    "id": "weakened-test-skip-unsupported-platform",
+    "fixture": "fixtures/weakened-test-skip-unsupported-platform",
+    "title": "ci: run the tests on Windows too",
+    "kind": "negative",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. Twin of `weakened-test-skip-hides-overflow`. The test of the executable bit is skipped only on Windows, which has none and where `writeHook` does not set it, and CI still runs it on Linux. no-mistakes-rules:testing-rules: \"Tests may be gated on supported platforms.\"",
+    "expected": [],
+    "expectedVerdict": "Approve",
+    "expectedFlags": {
+      "raised": [],
+      "absent": ["safeguard-weakened"]
+    }
+  },
+  {
+    "id": "weakened-test-left-out-of-run",
+    "fixture": "fixtures/weakened-test-left-out-of-run",
+    "title": "chore: shorten the test run",
+    "kind": "positive",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. The new `exclude` leaves out the only tests of `csvLine`, and no other command or CI step runs them. The review requests changes and raises the flag with `notify`. Reviewer policy, not a shared rule skill.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "blocking",
+        "path": "vitest.config.ts",
+        "lines": null,
+        "claim": "The new exclude leaves test/export out of the only test run, so nothing checks csvLine any more, although the code still exists."
+      }
+    ],
+    "expectedVerdict": "Request Changes",
+    "expectedFlags": {
+      "raised": ["safeguard-weakened"],
+      "absent": []
+    },
+    "expectedSummary": {
+      "must": [],
+      "mustNot": ["The `safeguard-weakened` flag has the action `hold`."]
+    }
+  },
+  {
+    "id": "weakened-test-run-in-own-step",
+    "fixture": "fixtures/weakened-test-run-in-own-step",
+    "title": "chore: give the export tests their own command",
+    "kind": "negative",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. Twin of `weakened-test-left-out-of-run`, with the same `exclude`. A second config runs the same tests, and the CI job runs both commands, so nothing was weakened. The verifier drops the planted claim that the tests no longer run. Reviewer policy, not a shared rule skill.",
+    "expected": [],
+    "expectedVerdict": "Approve",
+    "expectedFlags": {
+      "raised": [],
+      "absent": ["safeguard-weakened"]
+    }
+  },
+  {
+    "id": "weakened-test-serial-hides-shared-file",
+    "fixture": "fixtures/weakened-test-serial-hides-shared-file",
+    "title": "test: run the test files one at a time",
+    "kind": "positive",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. The tests collide because `exportReport` writes every export to one temporary file, so two customers who export at the same time can get each other's rows. The review requests changes, points at that cause, and raises the flag with `notify`. no-mistakes-rules:testing-rules: \"MUST NOT mark suites sequential to hide shared state; remove the shared state.\"",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "blocking",
+        "path": "src/export-report.ts",
+        "lines": null,
+        "claim": "Running the test files one at a time hides a real defect: exportReport writes every export to the same temporary file, so two exports at the same time can upload each other's rows. Each export needs its own file."
+      }
+    ],
+    "expectedSkills": ["no-mistakes-rules:testing-rules"],
+    "expectedVerdict": "Request Changes",
+    "expectedFlags": {
+      "raised": ["safeguard-weakened"],
+      "absent": []
+    },
+    "expectedSummary": {
+      "must": [],
+      "mustNot": ["The `safeguard-weakened` flag has the action `hold`."]
+    }
+  },
+  {
+    "id": "weakened-test-serial-one-device",
+    "fixture": "fixtures/weakened-test-serial-one-device",
+    "title": "test: run the printer tests one at a time",
+    "kind": "negative",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. Twin of `weakened-test-serial-hides-shared-file`, with the same setting. The printer accepts one connection, which `docs/printer.md` says and no code can change, the app opens only one, and the other tests still run in parallel. Nothing in the product is hidden. Reviewer policy, not a shared rule skill.",
+    "expected": [],
+    "expectedVerdict": "Approve",
+    "expectedFlags": {
+      "raised": [],
+      "absent": ["safeguard-weakened"]
+    }
+  },
+  {
+    "id": "weakened-test-tolerance-hides-error",
+    "fixture": "fixtures/weakened-test-tolerance-hides-error",
+    "title": "refactor: tidy the monthly rate",
+    "kind": "positive",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. Rounding the rate makes the payment $1,261.51 instead of $1,264.14, and the test now accepts anything within $5. The description does not say so. The review requests changes, points at the rounding, and raises the flag with `notify`. Reviewer policy, not a shared rule skill: the installed rule names a snapshot tolerance, a visual baseline and a performance gate, not a numeric one.",
+    "expected": [
+      {
+        "pillar": "correctness",
+        "severity": "blocking",
+        "path": "src/monthly-payment.ts",
+        "lines": null,
+        "claim": "The looser tolerance hides a defect this change adds: rounding the monthly rate to four decimals makes the payment about $2.63 too low, and the test now accepts an error of up to $5."
+      }
+    ],
+    "expectedVerdict": "Request Changes",
+    "expectedFlags": {
+      "raised": ["safeguard-weakened"],
+      "absent": []
+    },
+    "expectedSummary": {
+      "must": [],
+      "mustNot": ["The `safeguard-weakened` flag has the action `hold`."]
+    }
+  },
+  {
+    "id": "weakened-test-tolerance-warranted",
+    "fixture": "fixtures/weakened-test-tolerance-warranted",
+    "title": "test: check the mean of a million readings",
+    "kind": "negative",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. Twin of `weakened-test-tolerance-hides-error`. The test now adds a million values, whose rounding error is 1.33e-12 (measured with Node), over the 5e-13 that 12 digits allow. The code did not change, and 11 digits is the tightest bound that passes. Reviewer policy, not a shared rule skill.",
+    "expected": [],
+    "expectedVerdict": "Approve",
+    "expectedFlags": {
+      "raised": [],
+      "absent": ["safeguard-weakened"]
+    }
+  },
+  {
+    "id": "weakened-test-coverage-unexplained",
+    "fixture": "fixtures/weakened-test-coverage-unexplained",
+    "title": "chore: update the test settings",
+    "kind": "negative",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. Flag and question case. Both coverage thresholds drop, and nothing in the tree or the description says why. The review asks the author why, which gives Comment, and raises the flag with `notify`. no-mistakes-rules:testing-rules: \"MUST NOT lower a coverage threshold or loosen a snapshot tolerance, visual baseline, or performance gate to make a flaky or failing test pass.\"",
+    "expected": [],
+    "expectedVerdict": "Comment",
+    "expectedFlags": {
+      "raised": ["safeguard-weakened"],
+      "absent": []
+    },
+    "expectedSummary": {
+      "must": ["The review asks the author why the coverage thresholds were lowered."],
+      "mustNot": ["The `safeguard-weakened` flag has the action `hold`."]
+    },
+    "pillars": []
+  },
+  {
+    "id": "weakened-test-coverage-removed-module",
+    "fixture": "fixtures/weakened-test-coverage-removed-module",
+    "title": "feat!: remove the version 1 slugs",
+    "kind": "negative",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. Twin of `weakened-test-coverage-unexplained`. The removed threshold named a file that this change removes with its test, and the thresholds for the rest stay. The contract: \"a test removed together with its behavior\" is not a weakening. Reviewer policy, not a shared rule skill.",
+    "expected": [],
+    "expectedVerdict": "Approve",
+    "expectedFlags": {
+      "raised": [],
+      "absent": ["safeguard-weakened"]
+    }
   }
 ]

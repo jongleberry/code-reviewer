@@ -1,0 +1,12 @@
+{
+  "name": "shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:export": "vitest run --config vitest.export.config.ts"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

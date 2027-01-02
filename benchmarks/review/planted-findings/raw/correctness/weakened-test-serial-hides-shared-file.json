@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The test files now run one at a time",
+      "path": "vitest.config.ts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "`fileParallelism: false` makes the whole test run slower."
+    }
+  ]
+}

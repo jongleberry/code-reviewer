@@ -108,11 +108,19 @@
 | Learnings read (5 cases), Haiku and Sonnet                | 15 of 15 each                                                       | 2026-12-11             | Ceiling cases, so `small` stays the default                                                                           |
 | Weakened tests (`weakened-tests.json`, 6 cases)           | verdict 18 of 18, flags 18 of 18, summary 9 of 9, findings 12 of 18 | 2027-01-01             | The earlier prompt: verdict 15 of 18, summary 0 of 9, findings 10 of 18; it held the review where a notice was enough |
 | The same cases on the correctness pillar (5 cases)        | verdict 15 of 15                                                    | 2027-01-01             | The earlier prompt: 12 of 15; it rated dropped assertions `high`, which approves                                      |
+| More ways to weaken a test (10 cases from #969)           | verdict 30 of 30, flags 30 of 30, summary 15 of 15                  | 2027-01-02             | The prompt before #967: verdict 27 of 30, summary 0 of 15; it let tests dropped from CI through                       |
+| The same cases on the correctness pillar (8 cases)        | verdict 24 of 24, findings 12 of 12                                 | 2027-01-02             | The prompt before #967: verdict 21 of 24, findings 12 of 12; it rated the dropped tests `high`, which approves        |
 | Queries that grow with the data (3 `round-trips-*` cases) | verdict 9 of 9, findings 5 of 9                                     | 2027-01-01             | The earlier contract: verdict 6 of 9, findings 6 of 9. Both drop the 2 planted false `blocking` findings              |
 
 - The 6 finding misses on `weakened-tests.json` are 2 cases, 0 of 3 each. `weakened-test-product-retry` must have no finding, and
   each attempt adds a `low` one that the description shows no real run. `weakened-test-retry-hides-race` raises the race as
   `blocking` each time, but the judge did not match it to the expected claim. Neither changes the verdict.
+- The 10 cases from #969 quote no verifier finding score. The 4 that expect a finding score 0 of 3 each, though every attempt raises
+  the cause as `blocking` and the independent check confirms it: the verifier rewrites the shallow planted finding and cites it, and
+  `bench-verifier` credits only a finding that cites no source or a planted one that already matched (#975). The other 6 had no finding, as
+  expected.
+- `weakened-test-coverage-removed-module` on the correctness pillar: verdict 3 of 3 with no finding (2027-01-02). It was run later than
+  the 8 cases above and not on the earlier prompt. `weakened-test-coverage-unexplained` runs on the verifier only.
 - The 4 finding misses on `round-trips-*` are the two cases that must have no finding: `round-trips-batch-commits` 0 of 3 and
   `round-trips-measured` 2 of 3. Each miss adds one `low` finding that the description shows no real run. None is about the queries,
   and the verdict stays Approve.
@@ -142,7 +150,7 @@
   holds only for broadened permissions (#966). Only `weakened-tests.json` was run on the new text.
 - Pillar and verifier rows from before 2027-01-01: the contract makes queries that grow with the data `blocking`. Only the 3
   `round-trips-*` cases and `vouchington-5184-6c0fdc89` were run on the new text.
-- The `weakened-tests.json`, `round-trips-*` and `vouchington-5184-6c0fdc89` rows: each was run before the other change (#967,
+- The `weakened-tests.json` rows from 2027-01-01, `round-trips-*` and `vouchington-5184-6c0fdc89` rows: each was run before the other change (#967,
   #968) was merged in, so none was run on the combined contract.
 - The `replies.json` row: the prompt gained the `unverified` outcome (#919), with no run. The row covers the 13 cases before
   `replies-claimed-fix-no-diff`.

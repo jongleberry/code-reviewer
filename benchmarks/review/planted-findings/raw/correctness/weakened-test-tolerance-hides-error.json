@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "pillar": "correctness",
+      "severity": "medium",
+      "title": "The payment test is less exact",
+      "path": "test/monthly-payment.test.ts",
+      "line": 6,
+      "side": "RIGHT",
+      "body": "The second argument of `toBeCloseTo` goes from `2` to `-1`."
+    }
+  ]
+}
