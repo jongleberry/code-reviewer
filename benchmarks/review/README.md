@@ -108,11 +108,14 @@
 | Learnings read (5 cases), Haiku and Sonnet                | 15 of 15 each                                                       | 2026-12-11             | Ceiling cases, so `small` stays the default                                                                           |
 | Weakened tests (`weakened-tests.json`, 6 cases)           | verdict 18 of 18, flags 18 of 18, summary 9 of 9, findings 12 of 18 | 2027-01-01             | The earlier prompt: verdict 15 of 18, summary 0 of 9, findings 10 of 18; it held the review where a notice was enough |
 | The same cases on the correctness pillar (5 cases)        | verdict 15 of 15                                                    | 2027-01-01             | The earlier prompt: 12 of 15; it rated dropped assertions `high`, which approves                                      |
-| Queries that grow with the data (3 `round-trips-*` cases) | verdict 9 of 9                                                      | 2027-01-01             | The earlier contract: 6 of 9. Both drop the 2 planted false `blocking` findings                                       |
+| Queries that grow with the data (3 `round-trips-*` cases) | verdict 9 of 9, findings 5 of 9                                     | 2027-01-01             | The earlier contract: verdict 6 of 9, findings 6 of 9. Both drop the 2 planted false `blocking` findings              |
 
 - The 6 finding misses on `weakened-tests.json` are 2 cases, 0 of 3 each. `weakened-test-product-retry` must have no finding, and
   each attempt adds a `low` one that the description shows no real run. `weakened-test-retry-hides-race` raises the race as
   `blocking` each time, but the judge did not match it to the expected claim. Neither changes the verdict.
+- The 4 finding misses on `round-trips-*` are the two cases that must have no finding: `round-trips-batch-commits` 0 of 3 and
+  `round-trips-measured` 2 of 3. Each miss adds one `low` finding that the description shows no real run. None is about the queries,
+  and the verdict stays Approve.
 - Planted verifier findings still wrong in a pilot: `boilerstrip-143-de16f16` (the false claim is kept at `high`) and
   `vouchington-7110-8ad6f3c` (neither required statement made).
 
