@@ -302,6 +302,9 @@ describe('bench-verifier --record', () => {
     expect(verifierCounts(flagged).flags).toEqual({ passed: 1, total: 1 })
     const wrong = row({ score: { flags: { passed: false, missing: ['design'], unwanted: [] } } })
     expect(verifierCounts(wrong).flags).toEqual({ passed: 0, total: 1 })
+    expect(verifierCounts(row())).not.toHaveProperty('impact')
+    const kind = row({ score: { impact: { passed: true, expected: ['ordinary'] } } })
+    expect(verifierCounts(kind).impact).toEqual({ passed: 1, total: 1 })
   })
 
   it('counts earlier-finding verdicts, suggestion and fix-text grades apart from new findings', () => {

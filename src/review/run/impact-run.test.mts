@@ -130,11 +130,11 @@ describe('the scope of a posted review comes from the pull request files', () =>
   it('lists the kinds, with the impact, for a mixed pull request', async () => {
     const outcome = await postFinalReview(
       io(['src/a.mts', 'src/a.test.mts']),
-      { ...input, impact: { kind: 'maintenance' } },
+      { ...input, impact: { kind: 'ordinary', basis: 'a fix' } },
       SHA,
       { dryRun: true },
     )
-    expect(outcome.reviews[0]?.body).toContain('**Class:** maintenance · source, tests')
+    expect(outcome.reviews[0]?.body).toContain('**Class:** ordinary (a fix) · source, tests')
   })
 
   it('prints no line for a pull request with no files and no impact', async () => {

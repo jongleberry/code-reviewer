@@ -1,4 +1,10 @@
-export const IMPACT_KINDS = ['breaking', 'architectural', 'maintenance', 'unsure'] as const
+export const IMPACT_KINDS = [
+  'breaking',
+  'architectural',
+  'ordinary',
+  'maintenance',
+  'unsure',
+] as const
 export type ImpactKind = (typeof IMPACT_KINDS)[number]
 
 /** What kind of change the pull request is, as the verifier judged it, with its one-line basis. */

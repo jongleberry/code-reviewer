@@ -171,6 +171,7 @@
 | `design-verifier.json`  | `bench-verifier`           | A design alternative from a rule comes out as a `low` question                                                         |
 | `blocker-sweep.json`    | `bench-verifier`           | A blocker names every affected sibling site                                                                            |
 | `weakened-tests.json`   | `bench-verifier`, `bench`  | A weakened test is judged by its cause: a better way is asked for, a warranted change passes, and a flag only notifies |
+| `impact.json`           | `bench-verifier`           | The kind of change on the class line: an ordinary fix or feature is not `maintenance`                                  |
 | `answers.json`          | `bench-verifier`           | Answers to another reviewer's note: cite the rule, or raise the defect itself                                          |
 | `replies.json`          | `bench-replies`            | An author's reply settles, lowers or leaves open a finding, or claims a fix nothing can check                          |
 | `replies-operator.json` | `bench-replies --operator` | What the review loop tells the human for a dispatch status line                                                        |
@@ -195,6 +196,7 @@ Never run:
 - `vouchington-6254` on the correctness pillar.
 - `ranges.json` with `rangeBytes` removed, which shows the whole diff in one run.
 - `replies-claimed-fix-no-diff`: a claimed fix with no diff to check it is left unanswered.
+- All of `impact.json`, and with it the live `impact` block: no case asked for the kind of change before #970.
 - `correctness-replaced-loop` on the verifier. The pillar found it 1 of 1 with the expected verdict (2026-12-20).
 
 The suite cannot show:

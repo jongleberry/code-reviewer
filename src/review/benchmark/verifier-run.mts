@@ -16,6 +16,8 @@ import { runBlockLines } from './run-blocks.mts'
 import { CONTEXT_DIR } from './snapshot-context.mts'
 import type { VerifierRun } from './verifier-input.mts'
 import { withExtraPillars } from '../run/extra-pillar-schema.mts'
+import { checkedImpact, withImpact } from '../run/impact-prompt.mts'
+import type { Impact } from '../impact.mts'
 import { withAnswers, type AnswerRules } from '../run/answers-prompt.mts'
 import type { Answerable } from '../context/answerable.mts'
 import { notesOf, type AnswerGrade } from './verifier-answers.mts'
@@ -70,6 +72,8 @@ export type VerifierOutput = {
   questions: Question[]
   /** Concerns only a person can settle; absent when there are none. */
   flags?: Flag[]
+  /** The change's kind; only for a case that declares `expectedImpact`. */
+  impact?: Impact
   friction?: Friction[] // what the run reported about the reviewer; absent when nothing
   sources: number[][]
 }
@@ -86,6 +90,8 @@ export function verifierRequest(
   /** Pillar names beyond the built-in ones that the findings carry; the guard step's, when planted. */
   extraPillars: readonly string[] = [],
   offerRound = false,
+  /** Asks for the change's `impact`, as a full review does. */
+  impact = false,
 ): HarnessRun {
   return {
     prompt,
@@ -94,7 +100,10 @@ export function verifierRequest(
     maxTurns,
     schema: withFixedThreads(
       withFollowUps(
-        withAnswers(withExtraPillars(VERIFIER_OUTPUT_SCHEMA, extraPillars), answerable),
+        withAnswers(
+          withExtraPillars(withImpact(VERIFIER_OUTPUT_SCHEMA, impact), extraPillars),
+          answerable,
+        ),
         offerRound,
       ),
       followUp,
@@ -136,6 +145,7 @@ export async function runVerifier(
     rounds,
     runBlockLines(dir, CONTEXT_DIR),
   )
+  const asked = item.expectedImpact !== undefined
   const request = verifierRequest(
     prompt,
     run.model,
@@ -146,6 +156,7 @@ export async function runVerifier(
     item.followUp,
     plantedPillars(findings),
     rounds?.open === true,
+    asked,
   )
   const { structured, usage, skills } = await runFixedModel(
     { ...request, cwd: dir },
@@ -160,7 +171,10 @@ export async function runVerifier(
         ]),
   )
   const input = [...findings, ...followUpBodyInputs(item.followUp)]
-  const output = validateVerifierOutput(structured, input.length)
+  const output: VerifierOutput = {
+    ...validateVerifierOutput(structured, input.length),
+    ...checkedImpact((structured as { impact?: unknown }).impact, asked),
+  }
   return {
     output,
     usage,
