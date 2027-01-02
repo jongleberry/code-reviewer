@@ -2277,11 +2277,11 @@
         }
       }
     },
-    "impact-maintenance-tests": {
+    "impact-maintenance-by-definition": {
       "verifier": {
         "with-skills": {
           "attempts": 3,
-          "commit": "efe8459b",
+          "commit": "28caad94",
           "date": "2027-01-02",
           "impact": {
             "passed": 3,
@@ -2289,9 +2289,9 @@
           },
           "judge": "opus",
           "model": "sonnet",
-          "passed": 1,
+          "passed": 3,
           "runs": {
-            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i-after-1": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-1": {
               "attempts": 1,
               "impact": {
                 "passed": 1,
@@ -2300,22 +2300,68 @@
               "passed": 1,
               "total": 1
             },
-            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i-after-2": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-2": {
               "attempts": 1,
               "impact": {
                 "passed": 1,
                 "total": 1
               },
-              "passed": 0,
+              "passed": 1,
               "total": 1
             },
-            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i-after-3": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-3": {
               "attempts": 1,
               "impact": {
                 "passed": 1,
                 "total": 1
               },
-              "passed": 0,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "total": 3
+        }
+      }
+    },
+    "impact-maintenance-tests": {
+      "verifier": {
+        "with-skills": {
+          "attempts": 3,
+          "commit": "28caad94",
+          "date": "2027-01-02",
+          "impact": {
+            "passed": 3,
+            "total": 3
+          },
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-1": {
+              "attempts": 1,
+              "impact": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-2": {
+              "attempts": 1,
+              "impact": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
+              "total": 1
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-3": {
+              "attempts": 1,
+              "impact": {
+                "passed": 1,
+                "total": 1
+              },
+              "passed": 1,
               "total": 1
             }
           },
@@ -2327,7 +2373,7 @@
       "verifier": {
         "with-skills": {
           "attempts": 3,
-          "commit": "efe8459b",
+          "commit": "28caad94",
           "date": "2027-01-02",
           "impact": {
             "passed": 3,
@@ -2335,33 +2381,33 @@
           },
           "judge": "opus",
           "model": "sonnet",
-          "passed": 0,
+          "passed": 3,
           "runs": {
-            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i-after-1": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-1": {
               "attempts": 1,
               "impact": {
                 "passed": 1,
                 "total": 1
               },
-              "passed": 0,
+              "passed": 1,
               "total": 1
             },
-            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i-after-2": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-2": {
               "attempts": 1,
               "impact": {
                 "passed": 1,
                 "total": 1
               },
-              "passed": 0,
+              "passed": 1,
               "total": 1
             },
-            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i-after-3": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-3": {
               "attempts": 1,
               "impact": {
                 "passed": 1,
                 "total": 1
               },
-              "passed": 0,
+              "passed": 1,
               "total": 1
             }
           },
@@ -2373,7 +2419,7 @@
       "verifier": {
         "with-skills": {
           "attempts": 3,
-          "commit": "efe8459b",
+          "commit": "28caad94",
           "date": "2027-01-02",
           "impact": {
             "passed": 3,
@@ -2381,33 +2427,33 @@
           },
           "judge": "opus",
           "model": "sonnet",
-          "passed": 0,
+          "passed": 3,
           "runs": {
-            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i-after-1": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-1": {
               "attempts": 1,
               "impact": {
                 "passed": 1,
                 "total": 1
               },
-              "passed": 0,
+              "passed": 1,
               "total": 1
             },
-            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i-after-2": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-2": {
               "attempts": 1,
               "impact": {
                 "passed": 1,
                 "total": 1
               },
-              "passed": 0,
+              "passed": 1,
               "total": 1
             },
-            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i-after-3": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/i3-after-3": {
               "attempts": 1,
               "impact": {
                 "passed": 1,
                 "total": 1
               },
-              "passed": 0,
+              "passed": 1,
               "total": 1
             }
           },
