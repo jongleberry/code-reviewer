@@ -5918,6 +5918,50 @@
       }
     },
     "weakened-test-coverage-removed-module": {
+      "correctness": {
+        "with-skills-select": {
+          "attempts": 3,
+          "commit": "fb40e45e",
+          "date": "2027-01-02",
+          "judge": "opus",
+          "model": "sonnet",
+          "passed": 3,
+          "runs": {
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/c-after-1": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/c-after-2": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            },
+            "/var/tmp/claude-1000/s/194427092104/scratchpad/bench/c-after-3": {
+              "attempts": 1,
+              "passed": 1,
+              "total": 1,
+              "verdict": {
+                "passed": 1,
+                "total": 1
+              }
+            }
+          },
+          "total": 3,
+          "verdict": {
+            "passed": 3,
+            "total": 3
+          }
+        }
+      },
       "verifier": {
         "with-skills": {
           "attempts": 3,

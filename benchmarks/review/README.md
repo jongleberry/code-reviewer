@@ -119,6 +119,8 @@
   the cause as `blocking` and the independent check confirms it: the verifier rewrites the shallow planted finding and cites it, and
   `bench-verifier` credits only a finding that cites no source or a planted one that already matched (#975). The other 6 had no finding, as
   expected.
+- `weakened-test-coverage-removed-module` on the correctness pillar: verdict 3 of 3 with no finding (2027-01-02). It was run later than
+  the 8 cases above and not on the earlier prompt. `weakened-test-coverage-unexplained` runs on the verifier only.
 - The 4 finding misses on `round-trips-*` are the two cases that must have no finding: `round-trips-batch-commits` 0 of 3 and
   `round-trips-measured` 2 of 3. Each miss adds one `low` finding that the description shows no real run. None is about the queries,
   and the verdict stays Approve.
