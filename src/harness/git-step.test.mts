@@ -167,9 +167,20 @@ it('reads a pinned linked SHA-256 checkout with an origin through each adapter',
   expect(after(agyArgs(step, wrapper), '-p')).not.toContain('Read tool')
   expect(agyToolNote(['docs.example'], wrapper)).toContain('allows that path as the command itself')
   expect(JSON.parse(after(agyArgs(step, wrapper), '--settings')).permissions).toEqual({
-    allow: ['read_url(invalid)', 'command(' + file + ')'],
+    allow: [
+      'read_url(invalid)',
+      'command(' + file + ')',
+      `read_file(${process.execPath})`,
+      `read_file(${git('-C', cwd, 'rev-parse', '--absolute-git-dir')})`,
+      `read_file(${join(realpathSync(source), '.git')})`,
+    ],
     deny: ['command(git)'],
   })
+  // A rule for a path agy could read as a pattern might grant more than the path.
+  const patterns = ['/a*', '/a?', '/a[b]', '/a{b}', '/a(b)', '/a\\b']
+  const odd = { ...wrapper!, reads: ['/plain', ...patterns] }
+  const { allow } = JSON.parse(after(agyArgs(step, odd), '--settings')).permissions
+  expect(allow.slice(2)).toEqual(['read_file(/plain)'])
   const login = join(root.path, 'login')
   mkdirSync(login)
   writeFileSync(join(login, 'auth.json'), '{}')

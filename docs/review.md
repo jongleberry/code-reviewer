@@ -62,7 +62,9 @@ flowchart LR
 
 ### Read-only Git
 
-- Claude, Codex and agy approve a private wrapper outside the sandbox for file-reading steps in a Git checkout. Each step removes its wrapper when it finishes.
+- Claude, Codex and agy approve a private wrapper for file-reading steps in a Git checkout. Each step removes its wrapper when it finishes.
+- Claude and Codex run the wrapper outside the sandbox. agy runs it inside, so its rules also show the sandbox Node and the Git directory, read-only. Its shell can then read that directory too, `.git/config` included.
+- A Node or Git directory path with `*`, `?`, `\` or a bracket gets no agy rule, since agy could read it as a pattern. The wrapper can then fail where the sandbox hides that path.
 - The wrapper pins the checkout and lets Git read its repository format so linked SHA-256 and reftable checkouts can resolve HEAD without exposing private metadata to the shell.
 - Allowed commands are `log`, `show`, `diff`, `ls-tree`, `ls-files`, `rev-parse`, `merge-base`, `blame`, `grep` and `cat-file`.
 - Use the executable path in the prompt, `HEAD`, `origin/HEAD` or hexadecimal revisions, and paths after `--` or, for `show` and `cat-file`, as `revision:path`. Compare two revisions for `diff` or use `--cached`.
@@ -83,7 +85,7 @@ flowchart LR
 | ------- | -------------------------------------------------------- |
 | Claude  | Bash permission rules for the path and for `node <path>` |
 | Codex   | One approved executable prefix in an isolated step home  |
-| agy     | A session command rule                                   |
+| agy     | A session command rule, and read rules for what it reads |
 
 ### Adapter behavior
 
