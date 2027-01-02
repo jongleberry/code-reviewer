@@ -45,12 +45,28 @@ export function agyToolNote(web: readonly string[], git?: GitStep): string {
   ].join(' ')
 }
 
-/** The session-only `--settings` JSON: one `read_url` allow rule per allowed host. */
+/** Characters agy may read as a pattern or the end of a rule, which could grant more than the path. */
+const RULE_SYNTAX = /[*?[\]{}()\\]/u
+
+/**
+ * The session-only `--settings` JSON: one `read_url` allow rule per allowed host. agy runs the Git
+ * wrapper inside its sandbox, which hides Node and a linked worktree's Git directory; a `read_file`
+ * rule shows a path read-only, where `--add-dir` would make it writable.
+ */
 function agySettings(hosts: readonly string[], git?: GitStep): string {
   const allow = hosts.length === 0 ? [PLACEHOLDER_RULE] : hosts.map((host) => `read_url(${host})`)
   if (git)
     return JSON.stringify({
-      permissions: { allow: [...allow, 'command(' + git.executable + ')'], deny: ['command(git)'] },
+      permissions: {
+        allow: [
+          ...allow,
+          `command(${git.executable})`,
+          ...git.reads
+            .filter((path) => !RULE_SYNTAX.test(path))
+            .map((path) => `read_file(${path})`),
+        ],
+        deny: ['command(git)'],
+      },
     })
   return JSON.stringify({ permissions: { allow } })
 }
