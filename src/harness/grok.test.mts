@@ -22,7 +22,7 @@ const okExec = () => vi.fn(async (_c: string, _a: string[], _o?: object) => fixt
 
 const tail = (turns: string) => [
   '--disallowed-tools',
-  'search_tool,use_tool',
+  'search_tool,use_tool,GetMcpTools,CallMcpTool,FetchMcpResource',
   '--permission-mode',
   'dontAsk',
   '--max-turns',
@@ -72,7 +72,7 @@ describe('grok harness run', () => {
     expect(exec.mock.calls[0]?.[1]).toStrictEqual([...head(''), ...tail('4')])
   })
 
-  it('passes effort, add-dirs, cwd, timeout, and merges env with the switches winning', async () => {
+  it('passes effort, cwd, timeout, and merges env with the switches winning, and no extra folder', async () => {
     const exec = okExec()
     await harness.run(
       request({
@@ -90,16 +90,7 @@ describe('grok harness run', () => {
     )
     expect(exec.mock.calls[0]).toStrictEqual([
       'grok',
-      [
-        ...head('read_file,list_dir,grep'),
-        ...tail('7'),
-        '--reasoning-effort',
-        'low',
-        '--add-dir',
-        '/a',
-        '--add-dir',
-        '/b',
-      ],
+      [...head('read_file,list_dir,grep'), ...tail('7'), '--reasoning-effort', 'low'],
       {
         stdoutFile: expect.any(Function),
         cwd: '/tree',
@@ -187,6 +178,47 @@ describe('grok harness run', () => {
         vi.fn(async () => fixture('grok-error.json')),
       ),
     ).rejects.toThrow('Step failed: 429 rate limit exceeded')
+  })
+})
+
+describe('grok signed in through Cursor', () => {
+  const refusal = () =>
+    new ExecError('grok exited with 1', 1, fixture('grok-cursor-refusal.json'), null)
+  const cursorExec = (stdout = fixture('grok-cursor-ok.json')) =>
+    vi.fn(async (_c: string, _a: string[], _o?: object) => stdout).mockRejectedValueOnce(refusal())
+  const reply = (result: unknown) => JSON.stringify({ type: 'result', result })
+
+  it.each([
+    ['a read-only step', READ_ONLY, 'read_file,list_dir,grep', false],
+    // An empty list would offer every tool, the shell included.
+    ['a no-tools step', NO_TOOLS, 'todo_write', true],
+  ])('runs %s again with the schema in the prompt', async (_name, can, tools, toldNoTools) => {
+    const exec = cursorExec()
+    const result = await harness.run(request({ can }), exec)
+    expect(result.structured).toStrictEqual({ answer: { name: 'sample' } })
+    expect(exec).toHaveBeenCalledTimes(2)
+    const args = exec.mock.calls[1]![1]
+    expect(args).not.toContain('--json-schema')
+    expect(args[1]).toMatch(/^P\n\n[\s\S]*\{"type":"object"\}$/u)
+    expect(args[1]!.includes('You cannot read files')).toBe(toldNoTools)
+    expect(args.slice(args.indexOf('--tools'))).toStrictEqual(['--tools', tools, ...tail('4')])
+  })
+
+  it.each([
+    ['a fenced object', '```json\n{"a":1}\n```', { a: 1 }],
+    ['no object', 'I could not do it.', undefined],
+    ['text after the object', '{"a":1} done', undefined],
+    ['no reply text', 5, undefined],
+  ])('reads a reply with %s', async (_name, text, expected) => {
+    const result = await harness.run(request(), cursorExec(reply(text)))
+    expect(result.structured).toStrictEqual(expected)
+  })
+
+  it('does not run again after any other failure', async () => {
+    const limited = new ExecError('grok exited with 1', 1, fixture('grok-error.json'), null)
+    const exec = okExec().mockRejectedValue(limited)
+    await expect(harness.run(request(), exec)).rejects.toBe(limited)
+    expect(exec).toHaveBeenCalledTimes(1)
   })
 })
 

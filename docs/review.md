@@ -89,6 +89,10 @@ flowchart LR
 
 - Grok (`src/harness/grok.mts`) is a second adapter, run as `grok -p`.
 - It runs read-only steps: file reads and searches, or no tools, with Grok's subagents, web search and MCP gateway off and the user's Claude and Cursor skills, rules, hooks and MCP servers not loaded.
+- Signed in through Cursor, Grok refuses `--json-schema` before it calls a model. The step then runs again with the schema in the prompt and reads the JSON that ends the reply.
+- There an empty tool list would offer every tool, so a no-tools step gets only `todo_write` and its prompt says it cannot read files. The MCP gateway is denied by its Cursor tool names too. Checked with grok 2.0.31.
+- Extra folders, such as the run directory, are not passed with `--add-dir`. Grok refuses a folder it does not trust, and trusting one would load the hooks and settings of the code under review.
+- Nothing bounds its reads to the checkout, and unlike Codex and agy it does not ask for `readsOutsideCheckout: true`.
 - It refuses a step that needs enforced shell prefixes.
 - It omits web references.
 - Codex runs `codex exec --json` with the reviewer permission profile, `--ephemeral`, `--ignore-user-config` and web search disabled. Steps without a wrapper also pass `--ignore-rules`.
@@ -150,7 +154,7 @@ flowchart LR
 | Selection, learnings and replies                    | Yes                        | Offline | Best effort                | Best effort |
 
 - For selection, learnings and replies, “Offline” means Codex retains its read-only shell. agy and Grok record `toolsUnenforced` on these steps.
-- Grok passes an empty tool list.
+- Grok passes an empty tool list, or only `todo_write` when it is signed in through Cursor.
 - A fixed notice replaces learning and reply reasons for all three harnesses before they reach the verifier, reports or posted replies.
 - For these attempts, failures show the failure class and numeric exit code when available.
 - The Models table includes the learnings call.
