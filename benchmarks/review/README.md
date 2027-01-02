@@ -110,6 +110,7 @@
 | The same cases on the correctness pillar (5 cases)        | verdict 15 of 15                                                    | 2027-01-01             | The earlier prompt: 12 of 15; it rated dropped assertions `high`, which approves                                      |
 | More ways to weaken a test (10 cases from #969)           | verdict 30 of 30, flags 30 of 30, summary 15 of 15                  | 2027-01-02             | The prompt before #967: verdict 27 of 30, summary 0 of 15; it let tests dropped from CI through                       |
 | The same cases on the correctness pillar (8 cases)        | verdict 24 of 24, findings 12 of 12                                 | 2027-01-02             | The prompt before #967: verdict 21 of 24, findings 12 of 12; it rated the dropped tests `high`, which approves        |
+| Kind of change (`impact.json`, 4 cases)                   | impact 12 of 12                                                     | 2027-01-02             | No control run: the earlier schema had no `ordinary`, so 2 of the 4 cases could not pass                              |
 | Queries that grow with the data (3 `round-trips-*` cases) | verdict 9 of 9, findings 5 of 9                                     | 2027-01-01             | The earlier contract: verdict 6 of 9, findings 6 of 9. Both drop the 2 planted false `blocking` findings              |
 
 - The 6 finding misses on `weakened-tests.json` are 2 cases, 0 of 3 each. `weakened-test-product-retry` must have no finding, and
@@ -171,6 +172,7 @@
 | `design-verifier.json`  | `bench-verifier`           | A design alternative from a rule comes out as a `low` question                                                         |
 | `blocker-sweep.json`    | `bench-verifier`           | A blocker names every affected sibling site                                                                            |
 | `weakened-tests.json`   | `bench-verifier`, `bench`  | A weakened test is judged by its cause: a better way is asked for, a warranted change passes, and a flag only notifies |
+| `impact.json`           | `bench-verifier`           | The kind of change on the class line: an ordinary fix or feature is not `maintenance`                                  |
 | `answers.json`          | `bench-verifier`           | Answers to another reviewer's note: cite the rule, or raise the defect itself                                          |
 | `replies.json`          | `bench-replies`            | An author's reply settles, lowers or leaves open a finding, or claims a fix nothing can check                          |
 | `replies-operator.json` | `bench-replies --operator` | What the review loop tells the human for a dispatch status line                                                        |

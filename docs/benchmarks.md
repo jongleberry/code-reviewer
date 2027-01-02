@@ -458,6 +458,9 @@ pnpm exec code-reviewer bench-verifier \
 - A case may declare `expectedFlags`: `{ raised: [...], absent: [...] }`, flag kinds the verifier's parsed `flags` array must and must not hold.
 - A model does not decide it: code checks the array, so a summary that mentions a flag the array lacks does not pass. Any action (`hold` or `notify`) counts.
 - An attempt passes only when every `raised` kind is held and no `absent` kind is. The score records `flags` (`passed`, `missing`, `unwanted`), `summary.md` reports "Flags as expected: N of M cases", and `--record` stores it as a `flags` tally.
+- A case may declare `expectedImpact`: one kind of change (`breaking`, `architectural`, `ordinary`, `maintenance` or `unsure`), or an array of kinds of which any one passes.
+- Only such a case is asked for the `impact`, with the block and schema a full review uses, so the prompt of every other case is unchanged. It needs no planted finding.
+- Code grades the kind, never the basis. The score records `impact` (`passed`, `expected` and the `kind`), `summary.md` reports "Impact as expected: N of M cases", and `--record` stores it as an `impact` tally.
 - A case may declare `requiredFinding` (`{ "severity"?, "bodyPrefix"?, "pillar"? }`: the finding credited to the case's expected claim must have it; `bench` grades it only on the run of `pillar`, or of a pillar the case expects a finding from when `pillar` is left out, and `bench-verifier` on the findings credited to any expected claim) and `forbiddenPaths` (no final finding on those paths, at any severity); both are graded by code, printed as "Findings as claimed" and recorded as `findingChecks`.
 - A case may declare `expectedSuggestion`: `{ "text": "<replacement>", "path": "<file>", "line": <last commented line>, "startLine": <first, optional> }` or `"none"`, for a finding's optional `suggestion` (an exact replacement of the commented lines). A finding with the right text on another path, `line` or `startLine` fails, decided by code; `startLine` left out means the one `line`.
 - The check is decided by code with no judge. With `text`, a final finding's `suggestion` must equal it (trailing newlines ignored); with `"none"`, no final finding may carry a `suggestion`. Either way, no final finding's `body` or `fix` may hold a suggestion block (a ` ```suggestion ` fence).
@@ -665,7 +668,7 @@ pnpm exec code-reviewer bench-learnings \
   counts attempts whose `expectedSummary` claims were met and is absent when the case declares none; a flag-only or question
   case keeps its planted finding, so its `passed` stays 0 when it passes and `summary` is its score. `bench-results` prints
   both as `verdict p/t` and `summary p/t` after the finding count. `bench-verifier` also records, each absent when the case
-  declares none: `flags` (`expectedFlags`), `threads` (the earlier findings of a follow-up case judged `fixed` or `open` as
+  declares none: `flags` (`expectedFlags`), `impact` (`expectedImpact`), `threads` (the earlier findings of a follow-up case judged `fixed` or `open` as
   expected, one unit per finding), `suggestion` (`expectedSuggestion`), `forbiddenFix` and `requiredFix`, all printed the same way. `date` is the UTC date of
   recording and `commit` is `git rev-parse --short HEAD` then, so record right after the run. `judge` is the model that graded the
   run and is absent for a step graded with no judge (`focus`, `replies`, `selection*`), so the format needs no change for them.

@@ -718,14 +718,14 @@ shadow) and the rule treats it as the real thing. Claim to test: the rule report
 - Each changed file has one kind, from the same path classification as the rest of the reviewer, checked in this order: `agent direction` (`AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, any `SKILL.md`, files under a `skills/**/references/` directory and under an `evals/` directory), `ci` (`.github/workflows/` and `.github/actions/`), `dependencies` (manifests and lockfiles), `tests`, `generated paths`, `docs`, `config`, and `source`.
 - The line lists the distinct kinds, most files first and at most four.
 - When every file is of one kind other than source it prints `test-only`, `docs-only`, `agent-direction-only`, `dependencies-only`, `generated-paths-only`, `ci-only` or `config-only` instead; an all-source change prints `source`.
-- The impact is the verifier's judgment, one of `breaking`, `architectural`, `maintenance` or `unsure`, with a one-line basis (collapsed to one line, at most 160 characters).
-- The defaults: breaking is a change that makes an existing caller, consumer, stored data or configuration stop working without a change on their side; architectural is a new dependency on a remote service or another repository, new persisted state or cache, a new process, queue or command family, or a change to how components are divided; maintenance is neither.
+- The impact is the verifier's judgment, one of `breaking`, `architectural`, `ordinary`, `maintenance` or `unsure`, with a one-line basis (collapsed to one line, at most 160 characters).
+- The defaults: breaking is a change that makes an existing caller, consumer, stored data or configuration stop working without a change on their side; architectural is a new dependency on a remote service or another repository, new persisted state or cache, a new process, queue or command family, or a change to how components are divided; ordinary is a fix, a feature or another change to what the program does that is none of the other kinds; maintenance leaves what the program does as it was (CI, tests, docs, dependencies, a refactor).
 - The verifier looks at every effect of the diff, not only its findings: exit codes, allow or config entries that become unused, changed output fields.
 - A non-breaking behavior change the description does not list is a `medium` congruence finding that asks the author to document it, never `high`; it does not block or hold by itself.
 - An incompatible change, such as an exit code that goes from 0 to nonzero or an allow entry that becomes unused, is a [breaking change](#breaking-changes) and is rated by that rule.
-- The verifier reads the reviewed repository's root `AGENTS.md` and any document it points to for these words; when they define them, those definitions win and the basis quotes the sentence used.
+- The verifier reads the reviewed repository's root `AGENTS.md` and any document it points to for these words; when they define them, those definitions win and the basis quotes the sentence used. A fix or feature they place in no class, such as one under a "None" class, is `ordinary`.
 - A definition the pull request itself adds or changes does not count, so a change cannot reclassify itself.
-- When the verifier cannot tell it answers `unsure` and says what it would need.
+- When the verifier cannot tell it answers `unsure`, never `maintenance` or `ordinary`, and says what it would need.
 - Only a full review asks for it: the verifier prompt gets an Impact block and its output schema an optional `impact` object.
 - A light review shows the scope alone.
 - A hand-written `review.json` may set `impact` (`{ "kind": ..., "basis": ... }`) too; the verdict never reads it.

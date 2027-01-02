@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { ReviewError, type Finding } from '../finding.mts'
 import { BENCH_PILLARS } from '../guard.mts'
 import type { Pillar } from '../pillar-name.mts'
+import { impactLines, withImpact } from '../run/impact-prompt.mts'
 import type { EvalCase } from './cases.mts'
 import { caseRevision } from './fixture.mts'
 import { COMPARISON_PILLAR } from './pillar-applies.mts'
@@ -29,8 +30,8 @@ function otherPillar(pillar: Pillar): Pillar {
  * finding the judge matched to an expectation is "real"; each real finding gets a planted copy
  * under another pillar to test deduplication. Returns null when no pillar result exists, and
  * throws when a pillar with labels has no current judgement, since its real findings are unknown.
- * A case that expects a `congruence` finding, lists notes to answer, or judges an earlier review, gets an empty input
- * instead of null: no pillar run can produce that finding or those notes, so the verifier is
+ * A case that expects a `congruence` finding or an impact, lists notes to answer, or judges an earlier review, gets an
+ * empty input instead of null: no pillar run can produce those, so the verifier is
  * measured on the case alone.
  */
 export function collectVerifierInput(
@@ -72,6 +73,7 @@ export function collectVerifierInput(
     const verifierOnly =
       item.answerable !== undefined ||
       item.followUp !== undefined ||
+      item.expectedImpact !== undefined ||
       item.expected.some((entry) => entry.pillar === 'congruence')
     return verifierOnly ? { findings: [], real: [], planted: [] } : null
   }
@@ -133,6 +135,12 @@ export function verifierRunInputs(
     rules,
     answerable: item.answerable,
     followUp: item.followUp,
+    // The text and schema, so an edit to either re-runs a saved result. Absent for a case that is
+    // not asked for its impact, so its key does not change.
+    impact:
+      item.expectedImpact === undefined
+        ? undefined
+        : [impactLines(true), withImpact({ properties: {} }, true)],
   })
   return createHash('sha256').update(payload).digest('hex')
 }

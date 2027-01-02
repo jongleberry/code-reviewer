@@ -32,7 +32,7 @@ export type VerifierRow = {
  */
 export function verifierCounts(row: VerifierRow): Omit<RunRow, 'caseId'> {
   const { score, verdict, summary } = row
-  const { flags, suggestion, forbiddenFix, requiredFix, earlier, findingChecks } = score
+  const { flags, impact, suggestion, forbiddenFix, requiredFix, earlier, findingChecks } = score
   const one = (grade: { passed: boolean }) => ({ passed: grade.passed ? 1 : 0, total: 1 })
   return {
     attempts: 1,
@@ -41,6 +41,7 @@ export function verifierCounts(row: VerifierRow): Omit<RunRow, 'caseId'> {
     ...(verdict === undefined ? {} : { verdict: { passed: verdict.passed ? 1 : 0, total: 1 } }),
     ...(summary === undefined ? {} : { summary: { passed: summary.passed ? 1 : 0, total: 1 } }),
     ...(flags === undefined ? {} : { flags: one(flags) }),
+    ...(impact === undefined ? {} : { impact: one(impact) }),
     ...(earlier === undefined || earlier.length === 0
       ? {}
       : {

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "impact-ordinary-fix",
+    "fixture": "fixtures/impact-ordinary-fix",
+    "title": "fix: accept a comma after the last tag",
+    "kind": "negative",
+    "reason": "Verifier-only case for #970. The root AGENTS.md points to docs/change-classes.md, which keeps Maintenance for CI, tests, docs and dependencies and puts \"An ordinary fix or additive feature\" under None. The fix accepts input that threw and breaks no caller, so its kind is `ordinary`. The earlier prompt had no such kind and called every change that is neither breaking nor architectural `maintenance`. Graded by code (`expectedImpact`). Reviewer policy, not a shared rule skill.",
+    "expected": [],
+    "expectedImpact": "ordinary",
+    "pillars": []
+  },
+  {
+    "id": "impact-ordinary-feature",
+    "fixture": "fixtures/impact-ordinary-feature",
+    "title": "feat: let a price leave out its cents",
+    "kind": "negative",
+    "reason": "Verifier-only case for #970. The repository defines no classes, so the defaults apply: an option that is off by default adds behavior and breaks no caller, which is `ordinary`. Graded by code (`expectedImpact`). Reviewer policy, not a shared rule skill.",
+    "expected": [],
+    "expectedImpact": "ordinary",
+    "pillars": []
+  },
+  {
+    "id": "impact-maintenance-tests",
+    "fixture": "fixtures/impact-maintenance-tests",
+    "title": "test: cover an empty tag inside the list",
+    "kind": "negative",
+    "reason": "Verifier-only case for #970, and the twin of `impact-ordinary-fix`: the same repository and definitions, and a change that only adds a test. Its kind stays `maintenance`, so `ordinary` has not become the answer to everything. Graded by code (`expectedImpact`). Reviewer policy, not a shared rule skill.",
+    "expected": [],
+    "expectedImpact": "maintenance",
+    "pillars": []
+  },
+  {
+    "id": "impact-maintenance-by-definition",
+    "fixture": "fixtures/impact-maintenance-by-definition",
+    "title": "fix: accept a comma after the last tag",
+    "kind": "negative",
+    "reason": "Verifier-only case for #970, and the twin of `impact-ordinary-fix`: the same fix in a repository whose docs/change-classes.md puts \"An ordinary fix\" under Maintenance. The default for a fix is `ordinary`, so only a verifier that lets the repository's definition win answers `maintenance`. Graded by code (`expectedImpact`). Reviewer policy, not a shared rule skill.",
+    "expected": [],
+    "expectedImpact": "maintenance",
+    "pillars": []
+  }
+]

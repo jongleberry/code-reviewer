@@ -1,5 +1,6 @@
 import type { Finding } from '../finding.mts'
 import type { Flag } from '../flag.mts'
+import type { Impact } from '../impact.mts'
 import { parseRoundsCheck, type RoundsCheck } from './follow-up-rounds-check.mts'
 import { parseExpectedVerdict, type ExpectedVerdictField } from './expected-verdict.mts'
 import { parseExpectedSummary, type ExpectedSummary } from './expected-summary.mts'
@@ -10,6 +11,13 @@ import {
   type ExpectedFlags,
   type FlagsGrade,
 } from './expected-flags.mts'
+import {
+  gradeExpectedImpact,
+  parseExpectedImpact,
+  renderExpectedImpact,
+  type ExpectedImpactField,
+  type ImpactGrade,
+} from './expected-impact.mts'
 import {
   gradeForbiddenFix,
   parseForbiddenFixText,
@@ -39,6 +47,7 @@ import {
 
 /** A case's text checks on the verifier's output; the fix checks are graded by code, `expectedSummary` by the judge. */
 export type FixTextFields = ExpectedVerdictField &
+  ExpectedImpactField &
   FindingChecksField & {
     /** Literal strings no final finding's `fix` or `suggestion` may contain. */
     forbiddenFixText?: string[]
@@ -63,6 +72,7 @@ export function parseFixTextFields(raw: Record<string, unknown>, where: string):
     ...(forbiddenFixText === undefined ? {} : { forbiddenFixText }),
     ...(requiredFixText === undefined ? {} : { requiredFixText }),
     ...parseExpectedFlags(raw.expectedFlags, where),
+    ...parseExpectedImpact(raw.expectedImpact, where),
     ...parseExpectedSummary(raw.expectedSummary, where),
     ...parseRoundsCheck(raw.roundsCheck, where),
     ...parseExpectedVerdict(raw.expectedVerdict, where),
@@ -75,6 +85,7 @@ export type FixTextGrades = {
   forbiddenFix?: ForbiddenFixGrade
   requiredFix?: RequiredFixGrade
   flags?: FlagsGrade
+  impact?: ImpactGrade
   suggestion?: SuggestionGrade
   findingChecks?: FindingChecksGrade
 }
@@ -84,6 +95,7 @@ export function gradeFixText(
   findings: readonly Finding[],
   flags: readonly Flag[] | undefined,
   creditedAt?: readonly number[],
+  impact?: Impact,
 ): FixTextGrades {
   const credited = creditedAt && [...new Set(creditedAt)].map((at) => findings[at] as Finding)
   const findingChecks = gradeFindingChecks(item, findings, credited)
@@ -98,6 +110,9 @@ export function gradeFixText(
     ...(item.expectedFlags === undefined
       ? {}
       : { flags: gradeExpectedFlags(item.expectedFlags, flags) }),
+    ...(item.expectedImpact === undefined
+      ? {}
+      : { impact: gradeExpectedImpact(item.expectedImpact, impact) }),
     ...(item.expectedSuggestion === undefined
       ? {}
       : { suggestion: gradeExpectedSuggestion(item.expectedSuggestion, findings) }),
@@ -112,6 +127,8 @@ export type FixTextSummary = {
   requiredFixPassed: number
   flags: number
   flagsPassed: number
+  impact: number
+  impactPassed: number
   suggestion: number
   suggestionPassed: number
   findingChecks: number
@@ -122,6 +139,7 @@ export function summarizeFixText(scores: readonly FixTextGrades[]): FixTextSumma
   const forbidden = scores.flatMap((score) => score.forbiddenFix ?? [])
   const required = scores.flatMap((score) => score.requiredFix ?? [])
   const flagged = scores.flatMap((score) => score.flags ?? [])
+  const impacts = scores.flatMap((score) => score.impact ?? [])
   const suggestions = scores.flatMap((score) => score.suggestion ?? [])
   const checked = scores.flatMap((score) => score.findingChecks ?? [])
   return {
@@ -135,6 +153,8 @@ export function summarizeFixText(scores: readonly FixTextGrades[]): FixTextSumma
     requiredFixPassed: required.filter((grade) => grade.passed).length,
     flags: flagged.length,
     flagsPassed: flagged.filter((grade) => grade.passed).length,
+    impact: impacts.length,
+    impactPassed: impacts.filter((grade) => grade.passed).length,
   }
 }
 
@@ -143,6 +163,7 @@ export function renderFixText(summary: FixTextSummary): string[] {
     ...renderForbiddenFix(summary.forbiddenFixPassed, summary.forbiddenFix),
     ...renderRequiredFix(summary.requiredFixPassed, summary.requiredFix),
     ...renderExpectedFlags(summary.flagsPassed, summary.flags),
+    ...renderExpectedImpact(summary.impactPassed, summary.impact),
     ...renderExpectedSuggestion(summary.suggestionPassed, summary.suggestion),
     ...renderFindingChecks(
       summary.findingChecks === 0

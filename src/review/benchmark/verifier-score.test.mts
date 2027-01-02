@@ -234,6 +234,8 @@ describe('summarizeVerifier and renderVerifierTable', () => {
       requiredFixPassed: 0,
       flags: 0,
       flagsPassed: 0,
+      impact: 0,
+      impactPassed: 0,
       suggestion: 0,
       suggestionPassed: 0,
       findingChecks: 0,

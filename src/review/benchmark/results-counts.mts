@@ -5,6 +5,7 @@ export const SIDE_GRADES = [
   'verdict',
   'summary',
   'flags',
+  'impact',
   'threads',
   'suggestion',
   'forbiddenFix',
@@ -25,6 +26,8 @@ export type Counts = {
   summary?: Tally
   /** The `expectedFlags` passes (`bench-verifier`), checked by code; absent when the case declares none. */
   flags?: Tally
+  /** The `expectedImpact` passes (`bench-verifier`), checked by code; absent when the case declares none. */
+  impact?: Tally
   /** The earlier findings of a follow-up case judged `fixed` or `open` as expected (`bench-verifier`), one unit per finding. */
   threads?: Tally
   /** The `expectedSuggestion` passes (`bench-verifier`), checked by code; absent when the case declares none. */
