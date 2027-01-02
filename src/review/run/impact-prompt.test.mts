@@ -25,7 +25,10 @@ describe('the impact block', () => {
     expect(prompt).toContain('## Impact of the change')
     expect(prompt).toContain('a removed or renamed flag, field, export, route or type')
     expect(prompt).toContain('a new dependency on a remote service or another repository')
-    expect(prompt).toContain('Never answer `maintenance` for what you could not judge.')
+    expect(prompt).toContain(
+      'Never answer `maintenance` for what you could not judge. The same holds for `ordinary`.',
+    )
+    expect(prompt).toContain('A fix or feature that they place in no class is `ordinary`')
     expect(prompt).toContain('those definitions win')
     for (const kind of IMPACT_KINDS) expect(prompt).toContain(`- \`${kind}\`: `)
     expect(prompt.indexOf('## Impact')).toBeLessThan(prompt.indexOf('untrusted data'))

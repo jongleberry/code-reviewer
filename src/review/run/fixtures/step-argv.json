@@ -522,7 +522,7 @@
       "claude",
       [
         "-p",
-        "sha256:c73918c2eaa39b6b6e4dbe8886e756448c9bdfc314fa2e64ddefc2c830b7fad0",
+        "sha256:0f2d5cfcd363b5cfbac66e466287331d567c938948e0901601cd4c496bd8d45a",
         "--model",
         "opus",
         "--output-format",
@@ -606,7 +606,7 @@
       "claude",
       [
         "-p",
-        "sha256:25d853cd14bf7b6a92da17736c8a233d5ac2fb873ff09db2910be2d822e7c90b",
+        "sha256:c2e5c40acfcb3ec69eaa78f13ac9f729e0b6639fdcb71a39c90dbae109411143",
         "--model",
         "opus",
         "--output-format",
@@ -690,7 +690,7 @@
       "claude",
       [
         "-p",
-        "sha256:dab1f16c065a3b7636e7e456ca8894bd557e3570ee5099e2e485cdf812e077ff",
+        "sha256:78938c1a880b6bd92305133bdba6b4ca9ffc4166a36af40284060333536f2217",
         "--model",
         "opus",
         "--output-format",
@@ -774,7 +774,7 @@
       "claude",
       [
         "-p",
-        "sha256:b92ccbd5d7ef9a0633484eaeb31000747d00c9a2be66d825b471a45c610e539e",
+        "sha256:b3978be8ae0f20b31953aa8b063f69378e775c9a19f5ba263f58fb01b707e3eb",
         "--model",
         "opus",
         "--output-format",
@@ -858,7 +858,7 @@
       "claude",
       [
         "-p",
-        "sha256:88d163f772ab62f0234e5b1f4ec3f789caba63f0b99a97f480559a19972c012e",
+        "sha256:47198039399011026546621d3af2bc2a49306a531ac03073f4f09fa45073c894",
         "--model",
         "opus",
         "--output-format",
@@ -942,7 +942,7 @@
       "claude",
       [
         "-p",
-        "sha256:ff41413d2ae0088ab265f2fedb5f252eb22486192cf1326a220ac7b7dd8d70f4",
+        "sha256:168ef1653e4c10238dbef7bbf3081ee877575766c1018067f6af2ec0b2db9c0d",
         "--model",
         "opus",
         "--output-format",
@@ -1026,7 +1026,7 @@
       "claude",
       [
         "-p",
-        "sha256:8dcea703382b6ee3da014d5c3af63e2ec19fbd93ec95ca6840a2ae3831eb92f8",
+        "sha256:e7979278d78e649de8f976046fd211be87e418485349e16a25a3d39748a9e6a0",
         "--model",
         "opus",
         "--output-format",

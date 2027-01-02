@@ -723,9 +723,9 @@ shadow) and the rule treats it as the real thing. Claim to test: the rule report
 - The verifier looks at every effect of the diff, not only its findings: exit codes, allow or config entries that become unused, changed output fields.
 - A non-breaking behavior change the description does not list is a `medium` congruence finding that asks the author to document it, never `high`; it does not block or hold by itself.
 - An incompatible change, such as an exit code that goes from 0 to nonzero or an allow entry that becomes unused, is a [breaking change](#breaking-changes) and is rated by that rule.
-- The verifier reads the reviewed repository's root `AGENTS.md` and any document it points to for these words; when they define them, those definitions win and the basis quotes the sentence used. A change they place in no class, such as one under a "None" class, is `ordinary`.
+- The verifier reads the reviewed repository's root `AGENTS.md` and any document it points to for these words; when they define them, those definitions win and the basis quotes the sentence used. A fix or feature they place in no class, such as one under a "None" class, is `ordinary`.
 - A definition the pull request itself adds or changes does not count, so a change cannot reclassify itself.
-- When the verifier cannot tell it answers `unsure` and says what it would need.
+- When the verifier cannot tell it answers `unsure`, never `maintenance` or `ordinary`, and says what it would need.
 - Only a full review asks for it: the verifier prompt gets an Impact block and its output schema an optional `impact` object.
 - A light review shows the scope alone.
 - A hand-written `review.json` may set `impact` (`{ "kind": ..., "basis": ... }`) too; the verdict never reads it.
