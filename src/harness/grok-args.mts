@@ -27,15 +27,20 @@ export function assertGrokCan(request: HarnessRun): void {
 /**
  * The `grok -p` argument list for one step: read tools only, no gateway, no subagents, no web search.
  * Under a Cursor login Grok refuses `--json-schema`, so the prompt carries the schema instead.
+ * `addDirs` is not passed: Grok refuses a folder it does not trust, trusting one would load the
+ * hooks and settings of the code under review, and its read tools reach those folders without it.
  */
 export function grokArgs(request: HarnessRun, login: 'xai' | 'cursor' = 'xai'): string[] {
-  const addDirs = request.addDirs ?? []
   const schema = JSON.stringify(request.schema)
   const cursor = login === 'cursor'
+  // Without this, Grok spends its turns calling file tools it does not have.
+  const noTools = request.can.files
+    ? ''
+    : '\n\nYou cannot read files or run commands in this step. Answer now, from the text above alone.'
   return [
     '-p',
     cursor
-      ? `${request.prompt}\n\nReply with only one JSON object that matches this JSON Schema, with no text before or after it:\n${schema}`
+      ? `${request.prompt}${noTools}\n\nReply with only one JSON object that matches this JSON Schema, with no text before or after it:\n${schema}`
       : request.prompt,
     '-m',
     request.model,
@@ -53,6 +58,5 @@ export function grokArgs(request: HarnessRun, login: 'xai' | 'cursor' = 'xai'): 
     '--no-subagents',
     '--disable-web-search',
     ...(request.effort === undefined ? [] : ['--reasoning-effort', request.effort]),
-    ...addDirs.flatMap((dir) => ['--add-dir', dir]),
   ]
 }

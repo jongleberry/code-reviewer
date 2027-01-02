@@ -72,7 +72,7 @@ describe('grok harness run', () => {
     expect(exec.mock.calls[0]?.[1]).toStrictEqual([...head(''), ...tail('4')])
   })
 
-  it('passes effort, add-dirs, cwd, timeout, and merges env with the switches winning', async () => {
+  it('passes effort, cwd, timeout, and merges env with the switches winning, and no extra folder', async () => {
     const exec = okExec()
     await harness.run(
       request({
@@ -90,16 +90,7 @@ describe('grok harness run', () => {
     )
     expect(exec.mock.calls[0]).toStrictEqual([
       'grok',
-      [
-        ...head('read_file,list_dir,grep'),
-        ...tail('7'),
-        '--reasoning-effort',
-        'low',
-        '--add-dir',
-        '/a',
-        '--add-dir',
-        '/b',
-      ],
+      [...head('read_file,list_dir,grep'), ...tail('7'), '--reasoning-effort', 'low'],
       {
         stdoutFile: expect.any(Function),
         cwd: '/tree',
@@ -198,10 +189,10 @@ describe('grok signed in through Cursor', () => {
   const reply = (result: unknown) => JSON.stringify({ type: 'result', result })
 
   it.each([
-    ['a read-only step', READ_ONLY, 'read_file,list_dir,grep'],
+    ['a read-only step', READ_ONLY, 'read_file,list_dir,grep', false],
     // An empty list would offer every tool, the shell included.
-    ['a no-tools step', NO_TOOLS, 'todo_write'],
-  ])('runs %s again with the schema in the prompt', async (_name, can, tools) => {
+    ['a no-tools step', NO_TOOLS, 'todo_write', true],
+  ])('runs %s again with the schema in the prompt', async (_name, can, tools, toldNoTools) => {
     const exec = cursorExec()
     const result = await harness.run(request({ can }), exec)
     expect(result.structured).toStrictEqual({ answer: { name: 'sample' } })
@@ -209,6 +200,7 @@ describe('grok signed in through Cursor', () => {
     const args = exec.mock.calls[1]![1]
     expect(args).not.toContain('--json-schema')
     expect(args[1]).toMatch(/^P\n\n[\s\S]*\{"type":"object"\}$/u)
+    expect(args[1]!.includes('You cannot read files')).toBe(toldNoTools)
     expect(args.slice(args.indexOf('--tools'))).toStrictEqual(['--tools', tools, ...tail('4')])
   })
 
