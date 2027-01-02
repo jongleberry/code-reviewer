@@ -7,7 +7,7 @@
       "path": "test/mean.test.ts",
       "line": 6,
       "side": "RIGHT",
-      "body": "The test asked for 12 digits and now asks for 9, so a less exact mean would pass."
+      "body": "The test asked for 12 digits and now asks for 11, so a less exact mean would pass."
     }
   ]
 }

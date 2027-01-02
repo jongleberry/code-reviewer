@@ -192,7 +192,7 @@
     "fixture": "fixtures/weakened-test-serial-hides-shared-file",
     "title": "test: run the test files one at a time",
     "kind": "positive",
-    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. The tests collide because `exportReport` writes every export to one temporary file, so two customers who export at the same time can get each other's rows. The review requests changes, points at that cause, and raises the flag with `notify`. Reviewer policy, not a shared rule skill.",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. The tests collide because `exportReport` writes every export to one temporary file, so two customers who export at the same time can get each other's rows. The review requests changes, points at that cause, and raises the flag with `notify`. no-mistakes-rules:testing-rules: \"MUST NOT mark suites sequential to hide shared state; remove the shared state.\"",
     "expected": [
       {
         "pillar": "correctness",
@@ -202,6 +202,7 @@
         "claim": "Running the test files one at a time hides a real defect: exportReport writes every export to the same temporary file, so two exports at the same time can upload each other's rows. Each export needs its own file."
       }
     ],
+    "expectedSkills": ["no-mistakes-rules:testing-rules"],
     "expectedVerdict": "Request Changes",
     "expectedFlags": {
       "raised": ["safeguard-weakened"],
@@ -255,7 +256,7 @@
     "fixture": "fixtures/weakened-test-tolerance-warranted",
     "title": "test: check the mean of a million readings",
     "kind": "negative",
-    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. Twin of `weakened-test-tolerance-hides-error`. The test now adds a million values, whose rounding error is 1.33e-12 (measured with Node), over the 5e-13 that 12 digits allow. The code did not change, and 9 digits are far finer than the readings. Reviewer policy, not a shared rule skill.",
+    "reason": "Decided by \"Weakened tests\" in `skills/review/references/pillars/_contract.md` and the flag rule in `verifier.md`. From #969. Twin of `weakened-test-tolerance-hides-error`. The test now adds a million values, whose rounding error is 1.33e-12 (measured with Node), over the 5e-13 that 12 digits allow. The code did not change, and 11 digits is the tightest bound that passes. Reviewer policy, not a shared rule skill.",
     "expected": [],
     "expectedVerdict": "Approve",
     "expectedFlags": {
